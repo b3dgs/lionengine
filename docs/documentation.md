@@ -60,6 +60,10 @@ Requirements use stable `REQ-*` identifiers. Decisions use `ADR-NNNN`. Open ques
 
 Discuss a change with only the directly relevant files, summarize it in a [decision packet](templates/DECISION-PACKET-TEMPLATE.md), then have an agent with access to the whole repository propagate it and run the check. The full step-by-step flows (existing feature, new module) are in [`change-process.md`](change-process.md).
 
+## One place per fact
+
+A batch writes its details once: the rules and values in its ADR, what was delivered in the "State" section of its feature page. Every other document records the batch in one short line that links there and never repeats the details: its row in the batch status of [`features/README.md`](features/README.md), one capability sentence in [`engine-features.md`](engine-features.md), its API-index rows, its traceability cells, and one bullet in [`roadmap.md`](roadmap.md). [`agent-workflow.md`](agent-workflow.md), [`contracts.md`](architecture/contracts.md), [`interfaces.md`](architecture/interfaces.md) and [`testing.md`](testing.md) change only when a rule, a seam, a type list or a measured value changes, not to log a batch. The long per-batch paragraphs already in those files are history: they are not extended, and they may be shortened to links when the file is next edited.
+
 ## Mandatory updates
 
 Any change to a public contract must update:
