@@ -20,11 +20,12 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
- * REQ-RES-003, ADR-0009, ADR-0028, ADR-0086).
+ * REQ-RES-003, REQ-MAP-005, ADR-0009, ADR-0028, ADR-0086, ADR-0087).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -40,6 +41,19 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * index {@code ty * width + tx}, 4 bytes per cell (about 4 MB for 1000 &times; 1000 cells, ADR-0028).
  * {@link #get(int, int)}, {@link #set(int, int, int)} and {@link #clear(int, int)} check the coordinates, throw an
  * {@link IndexOutOfBoundsException} outside the map and allocate nothing otherwise.
+ * </p>
+ *
+ * <p>
+ * Rendering ({@link #render(CommandBuffer, int, int, int, int)}, ADR-0087) adds one command per non-empty tile that
+ * intersects a visible rectangle of the map, plus {@link #getRenderMargin()} tiles on each side (one by default),
+ * at the layer {@link #getLayer()} ({@code 0} by default). The rectangle is given in map pixels: pixels of the logical
+ * frame from the bottom-left corner of the map, Y up, {@code (0, 0)} the bottom-left corner of the cell
+ * {@code (0, 0)}. Its bottom-left corner is drawn at the bottom-left of the current viewport of the command buffer, so
+ * the cell {@code (tx, ty)} is drawn with its top-left corner at {@code (tx * tileWidth - x,
+ * y + height - (ty + 1) * tileHeight)} relative to the viewport, Y down (ADR-0029: the Y flip). Rendering reads the
+ * cells and never changes the map; it visits only the cells of the range, so its cost depends on the rectangle and
+ * the margin, never on the size of the map, and it allocates nothing once the command buffer fits the frame
+ * (ADR-0019).
  * </p>
  *
  * <p>
@@ -63,6 +77,9 @@ public final class TileMap
 {
     /** Value of an empty cell, below every tile of the tileset. */
     public static final int EMPTY = -1;
+
+    /** Default render margin: one tile on each side of the visible ones (ADR-0087). */
+    public static final int DEFAULT_RENDER_MARGIN = 1;
 
     /** Error message of a closed map, shared with its tileset. */
     static final String ERROR_CLOSED = "Tile map closed";
@@ -89,6 +106,10 @@ public final class TileMap
     private final int[] cells;
     /** The tileset, holding the map's handle on the sheet group. */
     private final Tileset tileset;
+    /** Tiles drawn around the visible ones on each side, at least {@code 0}. */
+    private int renderMargin = DEFAULT_RENDER_MARGIN;
+    /** Layer of the render commands. */
+    private int layer;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -142,6 +163,68 @@ public final class TileMap
         {
             throw new IllegalArgumentException(name + " is null");
         }
+    }
+
+    /**
+     * Checks that a size is positive.
+     *
+     * @param value The size.
+     * @param name The name of the size, for the message.
+     * @throws IllegalArgumentException If the size is not positive.
+     */
+    private static void checkPositive(int value, String name)
+    {
+        if (value < 1)
+        {
+            throw new IllegalArgumentException(name + " not positive: " + value);
+        }
+    }
+
+    /**
+     * Divides and rounds toward negative infinity, like {@code Math.floorDiv}, which needs Android API 24 (ADR-0087).
+     *
+     * @param value The value.
+     * @param divisor The divisor (positive).
+     * @return The largest integer at most {@code value / divisor}.
+     */
+    private static long floorDivide(long value, int divisor)
+    {
+        final long quotient = value / divisor;
+        if (value % divisor < 0L)
+        {
+            return quotient - 1L;
+        }
+        return quotient;
+    }
+
+    /**
+     * Returns the first tile of a range that intersects a span of pixels, widened by a margin and clamped to the map.
+     * The returned value is above the last one of {@link #lastTile(int, int, int, int, int)} when no tile intersects.
+     *
+     * @param start The first pixel of the span, in map pixels (any value).
+     * @param tileSize The size of a tile in pixels (positive).
+     * @param margin The number of tiles added before the span (at least {@code 0}).
+     * @return The first tile of the range, at least {@code 0}.
+     */
+    static long firstTile(int start, int tileSize, int margin)
+    {
+        return Math.max(0L, floorDivide(start, tileSize) - margin);
+    }
+
+    /**
+     * Returns the last tile of a range that intersects a span of pixels, widened by a margin and clamped to the map.
+     *
+     * @param start The first pixel of the span, in map pixels (any value).
+     * @param length The length of the span in pixels (positive).
+     * @param tileSize The size of a tile in pixels (positive).
+     * @param margin The number of tiles added after the span (at least {@code 0}).
+     * @param count The number of tiles of the map along the span (positive).
+     * @return The last tile of the range, at most {@code count - 1}; below {@code 0} when no tile intersects.
+     */
+    static long lastTile(int start, int length, int tileSize, int margin, int count)
+    {
+        final long last = floorDivide((long) start + length - 1L, tileSize) + margin;
+        return Math.min(count - 1L, last);
     }
 
     /**
@@ -286,6 +369,102 @@ public final class TileMap
     }
 
     /**
+     * Returns the render margin.
+     *
+     * @return The number of tiles drawn around the visible ones on each side, {@link #DEFAULT_RENDER_MARGIN} by
+     *         default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public int getRenderMargin()
+    {
+        checkOpen();
+        return renderMargin;
+    }
+
+    /**
+     * Sets the render margin, in the update phase: the number of tiles drawn around the visible ones on each side,
+     * clamped to the map, for example to cover a camera shake or a scroll by a fraction of a tile between two frames.
+     *
+     * @param tiles The margin in tiles (at least {@code 0}; {@code 0} draws only the tiles that intersect the
+     *            rectangle).
+     * @throws IllegalArgumentException If {@code tiles} is negative; nothing is changed.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public void setRenderMargin(int tiles)
+    {
+        checkOpen();
+        if (tiles < 0)
+        {
+            throw new IllegalArgumentException("Render margin negative: " + tiles);
+        }
+        renderMargin = tiles;
+    }
+
+    /**
+     * Returns the layer of the render commands.
+     *
+     * @return The layer, {@code 0} by default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public int getLayer()
+    {
+        checkOpen();
+        return layer;
+    }
+
+    /**
+     * Sets the layer of the render commands, in the update phase: entries are presented by ascending layer, then
+     * submission order (see {@link CommandBuffer#layer(int)}).
+     *
+     * @param layer The layer (any value).
+     * @throws IllegalStateException If the map is closed.
+     */
+    public void setLayer(int layer)
+    {
+        checkOpen();
+        this.layer = layer;
+    }
+
+    /**
+     * Adds the render commands of the tiles that intersect a visible rectangle of the map, plus the render margin, in
+     * the render phase. Each non-empty cell of the range adds one entry: the texture of the tileset image, the source
+     * rectangle of its sheet cell, the position of its top-left corner relative to the current viewport of the buffer,
+     * Y down, and the layer {@link #getLayer()}; empty cells and cells outside the map add nothing. The entries are
+     * added from the top row of the range down, each row from the left. Reads the map and never changes it; the cost
+     * depends on the rectangle and the margin only; allocates nothing unless the buffer grows (ADR-0019).
+     *
+     * @param commands The command buffer of the frame (never {@code null}).
+     * @param x The left edge of the visible rectangle, in map pixels from the left edge of the map (any value).
+     * @param y The bottom edge of the visible rectangle, in map pixels from the bottom edge of the map, Y up (any
+     *            value).
+     * @param width The width of the visible rectangle in pixels, usually the viewport width (positive).
+     * @param height The height of the visible rectangle in pixels, usually the viewport height (positive).
+     * @throws IllegalArgumentException If {@code commands} is {@code null} or a size is not positive; nothing is
+     *             added.
+     * @throws IllegalStateException If the map is closed; nothing is added.
+     */
+    public void render(CommandBuffer commands, int x, int y, int width, int height)
+    {
+        checkOpen();
+        checkNotNull(commands, "Commands");
+        checkPositive(width, "Render width");
+        checkPositive(height, "Render height");
+        final int firstColumn = (int) firstTile(x, tileWidth, renderMargin);
+        final long lastColumn = lastTile(x, width, tileWidth, renderMargin, this.width);
+        final int firstRow = (int) firstTile(y, tileHeight, renderMargin);
+        final long lastRow = lastTile(y, height, tileHeight, renderMargin, this.height);
+        if (firstColumn <= lastColumn && firstRow <= lastRow)
+        {
+            final long top = (long) y + height;
+            for (int ty = (int) lastRow; ty >= firstRow; ty--)
+            {
+                final long rowTop = top - (ty + 1L) * tileHeight;
+                renderRow(commands, ty, firstColumn, (int) lastColumn, x, rowTop);
+            }
+        }
+    }
+
+    /**
      * Tells whether the map is closed.
      *
      * @return {@code true} once {@link #close()} succeeded.
@@ -320,6 +499,34 @@ public final class TileMap
     int[] getCells()
     {
         return cells;
+    }
+
+    /**
+     * Adds the render commands of the non-empty cells of a part of a row.
+     *
+     * @param commands The command buffer of the frame.
+     * @param ty The row.
+     * @param firstColumn The first column, in the map.
+     * @param lastColumn The last column, in the map.
+     * @param x The left edge of the visible rectangle, in map pixels.
+     * @param screenY The vertical position of the top edge of the row, relative to the viewport, Y down.
+     */
+    private void renderRow(CommandBuffer commands, int ty, int firstColumn, int lastColumn, int x, long screenY)
+    {
+        final SpriteSheet sheet = tileset.getSheet();
+        final int texture = sheet.getImage().getTexture();
+        final int base = ty * width;
+        for (int tx = firstColumn; tx <= lastColumn; tx++)
+        {
+            final int tile = cells[base + tx];
+            if (tile != EMPTY)
+            {
+                final long screenX = (long) tx * tileWidth - x;
+                commands.add(texture, sheet.getCellX(tile), sheet.getCellY(tile), tileWidth, tileHeight)
+                        .position((float) screenX, (float) screenY)
+                        .layer(layer);
+            }
+        }
     }
 
     /**

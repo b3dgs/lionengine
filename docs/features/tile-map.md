@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `tilemap`, `graphics` (sprite sheet), `render-api`, `resources`, `physics`, `core` (JSON reader), `test-support`, `examples`
 - Requirements: `REQ-MAP-001` to `REQ-MAP-008`, `REQ-DEF-001`, `REQ-DEF-002`
-- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md)
+- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md), [`ADR-0087`](../decisions/0087-tile-map-viewport-rendering.md)
 - Open questions involved: none
 
 ## Objective
@@ -41,7 +41,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-11-28)
 
-Batch 1 is done; batches 2 to 5 remain.
+Batches 1 and 2 are done; batches 3 to 5 remain.
 
 Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference and its release, with the example `TileMapExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0086](../decisions/0086-tile-map-grid-tileset-handle-and-close.md) (owner answers and delegation of the batch):
 
@@ -50,6 +50,14 @@ Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference 
 - `Tileset`, a final class created and owned by its map: `getId()`, `getSheet()`, `getTileCount()`; the per-tile collision property (batch 5) and the auto-tiling rules (batch 4) are added to it.
 - Ownership: the map acquires its own handle on the sheet group after every check and releases it in `close()`, so the tileset image stays cached until the last of the scene and the map releases. `close()` is idempotent; once closed, every call of the map and its tileset but `close()` and `isClosed()` throws `IllegalStateException`; not `AutoCloseable`. Runtime thread only, documented; the constructor and `close()` are checked through the group (ADR-0055).
 - Tests: `TileMapTest` (bounds at each edge, empty cells, the row-major layout from the bottom-left, invalid tiles and sizes, the handle released at close, close twice, use after close, other thread), `TileMapAllocationTest` (no allocation in `set`, `get`, `isEmpty` and `clear`, 1 KiB tolerance), `TileMapExampleTest`; device test `TileMapTest` on API 21.
+
+Batch 2 (2026-11-28), viewport rendering, with the example `TileMapRenderExample` and its API-index row. The details this page leaves to the batch follow [ADR-0087](../decisions/0087-tile-map-viewport-rendering.md) (owner answers and delegation of the batch):
+
+- `TileMap.render(CommandBuffer commands, int x, int y, int width, int height)`: the visible rectangle of the map in map pixels (logical-frame pixels from the bottom-left corner of the map, Y up; `x`, `y` its left and bottom edges), its bottom-left corner drawn at the bottom-left of the current viewport of the buffer, so the cell `(tx, ty)` is drawn with its top-left corner at `(tx × tileWidth − x, y + height − (ty + 1) × tileHeight)`, Y down (the Y flip of ADR-0029). Whole pixels, scale `1`.
+- Range per axis: from `max(0, floor(start / tileSize) − margin)` to `min(count − 1, floor((start + length − 1) / tileSize) + margin)`, in `long`; a rectangle outside the map draws nothing. One command per non-empty cell of the range (the tileset texture, the source rectangle of the sheet cell, the position, the layer), from the top row down, each row from the left.
+- `setRenderMargin(int)` and `getRenderMargin()`, default `TileMap.DEFAULT_RENDER_MARGIN` (`1`), from `0`, a negative margin refused with `IllegalArgumentException`; `setLayer(int)` and `getLayer()`, default `0`; a full buffer grows (its own contract). A closed map refuses the five calls first; a `null` buffer and sizes below `1` are refused with `IllegalArgumentException`, nothing added.
+- No allocation, cost independent of the map size; the map is never changed. The floor division is project code (`Math.floorDiv` needs API 24).
+- Tests: `TileMapRenderTest` (range math at the edges, partial tiles, outside the map and with the margin, including the ends of the `int` range; source rectangles, positions, layer and order; empty cells; read-only; the buffer's viewport; the same commands on 10 × 10 and 1000 × 1000 maps; refusals; closed map), `TileMapAllocationTest` (1,000 frames of a scrolling rectangle, 1 KiB tolerance), `TileMapRenderBenchmarkTest` (tag `benchmark`, reported without a budget), `TileMapRenderExampleTest`; device test `TileMapTest.testRender` on API 21.
 
 ## Lifecycle and concurrency
 
@@ -72,10 +80,10 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1).
-- [ ] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`).
-- [ ] Automated tests added and passing (batch 1).
-- [ ] Complete Javadoc (batch 1).
-- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`).
-- [ ] No forbidden coupling (REQ-CORE-005) (batch 1).
-- [ ] Android/DEX compatibility verified (batch 1: device test `TileMapTest`).
+- [ ] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2).
+- [ ] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer).
+- [ ] Automated tests added and passing (batches 1 and 2).
+- [ ] Complete Javadoc (batches 1 and 2).
+- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`).
+- [ ] No forbidden coupling (REQ-CORE-005) (batches 1 and 2).
+- [ ] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`).

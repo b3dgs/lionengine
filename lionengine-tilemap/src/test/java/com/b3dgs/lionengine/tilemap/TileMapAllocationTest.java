@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -34,8 +35,9 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.sun.management.ThreadMXBean;
 
 /**
- * Allocation measure of the cell accesses of {@link TileMap}: {@code set}, {@code get}, {@code isEmpty} and
- * {@code clear} allocate nothing (REQ-MAP-003, ADR-0030, ADR-0086).
+ * Allocation measure of the cell accesses and the rendering of {@link TileMap}: {@code set}, {@code get},
+ * {@code isEmpty}, {@code clear} and {@code render} allocate nothing (REQ-MAP-003, REQ-MAP-005, ADR-0030, ADR-0086,
+ * ADR-0087).
  */
 final class TileMapAllocationTest
 {
@@ -49,6 +51,12 @@ final class TileMapAllocationTest
     private static final int TILE_COUNT = 4;
     /** Measured rounds over every cell. */
     private static final int ROUNDS = 100;
+    /** Measured frames of the rendering. */
+    private static final int FRAMES = 1000;
+    /** Width of the rendered rectangle in pixels: 20 tiles of 1 pixel, 22 columns with the margin. */
+    private static final int VIEW_WIDTH = 20;
+    /** Height of the rendered rectangle in pixels: 15 tiles of 1 pixel, 17 rows with the margin. */
+    private static final int VIEW_HEIGHT = 15;
     /** Allocation tolerance, in bytes, over every measured round. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
@@ -87,6 +95,60 @@ final class TileMapAllocationTest
         assertEquals((ROUNDS + 1L) * SIZE * SIZE * (TILE_COUNT - 1) / 2, total);
         map.close();
         group.release();
+    }
+
+    /**
+     * One thousand frames rendering a scrolling rectangle of a full map into a command buffer that fits the frame
+     * allocate nothing, after a warm-up frame.
+     */
+    @Test
+    void testRenderAllocatesNothing()
+    {
+        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, PngWriter.rgba(2, 2, new int[TILE_COUNT]).write());
+        final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
+        final SheetGroup group = new SheetGroup(cache);
+        group.add(TILES, IMAGE, new SheetGrid(1, 1));
+        final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
+        round(map);
+        for (int ty = 0; ty < SIZE; ty++)
+        {
+            for (int tx = 0; tx < SIZE; tx++)
+            {
+                map.set(tx, ty, (tx + ty) % TILE_COUNT);
+            }
+        }
+        final CommandBuffer commands = new CommandBuffer(VIEW_WIDTH, VIEW_HEIGHT, 1);
+        long total = frame(map, commands, 0);
+
+        final long before = bean.getCurrentThreadAllocatedBytes();
+        for (int f = 1; f <= FRAMES; f++)
+        {
+            total += frame(map, commands, f);
+        }
+        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertEquals((FRAMES + 1L) * (VIEW_WIDTH + 2) * (VIEW_HEIGHT + 2), total);
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Renders one frame: clears the buffer and renders a rectangle that scrolls by one pixel per frame.
+     *
+     * @param map The map.
+     * @param commands The command buffer.
+     * @param frame The frame number.
+     * @return The number of entries of the frame.
+     */
+    private static long frame(TileMap map, CommandBuffer commands, int frame)
+    {
+        commands.clear();
+        final int offset = 1 + frame % (SIZE - VIEW_WIDTH - 2);
+        map.render(commands, offset, offset, VIEW_WIDTH, VIEW_HEIGHT);
+        return commands.size();
     }
 
     /**
