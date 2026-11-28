@@ -22,6 +22,16 @@ No agent relies on a conversation history. Everything an agent needs is in the r
 | Asset generation (sprites) and anything needing local GPUs | Local | Hardware is local; provenance and licensing recorded per asset (ADR-0023) |
 | Android/DEX verification, long builds and device tests | Wherever the pipeline runs | CI is the arbiter, not the agent |
 
+## Cloud model routing
+
+Cloud work is routed to the smallest Claude model that fits the task (owner request of 2026-11-28). The session model is chosen when the session starts, so each next-batch prompt names its recommended model, and a session delegates sub-tasks to the subagents of `.claude/agents/` (`docs-checker` on Haiku, `test-writer` on Sonnet). A task that turns out harder than its tier (an unstated decision, a new public API, a failing check it cannot explain) stops and is handed to the next tier up instead of being forced.
+
+| Model | Tasks |
+|---|---|
+| Haiku | Documentation-only fixes, stale-mention sweeps, renames, running the structural checks and reporting, reading CI logs, filling API-index or traceability rows from merged code |
+| Sonnet | A batch that applies a `VALIDATED` contract with no new public API decision, adding tests to existing code, fixing Sonar issues, extending device tests |
+| Opus | The first batch of a module or any new public API, ADRs and decision packets, cross-module or architecture changes, determinism, performance and Android/DEX investigations, reviewing local-agent pull requests |
+
 ## Delegation to local agents
 
 Claude Code can delegate token-heavy, well-specified work to local models and review the result. Machines, model profiles, machine setup, delegation criteria, task files, escalation and the merge gate are in [`local-agents.md`](local-agents.md) (VALIDATED, issue #910; escalation, hand-off and merge gate in ADR-0053). The hand-off is a task file in, a `local/` branch and a report out; the compact entry file of a local worker is [`local-agent-entry.md`](local-agent-entry.md). The first local run is the benchmark of `OQ-170`.
