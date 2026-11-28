@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `tilemap`, `graphics` (sprite sheet), `render-api`, `resources`, `physics`, `core` (JSON reader), `test-support`, `examples`
 - Requirements: `REQ-MAP-001` to `REQ-MAP-008`, `REQ-DEF-001`, `REQ-DEF-002`
-- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md)
+- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md)
 - Open questions involved: none
 
 ## Objective
@@ -39,6 +39,18 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Auto-tiling rules and destruction, tile-changed listener (`REQ-MAP-006`, `REQ-MAP-007`, `REQ-MAP-002`).
 5. Tile collision through the `physics` shape query (`REQ-MAP-008`).
 
+## State (2026-11-28)
+
+Batch 1 is done; batches 2 to 5 remain.
+
+Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference and its release, with the example `TileMapExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0086](../decisions/0086-tile-map-grid-tileset-handle-and-close.md) (owner answers and delegation of the batch):
+
+- `TileMap`, a final class: `new TileMap(SheetGroup group, ResourceKey tileset, int width, int height)`; `null` arguments, sizes below `1` and more than `Integer.MAX_VALUE` cells are refused with `IllegalArgumentException`, a tileset not in the group with `IllegalStateException`, and a refused construction holds no handle. The tile size is the cell size of the sheet (`getTileWidth()`, `getTileHeight()`); there is no tile size parameter.
+- Cells: `TileMap.EMPTY` is `-1`, tiles are the sheet cell indices from `0`, a new map is empty. `get`, `isEmpty`, `set` and `clear` take `(tx, ty)` from the bottom-left cell, Y up, throw `IndexOutOfBoundsException` outside the map and allocate nothing; `set` accepts `EMPTY` or a tile below `Tileset.getTileCount()` and refuses any other value with `IllegalArgumentException`, the coordinates checked first; a refused call changes nothing. One `int[]`, the cell `(tx, ty)` at `ty * width + tx`, read by the module through the package-private `getCells()`.
+- `Tileset`, a final class created and owned by its map: `getId()`, `getSheet()`, `getTileCount()`; the per-tile collision property (batch 5) and the auto-tiling rules (batch 4) are added to it.
+- Ownership: the map acquires its own handle on the sheet group after every check and releases it in `close()`, so the tileset image stays cached until the last of the scene and the map releases. `close()` is idempotent; once closed, every call of the map and its tileset but `close()` and `isClosed()` throws `IllegalStateException`; not `AutoCloseable`. Runtime thread only, documented; the constructor and `close()` are checked through the group (ADR-0055).
+- Tests: `TileMapTest` (bounds at each edge, empty cells, the row-major layout from the bottom-left, invalid tiles and sizes, the handle released at close, close twice, use after close, other thread), `TileMapAllocationTest` (no allocation in `set`, `get`, `isEmpty` and `clear`, 1 KiB tolerance), `TileMapExampleTest`; device test `TileMapTest` on API 21.
+
 ## Lifecycle and concurrency
 
 Changes run in the update phase only (`REQ-LOOP-003`) on the runtime thread; rendering is read-only (`REQ-LOOP-006`).
@@ -60,10 +72,10 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 
 ## Acceptance criteria
 
-- [ ] Requirements covered.
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002).
-- [ ] No forbidden coupling (REQ-CORE-005).
-- [ ] Android/DEX compatibility verified.
+- [ ] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1).
+- [ ] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`).
+- [ ] Automated tests added and passing (batch 1).
+- [ ] Complete Javadoc (batch 1).
+- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`).
+- [ ] No forbidden coupling (REQ-CORE-005) (batch 1).
+- [ ] Android/DEX compatibility verified (batch 1: device test `TileMapTest`).

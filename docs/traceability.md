@@ -115,9 +115,9 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-CAM-008 | Must | VALIDATED | ADR-0010 | — | — | no test yet |
 | REQ-CAM-009 | Must | VALIDATED | ADR-0029, ADR-0034 | — | — | no test yet |
 | REQ-CAM-010 | Should | VALIDATED | ADR-0029, ADR-0034 | — | — | no test yet |
-| REQ-MAP-001 | Should | VALIDATED | ADR-0009 | — | — | no test yet |
+| REQ-MAP-001 | Should | VALIDATED | ADR-0009, ADR-0028, ADR-0086 | — | `TileMapTest` (size, tile size from the sheet, empty cells, the row-major layout from the bottom-left, tileset id, sheet and tile count, invalid sizes and tileset, the handle released at close, use after close); `TileMapExampleTest`; device test `TileMapTest` on API 21 | verified by tests |
 | REQ-MAP-002 | Should | VALIDATED | ADR-0009, ADR-0028 | — | — | no test yet |
-| REQ-MAP-003 | Must | VALIDATED | ADR-0009 | — | — | no test yet |
+| REQ-MAP-003 | Must | VALIDATED | ADR-0009, ADR-0028, ADR-0086 | — | `TileMapTest` (set, get, isEmpty and clear, every tile and `EMPTY`, corners, `IndexOutOfBoundsException` beyond each edge with nothing changed, invalid tiles refused with `IllegalArgumentException`); `TileMapAllocationTest` (no allocation); `TileMapExampleTest`; device test `TileMapTest` on API 21 | verified by tests |
 | REQ-MAP-004 | Must | VALIDATED | ADR-0009, ADR-0028, ADR-0032, ADR-0045 | — | — | no test yet |
 | REQ-MAP-005 | Must | VALIDATED | ADR-0009 | — | — | no test yet |
 | REQ-MAP-006 | Must | VALIDATED | ADR-0009, ADR-0028 | — | — | no test yet |
