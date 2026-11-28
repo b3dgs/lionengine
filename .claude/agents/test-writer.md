@@ -1,6 +1,7 @@
 ---
 name: test-writer
 description: Moderate tasks in the LionEngine repository - writing or extending JUnit tests for existing code, fixing Sonar or checkstyle issues, extending device tests, implementing a batch step that applies a VALIDATED contract without a new public API decision.
+effort: medium
 model: sonnet
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
