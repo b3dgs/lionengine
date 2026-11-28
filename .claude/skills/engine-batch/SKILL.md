@@ -101,10 +101,30 @@ row of `docs/api-index.md`. Run `python3 -I scripts/check-docs.py` after the las
 
 - Branch from `origin/rewrite/v11`, open the pull request against `rewrite/v11`, ready for review, with the
   headings of `PULL_REQUEST_TEMPLATE.md`; then subscribe to its activity.
-- The auto-merge workflow merges it once its checks, the `linux` job (build, tests and Sonar quality gate) and
+- The auto-merge workflow merges it (branches `claude/*`, `packet/*`, `ccr-*`) once its checks, the `linux` job (build, tests and Sonar quality gate) and
   the `android` job pass (`.github/workflows/auto-merge-agent-prs.yml`); merge by hand only if it cannot. A
   pull request of documentation only (`docs/`, root Markdown files) runs no `build.yml`.
 - After the merge, check that the head branch is gone and that the `build` run of `rewrite/v11` for the merge
   commit is green with no cancelled job (it runs `linux` and `benchmark` only; `desktop` and `android` ran on the
   pull request). A Maven Central 429 in a setup step is not a code failure: re-run the failed jobs once. A branch ruleset can refuse the deletion (HTTP 422 "Cannot delete this
   branch" in the merge job log, a warning only): report it, do not work around it.
+
+## 7. Standing batch rules (not repeated in the prompts)
+
+The next-batch prompts ([`docs/templates/BATCH-PROMPT-TEMPLATE.md`](../../../docs/templates/BATCH-PROMPT-TEMPLATE.md)) hold only what is specific to a batch; these rules always apply:
+
+- Branch from `origin/rewrite/v11`, never `master`; one pull request against `rewrite/v11`, opened once, ready for review, when the batch is complete. Local commits may be amended until the first push; later pushes only fix CI, grouped into one push.
+- Before the first push: section 4 in full, with `check-sonar.py` reporting nothing (fix issues in untouched files too) and coverage of the new classes at least 80 %.
+- Ask the open points in one round; record the answers and every detail left to the batch in the batch's new ADR. Without an answer: `open-questions.md`, the assumption in the report, the work reversible.
+- Merge: the auto-merge workflow merges branches `claude/*`, `packet/*` and `ccr-*` once `linux` and `android` pass; merge by hand only if it cannot, close only if the PR must not be merged. After the merge: the head branch deleted, the `rewrite/v11` build of the merge green with no cancelled job; a Maven Central 429 in a setup step gets one re-run.
+- Documents: the feature page "State" and acceptance boxes, the batch status row and the next batch, traceability, `api-index.md`, `engine-features.md` when a capability changes, `roadmap.md`, and the others only when a rule, seam, type list or measured value changes ([`docs/documentation.md`](../../../docs/documentation.md), "One place per fact"). Then `check-docs.py`.
+- Sonar rules met before: restricted names (`record`, `var`, `yield`), wildcard return types, fields differing only by case, `int` arithmetic widened to `long`, negated ternaries, floating-point equality (S1244), more than 7 constructor parameters (S107), more than one throwing call in an `assertThrows` lambda (S5778), impossible `throws` (S1130), `this` exposed from a constructor (S3366, register listeners in a static factory), POM lines over 120 characters.
+- End with the AGENTS.md section 7 report and the next prompt from the template, with its model and effort.
+
+## 8. Token economy
+
+- Read the batch page, the ADRs it builds on and the closest existing classes; not every listed document. Grep a long document for the lines to change instead of reading it whole.
+- Send build, Sonar and probe output to the scratchpad and read only the failing lines (`grep "<error"`, `Tests run:.*Fail`, `tail`); use `mvn -q`.
+- Edit each document once, from one read, with exact-text replacements batched in one script.
+- Delegate (`docs/agent-workflow.md`, "Cloud model routing"): the stale-mention sweep and the structural checks to `docs-checker` (Haiku), unit tests for a settled API to `test-writer` (Sonnet); read their short reports, not their raw output.
+- Once the PR is open, let CI events wake the session; do not poll. With the auto-merge workflow merging `ccr-*` branches, only the post-merge build needs one check.

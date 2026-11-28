@@ -32,7 +32,7 @@ Cloud work is routed to the smallest Claude model that fits the task (owner requ
 | Sonnet | A batch that applies a `VALIDATED` contract with no new public API decision, adding tests to existing code, fixing Sonar issues, extending device tests |
 | Opus | The first batch of a module or any new public API, ADRs and decision packets, cross-module or architecture changes, determinism, performance and Android/DEX investigations, reviewing local-agent pull requests |
 
-Each prompt also names its reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`), chosen from the batch, not from the model alone:
+Prompts follow [`templates/BATCH-PROMPT-TEMPLATE.md`](templates/BATCH-PROMPT-TEMPLATE.md): the standing rules live in the engine-batch skill, the prompt holds only what is specific to the batch. Each prompt also names its reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`), chosen from the batch, not from the model alone:
 
 | Effort | When |
 |---|---|
