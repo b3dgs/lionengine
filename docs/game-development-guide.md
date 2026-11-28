@@ -22,7 +22,16 @@ Audience: a developer or an AI agent writing a game on top of the engine, who ha
    - read player input;
    - detect a collision;
    - play a sound: short sound (example `ShortSoundExample`), variant set (example `VariantSetExample`), long sound and playlist (example `LongSoundExample`), volume, looping and pause (example `AudioControlsExample`) (ADR-0004, ADR-0069);
-   - run the game headless in a test.
+   - run the game headless in a test;
+   - run the standard traits together in their order, with game systems between them, and drive the world from the game loop (example `PipelineExample`, test `PipelineExampleTest` with `ControllableClock`; REQ-STD-008, ADR-0085);
+   - **Recipe: a game-defined trait and system** (example `PatrolExample`: `Patrol`, `PatrolSystem`, world `Patrolling`; test `PatrolExampleTest`; REQ-STD-007, ADR-0085). Write it as the standard traits of `traits` are written:
+     1. the trait is a data-only class: private fields with accessors in world units (meters, meters per second, seconds; Y up), each setter refusing an invalid value with an `IllegalArgumentException`, and its step logic in a package-private method that the system calls (`Patrol.walk`, as `Gravity.accelerate`);
+     2. it has a public `TraitType` constant `TYPE` whose `create` returns an instance in its reset state and whose `reset` brings an instance back to it; the reset state is documented, since the world pools and reuses instances;
+     3. each world registers it once with `world.register(Patrol.TYPE)`, as the standard types, and gives it to objects with the returned storage; an instance is never kept after its removal;
+     4. the system implements `GameSystem`, is created with the world and the storages `register` returned, plus an optional array of excluded trait types (`REQ-STD-011`), creates its one query at construction and exposes it with `getQuery()`;
+     5. its public `SLOT` constant is taken in the game ranges of ADR-0034 (input and intent below 1000, decisions that set velocities between 1000 and 2000, reactions to collisions between 4000 and 5000, late bookkeeping after 5000), and the game adds it with `world.addSystem(system, SLOT)`;
+     6. it allocates nothing per step, checked by an allocation test with the per-thread allocation counter (1 KiB over 1,000 steps after a warm-up), and the bytes per instance of the trait are measured the same way and written in its Javadoc;
+     7. the trait names no system, the traits form no cycle, and the system names no other system: it communicates only through the trait data, read and written in slot order; runtime thread only.
 5. **Pitfalls**
    - World units are meters and seconds; pixels exist only at presentation (ADR-0001).
    - An extrapolated state is never reused as simulation input.
@@ -31,6 +40,7 @@ Audience: a developer or an AI agent writing a game on top of the engine, who ha
    - Audio completion callbacks (playlist advance) must not mutate simulation state from the audio thread (ADR-0004).
    - Not every capability exists on every platform; look it up on the platform object before using it (ADR-0020).
    - Objects created or removed during a step exist or vanish only at the end of the step (the flush, ADR-0030).
+   - A game system runs at its slot only: a system that writes what a standard system reads (a velocity, the jump held flag) must take a slot before it, and one that reacts to its result (the collision events, `grounded`) a slot after it; do not keep a reference to a pooled trait instance across steps (ADR-0034, ADR-0085).
    - Read input through actions; a press is seen by exactly one step (ADR-0035).
    - Every data file is strict JSON with `format` and `version`; an unknown field is an error (ADR-0032).
    - Simulation randomness comes from the world's seeded generator, never `Math.random` or `java.util.Random` (ADR-0031).

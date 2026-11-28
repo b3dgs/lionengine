@@ -16,7 +16,7 @@
  */
 
 /**
- * Standard traits and systems (REQ-STD-001 to REQ-STD-011, ADR-0011, ADR-0034, ADR-0080 to ADR-0084).
+ * Standard traits and systems (REQ-STD-001 to REQ-STD-011, ADR-0011, ADR-0034, ADR-0080 to ADR-0085).
  *
  * <p>
  * Traits are data only, in world units ({@code double} meters, meters per second, seconds; Y up); systems implement
@@ -46,6 +46,25 @@
  * cut factor) and {@link com.b3dgs.lionengine.traits.JumpSystem} (slot 1000), which applies the impulse with the
  * coyote time and the jump buffer and cuts an early-released jump.</li>
  * </ul>
+ *
+ * <p>
+ * Pipeline: each {@code World.update(stepSeconds)} runs the systems by slot, with the constant step in seconds, then
+ * flushes: the capture first, {@code Jump} (1000), {@code Gravity} (2000), {@code Movement} (3000), {@code Collision}
+ * (4000) and {@code Lifetime} (5000); game systems take the slots between them (ADR-0034: input and intent below
+ * 1000, decisions that set velocities between 1000 and 2000, reactions to collisions between 4000 and 5000, late
+ * bookkeeping after 5000). The structural changes recorded during the step (a removal on expiry, an object created
+ * by a reaction) are applied by the flush that ends it. The systems depend on no rendering, input, platform or
+ * frontend type; no trait depends on a system, and the only dependency between traits, {@code Collidable} on
+ * {@code Transformable}, forms no cycle (REQ-STD-008, ADR-0085).
+ * </p>
+ *
+ * <p>
+ * Model for game-defined traits (REQ-STD-007): a game writes its own traits and systems the same way, data-only trait
+ * classes with a public {@code TYPE} constant and a documented reset state, systems created with the world and the
+ * storages of {@code register} (and optionally excluded trait types), exposing their query with {@code getQuery()},
+ * added at a slot of the game ranges and allocating nothing per step; the recipe is "Recipe: a game-defined trait and
+ * system" in {@code docs/game-development-guide.md}, with the example {@code PatrolExample}.
+ * </p>
  *
  * <p>
  * Runtime thread only.

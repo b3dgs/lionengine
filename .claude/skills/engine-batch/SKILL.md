@@ -42,6 +42,10 @@ Android constraints, definition of done) and [`docs/testing.md`](../../../docs/t
   complexity over 10 (split into private helpers), more than 7 instantiated types in a class (data abstraction
   coupling: drop a convenience type such as a config object), more than 3 boolean operators in one expression
   (a small private predicate).
+- Start each new Java file from the first 16 lines of an existing one: the license header has lines ending in
+  `" * "` with a trailing space, which a generated file easily loses (checkstyle `HeaderCheck` then fails on line 3).
+- Before the flush an object is pending: `storage.get(id)` throws for it, so set up a trait through the instance
+  `storage.add(id)` returned.
 
 ## 3. Inner loop
 
