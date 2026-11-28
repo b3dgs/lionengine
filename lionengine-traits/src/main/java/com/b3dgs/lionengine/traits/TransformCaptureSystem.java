@@ -33,6 +33,11 @@ import com.b3dgs.lionengine.ecs.World;
  * </p>
  *
  * <p>
+ * Units: meters, the copy is exact. The result depends only on the positions, never on the iteration order, rendering
+ * or a frontend; the step duration is not used.
+ * </p>
+ *
+ * <p>
  * Slot: {@value #SLOT} ({@link Integer#MIN_VALUE}), before every other slot. Systems of equal slots run in
  * registration order, so the game registers this system before any other system it might give the same slot. A game
  * that does not render with interpolation may leave it out.
