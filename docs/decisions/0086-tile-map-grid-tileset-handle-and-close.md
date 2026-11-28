@@ -1,0 +1,51 @@
+# ADR-0086 — Tile map batch 1: `TileMap` grid, `Tileset` handle and close
+
+- Status: ACCEPTED
+- Date: 2026-11-28
+- Decision makers: project owner (type shape, empty value and tile check, construction and limits, tileset ownership and close, thread rule, read API and example; answered "all recommended" during the batch on 2026-11-28); agent, under the delegation of the batch for the rest ("record the answers and every detail left to the batch in the batch's new ADR"), reversible by a superseding ADR
+- Related requirements: `REQ-MAP-001`, `REQ-MAP-003`, `REQ-SHEET-001`, `REQ-RES-003`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DOC-001`, `REQ-DOC-002`
+- Open questions resolved: none (the points below were not stated by the documents; the owner answered them when asked, so no open question was opened)
+- Supersedes / superseded by: none; completes [ADR-0009](0009-tile-map-contracts-in-tilemap.md), [ADR-0028](0028-tile-map-collision-json-definitions-and-storage.md), [ADR-0037](0037-package-tree-per-module-callbacks-and-canonical-names.md) and [ADR-0055](0055-cache-thread-check-opt-in-limit-and-development-reload.md) (all unchanged)
+
+## Context
+
+Batch 1 of [`../features/tile-map.md`](../features/tile-map.md) delivers the first public types of `tilemap`, which held only its `package-info.java`. The rules are fixed: one layer (ADR-0009, decision 6A); `int` tile coordinates from the bottom-left cell with Y up, stored in a flat row-major `int[]` (ADR-0028, decisions 2 and 6); `set`, `get` and `clear` check bounds and throw `IndexOutOfBoundsException` (`REQ-MAP-003`); each cell is empty or a sprite sheet cell index (`REQ-MAP-001`, `REQ-SHEET-001`); the tileset is a sheet referenced by its id, the map holds a reference count on its sheet group and releases it at close, and the scene that loaded the map closes it (ADR-0028, decision 5); the canonical names are `TileMap` and `Tileset` (ADR-0037); caches check their thread, other runtime-thread types keep the documented rule (ADR-0055, decision 1); release is idempotent (`REQ-RES-005`).
+
+The documents leave open whether `TileMap` is a class or an interface, the form of the tileset reference, the value of an empty cell, whether a tile is checked against the sheet, how a map is built and its size limits, where the tile size comes from, how the map holds the group, whether `close` is idempotent and what a closed map does, whether it is `AutoCloseable`, whether it checks its thread, which reads exist now, and the example.
+
+## Decision
+
+1. **Types (owner answer).** `TileMap` is a `final class`, like `World` (ADR-0074) and the standard traits (ADR-0080); a second storage (chunks, ADR-0028, decision 6) would come with its own decision. `Tileset` is a `final class` created and owned by its map (package-private constructor): the id of the sheet (`getId()`), the `SpriteSheet` (`getSheet()`) and the number of tiles (`getTileCount()`, the cell count of the sheet). The per-tile collision property (batch 5) and the auto-tiling rules (batch 4) belong to the tileset and are added to this type.
+2. **Empty cell and tile check (owner answer).** `TileMap.EMPTY = -1`; tiles are the sheet cell indices, from `0` (`SpriteSheet` numbering, unchanged). A new map is empty. `set` accepts `EMPTY` or `0 ≤ tile < getTileCount()` and refuses any other value with `IllegalArgumentException`; `set(tx, ty, EMPTY)` empties the cell like `clear`. The coordinates are checked before the tile, and a refused call changes nothing.
+3. **Construction and limits (owner answer).** `new TileMap(SheetGroup group, ResourceKey tileset, int width, int height)`. `null` arguments and sizes below `1` are refused with `IllegalArgumentException`; `width × height` is computed as a `long` and refused above `Integer.MAX_VALUE`, the largest length of an `int[]`, with the message `Too many cells: <width>x<height>` (the rule of `PixelBuffer`); beyond that, memory is the platform's limit. The tile size is the cell size of the sheet (`getTileWidth()`, `getTileHeight()`, pixels of the logical frame), positive by `SheetGrid`; there is no tile size parameter, so the map and its tileset cannot disagree.
+4. **Tileset ownership (owner answer).** The constructor checks the arguments and the size, then that the id is in the group (`IllegalStateException` `Tileset not in the sheet group: <id>`, a released handle or another thread than the owner of the image cache are refused by the group with `IllegalStateException`), allocates the cells, and only then acquires its own handle on the group (`SheetGroup.acquire()`); a refused construction therefore never holds a handle. `close()` releases the handle; the last release of the group releases its images, whichever of the scene and the map releases last.
+5. **Close (owner answer).** `close()` is idempotent; `isClosed()` tells whether it succeeded. Once closed, every call of the map and of its tileset but `close()` and `isClosed()` throws `IllegalStateException` with the message `Tile map closed`, as a released `SheetGroup` handle refuses its calls. A `close()` on another thread than the owner of the image cache is refused by the group and leaves the map open. `TileMap` is not `AutoCloseable`, like `AudioBackend` (`close()`) and the `SheetGroup` and `Image` handles (`release()`): a map lives as long as its scene, not a block.
+6. **Threads (owner answer).** Runtime thread only (ADR-0018), documented and not checked by the map: ADR-0055 checks caches only, and `get` is on the render and collision paths. The constructor and `close()` go through the group, which checks the thread of the image cache. Changes run in the update phase (`REQ-LOOP-003`); rendering only reads (`REQ-LOOP-006`).
+7. **Read API (owner answer).** `get(tx, ty)`, `isEmpty(tx, ty)`, `getWidth()`, `getHeight()`, `getTileWidth()`, `getTileHeight()`, `getTileset()`, `isClosed()`; `set` and `clear` return `void`; no bulk copy yet. The module reads the cell array through a package-private accessor (`getCells()`, shared, not copied), for the renderer and loaders of the next batches and for the layout test.
+8. **Storage.** One `int[]` of `width × height` cells, filled with `EMPTY` at creation; the cell `(tx, ty)` is at `ty * width + tx`, the bottom row first (ADR-0028); 4 bytes per cell. An index outside the map throws `IndexOutOfBoundsException` with the message `Cell outside the map: <tx>, <ty> (size <width>x<height>)`.
+9. **Allocation.** `get`, `isEmpty`, `set` and `clear` allocate nothing when they succeed (an exception message is built only on a refusal); `TileMapAllocationTest` asserts it over 100 rounds of the 10,000 cells of a 100 × 100 map with the 1 KiB tolerance of the `ecs` allocation tests.
+10. **Example (owner answer).** `TileMapExample` in `examples.tilemap`, headless: a tileset of two 16 by 16 pixel tiles added to a scene's sheet group, a 10 × 4 map, a ground row at `y = 0` with a cleared hole, a four-tile platform on the third row, the cells read back; the scene releases its group, the tileset image stays cached until the map is closed.
+11. **Device test.** `TileMapTest` in `android/verification` (API 21): the grid, the corners and the refused cells and tiles, the refused sizes and tileset, and the release at close with the use after close, with the expected values of the JVM tests. Its tileset image comes from a decoder registered for a test extension, so it needs no image encoder; its logic was checked on the JVM with a temporary JUnit 5 copy.
+
+## Options considered
+
+- Type: final class (chosen: one storage, no second implementation planned) vs an interface with one implementation (room for chunked storage, a type nobody implements yet).
+- Tileset reference: a `Tileset` type owned by the map (chosen: the home of the per-tile properties and rules of batches 4 and 5) vs no type until batch 4 (`getTilesetId()` and `getSheet()` on the map, then moved) vs a `Tileset` created by the game and handed over (ownership transfer, a tileset shared by two maps needs its own count).
+- Empty value: `-1` with 0-based tiles (chosen: the sheet numbering unchanged) vs `0` with tiles shifted by one (the Tiled `gid` form, an offset in every consumer).
+- Tile check: against the cell count (chosen: a wrong index fails where it is written) vs only `≥ EMPTY` (fails later, at rendering).
+- Limits: the `int[]` limit only (chosen: no value the documents do not state) vs an engine cap on the side length (a value to choose without a need).
+- Tile size: the sheet's cell size (chosen: one source) vs a parameter checked against the sheet (redundant).
+- Close: plain idempotent `close()` (chosen, like `AudioBackend`, `SheetGroup` and `Image`) vs `AutoCloseable` (try-with-resources for tools, but a map is not scoped to a block).
+- Thread: documented (chosen, ADR-0055) vs a `ThreadConfinement` check on every call (a volatile read on every cell access).
+- Reads: minimal (chosen) vs a bulk copy now (no consumer yet) vs `set` and `clear` returning the previous tile (no consumer yet; the tile-changed listener of batch 4 reports the old tile).
+
+## Consequences
+
+- Positive consequences: maps can be built and edited in code; the tileset stays cached while a map uses it, whoever releases first; every later batch (rendering, loaders, auto-tiling, collision) reads the same cell array and adds to the same two types.
+- Costs / constraints: `TileMap.EMPTY` is `-1`, so a loader of a format with `0` as empty (Tiled) converts; a map cannot change size or tileset; a game must not use a map after closing it.
+- Impact on modules and APIs: `tilemap` (first public types `TileMap` and `Tileset`; its `maven.javadoc.skip` removed, `REQ-CORE-003`; test-scope dependencies on the `resources` and `graphics` test JARs and on `test-support`, ADR-0045); `examples` depends on `tilemap` (`TileMapExample`); the Android verification runs `TileMapTest`.
+- Impact on tests and documentation: `features/tile-map.md`, `features/README.md`, `contracts.md`, `api-index.md`, `engine-features.md`, `roadmap.md`, `traceability.md`, `android-compatibility.md`.
+
+## Validation
+
+Owner answers of 2026-11-28 (decisions 1 to 7 and 10, "all recommended"); the rest under the batch delegation. Tests: `TileMapTest`, `TileMapAllocationTest`, `TileMapExampleTest`, Android `TileMapTest`.

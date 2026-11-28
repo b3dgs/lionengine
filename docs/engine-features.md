@@ -20,7 +20,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Images, sprites and animations](#images-sprites-and-animations) | Available | 2 |
 | [Audio](#audio) | In progress | 2 |
 | [Objects and behaviors](#objects-and-behaviors) | In progress | 3 |
-| [Tile maps](#tile-maps) | Specified | 3 |
+| [Tile maps](#tile-maps) | In progress | 3 |
 | [Camera](#camera) | Specified | 3 |
 | [Input](#input) | Specified | 3–4 |
 | [Platforms](#platforms) | In progress | 1–4 |
@@ -122,6 +122,8 @@ Works now: a world of objects created and removed by ID at any time, the changes
 - Maps made with the Tiled editor (JSON export) are loaded directly; maps can also be built in code.
 - Tiles can be placed, changed and destroyed during the game; neighbors update their look automatically (auto-tiling).
 - Solid tiles block objects; only the visible part of a map is drawn, so map size does not slow rendering.
+
+Works now: a map built in code over a tileset image cut into tiles: tiles are placed, read and removed by their column and row, counted from the bottom-left corner upward like the world; a place outside the map or a tile the tileset does not have is refused at once instead of failing later, and placing or reading tiles costs no memory churn. The map keeps its tileset image loaded for as long as it is open, even after the scene let go of its own copy, and gives it back when the scene closes it (example `TileMapExample`). Drawing, loading from Tiled, auto-tiling and solid tiles come with the next batches.
 
 ## Camera
 

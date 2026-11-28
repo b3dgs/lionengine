@@ -18,5 +18,11 @@
 /**
  * Tile maps: grid, tileset reference, loaders, viewport rendering, auto-tiling and tile collision through the physics
  * shape query.
+ *
+ * <p>
+ * A {@link com.b3dgs.lionengine.tilemap.TileMap} is a single-layer grid of tiles, edited by {@code int} tile
+ * coordinates from the bottom-left cell, Y up; its {@link com.b3dgs.lionengine.tilemap.Tileset} is a sprite sheet of a
+ * sheet group, on which the map holds its own handle until it is closed (ADR-0009, ADR-0028, ADR-0086).
+ * </p>
  */
 package com.b3dgs.lionengine.tilemap;

@@ -14,9 +14,6 @@
     <description>Tile maps</description>
     <properties>
         <radial.base-package>com.b3dgs.lionengine.tilemap</radial.base-package>
-        <!-- No public type yet: javadoc refuses an empty module. The batch that adds the first public type
-             removes this property (REQ-CORE-003). -->
-        <maven.javadoc.skip>true</maven.javadoc.skip>
     </properties>
     <dependencies>
         <dependency>
@@ -43,6 +40,28 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-physics</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0045: the fake provider of the resources test JAR, the PNG writer of the graphics test JAR and the
+             recording render backend of test-support as texture store. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-graphics</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-test-support</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

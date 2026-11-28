@@ -130,10 +130,10 @@ Details: [`features/audio-short-and-long-sounds.md`](../features/audio-short-and
 
 Details: [`features/sprite-sheet.md`](../features/sprite-sheet.md), [`features/sprite.md`](../features/sprite.md), [`features/animated-sprite.md`](../features/animated-sprite.md).
 
-## Tile map (ADR-0009, ADR-0028, ADR-0032)
+## Tile map (ADR-0009, ADR-0028, ADR-0032, ADR-0086)
 
-- Single-layer grid of cells, each empty or a tileset cell index; `int` tile coordinates with the origin at the bottom-left, Y up; tile size in logical-frame pixels; `set`, `get`, `clear` with bounds checking; flat row-major `int[]` storage.
-- Tileset referenced by sprite sheet id and reference-counted by the map; the owning scene closes the map, which releases the sheet.
+- Single-layer grid of cells (`TileMap`), each empty (`TileMap.EMPTY`, `-1`) or a tileset cell index; `int` tile coordinates with the origin at the bottom-left, Y up; tile size in logical-frame pixels; `set`, `get`, `clear` with bounds checking; flat row-major `int[]` storage.
+- Tileset (`Tileset`, owned by its map) referenced by sprite sheet id in a sheet group, on which the map holds its own handle; the owning scene closes the map (idempotent), which releases the handle; a closed map refuses every other call.
 - Loading through an abstract loader over `resources`; first real format Tiled JSON (orthogonal, finite, one tile layer, one tileset, array or base64 data with optional zlib or gzip; unsupported features rejected).
 - Rendering: only tiles intersecting a viewport rectangle in logical-frame pixels plus a margin, by emitting commands; read-only.
 - Destruction: ordered auto-tiling rules (8-neighbor bitmask plus care mask, bit 0 north then clockwise, first match wins; file format `lionengine.autotile`) update neighbors in the update phase; a synchronous tile-changed listener reports cell, old and new tile.
