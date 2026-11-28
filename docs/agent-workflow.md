@@ -32,6 +32,18 @@ Cloud work is routed to the smallest Claude model that fits the task (owner requ
 | Sonnet | A batch that applies a `VALIDATED` contract with no new public API decision, adding tests to existing code, fixing Sonar issues, extending device tests |
 | Opus | The first batch of a module or any new public API, ADRs and decision packets, cross-module or architecture changes, determinism, performance and Android/DEX investigations, reviewing local-agent pull requests |
 
+Each prompt also names its reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`), chosen from the batch, not from the model alone:
+
+| Effort | When |
+|---|---|
+| `low` | Mechanical work with a known result: a sweep, a rename, a row to fill, a check to run and report (Haiku) |
+| `medium` | One module, a `VALIDATED` contract and the patterns of an earlier batch to copy; tests or Sonar fixes on existing code (Sonnet) |
+| `high` | A batch with a few details the documents leave open, several modules touched, or exact numeric behavior to derive (step numbers, floating-point edges); the default for an Opus batch |
+| `xhigh` | The first public API of a module, an ADR with several options, resource ownership, threading or determinism rules, or a cross-module change |
+| `max` | Only when the owner asks, or for an investigation a `high` or `xhigh` session could not close (a failure it cannot explain) |
+
+The subagents carry their effort in their definition: `docs-checker` `low`, `test-writer` `medium`.
+
 ## Delegation to local agents
 
 Claude Code can delegate token-heavy, well-specified work to local models and review the result. Machines, model profiles, machine setup, delegation criteria, task files, escalation and the merge gate are in [`local-agents.md`](local-agents.md) (VALIDATED, issue #910; escalation, hand-off and merge gate in ADR-0053). The hand-off is a task file in, a `local/` branch and a report out; the compact entry file of a local worker is [`local-agent-entry.md`](local-agent-entry.md). The first local run is the benchmark of `OQ-170`.

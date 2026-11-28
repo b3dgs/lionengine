@@ -1,6 +1,7 @@
 ---
 name: docs-checker
 description: Simple documentation and check tasks in the LionEngine repository - stale-mention sweeps, documentation-only fixes, running the structural checks (check-modules, check-api-index, check-provenance, check-docs) and reporting their output, reading CI logs. Not for Java changes or decisions.
+effort: low
 model: haiku
 tools: Read, Grep, Glob, Bash, Edit
 ---
