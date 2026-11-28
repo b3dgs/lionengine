@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -46,7 +47,9 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * coordinates from the bottom-left cell, a cell beyond each edge and a tile outside the tileset are refused, invalid
  * sizes and a number of cells above {@code Integer.MAX_VALUE} are refused without acquiring the tileset, and the map
  * keeps the tileset image after the scene released its group until it is closed, once, after which it refuses every
- * use. Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest). The tileset image
+ * use; rendering adds one command per visible non-empty tile, the bottom row at the bottom of the view, with the
+ * margin, and nothing for a rectangle outside the map (ADR-0087). Expected values are the ones of the JVM tests of
+ * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest). The tileset image
  * comes from a stand-in decoder, so that the test needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -201,6 +204,76 @@ public final class TileMapTest
         assertThrows(IllegalStateException.class, () -> map.set(0, 0, 1));
         assertThrows(IllegalStateException.class, () -> map.clear(0, 0));
         assertThrows(IllegalStateException.class, tileset::getSheet);
+    }
+
+    /**
+     * Rendering adds one command per non-empty tile of the rectangle plus the margin, with the source rectangle of its
+     * sheet cell, its position relative to the view with the bottom row at the bottom (Y flip) and the layer of the
+     * map; a rectangle outside the map, even at the ends of the {@code int} range, adds nothing; rendering never
+     * changes the map, and a closed map refuses it (REQ-MAP-005, REQ-LOOP-006, ADR-0087).
+     *
+     * @throws IOException If the image cannot be written.
+     */
+    @Test
+    public void testRender() throws IOException
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, WIDTH, HEIGHT);
+        for (int ty = 0; ty < HEIGHT; ty++)
+        {
+            for (int tx = 0; tx < WIDTH; tx++)
+            {
+                map.set(tx, ty, (tx + ty * WIDTH) % TILE_COUNT);
+            }
+        }
+        map.clear(1, 1);
+        final CommandBuffer commands = new CommandBuffer(320, 320, 1);
+
+        assertEquals(TileMap.DEFAULT_RENDER_MARGIN, map.getRenderMargin());
+        map.setRenderMargin(0);
+        map.setLayer(2);
+        map.render(commands, 0, 0, WIDTH * 16, HEIGHT * 16);
+
+        assertEquals(WIDTH * HEIGHT - 1, commands.size());
+        assertEquals(0.0F, commands.getX(0), 0.0F);
+        assertEquals(0.0F, commands.getY(0), 0.0F);
+        assertEquals(16, commands.getSourceX(0));
+        assertEquals(16, commands.getSourceY(0));
+        assertEquals(2, commands.getLayer(0));
+        final int last = commands.size() - 1;
+        assertEquals((WIDTH - 1) * 16.0F, commands.getX(last), 0.0F);
+        assertEquals((HEIGHT - 1) * 16.0F, commands.getY(last), 0.0F);
+        assertEquals(16, commands.getSourceX(last));
+        assertEquals(16, commands.getSourceY(last));
+
+        commands.clear();
+        map.render(commands, 8, 4, 32, 16);
+        assertEquals(5, commands.size());
+        assertEquals(-8.0F, commands.getX(2), 0.0F);
+        assertEquals(4.0F, commands.getY(2), 0.0F);
+
+        commands.clear();
+        map.setRenderMargin(1);
+        map.render(commands, 16, 16, 16, 16);
+        assertEquals(8, commands.size());
+        assertEquals(-16.0F, commands.getX(0), 0.0F);
+        assertEquals(-16.0F, commands.getY(0), 0.0F);
+
+        commands.clear();
+        map.setRenderMargin(0);
+        map.render(commands, -1000, -1000, 900, 900);
+        map.render(commands, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        map.render(commands, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        assertEquals(0, commands.size());
+        assertThrows(IllegalArgumentException.class, () -> map.setRenderMargin(-1));
+        assertThrows(IllegalArgumentException.class, () -> map.render(commands, 0, 0, 0, 1));
+        assertTrue(map.isEmpty(1, 1));
+        assertEquals(1, map.get(1, 0));
+
+        map.close();
+        assertThrows(IllegalStateException.class, () -> map.render(commands, 0, 0, 1, 1));
+        group.release();
     }
 
     /**
