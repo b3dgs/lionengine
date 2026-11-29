@@ -29,14 +29,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewRectangle;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.ZoomCurve;
 
 /**
  * Runs {@code camera} on Android API 21 (ADR-0044): the scale, the view transform and the view rectangle at the zoom
  * range ends and between, the interpolation with {@code alpha}, absolute and relative translation, the zoom clamp and
  * its range, the whole-pixel rectangle rounded down with its saturation, the round trip of the conversions and the
  * refused values; the follow through a lookup, its frame-rate independent smoothing with {@code StrictMath.expm1}, the
- * snap distance and the stop on an absent target. Expected values are the ones of the JVM tests of
- * {@code lionengine-camera} (CameraTest, CameraFollowTest, ViewTransformTest, ViewRectangleTest).
+ * snap distance and the stop on an absent target; the zoom curves, the animated zoom reaching its target on the same
+ * step at 30, 60 and 120 steps per second, the zoom interpolated with {@code alpha}, the anchor keeping its pixel,
+ * the anchor ignored while following and the replacement of a running animation. Expected values are the ones of the
+ * JVM tests of {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, ZoomCurveTest,
+ * ViewTransformTest, ViewRectangleTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class CameraTest
@@ -337,6 +341,116 @@ public final class CameraTest
 
         assertEquals(30.0, camera.getX(), EXACT);
         assertEquals(camera.getViewTransform(1.0), camera.getViewTransform(0.0));
+    }
+
+    /**
+     * The curves at 0.25, 0.5 and 0.75; a zoom from 1 to 3 over one second at 30, 60 and 120 steps per second is
+     * still running one step before the end and exactly 3 on the last step, with the same zoom at half time.
+     */
+    @Test
+    public void testZoomAnimation()
+    {
+        assertEquals(0.15625, ZoomCurve.SMOOTHSTEP.apply(0.25), EXACT);
+        assertEquals(0.5, ZoomCurve.SMOOTHSTEP.apply(0.5), EXACT);
+        assertEquals(0.5625, ZoomCurve.EASE_IN.apply(0.75), EXACT);
+        assertEquals(0.4375, ZoomCurve.EASE_OUT.apply(0.25), EXACT);
+        assertEquals(0.75, ZoomCurve.LINEAR.apply(0.75), EXACT);
+        for (final ZoomCurve curve : ZoomCurve.values())
+        {
+            for (final int rate : new int[]
+            {
+                30, 60, 120
+            })
+            {
+                final Camera camera = create();
+                camera.zoomTo(3.0, 1.0, curve);
+                step(camera, rate / 2, 1.0 / rate);
+
+                assertEquals(1.0 + 2.0 * curve.apply(0.5), camera.getZoom(), TOLERANCE);
+
+                step(camera, rate / 2 - 1, 1.0 / rate);
+
+                assertTrue(camera.isZooming());
+
+                step(camera, 1, 1.0 / rate);
+
+                assertEquals(3.0, camera.getZoom(), EXACT);
+                assertFalse(camera.isZooming());
+            }
+        }
+
+        final Camera camera = create();
+        camera.setPosition(2.0, 3.0);
+        camera.capture();
+        camera.zoomTo(2.0, 1.0, ZoomCurve.LINEAR);
+        camera.update(0.5);
+
+        assertEquals(new ViewTransform(20.0, 120.0, 180.0), camera.getViewTransform(0.5));
+    }
+
+    /**
+     * A zoom to 4 towards the anchor {@code (5, 2)} keeps it on the pixel {@code (240, 88)} in the frames of every
+     * step and ends with the center at {@code (3.75, 1.5)}; while following, the anchor is ignored; a new request
+     * replaces the running one from the current zoom.
+     */
+    @Test
+    public void testZoomAnchor()
+    {
+        final Camera camera = create();
+        camera.zoomTo(4.0, 0.5, ZoomCurve.SMOOTHSTEP, 5.0, 2.0);
+        for (int i = 0; i < 30; i++)
+        {
+            step(camera, 1, 1.0 / 60.0);
+            for (final double alpha : new double[]
+            {
+                0.0, 0.5, 1.0
+            })
+            {
+                assertEquals(240.0, camera.getViewTransform(alpha).toScreenX(5.0), TOLERANCE);
+                assertEquals(88.0, camera.getViewTransform(alpha).toScreenY(2.0), TOLERANCE);
+            }
+        }
+        assertEquals(3.75, camera.getX(), TOLERANCE);
+        assertEquals(1.5, camera.getY(), TOLERANCE);
+
+        final double[] hero =
+        {
+            1.0, 1.0, 1.0
+        };
+        final Camera following = create();
+        following.setFollowLookup((key, position) -> locate(hero, key, position));
+        following.follow(HERO);
+        following.zoomTo(4.0, 1.0, ZoomCurve.LINEAR, 10.0, 10.0);
+        step(following, 30, 1.0 / 60.0);
+
+        assertEquals(1.0, following.getX(), EXACT);
+        assertEquals(1.0, following.getY(), EXACT);
+        assertEquals(2.5, following.getZoom(), TOLERANCE);
+
+        following.zoomTo(1.0, 0.5, ZoomCurve.LINEAR);
+        step(following, 15, 1.0 / 60.0);
+
+        assertEquals(1.75, following.getZoom(), TOLERANCE);
+        final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                                                            () -> following.zoomTo(2.0, 1.0, null));
+
+        assertEquals("Zoom curve null", error.getMessage());
+    }
+
+    /**
+     * Runs update steps, each after a capture.
+     *
+     * @param camera The camera.
+     * @param steps The number of steps.
+     * @param stepSeconds The step, in seconds.
+     */
+    private static void step(Camera camera, int steps, double stepSeconds)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            camera.capture();
+            camera.update(stepSeconds);
+        }
     }
 
     /**
