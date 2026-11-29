@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -850,5 +851,114 @@ final class TiledMapLoaderTest
         assertRefused(withProperties(property.replace("RULES",
                                                       "{\"name\": \"autotile\", \"value\": \"ground.json\"}")),
                       message);
+    }
+
+    /**
+     * Returns the default map with other per-tile data in its tileset.
+     *
+     * @param tiles The {@code tiles} field and its value, or an empty text for none.
+     * @return The JSON text.
+     */
+    private static String withTiles(String tiles)
+    {
+        final String text = TiledJson.map();
+        final int start = text.indexOf("\"tiles\": [");
+        final int end = text.indexOf("]}]}", start) + "]}]".length();
+        final String replaced = text.substring(0, start) + tiles + text.substring(end);
+        return tiles.isEmpty() ? replaced.replace("\"spacing\": 0,\n", "\"spacing\": 0\n") : replaced;
+    }
+
+    /**
+     * The tile property {@code collision} of {@link TiledJson#EMBEDDED} makes the tile {@code 0} solid and only it;
+     * the shape query of the map finds the one cell holding it, in the top row after the row flip (REQ-MAP-008).
+     */
+    @Test
+    void testCollision()
+    {
+        final TileMap map = load(TiledJson.map());
+        final Tileset tileset = map.getTileset();
+
+        assertSame(TileCollision.SOLID, tileset.getCollision(0));
+        for (int tile = 1; tile < tileset.getTileCount(); tile++)
+        {
+            assertSame(TileCollision.EMPTY, tileset.getCollision(tile));
+        }
+        final Box[] results =
+        {
+            new Box(), new Box()
+        };
+        assertEquals(1, map.query(new Box(1.5, 1.0, 3.0, 2.0), results));
+        assertEquals(0.5, results[0].getX());
+        assertEquals(1.5, results[0].getY());
+        map.close();
+    }
+
+    /**
+     * The values {@code solid} and {@code empty}, with the type {@code string} or no type; other properties and tile
+     * fields are ignored; for a property given twice the first is read; a tile without the property, without
+     * properties, or absent from {@code tiles}, and a tileset without {@code tiles}, are empty.
+     *
+     * @param tiles The {@code tiles} field.
+     * @param solids The solid tiles, as a text of the tile digits.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "\"tiles\": [{\"id\": 2, \"properties\": [{\"name\": \"collision\", \"value\": \"solid\"}]},"
+        + "{\"id\": 0, \"properties\": [{\"name\": \"collision\", \"type\": \"string\", \"value\": \"empty\"}]}]|2",
+        "\"tiles\": [{\"id\": 5, \"type\": \"wall\", \"probability\": 0.5, \"animation\": [], \"properties\": ["
+        + "{\"name\": \"sound\", \"type\": \"int\", \"value\": 3},"
+        + "{\"name\": \"collision\", \"value\": \"solid\"},"
+        + "{\"name\": \"collision\", \"value\": \"empty\"}]}]|5",
+        "\"tiles\": [{\"id\": 1}, {\"id\": 3, \"properties\": []},"
+        + "{\"id\": 4, \"properties\": [{\"name\": \"other\", \"value\": \"solid\"}]}]|''",
+        "\"tiles\": []|''",
+        "''|''"
+    })
+    void testCollisionValues(String tiles, String solids)
+    {
+        final TileMap map = load(withTiles(tiles));
+        final Tileset tileset = map.getTileset();
+
+        for (int tile = 0; tile < tileset.getTileCount(); tile++)
+        {
+            final TileCollision expected = solids.indexOf('0' + tile) >= 0 ? TileCollision.SOLID : TileCollision.EMPTY;
+            assertSame(expected, tileset.getCollision(tile), "Tile " + tile);
+        }
+        map.close();
+    }
+
+    /**
+     * A {@code tiles} field that is not an array of objects, an id missing, not an integer, outside {@code tilecount}
+     * or given twice, properties that are not an array of objects, a property {@code collision} of another type, of
+     * another value or not a string are refused; nothing is left.
+     *
+     * @param tiles The {@code tiles} field.
+     * @param message The start of the message.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "\"tiles\": 3|Expected",
+        "\"tiles\": [3]|Expected",
+        "\"tiles\": [{\"properties\": []}]|Missing value",
+        "\"tiles\": [{\"id\": \"0\"}]|Expected",
+        "\"tiles\": [{\"id\": -1}]|Tile id outside the tileset: -1 (tiles: 6)",
+        "\"tiles\": [{\"id\": 6}]|Tile id outside the tileset: 6 (tiles: 6)",
+        "\"tiles\": [{\"id\": 1}, {\"id\": 1}]|Tile id given twice: 1",
+        "\"tiles\": [{\"id\": 1, \"properties\": 3}]|Expected",
+        "\"tiles\": [{\"id\": 1, \"properties\": [3]}]|Expected",
+        "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"type\": \"file\", "
+        + "\"value\": \"solid\"}]}]|Property collision not a string: file",
+        "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"one-way\"}]}]"
+        + "|Collision neither empty nor solid: one-way",
+        "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"SOLID\"}]}]"
+        + "|Collision neither empty nor solid: SOLID",
+        "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": true}]}]|Expected",
+        "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\"}]}]|Missing value"
+    })
+    void testCollisionRefused(String tiles, String message)
+    {
+        assertRefused(withTiles(tiles), message);
     }
 }

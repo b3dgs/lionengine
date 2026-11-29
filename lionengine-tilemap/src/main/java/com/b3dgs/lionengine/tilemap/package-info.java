@@ -26,7 +26,10 @@
  * the tiles of a visible rectangle in map pixels, plus a margin, as render commands (ADR-0087). A destroyed tile
  * updates its 8 neighbors with the {@link com.b3dgs.lionengine.tilemap.AutoTileRules} of the tileset, given in code or
  * read from a {@code lionengine.autotile} file, and every change of a cell is reported to the synchronous
- * {@link com.b3dgs.lionengine.tilemap.TileChangedListener} (ADR-0089).
+ * {@link com.b3dgs.lionengine.tilemap.TileChangedListener} (ADR-0089). Each tile of the tileset is
+ * {@link com.b3dgs.lionengine.tilemap.TileCollision#EMPTY} or {@link com.b3dgs.lionengine.tilemap.TileCollision#SOLID},
+ * from the code or the Tiled tile property {@code collision}, and the map is the {@code physics} shape query of its
+ * solid cells in a world placement in meters, for the collision of the standard traits (ADR-0028, ADR-0090).
  * </p>
  */
 package com.b3dgs.lionengine.tilemap;

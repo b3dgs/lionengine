@@ -36,12 +36,14 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
+import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.Tileset;
@@ -56,9 +58,12 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * a JSON array and from base64 data, uncompressed, zlib and gzip through {@code java.util.zip}, and corrupt or
  * truncated compressed data is refused (ADR-0088); destroying a tile empties it, its neighbors take the tiles of the
  * auto-tiling rules, given in code or by the Tiled tileset property {@code autotile}, and the tile-changed listener
- * receives each change in order, the next rendering drawing the hole (ADR-0089). Expected values are the ones of the
- * JVM tests of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
- * AutoTileRulesLoaderTest). The tileset image
+ * receives each change in order, the next rendering drawing the hole (ADR-0089); the shape query finds one box per
+ * solid cell in the world placement, row by row from the bottom-left, nothing outside the map, and follows set,
+ * clear and destroy, the collision coming from the code or from the Tiled tile property {@code collision}
+ * (ADR-0090). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
+ * TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest). The
+ * tileset image
  * comes from a stand-in decoder, so that the test needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -484,6 +489,100 @@ public final class TileMapTest
                      + "[{\"neighbors\": 0, \"care\": 0, \"tile\": 6}]}");
         final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
         assertTrue(exception.getMessage(), exception.getMessage().startsWith("Tile outside the tileset: 6"));
+        group.release();
+    }
+
+    /**
+     * The shape query finds the solid cells overlapping an area, one box each in the world placement, rows from the
+     * bottom up and each row from the left, nothing outside the map, and follows set, clear and destroy at once
+     * (REQ-MAP-008, REQ-MAP-002, ADR-0090).
+     *
+     * @throws IOException If the image cannot be written.
+     */
+    @Test
+    public void testCollision() throws IOException
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, WIDTH, HEIGHT);
+        map.getTileset().setCollision(0, TileCollision.SOLID);
+        for (int tx = 0; tx < WIDTH; tx++)
+        {
+            map.set(tx, 0, 0);
+        }
+        map.set(1, 1, 1);
+        map.set(2, 1, 0);
+        map.setPlacement(-2.0, 1.0, 0.5);
+        final Box[] results =
+        {
+            new Box(), new Box(), new Box(), new Box()
+        };
+        final Box area = new Box(-1.0, 1.5, 1.0, 1.0);
+
+        assertEquals(3, map.query(area, results));
+        assertEquals(-1.25, results[0].getX(), 0.0);
+        assertEquals(1.25, results[0].getY(), 0.0);
+        assertEquals(-0.75, results[1].getX(), 0.0);
+        assertEquals(1.25, results[1].getY(), 0.0);
+        assertEquals(-0.75, results[2].getX(), 0.0);
+        assertEquals(1.75, results[2].getY(), 0.0);
+        assertEquals(0.5, results[2].getWidth(), 0.0);
+        assertEquals(0, map.query(new Box(-2.5, 1.25, 1.0, 0.5), results));
+        assertEquals(WIDTH, map.query(new Box(0.0, 0.0, 100.0, 2.5), results));
+
+        map.clear(2, 1);
+        assertEquals(2, map.query(area, results));
+        map.destroy(1, 0);
+        assertEquals(1, map.query(area, results));
+        map.set(1, 0, 0);
+        assertEquals(2, map.query(area, results));
+        assertEquals(TileCollision.EMPTY, map.getTileset().getCollision(1));
+
+        map.close();
+        assertThrows(IllegalStateException.class, () -> map.query(area, results));
+        group.release();
+    }
+
+    /**
+     * The Tiled tile property {@code collision} makes its tile solid; an unknown value is refused (REQ-MAP-008,
+     * ADR-0032, ADR-0090).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testLoadCollision() throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                   .replace("\"tilecount\": 6}",
+                            "\"tilecount\": 6, \"tiles\": [{\"id\": 0, \"properties\": [{\"name\": "
+                                                + "\"collision\", \"type\": \"string\", \"value\": \"solid\"}]}]}"));
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+        final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
+        final TileMap map = loader.load(group, LEVEL);
+        final Box[] results =
+        {
+            new Box(), new Box()
+        };
+
+        assertEquals(TileCollision.SOLID, map.getTileset().getCollision(0));
+        assertEquals(TileCollision.EMPTY, map.getTileset().getCollision(1));
+        assertEquals(1, map.query(new Box(1.5, 1.0, 3.0, 2.0), results));
+        assertEquals(0.5, results[0].getX(), 0.0);
+        assertEquals(1.5, results[0].getY(), 0.0);
+        map.close();
+
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                   .replace("\"tilecount\": 6}",
+                            "\"tilecount\": 6, \"tiles\": [{\"id\": 0, \"properties\": [{\"name\": "
+                                                + "\"collision\", \"value\": \"one-way\"}]}]}"));
+        final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
+        assertTrue(exception.getMessage(),
+                   exception.getMessage().startsWith("Collision neither empty nor solid: one-way"));
         group.release();
     }
 

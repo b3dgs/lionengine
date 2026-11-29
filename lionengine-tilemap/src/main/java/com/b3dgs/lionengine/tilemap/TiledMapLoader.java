@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
- * the subset of the engine (REQ-MAP-004, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088).
+ * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088, ADR-0090).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one tileset. The tileset is embedded in the map
@@ -40,9 +40,17 @@ import com.b3dgs.lionengine.resources.Resources;
  * several tile layers or none, several tilesets or none, a tileset without an image (an image collection), the flip
  * and rotation flags of a tile, {@code zstd} and any other compression or encoding, a global tile id outside the
  * tileset, a number of cells other than {@code width * height}, invalid base64 or compressed data. Ignored: object,
- * image and group layers, with the layers inside a group, the properties of the map and tiles, the properties of the
- * tileset but {@code autotile}, and every field this list does not name, so that files of newer Tiled versions still
- * load. The tile property {@code collision} is read by a later batch.
+ * image and group layers, with the layers inside a group, the properties of the map, the properties of the tileset
+ * but {@code autotile}, the properties of the tiles but {@code collision}, and every field this list does not name, so
+ * that files of newer Tiled versions still load.
+ * </p>
+ *
+ * <p>
+ * Collision (ADR-0032, ADR-0090): the entries of the tileset array {@code tiles} give the tile property
+ * {@code collision}, of type {@code string}, {@code "empty"} or {@code "solid"}, set on the tileset of the map
+ * ({@link Tileset#setCollision(int, TileCollision)}); a tile without it is {@link TileCollision#EMPTY}. Refused with a
+ * {@link DefinitionException}, before the sheet enters the group: an entry that is not an object, an {@code id}
+ * missing, outside {@code tilecount} or given twice, another type or value of the property.
  * </p>
  *
  * <p>
@@ -177,6 +185,7 @@ public final class TiledMapLoader implements TileMapLoader
         final int[] cells = layer.getCells();
         System.arraycopy(cells, 0, result.getCells(), 0, cells.length);
         result.getTileset().setAutoTileRules(rules);
+        tileset.setCollisions(result.getTileset());
         return result;
     }
 

@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -35,10 +36,10 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.sun.management.ThreadMXBean;
 
 /**
- * Allocation measure of the cell accesses, the destruction and the rendering of {@link TileMap}: {@code set},
- * {@code get}, {@code isEmpty}, {@code clear}, {@code destroy} with its neighbor updates and a listener, and
- * {@code render} allocate nothing (REQ-MAP-003, REQ-MAP-005, REQ-MAP-006, REQ-MAP-007, ADR-0030, ADR-0086, ADR-0087,
- * ADR-0089).
+ * Allocation measure of the cell accesses, the destruction, the rendering and the shape query of {@link TileMap}:
+ * {@code set}, {@code get}, {@code isEmpty}, {@code clear}, {@code destroy} with its neighbor updates and a listener,
+ * {@code render} and {@code query} allocate nothing (REQ-MAP-003, REQ-MAP-005, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008,
+ * ADR-0030, ADR-0086, ADR-0087, ADR-0089, ADR-0090).
  */
 final class TileMapAllocationTest
 {
@@ -58,6 +59,8 @@ final class TileMapAllocationTest
     private static final int VIEW_WIDTH = 20;
     /** Height of the rendered rectangle in pixels: 15 tiles of 1 pixel, 17 rows with the margin. */
     private static final int VIEW_HEIGHT = 15;
+    /** Measured shape queries. */
+    private static final int QUERIES = 10_000;
     /** Allocation tolerance, in bytes, over every measured round. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
@@ -134,6 +137,68 @@ final class TileMapAllocationTest
         assertEquals((FRAMES + 1L) * (VIEW_WIDTH + 2) * (VIEW_HEIGHT + 2), total);
         map.close();
         group.release();
+    }
+
+    /**
+     * Ten thousand shape queries of a moving area over a map of solid and empty tiles, with a placement that is not
+     * the default, allocate nothing, after a warm-up query.
+     */
+    @Test
+    void testQueryAllocatesNothing()
+    {
+        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, PngWriter.rgba(2, 2, new int[TILE_COUNT]).write());
+        final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
+        final SheetGroup group = new SheetGroup(cache);
+        group.add(TILES, IMAGE, new SheetGrid(1, 1));
+        final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
+        round(map);
+        for (int ty = 0; ty < SIZE; ty++)
+        {
+            for (int tx = 0; tx < SIZE; tx++)
+            {
+                map.set(tx, ty, (tx + ty) % TILE_COUNT);
+            }
+        }
+        map.getTileset().setCollision(0, TileCollision.SOLID);
+        map.getTileset().setCollision(2, TileCollision.SOLID);
+        map.setPlacement(-3.0, 2.0, 0.5);
+        final Box area = new Box();
+        final Box[] results =
+        {
+            new Box(), new Box(), new Box(), new Box()
+        };
+        long total = query(map, area, results, 0);
+
+        final long before = bean.getCurrentThreadAllocatedBytes();
+        for (int q = 1; q <= QUERIES; q++)
+        {
+            total += query(map, area, results, q);
+        }
+        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        // An area of 2 by 2 cells inside the map, half of them solid.
+        assertEquals((QUERIES + 1L) * 2, total);
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Queries an area of 2 by 2 cells moving over the map.
+     *
+     * @param map The map, placed at {@code (-3, 2)} with cells of 0.5 m.
+     * @param area The area, moved.
+     * @param results The results.
+     * @param step The step of the move.
+     * @return The number of found cells.
+     */
+    private static int query(TileMap map, Box area, Box[] results, int step)
+    {
+        final int cell = step % (SIZE - 2);
+        area.set(-3.0 + (cell + 1) * 0.5, 2.0 + (cell + 1) * 0.5, 1.0, 1.0);
+        return map.query(area, results);
     }
 
     /**

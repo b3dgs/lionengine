@@ -16,14 +16,16 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The tileset of a {@link TileMap}: the sprite sheet whose cells are its tiles, and the map's own handle on the sheet
- * group that holds it, and the auto-tiling rules of its tiles (REQ-MAP-001, REQ-MAP-006, REQ-SHEET-001, REQ-RES-003,
- * ADR-0028, ADR-0032, ADR-0086, ADR-0089).
+ * group that holds it, the auto-tiling rules and the collision property of its tiles (REQ-MAP-001, REQ-MAP-006,
+ * REQ-MAP-008, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032, ADR-0086, ADR-0089, ADR-0090).
  *
  * <p>
  * A tileset is created by its map and owned by it: the map acquires a handle on the {@link SheetGroup} of the sheet
@@ -46,6 +48,15 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * Collision: each tile has a {@link TileCollision}, {@link TileCollision#EMPTY} by default. The shape query of the map
+ * ({@link TileMap#query(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Box[])}) finds the cells whose
+ * tile is {@link TileCollision#SOLID}, so a change of a cell changes its collision at once, and a change of the
+ * property of a tile ({@link #setCollision(int, TileCollision)}) changes every cell holding that tile from the next
+ * query on, with no notification (the tile-changed listener reports cells). The Tiled loader sets the property from
+ * the tile property {@code collision} (ADR-0032, ADR-0090).
+ * </p>
+ *
+ * <p>
  * Once the map is closed, every call throws an {@link IllegalStateException}. Runtime thread only, like its map
  * (ADR-0018); the rule is documented, not checked (ADR-0055).
  * </p>
@@ -54,6 +65,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 public final class Tileset
 {
+    /** Detail of the number of tiles in a message. */
+    private static final String TILES = " (tiles: ";
+
     /** The id of the sheet in its group. */
     private final ResourceKey id;
     /** The sheet whose cells are the tiles. */
@@ -62,6 +76,8 @@ public final class Tileset
     private final SheetGroup group;
     /** The auto-tiling rules, checked against the tiles. */
     private AutoTileRules autoTileRules = AutoTileRules.NONE;
+    /** The collision property of each tile, indexed by tile. */
+    private final TileCollision[] collisions;
 
     /**
      * Creates the tileset of a map.
@@ -77,6 +93,8 @@ public final class Tileset
         this.id = id;
         this.sheet = sheet;
         this.group = group;
+        collisions = new TileCollision[sheet.getCellCount()];
+        Arrays.fill(collisions, TileCollision.EMPTY);
     }
 
     /**
@@ -151,11 +169,57 @@ public final class Tileset
         {
             throw new IllegalArgumentException("Auto-tiling tile outside the tileset: "
                                                + rules.getMaxTile()
-                                               + " (tiles: "
+                                               + TILES
                                                + count
                                                + ')');
         }
         autoTileRules = rules;
+    }
+
+    /**
+     * Returns the collision property of a tile. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The collision property, {@link TileCollision#EMPTY} unless set.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
+     * @throws IllegalStateException If the map is closed.
+     */
+    public TileCollision getCollision(int tile)
+    {
+        checkOpen();
+        return collisions[checkTile(tile)];
+    }
+
+    /**
+     * Sets the collision property of a tile, in the update phase: every cell of the map holding the tile is found by
+     * the next shape query as the property says. Nothing is notified. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @param collision The collision property (never {@code null}).
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included) or
+     *             the property is {@code null}; nothing is changed.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public void setCollision(int tile, TileCollision collision)
+    {
+        checkOpen();
+        checkTile(tile);
+        if (collision == null)
+        {
+            throw new IllegalArgumentException("Tile collision is null");
+        }
+        collisions[tile] = collision;
+    }
+
+    /**
+     * Tells whether a tile is solid, without the checks, for the shape query of the map.
+     *
+     * @param tile The tile, a tile of the tileset.
+     * @return {@code true} if its collision property is {@link TileCollision#SOLID}.
+     */
+    boolean isSolid(int tile)
+    {
+        return collisions[tile] == TileCollision.SOLID;
     }
 
     /**
@@ -177,6 +241,26 @@ public final class Tileset
     void release()
     {
         group.release();
+    }
+
+    /**
+     * Checks that a value is a tile of the tileset.
+     *
+     * @param tile The value.
+     * @return The tile.
+     * @throws IllegalArgumentException If the value is not a tile of the tileset.
+     */
+    private int checkTile(int tile)
+    {
+        if (tile < 0 || tile >= collisions.length)
+        {
+            throw new IllegalArgumentException("Tile outside the tileset: "
+                                               + tile
+                                               + TILES
+                                               + collisions.length
+                                               + ')');
+        }
+        return tile;
     }
 
     /**

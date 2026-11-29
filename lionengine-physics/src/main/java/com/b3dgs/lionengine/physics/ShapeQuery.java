@@ -25,7 +25,8 @@ package com.b3dgs.lionengine.physics;
  * Implemented by a provider of static shapes, first the tile map of {@code tilemap} (its solid tile boxes, placed in
  * the world by its origin and tile size in meters, ADR-0028), and called by a collision system of {@code traits}; the
  * two meet through this interface only, so {@code tilemap} never depends on {@code ecs} and {@code traits} never on
- * {@code tilemap} (ADR-0021). The implementation and its contract tests come with the tile-collision batch.
+ * {@code tilemap} (ADR-0021). The tile map implements it since tile-map batch 5 (ADR-0090); every implementation
+ * binds the contract suite {@code ShapeQueryContract} of the {@code physics} test JAR (ADR-0045, ADR-0083).
  * </p>
  *
  * <p>
