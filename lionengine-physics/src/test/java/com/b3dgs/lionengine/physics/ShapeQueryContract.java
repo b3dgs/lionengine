@@ -41,13 +41,19 @@ import com.sun.management.ThreadMXBean;
  * The suite checks the found shapes by the strict overlap of {@link Box#overlaps(Box)} (touching is not found), the
  * written boxes, the count returned beyond the buffer, the boxes left unchanged after the written count, the null
  * arguments, an order that depends only on the content and the area, and that a query allocates nothing (JVM only,
- * per-thread allocation counter, 1 KiB tolerance over {@value #QUERIES} queries).
+ * per-thread allocation counter, 1 KiB tolerance over {@value #QUERIES} queries). The measure follows a warm-up in
+ * rounds of {@value #QUERIES} queries, repeated until a round allocates nothing (at most {@value #WARM_UP_ROUNDS}
+ * rounds): the JVM allocates a little once while it compiles the code of the query, at a moment that depends on the
+ * compilation, so a single warm-up query is not enough for a provider of several methods; a provider that allocates
+ * in each query never has a round without allocation and fails the measure (ADR-0030).
  * </p>
  */
 public abstract class ShapeQueryContract
 {
     /** Queries of the allocation measure. */
     private static final int QUERIES = 10_000;
+    /** Largest number of warm-up rounds before the allocation measure. */
+    private static final int WARM_UP_ROUNDS = 20;
     /** Allocation tolerance, in bytes. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** A marker value no shape of the suite has. */
@@ -252,7 +258,27 @@ public abstract class ShapeQueryContract
     }
 
     /**
-     * Queries allocate nothing.
+     * Runs {@value #QUERIES} queries and measures the bytes allocated by the thread meanwhile.
+     *
+     * @param bean The thread bean.
+     * @param query The query.
+     * @param area The area.
+     * @param results The results.
+     * @param found The total of found shapes, increased by each query.
+     * @return The allocated bytes.
+     */
+    private static long measure(ThreadMXBean bean, ShapeQuery query, Box area, Box[] results, int[] found)
+    {
+        final long before = bean.getCurrentThreadAllocatedBytes();
+        for (int i = 0; i < QUERIES; i++)
+        {
+            found[0] += query.query(area, results);
+        }
+        return bean.getCurrentThreadAllocatedBytes() - before;
+    }
+
+    /**
+     * Queries allocate nothing in steady state, after the warm-up.
      */
     @Test
     void testAllocatesNothing()
@@ -261,17 +287,20 @@ public abstract class ShapeQueryContract
         final ShapeQuery query = create(tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1));
         final Box area = new Box(1.5, 0.75, 2.0, 1.0);
         final Box[] results = buffer(4);
-        int found = query.query(area, results);
-
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < QUERIES; i++)
+        final int[] found = new int[1];
+        int round = 0;
+        long warmUp;
+        do
         {
-            found += query.query(area, results);
+            warmUp = measure(bean, query, area, results, found);
+            round++;
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        while (warmUp > 0L && round < WARM_UP_ROUNDS);
+        found[0] = 0;
 
-        final int total = found;
+        final long allocated = measure(bean, query, area, results, found);
+
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(4 * (QUERIES + 1), total);
+        assertEquals(4 * QUERIES, found[0]);
     }
 }
