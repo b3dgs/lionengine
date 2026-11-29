@@ -105,15 +105,15 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-SHEET-001 | Must | VALIDATED | ADR-0003, ADR-0033 | — | `SpriteSheetTest` (index math, margin, spacing, derived and given counts, grid outside the image, out-of-range indexes, no allocation per lookup); `SheetGridTest`; `SpriteSheetExampleTest`; device test `GraphicsTest.testSpriteSheet` on API 21 | verified by tests |
 | REQ-SHEET-002 | Should | VALIDATED | ADR-0007, ADR-0026, ADR-0028 | — | `SheetGroupTest` (duplicate and unknown ids, shared images, handles, release, failures, other thread); `SpriteSheetExampleTest`; device test `GraphicsTest.testSpriteSheet` on API 21 | verified by tests |
 | REQ-SHEET-003 | Must | VALIDATED | ADR-0032, ADR-0033 | — | `SheetLoaderTest` (valid file with every field, defaults, each missing field, each invalid field including animations and templates, a key color given twice in two forms, templates kept, unknown fields, frames and grid against the image, resource errors, limits); `SheetLoaderExampleTest`; device test `GraphicsTest.testSheetLoader` on API 21 | verified by tests |
-| REQ-CAM-001 | Must | VALIDATED | ADR-0010, ADR-0014 | — | — | no test yet |
+| REQ-CAM-001 | Must | VALIDATED | ADR-0010, ADR-0014, ADR-0091 | — | `CameraTest` (view rectangle at five zoom values and five `alpha` values, frame size and view width), `ViewRectangleTest`, `CameraExampleTest`; device test `CameraTest` on API 21 | verified by tests |
 | REQ-CAM-002 | Must | VALIDATED | ADR-0029, ADR-0034 | — | — | no test yet |
-| REQ-CAM-003 | Must | VALIDATED | ADR-0010 | — | — | no test yet |
+| REQ-CAM-003 | Must | VALIDATED | ADR-0010, ADR-0091 | — | `CameraTest` (absolute and relative translation, refused positions and overflow), `CameraAllocationTest`, `CameraExampleTest`; device test `CameraTest` on API 21 | verified by tests |
 | REQ-CAM-004 | Must | VALIDATED | ADR-0010, ADR-0029, ADR-0048 | — | — | no test yet |
 | REQ-CAM-005 | Must | VALIDATED | ADR-0010, ADR-0029 | — | — | no test yet |
 | REQ-CAM-006 | Should | VALIDATED | ADR-0029, ADR-0034 | — | — | no test yet |
-| REQ-CAM-007 | Must | VALIDATED | ADR-0013, ADR-0014, ADR-0029 | — | — | no test yet |
-| REQ-CAM-008 | Must | VALIDATED | ADR-0010 | — | — | no test yet |
-| REQ-CAM-009 | Must | VALIDATED | ADR-0029, ADR-0034 | — | — | no test yet |
+| REQ-CAM-007 | Must | VALIDATED | ADR-0013, ADR-0014, ADR-0029, ADR-0091 | — | `ViewTransformTest` (world to screen and back with the Y flip, round trips), `CameraTest` (zoom in the scale), `CameraExampleTest` (picking); device test `CameraTest` on API 21; the shake and `includeShake` come with camera batch 4 | partly verified (no shake yet) |
+| REQ-CAM-008 | Must | VALIDATED | ADR-0010, ADR-0091 | — | `CameraTest.testReadsDoNotChangeState` (reads of batch 1); dependency rule of `scripts/check-modules.py` | partly verified (follow, delay, shake and zoom animation come with later batches) |
+| REQ-CAM-009 | Must | VALIDATED | ADR-0029, ADR-0034, ADR-0091 | — | `CameraTest` (transform at five `alpha` and five zoom values, zoom not interpolated, capture after a teleport), `ViewTransformTest`, `CameraExampleTest`; device test `CameraTest` on API 21; the bit-exact shake noise comes with camera batch 4 | partly verified (no shake yet) |
 | REQ-CAM-010 | Should | VALIDATED | ADR-0029, ADR-0034 | — | — | no test yet |
 | REQ-MAP-001 | Should | VALIDATED | ADR-0009, ADR-0028, ADR-0086 | — | `TileMapTest` (size, tile size from the sheet, empty cells, the row-major layout from the bottom-left, tileset id, sheet and tile count, invalid sizes and tileset, the handle released at close, use after close); `TileMapExampleTest`; device test `TileMapTest` on API 21 | verified by tests |
 | REQ-MAP-002 | Should | VALIDATED | ADR-0009, ADR-0028, ADR-0089, ADR-0090 | — | `TileMapDestroyTest` (each change of `set`, `clear` and `destroy` notified at once with the old and new tiles, the next rendering drawing it); `TileMapCollisionTest.testAfterChanges`, `TileMapPushOutTest.testDestroyed` (the collision after each kind of change); `TileMapTest`, `TiledMapLoaderTest` (the static content as built and loaded) | covered |

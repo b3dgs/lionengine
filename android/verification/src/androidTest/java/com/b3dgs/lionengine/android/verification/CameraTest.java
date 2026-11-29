@@ -1,0 +1,260 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.android.verification;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.ViewRectangle;
+import com.b3dgs.lionengine.camera.ViewTransform;
+
+/**
+ * Runs {@code camera} on Android API 21 (ADR-0044): the scale, the view transform and the view rectangle at the zoom
+ * range ends and between, the interpolation with {@code alpha}, absolute and relative translation, the zoom clamp and
+ * its range, the whole-pixel rectangle rounded down with its saturation, the round trip of the conversions and the
+ * refused values. Expected values are the ones of the JVM tests of {@code lionengine-camera} (CameraTest,
+ * ViewTransformTest, ViewRectangleTest).
+ */
+@RunWith(AndroidJUnit4.class)
+public final class CameraTest
+{
+    /** Exact comparison of {@code double} values. */
+    private static final double EXACT = 0.0;
+
+    /**
+     * Creates the test.
+     */
+    public CameraTest()
+    {
+        super();
+    }
+
+    /**
+     * Creates the camera of the tests, 320 by 240 pixels for 20 m, at 16 pixels per meter.
+     *
+     * @return The camera.
+     */
+    private static Camera create()
+    {
+        return new Camera(320, 240, 20.0);
+    }
+
+    /**
+     * The view transform and the view rectangle at the zoom range ends and between, centered on {@code (10, 5)}.
+     */
+    @Test
+    public void testViewAtZoom()
+    {
+        final double[][] cases =
+        {
+            {
+                1.0, 16.0, 0.0, 200.0, 0.0, -2.5, 20.0, 15.0
+            },
+            {
+                2.0, 32.0, -160.0, 280.0, 5.0, 1.25, 10.0, 7.5
+            },
+            {
+                0.5, 8.0, 80.0, 160.0, -10.0, -10.0, 40.0, 30.0
+            },
+            {
+                4.0, 64.0, -480.0, 440.0, 7.5, 3.125, 5.0, 3.75
+            },
+            {
+                0.25, 4.0, 120.0, 140.0, -30.0, -25.0, 80.0, 60.0
+            }
+        };
+        for (final double[] c : cases)
+        {
+            final Camera camera = create();
+            camera.setPosition(10.0, 5.0);
+            camera.capture();
+            camera.setZoom(c[0]);
+
+            assertEquals(c[1], camera.getPixelsPerMeter(), EXACT);
+            assertEquals(new ViewTransform(c[1], c[2], c[3]), camera.getViewTransform(0.5));
+            assertEquals(new ViewRectangle(c[4], c[5], c[6], c[7]), camera.getViewRectangle(0.5));
+        }
+    }
+
+    /**
+     * Between a capture at the origin and a move to {@code (4, -2)}, the view shows
+     * {@code previous + (current - previous) * alpha}; the zoom is not interpolated.
+     */
+    @Test
+    public void testInterpolation()
+    {
+        final double[][] cases =
+        {
+            {
+                0.0, 160.0, 120.0, -10.0, -7.5
+            },
+            {
+                0.25, 144.0, 112.0, -9.0, -8.0
+            },
+            {
+                0.5, 128.0, 104.0, -8.0, -8.5
+            },
+            {
+                0.75, 112.0, 96.0, -7.0, -9.0
+            },
+            {
+                1.0, 96.0, 88.0, -6.0, -9.5
+            }
+        };
+        final Camera camera = create();
+        camera.capture();
+        camera.setPosition(4.0, -2.0);
+        for (final double[] c : cases)
+        {
+            assertEquals(new ViewTransform(16.0, c[1], c[2]), camera.getViewTransform(c[0]));
+            assertEquals(new ViewRectangle(c[3], c[4], 20.0, 15.0), camera.getViewRectangle(c[0]));
+        }
+
+        camera.capture();
+        camera.setZoom(2.0);
+
+        assertEquals(new ViewTransform(32.0, 160.0 - 128.0, 120.0 - 64.0), camera.getViewTransform(0.0));
+    }
+
+    /**
+     * Relative translations add up, an absolute one replaces the position, and a position that is not finite is
+     * refused with the camera unchanged.
+     */
+    @Test
+    public void testTranslation()
+    {
+        final Camera camera = create();
+        camera.translate(1.5, -2.0);
+        camera.translate(-0.5, 0.25);
+
+        assertEquals(1.0, camera.getX(), EXACT);
+        assertEquals(-1.75, camera.getY(), EXACT);
+
+        camera.setPosition(3.0, 4.0);
+
+        assertEquals(3.0, camera.getX(), EXACT);
+        assertEquals(4.0, camera.getY(), EXACT);
+
+        final IllegalArgumentException nan = assertThrows(IllegalArgumentException.class,
+                                                          () -> camera.setPosition(Double.NaN, 0.0));
+        final IllegalArgumentException infinite = assertThrows(IllegalArgumentException.class,
+                                                               () -> camera.translate(Double.POSITIVE_INFINITY, 1.0));
+
+        assertEquals("Camera position not finite: NaN, 0.0", nan.getMessage());
+        assertEquals("Camera position not finite: Infinity, 5.0", infinite.getMessage());
+        assertEquals(3.0, camera.getX(), EXACT);
+        assertEquals(4.0, camera.getY(), EXACT);
+    }
+
+    /**
+     * The zoom is clamped to the default range, then to a configured one; values that are not positive and finite and
+     * unordered ranges are refused.
+     */
+    @Test
+    public void testZoomClamp()
+    {
+        final Camera camera = create();
+        camera.setZoom(8.0);
+
+        assertEquals(Camera.DEFAULT_ZOOM_MAX, camera.getZoom(), EXACT);
+
+        camera.setZoom(0.1);
+
+        assertEquals(Camera.DEFAULT_ZOOM_MIN, camera.getZoom(), EXACT);
+
+        camera.setZoom(4.0);
+        camera.setZoomRange(0.5, 2.0);
+
+        assertEquals(2.0, camera.getZoom(), EXACT);
+
+        final IllegalArgumentException zero = assertThrows(IllegalArgumentException.class, () -> camera.setZoom(0.0));
+        final IllegalArgumentException range = assertThrows(IllegalArgumentException.class,
+                                                            () -> camera.setZoomRange(2.0, 1.0));
+
+        assertEquals("Zoom not positive and finite: 0.0", zero.getMessage());
+        assertEquals("Zoom range not positive, finite and ordered: 2.0, 1.0", range.getMessage());
+        assertEquals(2.0, camera.getZoom(), EXACT);
+        assertEquals(0.5, camera.getZoomMin(), EXACT);
+        assertEquals(2.0, camera.getZoomMax(), EXACT);
+    }
+
+    /**
+     * The pixel rectangle is rounded down, also for negative values, and saturates far outside the {@code int}
+     * range; an {@code alpha} outside [0, 1] is refused.
+     */
+    @Test
+    public void testPixelRectangle()
+    {
+        final Camera camera = create();
+        camera.setPosition(9.97, 7.47);
+        camera.capture();
+
+        assertEquals(-1, camera.getPixelX(0.0));
+        assertEquals(-1, camera.getPixelY(0.0));
+
+        camera.setPosition(10.0, 7.5);
+        camera.capture();
+        camera.setZoom(2.0);
+
+        assertEquals(160, camera.getPixelX(0.0));
+        assertEquals(120, camera.getPixelY(0.0));
+
+        camera.setPosition(1.0E300, -1.0E300);
+        camera.capture();
+
+        assertEquals(Integer.MAX_VALUE, camera.getPixelX(0.0));
+        assertEquals(Integer.MIN_VALUE, camera.getPixelY(0.0));
+
+        final IllegalArgumentException alpha = assertThrows(IllegalArgumentException.class,
+                                                            () -> camera.getPixelX(Double.NaN));
+
+        assertEquals("Alpha outside [0, 1]: NaN", alpha.getMessage());
+    }
+
+    /**
+     * World to screen flips Y, screen to world is the inverse, and the round trip is exact for dyadic values.
+     */
+    @Test
+    public void testConversions()
+    {
+        final ViewTransform transform = new ViewTransform(16.0, 8.0, 200.0);
+
+        assertEquals(48.0, transform.toScreenX(2.5), EXACT);
+        assertEquals(160.0, transform.toScreenY(2.5), EXACT);
+        assertEquals(-0.5, transform.toWorldX(0.0), EXACT);
+        assertEquals(12.5, transform.toWorldY(0.0), EXACT);
+
+        final ViewTransform zoomed = new ViewTransform(32.0, -160.0, 280.0);
+
+        assertEquals(10.75, zoomed.toWorldX(zoomed.toScreenX(10.75)), EXACT);
+        assertEquals(-3.125, zoomed.toWorldY(zoomed.toScreenY(-3.125)), EXACT);
+
+        final IllegalArgumentException scale = assertThrows(IllegalArgumentException.class,
+                                                            () -> new ViewTransform(0.0, 0.0, 0.0));
+        final IllegalArgumentException size = assertThrows(IllegalArgumentException.class,
+                                                           () -> new ViewRectangle(0.0, 0.0, -1.0, 1.0));
+
+        assertEquals("View scale not positive and finite: 0.0", scale.getMessage());
+        assertEquals("View size not positive and finite: -1.0, 1.0", size.getMessage());
+    }
+}
