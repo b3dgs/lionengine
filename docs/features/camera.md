@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `camera`, `core`, `test-support`, `examples`; the follow adapter over the world lives in `composition` (ADR-0031)
 - Requirements: `REQ-CAM-001` to `REQ-CAM-010`
-- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md)
+- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md)
 - Open questions involved: none
 
 ## Objective
@@ -43,7 +43,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-11-29)
 
-Batches 1 and 2 are done; batches 3 to 5 remain.
+Batches 1 to 3 are done; batches 4 and 5 remain.
 
 Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp, with the example `CameraExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) (owner answers and delegation of the batch):
 
@@ -63,6 +63,15 @@ Batch 2 (2026-11-29), follow and smoothing, with the example `CameraFollowExampl
 - Smoothing: `center += (target - center) * (1 - exp(-step / timeConstant))` with `-StrictMath.expm1` (the same bits on every platform), `setTimeConstant(seconds)` zero or positive, `Camera.DEFAULT_TIME_CONSTANT` `0` (rigid); a switch moves from the current center. `snap()` samples the target, moves onto it and captures (no sweep); `setSnapDistance(meters)` positive, `Camera.DEFAULT_SNAP_DISTANCE` `Double.POSITIVE_INFINITY` (off): a target strictly farther is snapped to instead of smoothed.
 - Fake `FakeFollowLookup` in the `camera` test JAR; adapter `WorldFollowLookup` over a world in `examples.camera` (`World.isAlive` and the `Transformable` storage); `composition` stays empty.
 - Tests: `CameraFollowTest` (rigid follow, a missing and a removed object, stop, smoothing at 30, 60 and 120 steps per second against the closed form with a target switch, snap and snap distance, lookup change, refusals, a non-finite target and an overflow), `CameraAllocationTest` (10,000 following steps with snaps), `CameraFollowExampleTest`; device test `CameraTest` on API 21.
+
+Batch 3 (2026-11-29), zoom animation, with the example `CameraZoomExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0093`](../decisions/0093-camera-zoom-animation.md) (owner answers and delegation of the batch):
+
+- `ZoomCurve`, an enum: `LINEAR` (`t`), `SMOOTHSTEP` (`t * t * (3 - 2 * t)`), `EASE_IN` (`t * t`), `EASE_OUT` (`t * (2 - t)`), `apply(t)` with `t` in `[0, 1]` (anything else refused); `Camera.DEFAULT_ZOOM_CURVE` is `SMOOTHSTEP`.
+- Requests: `zoomTo(target, durationSeconds)`, `zoomTo(target, durationSeconds, curve)` and `zoomTo(target, durationSeconds, curve, anchorX, anchorY)`, advanced by `update(stepSeconds)` after the follow: the zoom is `start + (target - start) * curve(elapsed / duration)`, exactly the target on the step where the elapsed time reaches the duration (one nanosecond of margin); a new request replaces the running one from the current zoom; `setZoom` stops it; `isZooming()`, `getZoomTarget()`. A duration of `0` applies at once, shown whole from the next frame. The target is clamped to the range at the request; a new range during an animation continues it from the clamped zoom over the remaining time.
+- Presentation: `capture()` stores the zoom with the position and the frames show the zoom interpolated with `alpha`; while the zoom changes, the frame center is weighted by the zoom (`lerp(center * zoom) / lerp(zoom)`), so every world point moves in a straight line on the screen and an anchor keeps its pixel in every frame; at a constant zoom the frame center is the batch 1 value. `snap()` captures the position only.
+- Anchor: at each step from zoom `z` to `z'`, the center becomes `anchor + (center - anchor) * z / z'`; ignored while following (checked at each step); an immediate anchored request also moves the center of the step start.
+- Refusals: target not positive and finite, duration negative or not finite, `null` curve, anchor not finite, an anchored zoom overflowing the position; `IllegalArgumentException`, nothing changed.
+- Tests: `ZoomCurveTest` (each curve at known fractions, monotony, refusals), `CameraZoomTest` (default curve, the same end at 30, 60 and 120 steps per second for each curve, the zoom interpolated with `alpha`, immediate requests, the anchor keeping its pixel in every frame, the immediate anchor, the anchor ignored while following and resumed when the follow stops, replacement, target clamp and new range, snap keeping the zoom interpolation, refusals and overflow), `CameraAllocationTest` (10,000 anchored animation steps with each curve and replacements), `CameraZoomExampleTest`; device test `CameraTest` on API 21.
 
 ## Lifecycle and concurrency
 

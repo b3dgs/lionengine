@@ -28,8 +28,8 @@ import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of {@link Camera} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
- * the pixel rectangle, the conversions, the follow with its smoothing and the snap allocate nothing (REQ-CAM-001,
- * REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-007, ADR-0091, ADR-0092).
+ * the pixel rectangle, the conversions, the follow with its smoothing, the snap and the zoom animation allocate nothing
+ * (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-007, ADR-0091, ADR-0092, ADR-0093).
  *
  * <p>
  * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
@@ -142,6 +142,34 @@ final class CameraAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(camera.isFollowing());
         assertEquals(count[0] + count[0] / 64, lookup.getCalls());
+    }
+
+    /**
+     * Steps and frames of a camera animating its zoom back and forth, towards an anchor and with each curve, with a new
+     * request every 32 steps replacing the running one, allocate nothing in steady state.
+     */
+    @Test
+    void testZoomAnimationAllocatesNothing()
+    {
+        final Camera camera = new Camera(320, 240, 20.0);
+        final ZoomCurve[] curves = ZoomCurve.values();
+        final long[] total = new long[1];
+
+        final long allocated = measureSteadyState(s ->
+        {
+            if ((s & 31) == 0)
+            {
+                final double target = (s & 32) == 0 ? 3.0 : 0.5;
+                camera.zoomTo(target, 0.5, curves[(s >> 5) & 3], 2.0, -1.0);
+            }
+            camera.capture();
+            camera.update(1.0 / 60.0);
+            total[0] += camera.getPixelX(0.5) + (long) camera.getPixelY(0.5);
+        });
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertNotEquals(0L, total[0]);
+        assertTrue(camera.getZoom() >= 0.5 && camera.getZoom() <= 3.0, () -> "Zoom: " + camera.getZoom());
     }
 
     /**
