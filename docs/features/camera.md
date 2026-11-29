@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `camera`, `core`, `test-support`, `examples`; the follow adapter over the world lives in `composition` (ADR-0031)
 - Requirements: `REQ-CAM-001` to `REQ-CAM-010`
-- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md)
+- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md)
 - Open questions involved: none
 
 ## Objective
@@ -40,6 +40,20 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 3. Zoom animation (`REQ-CAM-002`).
 4. Shake (`REQ-CAM-006`).
 5. Bounds clamp, then dead zone and follow offset (`REQ-CAM-010`).
+
+## State (2026-11-29)
+
+Batch 1 is done; batches 2 to 5 remain.
+
+Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp, with the example `CameraExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) (owner answers and delegation of the batch):
+
+- `Camera`, a final class: `new Camera(int frameWidth, int frameHeight, double viewWidth)`, the logical frame size in pixels (from `1`) and the view width in meters at zoom `1` (positive, finite); `setFrameSize`, `setViewWidth` and their getters; `getPixelsPerMeter()` is `frameWidth / viewWidth * zoom`. The position is the center of the view, in meters, Y up, `(0, 0)` for a new camera.
+- Translation: `setPosition(x, y)` (absolute) and `translate(dx, dy)` (relative); a position that is not finite, given or reached, is refused.
+- Interpolation: `capture()` at the start of each step stores the position; the frame reads take `alpha` in `[0, 1]` (anything else refused) and show `previous + (current - previous) * alpha`; a teleport calls `capture()` after the move. The zoom, the frame size and the view width are not interpolated: a change shows from the next frame.
+- Values: `getViewTransform(alpha)` gives the record `ViewTransform(scale, offsetX, offsetY)` with `toScreenX`, `toScreenY`, `toWorldX`, `toWorldY`; `getViewRectangle(alpha)` gives the record `ViewRectangle(x, y, width, height)` in meters, left and bottom edges; one value per call. The whole-pixel rectangle of `TileMap.render` is `getPixelX(alpha)`, `getPixelY(alpha)` (the view edges at the camera scale from the world origin, rounded down, saturated to `int`) and the frame size; it allocates nothing.
+- Zoom: `setZoom(zoom)` immediate, clamped to `[getZoomMin(), getZoomMax()]`, `Camera.DEFAULT_ZOOM_MIN` (`0.25`) to `Camera.DEFAULT_ZOOM_MAX` (`4.0`) by default; `setZoomRange(min, max)` re-clamps the current zoom; a zoom or a bound that is not positive and finite, and `min > max`, are refused. Pivot on the center only.
+- Every refusal is an `IllegalArgumentException` and changes nothing. No shake yet: world to screen and screen to world use the same transform; the `includeShake` choice comes with batch 4.
+- Tests: `CameraTest` (scale, transform and rectangle at five zoom values and five `alpha` values, the zoom, frame size and view width not interpolated, teleport, translation and overflow, zoom clamp, range and refusals, the pixel rectangle rounded down and saturated, the reads changing nothing), `ViewTransformTest` (conversions both ways, the Y flip, round trips, refusals), `ViewRectangleTest`, `CameraAllocationTest` (10,000 steps and frames, 1 KiB tolerance), `CameraExampleTest`; device test `CameraTest` on API 21.
 
 ## Lifecycle and concurrency
 

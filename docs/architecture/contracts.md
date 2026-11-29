@@ -146,6 +146,7 @@ Details: [`features/sprite-sheet.md`](../features/sprite-sheet.md), [`features/s
 - Zoom: multiplier, default 1.0, range 0.25 to 4.0, curves `LINEAR`, `SMOOTHSTEP` (default), `EASE_IN`, `EASE_OUT`, center pivot or a world anchor (ignored while following).
 - Follow: lookup contract keyed by a primitive `long` (the ECS object ID); a missing object stops the follow safely; smoothing time constant default 0 (rigid); explicit snap; target sampled at the end of the step. Bounds clamp, dead zone (fraction of the view) and follow offset (meters).
 - Shake: amplitude in meters, frequency in Hz, duration in seconds, linear decay, fixed-point integer value noise (bit-exact), per-camera seed (default `0x4C494F4E`), strongest shake wins; picking ignores it unless `includeShake`.
+- Batch 1 (ADR-0091): `Camera`, a final class created with the logical frame size in pixels and the view width in meters, its position the view center; `capture()` at the step start, the position interpolated with `alpha` in `[0, 1]`, the zoom not interpolated; per frame the records `ViewTransform` (with the conversions both ways) and `ViewRectangle` (meters, left and bottom edges), and the whole-pixel rectangle of `TileMap.render` (`getPixelX`, `getPixelY`, rounded down, and the frame size); absolute and relative translation; immediate zoom clamped to a configurable range.
 
 ## Objects and traits (ADR-0011, ADR-0021, ADR-0030, ADR-0034)
 
