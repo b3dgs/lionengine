@@ -40,9 +40,19 @@ import com.b3dgs.lionengine.resources.Resources;
  * several tile layers or none, several tilesets or none, a tileset without an image (an image collection), the flip
  * and rotation flags of a tile, {@code zstd} and any other compression or encoding, a global tile id outside the
  * tileset, a number of cells other than {@code width * height}, invalid base64 or compressed data. Ignored: object,
- * image and group layers, with the layers inside a group, the properties of the map, tileset and tiles, and every
- * field this list does not name, so that files of newer Tiled versions still load. The tile properties
- * {@code collision} and the tileset property {@code autotile} are read by later batches.
+ * image and group layers, with the layers inside a group, the properties of the map and tiles, the properties of the
+ * tileset but {@code autotile}, and every field this list does not name, so that files of newer Tiled versions still
+ * load. The tile property {@code collision} is read by a later batch.
+ * </p>
+ *
+ * <p>
+ * Auto-tiling (ADR-0032, ADR-0089): the custom property {@code autotile} of the tileset, of type {@code string} or
+ * {@code file}, names a {@code lionengine.autotile} file, resolved relative to the file that holds the tileset like the
+ * image; it is read by an {@link AutoTileRulesLoader} with the same JSON reader, its tiles checked against the
+ * {@code tilecount} of the tileset, and set on the tileset of the map
+ * ({@link Tileset#setAutoTileRules(AutoTileRules)}). Without the property, the tileset has
+ * {@link AutoTileRules#NONE}. A missing rules file raises its {@link com.b3dgs.lionengine.resources.ResourceException},
+ * an invalid one its {@link DefinitionException}; both before the sheet enters the group.
  * </p>
  *
  * <p>
@@ -80,6 +90,8 @@ public final class TiledMapLoader implements TileMapLoader
     private final Resources resources;
     /** The JSON reader, with its limits. */
     private final JsonReader reader;
+    /** The reader of the auto-tiling rules files. */
+    private final AutoTileRulesLoader rulesLoader;
 
     /**
      * Creates a loader with the default limits of the JSON reader (ADR-0032).
@@ -107,6 +119,7 @@ public final class TiledMapLoader implements TileMapLoader
         checkNotNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
+        rulesLoader = new AutoTileRulesLoader(resources, reader);
     }
 
     /**
@@ -152,11 +165,18 @@ public final class TiledMapLoader implements TileMapLoader
                                                 map.getHeight(),
                                                 firstGid,
                                                 tileset.getTileCount());
+        AutoTileRules rules = AutoTileRules.NONE;
+        final ResourceKey rulesKey = tileset.getRulesKey();
+        if (rulesKey != null)
+        {
+            rules = rulesLoader.load(rulesKey, tileset.getTileCount());
+        }
 
         tileset.addTo(group);
         final TileMap result = new TileMap(group, tileset.getId(), map.getWidth(), map.getHeight());
         final int[] cells = layer.getCells();
         System.arraycopy(cells, 0, result.getCells(), 0, cells.length);
+        result.getTileset().setAutoTileRules(rules);
         return result;
     }
 

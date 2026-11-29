@@ -16,6 +16,6 @@
  */
 /**
  * Examples of the {@code tilemap} module: tile maps over a tileset, starting with a map edited by tile coordinates and
- * the release of its tileset at close.
+ * the release of its tileset at close, then rendering, loading and the destruction of a tile with auto-tiling.
  */
 package com.b3dgs.lionengine.examples.tilemap;

@@ -22,7 +22,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The tileset of a {@link TileMap}: the sprite sheet whose cells are its tiles, and the map's own handle on the sheet
- * group that holds it (REQ-MAP-001, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0086).
+ * group that holds it, and the auto-tiling rules of its tiles (REQ-MAP-001, REQ-MAP-006, REQ-SHEET-001, REQ-RES-003,
+ * ADR-0028, ADR-0032, ADR-0086, ADR-0089).
  *
  * <p>
  * A tileset is created by its map and owned by it: the map acquires a handle on the {@link SheetGroup} of the sheet
@@ -35,6 +36,13 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * Tiles are the cells of the sheet, numbered row by row from the top-left cell of the image, starting at {@code 0}
  * ({@link SpriteSheet}); a tile of the map is one of these indices or {@link TileMap#EMPTY}. The sheet and its grid
  * never change.
+ * </p>
+ *
+ * <p>
+ * Auto-tiling: the tileset holds the {@link AutoTileRules} that {@link TileMap#destroy(int, int)} applies to the
+ * neighbors of a destroyed cell, {@link AutoTileRules#NONE} by default (no neighbor changes). The Tiled loader sets
+ * the rules named by the tileset property {@code autotile}; a map built in code receives them with
+ * {@link #setAutoTileRules(AutoTileRules)} (ADR-0032).
  * </p>
  *
  * <p>
@@ -52,6 +60,8 @@ public final class Tileset
     private final SpriteSheet sheet;
     /** The map's handle on the group of the sheet, released when the map closes. */
     private final SheetGroup group;
+    /** The auto-tiling rules, checked against the tiles. */
+    private AutoTileRules autoTileRules = AutoTileRules.NONE;
 
     /**
      * Creates the tileset of a map.
@@ -105,6 +115,57 @@ public final class Tileset
     {
         checkOpen();
         return sheet.getCellCount();
+    }
+
+    /**
+     * Returns the auto-tiling rules applied to the neighbors of a destroyed cell.
+     *
+     * @return The rules, {@link AutoTileRules#NONE} by default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public AutoTileRules getAutoTileRules()
+    {
+        checkOpen();
+        return autoTileRules;
+    }
+
+    /**
+     * Sets the auto-tiling rules applied to the neighbors of a destroyed cell, in the update phase; the next
+     * {@link TileMap#destroy(int, int)} uses them.
+     *
+     * @param rules The rules (never {@code null}; {@link AutoTileRules#NONE} for none), each tile below
+     *            {@link #getTileCount()}.
+     * @throws IllegalArgumentException If {@code rules} is {@code null} or gives a tile outside the tileset; nothing is
+     *             changed.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public void setAutoTileRules(AutoTileRules rules)
+    {
+        checkOpen();
+        if (rules == null)
+        {
+            throw new IllegalArgumentException("Auto-tiling rules are null");
+        }
+        final int count = sheet.getCellCount();
+        if (rules.getMaxTile() >= count)
+        {
+            throw new IllegalArgumentException("Auto-tiling tile outside the tileset: "
+                                               + rules.getMaxTile()
+                                               + " (tiles: "
+                                               + count
+                                               + ')');
+        }
+        autoTileRules = rules;
+    }
+
+    /**
+     * Returns the auto-tiling rules without the check of an open map, for {@link TileMap#destroy(int, int)}.
+     *
+     * @return The rules.
+     */
+    AutoTileRules getRules()
+    {
+        return autoTileRules;
     }
 
     /**

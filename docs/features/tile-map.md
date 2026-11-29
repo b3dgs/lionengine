@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `tilemap`, `graphics` (sprite sheet), `render-api`, `resources`, `physics`, `core` (JSON reader), `test-support`, `examples`
 - Requirements: `REQ-MAP-001` to `REQ-MAP-008`, `REQ-DEF-001`, `REQ-DEF-002`
-- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md), [`ADR-0087`](../decisions/0087-tile-map-viewport-rendering.md), [`ADR-0088`](../decisions/0088-tile-map-loader-contract-and-tiled-json-loader.md)
+- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md), [`ADR-0087`](../decisions/0087-tile-map-viewport-rendering.md), [`ADR-0088`](../decisions/0088-tile-map-loader-contract-and-tiled-json-loader.md), [`ADR-0089`](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md)
 - Open questions involved: none
 
 ## Objective
@@ -39,9 +39,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Auto-tiling rules and destruction, tile-changed listener (`REQ-MAP-006`, `REQ-MAP-007`, `REQ-MAP-002`).
 5. Tile collision through the `physics` shape query (`REQ-MAP-008`).
 
-## State (2026-11-28)
+## State (2026-11-29)
 
-Batches 1 to 3 are done; batches 4 and 5 remain.
+Batches 1 to 4 are done; batch 5 remains.
 
 Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference and its release, with the example `TileMapExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0086](../decisions/0086-tile-map-grid-tileset-handle-and-close.md) (owner answers and delegation of the batch):
 
@@ -67,6 +67,14 @@ Batch 3 (2026-11-28), the loader contract with an in-memory test format and the 
 - Errors: a missing or unreadable map, `.tsj` or image is the `ResourceException` of its key; everything else a `DefinitionException` with the file, line, column and JSON path, one message per refused feature (ADR-0088, decision 4).
 - Tests: `TileMapLoaderContract` (13 tests per binding), `TiledMapLoaderTest` (each accepted and refused feature, the row flip, base64, zlib and gzip, corrupt, truncated and bad-checksum data, paths, limits), `Base64DecoderTest` (RFC 4648 vectors, random bytes against `java.util.Base64`, refusals), `ResourcePathsTest`, `TileMapLoadExampleTest`; device tests `TileMapTest.testLoadTiled` and `testRefusedTiled` on API 21 (`java.util.zip`).
 
+Batch 4 (2026-11-29), auto-tiling rules and destruction, the tile-changed listener, with the example `TileMapDestroyExample` and its API-index row. The details this page leaves to the batch follow [ADR-0089](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md) (owner answers and delegation of the batch):
+
+- `AutoTileRules`, final and immutable: `size()`, `getNeighbors(i)`, `getCare(i)`, `getTile(i)`, `match(cellNeighbors)` (the tile of the first rule with `(neighbors & care) == (cellNeighbors & care)`, or `NO_MATCH`, `-1`; no allocation), the bits `NORTH` (`1`) to `NORTH_WEST` (`128`) and `ALL`, the empty list `NONE`; built by `AutoTileRules.Builder.add(neighbors, care, tile)` (masks in `[0, 255]`, tile from `0`, `IllegalArgumentException` otherwise) and `build()`. Held by the tileset: `Tileset.getAutoTileRules()` (`NONE` by default) and `setAutoTileRules(rules)`, a tile at or above `getTileCount()` refused.
+- `AutoTileRulesLoader(Resources)` and `(Resources, JsonReader)`, `load(key, tileCount)`: `lionengine.autotile` version `1`, `rules` an array of `{neighbors, care, tile}`, every field required, unknown fields refused but `comment`; a missing file is its `ResourceException`, anything else a `DefinitionException` with the file, line, column and JSON path. `TiledMapLoader` reads the tileset property `autotile` (type `string`, the default, or `file`), relative to the file holding the tileset, checks its tiles against `tilecount` before the sheet enters the group, and sets the rules on the tileset.
+- `TileMap.destroy(tx, ty)`: an empty cell is left as it is; otherwise the cell is emptied, then its neighbors inside the map are visited from north clockwise, each non-empty one taking the tile of the first matching rule (no match: unchanged); no cascade beyond the 8 neighbors; no allocation.
+- `TileChangedListener.onTileChanged(tx, ty, oldTile, newTile)`, one per map (`TileMap.setTileChangedListener`, `null` removes it): called synchronously for each real change by `set`, `clear` and `destroy` (the destroyed cell first, then the changed neighbors in the order of the visit); a call that leaves a tile reports nothing; a change of the map from the listener (`set`, `clear`, `destroy`, `close`) is refused with `IllegalStateException`; a listener set during a call receives the next changes; a listener exception propagates. Static content (as built or loaded) and dynamic changes share the cells, documented only (`REQ-MAP-002`).
+- Tests: `AutoTileRulesTest`, `AutoTileRulesLoaderTest` (format, version, masks, tiles, unknown and missing fields, document limit), `TileMapDestroyTest` (masks at the edges and corners, each bit, care masks, first match, no match, no cascade, the destroyed empty cell, notifications on set, clear, destroy and neighbor updates with their order, refused changes from the listener, a listener exception, destroy then render), `TileMapAllocationTest.testDestroyAllocatesNothing`, `TiledMapLoaderTest` (property `autotile`), `TileMapDestroyExampleTest`; device tests `TileMapTest.testDestroy` and `testLoadAutoTile` on API 21.
+
 ## Lifecycle and concurrency
 
 Changes run in the update phase only (`REQ-LOOP-003`) on the runtime thread; rendering is read-only (`REQ-LOOP-006`).
@@ -88,10 +96,10 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3).
-- [ ] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`).
-- [ ] Automated tests added and passing (batches 1 to 3).
-- [ ] Complete Javadoc (batches 1 to 3).
-- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`).
-- [ ] No forbidden coupling (REQ-CORE-005) (batches 1 to 3).
-- [ ] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`).
+- [ ] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3, `REQ-MAP-002`, `REQ-MAP-006` and `REQ-MAP-007` by batch 4).
+- [ ] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`; batch 4: `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener`, `TileMap.destroy`).
+- [ ] Automated tests added and passing (batches 1 to 4).
+- [ ] Complete Javadoc (batches 1 to 4).
+- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`; batch 4: `TileMapDestroyExample`).
+- [ ] No forbidden coupling (REQ-CORE-005) (batches 1 to 4).
+- [ ] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`; batch 4: `TileMapTest.testDestroy`, `testLoadAutoTile`).

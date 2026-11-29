@@ -35,9 +35,10 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.sun.management.ThreadMXBean;
 
 /**
- * Allocation measure of the cell accesses and the rendering of {@link TileMap}: {@code set}, {@code get},
- * {@code isEmpty}, {@code clear} and {@code render} allocate nothing (REQ-MAP-003, REQ-MAP-005, ADR-0030, ADR-0086,
- * ADR-0087).
+ * Allocation measure of the cell accesses, the destruction and the rendering of {@link TileMap}: {@code set},
+ * {@code get}, {@code isEmpty}, {@code clear}, {@code destroy} with its neighbor updates and a listener, and
+ * {@code render} allocate nothing (REQ-MAP-003, REQ-MAP-005, REQ-MAP-006, REQ-MAP-007, ADR-0030, ADR-0086, ADR-0087,
+ * ADR-0089).
  */
 final class TileMapAllocationTest
 {
@@ -133,6 +134,72 @@ final class TileMapAllocationTest
         assertEquals((FRAMES + 1L) * (VIEW_WIDTH + 2) * (VIEW_HEIGHT + 2), total);
         map.close();
         group.release();
+    }
+
+    /**
+     * One hundred rounds that fill a map and destroy every cell, with auto-tiling rules and a listener that allocates
+     * nothing, allocate nothing, after a warm-up round.
+     */
+    @Test
+    void testDestroyAllocatesNothing()
+    {
+        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, PngWriter.rgba(2, 2, new int[TILE_COUNT]).write());
+        final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
+        final SheetGroup group = new SheetGroup(cache);
+        group.add(TILES, IMAGE, new SheetGrid(1, 1));
+        final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
+        map.getTileset()
+           .setAutoTileRules(new AutoTileRules.Builder().add(0, AutoTileRules.NORTH, 1)
+                                                        .add(0, AutoTileRules.SOUTH, 2)
+                                                        .add(AutoTileRules.ALL, AutoTileRules.ALL, 0)
+                                                        .add(0, 0, 3)
+                                                        .build());
+        // Number of notifications, and the sum of the tile changes: every cell starts and ends empty.
+        final long[] notified = new long[2];
+        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        {
+            notified[0]++;
+            notified[1] += newTile - oldTile;
+        });
+        destroyRound(map);
+
+        final long before = bean.getCurrentThreadAllocatedBytes();
+        for (int r = 0; r < ROUNDS; r++)
+        {
+            destroyRound(map);
+        }
+        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(notified[0] > 2L * (ROUNDS + 1L) * SIZE * SIZE, () -> "Notifications: " + notified[0]);
+        assertEquals(0L, notified[1]);
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Fills every cell with tile {@code 0}, then destroys every cell.
+     *
+     * @param map The map, empty.
+     */
+    private static void destroyRound(TileMap map)
+    {
+        for (int ty = 0; ty < SIZE; ty++)
+        {
+            for (int tx = 0; tx < SIZE; tx++)
+            {
+                map.set(tx, ty, 0);
+            }
+        }
+        for (int ty = 0; ty < SIZE; ty++)
+        {
+            for (int tx = 0; tx < SIZE; tx++)
+            {
+                map.destroy(tx, ty);
+            }
+        }
     }
 
     /**

@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
- * REQ-RES-003, REQ-MAP-005, ADR-0009, ADR-0028, ADR-0086, ADR-0087).
+ * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -41,6 +41,23 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * index {@code ty * width + tx}, 4 bytes per cell (about 4 MB for 1000 &times; 1000 cells, ADR-0028).
  * {@link #get(int, int)}, {@link #set(int, int, int)} and {@link #clear(int, int)} check the coordinates, throw an
  * {@link IndexOutOfBoundsException} outside the map and allocate nothing otherwise.
+ * </p>
+ *
+ * <p>
+ * Static and dynamic content (REQ-MAP-002): the cells as built or loaded are the static content of the map; the
+ * changes made at runtime by {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)} are
+ * its dynamic content, written into the same cells. Every change is seen by the next rendering and reported at once to
+ * the {@link TileChangedListener} of the map, if any ({@link #setTileChangedListener(TileChangedListener)}), with the
+ * cell, the old and the new tile; a call that leaves a tile as it was reports nothing.
+ * </p>
+ *
+ * <p>
+ * Destruction (REQ-MAP-006, ADR-0089): {@link #destroy(int, int)} empties a cell, then re-evaluates its non-empty
+ * neighbors among the 8 with the {@link AutoTileRules} of the tileset ({@link Tileset#getAutoTileRules()}), in a fixed
+ * order: north, then clockwise. The neighbors of a cell are a mask, bit {@code 0} north then clockwise, a bit set for
+ * each neighbor that is not empty or is outside the map; the first rule that matches gives the new tile of the cell,
+ * otherwise it is unchanged. The re-evaluation stops at the 8 neighbors: a neighbor update never empties a cell, so it
+ * changes no other mask.
  * </p>
  *
  * <p>
@@ -91,6 +108,16 @@ public final class TileMap
     private static final String TIMES = "x";
     /** End of the detail of a message. */
     private static final String END = ")";
+    /** Horizontal offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
+    private static final int[] NEIGHBOR_X =
+    {
+        0, 1, 1, 1, 0, -1, -1, -1
+    };
+    /** Vertical offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
+    private static final int[] NEIGHBOR_Y =
+    {
+        1, 1, 0, -1, -1, -1, 0, 1
+    };
 
     /** Width in tiles. */
     private final int width;
@@ -112,6 +139,10 @@ public final class TileMap
     private int layer;
     /** {@code true} once closed. */
     private boolean closed;
+    /** The tile-changed listener, {@code null} if none. */
+    private TileChangedListener listener;
+    /** {@code true} while the listener is called. */
+    private boolean dispatching;
 
     /**
      * Creates an empty map over a sheet of a group, and acquires a handle on the group for the map.
@@ -345,13 +376,14 @@ public final class TileMap
      * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
      * @throws IllegalArgumentException If the tile is neither {@link #EMPTY} nor a tile of the tileset; nothing is
      *             changed.
-     * @throws IllegalStateException If the map is closed.
+     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     *             changed.
      */
     public void set(int tx, int ty, int tile)
     {
-        checkOpen();
+        checkChange();
         final int index = index(tx, ty);
-        cells[index] = checkTile(tile);
+        change(listener, tx, ty, index, checkTile(tile));
     }
 
     /**
@@ -360,12 +392,64 @@ public final class TileMap
      * @param tx The horizontal tile coordinate, from {@code 0} on the left.
      * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
      * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
-     * @throws IllegalStateException If the map is closed.
+     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     *             changed.
      */
     public void clear(int tx, int ty)
     {
+        checkChange();
+        change(listener, tx, ty, index(tx, ty), EMPTY);
+    }
+
+    /**
+     * Destroys the tile of a cell, in the update phase: empties the cell, then re-evaluates its non-empty neighbors
+     * among the 8 with the auto-tiling rules of the tileset (REQ-MAP-006, ADR-0089). An empty cell is left as it is,
+     * and its neighbors too.
+     *
+     * <p>
+     * The neighbors inside the map are visited in a fixed order: north ({@code ty + 1}), north-east, east, south-east,
+     * south, south-west, west, north-west. For each non-empty one, its neighbor mask is computed (bit {@code 0} north
+     * then clockwise, a bit set for a neighbor that is not empty or is outside the map) and the first rule that
+     * matches ({@link AutoTileRules#match(int)}) gives its new tile; without a match it is unchanged. The listener
+     * receives the destroyed cell first, then each neighbor that changed, in the order of the visit. The re-evaluation
+     * does not cascade beyond the 8 neighbors. Allocates nothing.
+     * </p>
+     *
+     * @param tx The horizontal tile coordinate, from {@code 0} on the left.
+     * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
+     * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
+     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     *             changed.
+     */
+    public void destroy(int tx, int ty)
+    {
+        checkChange();
+        final int index = index(tx, ty);
+        if (cells[index] != EMPTY)
+        {
+            final TileChangedListener current = listener;
+            final AutoTileRules rules = tileset.getRules();
+            change(current, tx, ty, index, EMPTY);
+            for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
+            {
+                updateNeighbor(current, rules, tx + NEIGHBOR_X[bit], ty + NEIGHBOR_Y[bit]);
+            }
+        }
+    }
+
+    /**
+     * Sets the listener of the changes of the cells, called synchronously on each real change by
+     * {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)} (REQ-MAP-007, ADR-0018).
+     * One listener per map; a new one replaces the previous one. Set during a notification, it receives the
+     * notifications from the next change of the map on.
+     *
+     * @param listener The listener, or {@code null} to remove it.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public void setTileChangedListener(TileChangedListener listener)
+    {
         checkOpen();
-        cells[index(tx, ty)] = EMPTY;
+        this.listener = listener;
     }
 
     /**
@@ -478,13 +562,14 @@ public final class TileMap
      * Closes the map: releases its handle on the sheet group of its tileset, whose last release releases the images of
      * the group. Idempotent: a second call has no effect. Called by the scene that owns the map, on exit.
      *
-     * @throws IllegalStateException If called on another thread than the owner of the image cache; the map stays open
-     *             then.
+     * @throws IllegalStateException If called on another thread than the owner of the image cache, or from the
+     *             tile-changed listener; the map stays open then.
      */
     public void close()
     {
         if (!closed)
         {
+            checkNotDispatching();
             tileset.release();
             closed = true;
         }
@@ -499,6 +584,102 @@ public final class TileMap
     int[] getCells()
     {
         return cells;
+    }
+
+    /**
+     * Returns the neighbor mask of a cell: bit {@code 0} north then clockwise, a bit set for each neighbor that is not
+     * empty or is outside the map (ADR-0032).
+     *
+     * @param tx The horizontal tile coordinate, inside the map.
+     * @param ty The vertical tile coordinate, inside the map.
+     * @return The mask, in {@code [0, 255]}.
+     */
+    int getNeighbors(int tx, int ty)
+    {
+        int mask = 0;
+        for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
+        {
+            if (isFilled(tx + NEIGHBOR_X[bit], ty + NEIGHBOR_Y[bit]))
+            {
+                mask |= 1 << bit;
+            }
+        }
+        return mask;
+    }
+
+    /**
+     * Tells whether a cell counts as a neighbor of the auto-tiling rules: not empty, or outside the map.
+     *
+     * @param tx The horizontal tile coordinate (any value).
+     * @param ty The vertical tile coordinate (any value).
+     * @return {@code true} if the cell is outside the map or not empty.
+     */
+    private boolean isFilled(int tx, int ty)
+    {
+        return !isInside(tx, ty) || cells[ty * width + tx] != EMPTY;
+    }
+
+    /**
+     * Tells whether a cell is inside the map.
+     *
+     * @param tx The horizontal tile coordinate (any value).
+     * @param ty The vertical tile coordinate (any value).
+     * @return {@code true} if the cell is inside the map.
+     */
+    private boolean isInside(int tx, int ty)
+    {
+        return tx >= 0 && tx < width && ty >= 0 && ty < height;
+    }
+
+    /**
+     * Re-evaluates a neighbor of a destroyed cell: a non-empty cell inside the map takes the tile of the first rule
+     * that matches its neighbors, if any.
+     *
+     * @param current The listener of the destroy, {@code null} if none.
+     * @param rules The auto-tiling rules of the destroy.
+     * @param tx The horizontal tile coordinate of the neighbor (any value).
+     * @param ty The vertical tile coordinate of the neighbor (any value).
+     */
+    private void updateNeighbor(TileChangedListener current, AutoTileRules rules, int tx, int ty)
+    {
+        if (isInside(tx, ty) && cells[ty * width + tx] != EMPTY)
+        {
+            final int tile = rules.match(getNeighbors(tx, ty));
+            if (tile != AutoTileRules.NO_MATCH)
+            {
+                change(current, tx, ty, ty * width + tx, tile);
+            }
+        }
+    }
+
+    /**
+     * Changes a cell and notifies the listener if the tile differs.
+     *
+     * @param current The listener to notify, {@code null} if none.
+     * @param tx The horizontal tile coordinate.
+     * @param ty The vertical tile coordinate.
+     * @param index The index of the cell.
+     * @param tile The new tile, checked.
+     */
+    private void change(TileChangedListener current, int tx, int ty, int index, int tile)
+    {
+        final int old = cells[index];
+        if (old != tile)
+        {
+            cells[index] = tile;
+            if (current != null)
+            {
+                dispatching = true;
+                try
+                {
+                    current.onTileChanged(tx, ty, old, tile);
+                }
+                finally
+                {
+                    dispatching = false;
+                }
+            }
+        }
     }
 
     /**
@@ -568,6 +749,30 @@ public final class TileMap
             throw new IllegalArgumentException("Tile outside the tileset: " + tile + " (tiles: " + tileCount + END);
         }
         return tile;
+    }
+
+    /**
+     * Checks that the map can change: open, and not inside its listener.
+     *
+     * @throws IllegalStateException If the map is closed or the listener is being called.
+     */
+    private void checkChange()
+    {
+        checkOpen();
+        checkNotDispatching();
+    }
+
+    /**
+     * Checks that the listener is not being called.
+     *
+     * @throws IllegalStateException If the listener is being called.
+     */
+    private void checkNotDispatching()
+    {
+        if (dispatching)
+        {
+            throw new IllegalStateException("Tile map changed from its tile-changed listener");
+        }
     }
 
     /**
