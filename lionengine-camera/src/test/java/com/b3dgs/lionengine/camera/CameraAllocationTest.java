@@ -28,12 +28,22 @@ import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of {@link Camera} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
- * the pixel rectangle and the conversions allocate nothing (REQ-CAM-001, REQ-CAM-003, REQ-CAM-007, ADR-0091).
+ * the pixel rectangle, the conversions, the follow with its smoothing and the snap allocate nothing (REQ-CAM-001,
+ * REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-007, ADR-0091, ADR-0092).
+ *
+ * <p>
+ * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
+ * {@value #WARM_UP_ROUNDS} rounds): the JVM allocates a little once while it compiles the measured code, at a moment
+ * that depends on the compilation and the test order, so a single warm-up step is not enough (testing.md, ADR-0030);
+ * code that allocates in each step never has a round without allocation and fails the measure.
+ * </p>
  */
 final class CameraAllocationTest
 {
-    /** Measured steps. */
+    /** Measured steps, also the steps of a warm-up round. */
     private static final int STEPS = 10_000;
+    /** Largest number of warm-up rounds before the measure. */
+    private static final int WARM_UP_ROUNDS = 20;
     /** Allocation tolerance, in bytes, over every measured step. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
@@ -46,26 +56,110 @@ final class CameraAllocationTest
     }
 
     /**
-     * Ten thousand steps and frames of a scrolling, zooming camera allocate nothing, after a warm-up step.
+     * Measures the bytes allocated by {@value #STEPS} steps in steady state, after the warm-up rounds.
+     *
+     * @param steps The steps, given the index of each step, counted from {@code 0} over the warm-up and the measure.
+     * @return The bytes allocated by the measured steps.
+     */
+    private static long measureSteadyState(Steps steps)
+    {
+        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        final int[] index = new int[1];
+        int round = 0;
+        long warmUp;
+        do
+        {
+            warmUp = measure(bean, steps, index);
+            round++;
+        }
+        while (warmUp > 0L && round < WARM_UP_ROUNDS);
+        return measure(bean, steps, index);
+    }
+
+    /**
+     * Runs {@value #STEPS} steps and measures the bytes allocated by the thread meanwhile.
+     *
+     * @param bean The thread bean.
+     * @param steps The steps.
+     * @param index The index of the next step, increased by each step.
+     * @return The allocated bytes.
+     */
+    private static long measure(ThreadMXBean bean, Steps steps, int[] index)
+    {
+        final long before = bean.getCurrentThreadAllocatedBytes();
+        for (int i = 0; i < STEPS; i++)
+        {
+            steps.run(index[0]);
+            index[0]++;
+        }
+        return bean.getCurrentThreadAllocatedBytes() - before;
+    }
+
+    /**
+     * Steps and frames of a scrolling, zooming camera allocate nothing in steady state.
      */
     @Test
     void testStepAndFrameAllocateNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Camera camera = new Camera(320, 240, 20.0);
         final ViewTransform transform = new ViewTransform(16.0, -12.0, 240.0);
-        long total = step(camera, transform, 0);
+        final long[] total = new long[1];
+        final int[] count = new int[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int s = 1; s <= STEPS; s++)
+        final long allocated = measureSteadyState(s ->
         {
-            total += step(camera, transform, s);
-        }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+            total[0] += step(camera, transform, s);
+            count[0] = s + 1;
+        });
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertNotEquals(0L, total);
-        assertEquals(STEPS + 1.0, camera.getX() * 64.0);
+        assertNotEquals(0L, total[0]);
+        assertEquals(count[0], camera.getX() * 64.0);
+    }
+
+    /**
+     * Steps of a camera following a moving target with smoothing, a snap distance and a snap every 64 steps allocate
+     * nothing in steady state; the lookup is called once per step and once per snap.
+     */
+    @Test
+    void testFollowAllocatesNothing()
+    {
+        final FakeFollowLookup lookup = new FakeFollowLookup();
+        final Camera camera = new Camera(320, 240, 20.0);
+        camera.setFollowLookup(lookup);
+        camera.setTimeConstant(0.25);
+        camera.setSnapDistance(8.0);
+        camera.follow(1L);
+
+        final int[] count = new int[1];
+
+        final long allocated = measureSteadyState(s ->
+        {
+            follow(camera, lookup, s);
+            count[0] = s + 1;
+        });
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(camera.isFollowing());
+        assertEquals(count[0] + count[0] / 64, lookup.getCalls());
+    }
+
+    /**
+     * Runs one update step of a following camera.
+     *
+     * @param camera The camera.
+     * @param lookup The lookup, its target moved by the step.
+     * @param step The step index.
+     */
+    private static void follow(Camera camera, FakeFollowLookup lookup, int step)
+    {
+        camera.capture();
+        lookup.place(1L, step / 16.0, (step & 15) - 8.0);
+        camera.update(1.0 / 60.0);
+        if ((step & 63) == 63)
+        {
+            camera.snap();
+        }
     }
 
     /**
@@ -85,5 +179,19 @@ final class CameraAllocationTest
         final double screenY = transform.toScreenY(camera.getY());
         final double picked = transform.toWorldX(screenX) + transform.toWorldY(screenY);
         return camera.getPixelX(0.5) + (long) camera.getPixelY(0.5) + (long) camera.getPixelsPerMeter() + (long) picked;
+    }
+
+    /**
+     * Steps of a measure.
+     */
+    @FunctionalInterface
+    private interface Steps
+    {
+        /**
+         * Runs one step.
+         *
+         * @param step The index of the step.
+         */
+        void run(int step);
     }
 }

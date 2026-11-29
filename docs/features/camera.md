@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `camera`, `core`, `test-support`, `examples`; the follow adapter over the world lives in `composition` (ADR-0031)
 - Requirements: `REQ-CAM-001` to `REQ-CAM-010`
-- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md)
+- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md)
 - Open questions involved: none
 
 ## Objective
@@ -43,7 +43,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-11-29)
 
-Batch 1 is done; batches 2 to 5 remain.
+Batches 1 and 2 are done; batches 3 to 5 remain.
 
 Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp, with the example `CameraExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) (owner answers and delegation of the batch):
 
@@ -54,6 +54,15 @@ Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp
 - Zoom: `setZoom(zoom)` immediate, clamped to `[getZoomMin(), getZoomMax()]`, `Camera.DEFAULT_ZOOM_MIN` (`0.25`) to `Camera.DEFAULT_ZOOM_MAX` (`4.0`) by default; `setZoomRange(min, max)` re-clamps the current zoom; a zoom or a bound that is not positive and finite, and `min > max`, are refused. Pivot on the center only.
 - Every refusal is an `IllegalArgumentException` and changes nothing. No shake yet: world to screen and screen to world use the same transform; the `includeShake` choice comes with batch 4.
 - Tests: `CameraTest` (scale, transform and rectangle at five zoom values and five `alpha` values, the zoom, frame size and view width not interpolated, teleport, translation and overflow, zoom clamp, range and refusals, the pixel rectangle rounded down and saturated, the reads changing nothing), `ViewTransformTest` (conversions both ways, the Y flip, round trips, refusals), `ViewRectangleTest`, `CameraAllocationTest` (10,000 steps and frames, 1 KiB tolerance), `CameraExampleTest`; device test `CameraTest` on API 21.
+
+Batch 2 (2026-11-29), follow and smoothing, with the example `CameraFollowExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md) (owner answers and delegation of the batch):
+
+- `FollowLookup`, a functional interface: `boolean locate(long key, double[] position)` writes the object center (meters, Y up) at index `0` and `1` of the camera's array and returns `true`, or returns `false` and writes nothing when the object is absent; never throws for an unknown key; no allocation. A position that is not finite is refused with `IllegalStateException`.
+- Set-up: `setFollowLookup(lookup)` once; `follow(key)` starts or switches from the next update (the invalid key `Camera.NO_TARGET`, `0`, refused; without a lookup, `IllegalStateException`); `stopFollow()`, `isFollowing()`, `getFollowKey()`.
+- Step: `capture()`, the world update (systems, then flush), then `update(stepSeconds)`: the target is sampled there; absent, the follow stops and the camera keeps its position, never an exception, and the object coming back does not restart it.
+- Smoothing: `center += (target - center) * (1 - exp(-step / timeConstant))` with `-StrictMath.expm1` (the same bits on every platform), `setTimeConstant(seconds)` zero or positive, `Camera.DEFAULT_TIME_CONSTANT` `0` (rigid); a switch moves from the current center. `snap()` samples the target, moves onto it and captures (no sweep); `setSnapDistance(meters)` positive, `Camera.DEFAULT_SNAP_DISTANCE` `Double.POSITIVE_INFINITY` (off): a target strictly farther is snapped to instead of smoothed.
+- Fake `FakeFollowLookup` in the `camera` test JAR; adapter `WorldFollowLookup` over a world in `examples.camera` (`World.isAlive` and the `Transformable` storage); `composition` stays empty.
+- Tests: `CameraFollowTest` (rigid follow, a missing and a removed object, stop, smoothing at 30, 60 and 120 steps per second against the closed form with a target switch, snap and snap distance, lookup change, refusals, a non-finite target and an overflow), `CameraAllocationTest` (10,000 following steps with snaps), `CameraFollowExampleTest`; device test `CameraTest` on API 21.
 
 ## Lifecycle and concurrency
 

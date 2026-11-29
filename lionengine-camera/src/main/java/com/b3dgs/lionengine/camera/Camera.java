@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.camera;
 
 /**
  * A headless camera: the visible area of the world, its position, its zoom and the conversion between meters and
- * pixels of the logical frame (REQ-CAM-001, REQ-CAM-003, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009, ADR-0010, ADR-0014,
- * ADR-0029, ADR-0034, ADR-0091).
+ * pixels of the logical frame, and the follow of an object with its smoothing (REQ-CAM-001, REQ-CAM-003, REQ-CAM-004,
+ * REQ-CAM-005, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009, ADR-0010, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092).
  *
  * <p>
  * <b>Scale.</b> The camera is created with the size of the logical frame in pixels (ADR-0002) and the width of the
@@ -56,6 +56,18 @@ package com.b3dgs.lionengine.camera;
  * </p>
  *
  * <p>
+ * <b>Follow.</b> The game sets a {@link FollowLookup} once ({@link #setFollowLookup(FollowLookup)}), then follows an
+ * object by its key, the ECS object ID ({@link #follow(long)}), and calls {@link #update(double)} at the end of each
+ * update step, after the world's systems and flush: the camera samples the target there and moves its center towards
+ * it (REQ-CAM-004). The smoothing is exponential, frame-rate independent: each step moves the center by
+ * {@code (target - center) * (1 - exp(-step / timeConstant))}; the time constant is {@link #DEFAULT_TIME_CONSTANT}
+ * by default, rigid: the center is the target (REQ-CAM-005). Following another key moves smoothly from the current
+ * center; {@link #snap()} jumps to the target without sweep, and a target farther than the snap distance
+ * ({@link #setSnapDistance(double)}, off by default) is snapped instead of smoothed. A target the lookup reports
+ * absent, for example a removed object, stops the follow and the camera keeps its last position, never an exception.
+ * </p>
+ *
+ * <p>
  * <b>Lifecycle.</b> The state changes in the update phase only; rendering only reads it (REQ-CAM-008, REQ-LOOP-003,
  * REQ-LOOP-006). Several cameras may coexist; none is a singleton. Not thread-safe: runtime thread only. Every setter
  * checks its arguments and leaves the camera unchanged on a refusal; no method allocates except
@@ -72,6 +84,12 @@ public final class Camera
     public static final double DEFAULT_ZOOM_MIN = 0.25;
     /** Default highest zoom: a view four times as small (ADR-0029, ADR-0034). */
     public static final double DEFAULT_ZOOM_MAX = 4.0;
+    /** Default time constant of the follow smoothing, in seconds: rigid, the center is the target (ADR-0029). */
+    public static final double DEFAULT_TIME_CONSTANT = 0.0;
+    /** Default snap distance, in meters: off, the target is never snapped by its distance (ADR-0029). */
+    public static final double DEFAULT_SNAP_DISTANCE = Double.POSITIVE_INFINITY;
+    /** Key of no followed object: the invalid ECS object ID (ADR-0074). */
+    public static final long NO_TARGET = 0L;
 
     /** Half of a size. */
     private static final double HALF = 0.5;
@@ -98,6 +116,16 @@ public final class Camera
     private double zoomMin = DEFAULT_ZOOM_MIN;
     /** Highest zoom. */
     private double zoomMax = DEFAULT_ZOOM_MAX;
+    /** Position of the followed object, written by the lookup: horizontal then vertical, in meters. */
+    private final double[] target = new double[FollowLookup.POSITION_LENGTH];
+    /** Lookup of the followed object, {@code null} until set. */
+    private FollowLookup lookup;
+    /** Key of the followed object, {@link #NO_TARGET} when the camera does not follow. */
+    private long followKey;
+    /** Time constant of the smoothing, in seconds, {@code 0} for rigid. */
+    private double timeConstant;
+    /** Snap distance, in meters, positive, infinite when off. */
+    private double snapDistance = DEFAULT_SNAP_DISTANCE;
 
     /**
      * Creates a camera centered on {@code (0, 0)}, at zoom {@link #DEFAULT_ZOOM} in the default range.
@@ -182,6 +210,26 @@ public final class Camera
     private static double interpolate(double previous, double current, double alpha)
     {
         return previous + (current - previous) * alpha;
+    }
+
+    /**
+     * Samples the followed object into {@link #target}, and stops the follow if the lookup reports it absent.
+     *
+     * @return {@code true} if the camera follows an object and its position was written.
+     * @throws IllegalStateException If the lookup writes a position that is not finite.
+     */
+    private boolean locateTarget()
+    {
+        final boolean found = followKey != NO_TARGET && lookup.locate(followKey, target);
+        if (!found)
+        {
+            followKey = NO_TARGET;
+        }
+        else if (!Double.isFinite(target[0]) || !Double.isFinite(target[1]))
+        {
+            throw new IllegalStateException("Follow target not finite: " + target[0] + SEPARATOR + target[1]);
+        }
+        return found;
     }
 
     /**
@@ -301,6 +349,186 @@ public final class Camera
     {
         previousX = x;
         previousY = y;
+    }
+
+    /**
+     * Sets the lookup giving the position of the followed object. A follow in progress keeps its key and uses the new
+     * lookup from the next sample.
+     *
+     * @param lookup The lookup, not {@code null}, kept by the camera.
+     * @throws IllegalArgumentException If the lookup is {@code null}; the camera is left unchanged.
+     */
+    public void setFollowLookup(FollowLookup lookup)
+    {
+        if (lookup == null)
+        {
+            throw new IllegalArgumentException("Follow lookup null");
+        }
+        this.lookup = lookup;
+    }
+
+    /**
+     * Follows an object, or switches to another one: from the next {@link #update(double)}, the center moves towards
+     * its position, smoothly from the current center when the time constant is positive. The camera does not move now.
+     *
+     * @param key The key of the object, the ECS object ID, not {@link #NO_TARGET}.
+     * @throws IllegalArgumentException If the key is {@link #NO_TARGET}; the camera is left unchanged.
+     * @throws IllegalStateException If no lookup is set; the camera is left unchanged.
+     */
+    public void follow(long key)
+    {
+        if (key == NO_TARGET)
+        {
+            throw new IllegalArgumentException("Follow key invalid: " + key);
+        }
+        if (lookup == null)
+        {
+            throw new IllegalStateException("No follow lookup set");
+        }
+        followKey = key;
+    }
+
+    /**
+     * Stops the follow; the camera keeps its position. Does nothing if the camera does not follow.
+     */
+    public void stopFollow()
+    {
+        followKey = NO_TARGET;
+    }
+
+    /**
+     * Tells whether the camera follows an object. It stops following when the lookup reports the object absent.
+     *
+     * @return {@code true} if it follows an object.
+     */
+    public boolean isFollowing()
+    {
+        return followKey != NO_TARGET;
+    }
+
+    /**
+     * Returns the key of the followed object.
+     *
+     * @return The key, {@link #NO_TARGET} if the camera does not follow.
+     */
+    public long getFollowKey()
+    {
+        return followKey;
+    }
+
+    /**
+     * Sets the time constant of the follow smoothing: the time the center takes to cover about 63 % of the distance
+     * to a still target, whatever the step. Applies from the next {@link #update(double)}.
+     *
+     * @param seconds The time constant, in seconds, zero or positive and finite: {@code 0} is rigid, the center is the
+     *            target.
+     * @throws IllegalArgumentException If the time constant is negative or not finite; the camera is left unchanged.
+     */
+    public void setTimeConstant(double seconds)
+    {
+        if (!(seconds >= 0.0 && Double.isFinite(seconds)))
+        {
+            throw new IllegalArgumentException("Time constant not zero or positive and finite: " + seconds);
+        }
+        timeConstant = seconds;
+    }
+
+    /**
+     * Returns the time constant of the follow smoothing.
+     *
+     * @return The time constant, in seconds, {@code 0} for rigid.
+     */
+    public double getTimeConstant()
+    {
+        return timeConstant;
+    }
+
+    /**
+     * Sets the snap distance: at an {@link #update(double)}, a target farther than it from the center is snapped to
+     * (as by {@link #snap()}) instead of smoothed. {@link #DEFAULT_SNAP_DISTANCE} turns it off.
+     *
+     * @param meters The distance, in meters, positive, or {@link Double#POSITIVE_INFINITY} for off.
+     * @throws IllegalArgumentException If the distance is not positive (zero, negative or {@code NaN}); the camera is
+     *             left unchanged.
+     */
+    public void setSnapDistance(double meters)
+    {
+        if (meters <= 0.0 || Double.isNaN(meters))
+        {
+            throw new IllegalArgumentException("Snap distance not positive: " + meters);
+        }
+        snapDistance = meters;
+    }
+
+    /**
+     * Returns the snap distance.
+     *
+     * @return The distance, in meters, {@link Double#POSITIVE_INFINITY} when off.
+     */
+    public double getSnapDistance()
+    {
+        return snapDistance;
+    }
+
+    /**
+     * Advances the follow by one update step: called by the game at the end of each step, after the world's systems
+     * and flush, so that the target is sampled where the step left it. Does nothing if the camera does not follow.
+     *
+     * <p>
+     * The lookup gives the target; if it reports it absent, the follow stops and the camera keeps its position. A
+     * target farther than the snap distance is snapped to, without sweep ({@link #capture()} follows the move);
+     * otherwise the center becomes the target when the time constant is {@code 0}, or moves by
+     * {@code (target - center) * (1 - exp(-stepSeconds / timeConstant))}, so the same still target is reached at the
+     * same times whatever the number of steps per second. Allocates nothing.
+     * </p>
+     *
+     * @param stepSeconds The duration of the step, in seconds, positive and finite.
+     * @throws IllegalArgumentException If the step is not positive and finite, or the resulting position is not
+     *             finite; the camera is left unchanged.
+     * @throws IllegalStateException If the lookup writes a position that is not finite; the camera is left unchanged.
+     */
+    public void update(double stepSeconds)
+    {
+        if (!isPositive(stepSeconds))
+        {
+            throw new IllegalArgumentException("Step not positive and finite: " + stepSeconds);
+        }
+        if (locateTarget())
+        {
+            final double dx = target[0] - x;
+            final double dy = target[1] - y;
+            if (dx * dx + dy * dy > snapDistance * snapDistance)
+            {
+                setPosition(target[0], target[1]);
+                capture();
+            }
+            else if (Double.compare(timeConstant, 0.0) == 0)
+            {
+                setPosition(target[0], target[1]);
+            }
+            else
+            {
+                final double factor = -StrictMath.expm1(-stepSeconds / timeConstant);
+                setPosition(x + dx * factor, y + dy * factor);
+            }
+        }
+    }
+
+    /**
+     * Jumps to the followed object now, without sweep: the center becomes its position and {@link #capture()} follows,
+     * for a teleport of the target. Samples the target at the call, so it is called once the target is in place, after
+     * the world's flush. Stops the follow if the lookup reports the target absent; does nothing if the camera does not
+     * follow. Allocates nothing.
+     *
+     * @throws IllegalStateException If the lookup writes a position that is not finite; the camera is left unchanged.
+     */
+    public void snap()
+    {
+        if (locateTarget())
+        {
+            setPosition(target[0], target[1]);
+            capture();
+        }
     }
 
     /**
