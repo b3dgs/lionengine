@@ -22,6 +22,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -30,6 +31,7 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -40,6 +42,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
@@ -48,8 +51,10 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * sizes and a number of cells above {@code Integer.MAX_VALUE} are refused without acquiring the tileset, and the map
  * keeps the tileset image after the scene released its group until it is closed, once, after which it refuses every
  * use; rendering adds one command per visible non-empty tile, the bottom row at the bottom of the view, with the
- * margin, and nothing for a rectangle outside the map (ADR-0087). Expected values are the ones of the JVM tests of
- * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest). The tileset image
+ * margin, and nothing for a rectangle outside the map (ADR-0087); a Tiled JSON map loads with its rows flipped from
+ * a JSON array and from base64 data, uncompressed, zlib and gzip through {@code java.util.zip}, and corrupt or
+ * truncated compressed data is refused (ADR-0088). Expected values are the ones of the JVM tests of
+ * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest). The tileset image
  * comes from a stand-in decoder, so that the test needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -65,6 +70,21 @@ public final class TileMapTest
     private static final int HEIGHT = 3;
     /** Number of tiles of the tileset: 3 by 2 cells of 16 pixels in a 48 by 32 image. */
     private static final int TILE_COUNT = 6;
+    /** Key of the Tiled map, next to the tileset image. */
+    private static final ResourceKey LEVEL = new ResourceKey("tiles/level.tmj");
+    /** Tiled map of 3 by 2 tiles with an embedded tileset, the image next to the map; DATA is the layer data. */
+    private static final String TILED = "{\"orientation\": \"orthogonal\", \"infinite\": false, \"width\": 3, "
+                                        + "\"height\": 2, \"tilewidth\": 16, \"tileheight\": 16, \"layers\": "
+                                        + "[{\"type\": \"tilelayer\", \"width\": 3, \"height\": 2, DATA}], "
+                                        + "\"tilesets\": [{\"firstgid\": 1, \"image\": \"ground.raw\", "
+                                        + "\"tilewidth\": 16, \"tileheight\": 16, \"columns\": 3, "
+                                        + "\"tilecount\": 6}]}";
+    /** Global tile ids 1, 2, 0, 0, 3, 6 as 32-bit little-endian values in base64, from the JVM. */
+    private static final String BASE64 = "AQAAAAIAAAAAAAAAAAAAAAMAAAAGAAAA";
+    /** The same ids compressed with zlib by {@code java.util.zip.Deflater} on the JVM, in base64. */
+    private static final String ZLIB = "eJxjZGBgYGJAAGYgZgNiAACIAA0=";
+    /** The same ids compressed with {@code java.util.zip.GZIPOutputStream} on the JVM, in base64. */
+    private static final String GZIP = "H4sIAAAAAAAA/2NkYGBgYkAAZiBmA2IAtIHOQxgAAAA=";
 
     /**
      * Creates the test.
@@ -84,7 +104,20 @@ public final class TileMapTest
      */
     private static ImageCache createCache(TextureStore textures) throws IOException
     {
-        final MemoryProvider memory = new MemoryProvider();
+        return createCache(textures, new MemoryProvider());
+    }
+
+    /**
+     * Creates a cache over a memory provider, with the tileset image written into it, whose stand-in decoder gives a
+     * 48 by 32 image to the keys ending with {@code raw}.
+     *
+     * @param textures The texture store.
+     * @param memory The memory provider.
+     * @return The cache.
+     * @throws IOException If the image cannot be written.
+     */
+    private static ImageCache createCache(TextureStore textures, MemoryProvider memory) throws IOException
+    {
         try (OutputStream output = memory.openWrite(IMAGE))
         {
             output.write(0);
@@ -274,6 +307,85 @@ public final class TileMapTest
         map.close();
         assertThrows(IllegalStateException.class, () -> map.render(commands, 0, 0, 1, 1));
         group.release();
+    }
+
+    /**
+     * Loads a Tiled map whose layer data is given.
+     *
+     * @param data The data fields of the tile layer.
+     * @return The map, open.
+     * @throws IOException If a resource cannot be written.
+     */
+    private static TileMap loadTiled(String data) throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(LEVEL))
+        {
+            output.write(TILED.replace("DATA", data).getBytes(StandardCharsets.UTF_8));
+        }
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+        final TileMap map = new TiledMapLoader(new Resources(memory)).load(group, LEVEL);
+        group.release();
+        return map;
+    }
+
+    /**
+     * A Tiled map loads from a JSON array and from base64 data, uncompressed, zlib and gzip through
+     * {@code java.util.zip}, with the same cells: the top row of the file is the top row of the map, a global tile id
+     * of {@code 0} is empty and any other is {@code gid - 1} (REQ-MAP-004, ADR-0028, ADR-0088).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testLoadTiled() throws IOException
+    {
+        final String[] data =
+        {
+            "\"data\": [1, 2, 0, 0, 3, 6]",
+            "\"encoding\": \"base64\", \"data\": \"" + BASE64 + "\"",
+            "\"encoding\": \"base64\", \"compression\": \"zlib\", \"data\": \"" + ZLIB + "\"",
+            "\"encoding\": \"base64\", \"compression\": \"gzip\", \"data\": \"" + GZIP + "\""
+        };
+        for (final String fields : data)
+        {
+            final TileMap map = loadTiled(fields);
+
+            assertEquals(3, map.getWidth());
+            assertEquals(2, map.getHeight());
+            assertEquals(LEVEL, map.getTileset().getId());
+            assertEquals(0, map.get(0, 1));
+            assertEquals(1, map.get(1, 1));
+            assertEquals(TileMap.EMPTY, map.get(2, 1));
+            assertEquals(TileMap.EMPTY, map.get(0, 0));
+            assertEquals(2, map.get(1, 0));
+            assertEquals(5, map.get(2, 0));
+            map.close();
+        }
+    }
+
+    /**
+     * Corrupt and truncated zlib and gzip data and a flip flag are refused with a definition exception (ADR-0032,
+     * ADR-0088).
+     */
+    @Test
+    public void testRefusedTiled()
+    {
+        final String zlib = "\"encoding\": \"base64\", \"compression\": \"zlib\", \"data\": ";
+        final String gzip = "\"encoding\": \"base64\", \"compression\": \"gzip\", \"data\": ";
+        final String[][] cases =
+        {
+            {zlib + "\"AQIDBAUGBwg=\"", "Invalid zlib data: "},
+            {zlib + '"' + ZLIB.substring(0, 16) + '"', "Invalid zlib data: "},
+            {gzip + "\"AQIDBAUGBwg=\"", "Invalid gzip data: "},
+            {gzip + '"' + GZIP.substring(0, 32) + '"', "Invalid gzip data: "},
+            {"\"data\": [1, 2, 0, 0, 3, 2147483654]", "Flip and rotation flags are not supported: gid 2147483654"}
+        };
+        for (final String[] refused : cases)
+        {
+            final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                               () -> loadTiled(refused[0]));
+            assertTrue(exception.getMessage(), exception.getMessage().startsWith(refused[1]));
+        }
     }
 
     /**
