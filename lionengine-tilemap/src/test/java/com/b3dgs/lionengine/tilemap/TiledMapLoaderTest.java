@@ -44,8 +44,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link TiledMapLoader}: each accepted and refused feature of the Tiled subset, the row flip, the global
- * tile id conversion, the base64, zlib and gzip data, the external tileset and the relative keys, and the errors
- * (REQ-MAP-004, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088).
+ * tile id conversion, the base64, zlib and gzip data, the external tileset and the relative keys, the tileset property
+ * {@code autotile}, and the errors (REQ-MAP-004, REQ-MAP-006, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088, ADR-0089).
  */
 final class TiledMapLoaderTest
 {
@@ -723,5 +723,132 @@ final class TiledMapLoaderTest
         assertThrows(IllegalArgumentException.class, () -> new TiledMapLoader(null));
         assertThrows(IllegalArgumentException.class, () -> new TiledMapLoader(resources, null));
         assertThrows(IllegalArgumentException.class, () -> new TiledMapLoader(null, reader));
+    }
+
+    /**
+     * Returns the default map whose embedded tileset has custom properties.
+     *
+     * @param properties The properties, comma separated.
+     * @return The JSON text.
+     */
+    private static String withProperties(String properties)
+    {
+        return TiledJson.mapWith("\"spacing\": 0,", "\"spacing\": 0, \"properties\": [" + properties + "],");
+    }
+
+    /**
+     * The tileset property {@code autotile}, of type {@code string} (also the default type) or {@code file}, names
+     * the rules file relative to the map that holds the tileset; the rules are set on the tileset; other properties
+     * are ignored.
+     *
+     * @param type The type field of the property.
+     */
+    @ParameterizedTest
+    @ValueSource(strings =
+    {
+        "\"type\": \"string\", ", "\"type\": \"file\", ", ""
+    })
+    void testAutoTile(String type)
+    {
+        provider.put(new ResourceKey("maps/rules/ground.json"),
+                     TiledJson.utf8("{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": ["
+                                    + "{\"neighbors\": 0, \"care\": 1, \"tile\": 4},"
+                                    + "{\"neighbors\": 0, \"care\": 0, \"tile\": 5}]}"));
+
+        final TileMap map = load(withProperties("{\"name\": \"music\", \"type\": \"int\", \"value\": 3},"
+                                                + "{\"name\": \"autotile\", "
+                                                + type
+                                                + "\"value\": \"rules/ground.json\"}"));
+
+        final AutoTileRules rules = map.getTileset().getAutoTileRules();
+        assertEquals(2, rules.size());
+        assertEquals(4, rules.getTile(0));
+        assertEquals(5, rules.getTile(1));
+        assertEquals(0, provider.getUnclosed());
+        map.close();
+    }
+
+    /**
+     * Without the property {@code autotile}, the tileset has no rules.
+     */
+    @Test
+    void testNoAutoTile()
+    {
+        final TileMap map = load(withProperties("{\"name\": \"other\", \"type\": \"string\", \"value\": \"x\"}"));
+
+        assertSame(AutoTileRules.NONE, map.getTileset().getAutoTileRules());
+        map.close();
+    }
+
+    /**
+     * The property {@code autotile} of an external tileset is relative to the {@code .tsj} file.
+     */
+    @Test
+    void testAutoTileExternal()
+    {
+        final ResourceKey tsj = new ResourceKey("tilesets/ground.tsj");
+        final String tileset = TiledJson.EMBEDDED.substring(TiledJson.EMBEDDED.indexOf("\"name\""))
+                                                 .replace("\"tiles.png\"", "\"../maps/tiles.png\"")
+                                                 .replace("\"spacing\": 0,",
+                                                          "\"spacing\": 0, \"properties\": [{\"name\": \"autotile\", "
+                                                                        + "\"type\": \"file\", "
+                                                                        + "\"value\": \"../rules/ground.json\"}],");
+        provider.put(tsj, TiledJson.utf8("{\"type\": \"tileset\", \"version\": \"1.10\", " + tileset));
+        provider.put(new ResourceKey("rules/ground.json"),
+                     TiledJson.utf8("{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": ["
+                                    + "{\"neighbors\": 0, \"care\": 0, \"tile\": 3}]}"));
+
+        final TileMap map = load(TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA),
+                                               "{\"firstgid\": 1, \"source\": \"../tilesets/ground.tsj\"}"));
+
+        assertEquals(3, map.getTileset().getAutoTileRules().getTile(0));
+        map.close();
+    }
+
+    /**
+     * A missing rules file is the resource exception {@code MISSING} of its key; nothing is left.
+     */
+    @Test
+    void testAutoTileMissing()
+    {
+        provider.put(MAP,
+                     TiledJson.utf8(withProperties("{\"name\": \"autotile\", \"type\": \"string\", "
+                                                   + "\"value\": \"ground.json\"}")));
+
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(group, MAP));
+
+        assertEquals(new ResourceKey("maps/ground.json"), exception.getKey());
+        assertEquals(ResourceException.Reason.MISSING, exception.getReason());
+        assertEquals(0, group.size());
+        assertEquals(0, cache.size());
+    }
+
+    /**
+     * An invalid rules file, a tile beyond the {@code tilecount} of the tileset, another property type, a path out of
+     * the root, a value that is not a string and properties that are not objects are refused; nothing is left.
+     *
+     * @param property The property, {@code RULES} replaced by a valid property naming {@code maps/ground.json}.
+     * @param rules The rules file.
+     * @param message The start of the message.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "RULES|{\"format\": \"lionengine.autotile\", \"version\": 2, \"rules\": []}|Unsupported version 2",
+        "RULES|{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": "
+        + "[{\"neighbors\": 0, \"care\": 0, \"tile\": 6}]}|Tile outside the tileset: 6",
+        "{\"name\": \"autotile\", \"type\": \"int\", \"value\": 3}|{}|Property autotile neither",
+        "{\"name\": \"autotile\", \"value\": \"../../x.json\"}|{}|Invalid path",
+        "{\"name\": \"autotile\", \"value\": 3}|{}|Expected",
+        "{\"name\": 3, \"value\": \"x\"}|{}|Expected",
+        "3|{}|Expected"
+    })
+    void testAutoTileRefused(String property, String rules, String message)
+    {
+        provider.put(new ResourceKey("maps/ground.json"), TiledJson.utf8(rules));
+
+        assertRefused(withProperties(property.replace("RULES",
+                                                      "{\"name\": \"autotile\", \"value\": \"ground.json\"}")),
+                      message);
     }
 }

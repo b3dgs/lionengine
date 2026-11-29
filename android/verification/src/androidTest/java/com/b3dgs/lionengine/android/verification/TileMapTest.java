@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.Tileset;
@@ -53,8 +54,11 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * use; rendering adds one command per visible non-empty tile, the bottom row at the bottom of the view, with the
  * margin, and nothing for a rectangle outside the map (ADR-0087); a Tiled JSON map loads with its rows flipped from
  * a JSON array and from base64 data, uncompressed, zlib and gzip through {@code java.util.zip}, and corrupt or
- * truncated compressed data is refused (ADR-0088). Expected values are the ones of the JVM tests of
- * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest). The tileset image
+ * truncated compressed data is refused (ADR-0088); destroying a tile empties it, its neighbors take the tiles of the
+ * auto-tiling rules, given in code or by the Tiled tileset property {@code autotile}, and the tile-changed listener
+ * receives each change in order, the next rendering drawing the hole (ADR-0089). Expected values are the ones of the
+ * JVM tests of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
+ * AutoTileRulesLoaderTest). The tileset image
  * comes from a stand-in decoder, so that the test needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -385,6 +389,117 @@ public final class TileMapTest
             final DefinitionException exception = assertThrows(DefinitionException.class,
                                                                () -> loadTiled(refused[0]));
             assertTrue(exception.getMessage(), exception.getMessage().startsWith(refused[1]));
+        }
+    }
+
+    /**
+     * Destroying the center of a full 3 by 3 map empties it, the 4 sides take the tile of their rule and the corners
+     * stay; the listener receives the destroyed cell, then the changed neighbors from north, clockwise; the next
+     * rendering draws 8 tiles; an empty cell and a cell outside the map are not destroyed, and the listener cannot
+     * change the map (REQ-MAP-006, REQ-MAP-007, ADR-0089).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testDestroy() throws IOException
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, 3, 3);
+        for (int ty = 0; ty < 3; ty++)
+        {
+            for (int tx = 0; tx < 3; tx++)
+            {
+                map.set(tx, ty, 0);
+            }
+        }
+        map.getTileset()
+           .setAutoTileRules(new AutoTileRules.Builder().add(0, AutoTileRules.SOUTH, 1)
+                                                        .add(0, AutoTileRules.NORTH, 2)
+                                                        .add(0, AutoTileRules.EAST, 3)
+                                                        .add(0, AutoTileRules.WEST, 4)
+                                                        .build());
+        final StringBuilder log = new StringBuilder();
+        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        {
+            log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
+            assertThrows(IllegalStateException.class, () -> map.set(0, 0, 1));
+        });
+
+        map.destroy(1, 1);
+
+        assertEquals("1,1,0,-1;1,2,0,1;2,1,0,4;1,0,0,2;0,1,0,3;", log.toString());
+        assertEquals(0, map.get(0, 0));
+        assertEquals(0, map.get(2, 2));
+        map.destroy(1, 1);
+        assertThrows(IndexOutOfBoundsException.class, () -> map.destroy(3, 0));
+        assertEquals("1,1,0,-1;1,2,0,1;2,1,0,4;1,0,0,2;0,1,0,3;", log.toString());
+        final CommandBuffer commands = new CommandBuffer(48, 48, 16);
+        map.setRenderMargin(0);
+        map.render(commands, 0, 0, 48, 48);
+        assertEquals(8, commands.size());
+        assertEquals(16, commands.getSourceX(1));
+        assertEquals(16, commands.getSourceY(3));
+
+        map.close();
+        group.release();
+    }
+
+    /**
+     * The Tiled tileset property {@code autotile} names a {@code lionengine.autotile} file relative to the map, whose
+     * rules a destroy applies; a rule tile beyond the tileset is refused (REQ-MAP-006, ADR-0032, ADR-0089).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testLoadAutoTile() throws IOException
+    {
+        final ResourceKey rules = new ResourceKey("tiles/ground.autotile.json");
+        final String json = TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                                 .replace("\"tilecount\": 6}",
+                                          "\"tilecount\": 6, \"properties\": [{\"name\": \"autotile\", "
+                                                          + "\"type\": \"file\", "
+                                                          + "\"value\": \"ground.autotile.json\"}]}");
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory, LEVEL, json);
+        write(memory,
+              rules,
+              "{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": "
+                     + "[{\"neighbors\": 0, \"care\": 0, \"tile\": 5}]}");
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+        final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
+        final TileMap map = loader.load(group, LEVEL);
+
+        assertEquals(1, map.getTileset().getAutoTileRules().size());
+        map.destroy(1, 1);
+        assertTrue(map.isEmpty(1, 1));
+        assertEquals(5, map.get(0, 1));
+        assertEquals(5, map.get(1, 0));
+        assertEquals(5, map.get(2, 0));
+        map.close();
+
+        write(memory,
+              rules,
+              "{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": "
+                     + "[{\"neighbors\": 0, \"care\": 0, \"tile\": 6}]}");
+        final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
+        assertTrue(exception.getMessage(), exception.getMessage().startsWith("Tile outside the tileset: 6"));
+        group.release();
+    }
+
+    /**
+     * Writes a text resource.
+     *
+     * @param memory The provider.
+     * @param key The key.
+     * @param text The text, in UTF-8.
+     * @throws IOException If the resource cannot be written.
+     */
+    private static void write(MemoryProvider memory, ResourceKey key, String text) throws IOException
+    {
+        try (OutputStream output = memory.openWrite(key))
+        {
+            output.write(text.getBytes(StandardCharsets.UTF_8));
         }
     }
 

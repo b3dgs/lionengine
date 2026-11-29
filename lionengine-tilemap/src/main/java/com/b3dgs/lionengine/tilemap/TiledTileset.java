@@ -18,6 +18,9 @@ package com.b3dgs.lionengine.tilemap;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonArray;
+import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -31,7 +34,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * Fields read: {@code image} (the path of the image, relative to the file of the tileset; a tileset without one, an
  * image collection, is refused), {@code tilewidth}, {@code tileheight}, {@code columns} and {@code tilecount}
  * (positive), {@code margin} and {@code spacing} (zero or positive, {@code 0} by default). The grid of the sheet has
- * {@code columns} columns and as many rows as {@code tilecount} needs. Other fields, properties included, are ignored.
+ * {@code columns} columns and as many rows as {@code tilecount} needs. The custom property {@code autotile} of the
+ * tileset, of type {@code string} or {@code file}, names its auto-tiling rules file, relative to the file of the
+ * tileset like the image (ADR-0032, ADR-0089). Other fields and properties are ignored.
  * </p>
  */
 final class TiledTileset
@@ -56,6 +61,20 @@ final class TiledTileset
     private static final String ERROR_POSITIVE = "Not positive: ";
     /** Error message of a negative value. */
     private static final String ERROR_NEGATIVE = "Negative: ";
+    /** Field of the custom properties. */
+    private static final String PROPERTIES = "properties";
+    /** Field of the name of a property. */
+    private static final String PROPERTY_NAME = "name";
+    /** Field of the type of a property. */
+    private static final String PROPERTY_TYPE = "type";
+    /** Field of the value of a property. */
+    private static final String PROPERTY_VALUE = "value";
+    /** Property of the auto-tiling rules file. */
+    private static final String AUTOTILE = "autotile";
+    /** Property type of a string, the default type of Tiled. */
+    private static final String TYPE_STRING = "string";
+    /** Property type of a file path. */
+    private static final String TYPE_FILE = "file";
 
     /** The id of the sheet. */
     private final ResourceKey id;
@@ -67,6 +86,8 @@ final class TiledTileset
     private final SheetGrid grid;
     /** The number of tiles. */
     private final int tileCount;
+    /** The key of the auto-tiling rules file, {@code null} if none. */
+    private final ResourceKey rulesKey;
 
     /**
      * Reads a tileset.
@@ -93,6 +114,7 @@ final class TiledTileset
                              rows,
                              readNotNegative(configuration, MARGIN),
                              readNotNegative(configuration, SPACING));
+        rulesKey = readAutoTile(id, configuration);
     }
 
     /**
@@ -129,6 +151,64 @@ final class TiledTileset
             throw configuration.createError(name, ERROR_NEGATIVE + value);
         }
         return value;
+    }
+
+    /**
+     * Reads the custom property {@code autotile}, if any, and resolves its path relative to the file of the tileset.
+     *
+     * @param file The key of the file of the tileset.
+     * @param configuration The tileset object.
+     * @return The key of the rules file, {@code null} if the tileset has no {@code autotile} property.
+     * @throws DefinitionException If the properties are not an array of objects, or the property is not a valid path
+     *             of type {@code string} or {@code file}.
+     */
+    private static ResourceKey readAutoTile(ResourceKey file, Configuration configuration)
+    {
+        final JsonArray properties = configuration.getArray(PROPERTIES, null);
+        if (properties != null)
+        {
+            final int count = properties.size();
+            for (int i = 0; i < count; i++)
+            {
+                final JsonObject property = properties.get(i).asObject();
+                if (isAutoTile(property))
+                {
+                    return readPath(file, new Configuration(property));
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Tells whether a custom property is {@code autotile}.
+     *
+     * @param property The property.
+     * @return {@code true} if its name is {@code autotile}.
+     * @throws DefinitionException If its name is not a string.
+     */
+    private static boolean isAutoTile(JsonObject property)
+    {
+        final JsonValue name = property.get(PROPERTY_NAME);
+        return name != null && AUTOTILE.equals(name.asString());
+    }
+
+    /**
+     * Reads the path of the property {@code autotile}.
+     *
+     * @param file The key of the file of the tileset.
+     * @param property The property.
+     * @return The key of the rules file.
+     * @throws DefinitionException If the type is not {@code string} or {@code file}, or the value is not a valid path.
+     */
+    private static ResourceKey readPath(ResourceKey file, Configuration property)
+    {
+        final String type = property.getString(PROPERTY_TYPE, TYPE_STRING);
+        if (!TYPE_STRING.equals(type) && !TYPE_FILE.equals(type))
+        {
+            throw property.createError(PROPERTY_TYPE, "Property autotile neither a string nor a file: " + type);
+        }
+        return resolve(property, PROPERTY_VALUE, file, property.getString(PROPERTY_VALUE));
     }
 
     /**
@@ -205,6 +285,16 @@ final class TiledTileset
     ResourceKey getId()
     {
         return id;
+    }
+
+    /**
+     * Returns the key of the auto-tiling rules file of the tileset.
+     *
+     * @return The key, {@code null} if the tileset has no {@code autotile} property.
+     */
+    ResourceKey getRulesKey()
+    {
+        return rulesKey;
     }
 
     /**
