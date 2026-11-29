@@ -17,7 +17,9 @@
 package com.b3dgs.lionengine.android.verification;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -32,14 +34,19 @@ import com.b3dgs.lionengine.camera.ViewTransform;
  * Runs {@code camera} on Android API 21 (ADR-0044): the scale, the view transform and the view rectangle at the zoom
  * range ends and between, the interpolation with {@code alpha}, absolute and relative translation, the zoom clamp and
  * its range, the whole-pixel rectangle rounded down with its saturation, the round trip of the conversions and the
- * refused values. Expected values are the ones of the JVM tests of {@code lionengine-camera} (CameraTest,
- * ViewTransformTest, ViewRectangleTest).
+ * refused values; the follow through a lookup, its frame-rate independent smoothing with {@code StrictMath.expm1}, the
+ * snap distance and the stop on an absent target. Expected values are the ones of the JVM tests of
+ * {@code lionengine-camera} (CameraTest, CameraFollowTest, ViewTransformTest, ViewRectangleTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class CameraTest
 {
     /** Exact comparison of {@code double} values. */
     private static final double EXACT = 0.0;
+    /** Tolerance of the smoothing compared with its closed form, in meters. */
+    private static final double TOLERANCE = 1.0E-9;
+    /** Key of the followed object. */
+    private static final long HERO = 7L;
 
     /**
      * Creates the test.
@@ -256,5 +263,99 @@ public final class CameraTest
 
         assertEquals("View scale not positive and finite: 0.0", scale.getMessage());
         assertEquals("View size not positive and finite: -1.0, 1.0", size.getMessage());
+    }
+
+    /**
+     * A rigid follow puts the center on the target at the end of the step; a removed target stops the follow and the
+     * camera keeps its position.
+     */
+    @Test
+    public void testFollow()
+    {
+        final double[] hero =
+        {
+            3.0, 4.0, 1.0
+        };
+        final Camera camera = create();
+        camera.setFollowLookup((key, position) -> locate(hero, key, position));
+        camera.follow(HERO);
+        camera.capture();
+        camera.update(1.0 / 60.0);
+
+        assertEquals(3.0, camera.getX(), EXACT);
+        assertEquals(4.0, camera.getY(), EXACT);
+        assertTrue(camera.isFollowing());
+
+        hero[2] = 0.0;
+        camera.update(1.0 / 60.0);
+
+        assertFalse(camera.isFollowing());
+        assertEquals(Camera.NO_TARGET, camera.getFollowKey());
+        assertEquals(3.0, camera.getX(), EXACT);
+        assertEquals("Follow key invalid: 0",
+                     assertThrows(IllegalArgumentException.class, () -> camera.follow(0L)).getMessage());
+    }
+
+    /**
+     * A time constant of 0.5 s and a still target at {@code (10, -4)}: at 30, 60 and 120 steps per second the center
+     * after one second is {@code target * (1 - exp(-2))}; a snap distance of 5 m snaps to a target 30 m away.
+     */
+    @Test
+    public void testSmoothing()
+    {
+        final double[] hero =
+        {
+            10.0, -4.0, 1.0
+        };
+        for (final int rate : new int[]
+        {
+            30, 60, 120
+        })
+        {
+            final Camera camera = create();
+            camera.setFollowLookup((key, position) -> locate(hero, key, position));
+            camera.setTimeConstant(0.5);
+            camera.follow(HERO);
+            for (int i = 0; i < rate; i++)
+            {
+                camera.capture();
+                camera.update(1.0 / rate);
+            }
+            final double reached = -StrictMath.expm1(-2.0);
+
+            assertEquals(10.0 * reached, camera.getX(), TOLERANCE);
+            assertEquals(-4.0 * reached, camera.getY(), TOLERANCE);
+        }
+
+        final Camera camera = create();
+        camera.setFollowLookup((key, position) -> locate(hero, key, position));
+        camera.setTimeConstant(1.0);
+        camera.setSnapDistance(5.0);
+        camera.follow(HERO);
+        hero[0] = 30.0;
+        camera.update(1.0 / 60.0);
+
+        assertEquals(30.0, camera.getX(), EXACT);
+        assertEquals(camera.getViewTransform(1.0), camera.getViewTransform(0.0));
+    }
+
+    /**
+     * The lookup of the follow tests: the object {@link #HERO} at {@code (hero[0], hero[1])} while {@code hero[2]} is
+     * not {@code 0}.
+     *
+     * @param hero The position and the presence of the object.
+     * @param key The looked-up key.
+     * @param position The position written.
+     * @return {@code true} if the object is present.
+     */
+    private static boolean locate(double[] hero, long key, double[] position)
+    {
+        final boolean found = key == HERO && Double.compare(hero[2], 0.0) != 0;
+        if (found)
+        {
+            position[0] = hero[0];
+            position[1] = hero[1];
+        }
+        return found;
     }
 }

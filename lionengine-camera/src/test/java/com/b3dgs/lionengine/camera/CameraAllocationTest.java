@@ -28,7 +28,8 @@ import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of {@link Camera} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
- * the pixel rectangle and the conversions allocate nothing (REQ-CAM-001, REQ-CAM-003, REQ-CAM-007, ADR-0091).
+ * the pixel rectangle, the conversions, the follow with its smoothing and the snap allocate nothing (REQ-CAM-001,
+ * REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-007, ADR-0091, ADR-0092).
  */
 final class CameraAllocationTest
 {
@@ -66,6 +67,52 @@ final class CameraAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, total);
         assertEquals(STEPS + 1.0, camera.getX() * 64.0);
+    }
+
+    /**
+     * Ten thousand steps of a camera following a moving target with smoothing, a snap distance and a snap every 64
+     * steps allocate nothing, after a warm-up step.
+     */
+    @Test
+    void testFollowAllocatesNothing()
+    {
+        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        final FakeFollowLookup lookup = new FakeFollowLookup();
+        final Camera camera = new Camera(320, 240, 20.0);
+        camera.setFollowLookup(lookup);
+        camera.setTimeConstant(0.25);
+        camera.setSnapDistance(8.0);
+        camera.follow(1L);
+        follow(camera, lookup, 0);
+
+        final long before = bean.getCurrentThreadAllocatedBytes();
+        for (int s = 1; s <= STEPS; s++)
+        {
+            follow(camera, lookup, s);
+        }
+        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(camera.isFollowing());
+        assertEquals(STEPS + 1, lookup.getCalls() - STEPS / 64);
+    }
+
+    /**
+     * Runs one update step of a following camera.
+     *
+     * @param camera The camera.
+     * @param lookup The lookup, its target moved by the step.
+     * @param step The step index.
+     */
+    private static void follow(Camera camera, FakeFollowLookup lookup, int step)
+    {
+        camera.capture();
+        lookup.place(1L, step / 16.0, (step & 15) - 8.0);
+        camera.update(1.0 / 60.0);
+        if ((step & 63) == 63)
+        {
+            camera.snap();
+        }
     }
 
     /**

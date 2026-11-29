@@ -17,6 +17,7 @@
 
 /**
  * Examples of the {@code camera} module: a headless camera giving the view of each frame to the render code, starting
- * with translation, interpolation, conversions and the zoom clamp over a tile map.
+ * with translation, interpolation, conversions and the zoom clamp over a tile map, then the follow of an object of
+ * the world with its smoothing and snap.
  */
 package com.b3dgs.lionengine.examples.camera;
