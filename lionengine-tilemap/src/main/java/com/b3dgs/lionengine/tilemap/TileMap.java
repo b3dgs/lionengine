@@ -20,12 +20,15 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
- * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089).
+ * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, ADR-0009, ADR-0028, ADR-0086, ADR-0087,
+ * ADR-0089, ADR-0090).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -74,6 +77,21 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * Collision (REQ-MAP-008, ADR-0028, ADR-0090): the map is the {@link ShapeQuery} of its solid tiles, for the
+ * collision system of the standard traits, which never sees the map otherwise ({@code tilemap} does not depend on
+ * {@code ecs}). A cell is solid when its tile has the property {@link TileCollision#SOLID} in the tileset
+ * ({@link Tileset#setCollision(int, TileCollision)}, or the Tiled tile property {@code collision}). The world placement
+ * of the map, used only by collision, puts the bottom-left corner of the cell {@code (0, 0)} at an origin in meters
+ * and gives each cell a square of a tile size in meters, {@code (0, 0)} and {@link #DEFAULT_TILE_SIZE} (1 m) by default
+ * ({@link #setPlacement(double, double, double)}); rendering stays in pixels. The cell {@code (tx, ty)} is the box
+ * centered on {@code (originX + (tx + 0.5) * tileSize, originY + (ty + 0.5) * tileSize)} of side {@code tileSize}.
+ * {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and each row
+ * from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query reads
+ * the cells, every change by {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)}
+ * changes the collision at once, for the next query.
+ * </p>
+ *
+ * <p>
  * Ownership (ADR-0028, decision 5): the map refers to its tileset by the id of a sprite sheet in a
  * {@link SheetGroup}, acquires its own handle on the group when it is created and releases it when it is closed, so
  * the images of the group stay cached while the map is open. The scene that creates or loads the map owns it and
@@ -90,13 +108,15 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * @since 11.0.0
  */
-public final class TileMap
+public final class TileMap implements ShapeQuery
 {
     /** Value of an empty cell, below every tile of the tileset. */
     public static final int EMPTY = -1;
 
     /** Default render margin: one tile on each side of the visible ones (ADR-0087). */
     public static final int DEFAULT_RENDER_MARGIN = 1;
+    /** Default size of a tile in the world, in meters: 1 m per tile (ADR-0014, ADR-0028). */
+    public static final double DEFAULT_TILE_SIZE = 1.0;
 
     /** Error message of a closed map, shared with its tileset. */
     static final String ERROR_CLOSED = "Tile map closed";
@@ -108,6 +128,8 @@ public final class TileMap
     private static final String TIMES = "x";
     /** End of the detail of a message. */
     private static final String END = ")";
+    /** Half of a size. */
+    private static final double HALF = 0.5;
     /** Horizontal offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
     private static final int[] NEIGHBOR_X =
     {
@@ -143,6 +165,12 @@ public final class TileMap
     private TileChangedListener listener;
     /** {@code true} while the listener is called. */
     private boolean dispatching;
+    /** Horizontal world coordinate of the left edge of the map, in meters. */
+    private double originX;
+    /** Vertical world coordinate of the bottom edge of the map, in meters. */
+    private double originY;
+    /** Side of a cell in the world, in meters, positive. */
+    private double tileSize = DEFAULT_TILE_SIZE;
 
     /**
      * Creates an empty map over a sheet of a group, and acquires a handle on the group for the map.
@@ -549,6 +577,127 @@ public final class TileMap
     }
 
     /**
+     * Sets the world placement of the map, used only by collision (ADR-0028, decision 1): the bottom-left corner of the
+     * cell {@code (0, 0)} at {@code (originX, originY)} and each cell a square of side {@code tileSize}, all in meters.
+     * The next query uses it. Allocates nothing.
+     *
+     * @param originX The horizontal world coordinate of the left edge of the map, in meters (finite).
+     * @param originY The vertical world coordinate of the bottom edge of the map, in meters (finite).
+     * @param tileSize The side of a cell in the world, in meters (positive and finite).
+     * @throws IllegalArgumentException If a value is not finite, the tile size is not positive, or the right or top
+     *             edge of the map ({@code originX + width * tileSize}, {@code originY + height * tileSize}) is not
+     *             finite; nothing is changed.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public void setPlacement(double originX, double originY, double tileSize)
+    {
+        checkOpen();
+        if (!Double.isFinite(originX) || !Double.isFinite(originY))
+        {
+            throw new IllegalArgumentException("Origin is not finite: " + originX + SEPARATOR + originY);
+        }
+        if (!Double.isFinite(tileSize) || tileSize <= 0.0)
+        {
+            throw new IllegalArgumentException("Tile size is not positive and finite: " + tileSize);
+        }
+        if (!Double.isFinite(originX + width * tileSize) || !Double.isFinite(originY + height * tileSize))
+        {
+            throw new IllegalArgumentException("Map edge is not finite: origin "
+                                               + originX
+                                               + SEPARATOR
+                                               + originY
+                                               + ", tile size "
+                                               + tileSize);
+        }
+        this.originX = originX;
+        this.originY = originY;
+        this.tileSize = tileSize;
+    }
+
+    /**
+     * Returns the horizontal world coordinate of the left edge of the map.
+     *
+     * @return The coordinate, in meters, {@code 0} by default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public double getOriginX()
+    {
+        checkOpen();
+        return originX;
+    }
+
+    /**
+     * Returns the vertical world coordinate of the bottom edge of the map.
+     *
+     * @return The coordinate, in meters, {@code 0} by default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public double getOriginY()
+    {
+        checkOpen();
+        return originY;
+    }
+
+    /**
+     * Returns the side of a cell in the world, used only by collision; {@link #getTileWidth()} and
+     * {@link #getTileHeight()} give the size in pixels for rendering.
+     *
+     * @return The tile size, in meters, positive, {@link #DEFAULT_TILE_SIZE} by default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public double getTileSize()
+    {
+        checkOpen();
+        return tileSize;
+    }
+
+    /**
+     * Finds the solid cells overlapping an area (REQ-MAP-008, ADR-0090): the cells whose tile has the property
+     * {@link TileCollision#SOLID}, each as its full box in the world placement of the map.
+     *
+     * <p>
+     * A cell is found when its box overlaps the area by the strict test of {@link Box#overlaps(Box)}, the box being
+     * computed as {@link Box} computes it: a cell that only touches the area by an edge or a corner is not found. The
+     * found cells are written row by row from the bottom row up, each row from the left, one box per cell (adjacent
+     * solid cells are not merged), into the first {@code min(count, results.length)} boxes of {@code results}; the
+     * others are left unchanged. The area is clipped to the map: the part outside the map finds nothing. The cost
+     * depends on the number of cells of the clipped area, never on the size of the map; nothing is allocated, and
+     * neither the area nor the results are kept. The map is not changed; the query may run from the tile-changed
+     * listener.
+     * </p>
+     *
+     * @param area The queried area, in world meters, read only and not kept.
+     * @param results The boxes receiving the found cells, none {@code null} up to the written count, not kept.
+     * @return The number of solid cells overlapping the area, possibly greater than {@code results.length}.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the map is closed (checked first).
+     */
+    @Override
+    public int query(Box area, Box[] results)
+    {
+        checkOpen();
+        if (area == null || results == null)
+        {
+            throw new IllegalArgumentException("Area or results are null");
+        }
+        final int firstColumn = firstCell(area.getMinX(), originX, width);
+        final int lastColumn = lastCell(area.getMaxX(), originX, width);
+        final int firstRow = firstCell(area.getMinY(), originY, height);
+        final int lastRow = lastCell(area.getMaxY(), originY, height);
+        int count = 0;
+        for (int ty = firstRow; ty <= lastRow; ty++)
+        {
+            final double y = originY + (ty + HALF) * tileSize;
+            final double half = tileSize * HALF;
+            if (Box.overlaps(y - half, y + half, area.getMinY(), area.getMaxY()))
+            {
+                count = queryRow(area, results, count, ty, firstColumn, lastColumn);
+            }
+        }
+        return count;
+    }
+
+    /**
      * Tells whether the map is closed.
      *
      * @return {@code true} once {@link #close()} succeeded.
@@ -605,6 +754,87 @@ public final class TileMap
             }
         }
         return mask;
+    }
+
+    /**
+     * Returns the first cell to visit on an axis for the lower bound of an area: one cell before the cell holding the
+     * bound, against the rounding of the division, clipped to the map.
+     *
+     * @param min The lower bound of the area on the axis, in meters (may be infinite).
+     * @param origin The origin of the map on the axis, in meters.
+     * @param count The number of cells on the axis.
+     * @return The first cell, in {@code [0, count]}; {@code count} when the area is beyond the map.
+     */
+    private int firstCell(double min, double origin, int count)
+    {
+        final double cell = Math.floor((min - origin) / tileSize) - 1.0;
+        if (cell <= 0.0)
+        {
+            return 0;
+        }
+        return (int) Math.min(cell, count);
+    }
+
+    /**
+     * Returns the last cell to visit on an axis for the upper bound of an area: one cell after the cell holding the
+     * bound, against the rounding of the division, clipped to the map.
+     *
+     * @param max The upper bound of the area on the axis, in meters (may be infinite).
+     * @param origin The origin of the map on the axis, in meters.
+     * @param count The number of cells on the axis.
+     * @return The last cell, in {@code [-1, count - 1]}; {@code -1} when the area is before the map.
+     */
+    private int lastCell(double max, double origin, int count)
+    {
+        final double cell = Math.floor((max - origin) / tileSize) + 1.0;
+        if (cell >= count - 1.0)
+        {
+            return count - 1;
+        }
+        return (int) Math.max(cell, -1.0);
+    }
+
+    /**
+     * Writes the solid cells of a row overlapping an area, from the left.
+     *
+     * @param area The area.
+     * @param results The boxes receiving the found cells.
+     * @param found The number of cells found before this row.
+     * @param ty The row, inside the map, whose cells overlap the area vertically.
+     * @param firstColumn The first column to visit.
+     * @param lastColumn The last column to visit.
+     * @return The number of cells found up to this row included.
+     */
+    private int queryRow(Box area, Box[] results, int found, int ty, int firstColumn, int lastColumn)
+    {
+        final double half = tileSize * HALF;
+        final double y = originY + (ty + HALF) * tileSize;
+        final int row = ty * width;
+        int count = found;
+        for (int tx = firstColumn; tx <= lastColumn; tx++)
+        {
+            final double x = originX + (tx + HALF) * tileSize;
+            if (isSolid(cells[row + tx]) && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
+            {
+                if (count < results.length)
+                {
+                    results[count].set(x, y, tileSize, tileSize);
+                }
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Tells whether the tile of a cell is solid.
+     *
+     * @param tile The tile of the cell, or {@link #EMPTY}.
+     * @return {@code true} if the cell is not empty and its tile has the property {@link TileCollision#SOLID}.
+     */
+    private boolean isSolid(int tile)
+    {
+        return tile != EMPTY && tileset.isSolid(tile);
     }
 
     /**

@@ -24,10 +24,11 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * (REQ-MAP-008, ADR-0028, ADR-0083).
  *
  * <p>
- * The tile map of {@code tilemap} implements the shape query with its own batch; until then a game gives the collision
- * system any {@link ShapeQuery}. This one holds the boxes of its solid tiles, compares each one with the queried area
- * by {@link Box#overlaps(Box)} (touching is not overlapping) and writes the overlapping ones, in tile order, into the
- * caller's boxes; it allocates nothing per query. Meters, Y up, the floor top at {@value #FLOOR_TOP} m.
+ * A game usually gives the collision system its tile map, which implements the shape query (ADR-0090,
+ * {@code TileCollisionExample}); any other {@link ShapeQuery} works the same. This one holds the boxes of its solid
+ * tiles, compares each one with the queried area by {@link Box#overlaps(Box)} (touching is not overlapping) and writes
+ * the overlapping ones, in tile order, into the caller's boxes; it allocates nothing per query. Meters, Y up, the
+ * floor top at {@value #FLOOR_TOP} m.
  * </p>
  *
  * @since 11.0.0
