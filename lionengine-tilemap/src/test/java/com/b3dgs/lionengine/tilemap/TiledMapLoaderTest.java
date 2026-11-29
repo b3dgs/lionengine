@@ -1,0 +1,727 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.tilemap;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.PngWriter;
+import com.b3dgs.lionengine.graphics.SheetGrid;
+import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.resources.FakeResourceProvider;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+
+/**
+ * Tests of {@link TiledMapLoader}: each accepted and refused feature of the Tiled subset, the row flip, the global
+ * tile id conversion, the base64, zlib and gzip data, the external tileset and the relative keys, and the errors
+ * (REQ-MAP-004, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088).
+ */
+final class TiledMapLoaderTest
+{
+    /** Key of the map. */
+    private static final ResourceKey MAP = new ResourceKey("maps/level.tmj");
+    /** Key of the tileset image next to the map. */
+    private static final ResourceKey IMAGE = new ResourceKey("maps/tiles.png");
+    /** Size of a tile in pixels. */
+    private static final int TILE = 16;
+
+    /** The provider of the resources. */
+    private FakeResourceProvider provider;
+    /** The image cache. */
+    private ImageCache cache;
+    /** The sheet group. */
+    private SheetGroup group;
+    /** The loader. */
+    private TiledMapLoader loader;
+
+    /**
+     * Creates the test.
+     */
+    TiledMapLoaderTest()
+    {
+        super();
+    }
+
+    /**
+     * Returns a PNG image.
+     *
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @return The bytes.
+     */
+    private static byte[] png(int width, int height)
+    {
+        return PngWriter.rgba(width, height, new int[width * height]).write();
+    }
+
+    /**
+     * Prepares the resources with the tileset image next to the map, a cache owned by the test thread and a group.
+     */
+    @BeforeEach
+    void prepare()
+    {
+        provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, png(3 * TILE, 2 * TILE));
+        final Resources resources = new Resources(provider);
+        cache = new ImageCache(resources, new RecordingBackend());
+        assertEquals(0, cache.size());
+        group = new SheetGroup(cache);
+        loader = new TiledMapLoader(resources);
+    }
+
+    /**
+     * Loads a map text.
+     *
+     * @param json The map.
+     * @return The map.
+     */
+    private TileMap load(String json)
+    {
+        provider.put(MAP, TiledJson.utf8(json));
+        return loader.load(group, MAP);
+    }
+
+    /**
+     * Checks that a map text is refused with a definition exception whose message starts with a text, and that
+     * nothing is left.
+     *
+     * @param json The map.
+     * @param message The start of the message.
+     * @return The exception.
+     */
+    private DefinitionException assertRefused(String json, String message)
+    {
+        provider.put(MAP, TiledJson.utf8(json));
+
+        final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, MAP));
+
+        assertTrue(exception.getMessage().startsWith(message), exception.getMessage());
+        assertEquals(0, group.size());
+        assertEquals(0, cache.size());
+        assertEquals(0, provider.getUnclosed());
+        return exception;
+    }
+
+    /**
+     * Checks the cells of {@link TiledJson#DATA}: Tiled's top row is the top row of the map, a global tile id of
+     * {@code 0} is empty and any other is {@code gid - firstgid}.
+     *
+     * @param map The map.
+     */
+    private static void assertDefaultCells(TileMap map)
+    {
+        assertEquals(3, map.getWidth());
+        assertEquals(2, map.getHeight());
+        assertEquals(0, map.get(0, 1));
+        assertEquals(1, map.get(1, 1));
+        assertEquals(TileMap.EMPTY, map.get(2, 1));
+        assertEquals(TileMap.EMPTY, map.get(0, 0));
+        assertEquals(2, map.get(1, 0));
+        assertEquals(5, map.get(2, 0));
+    }
+
+    /**
+     * Data as a JSON array: the rows are flipped and the ids converted; the embedded tileset is the sheet of the map
+     * key, its image next to the map; unknown fields and properties are ignored.
+     */
+    @Test
+    void testArray()
+    {
+        final TileMap map = load(TiledJson.map());
+
+        assertDefaultCells(map);
+        assertEquals(TILE, map.getTileWidth());
+        assertEquals(MAP, map.getTileset().getId());
+        assertEquals(6, map.getTileset().getTileCount());
+        assertEquals(3, map.getTileset().getSheet().getColumns());
+        assertEquals(1, cache.size());
+        map.close();
+    }
+
+    /**
+     * The explicit {@code csv} encoding is the JSON array.
+     */
+    @Test
+    void testCsvEncoding()
+    {
+        final TileMap map = load(TiledJson.withData("\"encoding\": \"csv\", " + TiledJson.DATA));
+
+        assertDefaultCells(map);
+        map.close();
+    }
+
+    /**
+     * Base64 data, uncompressed (absent or empty compression), zlib and gzip, give the cells of the array.
+     *
+     * @param compression The compression, {@code none} for an absent field.
+     */
+    @ParameterizedTest
+    @ValueSource(strings =
+    {
+        "none", "", "zlib", "gzip"
+    })
+    void testBase64(String compression)
+    {
+        final byte[] bytes = TiledJson.bytes(TiledJson.GIDS);
+        final String data = switch (compression)
+        {
+            case "zlib" -> TiledJson.base64(TiledJson.zlib(bytes), compression);
+            case "gzip" -> TiledJson.base64(TiledJson.gzip(bytes), compression);
+            case "none" -> TiledJson.base64(bytes, null);
+            default -> TiledJson.base64(bytes, compression);
+        };
+
+        final TileMap map = load(TiledJson.withData(data));
+
+        assertDefaultCells(map);
+        map.close();
+    }
+
+    /**
+     * A large compressed layer, read in several buffers, gives every cell.
+     */
+    @Test
+    void testLargeLayer()
+    {
+        final int width = 100;
+        final int height = 30;
+        final long[] gids = new long[width * height];
+        for (int i = 0; i < gids.length; i++)
+        {
+            gids[i] = i % 7;
+        }
+        final String json = TiledJson.map(TiledJson.LAYER.replace("\"width\": 3, \"height\": 2",
+                                                                  "\"width\": 100, \"height\": 30")
+                                                         .replace("DATA",
+                                                                  TiledJson.base64(TiledJson.zlib(TiledJson.bytes(gids)),
+                                                                                   "zlib")),
+                                          TiledJson.EMBEDDED)
+                                     .replace("\"width\": 3,", "\"width\": 100,")
+                                     .replace("\"height\": 2,", "\"height\": 30,");
+
+        final TileMap map = load(json);
+
+        for (int i = 0; i < gids.length; i++)
+        {
+            final int expected = (int) gids[i] - 1;
+            assertEquals(expected, map.get(i % width, height - 1 - i / width), String.valueOf(i));
+        }
+        map.close();
+    }
+
+    /**
+     * A first global tile id above 1 is subtracted from the ids.
+     */
+    @Test
+    void testFirstGid()
+    {
+        final String json = TiledJson.map(TiledJson.LAYER.replace("DATA", "\"data\": [5, 6, 0, 0, 7, 10]"),
+                                          TiledJson.EMBEDDED.replace("\"firstgid\": 1", "\"firstgid\": 5"));
+
+        assertDefaultCells(load(json));
+    }
+
+    /**
+     * An external tileset is read from its {@code .tsj} file, relative to the folder of the map, and its image
+     * relative to the folder of the {@code .tsj}; the sheet id is the key of the {@code .tsj}.
+     */
+    @Test
+    void testExternalTileset()
+    {
+        final ResourceKey tsj = new ResourceKey("tilesets/ground.tsj");
+        provider.put(tsj,
+                     TiledJson.utf8("{\"type\": \"tileset\", \"version\": \"1.10\", "
+                                    + TiledJson.EMBEDDED.substring(TiledJson.EMBEDDED.indexOf("\"name\""))
+                                                        .replace("\"tiles.png\"", "\"../images/./tiles.png\"")));
+        provider.put(new ResourceKey("images/tiles.png"), png(3 * TILE, 2 * TILE));
+        final String json = TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA),
+                                          "{\"firstgid\": 1, \"source\": \"../tilesets/ground.tsj\"}");
+
+        final TileMap map = load(json);
+
+        assertDefaultCells(map);
+        assertEquals(tsj, map.getTileset().getId());
+        assertTrue(group.has(tsj));
+        assertEquals(0, provider.getUnclosed());
+        map.close();
+    }
+
+    /**
+     * A missing {@code .tsj} file is the resource exception {@code MISSING} of its key; nothing is left.
+     */
+    @Test
+    void testMissingTileset()
+    {
+        provider.put(MAP,
+                     TiledJson.utf8(TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA),
+                                                  "{\"firstgid\": 1, \"source\": \"ground.tsj\"}")));
+
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(group, MAP));
+
+        assertEquals(new ResourceKey("maps/ground.tsj"), exception.getKey());
+        assertEquals(ResourceException.Reason.MISSING, exception.getReason());
+        assertEquals(0, group.size());
+    }
+
+    /**
+     * Object, image and group layers are ignored, with a tile layer inside a group.
+     */
+    @Test
+    void testIgnoredLayers()
+    {
+        final String layers = """
+            {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "objects": []},
+            LAYER,
+            {"id": 3, "name": "sky", "type": "imagelayer", "image": "sky.png"},
+            {"id": 4, "name": "group", "type": "group", "layers": [LAYER]}
+            """.replace("LAYER", TiledJson.LAYER.replace("DATA", TiledJson.DATA));
+
+        final TileMap map = load(TiledJson.map(layers, TiledJson.EMBEDDED));
+
+        assertDefaultCells(map);
+        map.close();
+    }
+
+    /**
+     * The margin and the spacing of the tileset are the ones of the sheet.
+     */
+    @Test
+    void testMarginAndSpacing()
+    {
+        provider.put(IMAGE, png(2 + 3 * TILE + 2 * 2, 2 + 2 * TILE + 2));
+        final String json = TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA),
+                                          TiledJson.EMBEDDED.replace("\"margin\": 0, \"spacing\": 0",
+                                                                     "\"margin\": 1, \"spacing\": 2"));
+
+        final TileMap map = load(json);
+
+        final SpriteSheet sheet = map.getTileset().getSheet();
+        assertEquals(1, sheet.getMargin());
+        assertEquals(2, sheet.getSpacing());
+        assertEquals(1 + TILE + 2, sheet.getCellX(1));
+        map.close();
+    }
+
+    /**
+     * A tile count that does not fill the last row of the grid: the map accepts the cells of the sheet (ADR-0086), the
+     * loader refuses a global tile id beyond the tile count of the file.
+     */
+    @Test
+    void testPartialLastRow()
+    {
+        final String tileset = TiledJson.EMBEDDED.replace("\"tilecount\": 6", "\"tilecount\": 5");
+
+        final TileMap map = load(TiledJson.map(TiledJson.LAYER.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 5]"),
+                                               tileset));
+        assertEquals(6, map.getTileset().getTileCount());
+        map.close();
+        group.release();
+        group = new SheetGroup(cache);
+
+        assertRefused(TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA), tileset),
+                      "Tile outside the tileset: gid 6 at cell 5");
+    }
+
+    /**
+     * A sheet already in the group under the tileset id is used as is; a sheet of another tile size is refused.
+     */
+    @Test
+    void testSheetInGroup()
+    {
+        final SpriteSheet sheet = group.add(MAP, IMAGE, new SheetGrid(TILE, TILE));
+
+        final TileMap map = load(TiledJson.map());
+
+        assertSame(sheet, map.getTileset().getSheet());
+        assertEquals(1, group.size());
+        map.close();
+
+        final SheetGroup other = new SheetGroup(cache);
+        other.add(MAP, IMAGE, new SheetGrid(TILE / 2, TILE / 2));
+        provider.put(MAP, TiledJson.utf8(TiledJson.map()));
+        final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(other, MAP));
+        assertTrue(exception.getMessage().startsWith("Tileset differs from the sheet of the group: maps/level.tmj"),
+                   exception.getMessage());
+        other.release();
+    }
+
+    /**
+     * Other orientations are refused.
+     *
+     * @param orientation The orientation.
+     */
+    @ParameterizedTest
+    @ValueSource(strings =
+    {
+        "isometric", "staggered", "hexagonal"
+    })
+    void testOrientation(String orientation)
+    {
+        assertRefused(TiledJson.mapWith("\"orthogonal\"", '"' + orientation + '"'),
+                      "Unsupported orientation: " + orientation);
+    }
+
+    /**
+     * Infinite maps are refused.
+     */
+    @Test
+    void testInfinite()
+    {
+        assertRefused(TiledJson.mapWith("\"infinite\": false", "\"infinite\": true"),
+                      "Infinite maps are not supported");
+    }
+
+    /**
+     * Several tile layers are refused, at the second one; no tile layer is refused.
+     */
+    @Test
+    void testTileLayerCount()
+    {
+        final String layer = TiledJson.LAYER.replace("DATA", TiledJson.DATA);
+
+        final DefinitionException exception = assertRefused(TiledJson.map(layer + ", " + layer, TiledJson.EMBEDDED),
+                                                            "Several tile layers are not supported");
+        assertEquals("$.layers[1].type", exception.getPath());
+        assertRefused(TiledJson.map("{\"type\": \"objectgroup\"}", TiledJson.EMBEDDED), "No tile layer");
+        assertRefused(TiledJson.map("", TiledJson.EMBEDDED), "No tile layer");
+    }
+
+    /**
+     * An unknown layer type is refused.
+     */
+    @Test
+    void testUnknownLayer()
+    {
+        assertRefused(TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA) + ", {\"type\": \"terrain\"}",
+                                    TiledJson.EMBEDDED),
+                      "Unknown layer type: terrain");
+    }
+
+    /**
+     * Several tilesets are refused, at the second one; no tileset is refused.
+     */
+    @Test
+    void testTilesetCount()
+    {
+        final String layer = TiledJson.LAYER.replace("DATA", TiledJson.DATA);
+
+        final DefinitionException exception = assertRefused(TiledJson.map(layer,
+                                                                          TiledJson.EMBEDDED
+                                                                                 + ", "
+                                                                                 + TiledJson.EMBEDDED.replace("\"firstgid\": 1",
+                                                                                                              "\"firstgid\": 7")),
+                                                            "Several tilesets are not supported");
+        assertEquals("$.tilesets[1]", exception.getPath());
+        assertRefused(TiledJson.map(layer, ""), "No tileset");
+    }
+
+    /**
+     * Each flip and rotation flag is refused, in a JSON array and in base64 data.
+     *
+     * @param flag The flag.
+     */
+    @ParameterizedTest
+    @ValueSource(longs =
+    {
+        0x8000_0000L, 0x4000_0000L, 0x2000_0000L, 0x1000_0000L
+    })
+    void testFlags(long flag)
+    {
+        final long gid = flag | 2L;
+
+        assertRefused(TiledJson.withData("\"data\": [1, " + gid + ", 0, 0, 3, 6]"),
+                      "Flip and rotation flags are not supported: gid " + gid + " at cell 1");
+        final long[] gids = TiledJson.GIDS.clone();
+        gids[4] = gid;
+        assertRefused(TiledJson.withData(TiledJson.base64(TiledJson.bytes(gids), null)),
+                      "Flip and rotation flags are not supported: gid " + gid + " at cell 4");
+    }
+
+    /**
+     * Global tile ids outside the tileset or outside 32 bits are refused, located at the value.
+     *
+     * @param gid The id.
+     * @param message The start of the message.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "7, Tile outside the tileset: gid 7", "-1, Invalid tile id: -1", "4294967296, Invalid tile id: 4294967296",
+        "2.5, Expected an integer"
+    })
+    void testInvalidGid(String gid, String message)
+    {
+        final DefinitionException exception = assertRefused(TiledJson.withData("\"data\": [1, 2, 0, 0, 3, " + gid + "]"),
+                                                            message);
+
+        assertEquals("$.layers[0].data[5]", exception.getPath());
+    }
+
+    /**
+     * A non-zero global tile id below the first one of the tileset is refused.
+     */
+    @Test
+    void testGidBelowFirst()
+    {
+        assertRefused(TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA),
+                                    TiledJson.EMBEDDED.replace("\"firstgid\": 1", "\"firstgid\": 2")),
+                      "Tile outside the tileset: gid 1 at cell 0");
+    }
+
+    /**
+     * Unsupported compressions and encodings, and a compression without base64, are refused.
+     *
+     * @param data The data fields.
+     * @param message The start of the message.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "\"encoding\": \"base64\", \"compression\": \"zstd\", \"data\": \"AAAA\"|Unsupported compression: zstd",
+        "\"encoding\": \"base64\", \"compression\": \"lz4\", \"data\": \"AAAA\"|Unsupported compression: lz4",
+        "\"encoding\": \"xml\", \"data\": \"\"|Unsupported encoding: xml",
+        "\"compression\": \"zlib\", \"data\": [1, 2, 0, 0, 3, 6]|Compression needs the base64 encoding: zlib",
+        "\"encoding\": \"base64\", \"data\": [1, 2, 0, 0, 3, 6]|Expected a string",
+        "\"data\": \"AQAAAA==\"|Expected an array"
+    })
+    void testEncoding(String data, String message)
+    {
+        assertRefused(TiledJson.withData(data), message);
+    }
+
+    /**
+     * A number of cells other than {@code width * height} is refused, in a JSON array and in base64 data.
+     */
+    @Test
+    void testCellCount()
+    {
+        assertRefused(TiledJson.withData("\"data\": [1, 2, 0, 0, 3]"), "Wrong number of cells: 5, expected 6");
+        assertRefused(TiledJson.withData(TiledJson.base64(TiledJson.bytes(1L, 2L, 0L, 0L, 3L), null)),
+                      "Layer data shorter than 6 cells");
+        assertRefused(TiledJson.withData(TiledJson.base64(TiledJson.bytes(1L, 2L, 0L, 0L, 3L, 6L, 1L), null)),
+                      "Layer data longer than 6 cells");
+        assertRefused(TiledJson.withData(TiledJson.base64(Arrays.copyOf(TiledJson.bytes(TiledJson.GIDS), 23), null)),
+                      "Layer data shorter than 6 cells");
+        assertRefused(TiledJson.withData(TiledJson.base64(TiledJson.zlib(TiledJson.bytes(1L, 2L)), "zlib")),
+                      "Layer data shorter than 6 cells");
+        assertRefused(TiledJson.withData(TiledJson.base64(TiledJson.gzip(TiledJson.bytes(new long[7])), "gzip")),
+                      "Layer data longer than 6 cells");
+    }
+
+    /**
+     * Invalid base64 text is refused.
+     *
+     * @param text The text.
+     * @param message The start of the message.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "AAAAA|Invalid base64 data: length not a multiple of 4: 5", "AA*A|Invalid base64 data: invalid character at 2",
+        "AAAA AAA|Invalid base64 data: invalid character at 4", "A===|Invalid base64 data: invalid character at 1"
+    })
+    void testInvalidBase64(String text, String message)
+    {
+        assertRefused(TiledJson.withData("\"encoding\": \"base64\", \"data\": \"" + text + "\""), message);
+    }
+
+    /**
+     * Corrupt or truncated zlib and gzip data are refused.
+     */
+    @Test
+    void testCorruptCompression()
+    {
+        final byte[] bytes = TiledJson.bytes(TiledJson.GIDS);
+        final byte[] zlib = TiledJson.zlib(bytes);
+        final byte[] gzip = TiledJson.gzip(bytes);
+        final byte[] garbage =
+        {
+            1, 2, 3, 4, 5, 6, 7, 8
+        };
+
+        assertRefused(TiledJson.withData(TiledJson.base64(garbage, "zlib")), "Invalid zlib data: ");
+        assertRefused(TiledJson.withData(TiledJson.base64(Arrays.copyOf(zlib, zlib.length - 6), "zlib")),
+                      "Invalid zlib data: ");
+        assertRefused(TiledJson.withData(TiledJson.base64(garbage, "gzip")), "Invalid gzip data: ");
+        assertRefused(TiledJson.withData(TiledJson.base64(Arrays.copyOf(gzip, gzip.length - 4), "gzip")),
+                      "Invalid gzip data: ");
+        assertRefused(TiledJson.withData(TiledJson.base64(TiledJson.zlib(new byte[0]), "zlib")),
+                      "Layer data shorter than 6 cells");
+        final byte[] checksum = zlib.clone();
+        checksum[checksum.length - 1] ^= 1;
+        assertRefused(TiledJson.withData(TiledJson.base64(checksum, "zlib")), "Invalid zlib data: ");
+    }
+
+    /**
+     * A layer of another size than the map is refused.
+     */
+    @Test
+    void testLayerSize()
+    {
+        assertRefused(TiledJson.map(TiledJson.LAYER.replace("\"width\": 3", "\"width\": 4")
+                                                   .replace("DATA", TiledJson.DATA),
+                                    TiledJson.EMBEDDED),
+                      "Layer size differs from the map: 4, map 3");
+        assertRefused(TiledJson.map(TiledJson.LAYER.replace("\"height\": 2", "\"height\": 1")
+                                                   .replace("DATA", TiledJson.DATA),
+                                    TiledJson.EMBEDDED),
+                      "Layer size differs from the map: 1, map 2");
+    }
+
+    /**
+     * A layer without its size takes the one of the map.
+     */
+    @Test
+    void testLayerWithoutSize()
+    {
+        final TileMap map = load(TiledJson.map(TiledJson.LAYER.replace("\"width\": 3, \"height\": 2, ", "")
+                                                              .replace("DATA", TiledJson.DATA),
+                                               TiledJson.EMBEDDED));
+
+        assertDefaultCells(map);
+        map.close();
+    }
+
+    /**
+     * A tileset of another tile size than the map is refused.
+     */
+    @Test
+    void testTileSize()
+    {
+        assertRefused(TiledJson.mapWith("\"tilewidth\": 16, \"tileheight\": 16, \"columns\"",
+                                        "\"tilewidth\": 8, \"tileheight\": 16, \"columns\""),
+                      "Tile size differs from the map: 8x16, map 16x16");
+    }
+
+    /**
+     * A tileset without an image, an image collection, is refused.
+     */
+    @Test
+    void testImageCollection()
+    {
+        assertRefused(TiledJson.mapWith("\"image\": \"tiles.png\", ", ""),
+                      "Tileset without an image: image collections are not supported");
+    }
+
+    /**
+     * Paths above the root of the resources, absolute or with an empty segment, are refused.
+     *
+     * @param path The image path.
+     */
+    @ParameterizedTest
+    @ValueSource(strings =
+    {
+        "../../tiles.png", "/tiles.png", "images//tiles.png", "", ".", "images\\\\tiles.png"
+    })
+    void testInvalidPath(String path)
+    {
+        assertRefused(TiledJson.mapWith("\"tiles.png\"", '"' + path + '"'), "Invalid path: ");
+    }
+
+    /**
+     * A map of more than {@link Integer#MAX_VALUE} cells is refused before any allocation.
+     */
+    @Test
+    void testTooManyCells()
+    {
+        assertRefused(TiledJson.mapWith("\"width\": 3,\n  \"height\": 2,", "\"width\": 65536,\n  \"height\": 65536,"),
+                      "Too many cells: 65536x65536");
+    }
+
+    /**
+     * Invalid sizes and values of the map and the tileset are refused.
+     *
+     * @param from The text replaced.
+     * @param to The replacement.
+     * @param message The start of the message.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "\"width\": 3,\\n  \"height\"|\"width\": 0,\\n  \"height\"|Not positive: 0",
+        "\"tilewidth\": 16,\\n|\"tilewidth\": -16,\\n|Not positive: -16", "\"columns\": 3|\"columns\": 0|Not positive: 0",
+        "\"margin\": 0|\"margin\": -1|Negative: -1", "\"firstgid\": 1|\"firstgid\": 0|Not positive: 0",
+        "\"orientation\": \"orthogonal\",|\"orientation\": 1,|Expected a string",
+        "\"layers\": [|\"nolayers\": [|Missing value"
+    })
+    void testInvalidValues(String from, String to, String message)
+    {
+        assertRefused(TiledJson.mapWith(from.replace("\\n", "\n"), to.replace("\\n", "\n")), message);
+    }
+
+    /**
+     * A grid that does not fit the image is refused.
+     */
+    @Test
+    void testGridOutsideImage()
+    {
+        assertRefused(TiledJson.mapWith("\"columns\": 3, \"tilecount\": 6", "\"columns\": 4, \"tilecount\": 8"),
+                      "Sheet grid outside its image: maps/level.tmj, 4 cells of 16 pixels in 48");
+    }
+
+    /**
+     * Invalid JSON and a root that is not an object are refused, naming the file.
+     */
+    @Test
+    void testInvalidJson()
+    {
+        assertEquals(MAP.path(), assertRefused("{\"orientation\": ", "").getSource());
+        assertRefused("[1]", "Expected an object");
+    }
+
+    /**
+     * A file above the document limit of the reader is refused.
+     */
+    @Test
+    void testDocumentLimit()
+    {
+        loader = new TiledMapLoader(new Resources(provider), new JsonReader(64, 64, 64));
+
+        assertRefused(TiledJson.map(), "");
+    }
+
+    /**
+     * Null constructor arguments are refused.
+     */
+    @Test
+    void testNullConstructorArguments()
+    {
+        final Resources resources = new Resources(provider);
+        final JsonReader reader = new JsonReader();
+
+        assertThrows(IllegalArgumentException.class, () -> new TiledMapLoader(null));
+        assertThrows(IllegalArgumentException.class, () -> new TiledMapLoader(resources, null));
+        assertThrows(IllegalArgumentException.class, () -> new TiledMapLoader(null, reader));
+    }
+}

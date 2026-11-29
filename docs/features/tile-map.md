@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `tilemap`, `graphics` (sprite sheet), `render-api`, `resources`, `physics`, `core` (JSON reader), `test-support`, `examples`
 - Requirements: `REQ-MAP-001` to `REQ-MAP-008`, `REQ-DEF-001`, `REQ-DEF-002`
-- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md), [`ADR-0087`](../decisions/0087-tile-map-viewport-rendering.md)
+- Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md), [`ADR-0087`](../decisions/0087-tile-map-viewport-rendering.md), [`ADR-0088`](../decisions/0088-tile-map-loader-contract-and-tiled-json-loader.md)
 - Open questions involved: none
 
 ## Objective
@@ -41,7 +41,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-11-28)
 
-Batches 1 and 2 are done; batches 3 to 5 remain.
+Batches 1 to 3 are done; batches 4 and 5 remain.
 
 Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference and its release, with the example `TileMapExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0086](../decisions/0086-tile-map-grid-tileset-handle-and-close.md) (owner answers and delegation of the batch):
 
@@ -58,6 +58,14 @@ Batch 2 (2026-11-28), viewport rendering, with the example `TileMapRenderExample
 - `setRenderMargin(int)` and `getRenderMargin()`, default `TileMap.DEFAULT_RENDER_MARGIN` (`1`), from `0`, a negative margin refused with `IllegalArgumentException`; `setLayer(int)` and `getLayer()`, default `0`; a full buffer grows (its own contract). A closed map refuses the five calls first; a `null` buffer and sizes below `1` are refused with `IllegalArgumentException`, nothing added.
 - No allocation, cost independent of the map size; the map is never changed. The floor division is project code (`Math.floorDiv` needs API 24).
 - Tests: `TileMapRenderTest` (range math at the edges, partial tiles, outside the map and with the margin, including the ends of the `int` range; source rectangles, positions, layer and order; empty cells; read-only; the buffer's viewport; the same commands on 10 × 10 and 1000 × 1000 maps; refusals; closed map), `TileMapAllocationTest` (1,000 frames of a scrolling rectangle, 1 KiB tolerance), `TileMapRenderBenchmarkTest` (tag `benchmark`, reported without a budget), `TileMapRenderExampleTest`; device test `TileMapTest.testRender` on API 21.
+
+Batch 3 (2026-11-28), the loader contract with an in-memory test format and the Tiled JSON loader, with the example `TileMapLoadExample` and its API-index row. The details this page leaves to the batch follow [ADR-0088](../decisions/0088-tile-map-loader-contract-and-tiled-json-loader.md) (owner answers and delegation of the batch):
+
+- `TileMapLoader`, a functional interface: `TileMap load(SheetGroup group, ResourceKey key)`, the `Resources` given to the implementation's constructor. The tileset sheet goes into the caller's group under the tileset id of the format, or the sheet already there is shared when its cell size and count fit (otherwise `Tileset differs from the sheet of the group: <id>`); the map holds its own handle (ADR-0086). Null arguments (`IllegalArgumentException`), then a released group or another thread (`IllegalStateException` of the group) are refused before any read; the whole map is checked and its cells decoded before the sheet enters the group, so a failed load adds nothing; every stream is closed.
+- Contract suite `TileMapLoaderContract` in the `tilemap` test JAR (ADR-0045), bound to `MemoryTileMapLoader`, a line-based in-memory test format read through `Resources` (`lionengine.test.map`, `tileset <image> <tileWidth> <tileHeight> <columns> <count>`, `size <width> <height>`, the rows from the top, `.` empty), and to `TiledMapLoader`.
+- `TiledMapLoader(Resources)` and `(Resources, JsonReader)`: the subset of ADR-0032; the `.tsj` `source` resolved relative to the folder of the map and the `image` relative to the file holding the tileset (`..` allowed inside the root, folders, absolute paths and empty segments refused); the sheet id the `.tsj` key or the map key; the grid `tilewidth` × `tileheight`, `columns`, `ceil(tilecount / columns)` rows, `margin`, `spacing`, the tile size equal to the map's; `gid 0` is `EMPTY`, any other `gid - firstgid` below `tilecount`; the rows flipped. Data: a JSON array (`csv`, the default) or strict base64 of unsigned 32-bit little-endian ids (`Base64Decoder`, project code), uncompressed, `zlib` or `gzip` through `java.util.zip`, read in 4 KiB chunks. Unknown fields and the properties are ignored; `collision` and `autotile` come with batches 5 and 4.
+- Errors: a missing or unreadable map, `.tsj` or image is the `ResourceException` of its key; everything else a `DefinitionException` with the file, line, column and JSON path, one message per refused feature (ADR-0088, decision 4).
+- Tests: `TileMapLoaderContract` (13 tests per binding), `TiledMapLoaderTest` (each accepted and refused feature, the row flip, base64, zlib and gzip, corrupt, truncated and bad-checksum data, paths, limits), `Base64DecoderTest` (RFC 4648 vectors, random bytes against `java.util.Base64`, refusals), `ResourcePathsTest`, `TileMapLoadExampleTest`; device tests `TileMapTest.testLoadTiled` and `testRefusedTiled` on API 21 (`java.util.zip`).
 
 ## Lifecycle and concurrency
 
@@ -80,10 +88,10 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2).
-- [ ] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer).
-- [ ] Automated tests added and passing (batches 1 and 2).
-- [ ] Complete Javadoc (batches 1 and 2).
-- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`).
-- [ ] No forbidden coupling (REQ-CORE-005) (batches 1 and 2).
-- [ ] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`).
+- [ ] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3).
+- [ ] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`).
+- [ ] Automated tests added and passing (batches 1 to 3).
+- [ ] Complete Javadoc (batches 1 to 3).
+- [ ] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`).
+- [ ] No forbidden coupling (REQ-CORE-005) (batches 1 to 3).
+- [ ] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`).
