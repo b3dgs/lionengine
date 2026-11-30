@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Configuration of a {@link NetworkServer} (REQ-NET-005, REQ-NET-006, REQ-NET-008, ADR-0039 sections 4 to 6,
- * ADR-0103).
+ * Configuration of a {@link NetworkServer} (REQ-NET-005, REQ-NET-006, REQ-NET-008, REQ-NET-011, ADR-0039 sections 4
+ * to 6 and 8, ADR-0103, ADR-0109).
  *
  * <p>
  * Immutable: the constructor takes the required values, every other value has its default and is changed by a
@@ -31,8 +31,10 @@ package com.b3dgs.lionengine.network;
  * character, kept trimmed; sent to each client at its acceptance.</li>
  * <li>Game id: a registry id {@code namespace:name} (ADR-0032), and game version: any {@code int}; a client of
  * another id or version is refused with {@link RejectReason#GAME_MISMATCH}.</li>
- * <li>Extra content hash: {@code 0} by default; {@code multiplayer} passes the hash of its replication schema; a client
- * of another content hash is refused with {@link RejectReason#CONTENT_MISMATCH}.</li>
+ * <li>Game message types ({@link MessageType}): none by default, registered in the same order as on the clients; and
+ * extra content hash: {@code 0} by default, {@code multiplayer} passing the hash of its replication schema; both make
+ * the content hash ({@link #getContentHash()}), a client of another content hash being refused with
+ * {@link RejectReason#CONTENT_MISMATCH}.</li>
  * <li>Maximum players: {@value #DEFAULT_MAX_PLAYERS} by default, in [{@value #LOWEST_MAX_PLAYERS},
  * {@value #HIGHEST_MAX_PLAYERS}], the host's own player included.</li>
  * <li>Timeout: {@value #DEFAULT_TIMEOUT} s without any packet from a connection by default, in
@@ -146,6 +148,8 @@ public final class ServerConfig
     private final int gameVersion;
     /** Extra content hash. */
     private int extraContentHash;
+    /** Game message types. */
+    private MessageTypes messageTypes = MessageTypes.NONE;
     /** Maximum number of players. */
     private int maxPlayers = DEFAULT_MAX_PLAYERS;
     /** Timeout, in seconds. */
@@ -187,6 +191,7 @@ public final class ServerConfig
         gameId = other.gameId;
         gameVersion = other.gameVersion;
         extraContentHash = other.extraContentHash;
+        messageTypes = other.messageTypes;
         maxPlayers = other.maxPlayers;
         timeout = other.timeout;
         stepRate = other.stepRate;
@@ -203,6 +208,23 @@ public final class ServerConfig
     {
         final ServerConfig copy = new ServerConfig(this);
         copy.extraContentHash = value;
+        return copy;
+    }
+
+    /**
+     * Returns a copy with other game message types, which replace those registered before; the server and its clients
+     * register the same types in the same order, the content hash covering them.
+     *
+     * @param types The types, in registration order (none by default): at most {@value MessageTypes#MAX_RELIABLE}
+     *            reliable and {@value MessageTypes#MAX_UNRELIABLE} unreliable, each id once.
+     * @return The copy.
+     * @throws IllegalArgumentException If the array or a type is {@code null}, an id is given twice, or a delivery has
+     *             too many types.
+     */
+    public ServerConfig withMessageTypes(MessageType<?>... types)
+    {
+        final ServerConfig copy = new ServerConfig(this);
+        copy.messageTypes = MessageTypes.of(types);
         return copy;
     }
 
@@ -306,6 +328,38 @@ public final class ServerConfig
     public int getExtraContentHash()
     {
         return extraContentHash;
+    }
+
+    /**
+     * Returns the number of game message types.
+     *
+     * @return The number of registered types.
+     */
+    public int getMessageTypeCount()
+    {
+        return messageTypes.size();
+    }
+
+    /**
+     * Returns the content hash compared at the join: the 32-bit FNV-1a hash of each message type in registration order
+     * (the UTF-8 bytes of its id, a {@code 0} byte, the position of its delivery as one byte), then of the 4 big-endian
+     * bytes of the extra content hash.
+     *
+     * @return The content hash.
+     */
+    public int getContentHash()
+    {
+        return ContentHash.of(messageTypes, extraContentHash);
+    }
+
+    /**
+     * Returns the game message types.
+     *
+     * @return The types.
+     */
+    MessageTypes getMessageTypes()
+    {
+        return messageTypes;
     }
 
     /**

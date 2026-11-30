@@ -94,6 +94,18 @@ final class Entries
     }
 
     /**
+     * Returns the largest unreliable message sent whole, in one packet.
+     *
+     * @param payload The datagram size of the connection.
+     * @return The bytes of the message: the room of a packet less the entry header with a 2-byte length (the datagram
+     *         size less 27 bytes).
+     */
+    static int maxWholeUnreliable(int payload)
+    {
+        return room(payload) - TAG_BYTES - STREAM_BYTES - FRAGMENT_LENGTH_BYTES;
+    }
+
+    /**
      * Returns the bytes of a reliable entry.
      *
      * @param count The fragments of its message, {@code 1} for a whole message.

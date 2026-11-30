@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.network;
 
 /**
  * An event of a session waiting to reach its listeners, so that the events caused by a listener arrive after the
- * current one (ADR-0018, ADR-0103, ADR-0108).
+ * current one (ADR-0018, ADR-0103, ADR-0108, ADR-0109).
  */
 interface SessionEvent
 {
@@ -27,6 +27,9 @@ interface SessionEvent
      *
      * @param connectionListeners The connection listeners registered when the delivery starts.
      * @param playerListeners The player listeners registered when the delivery starts.
+     * @param chatListeners The chat listeners registered when the delivery starts.
      */
-    void deliverTo(ConnectionListener[] connectionListeners, PlayerListener[] playerListeners);
+    void deliverTo(ConnectionListener[] connectionListeners,
+                   PlayerListener[] playerListeners,
+                   ChatListener[] chatListeners);
 }

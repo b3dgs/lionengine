@@ -49,6 +49,22 @@ final class SessionRig implements AutoCloseable
     }
 
     /**
+     * Creates a server whose session tokens come from a source of the tests.
+     *
+     * @param config The configuration.
+     * @param transport The transport, owned by the server.
+     * @param time The time source.
+     * @param tokens The source of the session tokens.
+     * @return The server.
+     */
+    static NetworkServer server(ServerConfig config, Transport transport, NetworkTime time, TokenSource tokens)
+    {
+        final NetworkServer server = new NetworkServer(config, transport, time);
+        server.getJoins().setTokens(tokens);
+        return server;
+    }
+
+    /**
      * Returns a token source from a seed.
      *
      * @param seed The seed.
@@ -107,7 +123,7 @@ final class SessionRig implements AutoCloseable
         this.conditions = conditions;
         final Transport transport = condition(network.open(UdpTransport.DEFAULT_PORT), 0L);
         address = transport.getLocalAddress();
-        server = new NetworkServer(config, transport, time, seeded(SERVER_SEED));
+        server = server(config, transport, time, seeded(SERVER_SEED));
     }
 
     /**

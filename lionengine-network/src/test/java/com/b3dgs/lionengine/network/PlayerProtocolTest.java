@@ -277,7 +277,7 @@ final class PlayerProtocolTest
     void testServerRouting()
     {
         final MessageLog log = new MessageLog();
-        rig.getServer().setChannelListener(log);
+        ByteChannels.listen(rig.getServer(), log);
         try (RawPeer peer = openPeer())
         {
             final long token = rawJoin(peer, "Raw");
@@ -362,7 +362,7 @@ final class PlayerProtocolTest
         try (RawPeer server = openPeer())
         {
             final NetworkClient client = joinRaw(server, log);
-            client.setChannelListener(game);
+            ByteChannels.listen(client, game);
             final NetAddress address = server.getSender();
             final PlayerInfo bob = new PlayerInfo(2, "Bob", true);
             bob.setRoundTrip(Protocol.fromMicros(MICROS));

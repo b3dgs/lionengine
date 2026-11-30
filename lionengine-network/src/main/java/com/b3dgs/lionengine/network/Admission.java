@@ -81,7 +81,7 @@ final class Admission
     Admission(ServerConfig config)
     {
         this.config = config;
-        contentHash = ContentHash.of(config.getExtraContentHash());
+        contentHash = config.getContentHash();
         keep = Protocol.nanos(config.getTimeout());
     }
 

@@ -234,7 +234,7 @@ final class SessionConfigTest
     })
     void testContentHash(int extra, int expected)
     {
-        assertEquals(expected, ContentHash.of(extra));
+        assertEquals(expected, ContentHash.of(MessageTypes.NONE, extra));
     }
 
     /**

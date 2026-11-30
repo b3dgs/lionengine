@@ -25,9 +25,9 @@ import java.util.Set;
 
 /**
  * Server session: accepts or refuses the clients that join it, keeps their connections alive, keeps the player list
- * of every client identical to its own, exchanges messages with them and ends them (REQ-NET-001, REQ-NET-003,
- * REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-012, REQ-NET-014, ADR-0039,
- * ADR-0103, ADR-0106, ADR-0108).
+ * of every client identical to its own, relays their chat, exchanges game messages with them and ends them
+ * (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-008, REQ-NET-009,
+ * REQ-NET-010, REQ-NET-011, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0109).
  *
  * <p>
  * The server owns its transports: the one given at construction (usually a {@link UdpTransport} on
@@ -57,11 +57,19 @@ import java.util.Set;
  * {@link #setServerName(String)}, {@link #setProperty(int, String, String)}, {@link #removeProperty(int, String)};
  * the requests of the players are checked like a join for a name, by the {@link PropertyValidator} for a
  * property.</li>
- * <li>Messages (package-private until the game messages): reliable messages delivered once and in order, resent at
- * most every 0.1 s until acknowledged, at most 256 in flight and 1,024 queued per connection, beyond which the
- * connection ends with {@link DisconnectReason#OVERFLOW}; unreliable messages on streams, newest wins; both
- * fragmented to the datagram size of the connection. A client that breaks the order of the reliable fragments is
- * ended with {@link DisconnectReason#PROTOCOL_ERROR}.</li>
+ * <li>Chat: a message of a player passes the rate limit of the player (a burst of 5, then 1 per second; an excess
+ * message is dropped and its sender told, {@link ChatListener#onChatLimited(int, String)}), then the
+ * {@link ChatFilter}, then reaches every client when it is for everyone, otherwise its target and its sender, with the
+ * server tick of {@link #setTick(int)}; the server sends its own with {@link #sendChat(int, String)}. The
+ * {@link ChatListener}s of the server receive every message it relays.</li>
+ * <li>Game messages: the {@link MessageType}s of {@link ServerConfig#withMessageTypes(MessageType...)}, sent to one
+ * player, to every player or to every player but one, and received from the clients by the {@link MessageListener}s of
+ * their type. Reliable messages arrive once and in order among the player events, resent at most every 0.1 s until
+ * acknowledged, at most 1,024 queued per connection (fragments included), beyond which the connection ends with
+ * {@link DisconnectReason#OVERFLOW}; unreliable messages arrive at most once, a message older than the last one
+ * delivered of its type being dropped. A client that sends an invalid message (a reader failed or bytes left after the
+ * codec, an unknown type), or breaks the order of the reliable fragments, is ended with
+ * {@link DisconnectReason#PROTOCOL_ERROR}.</li>
  * <li>Checks: a packet whose sender has no connection ({@link DropCause#ADDRESS}), whose token is not the one of the
  * connection ({@link DropCause#TOKEN}), or otherwise invalid is dropped and counted, per connection in
  * {@link #getStats(int)}, or in {@link #getDrops(DropCause)} for a sender without a connection.</li>
@@ -70,9 +78,9 @@ import java.util.Set;
  * <p>
  * Driving: the game calls {@link #update()} once per step on the runtime thread; it polls every transport, processes
  * the received packets, then sends what is due; nothing blocks and no thread is started. In steady state (connected
- * clients exchanging keepalives and unreliable messages, the round trips broadcast) it allocates nothing. Not
- * thread-safe. {@link #close()} sends {@link DisconnectReason#SERVER_SHUTDOWN} three times to every connection and
- * closes the transports.
+ * clients exchanging keepalives and unreliable game messages whose codec allocates nothing, the round trips broadcast)
+ * it allocates nothing. Not thread-safe. {@link #close()} sends {@link DisconnectReason#SERVER_SHUTDOWN} three times
+ * to every connection and closes the transports.
  * </p>
  *
  * @since 11.0.0
@@ -98,8 +106,6 @@ public final class NetworkServer implements AutoCloseable
     private final List<Map<NetAddress, Connection>> addresses = new ArrayList<>();
     /** Buffers of the packets. */
     private final PacketBuffers buffers = new PacketBuffers();
-    /** Holder of a received {@code DISCONNECT}. */
-    private final SessionPacket packet = new SessionPacket();
     /** Channels of the connections. */
     private final Channels channels = new Channels(buffers);
     /** Packets dropped from senders without a connection, by cause ordinal. */
@@ -108,18 +114,12 @@ public final class NetworkServer implements AutoCloseable
     private final ServerConfig config;
     /** Time source. */
     private final NetworkTime time;
-    /** Source of the session tokens. */
-    private final TokenSource tokens;
-    /** Join decisions. */
-    private final Admission admission;
     /** Players. */
     private final ServerPlayers players;
+    /** Joins. */
+    private final ServerJoins joins;
     /** Timeout, in nanoseconds. */
     private final long timeout;
-    /** Id of the next accepted player. */
-    private int nextPlayerId = 1;
-    /** Server tick, sent at the acceptance. */
-    private int tick;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -133,30 +133,15 @@ public final class NetworkServer implements AutoCloseable
      */
     public NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
     {
-        this(config, transport, time, TokenSource.secure());
-    }
-
-    /**
-     * Creates a server with a source of session tokens, for the tests of this package.
-     *
-     * @param config The configuration (never {@code null}).
-     * @param transport The transport (never {@code null}), owned by the server from now on.
-     * @param time The time source (never {@code null}).
-     * @param tokens The source of the session tokens (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null}.
-     */
-    NetworkServer(ServerConfig config, Transport transport, NetworkTime time, TokenSource tokens)
-    {
-        if (config == null || transport == null || time == null || tokens == null)
+        if (config == null || transport == null || time == null)
         {
             throw new IllegalArgumentException(ERROR_NULL);
         }
         this.config = config;
         this.time = time;
-        this.tokens = tokens;
-        admission = new Admission(config);
         connections = new Connections(config.getMaxPlayers());
-        players = new ServerPlayers(connections, config.getServerName());
+        players = new ServerPlayers(connections, config.getServerName(), config.getMessageTypes());
+        joins = new ServerJoins(config, buffers, connections, players, TokenSource.secure());
         channels.setListener(players);
         timeout = Protocol.nanos(config.getTimeout());
         transports.add(transport);
@@ -321,13 +306,148 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
+     * Registers a listener of a game message type, called after those registered before it for this type.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param listener The listener, not registered yet for this type.
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered in the configuration,
+     *             or the listener is already registered for it.
+     */
+    public <T> void addMessageListener(MessageType<T> type, MessageListener<T> listener)
+    {
+        players.getMessages().addListener(type, listener);
+    }
+
+    /**
+     * Unregisters a listener of a game message type.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param listener A listener registered for this type.
+     * @throws IllegalArgumentException If the type is not registered in the configuration, or the listener is not
+     *             registered for it ({@code null} included).
+     */
+    public <T> void removeMessageListener(MessageType<T> type, MessageListener<T> listener)
+    {
+        players.getMessages().removeListener(type, listener);
+    }
+
+    /**
+     * Sends a game message to a player: the codec writes it at once, the next {@link #update()} sends it.
+     *
+     * @param <T> The message type.
+     * @param playerId The player id.
+     * @param type The type, registered in the configuration.
+     * @param message The message (never {@code null}): at most 65,536 bytes written by the codec for a reliable type,
+     *            at most the datagram size of the connection less 27 bytes for an unreliable one (1,173 at the
+     *            default 1,200).
+     * @throws IllegalArgumentException If no connected player has this id, an argument is {@code null}, the type is
+     *             not registered in the configuration, or the message is too large.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public <T> void send(int playerId, MessageType<T> type, T message)
+    {
+        players.send(connection(playerId), type, message);
+    }
+
+    /**
+     * Sends a game message to every connected player: the codec writes it once, the next {@link #update()} sends it;
+     * nothing is sent if it is too large for one of them.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param message The message (never {@code null}), with the limits of {@link #send(int, MessageType, Object)}
+     *            for every player.
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered in the configuration,
+     *             or the message is too large for a player.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public <T> void sendToAll(MessageType<T> type, T message)
+    {
+        checkOpen();
+        players.sendToAll(type, message, PlayerInfo.SERVER_ID);
+    }
+
+    /**
+     * Sends a game message to every connected player but one, for example to relay the message of a player to the
+     * others: the codec writes it once, the next {@link #update()} sends it; nothing is sent if it is too large for
+     * one of them.
+     *
+     * @param <T> The message type.
+     * @param playerId The id of the player excluded, connected or not.
+     * @param type The type, registered in the configuration.
+     * @param message The message (never {@code null}), with the limits of {@link #send(int, MessageType, Object)}
+     *            for every target.
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered in the configuration,
+     *             or the message is too large for a target.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public <T> void sendToAllExcept(int playerId, MessageType<T> type, T message)
+    {
+        checkOpen();
+        players.sendToAll(type, message, playerId);
+    }
+
+    /**
+     * Registers a chat listener, called after those registered before it.
+     *
+     * @param listener The listener, not registered yet.
+     * @throws IllegalArgumentException If {@code null} or already registered.
+     */
+    public void addChatListener(ChatListener listener)
+    {
+        players.getListeners().add(listener);
+    }
+
+    /**
+     * Unregisters a chat listener.
+     *
+     * @param listener A registered listener.
+     * @throws IllegalArgumentException If not registered, {@code null} included.
+     */
+    public void removeChatListener(ChatListener listener)
+    {
+        players.getListeners().remove(listener);
+    }
+
+    /**
+     * Sets the chat filter, asked for every message of a player that passed the rate limit and whose target is
+     * connected.
+     *
+     * @param filter The filter, or {@code null} (the default) to relay the messages unchanged.
+     */
+    public void setChatFilter(ChatFilter filter)
+    {
+        players.getChat().setFilter(filter);
+    }
+
+    /**
+     * Sends a chat message of the server (sender {@value PlayerInfo#SERVER_ID}, the server name), neither filtered nor
+     * limited, with the current tick; reported to the chat listeners of the server at once.
+     *
+     * @param targetId The target: {@link ChatMessage#EVERYONE}, or the id of a connected player.
+     * @param text The text, 1 to {@value ChatMessage#MAX_LENGTH} UTF-16 code units without control character or
+     *            unpaired surrogate.
+     * @throws IllegalArgumentException If the text is invalid, or the target is neither everyone nor a connected
+     *             player.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public void sendChat(int targetId, String text)
+    {
+        checkOpen();
+        players.getChat().send(players.getServerName(), targetId, text);
+        players.flush();
+    }
+
+    /**
      * Sets the authenticator, asked for every request that passes the other checks.
      *
      * @param authenticator The authenticator, or {@code null} (the default) to accept every such request.
      */
     public void setAuthenticator(Authenticator authenticator)
     {
-        admission.setAuthenticator(authenticator);
+        joins.getAdmission().setAuthenticator(authenticator);
     }
 
     /**
@@ -338,7 +458,7 @@ public final class NetworkServer implements AutoCloseable
      */
     public void setJoinable(boolean joinable)
     {
-        admission.setJoinable(joinable);
+        joins.getAdmission().setJoinable(joinable);
     }
 
     /**
@@ -348,18 +468,19 @@ public final class NetworkServer implements AutoCloseable
      */
     public boolean isJoinable()
     {
-        return admission.isJoinable();
+        return joins.getAdmission().isJoinable();
     }
 
     /**
-     * Sets the server tick, sent to each client at its acceptance; {@code multiplayer} sets it every step, a game
-     * without ticks leaves it at {@code 0}.
+     * Sets the server tick, sent to each client at its acceptance and carried by the chat messages relayed from now
+     * on; {@code multiplayer} sets it every step, a game without ticks leaves it at {@code 0}.
      *
      * @param tick The tick.
      */
     public void setTick(int tick)
     {
-        this.tick = tick;
+        joins.setTick(tick);
+        players.getChat().setTick(tick);
     }
 
     /**
@@ -369,7 +490,7 @@ public final class NetworkServer implements AutoCloseable
      */
     public int getTick()
     {
-        return tick;
+        return joins.getTick();
     }
 
     /**
@@ -427,51 +548,31 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
-     * Sets the listener of the messages, called during {@link #update()}.
+     * Returns the players, for the tests of the package (their channel listener of bytes).
      *
-     * @param listener The listener, or {@code null} to drop the messages.
+     * @return The players.
      */
-    void setChannelListener(ChannelListener listener)
+    ServerPlayers getServerPlayers()
     {
-        players.setGameListener(listener);
+        return players;
     }
 
     /**
-     * Queues a reliable message for a player, sent by the next updates until acknowledged; discarded once the queue of
-     * the player overflowed (the next update ends its connection with {@link DisconnectReason#OVERFLOW}).
+     * Returns the joins, for the tests of the package (their source of session tokens).
      *
-     * @param playerId The player id.
-     * @param message The writer of the message (never {@code null}), copied, at most 65,536 bytes.
-     * @throws IllegalArgumentException If no connected player has this id, or the message is {@code null} or too
-     *             large.
-     * @throws IllegalStateException If the server is closed.
+     * @return The joins.
      */
-    void sendReliable(int playerId, NetWriter message)
+    ServerJoins getJoins()
     {
-        connection(playerId).sendReliable(message);
-    }
-
-    /**
-     * Queues an unreliable message for a player, sent once by the next update with the next sequence of its stream.
-     *
-     * @param playerId The player id.
-     * @param stream The stream id, in {@code [0, 254]} (stream {@value Protocol#SESSION_STREAM} is the session's).
-     * @param message The writer of the message (never {@code null}), copied, at most 255 fragments of the connection.
-     * @throws IllegalArgumentException If no connected player has this id, the stream is out of range, or the message
-     *             is {@code null} or too large.
-     * @throws IllegalStateException If the server is closed.
-     */
-    void sendUnreliable(int playerId, int stream, NetWriter message)
-    {
-        connection(playerId).sendUnreliable(stream, message);
+        return joins;
     }
 
     /**
      * Polls every transport and processes the received packets (joins, data, leaves), then ends the silent connections
      * and sends the keepalives due. Once per step, on the runtime thread.
      *
-     * @throws IllegalStateException If the server is closed, or if the authenticator or the property validator returns
-     *             a refusal text longer than 128 characters.
+     * @throws IllegalStateException If the server is closed, if the authenticator or the property validator returns
+     *             a refusal text longer than 128 characters, or if the chat filter returns an invalid text.
      * @throws IllegalArgumentException If the authenticator or the property validator returns a refusal text with an
      *             unpaired surrogate.
      * @throws NetworkException If a socket fails while receiving.
@@ -487,7 +588,7 @@ public final class NetworkServer implements AutoCloseable
         if (!closed)
         {
             maintain(now);
-            admission.expire(now);
+            joins.getAdmission().expire(now);
         }
         if (!closed)
         {
@@ -632,115 +733,9 @@ public final class NetworkServer implements AutoCloseable
      */
     private DropCause request(int index, NetAddress sender, Connection connection, long now)
     {
-        DropCause cause = null;
-        if (buffers.getReader().getSize() < Protocol.MIN_REQUEST)
-        {
-            cause = DropCause.MALFORMED;
-        }
-        else if (buffers.getHeader().getToken() != 0L)
-        {
-            cause = DropCause.TOKEN;
-        }
-        else
-        {
-            if (!admission.read(buffers.getReader()))
-            {
-                cause = DropCause.MALFORMED;
-            }
-            else if (connection == null)
-            {
-                join(index, sender, now);
-            }
-            else
-            {
-                cause = repeat(connection, admission.getNonce(), now);
-            }
-        }
-        return cause;
-    }
-
-    /**
-     * Answers the request of an address without connection: the kept refusal for the same nonce, otherwise the checks.
-     *
-     * @param index The index of the transport it came from.
-     * @param sender Its sender.
-     * @param now The current time, in nanoseconds.
-     */
-    private void join(int index, NetAddress sender, long now)
-    {
-        if (admission.admit(sender, connections, now))
-        {
-            accept(index, sender, now);
-        }
-        else
-        {
-            final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REJECT);
-            admission.writeRejection(writer);
-            buffers.seal();
-            transports.get(index).send(writer, sender);
-        }
-    }
-
-    /**
-     * Accepts a request: creates its connection and answers it.
-     *
-     * @param index The index of the transport it came from.
-     * @param sender Its sender.
-     * @param now The current time, in nanoseconds.
-     */
-    private void accept(int index, NetAddress sender, long now)
-    {
-        admission.forget(sender);
-        final Connection connection = new Connection();
-        connection.start(transports.get(index), sender, now);
-        connection.setPayload(buffers.getReader().getSize());
-        connection.setNonce(admission.getNonce());
-        connection.accept(nextPlayerId, drawToken(), tick);
-        nextPlayerId++;
-        connection.getStats().attempt();
-        connection.getStats().received(buffers.getReader().getSize());
-        connections.add(connection);
-        addresses.get(index).put(sender, connection);
-        sendAccept(connection, now);
-        players.join(connection, admission.getAdmittedName(), hostTransports.contains(transports.get(index)));
-    }
-
-    /**
-     * Answers a request from the address of a connection: the same acceptance for the same nonce.
-     *
-     * @param connection The connection.
-     * @param nonce The nonce of the request.
-     * @param now The current time, in nanoseconds.
-     * @return {@code null} if answered, {@link DropCause#TOKEN} for another nonce.
-     */
-    private DropCause repeat(Connection connection, long nonce, long now)
-    {
-        DropCause cause = null;
-        if (nonce == connection.getNonce())
-        {
-            connection.getStats().attempt();
-            connection.touch(now);
-            sendAccept(connection, now);
-        }
-        else
-        {
-            cause = DropCause.TOKEN;
-        }
-        return cause;
-    }
-
-    /**
-     * Sends the acceptance of a connection.
-     *
-     * @param connection The connection.
-     * @param now The current time, in nanoseconds.
-     */
-    private void sendAccept(Connection connection, long now)
-    {
-        final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_ACCEPT);
-        SessionPacket.writeAccept(writer, connection, config, players.getServerName());
-        buffers.seal();
-        connection.send(buffers.getWriter(), now);
+        final Transport transport = transports.get(index);
+        final boolean host = hostTransports.contains(transport);
+        return joins.request(transport, addresses.get(index), sender, connection, host, now);
     }
 
     /**
@@ -811,19 +806,11 @@ public final class NetworkServer implements AutoCloseable
         DropCause cause = DropCause.ADDRESS;
         if (connection != null)
         {
-            cause = connection.checkToken(buffers.getHeader());
-            if (cause == null)
-            {
-                cause = packet.readDisconnect(buffers.getReader());
-            }
-            if (cause == null)
-            {
-                cause = connection.receive(buffers.getHeader(), now);
-            }
+            cause = joins.readDisconnect(connection, now);
             if (cause == null)
             {
                 remove(connection);
-                players.leave(connection, packet.getDisconnectReason(), packet.getText());
+                players.leave(connection, joins.getDisconnectReason(), joins.getDisconnectText());
             }
         }
         return cause;
@@ -894,14 +881,14 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
-     * Returns the connection of a player, to send to it.
+     * Returns the connection of a player, to send to it (also used by the tests of the package to send bytes).
      *
      * @param playerId The player id.
      * @return The connection.
      * @throws IllegalStateException If the server is closed.
      * @throws IllegalArgumentException If no connected player has this id.
      */
-    private Connection connection(int playerId)
+    Connection connection(int playerId)
     {
         checkOpen();
         final Connection connection = find(playerId);
@@ -947,37 +934,6 @@ public final class NetworkServer implements AutoCloseable
         {
             connection.getStats().drop(cause);
         }
-    }
-
-    /**
-     * Draws a session token: not {@code 0}, not the token of another connection.
-     *
-     * @return The token.
-     */
-    private long drawToken()
-    {
-        long token = tokens.nextLong();
-        while (token == 0L || isLive(token))
-        {
-            token = tokens.nextLong();
-        }
-        return token;
-    }
-
-    /**
-     * Checks whether a token belongs to a connection.
-     *
-     * @param token The token.
-     * @return {@code true} if a connection has it.
-     */
-    private boolean isLive(long token)
-    {
-        boolean live = false;
-        for (int i = 0; !live && i < connections.size(); i++)
-        {
-            live = connections.get(i).getToken() == token;
-        }
-        return live;
     }
 
     /**

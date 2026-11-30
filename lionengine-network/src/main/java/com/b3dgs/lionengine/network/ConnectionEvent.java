@@ -31,7 +31,9 @@ record ConnectionEvent(ConnectionState state,
                        String text) implements SessionEvent
 {
     @Override
-    public void deliverTo(ConnectionListener[] connectionListeners, PlayerListener[] playerListeners)
+    public void deliverTo(ConnectionListener[] connectionListeners,
+                          PlayerListener[] playerListeners,
+                          ChatListener[] chatListeners)
     {
         for (final ConnectionListener listener : connectionListeners)
         {

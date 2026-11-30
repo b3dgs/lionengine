@@ -194,7 +194,7 @@ final class NetworkChecksTest
         };
         final int[] next = new int[1];
         final TokenSource source = () -> values[next[0]++];
-        try (NetworkServer server = new NetworkServer(SessionRig.serverConfig(),
+        try (NetworkServer server = SessionRig.server(SessionRig.serverConfig(),
                                                       rig.open(UdpTransport.DEFAULT_PORT + 1),
                                                       rig.getTime(),
                                                       source);
