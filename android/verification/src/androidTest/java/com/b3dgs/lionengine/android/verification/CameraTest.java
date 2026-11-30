@@ -38,8 +38,10 @@ import com.b3dgs.lionengine.camera.ZoomCurve;
  * refused values; the follow through a lookup, its frame-rate independent smoothing with {@code StrictMath.expm1}, the
  * snap distance and the stop on an absent target; the zoom curves, the animated zoom reaching its target on the same
  * step at 30, 60 and 120 steps per second, the zoom interpolated with {@code alpha}, the anchor keeping its pixel,
- * the anchor ignored while following and the replacement of a running animation. Expected values are the ones of the
- * JVM tests of {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, ZoomCurveTest,
+ * the anchor ignored while following and the replacement of a running animation; the shake offsets of the default
+ * seed bit for bit (the fixed-point noise of ADR-0034), its end on the step that reaches its duration, the strongest
+ * shake winning, the reseed at the next shake and picking without the shake. Expected values are the ones of the JVM
+ * tests of {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, ZoomCurveTest, CameraShakeTest,
  * ViewTransformTest, ViewRectangleTest).
  */
 @RunWith(AndroidJUnit4.class)
@@ -51,6 +53,26 @@ public final class CameraTest
     private static final double TOLERANCE = 1.0E-9;
     /** Key of the followed object. */
     private static final long HERO = 7L;
+    /** Horizontal offsets of the reference shake after steps 1 to 29, in meters, default seed (bit-exact). */
+    private static final double[] SHAKE_X =
+    {
+        0.2167543907960256, 0.27646026611328123, 0.3439028084278107, 0.39354724884033204, 0.403569241364797,
+        0.3875776290893555, 0.37177402973175044, 0.3560043811798096, 0.3401377916336059, 0.3240667978922526,
+        0.25619390805562336, 0.125969660282135, -0.012618025143941242, -0.11564499537150065, -0.14922085404396057,
+        -0.1189990520477295, -0.06560215950012208, -0.01109309196472168, 0.02782108982404073, 0.03977739810943604,
+        0.033173972368240365, 0.02392180760701498, 0.015118753910064701, 0.008784306049346921, 0.00586112340291341,
+        0.010420314470926919, 0.01806683540344238, 0.02020142873128255, 0.013517912228902178
+    };
+    /** Vertical offsets of the reference shake after steps 1 to 29, in meters, default seed (bit-exact). */
+    private static final double[] SHAKE_Y =
+    {
+        0.386230880022049, 0.39650034109751386, 0.409486198425293, 0.4162229696909587, 0.409047802289327,
+        0.336522912979126, 0.19413973689079284, 0.03916011651357015, -0.07981941699981689, -0.12283468246459962,
+        -0.09852368434270223, -0.05228712558746338, -0.003109618028004964, 0.03356316884358724, 0.04581388831138611,
+        0.02713018258412679, -0.00941969354947408, -0.04682693481445313, -0.07221177220344543, -0.07681421438852946,
+        -0.05882456302642823, -0.030436054865519212, -0.003810709714889527, 0.013122999668121336, 0.016664326190948483,
+        0.014179857571919755, 0.012152397632598875, 0.00930902560551961, 0.005160347620646158
+    };
 
     /**
      * Creates the test.
@@ -435,6 +457,54 @@ public final class CameraTest
                                                             () -> following.zoomTo(2.0, 1.0, null));
 
         assertEquals("Zoom curve null", error.getMessage());
+    }
+
+    /**
+     * The reference shake, 0.5 m at 12 Hz for 0.5 s at 60 steps per second, gives the offsets of the JVM bit for bit
+     * through the view transform of a camera on the origin, decays linearly and ends on step 30; a weaker shake is
+     * ignored, a new seed applies at the next shake, picking ignores the shake, the position never changes.
+     */
+    @Test
+    public void testShake()
+    {
+        final Camera camera = create();
+        camera.shake(0.5, 12.0, 0.5);
+        for (int i = 0; i < SHAKE_X.length; i++)
+        {
+            // Without capture the frame at alpha 1 is the offset of the step.
+            camera.update(1.0 / 60.0);
+            final ViewTransform transform = camera.getViewTransform(1.0);
+
+            assertEquals(160.0 - SHAKE_X[i] * 16.0, transform.offsetX(), EXACT);
+            assertEquals(120.0 + SHAKE_Y[i] * 16.0, transform.offsetY(), EXACT);
+            assertEquals(new ViewTransform(16.0, 160.0, 120.0), camera.getViewTransform(1.0, false));
+            assertEquals(0.0, camera.getX(), EXACT);
+        }
+        camera.shake(0.01, 12.0, 0.5);
+
+        assertEquals(0.5 / 30.0, camera.getShakeAmplitude(), TOLERANCE);
+
+        camera.update(1.0 / 60.0);
+
+        assertFalse(camera.isShaking());
+        assertEquals(new ViewTransform(16.0, 160.0, 120.0), camera.getViewTransform(1.0));
+
+        camera.reseed(7);
+        camera.shake(1.0, 3.0, 1.0);
+        for (int i = 0; i < 10; i++)
+        {
+            camera.update(1.0 / 60.0);
+        }
+        final ViewTransform seven = camera.getViewTransform(1.0);
+
+        assertEquals(160.0 - 0.19490957260131836 * 16.0, seven.offsetX(), EXACT);
+        assertEquals(120.0 + -0.6471805771191915 * 16.0, seven.offsetY(), EXACT);
+        assertTrue(camera.isShaking());
+        assertEquals(7, camera.getShakeSeed());
+        final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                                                            () -> camera.shake(1.0, 0.0, 1.0));
+
+        assertEquals("Shake frequency not positive and finite: 0.0", error.getMessage());
     }
 
     /**

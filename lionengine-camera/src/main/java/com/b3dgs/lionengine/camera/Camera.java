@@ -18,9 +18,9 @@ package com.b3dgs.lionengine.camera;
 
 /**
  * A headless camera: the visible area of the world, its position, its zoom and the conversion between meters and
- * pixels of the logical frame, the follow of an object with its smoothing and the animated zoom (REQ-CAM-001,
- * REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009, ADR-0010, ADR-0014,
- * ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093).
+ * pixels of the logical frame, the follow of an object with its smoothing, the animated zoom and the shake
+ * (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009,
+ * ADR-0010, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094).
  *
  * <p>
  * <b>Scale.</b> The camera is created with the size of the logical frame in pixels (ADR-0002) and the width of the
@@ -78,10 +78,28 @@ package com.b3dgs.lionengine.camera;
  * </p>
  *
  * <p>
+ * <b>Shake.</b> {@link #shake(double, double, double)} shakes the view with an amplitude in meters, a frequency in Hz
+ * and a duration in seconds, advanced by {@link #update(double)} after the follow and the zoom: each step offsets the
+ * view by {@code amplitude * noise * decay} per axis, a fixed-point value noise giving the same bits on every platform
+ * and a linear decay reaching {@code 0} on the step that reaches the duration (ADR-0034). The offset is render-side
+ * only: the {@linkplain #getX() position} never changes. The frames show the offset interpolated with {@code alpha}.
+ * A shake asked while another runs replaces it if its amplitude is at least the current, decayed, amplitude of the
+ * running one; otherwise it is ignored: shakes never add up. The noise uses the seed of the camera,
+ * {@link #DEFAULT_SHAKE_SEED} by default, changed by {@link #reseed(int)} from the next shake.
+ * </p>
+ *
+ * <p>
+ * <b>Conversions.</b> The frame reads include the shake: the {@linkplain #getViewTransform(double) view transform},
+ * the view rectangle and the pixel rectangle, so that world to screen and the tile map shake together. Screen to world
+ * for picking uses {@link #getViewTransform(double, boolean)} with {@code includeShake} set to {@code false}, so that
+ * the aim does not jitter with the effect (REQ-CAM-007, ADR-0029).
+ * </p>
+ *
+ * <p>
  * <b>Lifecycle.</b> The state changes in the update phase only; rendering only reads it (REQ-CAM-008, REQ-LOOP-003,
  * REQ-LOOP-006). Several cameras may coexist; none is a singleton. Not thread-safe: runtime thread only. Every setter
- * checks its arguments and leaves the camera unchanged on a refusal; no method allocates except
- * {@link #getViewTransform(double)}, {@link #getViewRectangle(double)} and the message of a refusal.
+ * checks its arguments and leaves the camera unchanged on a refusal; no method allocates except the two
+ * {@code getViewTransform}, {@link #getViewRectangle(double)} and the message of a refusal.
  * </p>
  *
  * @since 11.0.0
@@ -102,11 +120,13 @@ public final class Camera
     public static final double DEFAULT_SNAP_DISTANCE = Double.POSITIVE_INFINITY;
     /** Key of no followed object: the invalid ECS object ID (ADR-0074). */
     public static final long NO_TARGET = 0L;
+    /** Default seed of the shake noise: the ASCII of "LION" (ADR-0034). */
+    public static final int DEFAULT_SHAKE_SEED = 0x4C494F4E;
 
     /** Half of a size. */
     private static final double HALF = 0.5;
     /** Separator of two values in a message. */
-    private static final String SEPARATOR = ", ";
+    private static final String SEPARATOR = CameraMath.SEPARATOR;
     /** Message of a position that is not finite. */
     private static final String POSITION_NOT_FINITE = "Camera position not finite: ";
 
@@ -134,6 +154,8 @@ public final class Camera
     private double previousZoom = DEFAULT_ZOOM;
     /** The zoom animation. */
     private final ZoomAnimation animation = new ZoomAnimation();
+    /** The shake. */
+    private final CameraShake shake = new CameraShake();
     /** Position of the followed object, written by the lookup: horizontal then vertical, in meters. */
     private final double[] target = new double[FollowLookup.POSITION_LENGTH];
     /** Lookup of the followed object, {@code null} until set. */
@@ -156,78 +178,11 @@ public final class Camera
     public Camera(int frameWidth, int frameHeight, double viewWidth)
     {
         super();
-        checkFrameSize(frameWidth, frameHeight);
-        checkViewWidth(viewWidth);
+        CameraMath.checkFrameSize(frameWidth, frameHeight);
+        CameraMath.checkViewWidth(viewWidth);
         this.frameWidth = frameWidth;
         this.frameHeight = frameHeight;
         this.viewWidth = viewWidth;
-    }
-
-    /**
-     * Checks a frame size.
-     *
-     * @param width The width, in pixels.
-     * @param height The height, in pixels.
-     * @throws IllegalArgumentException If a value is below {@code 1}.
-     */
-    private static void checkFrameSize(int width, int height)
-    {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + SEPARATOR + height);
-        }
-    }
-
-    /**
-     * Checks a view width.
-     *
-     * @param width The width, in meters.
-     * @throws IllegalArgumentException If the width is not positive and finite.
-     */
-    private static void checkViewWidth(double width)
-    {
-        if (!isPositive(width))
-        {
-            throw new IllegalArgumentException("View width not positive and finite: " + width);
-        }
-    }
-
-    /**
-     * Checks a presentation factor.
-     *
-     * @param alpha The factor.
-     * @throws IllegalArgumentException If the factor is outside [0, 1].
-     */
-    private static void checkAlpha(double alpha)
-    {
-        if (!(alpha >= 0.0 && alpha <= 1.0))
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
-        }
-    }
-
-    /**
-     * Tells whether a value is positive and finite.
-     *
-     * @param value The value.
-     * @return {@code true} if it is positive and finite.
-     */
-    private static boolean isPositive(double value)
-    {
-        return value > 0.0 && Double.isFinite(value);
-    }
-
-    /**
-     * Interpolates between the step start and the current value.
-     *
-     * @param previous The value at the step start.
-     * @param current The current value.
-     * @param alpha The presentation factor, in [0, 1].
-     * @return The interpolated value.
-     */
-    private static double interpolate(double previous, double current, double alpha)
-    {
-        return previous + (current - previous) * alpha;
     }
 
     /**
@@ -258,7 +213,7 @@ public final class Camera
      */
     private double getFrameScale(double alpha)
     {
-        return frameWidth / viewWidth * interpolate(previousZoom, zoom, alpha);
+        return frameWidth / viewWidth * CameraMath.interpolate(previousZoom, zoom, alpha);
     }
 
     /**
@@ -277,12 +232,12 @@ public final class Camera
         final double center;
         if (Double.compare(previousZoom, zoom) == 0)
         {
-            center = interpolate(previous, current, alpha);
+            center = CameraMath.interpolate(previous, current, alpha);
         }
         else
         {
-            center = interpolate(previous * previousZoom, current * zoom, alpha)
-                     / interpolate(previousZoom, zoom, alpha);
+            center = CameraMath.interpolate(previous * previousZoom, current * zoom, alpha)
+                     / CameraMath.interpolate(previousZoom, zoom, alpha);
         }
         return center;
     }
@@ -384,7 +339,7 @@ public final class Camera
      */
     public void setFrameSize(int width, int height)
     {
-        checkFrameSize(width, height);
+        CameraMath.checkFrameSize(width, height);
         frameWidth = width;
         frameHeight = height;
     }
@@ -417,7 +372,7 @@ public final class Camera
      */
     public void setViewWidth(double width)
     {
-        checkViewWidth(width);
+        CameraMath.checkViewWidth(width);
         viewWidth = width;
     }
 
@@ -483,7 +438,8 @@ public final class Camera
     }
 
     /**
-     * Captures the current position and zoom as the ones of the step start, from which the frames interpolate. Called
+     * Captures the current position, zoom and shake offset as the ones of the step start, from which the frames
+     * interpolate. Called
      * at the start of each update step, before the camera moves; called after a move, it makes the move a cut without
      * sweep (a teleport).
      */
@@ -491,6 +447,7 @@ public final class Camera
     {
         capturePosition();
         previousZoom = zoom;
+        shake.capture();
     }
 
     /**
@@ -613,9 +570,9 @@ public final class Camera
     }
 
     /**
-     * Advances the follow, then the zoom animation, by one update step: called by the game at the end of each step,
-     * after the world's systems and flush, so that the target is sampled where the step left it. Does nothing if the
-     * camera neither follows nor zooms.
+     * Advances the follow, then the zoom animation, then the shake, by one update step: called by the game at the end
+     * of each step, after the world's systems and flush, so that the target is sampled where the step left it. Does
+     * nothing if the camera neither follows, zooms nor shakes.
      *
      * <p>
      * The lookup gives the target; if it reports it absent, the follow stops and the camera keeps its position. A
@@ -629,7 +586,13 @@ public final class Camera
      * A running zoom animation then adds the step to its elapsed time: the zoom becomes
      * {@code start + (target - start) * curve(elapsed / duration)}, and the target exactly on the step where the
      * elapsed time reaches the duration (within one nanosecond), which ends the animation. With an anchor and no
-     * follow, the center moves so that the anchor keeps its place on the screen at each step. Allocates nothing.
+     * follow, the center moves so that the anchor keeps its place on the screen at each step.
+     * </p>
+     *
+     * <p>
+     * A running shake last counts the step and computes its offset from the steps elapsed since it started,
+     * {@code steps * stepSeconds}, at a constant step (ADR-0017); it ends, with an offset of {@code 0}, on the step
+     * where that time reaches its duration (within one nanosecond). Allocates nothing.
      * </p>
      *
      * @param stepSeconds The duration of the step, in seconds, positive and finite.
@@ -639,7 +602,7 @@ public final class Camera
      */
     public void update(double stepSeconds)
     {
-        if (!isPositive(stepSeconds))
+        if (!CameraMath.isPositive(stepSeconds))
         {
             throw new IllegalArgumentException("Step not positive and finite: " + stepSeconds);
         }
@@ -663,6 +626,7 @@ public final class Camera
             }
         }
         stepZoom(stepSeconds);
+        shake.update(stepSeconds);
     }
 
     /**
@@ -691,7 +655,7 @@ public final class Camera
      */
     public void setZoom(double zoom)
     {
-        if (!isPositive(zoom))
+        if (!CameraMath.isPositive(zoom))
         {
             throw new IllegalArgumentException("Zoom not positive and finite: " + zoom);
         }
@@ -811,7 +775,7 @@ public final class Camera
      */
     public void setZoomRange(double min, double max)
     {
-        if (!isPositive(min) || !isPositive(max) || min > max)
+        if (!CameraMath.isPositive(min) || !CameraMath.isPositive(max) || min > max)
         {
             throw new IllegalArgumentException("Zoom range not positive, finite and ordered: " + min + SEPARATOR + max);
         }
@@ -846,6 +810,67 @@ public final class Camera
     }
 
     /**
+     * Shakes the view: from the next {@link #update(double)}, each step offsets the frames by
+     * {@code amplitude * noise * (1 - elapsed / duration)} per axis, in meters, the noise in [-1, 1) changing
+     * {@code frequencyHz} times per second, until the step where the elapsed time reaches the duration. The position
+     * never changes. If a shake runs, the new one replaces it when its amplitude is at least the
+     * {@linkplain #getShakeAmplitude() current amplitude} of the running one, else it is ignored and the running one
+     * goes on (ADR-0029). The new shake takes the seed of the camera ({@link #reseed(int)}). Allocates nothing.
+     *
+     * @param amplitudeMeters The amplitude at the start, in meters, positive and finite; on the screen it follows the
+     *            zoom.
+     * @param frequencyHz The frequency of the noise, in Hz, positive and finite.
+     * @param durationSeconds The duration, in seconds, positive and finite.
+     * @throws IllegalArgumentException If a value is not positive and finite; the camera is left unchanged.
+     */
+    public void shake(double amplitudeMeters, double frequencyHz, double durationSeconds)
+    {
+        CameraShake.check(amplitudeMeters, frequencyHz, durationSeconds);
+        shake.start(amplitudeMeters, frequencyHz, durationSeconds);
+    }
+
+    /**
+     * Tells whether a shake runs.
+     *
+     * @return {@code true} from a shake request until the step that reaches its duration.
+     */
+    public boolean isShaking()
+    {
+        return shake.isRunning();
+    }
+
+    /**
+     * Returns the current amplitude of the shake: its amplitude at the start, decayed at the last step.
+     *
+     * @return The amplitude, in meters, {@code 0} when no shake runs.
+     */
+    public double getShakeAmplitude()
+    {
+        return shake.getCurrentAmplitude();
+    }
+
+    /**
+     * Sets the seed of the shake noise, used from the next {@link #shake(double, double, double)}; a running shake
+     * keeps its seed (ADR-0034). Two cameras with the same seed shake the same way.
+     *
+     * @param seed The seed, any value.
+     */
+    public void reseed(int seed)
+    {
+        shake.reseed(seed);
+    }
+
+    /**
+     * Returns the seed of the next shake.
+     *
+     * @return The seed, {@link #DEFAULT_SHAKE_SEED} until {@link #reseed(int)}.
+     */
+    public int getShakeSeed()
+    {
+        return shake.getSeed();
+    }
+
+    /**
      * Returns the scale of the current step: the frame width divided by the view width, multiplied by the zoom
      * (ADR-0014). The frames use the zoom interpolated with {@code alpha} ({@link ViewTransform#scale()}).
      *
@@ -857,9 +882,11 @@ public final class Camera
     }
 
     /**
-     * Returns the view transform of a frame, from the position and the zoom interpolated with {@code alpha}: the center
-     * of the view at the center of the logical frame, {@code offsetX = frameWidth / 2 - centerX * scale} and
-     * {@code offsetY = frameHeight / 2 + centerY * scale}. Reads only; allocates one value.
+     * Returns the view transform of a frame, the one of the rendering, from the position, the zoom and the shake
+     * offset interpolated with {@code alpha}: the center of the view, shake included, at the center of the logical
+     * frame, {@code offsetX = frameWidth / 2 - centerX * scale} and
+     * {@code offsetY = frameHeight / 2 + centerY * scale}. Picking ignores the shake with
+     * {@link #getViewTransform(double, boolean)}. Reads only; allocates one value.
      *
      * @param alpha The presentation factor of the loop, in [0, 1]: {@code 0} the step start, {@code 1} the current
      *            position.
@@ -868,16 +895,34 @@ public final class Camera
      */
     public ViewTransform getViewTransform(double alpha)
     {
-        checkAlpha(alpha);
-        final double scale = getFrameScale(alpha);
-        return new ViewTransform(scale,
-                                 frameWidth * HALF - getFrameCenter(previousX, x, alpha) * scale,
-                                 frameHeight * HALF + getFrameCenter(previousY, y, alpha) * scale);
+        return getViewTransform(alpha, true);
     }
 
     /**
-     * Returns the view rectangle of a frame, in meters, from the position and the zoom interpolated with {@code alpha}:
-     * the frame size divided by the scale, centered on the position. Reads only; allocates one value.
+     * Returns the view transform of a frame, with or without the shake: with it, the transform of the rendering
+     * ({@link #getViewTransform(double)}); without it, the transform of picking, whose screen to world conversion
+     * ({@link ViewTransform#toWorldX(double)}, {@link ViewTransform#toWorldY(double)}) does not jitter with the shake
+     * (REQ-CAM-007, ADR-0029). Without a shake, both are the same. Reads only; allocates one value.
+     *
+     * @param alpha The presentation factor of the loop, in [0, 1]: {@code 0} the step start, {@code 1} the current
+     *            position.
+     * @param includeShake {@code true} to offset the view by the shake, {@code false} to ignore it.
+     * @return The view transform.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1], or the transform overflows {@code double}.
+     */
+    public ViewTransform getViewTransform(double alpha, boolean includeShake)
+    {
+        CameraMath.checkAlpha(alpha);
+        final double scale = getFrameScale(alpha);
+        final double centerX = getFrameCenter(previousX, x, alpha) + (includeShake ? shake.getOffsetX(alpha) : 0.0);
+        final double centerY = getFrameCenter(previousY, y, alpha) + (includeShake ? shake.getOffsetY(alpha) : 0.0);
+        return new ViewTransform(scale, frameWidth * HALF - centerX * scale, frameHeight * HALF + centerY * scale);
+    }
+
+    /**
+     * Returns the view rectangle of a frame, in meters, from the position, the zoom and the shake offset interpolated
+     * with {@code alpha}: the frame size divided by the scale, centered on the position offset by the shake, the area
+     * the frame shows. Reads only; allocates one value.
      *
      * @param alpha The presentation factor of the loop, in [0, 1].
      * @return The view rectangle.
@@ -885,19 +930,20 @@ public final class Camera
      */
     public ViewRectangle getViewRectangle(double alpha)
     {
-        checkAlpha(alpha);
+        CameraMath.checkAlpha(alpha);
         final double scale = getFrameScale(alpha);
         final double width = frameWidth / scale;
         final double height = frameHeight / scale;
-        return new ViewRectangle(getFrameCenter(previousX, x, alpha) - width * HALF,
-                                 getFrameCenter(previousY, y, alpha) - height * HALF,
+        return new ViewRectangle(getFrameCenter(previousX, x, alpha) + shake.getOffsetX(alpha) - width * HALF,
+                                 getFrameCenter(previousY, y, alpha) + shake.getOffsetY(alpha) - height * HALF,
                                  width,
                                  height);
     }
 
     /**
      * Returns the left edge of the pixel rectangle of a frame: the left edge of the view in pixels at the camera scale
-     * from the world origin, rounded down, {@code floor(centerX * scale - frameWidth / 2)}, saturated to the
+     * from the world origin, rounded down, {@code floor(centerX * scale - frameWidth / 2)}, the center offset by the
+     * shake, saturated to the
      * {@code int} range. With the bottom edge {@link #getPixelY(double)} and the frame size, it is the whole-pixel
      * rectangle that {@code TileMap.render} takes in map pixels (ADR-0087) when the map is at the world origin and its
      * tiles are drawn at the camera scale; a scene subtracts the origin of a map placed elsewhere. Reads only;
@@ -909,8 +955,9 @@ public final class Camera
      */
     public int getPixelX(double alpha)
     {
-        checkAlpha(alpha);
-        return (int) Math.floor(getFrameCenter(previousX, x, alpha) * getFrameScale(alpha) - frameWidth * HALF);
+        CameraMath.checkAlpha(alpha);
+        final double centerX = getFrameCenter(previousX, x, alpha) + shake.getOffsetX(alpha);
+        return (int) Math.floor(centerX * getFrameScale(alpha) - frameWidth * HALF);
     }
 
     /**
@@ -924,7 +971,8 @@ public final class Camera
      */
     public int getPixelY(double alpha)
     {
-        checkAlpha(alpha);
-        return (int) Math.floor(getFrameCenter(previousY, y, alpha) * getFrameScale(alpha) - frameHeight * HALF);
+        CameraMath.checkAlpha(alpha);
+        final double centerY = getFrameCenter(previousY, y, alpha) + shake.getOffsetY(alpha);
+        return (int) Math.floor(centerY * getFrameScale(alpha) - frameHeight * HALF);
     }
 }
