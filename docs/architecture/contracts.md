@@ -177,6 +177,7 @@ Details: [`features/ecs.md`](../features/ecs.md), [`features/standard-traits.md`
 - Sticks in `[-1, 1]` with a radial dead zone (default 0.15), triggers in `[0, 1]`; pointer positions in logical-frame pixels after inverse scaling, converted at delivery on the runtime thread with the platform's presentation geometry (ADR-0046).
 - Focus loss releases everything; gamepad hot-plug events keep device indices; key repeat ignored; text input is a separate later stream.
 - Players are device sets plus bindings; per-step action states can be recorded.
+- Batch 1 (ADR-0096): one flat `int` code space with a range per device kind (`Key`, `PointerButton`, `GamepadButton`; file names such as `KEY_SPACE`); `Action(id, name, kind)`; immutable `Bindings` from `BindingsBuilder` or a `lionengine.bindings` file; adapters' inbox events call `InputState.press` and `release`, the update callback calls `advance()` once per step; edges are per action.
 
 ## Logging (ADR-0031)
 

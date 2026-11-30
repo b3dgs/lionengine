@@ -1,0 +1,172 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.input;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * Test {@link BindingsBuilder} and the bindings built in code (REQ-IN-001, ADR-0096).
+ */
+final class BindingsBuilderTest
+{
+    /** Digital action. */
+    private static final Action JUMP = new Action(0, "jump", ActionKind.DIGITAL);
+    /** Digital action with a sparse id. */
+    private static final Action FIRE = new Action(7, "fire", ActionKind.DIGITAL);
+    /** Analog action. */
+    private static final Action MOVE = new Action(2, "move", ActionKind.ANALOG);
+
+    /**
+     * Several codes per action and several actions per code, in binding order.
+     */
+    @Test
+    void testBind()
+    {
+        final Bindings bindings = new BindingsBuilder().bind(JUMP, Key.SPACE)
+                                                       .bind(JUMP, Key.W)
+                                                       .bind(JUMP, GamepadButton.A)
+                                                       .bind(FIRE, Key.SPACE)
+                                                       .bind(FIRE, PointerButton.LEFT)
+                                                       .build();
+
+        assertEquals(List.of(JUMP, FIRE), bindings.getActions());
+        assertArrayEquals(new int[]
+        {
+            Key.SPACE, Key.W, GamepadButton.A
+        }, bindings.getCodes(JUMP));
+        assertArrayEquals(new int[]
+        {
+            Key.SPACE, PointerButton.LEFT
+        }, bindings.getCodes(FIRE));
+        assertArrayEquals(new int[]
+        {
+            JUMP.id(), FIRE.id()
+        }, bindings.getActionIds(Key.SPACE));
+        assertEquals(0, bindings.getActionIds(Key.A).length);
+        assertEquals(8, bindings.getIdLimit());
+        assertSame(FIRE, bindings.getAction(7));
+        assertNull(bindings.getAction(1));
+    }
+
+    /**
+     * More codes than the initial capacity of an action.
+     */
+    @Test
+    void testManyCodes()
+    {
+        final BindingsBuilder builder = new BindingsBuilder();
+        for (int i = 0; i < Key.NAMES.length; i++)
+        {
+            builder.bind(JUMP, Key.FIRST + i);
+        }
+
+        assertEquals(Key.NAMES.length, builder.build().getCodes(JUMP).length);
+    }
+
+    /**
+     * A declared action without code, an analog action declared without code, and no action at all.
+     */
+    @Test
+    void testDeclare()
+    {
+        final Bindings bindings = new BindingsBuilder().declare(JUMP).declare(MOVE).declare(JUMP).build();
+
+        assertEquals(List.of(JUMP, MOVE), bindings.getActions());
+        assertEquals(0, bindings.getCodes(JUMP).length);
+        assertEquals(0, bindings.getCodes(MOVE).length);
+        assertTrue(bindings.contains(MOVE));
+        assertFalse(bindings.contains(FIRE));
+        assertFalse(bindings.contains(null));
+        assertFalse(bindings.contains(new Action(0, "other", ActionKind.DIGITAL)));
+        assertEquals(0, new BindingsBuilder().build().getIdLimit());
+    }
+
+    /**
+     * The built bindings and their codes are copies.
+     */
+    @Test
+    void testCopies()
+    {
+        final BindingsBuilder builder = new BindingsBuilder().bind(JUMP, Key.SPACE);
+        final Bindings first = builder.build();
+        builder.bind(JUMP, Key.W);
+        first.getCodes(JUMP)[0] = Key.A;
+
+        assertArrayEquals(new int[]
+        {
+            Key.SPACE
+        }, first.getCodes(JUMP));
+        assertEquals(2, builder.build().getCodes(JUMP).length);
+        final List<Action> actions = first.getActions();
+        assertThrows(UnsupportedOperationException.class, () -> actions.add(FIRE));
+    }
+
+    /**
+     * Conflicting declarations are refused.
+     */
+    @Test
+    void testConflicts()
+    {
+        final BindingsBuilder builder = new BindingsBuilder().declare(JUMP);
+        final Action sameId = new Action(0, "other", ActionKind.DIGITAL);
+        final Action sameName = new Action(1, "jump", ActionKind.DIGITAL);
+
+        assertThrows(IllegalArgumentException.class, () -> builder.declare(sameId));
+        assertThrows(IllegalArgumentException.class, () -> builder.declare(sameName));
+        assertThrows(IllegalArgumentException.class, () -> builder.declare(null));
+    }
+
+    /**
+     * Invalid bindings are refused: unknown code, repeated code, analog action.
+     */
+    @Test
+    void testInvalidBind()
+    {
+        final BindingsBuilder builder = new BindingsBuilder().bind(JUMP, Key.SPACE);
+
+        final IllegalArgumentException repeated = assertThrows(IllegalArgumentException.class,
+                                                               () -> builder.bind(JUMP, Key.SPACE));
+        assertEquals(Bindings.ERROR_DUPLICATE + "KEY_SPACE", repeated.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(JUMP, 0));
+        final IllegalArgumentException analog = assertThrows(IllegalArgumentException.class,
+                                                             () -> builder.bind(MOVE, Key.A));
+        assertEquals(Bindings.ERROR_ANALOG + "move", analog.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(null, Key.A));
+    }
+
+    /**
+     * The codes of an undeclared action are refused.
+     */
+    @Test
+    void testUndeclaredCodes()
+    {
+        final Bindings bindings = new BindingsBuilder().bind(JUMP, Key.SPACE).build();
+
+        assertThrows(IllegalArgumentException.class, () -> bindings.getCodes(FIRE));
+        assertThrows(IllegalArgumentException.class, () -> bindings.getCodes(null));
+    }
+}
