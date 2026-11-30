@@ -27,6 +27,7 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraFollow;
 import com.b3dgs.lionengine.camera.ViewRectangle;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.camera.ZoomCurve;
@@ -40,9 +41,11 @@ import com.b3dgs.lionengine.camera.ZoomCurve;
  * step at 30, 60 and 120 steps per second, the zoom interpolated with {@code alpha}, the anchor keeping its pixel,
  * the anchor ignored while following and the replacement of a running animation; the shake offsets of the default
  * seed bit for bit (the fixed-point noise of ADR-0034), its end on the step that reaches its duration, the strongest
- * shake winning, the reseed at the next shake and picking without the shake. Expected values are the ones of the JVM
- * tests of {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, ZoomCurveTest, CameraShakeTest,
- * ViewTransformTest, ViewRectangleTest).
+ * shake winning, the reseed at the next shake and picking without the shake; the bounds clamp on the edges, centered
+ * on smaller bounds and with the zoom of each step, the shake shown outside the bounds, the dead zone with its
+ * smoothing, the follow offset and the snap ignoring the zone. Expected values are the ones of the JVM tests of
+ * {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, ZoomCurveTest, CameraShakeTest,
+ * CameraBoundsTest, CameraDeadZoneTest, ViewTransformTest, ViewRectangleTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class CameraTest
@@ -303,23 +306,23 @@ public final class CameraTest
             3.0, 4.0, 1.0
         };
         final Camera camera = create();
-        camera.setFollowLookup((key, position) -> locate(hero, key, position));
-        camera.follow(HERO);
+        camera.getFollow().setLookup((key, position) -> locate(hero, key, position));
+        camera.getFollow().start(HERO);
         camera.capture();
         camera.update(1.0 / 60.0);
 
         assertEquals(3.0, camera.getX(), EXACT);
         assertEquals(4.0, camera.getY(), EXACT);
-        assertTrue(camera.isFollowing());
+        assertTrue(camera.getFollow().isActive());
 
         hero[2] = 0.0;
         camera.update(1.0 / 60.0);
 
-        assertFalse(camera.isFollowing());
-        assertEquals(Camera.NO_TARGET, camera.getFollowKey());
+        assertFalse(camera.getFollow().isActive());
+        assertEquals(CameraFollow.NO_TARGET, camera.getFollow().getKey());
         assertEquals(3.0, camera.getX(), EXACT);
         assertEquals("Follow key invalid: 0",
-                     assertThrows(IllegalArgumentException.class, () -> camera.follow(0L)).getMessage());
+                     assertThrows(IllegalArgumentException.class, () -> camera.getFollow().start(0L)).getMessage());
     }
 
     /**
@@ -339,9 +342,9 @@ public final class CameraTest
         })
         {
             final Camera camera = create();
-            camera.setFollowLookup((key, position) -> locate(hero, key, position));
-            camera.setTimeConstant(0.5);
-            camera.follow(HERO);
+            camera.getFollow().setLookup((key, position) -> locate(hero, key, position));
+            camera.getFollow().setTimeConstant(0.5);
+            camera.getFollow().start(HERO);
             for (int i = 0; i < rate; i++)
             {
                 camera.capture();
@@ -354,10 +357,10 @@ public final class CameraTest
         }
 
         final Camera camera = create();
-        camera.setFollowLookup((key, position) -> locate(hero, key, position));
-        camera.setTimeConstant(1.0);
-        camera.setSnapDistance(5.0);
-        camera.follow(HERO);
+        camera.getFollow().setLookup((key, position) -> locate(hero, key, position));
+        camera.getFollow().setTimeConstant(1.0);
+        camera.getFollow().setSnapDistance(5.0);
+        camera.getFollow().start(HERO);
         hero[0] = 30.0;
         camera.update(1.0 / 60.0);
 
@@ -440,8 +443,8 @@ public final class CameraTest
             1.0, 1.0, 1.0
         };
         final Camera following = create();
-        following.setFollowLookup((key, position) -> locate(hero, key, position));
-        following.follow(HERO);
+        following.getFollow().setLookup((key, position) -> locate(hero, key, position));
+        following.getFollow().start(HERO);
         following.zoomTo(4.0, 1.0, ZoomCurve.LINEAR, 10.0, 10.0);
         step(following, 30, 1.0 / 60.0);
 
@@ -521,6 +524,104 @@ public final class CameraTest
             camera.capture();
             camera.update(stepSeconds);
         }
+    }
+
+    /**
+     * Bounds {@code (0, 0)} to {@code (100, 50)}: the clamp on the edges at zoom 2, the centering on bounds smaller
+     * than the view, the clamp with the zoom of each step during an animation, the shake shown outside the bounds while
+     * the position stays inside, and the refusal of unordered edges.
+     */
+    @Test
+    public void testBounds()
+    {
+        final Camera camera = create();
+        camera.setBounds(0.0, 0.0, 100.0, 50.0);
+        camera.setZoom(2.0);
+        camera.setPosition(-1000.0, 1000.0);
+        camera.capture();
+        camera.update(1.0 / 60.0);
+
+        assertTrue(camera.hasBounds());
+        assertEquals(5.0, camera.getX(), EXACT);
+        assertEquals(46.25, camera.getY(), EXACT);
+
+        camera.setZoom(1.0);
+        camera.setBounds(0.0, 0.0, 10.0, 5.0);
+        camera.update(1.0 / 60.0);
+        assertEquals(5.0, camera.getX(), EXACT);
+        assertEquals(2.5, camera.getY(), EXACT);
+
+        camera.setBounds(0.0, 0.0, 40.0, 30.0);
+        camera.setPosition(0.0, 0.0);
+        camera.update(1.0 / 60.0);
+        camera.zoomTo(0.5, 0.5, ZoomCurve.LINEAR);
+        while (camera.isZooming())
+        {
+            camera.capture();
+            camera.update(1.0 / 60.0);
+            assertEquals(20.0 / camera.getZoom() * 0.5, camera.getX(), EXACT);
+        }
+        assertEquals(20.0, camera.getX(), EXACT);
+        assertEquals(15.0, camera.getY(), EXACT);
+
+        camera.setZoom(1.0);
+        camera.setPosition(0.0, 0.0);
+        camera.shake(1.0, 10.0, 0.5);
+        boolean outside = false;
+        while (camera.isShaking())
+        {
+            camera.capture();
+            camera.update(1.0 / 60.0);
+            assertEquals(10.0, camera.getX(), EXACT);
+            final ViewRectangle shaken = camera.getViewRectangle(1.0);
+            outside |= shaken.x() < 0.0 || shaken.y() < 0.0;
+        }
+        assertTrue(outside);
+        assertEquals("Camera bounds not finite and ordered: 2.0, 0.0, 1.0, 1.0",
+                     assertThrows(IllegalArgumentException.class,
+                                  () -> camera.setBounds(2.0, 0.0, 1.0, 1.0)).getMessage());
+        camera.clearBounds();
+        assertFalse(camera.hasBounds());
+    }
+
+    /**
+     * A dead zone of half the view width with a time constant of 0.25 s: the camera moves towards the zone edge at the
+     * frame-rate independent rate; a follow offset is added before the zone; a snap ignores the zone.
+     */
+    @Test
+    public void testDeadZoneAndOffset()
+    {
+        final double[] hero =
+        {
+            10.0, 0.0, 1.0
+        };
+        final Camera camera = create();
+        final CameraFollow follow = camera.getFollow();
+        follow.setLookup((key, position) -> locate(hero, key, position));
+        follow.setDeadZone(0.5, 0.0);
+        follow.setTimeConstant(0.25);
+        follow.start(HERO);
+        final double factor = -StrictMath.expm1(-1.0 / 60.0 / 0.25);
+
+        camera.capture();
+        camera.update(1.0 / 60.0);
+        assertEquals(5.0 * factor, camera.getX(), EXACT);
+
+        follow.setTimeConstant(0.0);
+        follow.setOffset(2.0, -1.0);
+        camera.update(1.0 / 60.0);
+        assertEquals(7.0, camera.getX(), EXACT);
+        assertEquals(-1.0, camera.getY(), EXACT);
+
+        hero[0] = 8.0;
+        camera.update(1.0 / 60.0);
+        assertEquals(7.0, camera.getX(), EXACT);
+
+        camera.snap();
+        assertEquals(10.0, camera.getX(), EXACT);
+        assertEquals("Dead zone outside [0, 1]: 1.5, 0.0",
+                     assertThrows(IllegalArgumentException.class,
+                                  () -> follow.setDeadZone(1.5, 0.0)).getMessage());
     }
 
     /**

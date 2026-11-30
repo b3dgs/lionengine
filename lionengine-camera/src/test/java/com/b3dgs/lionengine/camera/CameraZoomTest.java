@@ -324,8 +324,8 @@ final class CameraZoomTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 1.0, 1.0);
         final Camera camera = create();
-        camera.setFollowLookup(lookup);
-        camera.follow(HERO);
+        camera.getFollow().setLookup(lookup);
+        camera.getFollow().start(HERO);
         camera.zoomTo(3.0, 1.0, ZoomCurve.LINEAR, 10.0, 10.0);
         for (int i = 0; i < 30; i++)
         {
@@ -342,7 +342,7 @@ final class CameraZoomTest
         camera.capture();
         camera.update(STEP);
 
-        assertFalse(camera.isFollowing());
+        assertFalse(camera.getFollow().isActive());
         final ViewTransform transform = camera.getViewTransform(1.0);
         final double screenX = transform.toScreenX(10.0);
         final double screenY = transform.toScreenY(10.0);
@@ -367,8 +367,8 @@ final class CameraZoomTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 1.0, 2.0);
         final Camera camera = create();
-        camera.setFollowLookup(lookup);
-        camera.follow(HERO);
+        camera.getFollow().setLookup(lookup);
+        camera.getFollow().start(HERO);
         camera.snap();
         camera.zoomTo(2.0, 0.0, ZoomCurve.LINEAR, -7.0, 5.0);
 
@@ -451,8 +451,8 @@ final class CameraZoomTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 5.0, 0.0);
         final Camera camera = create();
-        camera.setFollowLookup(lookup);
-        camera.follow(HERO);
+        camera.getFollow().setLookup(lookup);
+        camera.getFollow().start(HERO);
         camera.zoomTo(2.0, 1.0, ZoomCurve.LINEAR);
         camera.capture();
         camera.update(0.5);

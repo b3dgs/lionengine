@@ -18,9 +18,10 @@ package com.b3dgs.lionengine.camera;
 
 /**
  * A headless camera: the visible area of the world, its position, its zoom and the conversion between meters and
- * pixels of the logical frame, the follow of an object with its smoothing, the animated zoom and the shake
- * (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009,
- * ADR-0010, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094).
+ * pixels of the logical frame, the follow of an object with its smoothing, dead zone and offset, the animated zoom,
+ * the bounds and the shake (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007,
+ * REQ-CAM-008, REQ-CAM-009, REQ-CAM-010, ADR-0010, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093,
+ * ADR-0094, ADR-0095).
  *
  * <p>
  * <b>Scale.</b> The camera is created with the size of the logical frame in pixels (ADR-0002) and the width of the
@@ -62,19 +63,26 @@ package com.b3dgs.lionengine.camera;
  * number of steps per second, and a new request replaces the running one from the current zoom. The zoom pivots on the
  * center of the view, or on a world anchor that keeps its place on the screen
  * ({@link #zoomTo(double, double, ZoomCurve, double, double)}); the anchor is ignored while the camera follows an
- * object, and the zoom then pivots on the center (ADR-0034).
+ * object, and the zoom then pivots on the center (ADR-0034), and it may drift where the bounds push the center.
  * </p>
  *
  * <p>
- * <b>Follow.</b> The game sets a {@link FollowLookup} once ({@link #setFollowLookup(FollowLookup)}), then follows an
- * object by its key, the ECS object ID ({@link #follow(long)}), and calls {@link #update(double)} at the end of each
- * update step, after the world's systems and flush: the camera samples the target there and moves its center towards
- * it (REQ-CAM-004). The smoothing is exponential, frame-rate independent: each step moves the center by
- * {@code (target - center) * (1 - exp(-step / timeConstant))}; the time constant is {@link #DEFAULT_TIME_CONSTANT}
- * by default, rigid: the center is the target (REQ-CAM-005). Following another key moves smoothly from the current
- * center; {@link #snap()} jumps to the target without sweep, and a target farther than the snap distance
- * ({@link #setSnapDistance(double)}, off by default) is snapped instead of smoothed. A target the lookup reports
- * absent, for example a removed object, stops the follow and the camera keeps its last position, never an exception.
+ * <b>Follow.</b> The follow of an object lives in the {@link CameraFollow} of the camera ({@link #getFollow()}): the
+ * game sets a {@link FollowLookup} once, follows an object by its key, the ECS object ID, and calls
+ * {@link #update(double)} at the end of each update step, after the world's systems and flush: the camera samples the
+ * target there and moves its center towards the target plus the follow offset, smoothed, kept still while that point
+ * stays in the dead zone (REQ-CAM-004, REQ-CAM-005, REQ-CAM-010). {@link #snap()} jumps onto that point without sweep.
+ * A target the lookup reports absent, for example a removed object, stops the follow and the camera keeps its last
+ * position, never an exception.
+ * </p>
+ *
+ * <p>
+ * <b>Bounds.</b> Optional bounds in meters ({@link #setBounds(double, double, double, double)}, none by default) keep
+ * the view inside them: {@link #update(double)} clamps the center after the follow, its smoothing and the zoom, with
+ * the view size at the zoom of the step, before the shake, so a shake may show a little outside the bounds; on an axis
+ * where the view is at least as large as the bounds, the view is centered on them (REQ-CAM-010, ADR-0034). The clamp
+ * applies at each update, following or not, and in {@link #snap()}; {@link #setPosition(double, double)} and
+ * {@link #translate(double, double)} are exact until the next update clamps them.
  * </p>
  *
  * <p>
@@ -82,10 +90,10 @@ package com.b3dgs.lionengine.camera;
  * and a duration in seconds, advanced by {@link #update(double)} after the follow and the zoom: each step offsets the
  * view by {@code amplitude * noise * decay} per axis, a fixed-point value noise giving the same bits on every platform
  * and a linear decay reaching {@code 0} on the step that reaches the duration (ADR-0034). The offset is render-side
- * only: the {@linkplain #getX() position} never changes. The frames show the offset interpolated with {@code alpha}.
- * A shake asked while another runs replaces it if its amplitude is at least the current, decayed, amplitude of the
- * running one; otherwise it is ignored: shakes never add up. The noise uses the seed of the camera,
- * {@link #DEFAULT_SHAKE_SEED} by default, changed by {@link #reseed(int)} from the next shake.
+ * only, outside the bounds clamp: the {@linkplain #getX() position} never changes. The frames show the offset
+ * interpolated with {@code alpha}. A shake asked while another runs replaces it if its amplitude is at least the
+ * current, decayed, amplitude of the running one; otherwise it is ignored: shakes never add up. The noise uses the seed
+ * of the camera, {@link #DEFAULT_SHAKE_SEED} by default, changed by {@link #reseed(int)} from the next shake.
  * </p>
  *
  * <p>
@@ -114,12 +122,6 @@ public final class Camera
     public static final double DEFAULT_ZOOM_MIN = 0.25;
     /** Default highest zoom: a view four times as small (ADR-0029, ADR-0034). */
     public static final double DEFAULT_ZOOM_MAX = 4.0;
-    /** Default time constant of the follow smoothing, in seconds: rigid, the center is the target (ADR-0029). */
-    public static final double DEFAULT_TIME_CONSTANT = 0.0;
-    /** Default snap distance, in meters: off, the target is never snapped by its distance (ADR-0029). */
-    public static final double DEFAULT_SNAP_DISTANCE = Double.POSITIVE_INFINITY;
-    /** Key of no followed object: the invalid ECS object ID (ADR-0074). */
-    public static final long NO_TARGET = 0L;
     /** Default seed of the shake noise: the ASCII of "LION" (ADR-0034). */
     public static final int DEFAULT_SHAKE_SEED = 0x4C494F4E;
 
@@ -156,16 +158,10 @@ public final class Camera
     private final ZoomAnimation animation = new ZoomAnimation();
     /** The shake. */
     private final CameraShake shake = new CameraShake();
-    /** Position of the followed object, written by the lookup: horizontal then vertical, in meters. */
-    private final double[] target = new double[FollowLookup.POSITION_LENGTH];
-    /** Lookup of the followed object, {@code null} until set. */
-    private FollowLookup lookup;
-    /** Key of the followed object, {@link #NO_TARGET} when the camera does not follow. */
-    private long followKey;
-    /** Time constant of the smoothing, in seconds, {@code 0} for rigid. */
-    private double timeConstant;
-    /** Snap distance, in meters, positive, infinite when off. */
-    private double snapDistance = DEFAULT_SNAP_DISTANCE;
+    /** The follow. */
+    private final CameraFollow follow = new CameraFollow();
+    /** The bounds. */
+    private final CameraBounds bounds = new CameraBounds();
 
     /**
      * Creates a camera centered on {@code (0, 0)}, at zoom {@link #DEFAULT_ZOOM} in the default range.
@@ -186,26 +182,6 @@ public final class Camera
     }
 
     /**
-     * Samples the followed object into {@link #target}, and stops the follow if the lookup reports it absent.
-     *
-     * @return {@code true} if the camera follows an object and its position was written.
-     * @throws IllegalStateException If the lookup writes a position that is not finite.
-     */
-    private boolean locateTarget()
-    {
-        final boolean found = followKey != NO_TARGET && lookup.locate(followKey, target);
-        if (!found)
-        {
-            followKey = NO_TARGET;
-        }
-        else if (!Double.isFinite(target[0]) || !Double.isFinite(target[1]))
-        {
-            throw new IllegalStateException("Follow target not finite: " + target[0] + SEPARATOR + target[1]);
-        }
-        return found;
-    }
-
-    /**
      * Returns the scale of a frame, from the zoom interpolated with {@code alpha}.
      *
      * @param alpha The presentation factor, in [0, 1].
@@ -217,10 +193,7 @@ public final class Camera
     }
 
     /**
-     * Returns a coordinate of the center of a frame. With the same zoom at the step start and now, it is
-     * {@code previous + (current - previous) * alpha}; otherwise the scale-weighted interpolation
-     * {@code lerp(previous * previousZoom, current * zoom) / lerp(previousZoom, zoom)}, which moves every world point
-     * linearly on the screen between the two steps, so that a zoom anchor keeps its pixel in every frame.
+     * Returns a coordinate of the center of a frame, weighted by the zoom while it changes (ADR-0093).
      *
      * @param previous The coordinate at the step start, in meters.
      * @param current The current coordinate, in meters.
@@ -229,17 +202,7 @@ public final class Camera
      */
     private double getFrameCenter(double previous, double current, double alpha)
     {
-        final double center;
-        if (Double.compare(previousZoom, zoom) == 0)
-        {
-            center = CameraMath.interpolate(previous, current, alpha);
-        }
-        else
-        {
-            center = CameraMath.interpolate(previous * previousZoom, current * zoom, alpha)
-                     / CameraMath.interpolate(previousZoom, zoom, alpha);
-        }
-        return center;
+        return CameraMath.frameCenter(previous, current, previousZoom, zoom, alpha);
     }
 
     /**
@@ -297,7 +260,7 @@ public final class Camera
      */
     private void applyZoom(double newZoom, boolean pivotOnAnchor, double pivotX, double pivotY, boolean movePrevious)
     {
-        if (pivotOnAnchor && !isFollowing())
+        if (pivotOnAnchor && !follow.isActive())
         {
             final double ratio = zoom / newZoom;
             final double newPreviousX = movePrevious ? pivotX + (previousX - pivotX) * ratio : previousX;
@@ -326,6 +289,19 @@ public final class Camera
             final double reached = animation.next(stepSeconds, zoomMin, zoomMax);
             applyZoom(reached, animation.isAnchored(), animation.getAnchorX(), animation.getAnchorY(), false);
             animation.advance(stepSeconds);
+        }
+    }
+
+    /**
+     * Clamps the center to the bounds, with the view size at the current zoom. Does nothing without bounds.
+     */
+    private void clampToBounds()
+    {
+        if (bounds.isSet())
+        {
+            final double halfWidth = viewWidth / zoom * HALF;
+            x = bounds.clampX(x, halfWidth);
+            y = bounds.clampY(y, halfWidth * frameHeight / frameWidth);
         }
     }
 
@@ -451,135 +427,105 @@ public final class Camera
     }
 
     /**
-     * Sets the lookup giving the position of the followed object. A follow in progress keeps its key and uses the new
-     * lookup from the next sample.
+     * Returns the follow of the camera: the followed object, the smoothing, the snap distance, the dead zone and the
+     * follow offset. The same instance for the life of the camera.
      *
-     * @param lookup The lookup, not {@code null}, kept by the camera.
-     * @throws IllegalArgumentException If the lookup is {@code null}; the camera is left unchanged.
+     * @return The follow.
      */
-    public void setFollowLookup(FollowLookup lookup)
+    public CameraFollow getFollow()
     {
-        if (lookup == null)
-        {
-            throw new IllegalArgumentException("Follow lookup null");
-        }
-        this.lookup = lookup;
+        return follow;
     }
 
     /**
-     * Follows an object, or switches to another one: from the next {@link #update(double)}, the center moves towards
-     * its position, smoothly from the current center when the time constant is positive. The camera does not move now.
+     * Sets the bounds of the view: from the next {@link #update(double)}, the view stays inside this world rectangle,
+     * clamped after the follow, its smoothing and the zoom, before the shake; on an axis where the view is at least as
+     * large as the bounds, it is centered on them. Replaces the previous bounds.
      *
-     * @param key The key of the object, the ECS object ID, not {@link #NO_TARGET}.
-     * @throws IllegalArgumentException If the key is {@link #NO_TARGET}; the camera is left unchanged.
-     * @throws IllegalStateException If no lookup is set; the camera is left unchanged.
+     * @param minX The left edge, in meters, finite.
+     * @param minY The bottom edge, in meters, Y up, finite.
+     * @param maxX The right edge, in meters, finite, at least {@code minX}.
+     * @param maxY The top edge, in meters, Y up, finite, at least {@code minY}.
+     * @throws IllegalArgumentException If an edge is not finite, or {@code minX} is above {@code maxX} or {@code minY}
+     *             above {@code maxY}; the camera is left unchanged.
      */
-    public void follow(long key)
+    public void setBounds(double minX, double minY, double maxX, double maxY)
     {
-        if (key == NO_TARGET)
-        {
-            throw new IllegalArgumentException("Follow key invalid: " + key);
-        }
-        if (lookup == null)
-        {
-            throw new IllegalStateException("No follow lookup set");
-        }
-        followKey = key;
+        bounds.set(minX, minY, maxX, maxY);
     }
 
     /**
-     * Stops the follow; the camera keeps its position. Does nothing if the camera does not follow.
+     * Removes the bounds: the view moves freely from now on. Does nothing without bounds.
      */
-    public void stopFollow()
+    public void clearBounds()
     {
-        followKey = NO_TARGET;
+        bounds.clear();
     }
 
     /**
-     * Tells whether the camera follows an object. It stops following when the lookup reports the object absent.
+     * Tells whether the view has bounds.
      *
-     * @return {@code true} if it follows an object.
+     * @return {@code true} if bounds are set.
      */
-    public boolean isFollowing()
+    public boolean hasBounds()
     {
-        return followKey != NO_TARGET;
+        return bounds.isSet();
     }
 
     /**
-     * Returns the key of the followed object.
+     * Returns the left edge of the bounds.
      *
-     * @return The key, {@link #NO_TARGET} if the camera does not follow.
+     * @return The edge, in meters, {@link Double#NEGATIVE_INFINITY} without bounds.
      */
-    public long getFollowKey()
+    public double getBoundsMinX()
     {
-        return followKey;
+        return bounds.getMinX();
     }
 
     /**
-     * Sets the time constant of the follow smoothing: the time the center takes to cover about 63 % of the distance
-     * to a still target, whatever the step. Applies from the next {@link #update(double)}.
+     * Returns the bottom edge of the bounds.
      *
-     * @param seconds The time constant, in seconds, zero or positive and finite: {@code 0} is rigid, the center is the
-     *            target.
-     * @throws IllegalArgumentException If the time constant is negative or not finite; the camera is left unchanged.
+     * @return The edge, in meters, Y up, {@link Double#NEGATIVE_INFINITY} without bounds.
      */
-    public void setTimeConstant(double seconds)
+    public double getBoundsMinY()
     {
-        if (!(seconds >= 0.0 && Double.isFinite(seconds)))
-        {
-            throw new IllegalArgumentException("Time constant not zero or positive and finite: " + seconds);
-        }
-        timeConstant = seconds;
+        return bounds.getMinY();
     }
 
     /**
-     * Returns the time constant of the follow smoothing.
+     * Returns the right edge of the bounds.
      *
-     * @return The time constant, in seconds, {@code 0} for rigid.
+     * @return The edge, in meters, {@link Double#POSITIVE_INFINITY} without bounds.
      */
-    public double getTimeConstant()
+    public double getBoundsMaxX()
     {
-        return timeConstant;
+        return bounds.getMaxX();
     }
 
     /**
-     * Sets the snap distance: at an {@link #update(double)}, a target farther than it from the center is snapped to
-     * (as by {@link #snap()}) instead of smoothed. {@link #DEFAULT_SNAP_DISTANCE} turns it off.
+     * Returns the top edge of the bounds.
      *
-     * @param meters The distance, in meters, positive, or {@link Double#POSITIVE_INFINITY} for off.
-     * @throws IllegalArgumentException If the distance is not positive (zero, negative or {@code NaN}); the camera is
-     *             left unchanged.
+     * @return The edge, in meters, Y up, {@link Double#POSITIVE_INFINITY} without bounds.
      */
-    public void setSnapDistance(double meters)
+    public double getBoundsMaxY()
     {
-        if (meters <= 0.0 || Double.isNaN(meters))
-        {
-            throw new IllegalArgumentException("Snap distance not positive: " + meters);
-        }
-        snapDistance = meters;
+        return bounds.getMaxY();
     }
 
     /**
-     * Returns the snap distance.
-     *
-     * @return The distance, in meters, {@link Double#POSITIVE_INFINITY} when off.
-     */
-    public double getSnapDistance()
-    {
-        return snapDistance;
-    }
-
-    /**
-     * Advances the follow, then the zoom animation, then the shake, by one update step: called by the game at the end
-     * of each step, after the world's systems and flush, so that the target is sampled where the step left it. Does
-     * nothing if the camera neither follows, zooms nor shakes.
+     * Advances the follow, then the zoom animation, then the bounds clamp, then the shake, by one update step: called
+     * by the game at the end of each step, after the world's systems and flush, so that the target is sampled where the
+     * step left it. Without follow, zoom animation, bounds and shake, it does nothing.
      *
      * <p>
-     * The lookup gives the target; if it reports it absent, the follow stops and the camera keeps its position. A
-     * target farther than the snap distance is snapped to, without sweep (the position of the step start becomes the
-     * target); otherwise the center becomes the target when the time constant is {@code 0}, or moves by
-     * {@code (target - center) * (1 - exp(-stepSeconds / timeConstant))}, so the same still target is reached at the
-     * same times whatever the number of steps per second.
+     * The {@linkplain #getFollow() follow} samples the target; if the lookup reports it absent, the follow stops and
+     * the camera keeps its position. The followed point is the target plus the follow offset. A point farther than the
+     * snap distance is snapped to, without sweep (the position of the step start becomes the point, clamped to the
+     * bounds); otherwise the desired center is the center, or the center moved just enough to bring the point back to
+     * the edge of the dead zone (the point itself without dead zone), sized on the view of the step start; the center
+     * becomes the desired center when the time constant is {@code 0}, or moves by {@code (desired - center) * (1 -
+     * exp(-stepSeconds / timeConstant))}, so the same still target is reached at the same times whatever the number of
+     * steps per second.
      * </p>
      *
      * <p>
@@ -587,6 +533,11 @@ public final class Camera
      * {@code start + (target - start) * curve(elapsed / duration)}, and the target exactly on the step where the
      * elapsed time reaches the duration (within one nanosecond), which ends the animation. With an anchor and no
      * follow, the center moves so that the anchor keeps its place on the screen at each step.
+     * </p>
+     *
+     * <p>
+     * With bounds, the center is then clamped so that the view, at the zoom the step reached, stays inside them, or
+     * centered on an axis where the view is at least as large as them (ADR-0034, ADR-0095).
      * </p>
      *
      * <p>
@@ -606,42 +557,37 @@ public final class Camera
         {
             throw new IllegalArgumentException("Step not positive and finite: " + stepSeconds);
         }
-        if (locateTarget())
+        final double viewMetersWidth = viewWidth / zoom;
+        if (follow.step(x, y, viewMetersWidth, viewMetersWidth * frameHeight / frameWidth, stepSeconds))
         {
-            final double dx = target[0] - x;
-            final double dy = target[1] - y;
-            if (dx * dx + dy * dy > snapDistance * snapDistance)
-            {
-                setPosition(target[0], target[1]);
-                capturePosition();
-            }
-            else if (Double.compare(timeConstant, 0.0) == 0)
-            {
-                setPosition(target[0], target[1]);
-            }
-            else
-            {
-                final double factor = -StrictMath.expm1(-stepSeconds / timeConstant);
-                setPosition(x + dx * factor, y + dy * factor);
-            }
+            setPosition(follow.getNextX(), follow.getNextY());
         }
         stepZoom(stepSeconds);
+        clampToBounds();
+        if (follow.isCut())
+        {
+            capturePosition();
+        }
         shake.update(stepSeconds);
     }
 
     /**
-     * Jumps to the followed object now, without sweep: the center becomes its position, also the position of the step
-     * start, for a teleport of the target; the zoom is not captured, so an animated zoom stays smooth. Samples the
-     * target at the call, so it is called once the target is in place, after the world's flush. Stops the follow if the
-     * lookup reports the target absent; does nothing if the camera does not follow. Allocates nothing.
+     * Jumps to the followed point (the target plus the follow offset) now, without sweep, ignoring the dead zone: the
+     * center becomes that point, clamped to the bounds, also the position of the step start, for a teleport of the
+     * target; the zoom is not captured, so an animated zoom stays smooth. Samples the target at the call, so it is
+     * called once the target is in place, after the world's flush. Stops the follow if the lookup reports the target
+     * absent; does nothing if the camera does not follow. Allocates nothing.
      *
+     * @throws IllegalArgumentException If the point is not finite (an offset overflowing); the camera is left
+     *             unchanged.
      * @throws IllegalStateException If the lookup writes a position that is not finite; the camera is left unchanged.
      */
     public void snap()
     {
-        if (locateTarget())
+        if (follow.locate())
         {
-            setPosition(target[0], target[1]);
+            setPosition(follow.getPointX(), follow.getPointY());
+            clampToBounds();
             capturePosition();
         }
     }

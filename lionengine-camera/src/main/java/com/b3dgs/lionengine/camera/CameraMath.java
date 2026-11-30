@@ -99,4 +99,32 @@ final class CameraMath
     {
         return previous + (current - previous) * alpha;
     }
+
+    /**
+     * Returns a coordinate of the center of a frame. With the same zoom at the step start and now, it is
+     * {@code previous + (current - previous) * alpha}; otherwise the zoom-weighted interpolation
+     * {@code lerp(previous * previousZoom, current * zoom) / lerp(previousZoom, zoom)}, which moves every world point
+     * linearly on the screen between the two steps, so that a zoom anchor keeps its pixel in every frame (ADR-0093).
+     *
+     * @param previous The coordinate at the step start, in meters.
+     * @param current The current coordinate, in meters.
+     * @param previousZoom The zoom at the step start.
+     * @param zoom The current zoom.
+     * @param alpha The presentation factor, in [0, 1].
+     * @return The coordinate of the frame, in meters.
+     */
+    static double frameCenter(double previous, double current, double previousZoom, double zoom, double alpha)
+    {
+        final double center;
+        if (Double.compare(previousZoom, zoom) == 0)
+        {
+            center = interpolate(previous, current, alpha);
+        }
+        else
+        {
+            center = interpolate(previous * previousZoom, current * zoom, alpha)
+                     / interpolate(previousZoom, zoom, alpha);
+        }
+        return center;
+    }
 }

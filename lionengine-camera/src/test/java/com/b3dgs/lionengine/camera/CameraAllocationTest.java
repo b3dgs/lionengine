@@ -28,9 +28,9 @@ import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of {@link Camera} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
- * the pixel rectangle, the conversions, the follow with its smoothing, the snap, the zoom animation and the shake
- * allocate nothing (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007,
- * ADR-0091, ADR-0092, ADR-0093, ADR-0094).
+ * the pixel rectangle, the conversions, the follow with its smoothing, the snap, the zoom animation, the shake, the
+ * bounds clamp, the dead zone and the follow offset allocate nothing (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003,
+ * REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-010, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095).
  *
  * <p>
  * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
@@ -127,10 +127,10 @@ final class CameraAllocationTest
     {
         final FakeFollowLookup lookup = new FakeFollowLookup();
         final Camera camera = new Camera(320, 240, 20.0);
-        camera.setFollowLookup(lookup);
-        camera.setTimeConstant(0.25);
-        camera.setSnapDistance(8.0);
-        camera.follow(1L);
+        camera.getFollow().setLookup(lookup);
+        camera.getFollow().setTimeConstant(0.25);
+        camera.getFollow().setSnapDistance(8.0);
+        camera.getFollow().start(1L);
 
         final int[] count = new int[1];
 
@@ -141,7 +141,7 @@ final class CameraAllocationTest
         });
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(camera.isFollowing());
+        assertTrue(camera.getFollow().isActive());
         assertEquals(count[0] + count[0] / 64, lookup.getCalls());
     }
 
@@ -203,6 +203,39 @@ final class CameraAllocationTest
         assertNotEquals(0L, total[0]);
         assertTrue(camera.isShaking());
         assertEquals(0.0, camera.getX());
+    }
+
+    /**
+     * Steps of a camera following a moving target with a dead zone, a follow offset and smoothing, inside bounds, while
+     * zooming and shaking, with a snap every 64 steps, allocate nothing in steady state.
+     */
+    @Test
+    void testBoundsDeadZoneAndOffsetAllocateNothing()
+    {
+        final FakeFollowLookup lookup = new FakeFollowLookup();
+        final Camera camera = new Camera(320, 240, 20.0);
+        camera.getFollow().setLookup(lookup);
+        camera.getFollow().setTimeConstant(0.25);
+        camera.getFollow().setDeadZone(0.5, 0.25);
+        camera.getFollow().setOffset(2.0, 1.0);
+        camera.setBounds(-30.0, -20.0, 30.0, 20.0);
+        camera.getFollow().start(1L);
+        final long[] total = new long[1];
+
+        final long allocated = measureSteadyState(s ->
+        {
+            if ((s & 31) == 0)
+            {
+                camera.zoomTo((s & 32) == 0 ? 2.0 : 0.5, 0.25);
+                camera.shake(0.5, 10.0, 0.25);
+            }
+            follow(camera, lookup, s);
+            total[0] += camera.getPixelX(0.5) + (long) camera.getPixelY(0.5);
+        });
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertNotEquals(0L, total[0]);
+        assertTrue(camera.getX() >= -30.0 && camera.getX() <= 30.0, () -> "Center: " + camera.getX());
     }
 
     /**
