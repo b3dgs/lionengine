@@ -18,7 +18,9 @@ package com.b3dgs.lionengine.showcase.rally;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -150,17 +152,12 @@ final class Display
      */
     private void listModes(List<DisplayMode> available)
     {
+        final Set<DisplayMode> sizes = new LinkedHashSet<>();
         for (final DisplayMode candidate : available)
         {
-            final DisplayMode size = new DisplayMode(candidate.width(),
-                                                     candidate.height(),
-                                                     DisplayMode.UNKNOWN,
-                                                     DisplayMode.UNKNOWN);
-            if (!modes.contains(size))
-            {
-                modes.add(size);
-            }
+            sizes.add(new DisplayMode(candidate.width(), candidate.height(), DisplayMode.UNKNOWN, DisplayMode.UNKNOWN));
         }
+        modes.addAll(sizes);
         modes.sort((a, b) -> Integer.compare(b.width() * b.height(), a.width() * a.height()));
         for (final DisplayMode size : modes)
         {
@@ -235,20 +232,11 @@ final class Display
      */
     String getResolutionLabel()
     {
-        final ScreenMode current = screens.get(screen);
-        final String text;
-        if (current == ScreenMode.WINDOWED)
+        return switch (screens.get(screen))
         {
-            text = windowLabels.get(window);
-        }
-        else if (current == ScreenMode.FULL_SCREEN)
-        {
-            text = modeLabels.get(mode);
-        }
-        else
-        {
-            text = DESKTOP;
-        }
-        return text;
+            case WINDOWED -> windowLabels.get(window);
+            case FULL_SCREEN -> modeLabels.get(mode);
+            case FULL_WINDOW -> DESKTOP;
+        };
     }
 }

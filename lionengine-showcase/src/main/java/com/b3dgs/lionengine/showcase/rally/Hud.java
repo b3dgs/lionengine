@@ -58,7 +58,7 @@ final class Hud
     /** Center of the time column, vertical view. */
     private static final int TIME_COLUMN_X = 100;
     /** Top of the time, vertical view. */
-    private static final int TIME_COLUMN_Y = 176;
+    private static final double TIME_COLUMN_Y = 176.0;
     /** Center of the score column, vertical view. */
     private static final int SCORE_COLUMN_X = 540;
     /** Top of the score of player 2, vertical view. */
@@ -70,7 +70,7 @@ final class Hud
     /** Left edge and top of the key reminder. */
     private static final int CORNER = 4;
     /** Top of the end banner. */
-    private static final int BANNER_Y = 150;
+    private static final double BANNER_Y = 150.0;
     /** Distance from the banner to the line below it. */
     private static final int BANNER_GAP = 44;
     /** Label of the time. */

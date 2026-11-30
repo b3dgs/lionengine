@@ -73,7 +73,7 @@ final class Settings
     }
 
     /** Keys of the keyboard player, by slot. */
-    private final int[] keys =
+    private final int[] codes =
     {
         Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT, Key.SPACE
     };
@@ -96,7 +96,7 @@ final class Settings
     {
         for (int slot = 0; slot < KEYS; slot++)
         {
-            keyLabels[slot] = label(keys[slot]);
+            keyLabels[slot] = label(codes[slot]);
         }
     }
 
@@ -149,13 +149,13 @@ final class Settings
     {
         for (int other = 0; other < KEYS; other++)
         {
-            if (other != slot && keys[other] == code)
+            if (other != slot && codes[other] == code)
             {
-                keys[other] = keys[slot];
+                codes[other] = codes[slot];
                 keyLabels[other] = keyLabels[slot];
             }
         }
-        keys[slot] = code;
+        codes[slot] = code;
         keyLabels[slot] = label(code);
     }
 
@@ -167,7 +167,7 @@ final class Settings
      */
     int getKey(int slot)
     {
-        return keys[slot];
+        return codes[slot];
     }
 
     /**

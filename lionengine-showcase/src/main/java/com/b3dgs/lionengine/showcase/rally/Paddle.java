@@ -73,7 +73,7 @@ final class Paddle
     void steer(double target, double maxSpeed, double seconds)
     {
         final double reach = maxSpeed * seconds;
-        moveTo(y + Math.max(-reach, Math.min(reach, target - y)), seconds);
+        moveTo(y + Math.clamp(target - y, -reach, reach), seconds);
     }
 
     /**
@@ -105,7 +105,7 @@ final class Paddle
     private void moveTo(double target, double seconds)
     {
         previousY = y;
-        y = Math.max(MIN_Y, Math.min(MAX_Y, target));
+        y = Math.clamp(target, MIN_Y, MAX_Y);
         velocity = (y - previousY) / seconds;
     }
 

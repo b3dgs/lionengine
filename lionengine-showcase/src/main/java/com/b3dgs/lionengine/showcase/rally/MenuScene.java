@@ -302,7 +302,7 @@ final class MenuScene implements Scene
         {
             final int left = VALUE_X - Text.width(value, 2) - MARKER_GAP - Text.width(BEFORE, 2);
             text.draw(BEFORE, left, y, 2, CYAN);
-            text.draw(AFTER, VALUE_X + MARKER_GAP, y, 2, CYAN);
+            text.draw(AFTER, (double) VALUE_X + MARKER_GAP, y, 2, CYAN);
         }
     }
 

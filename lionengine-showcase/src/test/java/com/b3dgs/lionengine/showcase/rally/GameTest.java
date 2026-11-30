@@ -285,7 +285,7 @@ final class GameTest
     void testTwoPlayers()
     {
         tap(Key.UP, 11);
-        tap(Key.LEFT);
+        tap(Key.RIGHT);
         assertEquals(Mode.DUO, game.getContext().getSettings().getMode());
         tap(Key.DOWN, 10);
         tap(Key.ENTER);

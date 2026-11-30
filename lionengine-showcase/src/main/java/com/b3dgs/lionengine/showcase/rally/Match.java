@@ -64,9 +64,9 @@ final class Match
     /** The ball. */
     private final Ball ball = new Ball();
     /** Paddle of player 1. */
-    private final Paddle first = new Paddle(Tuning.PADDLE_INSET, 1);
+    private final Paddle firstPaddle = new Paddle(Tuning.PADDLE_INSET, 1);
     /** Paddle of player 2. */
-    private final Paddle second = new Paddle(Tuning.LENGTH - Tuning.PADDLE_INSET, -1);
+    private final Paddle secondPaddle = new Paddle(Tuning.LENGTH - Tuning.PADDLE_INSET, -1);
     /** Input of player 1. */
     private final PaddleInput firstInput = new PaddleInput();
     /** Input of player 2, when human. */
@@ -117,15 +117,15 @@ final class Match
         winner = 0;
         time = 0.0;
         events = 0;
-        first.center();
-        second.center();
+        firstPaddle.center();
+        secondPaddle.center();
         firstInput.clear();
         secondInput.clear();
         server = FIRST;
         phase = Phase.SERVE;
         // Held twice: the previous position too, so the first frame does not draw the ball moving from the last match.
-        ball.hold(first.getFace() + HOLD, first.getY());
-        ball.hold(first.getFace() + HOLD, first.getY());
+        ball.hold(firstPaddle.getFace() + HOLD, firstPaddle.getY());
+        ball.hold(firstPaddle.getFace() + HOLD, firstPaddle.getY());
     }
 
     /**
@@ -138,13 +138,13 @@ final class Match
         events = 0;
         if (phase == Phase.OVER)
         {
-            first.stay();
-            second.stay();
+            firstPaddle.stay();
+            secondPaddle.stay();
         }
         else
         {
             time += seconds;
-            firstInput.apply(first, seconds);
+            firstInput.apply(firstPaddle, seconds);
             moveSecond(seconds);
             if (phase == Phase.SERVE)
             {
@@ -164,17 +164,11 @@ final class Match
      */
     private void moveSecond(double seconds)
     {
-        if (mode == Mode.CPU)
+        switch (mode)
         {
-            opponent.play(second, ball, factor, seconds);
-        }
-        else if (mode == Mode.DUO)
-        {
-            secondInput.apply(second, seconds);
-        }
-        else
-        {
-            second.stay();
+            case CPU -> opponent.play(secondPaddle, ball, factor, seconds);
+            case DUO -> secondInput.apply(secondPaddle, seconds);
+            default -> secondPaddle.stay();
         }
     }
 
@@ -191,7 +185,7 @@ final class Match
         if (isServeAsked(seconds))
         {
             final double motion = paddle.getVelocity() / (Tuning.KEY_SPEED * factor);
-            final double angle = Math.max(-1.0, Math.min(1.0, motion)) * Tuning.SERVE_ANGLE;
+            final double angle = Math.clamp(motion, -1.0, 1.0) * Tuning.SERVE_ANGLE;
             ball.launch(direction, Tuning.SERVE_SPEED * factor, angle);
             phase = Phase.PLAY;
         }
@@ -234,7 +228,7 @@ final class Match
         }
         if (ball.getVelocityX() < 0.0)
         {
-            hit(first, 1);
+            hit(firstPaddle, 1);
         }
         else if (mode == Mode.SOLO)
         {
@@ -246,7 +240,7 @@ final class Match
         }
         else
         {
-            hit(second, -1);
+            hit(secondPaddle, -1);
         }
         if (ball.getX() < -Tuning.BALL_RADIUS)
         {
@@ -343,7 +337,7 @@ final class Match
      */
     Paddle getPaddle(int player)
     {
-        return player == FIRST ? first : second;
+        return player == FIRST ? firstPaddle : secondPaddle;
     }
 
     /**

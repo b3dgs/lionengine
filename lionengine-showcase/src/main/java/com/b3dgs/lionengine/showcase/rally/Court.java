@@ -157,7 +157,7 @@ final class Court
         final int width = image.getWidth();
         final int height = image.getHeight();
         commands.add(image.getTexture(), 0, 0, width, height)
-                .pivot(width / 2.0F, height / 2.0F)
+                .pivot((float) (width / 2.0), (float) (height / 2.0))
                 .position((float) toFrameX(x, y), (float) toFrameY(x, y))
                 .scale(1.0F, (float) stretch)
                 .rotation(view == View.HORIZONTAL ? 0.0F : QUARTER_TURN)

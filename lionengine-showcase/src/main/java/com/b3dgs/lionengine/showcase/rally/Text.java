@@ -50,7 +50,7 @@ final class Text
     /** Seconds from which the second digit is needed. */
     private static final int TEN = 10;
     /** Capacity of the number buffer. */
-    private static final int BUFFER = 16;
+    private static final int CAPACITY = 16;
 
     /**
      * Returns the width of a text.
@@ -69,7 +69,7 @@ final class Text
     /** Render commands of the frame. */
     private final CommandBuffer commands;
     /** Buffer of the numbers and times. */
-    private final StringBuilder buffer = new StringBuilder(BUFFER);
+    private final StringBuilder buffer = new StringBuilder(CAPACITY);
 
     /**
      * Creates the text drawer.
@@ -102,7 +102,7 @@ final class Text
             {
                 commands.add(texture, font.getCellX(cell), font.getCellY(cell), LINE, LINE)
                         .position((float) (x + i * ADVANCE * scale), (float) y)
-                        .scale(scale, scale)
+                        .scale((float) scale, (float) scale)
                         .tint(color)
                         .layer(LAYER);
             }
@@ -120,7 +120,7 @@ final class Text
      */
     void drawCentered(CharSequence text, double x, double y, int scale, int color)
     {
-        draw(text, x - width(text, scale) / 2, y, scale, color);
+        draw(text, x - Math.floorDiv(width(text, scale), 2), y, scale, color);
     }
 
     /**

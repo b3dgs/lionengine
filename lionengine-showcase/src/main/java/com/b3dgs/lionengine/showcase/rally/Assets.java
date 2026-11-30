@@ -105,15 +105,15 @@ final class Assets
     /** Sheets of the game. */
     private final SheetGroup sheets;
     /** Background. */
-    private final Image background;
+    private final Image backgroundImage;
     /** Court. */
-    private final Image court;
+    private final Image courtImage;
     /** Paddle. */
-    private final Image paddle;
+    private final Image paddleImage;
     /** Ball. */
-    private final Image ball;
+    private final Image ballImage;
     /** Font. */
-    private final SpriteSheet font;
+    private final SpriteSheet fontSheet;
 
     /**
      * Loads the images.
@@ -125,11 +125,11 @@ final class Assets
     {
         final ImageCache cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
-        font = sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_CELL, FONT_CELL));
-        background = cache.load(BACKGROUND);
-        court = cache.load(COURT);
-        paddle = cache.load(PADDLE);
-        ball = cache.load(BALL);
+        fontSheet = sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_CELL, FONT_CELL));
+        backgroundImage = cache.load(BACKGROUND);
+        courtImage = cache.load(COURT);
+        paddleImage = cache.load(PADDLE);
+        ballImage = cache.load(BALL);
     }
 
     /**
@@ -138,10 +138,10 @@ final class Assets
     void release()
     {
         sheets.release();
-        background.release();
-        court.release();
-        paddle.release();
-        ball.release();
+        backgroundImage.release();
+        courtImage.release();
+        paddleImage.release();
+        ballImage.release();
     }
 
     /**
@@ -151,7 +151,7 @@ final class Assets
      */
     Image getBackground()
     {
-        return background;
+        return backgroundImage;
     }
 
     /**
@@ -161,7 +161,7 @@ final class Assets
      */
     Image getCourt()
     {
-        return court;
+        return courtImage;
     }
 
     /**
@@ -171,7 +171,7 @@ final class Assets
      */
     Image getPaddle()
     {
-        return paddle;
+        return paddleImage;
     }
 
     /**
@@ -181,7 +181,7 @@ final class Assets
      */
     Image getBall()
     {
-        return ball;
+        return ballImage;
     }
 
     /**
@@ -191,6 +191,6 @@ final class Assets
      */
     SpriteSheet getFont()
     {
-        return font;
+        return fontSheet;
     }
 }
