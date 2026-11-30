@@ -23,19 +23,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.lang.management.ManagementFactory;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Golden images of the CPU chain of custom filters, drawn headless on an off-screen surface (REQ-FILTER-003,
@@ -262,12 +261,12 @@ final class AwtFiltersTest
     }
 
     /**
-     * Once the buffers of a geometry size exist, a frame of the CPU chain allocates nothing.
+     * Once the buffers of a geometry size exist, a frame of the CPU chain allocates nothing, measured in
+     * steady state by {@link AllocationMeasure}.
      */
     @Test
     void testAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final BufferedImage frame = frame();
         final List<OutputFilter> chain = List.of(INVERT, RED_ONLY);
         for (int i = 0; i < 20; i++)
@@ -275,13 +274,22 @@ final class AwtFiltersTest
             filters.draw(graphics, frame, geometry, chain);
         }
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> drawMany(frame, chain), 10 * ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < 10 * ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Draws a frame through a chain ten times.
+     *
+     * @param frame The frame.
+     * @param chain The chain of filters.
+     */
+    private void drawMany(BufferedImage frame, List<OutputFilter> chain)
+    {
         for (int i = 0; i < 10; i++)
         {
             filters.draw(graphics, frame, geometry, chain);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < 10 * ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }
 }

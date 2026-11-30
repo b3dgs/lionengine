@@ -22,11 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, growth and allocation
@@ -278,23 +276,22 @@ final class CommandBufferTest
     }
 
     /**
-     * Frames that fit the capacity allocate nothing, sorting and viewports included (ADR-0019), measured with the
-     * per-thread allocation counter of the JVM.
+     * Frames that fit the capacity allocate nothing, sorting and viewports included (ADR-0019), measured in
+     * steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
         final Viewport viewport = new Viewport(0, 0, 160, 120);
-        long checksum = frames(buffer, viewport);
+        final long[] checksum = new long[1];
+        frames(buffer, viewport);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        checksum += frames(buffer, viewport);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(buffer, viewport),
+                                                             ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(checksum > 0L);
+        assertTrue(checksum[0] > 0L);
     }
 
     /**

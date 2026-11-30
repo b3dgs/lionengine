@@ -23,15 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
-
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link ThreadConfinement} (ADR-0018, ADR-0055, REQ-RT-003).
@@ -170,23 +167,30 @@ final class ThreadConfinementTest
     }
 
     /**
-     * A check by the owner allocates nothing (REQ-RT-006, measured with the per-thread allocation counter of the JVM).
+     * A check by the owner allocates nothing (REQ-RT-006, measured in steady state by {@link AllocationMeasure}).
      */
     @Test
     void testCheckAllocatesNothing()
     {
         final ThreadConfinement confinement = new ThreadConfinement("Cache");
         confinement.check();
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> checkMany(confinement), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
+    }
+
+    /**
+     * Checks the confinement many times from its owner.
+     *
+     * @param confinement The confinement checked.
+     */
+    private static void checkMany(ThreadConfinement confinement)
+    {
         for (int i = 0; i < ITERATIONS; i++)
         {
             confinement.check();
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
     }
 
     /**
