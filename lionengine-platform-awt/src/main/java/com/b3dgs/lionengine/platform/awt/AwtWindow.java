@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform.awt;
 
 import java.awt.Canvas;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Frame;
@@ -171,6 +172,7 @@ final class AwtWindow
         this.scaleY = scaleY;
         setContent(new WindowSize(width, height));
         canvas.setIgnoreRepaint(true);
+        canvas.setBackground(Color.BLACK);
         measure(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds(), new Insets(0, 0, 0, 0));
     }
 
@@ -403,6 +405,15 @@ final class AwtWindow
             device.setFullScreenWindow(frame);
         }
         canvas.createBufferStrategy(BUFFERS);
+        // Leaving exclusive full screen restores the desktop mode asynchronously on some systems (Windows): buffers
+        // made now can stay invalid and the window grey; make them again once the pending native events are handled.
+        EventQueue.invokeLater(() ->
+        {
+            if (canvas.isDisplayable())
+            {
+                canvas.createBufferStrategy(BUFFERS);
+            }
+        });
         screenMode = mode;
     }
 
