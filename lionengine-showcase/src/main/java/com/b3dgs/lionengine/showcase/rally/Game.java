@@ -75,6 +75,7 @@ public final class Game
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
         {
             controls.advance();
+            context.getCourt().update(step);
             scenes.update(step);
         }, (alpha, delta) ->
         {

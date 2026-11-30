@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.rally;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,10 +37,12 @@ final class SettingsTest
     {
         final Settings settings = new Settings();
 
-        assertEquals(Mode.CPU, settings.getMode());
-        assertEquals(Difficulty.NORMAL, settings.getDifficulty());
-        assertEquals(Speed.STANDARD, settings.getSpeed());
-        assertEquals(View.HORIZONTAL, settings.getView());
+        assertEquals(Settings.Mode.VS_CPU, settings.getMode());
+        assertEquals(Settings.Difficulty.NORMAL, settings.getDifficulty());
+        assertEquals(Settings.Speed.STANDARD, settings.getSpeed());
+        assertEquals(Settings.Motion.SMOOTH, settings.getMotion());
+        assertEquals(Settings.Length.NORMAL, settings.getLength());
+        assertEquals(Settings.View.HORIZONTAL, settings.getView());
         assertEquals(Key.UP, settings.getKey(Settings.KEY_UP));
         assertEquals(Key.DOWN, settings.getKey(Settings.KEY_DOWN));
         assertEquals(Key.LEFT, settings.getKey(Settings.KEY_LEFT));
@@ -61,16 +64,16 @@ final class SettingsTest
         final Settings settings = new Settings();
 
         settings.cycleMode(1);
-        assertEquals(Mode.DUO, settings.getMode());
+        assertEquals(Settings.Mode.TWO_PLAYERS, settings.getMode());
         settings.cycleMode(1);
-        assertEquals(Mode.SOLO, settings.getMode());
+        assertEquals(Settings.Mode.SOLO_WALL, settings.getMode());
         settings.cycleMode(-1);
-        assertEquals(Mode.DUO, settings.getMode());
+        assertEquals(Settings.Mode.TWO_PLAYERS, settings.getMode());
         settings.cycleMode(-1);
-        assertEquals(Mode.CPU, settings.getMode());
+        assertEquals(Settings.Mode.VS_CPU, settings.getMode());
         settings.cycleMode(-1);
         settings.cycleMode(-1);
-        assertEquals(Mode.DUO, settings.getMode());
+        assertEquals(Settings.Mode.TWO_PLAYERS, settings.getMode());
     }
 
     /**
@@ -82,13 +85,13 @@ final class SettingsTest
         final Settings settings = new Settings();
 
         settings.cycleDifficulty(1);
-        assertEquals(Difficulty.HARD, settings.getDifficulty());
+        assertEquals(Settings.Difficulty.HARD, settings.getDifficulty());
         settings.cycleDifficulty(1);
-        assertEquals(Difficulty.EASY, settings.getDifficulty());
+        assertEquals(Settings.Difficulty.EASY, settings.getDifficulty());
         settings.cycleDifficulty(-1);
-        assertEquals(Difficulty.HARD, settings.getDifficulty());
+        assertEquals(Settings.Difficulty.HARD, settings.getDifficulty());
         settings.cycleDifficulty(-1);
-        assertEquals(Difficulty.NORMAL, settings.getDifficulty());
+        assertEquals(Settings.Difficulty.NORMAL, settings.getDifficulty());
     }
 
     /**
@@ -100,12 +103,60 @@ final class SettingsTest
         final Settings settings = new Settings();
 
         settings.cycleSpeed(1);
-        assertEquals(Speed.FAST, settings.getSpeed());
+        assertEquals(Settings.Speed.FAST, settings.getSpeed());
         settings.cycleSpeed(1);
-        assertEquals(Speed.STANDARD, settings.getSpeed());
+        assertEquals(Settings.Speed.STANDARD, settings.getSpeed());
         settings.cycleSpeed(-1);
-        assertEquals(Speed.FAST, settings.getSpeed());
-        assertEquals(Tuning.FAST_FACTOR, settings.getSpeed().getFactor(), 0.0);
+        assertEquals(Settings.Speed.FAST, settings.getSpeed());
+        assertEquals(Tuning.FAST_FACTOR, settings.getSpeed().factor, 0.0);
+    }
+
+    /**
+     * The values of the difficulties, the speeds and the lengths are the tuned ones.
+     */
+    @Test
+    void testValues()
+    {
+        assertEquals(Tuning.EASY_SPEED, Settings.Difficulty.EASY.speed, 0.0);
+        assertEquals(Tuning.NORMAL_ERROR, Settings.Difficulty.NORMAL.error, 0.0);
+        assertEquals(Tuning.HARD_REACTION, Settings.Difficulty.HARD.reaction, 0.0);
+        assertEquals(1.0, Settings.Speed.STANDARD.factor, 0.0);
+        assertEquals(32.0, Settings.Length.SHORT.size, 0.0);
+        assertEquals(44.0, Settings.Length.NORMAL.size, 0.0);
+        assertEquals(64.0, Settings.Length.LONG.size, 0.0);
+        assertEquals(96.0, Settings.Length.SHRINK.size, 0.0);
+    }
+
+    /**
+     * The motion cycles between direct and smooth.
+     */
+    @Test
+    void testCycleMotion()
+    {
+        final Settings settings = new Settings();
+
+        settings.cycleMotion(1);
+        assertEquals(Settings.Motion.DIRECT, settings.getMotion());
+        settings.cycleMotion(-1);
+        assertEquals(Settings.Motion.SMOOTH, settings.getMotion());
+    }
+
+    /**
+     * The length cycles over its four values and wraps around.
+     */
+    @Test
+    void testCycleLength()
+    {
+        final Settings settings = new Settings();
+
+        settings.cycleLength(1);
+        assertEquals(Settings.Length.LONG, settings.getLength());
+        settings.cycleLength(1);
+        assertEquals(Settings.Length.SHRINK, settings.getLength());
+        settings.cycleLength(1);
+        assertEquals(Settings.Length.SHORT, settings.getLength());
+        settings.cycleLength(-1);
+        assertEquals(Settings.Length.SHRINK, settings.getLength());
     }
 
     /**
@@ -114,9 +165,9 @@ final class SettingsTest
     @Test
     void testCycleWrap()
     {
-        assertEquals(Mode.CPU, Settings.cycle(Mode.values(), Mode.CPU, Mode.values().length));
-        assertEquals(Mode.SOLO, Settings.cycle(Mode.values(), Mode.CPU, -1));
-        assertEquals(View.VERTICAL, Settings.cycle(View.values(), View.HORIZONTAL, -1));
+        assertEquals(Settings.Mode.VS_CPU, Settings.cycle(Settings.Mode.VS_CPU, Settings.Mode.values().length));
+        assertEquals(Settings.Mode.SOLO_WALL, Settings.cycle(Settings.Mode.VS_CPU, -1));
+        assertEquals(Settings.View.VERTICAL, Settings.cycle(Settings.View.HORIZONTAL, -1));
     }
 
     /**
@@ -128,19 +179,21 @@ final class SettingsTest
         final Settings settings = new Settings();
 
         settings.rotate();
-        assertEquals(View.VERTICAL, settings.getView());
+        assertEquals(Settings.View.VERTICAL, settings.getView());
         settings.rotate();
-        assertEquals(View.HORIZONTAL, settings.getView());
+        assertEquals(Settings.View.HORIZONTAL, settings.getView());
     }
 
     /**
-     * The label of a key drops the prefix and replaces underscores by spaces.
+     * The label of a choice is its name with spaces for the underscores, computed once.
      */
     @Test
     void testLabel()
     {
-        assertEquals("CONTROL LEFT", Settings.label(Key.CONTROL_LEFT));
-        assertEquals("A", Settings.label(Key.A));
+        assertEquals("VS CPU", Settings.label(Settings.Mode.VS_CPU));
+        assertEquals("SOLO WALL", Settings.label(Settings.Mode.SOLO_WALL));
+        assertEquals("SHRINK", Settings.label(Settings.Length.SHRINK));
+        assertSame(Settings.label(Settings.Mode.TWO_PLAYERS), Settings.label(Settings.Mode.TWO_PLAYERS));
     }
 
     /**

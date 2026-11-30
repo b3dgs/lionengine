@@ -18,21 +18,36 @@ package com.b3dgs.lionengine.showcase.rally;
 
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.audio.LongSound;
+import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
 import com.b3dgs.lionengine.audio.VoicePolicy;
+import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The short sounds of the game. Without an audio backend (no sound device), the game plays silently.
+ * The sounds of the game: short sounds for the match and the menu, and the music, an Ogg Vorbis loop streamed during
+ * the whole game. Without an audio backend (no sound device), the game plays silently.
  */
 final class Sounds
 {
     /** Number of sounds playing at once at most. */
     private static final int VOICES = 8;
 
+    /** Gain of the music, below the short sounds. */
+    private static final double MUSIC_GAIN = 0.45;
+    /** Extension of the music file. */
+    private static final String OGG = "ogg";
+
     /** Short sounds of the game. */
     private final ShortSoundCache cache;
+    /** Streams of the long sounds. */
+    private final LongSoundLoader loader;
+    /** Music, {@code null} without backend. */
+    private LongSound music;
+    /** Voice of the music. */
+    private int musicVoice;
     /** Player of the short sounds, {@code null} without backend. */
     private Audio audio;
     /** Paddle return. */
@@ -52,10 +67,12 @@ final class Sounds
     Sounds(Resources resources)
     {
         cache = new ShortSoundCache(resources);
+        loader = new LongSoundLoader(resources);
+        loader.setDecoder(OGG, new OggVorbisDecoder());
     }
 
     /**
-     * Attaches the audio backend and loads the sounds.
+     * Attaches the audio backend, loads the sounds and starts the music.
      *
      * @param backend The audio backend, {@code null} to stay silent.
      */
@@ -68,6 +85,11 @@ final class Sounds
             wall = cache.load(Assets.WALL);
             goal = cache.load(Assets.GOAL);
             menu = cache.load(Assets.MENU);
+            music = loader.stream(Assets.MUSIC);
+            music.setLooping(true);
+            music.setGain(MUSIC_GAIN);
+            music.prepare();
+            musicVoice = audio.play(music);
         }
     }
 
@@ -120,6 +142,8 @@ final class Sounds
     {
         if (audio != null)
         {
+            audio.stop(musicVoice);
+            music.release();
             hit.release();
             wall.release();
             goal.release();

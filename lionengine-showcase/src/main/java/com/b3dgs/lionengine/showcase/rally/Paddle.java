@@ -18,28 +18,41 @@ package com.b3dgs.lionengine.showcase.rally;
 
 /**
  * A paddle, in court coordinates ({@link Tuning}): fixed along the court, it moves across it within the side walls.
+ *
+ * <p>
+ * A human player sets what it asks for the next step (follow the mouse with {@link #aim(double)}, move at a speed
+ * with {@link #push(double)}, {@link #serve()}), then {@link #move(double)} applies it: at once in the direct motion,
+ * with acceleration and easing in the smooth one. The computer moves it with {@link #steer(double, double, double)}.
+ * Its length can change between steps, as in the shrink mode.
+ * </p>
  */
 final class Paddle
 {
-    /** Lowest center position across the court. */
-    private static final double MIN_Y = Tuning.PADDLE_HALF_LENGTH;
-    /** Highest center position across the court. */
-    private static final double MAX_Y = Tuning.WIDTH - Tuning.PADDLE_HALF_LENGTH;
     /** Half of the court width, where a paddle starts. */
     private static final double CENTER = Tuning.WIDTH / 2.0;
-    /** Distance across the court from the paddle center to the edge that still returns the ball. */
-    private static final double REACH = Tuning.PADDLE_HALF_LENGTH + Tuning.BALL_RADIUS;
 
     /** Position of the paddle center along the court. */
     private final double x;
     /** Position of the paddle face along the court: the side facing the court. */
     private final double face;
+    /** Length across the court. */
+    private double length = Tuning.NORMAL_LENGTH;
+    /** {@code true} for the smooth motion. */
+    private boolean smooth;
     /** Position of the center across the court. */
     private double y = CENTER;
     /** Position across the court at the previous step. */
     private double previousY = CENTER;
-    /** Velocity of the last step, across the court. */
+    /** Velocity across the court. */
     private double velocity;
+    /** {@code true} to follow {@link #target}. */
+    private boolean aiming;
+    /** Target of the center, for the mouse. */
+    private double target;
+    /** Speed asked when not aiming, for the keys. */
+    private double speed;
+    /** {@code true} to serve at this step. */
+    private boolean serving;
 
     /**
      * Creates a paddle at the center of its goal line.
@@ -54,19 +67,106 @@ final class Paddle
     }
 
     /**
-     * Brings the paddle back to the center, at rest.
+     * Brings the paddle back to the center, at rest, with a length and a motion.
+     *
+     * @param length The length across the court.
+     * @param smooth {@code true} for the smooth motion.
      */
-    void center()
+    void reset(double length, boolean smooth)
     {
+        this.length = length;
+        this.smooth = smooth;
         y = CENTER;
         previousY = CENTER;
         velocity = 0.0;
+        clear();
     }
 
     /**
-     * Moves the paddle toward a target, at a limited speed, for one step.
+     * Shortens the paddle by one step of the shrink mode, down to its minimum.
+     */
+    void shrink()
+    {
+        length = Math.max(Tuning.SHRINK_MIN, length - Tuning.SHRINK_STEP);
+    }
+
+    /**
+     * Forgets the input of the last step: no aim, no speed, no serve.
+     */
+    void clear()
+    {
+        aiming = false;
+        speed = 0.0;
+        serving = false;
+    }
+
+    /**
+     * Asks the paddle to follow a target, as the mouse does.
      *
-     * @param target The target position of its center across the court.
+     * @param target The target of the center across the court.
+     */
+    void aim(double target)
+    {
+        aiming = true;
+        this.target = target;
+    }
+
+    /**
+     * Asks the paddle to move at a speed, as the keys do.
+     *
+     * @param speed The speed across the court, in court units per second, signed.
+     */
+    void push(double speed)
+    {
+        aiming = false;
+        this.speed = speed;
+    }
+
+    /**
+     * Asks to serve at this step.
+     */
+    void serve()
+    {
+        serving = true;
+    }
+
+    /**
+     * Tells whether a serve is asked at this step.
+     *
+     * @return {@code true} to serve.
+     */
+    boolean isServing()
+    {
+        return serving;
+    }
+
+    /**
+     * Moves the paddle for one step as its player asked.
+     *
+     * @param seconds The step duration, in seconds.
+     */
+    void move(double seconds)
+    {
+        double wanted = speed;
+        if (aiming)
+        {
+            final double distance = target - y;
+            wanted = Math.clamp(smooth ? distance * Tuning.SMOOTH_FOLLOW : distance / seconds,
+                                -Tuning.MOUSE_SPEED,
+                                Tuning.MOUSE_SPEED);
+        }
+        if (smooth)
+        {
+            final double change = Tuning.SMOOTH_ACCELERATION * seconds;
+            wanted = velocity + Math.clamp(wanted - velocity, -change, change);
+        }
+        moveTo(y + wanted * seconds, seconds);
+    }
+
+    /**
+     * Moves the paddle toward a target at a limited speed for one step, as the computer does.
+     *
+     * @param target The target of the center across the court.
      * @param maxSpeed The highest speed, in court units per second.
      * @param seconds The step duration, in seconds.
      */
@@ -77,18 +177,7 @@ final class Paddle
     }
 
     /**
-     * Moves the paddle at a speed for one step.
-     *
-     * @param speed The speed across the court, in court units per second, signed.
-     * @param seconds The step duration, in seconds.
-     */
-    void push(double speed, double seconds)
-    {
-        moveTo(y + speed * seconds, seconds);
-    }
-
-    /**
-     * Keeps the paddle where it is for one step.
+     * Keeps the paddle where it is for one step, as the wall side of the solo mode.
      */
     void stay()
     {
@@ -99,13 +188,13 @@ final class Paddle
     /**
      * Moves the center to a position within the side walls and records the velocity of the step.
      *
-     * @param target The new position across the court.
+     * @param position The new position across the court.
      * @param seconds The step duration, in seconds.
      */
-    private void moveTo(double target, double seconds)
+    private void moveTo(double position, double seconds)
     {
         previousY = y;
-        y = Math.clamp(target, MIN_Y, MAX_Y);
+        y = Math.clamp(position, length / 2.0, Tuning.WIDTH - length / 2.0);
         velocity = (y - previousY) / seconds;
     }
 
@@ -118,7 +207,7 @@ final class Paddle
      */
     double getOffset(double ballY)
     {
-        return (ballY - y) / REACH;
+        return (ballY - y) / (length / 2.0 + Tuning.BALL_RADIUS);
     }
 
     /**
@@ -170,5 +259,25 @@ final class Paddle
     double getVelocity()
     {
         return velocity;
+    }
+
+    /**
+     * Tells whether the paddle moves smoothly.
+     *
+     * @return {@code true} for the smooth motion.
+     */
+    boolean isSmooth()
+    {
+        return smooth;
+    }
+
+    /**
+     * Returns the length.
+     *
+     * @return The length across the court.
+     */
+    double getLength()
+    {
+        return length;
     }
 }

@@ -123,31 +123,51 @@ def font():
     return sheet
 
 
+HORIZON = 210
+GRID_FRAMES = 8
+
+
 def background():
-    """Synthwave night: a purple gradient, stars, a glowing horizon and a perspective grid."""
+    """Synthwave night sky: a purple gradient, stars and the glowing horizon line; the grid below is animated."""
     rng = random.Random(2026)
     image = Image.new("RGBA", (WIDTH, HEIGHT))
     draw = ImageDraw.Draw(image)
-    horizon = 210
     for y in range(HEIGHT):
-        t = y / horizon if y < horizon else 1.0 - (y - horizon) / (HEIGHT - horizon) * 0.6
+        t = y / HORIZON if y < HORIZON else 1.0 - (y - HORIZON) / (HEIGHT - HORIZON) * 0.6
         r, g, b = int(8 + 52 * t), int(6 + 10 * t), int(24 + 50 * t)
         draw.line([(0, y), (WIDTH, y)], fill=(r, g, b, 255))
     for _ in range(140):
-        x, y = rng.randrange(WIDTH), rng.randrange(horizon - 20)
+        x, y = rng.randrange(WIDTH), rng.randrange(HORIZON - 20)
         level = rng.randrange(90, 230)
         image.putpixel((x, y), (level, level, min(255, level + 25), 255))
-    grid = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
-    lines = ImageDraw.Draw(grid)
-    for i in range(-24, 25):
-        lines.line([(WIDTH / 2 + i * 6, horizon), (WIDTH / 2 + i * 70, HEIGHT)], fill=(255, 60, 170, 110))
-    depth = 1.0
-    while horizon + depth < HEIGHT:
-        lines.line([(0, horizon + depth), (WIDTH, horizon + depth)], fill=(255, 60, 170, 120))
-        depth *= 1.45
-    lines.line([(0, horizon), (WIDTH, horizon)], fill=(255, 120, 200, 200), width=2)
-    image = Image.alpha_composite(image, grid.filter(ImageFilter.GaussianBlur(1.2)))
-    return Image.alpha_composite(image, grid)
+    glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).line([(0, HORIZON), (WIDTH, HORIZON)], fill=(255, 120, 200, 220), width=2)
+    image = Image.alpha_composite(image, glow.filter(ImageFilter.GaussianBlur(2)))
+    return Image.alpha_composite(image, glow)
+
+
+def grid():
+    """Perspective grid below the horizon, one frame per eighth of a line spacing, so it scrolls toward the player."""
+    height = HEIGHT - HORIZON
+    sheet = Image.new("RGBA", (WIDTH, height * GRID_FRAMES), (0, 0, 0, 0))
+    for frame in range(GRID_FRAMES):
+        lines = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(lines)
+        for i in range(-24, 25):
+            draw.line([(WIDTH / 2 + i * 6, 0), (WIDTH / 2 + i * 70, height)], fill=(255, 60, 170, 110))
+        # horizontal lines on an exponential scale, shifted by a fraction of a step per frame
+        phase = frame / GRID_FRAMES
+        k = -1.0
+        while True:
+            depth = 1.45 ** (k + phase)
+            if depth >= height:
+                break
+            if depth >= 1.0:
+                draw.line([(0, depth), (WIDTH, depth)], fill=(255, 60, 170, 120))
+            k += 1.0
+        lines = Image.alpha_composite(lines.filter(ImageFilter.GaussianBlur(1.2)), lines)
+        sheet.paste(lines, (0, frame * height))
+    return sheet
 
 
 def court():
@@ -162,17 +182,30 @@ def court():
     return Image.alpha_composite(floor, glow((COURT_LENGTH, COURT_WIDTH), lines, 3, 1.6))
 
 
+GLOW_FRAMES = 6
+
+
+def pulse(size, draw_core, blur):
+    """Frames of a core whose neon glow breathes gently, for a ping-pong animation."""
+    width, height = size
+    sheet = Image.new("RGBA", (width * GLOW_FRAMES, height), (0, 0, 0, 0))
+    for frame in range(GLOW_FRAMES):
+        strength = 1.3 + 0.9 * frame / (GLOW_FRAMES - 1)
+        sheet.paste(glow(size, draw_core, blur, strength), (frame * width, 0))
+    return sheet
+
+
 def paddle():
-    """Paddle of the horizontal view: a white rounded bar with a glow, tinted by the game."""
-    return glow((18, 56), lambda d: d.rounded_rectangle([6, 6, 11, 49], radius=2, fill=(255, 255, 255, 255)), 2.5, 1.8)
+    """Paddle of the horizontal view: a white rounded bar with a breathing glow, tinted by the game."""
+    return pulse((18, 56), lambda d: d.rounded_rectangle([6, 6, 11, 49], radius=2, fill=(255, 255, 255, 255)), 2.5)
 
 
 def ball():
-    """Ball: a warm white core with a yellow glow."""
+    """Ball: a warm white core with a breathing yellow glow."""
     def core(draw):
         draw.ellipse([4, 4, 11, 11], fill=(255, 240, 150, 255))
         draw.ellipse([5, 5, 10, 10], fill=(255, 255, 235, 255))
-    return glow((16, 16), core, 2.0, 2.0)
+    return pulse((16, 16), core, 2.0)
 
 
 def write_wav(name, samples, rate=44100):
@@ -198,6 +231,69 @@ def tone(start, end, seconds, square, decay, rate=44100):
     return samples
 
 
+MUSIC_RATE = 22050
+BPM = 118
+BARS = 16
+
+
+def music():
+    """A 16-bar synthwave loop: four-on-the-floor kick, claps, hats, a pulsing bass and an echoing arpeggio over
+    Am - F - C - G, seamless when looped; written as WAV, then encoded to Ogg Vorbis with ffmpeg."""
+    import numpy as np
+    rate = MUSIC_RATE
+    beat = 60.0 / BPM
+    sixteenth = beat / 4
+    total = int(round(BARS * 4 * beat * rate))
+    out = np.zeros(total)
+    rng = np.random.default_rng(7)
+
+    def add(start, signal):
+        index = (int(round(start * rate)) + np.arange(len(signal))) % total
+        np.add.at(out, index, signal)
+
+    def env(seconds, decay):
+        t = np.arange(int(seconds * rate)) / rate
+        return t, np.exp(-decay * t)
+
+    chords = [(220.0, (0, 3, 7)), (174.61, (0, 4, 7)), (261.63, (0, 4, 7)), (196.0, (0, 4, 7))]
+    for bar in range(BARS):
+        root, intervals = chords[bar % 4]
+        base = bar * 4 * beat
+        for b in range(4):
+            t, e = env(0.22, 18)
+            add(base + b * beat, 0.9 * np.sin(2 * np.pi * (45 + 110 * np.exp(-30 * t)) * t) * e)
+            t, e = env(0.03, 120)
+            for h in (0.5,):
+                add(base + (b + h) * beat, 0.12 * rng.uniform(-1, 1, len(t)) * e)
+            if b in (1, 3) and bar >= 2:
+                t, e = env(0.18, 25)
+                add(base + b * beat, 0.35 * rng.uniform(-1, 1, len(t)) * e)
+        for step in range(16):
+            t, e = env(sixteenth * 0.9, 9)
+            f = root / 2
+            saw = 2 * ((f * t) % 1.0) - 1
+            add(base + step * sixteenth, 0.28 * saw * e * (0.6 if step % 4 else 1.0))
+            if bar >= 4:
+                note = root * 2 * 2 ** (intervals[step % 3] / 12.0) * (2 if step % 6 == 5 else 1)
+                t, e = env(sixteenth * 0.8, 14)
+                square = np.sign(np.sin(2 * np.pi * note * t))
+                for echo, gain in ((0.0, 0.11), (3 * sixteenth, 0.05), (6 * sixteenth, 0.025)):
+                    add(base + step * sixteenth + echo, gain * square * e)
+        t = np.arange(int(4 * beat * rate)) / rate
+        pad = sum(np.sin(2 * np.pi * root * 2 ** (i / 12.0) * t * d) for i in intervals for d in (0.997, 1.003))
+        add(base, 0.025 * pad * np.minimum(1, t * 4) * np.minimum(1, (4 * beat - t) * 4))
+    smooth = np.copy(out)
+    for i in range(1, total):
+        smooth[i] = smooth[i - 1] + 0.55 * (out[i] - smooth[i - 1])
+    smooth *= 0.8 / np.max(np.abs(smooth))
+    path = os.path.join(SOUNDS, "music.wav")
+    write_wav("music.wav", smooth.tolist(), rate)
+    import subprocess
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-c:a", "libvorbis", "-q:a", "3",
+                    os.path.join(SOUNDS, "music.ogg")], check=True)
+    os.remove(path)
+
+
 def main():
     os.makedirs(IMAGES, exist_ok=True)
     os.makedirs(SOUNDS, exist_ok=True)
@@ -210,6 +306,9 @@ def main():
     write_wav("wall.wav", tone(520, 480, 0.05, True, 6.0))
     write_wav("goal.wav", tone(660, 160, 0.45, False, 2.5) )
     write_wav("menu.wav", tone(1200, 1200, 0.03, False, 4.0))
+    grid().save(os.path.join(IMAGES, "grid.png"))
+    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(IMAGES, "white.png"))
+    music()
     return 0
 
 

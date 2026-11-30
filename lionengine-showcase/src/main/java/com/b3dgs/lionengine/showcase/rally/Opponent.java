@@ -62,7 +62,7 @@ final class Opponent
     /** Random source of the aiming errors. */
     private final RandomSource random;
     /** Skill. */
-    private Difficulty difficulty = Difficulty.NORMAL;
+    private Settings.Difficulty difficulty = Settings.Difficulty.NORMAL;
     /** Aiming error of the current approach, across the court. */
     private double error;
     /** Time left before reacting or serving, in seconds. */
@@ -85,7 +85,7 @@ final class Opponent
      *
      * @param difficulty The skill.
      */
-    void reset(Difficulty difficulty)
+    void reset(Settings.Difficulty difficulty)
     {
         this.difficulty = difficulty;
         incoming = false;
@@ -105,8 +105,8 @@ final class Opponent
         final boolean coming = ball.getVelocityX() > 0.0;
         if (coming && !incoming)
         {
-            wait = difficulty.getReaction();
-            error = (random.nextDouble() * 2.0 - 1.0) * difficulty.getError();
+            wait = difficulty.reaction;
+            error = (random.nextDouble() * 2.0 - 1.0) * difficulty.error;
         }
         incoming = coming;
         double target = CENTER;
@@ -119,7 +119,7 @@ final class Opponent
         {
             target = predict(ball, paddle.getFace() - Tuning.BALL_RADIUS) + error;
         }
-        paddle.steer(target, difficulty.getSpeed() * factor, seconds);
+        paddle.steer(target, difficulty.speed * factor, seconds);
     }
 
     /**

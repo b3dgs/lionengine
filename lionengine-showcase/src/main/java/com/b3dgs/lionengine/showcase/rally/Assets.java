@@ -44,10 +44,22 @@ final class Assets
     static final ResourceKey BACKGROUND = new ResourceKey("images/background.png");
     /** Court of the horizontal view. */
     static final ResourceKey COURT = new ResourceKey("images/court.png");
-    /** Paddle of the horizontal view, white, tinted with the color of its player. */
-    static final ResourceKey PADDLE = new ResourceKey("images/paddle.png");
-    /** Ball. */
-    static final ResourceKey BALL = new ResourceKey("images/ball.png");
+    /** Paddle of the horizontal view, white, tinted with the color of its player: frames of a breathing glow. */
+    static final ResourceKey PADDLE_IMAGE = new ResourceKey("images/paddle.png");
+    /** Paddle sheet. */
+    static final ResourceKey PADDLE = new ResourceKey("sheets/paddle");
+    /** Ball: frames of a breathing glow. */
+    static final ResourceKey BALL_IMAGE = new ResourceKey("images/ball.png");
+    /** Ball sheet. */
+    static final ResourceKey BALL = new ResourceKey("sheets/ball");
+    /** Grid below the horizon: frames of its scrolling. */
+    static final ResourceKey GRID_IMAGE = new ResourceKey("images/grid.png");
+    /** Grid sheet. */
+    static final ResourceKey GRID = new ResourceKey("sheets/grid");
+    /** White image, tinted for the flashes. */
+    static final ResourceKey WHITE = new ResourceKey("images/white.png");
+    /** Music, an Ogg Vorbis loop. */
+    static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
     /** Font image. */
     static final ResourceKey FONT_IMAGE = new ResourceKey("images/font.png");
     /** Font sheet. */
@@ -63,6 +75,14 @@ final class Assets
 
     /** Side of a font cell, in pixels. */
     private static final int FONT_CELL = 8;
+    /** Width of a paddle frame, in pixels. */
+    private static final int PADDLE_WIDTH = 18;
+    /** Height of a paddle frame, in pixels. */
+    private static final int PADDLE_HEIGHT = 56;
+    /** Side of a ball frame, in pixels. */
+    private static final int BALL_SIDE = 16;
+    /** Height of a grid frame, in pixels: the frame below the horizon. */
+    private static final int GRID_HEIGHT = 150;
     /** Error message of a missing packaged file. */
     private static final String ERROR_MISSING = "Packaged file not found: ";
 
@@ -76,7 +96,7 @@ final class Assets
         final StreamProvider files = new StreamProvider();
         final ResourceKey[] keys =
         {
-            BACKGROUND, COURT, PADDLE, BALL, FONT_IMAGE, HIT, WALL, GOAL, MENU
+            BACKGROUND, COURT, PADDLE_IMAGE, BALL_IMAGE, GRID_IMAGE, WHITE, FONT_IMAGE, HIT, WALL, GOAL, MENU, MUSIC
         };
         for (final ResourceKey key : keys)
         {
@@ -108,12 +128,16 @@ final class Assets
     private final Image backgroundImage;
     /** Court. */
     private final Image courtImage;
-    /** Paddle. */
-    private final Image paddleImage;
-    /** Ball. */
-    private final Image ballImage;
+    /** White image of the flashes. */
+    private final Image whiteImage;
     /** Font. */
     private final SpriteSheet fontSheet;
+    /** Paddle frames. */
+    private final SpriteSheet paddleSheet;
+    /** Ball frames. */
+    private final SpriteSheet ballSheet;
+    /** Grid frames. */
+    private final SpriteSheet gridSheet;
 
     /**
      * Loads the images.
@@ -126,10 +150,12 @@ final class Assets
         final ImageCache cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
         fontSheet = sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_CELL, FONT_CELL));
+        paddleSheet = sheets.add(PADDLE, PADDLE_IMAGE, new SheetGrid(PADDLE_WIDTH, PADDLE_HEIGHT));
+        ballSheet = sheets.add(BALL, BALL_IMAGE, new SheetGrid(BALL_SIDE, BALL_SIDE));
+        gridSheet = sheets.add(GRID, GRID_IMAGE, new SheetGrid(Game.WIDTH, GRID_HEIGHT));
         backgroundImage = cache.load(BACKGROUND);
         courtImage = cache.load(COURT);
-        paddleImage = cache.load(PADDLE);
-        ballImage = cache.load(BALL);
+        whiteImage = cache.load(WHITE);
     }
 
     /**
@@ -140,8 +166,7 @@ final class Assets
         sheets.release();
         backgroundImage.release();
         courtImage.release();
-        paddleImage.release();
-        ballImage.release();
+        whiteImage.release();
     }
 
     /**
@@ -165,23 +190,13 @@ final class Assets
     }
 
     /**
-     * Returns the paddle of the horizontal view.
+     * Returns the white image of the flashes.
      *
      * @return The image.
      */
-    Image getPaddle()
+    Image getWhite()
     {
-        return paddleImage;
-    }
-
-    /**
-     * Returns the ball.
-     *
-     * @return The image.
-     */
-    Image getBall()
-    {
-        return ballImage;
+        return whiteImage;
     }
 
     /**
@@ -192,5 +207,35 @@ final class Assets
     SpriteSheet getFont()
     {
         return fontSheet;
+    }
+
+    /**
+     * Returns the paddle frames of the horizontal view.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getPaddle()
+    {
+        return paddleSheet;
+    }
+
+    /**
+     * Returns the ball frames.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getBall()
+    {
+        return ballSheet;
+    }
+
+    /**
+     * Returns the grid frames.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getGrid()
+    {
+        return gridSheet;
     }
 }

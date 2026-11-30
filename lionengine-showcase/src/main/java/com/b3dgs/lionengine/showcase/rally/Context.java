@@ -50,8 +50,6 @@ final class Context
     private final Text text;
     /** View of the court. */
     private final Court court;
-    /** Render commands of the frame. */
-    private final CommandBuffer commands;
     /** Scenes of the game. */
     private final SceneManager scenes;
     /** The loop, to quit. */
@@ -71,14 +69,13 @@ final class Context
      */
     Context(Platform platform, TextureStore textures, CommandBuffer commands, SceneManager scenes)
     {
-        this.commands = commands;
         this.scenes = scenes;
         final Resources resources = Assets.createResources();
         display = new Display(platform);
         assets = new Assets(resources, textures);
         sounds = new Sounds(resources);
         text = new Text(assets.getFont(), commands);
-        court = new Court(commands);
+        court = new Court(commands, assets);
     }
 
     /**
@@ -136,16 +133,6 @@ final class Context
     {
         sounds.release();
         assets.release();
-    }
-
-    /**
-     * Draws the background of every scene.
-     */
-    void drawBackground()
-    {
-        final int width = assets.getBackground().getWidth();
-        final int height = assets.getBackground().getHeight();
-        commands.add(assets.getBackground().getTexture(), 0, 0, width, height);
     }
 
     /**
@@ -209,7 +196,7 @@ final class Context
     }
 
     /**
-     * Returns the view of the court.
+     * Returns the arena: the court in its view, the background, the animations and the effects.
      *
      * @return The court.
      */

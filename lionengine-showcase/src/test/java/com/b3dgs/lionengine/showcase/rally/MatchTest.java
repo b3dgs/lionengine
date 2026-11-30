@@ -41,16 +41,33 @@ final class MatchTest
     /** Distance between the face of a paddle and the held ball: the radius plus one. */
     private static final double HOLD = Tuning.BALL_RADIUS + 1.0;
     /** Distance across the court from the center of a paddle to its edge, for the ball. */
-    private static final double REACH = Tuning.PADDLE_HALF_LENGTH + Tuning.BALL_RADIUS;
+    private static final double REACH = Tuning.NORMAL_LENGTH / 2.0 + Tuning.BALL_RADIUS;
 
     /**
      * Creates a match started with settings.
      *
      * @param mode The mode.
      * @param speed The speed.
+     * @return The match, with the direct paddle motion.
+     */
+    private static Match create(Settings.Mode mode, Settings.Speed speed)
+    {
+        return create(mode, speed, Settings.Length.NORMAL, Settings.Motion.DIRECT);
+    }
+
+    /**
+     * Creates a match started with settings.
+     *
+     * @param mode The mode.
+     * @param speed The speed.
+     * @param length The paddle length.
+     * @param motion The paddle motion.
      * @return The match.
      */
-    private static Match create(Mode mode, Speed speed)
+    private static Match create(Settings.Mode mode,
+                                Settings.Speed speed,
+                                Settings.Length length,
+                                Settings.Motion motion)
     {
         final Settings settings = new Settings();
         while (settings.getMode() != mode)
@@ -60,6 +77,14 @@ final class MatchTest
         while (settings.getSpeed() != speed)
         {
             settings.cycleSpeed(1);
+        }
+        while (settings.getLength() != length)
+        {
+            settings.cycleLength(1);
+        }
+        while (settings.getMotion() != motion)
+        {
+            settings.cycleMotion(1);
         }
         final Match match = new Match(new RandomSource(1L));
         match.start(settings);
@@ -91,10 +116,10 @@ final class MatchTest
      */
     private static void serveFirst(Match match)
     {
-        match.getInput(Match.FIRST).clear();
-        match.getInput(Match.FIRST).serve();
+        match.getPaddle(Match.FIRST).clear();
+        match.getPaddle(Match.FIRST).serve();
         match.update(STEP);
-        match.getInput(Match.FIRST).clear();
+        match.getPaddle(Match.FIRST).clear();
     }
 
     /**
@@ -106,11 +131,11 @@ final class MatchTest
     {
         final Ball ball = match.getBall();
         serveFirst(match);
-        match.getInput(Match.FIRST).aim(ball.getY() < CENTER ? Tuning.WIDTH - 20.0 : 20.0);
+        match.getPaddle(Match.FIRST).aim(ball.getY() < CENTER ? Tuning.WIDTH - 20.0 : 20.0);
         boolean goal = false;
         for (int i = 0; i < LIMIT && !goal; i++)
         {
-            match.getInput(Match.SECOND).aim(ball.getY());
+            match.getPaddle(Match.SECOND).aim(ball.getY());
             match.update(STEP);
             goal = (match.getEvents() & Match.EVENT_GOAL) != 0;
         }
@@ -123,7 +148,7 @@ final class MatchTest
     @Test
     void testStartHeldBall()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
         final Paddle paddle = match.getPaddle(Match.FIRST);
 
         assertTrue(match.isServing());
@@ -135,7 +160,7 @@ final class MatchTest
 
         for (int i = 0; i < 3; i++)
         {
-            match.getInput(Match.FIRST).push(Tuning.KEY_SPEED);
+            match.getPaddle(Match.FIRST).push(Tuning.KEY_SPEED);
             match.update(STEP);
         }
 
@@ -154,9 +179,9 @@ final class MatchTest
     @Test
     void testHeldBallFollowsAim()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
 
-        match.getInput(Match.FIRST).aim(60.0);
+        match.getPaddle(Match.FIRST).aim(60.0);
         for (int i = 0; i < 10; i++)
         {
             match.update(STEP);
@@ -172,7 +197,7 @@ final class MatchTest
     @Test
     void testServe()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
 
         serveFirst(match);
 
@@ -188,7 +213,7 @@ final class MatchTest
     @Test
     void testServeFast()
     {
-        final Match match = create(Mode.DUO, Speed.FAST);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.FAST);
 
         serveFirst(match);
 
@@ -201,10 +226,10 @@ final class MatchTest
     @Test
     void testServeAngle()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
 
-        match.getInput(Match.FIRST).push(Tuning.KEY_SPEED);
-        match.getInput(Match.FIRST).serve();
+        match.getPaddle(Match.FIRST).push(Tuning.KEY_SPEED);
+        match.getPaddle(Match.FIRST).serve();
         match.update(STEP);
 
         final double radians = Math.toRadians(Tuning.SERVE_ANGLE);
@@ -218,9 +243,9 @@ final class MatchTest
     @Test
     void testReturnCenter()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
         serveFirst(match);
-        match.getInput(Match.SECOND).aim(CENTER);
+        match.getPaddle(Match.SECOND).aim(CENTER);
 
         assertTrue(runUntil(match, Match.EVENT_HIT));
 
@@ -236,10 +261,10 @@ final class MatchTest
     @Test
     void testReturnEdge()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
         final double offset = 0.8;
         serveFirst(match);
-        match.getInput(Match.SECOND).aim(CENTER - offset * REACH);
+        match.getPaddle(Match.SECOND).aim(CENTER - offset * REACH);
 
         assertTrue(runUntil(match, Match.EVENT_HIT));
 
@@ -258,7 +283,7 @@ final class MatchTest
     @Test
     void testSpeedCap()
     {
-        final Match match = create(Mode.DUO, Speed.FAST);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.FAST);
         final Ball ball = match.getBall();
         final double cap = Tuning.MAX_SPEED * Tuning.FAST_FACTOR;
         double highest = 0.0;
@@ -267,8 +292,8 @@ final class MatchTest
 
         for (int i = 0; i < 20000 && highest < cap && !match.isServing(); i++)
         {
-            match.getInput(Match.FIRST).aim(ball.getY() - 0.5 * REACH);
-            match.getInput(Match.SECOND).aim(ball.getY() - 0.5 * REACH);
+            match.getPaddle(Match.FIRST).aim(ball.getY() - 0.5 * REACH);
+            match.getPaddle(Match.SECOND).aim(ball.getY() - 0.5 * REACH);
             match.update(STEP);
             highest = Math.max(highest, ball.getSpeed());
             assertTrue(ball.getSpeed() <= cap + DELTA);
@@ -289,17 +314,17 @@ final class MatchTest
     @Test
     void testSideWall()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
 
-        match.getInput(Match.FIRST).push(Tuning.KEY_SPEED);
+        match.getPaddle(Match.FIRST).push(Tuning.KEY_SPEED);
         for (int i = 0; i < 17; i++)
         {
             match.update(STEP);
         }
-        match.getInput(Match.FIRST).serve();
+        match.getPaddle(Match.FIRST).serve();
         match.update(STEP);
         assertTrue(match.getBall().getVelocityY() > 0.0);
-        match.getInput(Match.FIRST).clear();
+        match.getPaddle(Match.FIRST).clear();
 
         assertTrue(runUntil(match, Match.EVENT_WALL));
 
@@ -313,9 +338,9 @@ final class MatchTest
     @Test
     void testGoal()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
         serveFirst(match);
-        match.getInput(Match.SECOND).aim(30.0);
+        match.getPaddle(Match.SECOND).aim(30.0);
 
         assertTrue(runUntil(match, Match.EVENT_GOAL));
 
@@ -332,23 +357,23 @@ final class MatchTest
     @Test
     void testSecondServes()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
         serveFirst(match);
-        match.getInput(Match.SECOND).aim(30.0);
+        match.getPaddle(Match.SECOND).aim(30.0);
         assertTrue(runUntil(match, Match.EVENT_GOAL));
         final Paddle paddle = match.getPaddle(Match.SECOND);
 
-        match.getInput(Match.SECOND).push(-Tuning.KEY_SPEED);
+        match.getPaddle(Match.SECOND).push(-Tuning.KEY_SPEED);
         match.update(STEP);
         final double moved = paddle.getY();
-        match.getInput(Match.SECOND).clear();
+        match.getPaddle(Match.SECOND).clear();
         match.update(STEP);
         assertEquals(moved, paddle.getY(), DELTA);
         assertTrue(match.isServing());
         assertEquals(paddle.getFace() - HOLD, match.getBall().getX(), DELTA);
         assertEquals(paddle.getY(), match.getBall().getY(), DELTA);
 
-        match.getInput(Match.SECOND).serve();
+        match.getPaddle(Match.SECOND).serve();
         match.update(STEP);
 
         assertFalse(match.isServing());
@@ -363,13 +388,13 @@ final class MatchTest
     @Test
     void testComputerServes()
     {
-        final Match match = create(Mode.CPU, Speed.STANDARD);
+        final Match match = create(Settings.Mode.VS_CPU, Settings.Speed.STANDARD);
         serveFirst(match);
         while (match.getBall().getX() < Tuning.LENGTH * 0.8)
         {
             match.update(STEP);
         }
-        match.getPaddle(Match.SECOND).steer(Tuning.PADDLE_HALF_LENGTH, 1.0e6, STEP);
+        match.getPaddle(Match.SECOND).steer(Tuning.NORMAL_LENGTH / 2.0, 1.0e6, STEP);
         assertTrue(runUntil(match, Match.EVENT_GOAL));
         assertEquals(1, match.getFirstScore());
         assertEquals(Match.SECOND, match.getServer());
@@ -396,7 +421,7 @@ final class MatchTest
     @Test
     void testMatchOver()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
         for (int point = 1; point <= Tuning.POINTS_TO_WIN; point++)
         {
             assertFalse(match.isOver());
@@ -420,7 +445,7 @@ final class MatchTest
     @Test
     void testSoloWall()
     {
-        final Match match = create(Mode.SOLO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.SOLO_WALL, Settings.Speed.STANDARD);
         serveFirst(match);
 
         assertTrue(runUntil(match, Match.EVENT_WALL));
@@ -437,7 +462,7 @@ final class MatchTest
     @Test
     void testSoloRuns()
     {
-        final Match match = create(Mode.SOLO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.SOLO_WALL, Settings.Speed.STANDARD);
         serveFirst(match);
 
         assertTrue(runUntil(match, Match.EVENT_HIT));
@@ -448,7 +473,7 @@ final class MatchTest
         assertEquals(2, match.getFirstScore());
         assertEquals(2, match.getSecondScore());
 
-        match.getInput(Match.FIRST).aim(20.0);
+        match.getPaddle(Match.FIRST).aim(20.0);
         assertTrue(runUntil(match, Match.EVENT_GOAL));
         assertEquals(0, match.getFirstScore());
         assertEquals(2, match.getSecondScore());
@@ -456,7 +481,7 @@ final class MatchTest
         assertEquals(Match.FIRST, match.getServer());
         assertFalse(match.isOver());
 
-        match.getInput(Match.FIRST).aim(CENTER);
+        match.getPaddle(Match.FIRST).aim(CENTER);
         for (int i = 0; i < 30; i++)
         {
             match.update(STEP);
@@ -473,8 +498,8 @@ final class MatchTest
     @Test
     void testSoloSecondPaddleStays()
     {
-        final Match match = create(Mode.SOLO, Speed.STANDARD);
-        match.getInput(Match.SECOND).push(Tuning.KEY_SPEED);
+        final Match match = create(Settings.Mode.SOLO_WALL, Settings.Speed.STANDARD);
+        match.getPaddle(Match.SECOND).push(Tuning.KEY_SPEED);
 
         for (int i = 0; i < 10; i++)
         {
@@ -490,9 +515,9 @@ final class MatchTest
     @Test
     void testDuoSecondPaddleMoves()
     {
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
 
-        match.getInput(Match.SECOND).push(Tuning.KEY_SPEED);
+        match.getPaddle(Match.SECOND).push(Tuning.KEY_SPEED);
         match.update(STEP);
 
         assertEquals(CENTER + Tuning.KEY_SPEED * STEP, match.getPaddle(Match.SECOND).getY(), DELTA);
@@ -507,9 +532,9 @@ final class MatchTest
     {
         final Settings settings = new Settings();
         settings.cycleMode(1);
-        final Match match = create(Mode.DUO, Speed.STANDARD);
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
         serveFirst(match);
-        match.getInput(Match.SECOND).aim(30.0);
+        match.getPaddle(Match.SECOND).aim(30.0);
         assertTrue(runUntil(match, Match.EVENT_GOAL));
 
         match.start(settings);
@@ -518,5 +543,159 @@ final class MatchTest
         assertEquals(0.0, match.getTime(), 0.0);
         assertEquals(Match.FIRST, match.getServer());
         assertTrue(match.isServing());
+    }
+
+    /**
+     * Plays a rally where both paddles follow the ball, until a number of returns of each, and gives the lengths of
+     * the paddles at the end.
+     *
+     * @param match The match, with the ball in play.
+     * @param returns The number of returns of player 2 to wait for.
+     */
+    private static void rally(Match match, int returns)
+    {
+        final Ball ball = match.getBall();
+        int count = 0;
+        for (int i = 0; i < LIMIT * 10 && count < returns; i++)
+        {
+            match.getPaddle(Match.FIRST).aim(ball.getY());
+            match.getPaddle(Match.SECOND).aim(ball.getY());
+            match.update(STEP);
+            if ((match.getEvents() & Match.EVENT_HIT) != 0 && ball.getVelocityX() < 0.0)
+            {
+                count++;
+            }
+        }
+        assertEquals(returns, count);
+    }
+
+    /**
+     * The settings give the paddle length and the motion: the second paddle is smooth only for a second player.
+     */
+    @Test
+    void testLengthAndMotion()
+    {
+        final Match solo = create(Settings.Mode.SOLO_WALL, Settings.Speed.STANDARD, Settings.Length.SHORT,
+                                  Settings.Motion.SMOOTH);
+        final Match cpu = create(Settings.Mode.VS_CPU, Settings.Speed.STANDARD, Settings.Length.LONG,
+                                 Settings.Motion.SMOOTH);
+        final Match duo = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
+                                 Settings.Motion.SMOOTH);
+
+        assertEquals(Tuning.SHORT_LENGTH, solo.getPaddle(Match.FIRST).getLength(), 0.0);
+        assertEquals(Tuning.LONG_LENGTH, cpu.getPaddle(Match.SECOND).getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START, duo.getPaddle(Match.FIRST).getLength(), 0.0);
+        assertTrue(solo.getPaddle(Match.FIRST).isSmooth());
+        assertTrue(cpu.getPaddle(Match.FIRST).isSmooth());
+        assertFalse(cpu.getPaddle(Match.SECOND).isSmooth());
+        assertTrue(duo.getPaddle(Match.SECOND).isSmooth());
+    }
+
+    /**
+     * The smooth motion of the first paddle accelerates: a key held for one step moves it less than the direct one.
+     */
+    @Test
+    void testSmoothFirstPaddle()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.NORMAL,
+                                   Settings.Motion.SMOOTH);
+
+        match.getPaddle(Match.FIRST).push(Tuning.KEY_SPEED);
+        match.update(STEP);
+
+        final double moved = match.getPaddle(Match.FIRST).getY() - CENTER;
+        assertTrue(moved > 0.0);
+        assertTrue(moved < Tuning.KEY_SPEED * STEP);
+    }
+
+    /**
+     * A short paddle misses a ball that a long one returns, at the same distance from the paddle center.
+     */
+    @Test
+    void testLengthChangesReach()
+    {
+        final Match shortMatch = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHORT,
+                                        Settings.Motion.DIRECT);
+        final Match longMatch = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.LONG,
+                                       Settings.Motion.DIRECT);
+        serveFirst(shortMatch);
+        serveFirst(longMatch);
+        shortMatch.getPaddle(Match.SECOND).aim(CENTER - 24.0);
+        longMatch.getPaddle(Match.SECOND).aim(CENTER - 24.0);
+
+        assertTrue(runUntil(shortMatch, Match.EVENT_GOAL));
+        assertTrue(runUntil(longMatch, Match.EVENT_HIT));
+        assertEquals(1, shortMatch.getFirstScore());
+        assertEquals(0, longMatch.getFirstScore());
+    }
+
+    /**
+     * In the shrink mode a paddle shortens at each of its returns, down to the minimum, and the other one is kept.
+     */
+    @Test
+    void testShrinkAtReturns()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
+                                   Settings.Motion.DIRECT);
+        final Paddle first = match.getPaddle(Match.FIRST);
+        final Paddle second = match.getPaddle(Match.SECOND);
+        serveFirst(match);
+
+        rally(match, 1);
+        assertEquals(Tuning.SHRINK_START - Tuning.SHRINK_STEP, second.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START, first.getLength(), 0.0);
+
+        rally(match, 1);
+        assertEquals(Tuning.SHRINK_START - 2.0 * Tuning.SHRINK_STEP, second.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START - Tuning.SHRINK_STEP, first.getLength(), 0.0);
+
+        rally(match, 30);
+        assertEquals(Tuning.SHRINK_MIN, first.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_MIN, second.getLength(), 0.0);
+        assertFalse(match.isServing());
+    }
+
+    /**
+     * In the shrink mode both paddles are long again after a point, but not on the winning point.
+     */
+    @Test
+    void testShrinkRestoredAfterPoint()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
+                                   Settings.Motion.DIRECT);
+        final Paddle second = match.getPaddle(Match.SECOND);
+
+        playPointOfSecond(match);
+
+        assertEquals(1, match.getSecondScore());
+        assertEquals(Tuning.SHRINK_START, second.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START, match.getPaddle(Match.FIRST).getLength(), 0.0);
+
+        for (int point = 2; point <= Tuning.POINTS_TO_WIN; point++)
+        {
+            playPointOfSecond(match);
+        }
+
+        assertTrue(match.isOver());
+        assertEquals(Tuning.SHRINK_START - Tuning.SHRINK_STEP, second.getLength(), 0.0);
+    }
+
+    /**
+     * The winning point reports the end of the match with the goal; the other points report the goal only.
+     */
+    @Test
+    void testEventOver()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
+        for (int point = 1; point < Tuning.POINTS_TO_WIN; point++)
+        {
+            playPointOfSecond(match);
+            assertEquals(Match.EVENT_GOAL, match.getEvents() & (Match.EVENT_GOAL | Match.EVENT_OVER));
+        }
+
+        playPointOfSecond(match);
+
+        assertEquals(Match.EVENT_GOAL | Match.EVENT_OVER, match.getEvents() & (Match.EVENT_GOAL | Match.EVENT_OVER));
+        assertTrue(match.isOver());
     }
 }

@@ -144,7 +144,7 @@ final class OpponentTest
         final double goal = 200.0;
         paddle.steer(start, 1000.0, 1.0);
         launch(goal, 0.0);
-        opponent.reset(Difficulty.NORMAL);
+        opponent.reset(Settings.Difficulty.NORMAL);
 
         for (int i = 0; i < 10; i++)
         {
@@ -168,7 +168,7 @@ final class OpponentTest
         final double start = 60.0;
         paddle.steer(start, 1000.0, 1.0);
         launch(200.0, 0.0);
-        opponent.reset(Difficulty.HARD);
+        opponent.reset(Settings.Difficulty.HARD);
 
         for (int i = 0; i < 4; i++)
         {
@@ -190,7 +190,7 @@ final class OpponentTest
         paddle.steer(start, 1000.0, 1.0);
         launch(200.0, 0.0);
         ball.launch(-1, Tuning.SERVE_SPEED, 0.0);
-        opponent.reset(Difficulty.EASY);
+        opponent.reset(Settings.Difficulty.EASY);
 
         for (int i = 0; i < 100; i++)
         {
@@ -206,7 +206,7 @@ final class OpponentTest
     @Test
     void testReadyToServe()
     {
-        opponent.reset(Difficulty.NORMAL);
+        opponent.reset(Settings.Difficulty.NORMAL);
         opponent.prepareServe();
 
         assertFalse(opponent.isReadyToServe(Tuning.CPU_SERVE_DELAY / 2.0));
@@ -224,7 +224,7 @@ final class OpponentTest
         settings.cycleDifficulty(1);
         final Match match = new Match(new RandomSource(7L));
         match.start(settings);
-        match.getInput(Match.FIRST).serve();
+        match.getPaddle(Match.FIRST).serve();
         int returns = 0;
 
         for (int i = 0; i < 400; i++)

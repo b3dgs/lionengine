@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.runtime.Scene;
 final class MenuScene implements Scene
 {
     /** Options, in their order on screen. */
-    private static final Option[] OPTIONS = Option.values();
+    private static final MenuOption[] OPTIONS = MenuOption.values();
     /** Title, first part. */
     private static final String TITLE_START = "NEON ";
     /** Title, second part. */
@@ -58,9 +58,9 @@ final class MenuScene implements Scene
     /** Top of the subtitle. */
     private static final int SUBTITLE_Y = 60;
     /** Top of the first option. */
-    private static final int FIRST_Y = 80;
+    private static final int FIRST_Y = 76;
     /** Height of an option row. */
-    private static final int ROW = 19;
+    private static final int ROW = 17;
     /** Left edge of the labels. */
     private static final int LABEL_X = 136;
     /** Right edge of the values. */
@@ -83,7 +83,7 @@ final class MenuScene implements Scene
     /** Context of the game. */
     private final Context context;
     /** Index of the chosen option. */
-    private int selected = Option.PLAY.ordinal();
+    private int selected = MenuOption.PLAY.ordinal();
     /** Help line while a key is captured. */
     private String capturePrompt = HELP;
 
@@ -240,12 +240,12 @@ final class MenuScene implements Scene
      */
     private void activate()
     {
-        final Option option = OPTIONS[selected];
-        if (option == Option.PLAY)
+        final MenuOption option = OPTIONS[selected];
+        if (option == MenuOption.PLAY)
         {
             context.showMatch();
         }
-        else if (option == Option.QUIT)
+        else if (option == MenuOption.QUIT)
         {
             context.quit();
         }
@@ -264,7 +264,7 @@ final class MenuScene implements Scene
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        context.drawBackground();
+        context.getCourt().drawBackground(alpha);
         final Text text = context.getText();
         final int titleWidth = Text.width(TITLE_START + TITLE_END, TITLE_SCALE);
         final double titleX = (Game.WIDTH - titleWidth) / 2.0;
@@ -287,7 +287,7 @@ final class MenuScene implements Scene
      */
     private void renderOption(Text text, int index)
     {
-        final Option option = OPTIONS[index];
+        final MenuOption option = OPTIONS[index];
         final boolean chosen = index == selected;
         final int color = getColor(option, chosen);
         final int y = FIRST_Y + index * ROW;
@@ -313,7 +313,7 @@ final class MenuScene implements Scene
      * @param chosen {@code true} if it is the chosen one.
      * @return The color.
      */
-    private int getColor(Option option, boolean chosen)
+    private int getColor(MenuOption option, boolean chosen)
     {
         final int color;
         if (!option.isActive(context))

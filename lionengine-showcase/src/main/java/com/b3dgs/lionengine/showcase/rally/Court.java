@@ -16,12 +16,17 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.graphics.Animation;
+import com.b3dgs.lionengine.graphics.AnimationLoop;
+import com.b3dgs.lionengine.graphics.Animator;
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * Where the court is on screen: converts court coordinates ({@link Tuning}) to logical-frame pixels and back, for the
- * horizontal or the vertical view, and draws the images of the court in the orientation of the view.
+ * The arena on screen: the animated background, the court in the horizontal or the vertical view, the neon sprites,
+ * and the effects of a point (a camera shake and a flash).
  *
  * <p>
  * The court is centered in the logical frame. In the horizontal view the court {@code x} goes right and {@code y} goes
@@ -30,33 +35,95 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * keys and the mouse follow: {@link #toCourtY(double, double)} reads the pointer on that axis. Images are drawn as they
  * are in the horizontal view and turned with the render command rotation in the vertical one.
  * </p>
+ *
+ * <p>
+ * The grid below the horizon scrolls and the paddles and the ball breathe, through {@link Animator}s of sheet frames
+ * advanced by the update step. A shake comes from a {@link Camera} of one pixel per meter used only for its shake: the
+ * court, the paddles and the ball move by its whole-pixel offset, the background and the text do not.
+ * </p>
  */
 final class Court
 {
     /** Rotation of the images in the vertical view, in degrees counter-clockwise. */
     private static final float QUARTER_TURN = 90.0F;
     /** Center of the logical frame. */
-    private static final double CENTER_X = Game.WIDTH / 2.0;
+    private static final int CENTER_X = Game.WIDTH / 2;
     /** Center of the logical frame. */
-    private static final double CENTER_Y = Game.HEIGHT / 2.0;
+    private static final int CENTER_Y = Game.HEIGHT / 2;
     /** Half of the court length. */
     private static final double HALF_LENGTH = Tuning.LENGTH / 2.0;
     /** Half of the court width. */
     private static final double HALF_WIDTH = Tuning.WIDTH / 2.0;
+    /** Top of the grid, the horizon line of the background. */
+    private static final int HORIZON = 210;
+    /** Frames of the grid scrolling. */
+    private static final int GRID_FRAMES = 8;
+    /** Duration of a grid frame, in seconds. */
+    private static final double GRID_FRAME = 0.07;
+    /** Frames of the breathing glow. */
+    private static final int GLOW_FRAMES = 6;
+    /** Duration of a glow frame, in seconds. */
+    private static final double GLOW_FRAME = 0.11;
+    /** Opacity of a flash at its start. */
+    private static final double FLASH_ALPHA = 0.55;
+    /** Layer of the background. */
+    private static final int BACKGROUND_LAYER = -2;
+    /** Layer of the flash, below the text. */
+    private static final int FLASH_LAYER = Text.LAYER - 1;
+    /** No tint. */
+    private static final int NO_TINT = 0xFFFFFFFF;
+
+    /**
+     * Returns the frames {@code 0} to {@code count - 1}.
+     *
+     * @param count The number of frames.
+     * @return The frames, in order.
+     */
+    private static int[] frames(int count)
+    {
+        final int[] frames = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            frames[i] = i;
+        }
+        return frames;
+    }
 
     /** Render commands of the frame. */
     private final CommandBuffer commands;
+    /** Images of the game. */
+    private final Assets assets;
+    /** Camera used for its shake only, one pixel per meter, centered on the frame. */
+    private final Camera camera = new Camera(Game.WIDTH, Game.HEIGHT, Game.WIDTH);
+    /** Scrolling of the grid. */
+    private final Animator grid = new Animator();
+    /** Breathing of the glow. */
+    private final Animator glow = new Animator();
     /** Current view. */
-    private View view = View.HORIZONTAL;
+    private Settings.View view = Settings.View.HORIZONTAL;
+    /** Time left of the flash, in seconds. */
+    private double flash;
+    /** Duration of the flash, in seconds. */
+    private double flashDuration = 1.0;
+    /** Color of the flash. */
+    private int flashColor = NO_TINT;
+    /** Horizontal offset of the shake of this frame, in pixels. */
+    private int shakeX;
+    /** Vertical offset of the shake of this frame, in pixels. */
+    private int shakeY;
 
     /**
-     * Creates the court in the horizontal view.
+     * Creates the arena in the horizontal view, its animations playing.
      *
      * @param commands The render commands of the frame.
+     * @param assets The images of the game.
      */
-    Court(CommandBuffer commands)
+    Court(CommandBuffer commands, Assets assets)
     {
         this.commands = commands;
+        this.assets = assets;
+        grid.play(new Animation(frames(GRID_FRAMES), GRID_FRAME, AnimationLoop.LOOP));
+        glow.play(new Animation(frames(GLOW_FRAMES), GLOW_FRAME, AnimationLoop.PING_PONG));
     }
 
     /**
@@ -64,7 +131,7 @@ final class Court
      *
      * @param view The view.
      */
-    void setView(View view)
+    void setView(Settings.View view)
     {
         this.view = view;
     }
@@ -74,13 +141,42 @@ final class Court
      *
      * @return The view.
      */
-    View getView()
+    Settings.View getView()
     {
         return view;
     }
 
     /**
-     * Converts a court position to a horizontal frame position.
+     * Advances the animations, the shake and the flash by one update step.
+     *
+     * @param seconds The step duration, in seconds.
+     */
+    void update(double seconds)
+    {
+        camera.capture();
+        camera.update(seconds);
+        grid.update(seconds);
+        glow.update(seconds);
+        flash = Math.max(0.0, flash - seconds);
+    }
+
+    /**
+     * Shakes the court and flashes the screen.
+     *
+     * @param amplitude The shake amplitude, in pixels.
+     * @param duration The duration of the shake and the flash, in seconds.
+     * @param color The color of the flash, packed {@code 0xAARRGGBB}.
+     */
+    void impact(double amplitude, double duration, int color)
+    {
+        camera.shake(amplitude, Tuning.SHAKE_FREQUENCY, duration);
+        flash = duration;
+        flashDuration = duration;
+        flashColor = color;
+    }
+
+    /**
+     * Converts a court position to a horizontal frame position, the shake included.
      *
      * @param x The position along the court.
      * @param y The position across the court.
@@ -88,20 +184,12 @@ final class Court
      */
     double toFrameX(double x, double y)
     {
-        final double frameX;
-        if (view == View.HORIZONTAL)
-        {
-            frameX = CENTER_X + x - HALF_LENGTH;
-        }
-        else
-        {
-            frameX = CENTER_X + y - HALF_WIDTH;
-        }
-        return frameX;
+        final double offset = view == Settings.View.HORIZONTAL ? x - HALF_LENGTH : y - HALF_WIDTH;
+        return CENTER_X + shakeX + offset;
     }
 
     /**
-     * Converts a court position to a vertical frame position.
+     * Converts a court position to a vertical frame position, the shake included.
      *
      * @param x The position along the court.
      * @param y The position across the court.
@@ -109,20 +197,12 @@ final class Court
      */
     double toFrameY(double x, double y)
     {
-        final double frameY;
-        if (view == View.HORIZONTAL)
-        {
-            frameY = CENTER_Y + y - HALF_WIDTH;
-        }
-        else
-        {
-            frameY = CENTER_Y + HALF_LENGTH - x;
-        }
-        return frameY;
+        final double offset = view == Settings.View.HORIZONTAL ? y - HALF_WIDTH : HALF_LENGTH - x;
+        return CENTER_Y + shakeY + offset;
     }
 
     /**
-     * Converts a frame position, such as the mouse pointer, to a position across the court.
+     * Converts a frame position, such as the mouse pointer, to a position across the court, without the shake.
      *
      * @param frameX The horizontal position in logical-frame pixels.
      * @param frameY The vertical position in logical-frame pixels.
@@ -130,38 +210,94 @@ final class Court
      */
     double toCourtY(double frameX, double frameY)
     {
-        final double y;
-        if (view == View.HORIZONTAL)
-        {
-            y = frameY - CENTER_Y + HALF_WIDTH;
-        }
-        else
-        {
-            y = frameX - CENTER_X + HALF_WIDTH;
-        }
-        return y;
+        final double frame = view == Settings.View.HORIZONTAL ? frameY - CENTER_Y : frameX - CENTER_X;
+        return frame + HALF_WIDTH;
     }
 
     /**
-     * Draws an image of the horizontal view centered on a court position, turned for the view.
+     * Draws the background: the sky and the scrolling grid; begins a frame by reading the shake offset.
      *
-     * @param image The image.
+     * @param alpha The interpolation factor of the frame.
+     */
+    void drawBackground(double alpha)
+    {
+        shakeX = -(camera.getPixelX(alpha) + CENTER_X);
+        shakeY = camera.getPixelY(alpha) + CENTER_Y;
+        final Image sky = assets.getBackground();
+        commands.add(sky.getTexture(), 0, 0, sky.getWidth(), sky.getHeight()).layer(BACKGROUND_LAYER);
+        final SpriteSheet sheet = assets.getGrid();
+        final int frame = grid.getFrame();
+        commands.add(sheet.getImage().getTexture(),
+                     sheet.getCellX(frame),
+                     sheet.getCellY(frame),
+                     sheet.getCellWidth(),
+                     sheet.getCellHeight())
+                .position(0.0F, HORIZON)
+                .layer(BACKGROUND_LAYER);
+    }
+
+    /**
+     * Draws the court.
+     *
+     * @param layer The layer.
+     */
+    void drawCourt(int layer)
+    {
+        final Image image = assets.getCourt();
+        commands.add(image.getTexture(), 0, 0, image.getWidth(), image.getHeight());
+        place(image.getWidth(), image.getHeight(), HALF_LENGTH, HALF_WIDTH).layer(layer);
+    }
+
+    /**
+     * Draws the breathing frame of a neon sheet of the horizontal view, centered on a court position.
+     *
+     * @param sheet The sheet of glow frames.
      * @param x The position along the court.
      * @param y The position across the court.
      * @param stretch The scale across the court, {@code 1} for none.
      * @param color The tint, packed {@code 0xAARRGGBB}.
      * @param layer The layer.
      */
-    void draw(Image image, double x, double y, double stretch, int color, int layer)
+    void drawNeon(SpriteSheet sheet, double x, double y, double stretch, int color, int layer)
     {
-        final int width = image.getWidth();
-        final int height = image.getHeight();
-        commands.add(image.getTexture(), 0, 0, width, height)
-                .pivot((float) (width / 2.0), (float) (height / 2.0))
-                .position((float) toFrameX(x, y), (float) toFrameY(x, y))
-                .scale(1.0F, (float) stretch)
-                .rotation(view == View.HORIZONTAL ? 0.0F : QUARTER_TURN)
-                .tint(color)
-                .layer(layer);
+        final int frame = glow.getFrame();
+        final int width = sheet.getCellWidth();
+        final int height = sheet.getCellHeight();
+        commands.add(sheet.getImage().getTexture(), sheet.getCellX(frame), sheet.getCellY(frame), width, height);
+        place(width, height, x, y).scale(1.0F, (float) stretch).tint(color).layer(layer);
+    }
+
+    /**
+     * Draws the flash, fading out, over the whole frame.
+     */
+    void drawFlash()
+    {
+        if (flash > 0.0)
+        {
+            final Image white = assets.getWhite();
+            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+                    .scale((float) ((double) Game.WIDTH / white.getWidth()),
+                           (float) ((double) Game.HEIGHT / white.getHeight()))
+                    .tint(flashColor)
+                    .alpha((float) (FLASH_ALPHA * flash / flashDuration))
+                    .layer(FLASH_LAYER);
+        }
+    }
+
+    /**
+     * Places the last render command, a source rectangle of the horizontal view, centered on a court position and
+     * turned for the view.
+     *
+     * @param width The width of the source rectangle.
+     * @param height The height of the source rectangle.
+     * @param x The position along the court.
+     * @param y The position across the court.
+     * @return The render commands, to complete the entry.
+     */
+    private CommandBuffer place(int width, int height, double x, double y)
+    {
+        return commands.pivot((float) (width / 2.0), (float) (height / 2.0))
+                       .position((float) toFrameX(x, y), (float) toFrameY(x, y))
+                       .rotation(view == Settings.View.HORIZONTAL ? 0.0F : QUARTER_TURN);
     }
 }
