@@ -65,6 +65,10 @@ final class AwtInputPointerTest
     private static final int EVENTS = 10_000;
     /** Bytes tolerated for the allocation measurement itself: far below one allocation per event. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Largest number of warm-up rounds before the measure, as in the other allocation tests. */
+    private static final int WARM_UP_ROUNDS = 20;
+    /** Largest number of measured rounds, the smallest kept. */
+    private static final int MEASURES = 3;
 
     /** Canvas of the platform. */
     private final Canvas canvas = new Canvas();
@@ -229,7 +233,10 @@ final class AwtInputPointerTest
 
     /**
      * Posting and delivering mouse moves through the inbox of a game loop allocates nothing beyond the AWT events,
-     * which AWT creates. A first run warms up the code paths.
+     * which AWT creates. Warm-up rounds run until one allocates nothing, then the smallest of up to
+     * {@value #MEASURES} measured rounds is kept, as in the other allocation tests: a compilation or deoptimization by
+     * the JIT during a single measured round can allocate a few kilobytes once, while an allocation per event would
+     * show in every round.
      */
     @Test
     void testNoAllocation()
@@ -248,13 +255,42 @@ final class AwtInputPointerTest
         final MouseEvent first = AwtInputFixtures.motion(canvas, MouseEvent.MOUSE_MOVED, 10, 20);
         final MouseEvent second = AwtInputFixtures.motion(canvas, MouseEvent.MOUSE_DRAGGED, 30, 40);
         assertEquals(EVENTS * 20.0, play(motion, first, second, loopInbox), EPSILON);
+        int round = 1;
+        while (measure(bean, motion, first, second, loopInbox) > 0L && round < WARM_UP_ROUNDS)
+        {
+            round++;
+        }
 
+        long allocated = measure(bean, motion, first, second, loopInbox);
+        for (int i = 1; i < MEASURES && allocated >= ALLOCATION_TOLERANCE; i++)
+        {
+            allocated = Math.min(allocated, measure(bean, motion, first, second, loopInbox));
+        }
+
+        final long smallest = allocated;
+        assertTrue(smallest < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + smallest);
+        assertEquals(EVENTS * 20.0, play(motion, first, second, loopInbox), EPSILON);
+    }
+
+    /**
+     * Plays one round of mouse moves and measures the bytes allocated by the thread meanwhile.
+     *
+     * @param bean The thread bean.
+     * @param motion The mouse motion listener.
+     * @param first The first event.
+     * @param second The second event, which the step sees.
+     * @param loopInbox The inbox.
+     * @return The allocated bytes.
+     */
+    private long measure(ThreadMXBean bean,
+                         MouseMotionListener motion,
+                         MouseEvent first,
+                         MouseEvent second,
+                         Inbox loopInbox)
+    {
         final long before = bean.getCurrentThreadAllocatedBytes();
-        final double sum = play(motion, first, second, loopInbox);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(EVENTS * 20.0, sum, EPSILON);
+        play(motion, first, second, loopInbox);
+        return bean.getCurrentThreadAllocatedBytes() - before;
     }
 
     /**
