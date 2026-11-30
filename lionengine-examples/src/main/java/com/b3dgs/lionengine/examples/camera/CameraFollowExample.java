@@ -86,9 +86,9 @@ public final class CameraFollowExample
         final long hero = createHero(world, transformables, movables);
 
         final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
-        camera.setFollowLookup(new WorldFollowLookup(world, transformables));
-        camera.setTimeConstant(TIME_CONSTANT);
-        camera.follow(hero);
+        camera.getFollow().setLookup(new WorldFollowLookup(world, transformables));
+        camera.getFollow().setTimeConstant(TIME_CONSTANT);
+        camera.getFollow().start(hero);
         camera.snap();
 
         for (int step = 0; step < STEPS; step++)
@@ -113,7 +113,7 @@ public final class CameraFollowExample
         world.update(STEP_SECONDS);
         camera.update(STEP_SECONDS);
 
-        return new Result(heroX, cameraX, snappedX, camera.isFollowing(), camera.getX());
+        return new Result(heroX, cameraX, snappedX, camera.getFollow().isActive(), camera.getX());
     }
 
     /**

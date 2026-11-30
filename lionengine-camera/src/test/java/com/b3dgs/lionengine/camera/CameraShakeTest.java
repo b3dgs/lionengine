@@ -401,10 +401,10 @@ final class CameraShakeTest
         lookup.place(1L, 4.0, 2.0);
         final Camera camera = create();
         final Camera still = create();
-        camera.setFollowLookup(lookup);
-        still.setFollowLookup(lookup);
-        camera.follow(1L);
-        still.follow(1L);
+        camera.getFollow().setLookup(lookup);
+        still.getFollow().setLookup(lookup);
+        camera.getFollow().start(1L);
+        still.getFollow().start(1L);
         camera.zoomTo(2.0, 0.25);
         still.zoomTo(2.0, 0.25);
         camera.shake(1.0, 20.0, 0.5);

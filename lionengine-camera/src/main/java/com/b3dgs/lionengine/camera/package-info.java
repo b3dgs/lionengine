@@ -16,7 +16,7 @@
  */
 
 /**
- * Camera: view rectangle, view transform, zoom, follow through a primitive lookup, smoothing, bounds, dead zone and
- * shake.
+ * Camera: view rectangle, view transform, zoom, follow through a primitive lookup with smoothing, dead zone and offset,
+ * bounds and shake.
  */
 package com.b3dgs.lionengine.camera;

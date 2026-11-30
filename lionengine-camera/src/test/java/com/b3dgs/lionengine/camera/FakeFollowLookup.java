@@ -62,7 +62,7 @@ public final class FakeFollowLookup implements FollowLookup
         keys = new long[capacity];
         xs = new double[capacity];
         ys = new double[capacity];
-        Arrays.fill(keys, Camera.NO_TARGET);
+        Arrays.fill(keys, CameraFollow.NO_TARGET);
     }
 
     /**
@@ -78,7 +78,7 @@ public final class FakeFollowLookup implements FollowLookup
         int index = indexOf(key);
         if (index < 0)
         {
-            index = indexOf(Camera.NO_TARGET);
+            index = indexOf(CameraFollow.NO_TARGET);
             if (index < 0)
             {
                 throw new IllegalStateException("Fake follow lookup full");
@@ -99,7 +99,7 @@ public final class FakeFollowLookup implements FollowLookup
         final int index = indexOf(key);
         if (index >= 0)
         {
-            keys[index] = Camera.NO_TARGET;
+            keys[index] = CameraFollow.NO_TARGET;
         }
     }
 
@@ -117,7 +117,7 @@ public final class FakeFollowLookup implements FollowLookup
     public boolean locate(long key, double[] position)
     {
         calls++;
-        final int index = key == Camera.NO_TARGET ? -1 : indexOf(key);
+        final int index = key == CameraFollow.NO_TARGET ? -1 : indexOf(key);
         if (index >= 0)
         {
             position[0] = xs[index];

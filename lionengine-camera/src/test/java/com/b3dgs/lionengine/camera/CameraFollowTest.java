@@ -60,7 +60,7 @@ final class CameraFollowTest
     private static Camera create(FollowLookup lookup)
     {
         final Camera camera = new Camera(320, 240, 20.0);
-        camera.setFollowLookup(lookup);
+        camera.getFollow().setLookup(lookup);
         return camera;
     }
 
@@ -97,11 +97,11 @@ final class CameraFollowTest
     {
         final Camera camera = new Camera(320, 240, 20.0);
 
-        assertFalse(camera.isFollowing());
-        assertEquals(Camera.NO_TARGET, camera.getFollowKey());
-        assertEquals(Camera.DEFAULT_TIME_CONSTANT, camera.getTimeConstant(), EXACT);
-        assertEquals(0.0, camera.getTimeConstant(), EXACT);
-        assertEquals(Double.POSITIVE_INFINITY, camera.getSnapDistance(), EXACT);
+        assertFalse(camera.getFollow().isActive());
+        assertEquals(CameraFollow.NO_TARGET, camera.getFollow().getKey());
+        assertEquals(CameraFollow.DEFAULT_TIME_CONSTANT, camera.getFollow().getTimeConstant(), EXACT);
+        assertEquals(0.0, camera.getFollow().getTimeConstant(), EXACT);
+        assertEquals(Double.POSITIVE_INFINITY, camera.getFollow().getSnapDistance(), EXACT);
 
         camera.update(STEP);
         camera.snap();
@@ -119,10 +119,10 @@ final class CameraFollowTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 3.0, 4.0);
         final Camera camera = create(lookup);
-        camera.follow(HERO);
+        camera.getFollow().start(HERO);
 
-        assertTrue(camera.isFollowing());
-        assertEquals(HERO, camera.getFollowKey());
+        assertTrue(camera.getFollow().isActive());
+        assertEquals(HERO, camera.getFollow().getKey());
         assertCenter(0.0, 0.0, camera);
         assertEquals(0, lookup.getCalls());
 
@@ -148,12 +148,12 @@ final class CameraFollowTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         final Camera camera = create(lookup);
         camera.setPosition(2.0, 1.0);
-        camera.follow(FLAG);
+        camera.getFollow().start(FLAG);
 
         step(camera, STEP);
 
-        assertFalse(camera.isFollowing());
-        assertEquals(Camera.NO_TARGET, camera.getFollowKey());
+        assertFalse(camera.getFollow().isActive());
+        assertEquals(CameraFollow.NO_TARGET, camera.getFollow().getKey());
         assertCenter(2.0, 1.0, camera);
     }
 
@@ -167,8 +167,8 @@ final class CameraFollowTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 8.0, 0.0);
         final Camera camera = create(lookup);
-        camera.setTimeConstant(0.5);
-        camera.follow(HERO);
+        camera.getFollow().setTimeConstant(0.5);
+        camera.getFollow().start(HERO);
         for (int i = 0; i < 10; i++)
         {
             step(camera, STEP);
@@ -178,14 +178,14 @@ final class CameraFollowTest
 
         step(camera, STEP);
 
-        assertFalse(camera.isFollowing());
+        assertFalse(camera.getFollow().isActive());
         assertEquals(x, camera.getX(), EXACT);
         assertTrue(x > 0.0 && x < 8.0);
 
         lookup.place(HERO, 1.0, 1.0);
         step(camera, STEP);
 
-        assertFalse(camera.isFollowing());
+        assertFalse(camera.getFollow().isActive());
         assertCenter(x, 0.0, camera);
     }
 
@@ -198,15 +198,15 @@ final class CameraFollowTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 3.0, 4.0);
         final Camera camera = create(lookup);
-        camera.follow(HERO);
+        camera.getFollow().start(HERO);
         step(camera, STEP);
-        camera.stopFollow();
+        camera.getFollow().stop();
         lookup.place(HERO, 6.0, 6.0);
 
         step(camera, STEP);
         camera.snap();
 
-        assertFalse(camera.isFollowing());
+        assertFalse(camera.getFollow().isActive());
         assertCenter(3.0, 4.0, camera);
         assertEquals(1, lookup.getCalls());
     }
@@ -231,8 +231,8 @@ final class CameraFollowTest
         lookup.place(HERO, 10.0, -4.0);
         lookup.place(FLAG, -2.0, 6.0);
         final Camera camera = create(lookup);
-        camera.setTimeConstant(timeConstant);
-        camera.follow(HERO);
+        camera.getFollow().setTimeConstant(timeConstant);
+        camera.getFollow().start(HERO);
         final int stepsPerSixth = rate / 6;
         final double step = 1.0 / rate;
         final double switchX = 10.0 * -StrictMath.expm1(-1.0);
@@ -241,7 +241,7 @@ final class CameraFollowTest
         {
             if (sixth == 4)
             {
-                camera.follow(FLAG);
+                camera.getFollow().start(FLAG);
             }
             for (int i = 0; i < stepsPerSixth; i++)
             {
@@ -278,13 +278,13 @@ final class CameraFollowTest
         lookup.place(HERO, 4.0, 0.0);
         lookup.place(FLAG, 4.0, 12.0);
         final Camera camera = create(lookup);
-        camera.setTimeConstant(1.0);
-        camera.follow(HERO);
+        camera.getFollow().setTimeConstant(1.0);
+        camera.getFollow().start(HERO);
         step(camera, STEP);
         final double x = camera.getX();
-        camera.follow(FLAG);
+        camera.getFollow().start(FLAG);
 
-        assertEquals(FLAG, camera.getFollowKey());
+        assertEquals(FLAG, camera.getFollow().getKey());
 
         step(camera, STEP);
         final double factor = -StrictMath.expm1(-STEP);
@@ -292,8 +292,8 @@ final class CameraFollowTest
         assertEquals(x + (4.0 - x) * factor, camera.getX(), EXACT);
         assertEquals(12.0 * factor, camera.getY(), EXACT);
 
-        camera.setTimeConstant(0.0);
-        camera.follow(HERO);
+        camera.getFollow().setTimeConstant(0.0);
+        camera.getFollow().start(HERO);
         step(camera, STEP);
 
         assertCenter(4.0, 0.0, camera);
@@ -309,20 +309,20 @@ final class CameraFollowTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 50.0, 2.0);
         final Camera camera = create(lookup);
-        camera.setTimeConstant(1.0);
-        camera.follow(HERO);
+        camera.getFollow().setTimeConstant(1.0);
+        camera.getFollow().start(HERO);
         camera.capture();
 
         camera.snap();
 
         assertCenter(50.0, 2.0, camera);
         assertEquals(camera.getViewTransform(1.0), camera.getViewTransform(0.0));
-        assertTrue(camera.isFollowing());
+        assertTrue(camera.getFollow().isActive());
 
         lookup.remove(HERO);
         camera.snap();
 
-        assertFalse(camera.isFollowing());
+        assertFalse(camera.getFollow().isActive());
         assertCenter(50.0, 2.0, camera);
     }
 
@@ -335,11 +335,11 @@ final class CameraFollowTest
         final FakeFollowLookup lookup = new FakeFollowLookup();
         lookup.place(HERO, 3.0, 4.0);
         final Camera camera = create(lookup);
-        camera.setTimeConstant(1.0);
-        camera.setSnapDistance(5.0);
-        camera.follow(HERO);
+        camera.getFollow().setTimeConstant(1.0);
+        camera.getFollow().setSnapDistance(5.0);
+        camera.getFollow().start(HERO);
 
-        assertEquals(5.0, camera.getSnapDistance(), EXACT);
+        assertEquals(5.0, camera.getFollow().getSnapDistance(), EXACT);
 
         step(camera, STEP);
         final double factor = -StrictMath.expm1(-STEP);
@@ -353,7 +353,7 @@ final class CameraFollowTest
         assertCenter(20.0, -3.0, camera);
         assertEquals(camera.getViewRectangle(1.0), camera.getViewRectangle(0.0));
 
-        camera.setSnapDistance(Camera.DEFAULT_SNAP_DISTANCE);
+        camera.getFollow().setSnapDistance(CameraFollow.DEFAULT_SNAP_DISTANCE);
         lookup.place(HERO, 1.0E6, -3.0);
         step(camera, STEP);
 
@@ -371,12 +371,12 @@ final class CameraFollowTest
         final FakeFollowLookup second = new FakeFollowLookup(1);
         second.place(HERO, -1.0, 2.0);
         final Camera camera = create(first);
-        camera.follow(HERO);
-        camera.setFollowLookup(second);
+        camera.getFollow().start(HERO);
+        camera.getFollow().setLookup(second);
 
         step(camera, STEP);
 
-        assertEquals(HERO, camera.getFollowKey());
+        assertEquals(HERO, camera.getFollow().getKey());
         assertCenter(-1.0, 2.0, camera);
         assertEquals(0, first.getCalls());
         assertThrows(IllegalStateException.class, () -> second.place(FLAG, 0.0, 0.0));
@@ -389,24 +389,27 @@ final class CameraFollowTest
     @Test
     void testRefusals()
     {
-        final Camera alone = new Camera(320, 240, 20.0);
+        final CameraFollow alone = new Camera(320, 240, 20.0).getFollow();
 
         assertEquals("No follow lookup set",
-                     assertThrows(IllegalStateException.class, () -> alone.follow(HERO)).getMessage());
+                     assertThrows(IllegalStateException.class, () -> alone.start(HERO)).getMessage());
         assertEquals("Follow lookup null",
-                     assertThrows(IllegalArgumentException.class, () -> alone.setFollowLookup(null)).getMessage());
+                     assertThrows(IllegalArgumentException.class, () -> alone.setLookup(null)).getMessage());
 
         final Camera camera = create(new FakeFollowLookup());
+        final CameraFollow follow = camera.getFollow();
 
         assertEquals("Follow key invalid: 0",
-                     assertThrows(IllegalArgumentException.class, () -> camera.follow(Camera.NO_TARGET)).getMessage());
+                     assertThrows(IllegalArgumentException.class,
+                                  () -> follow.start(CameraFollow.NO_TARGET)).getMessage());
         for (final double value : new double[]
         {
             -1.0, Double.NaN, Double.POSITIVE_INFINITY
         })
         {
             assertEquals("Time constant not zero or positive and finite: " + value,
-                         assertThrows(IllegalArgumentException.class, () -> camera.setTimeConstant(value)).getMessage());
+                         assertThrows(IllegalArgumentException.class,
+                                      () -> follow.setTimeConstant(value)).getMessage());
         }
         for (final double value : new double[]
         {
@@ -414,7 +417,8 @@ final class CameraFollowTest
         })
         {
             assertEquals("Snap distance not positive: " + value,
-                         assertThrows(IllegalArgumentException.class, () -> camera.setSnapDistance(value)).getMessage());
+                         assertThrows(IllegalArgumentException.class,
+                                      () -> follow.setSnapDistance(value)).getMessage());
         }
         for (final double value : new double[]
         {
@@ -425,9 +429,9 @@ final class CameraFollowTest
                          assertThrows(IllegalArgumentException.class, () -> camera.update(value)).getMessage());
         }
 
-        assertFalse(camera.isFollowing());
-        assertEquals(0.0, camera.getTimeConstant(), EXACT);
-        assertEquals(Double.POSITIVE_INFINITY, camera.getSnapDistance(), EXACT);
+        assertFalse(camera.getFollow().isActive());
+        assertEquals(0.0, camera.getFollow().getTimeConstant(), EXACT);
+        assertEquals(Double.POSITIVE_INFINITY, camera.getFollow().getSnapDistance(), EXACT);
     }
 
     /**
@@ -444,12 +448,12 @@ final class CameraFollowTest
             return true;
         });
         camera.setPosition(1.0, 2.0);
-        camera.follow(HERO);
+        camera.getFollow().start(HERO);
 
         assertEquals("Follow target not finite: NaN, 0.0",
                      assertThrows(IllegalStateException.class, () -> camera.update(STEP)).getMessage());
         assertThrows(IllegalStateException.class, camera::snap);
-        assertTrue(camera.isFollowing());
+        assertTrue(camera.getFollow().isActive());
         assertCenter(1.0, 2.0, camera);
     }
 
@@ -466,8 +470,8 @@ final class CameraFollowTest
             return true;
         });
         camera.setPosition(-Double.MAX_VALUE, 0.0);
-        camera.setTimeConstant(1.0);
-        camera.follow(HERO);
+        camera.getFollow().setTimeConstant(1.0);
+        camera.getFollow().start(HERO);
 
         assertThrows(IllegalArgumentException.class, () -> camera.update(STEP));
         assertEquals(-Double.MAX_VALUE, camera.getX(), EXACT);
