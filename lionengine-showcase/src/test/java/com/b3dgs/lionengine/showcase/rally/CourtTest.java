@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.rally;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -165,8 +164,8 @@ final class CourtTest
         assertEquals(sheet.getCellHeight(), commands.getSourceHeight(horizontal));
         assertEquals(sheet.getCellX(0), commands.getSourceX(horizontal));
         assertEquals(sheet.getCellY(0), commands.getSourceY(horizontal));
-        assertEquals(court.toFrameX(10.0, 20.0), commands.getX(horizontal), 0.0F);
-        assertEquals(court.toFrameY(10.0, 20.0), commands.getY(horizontal), 0.0F);
+        assertEquals(170.0F, commands.getX(horizontal), 0.0F);
+        assertEquals(80.0F, commands.getY(horizontal), 0.0F);
         assertEquals(court.toFrameX(10.0, 20.0), commands.getX(vertical), 0.0F);
         assertEquals(court.toFrameY(10.0, 20.0), commands.getY(vertical), 0.0F);
     }
@@ -282,7 +281,6 @@ final class CourtTest
         assertEquals(baseX, frameX(), DELTA);
         assertEquals(baseY, frameY(), DELTA);
         assertEquals(Math.rint(frameX()), frameX(), 0.0);
-        assertFalse(Double.isNaN(frameY()));
     }
 
     /**

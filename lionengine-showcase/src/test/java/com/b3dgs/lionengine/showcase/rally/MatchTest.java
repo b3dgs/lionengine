@@ -544,4 +544,158 @@ final class MatchTest
         assertEquals(Match.FIRST, match.getServer());
         assertTrue(match.isServing());
     }
+
+    /**
+     * Plays a rally where both paddles follow the ball, until a number of returns of each, and gives the lengths of
+     * the paddles at the end.
+     *
+     * @param match The match, with the ball in play.
+     * @param returns The number of returns of player 2 to wait for.
+     */
+    private static void rally(Match match, int returns)
+    {
+        final Ball ball = match.getBall();
+        int count = 0;
+        for (int i = 0; i < LIMIT * 10 && count < returns; i++)
+        {
+            match.getPaddle(Match.FIRST).aim(ball.getY());
+            match.getPaddle(Match.SECOND).aim(ball.getY());
+            match.update(STEP);
+            if ((match.getEvents() & Match.EVENT_HIT) != 0 && ball.getVelocityX() < 0.0)
+            {
+                count++;
+            }
+        }
+        assertEquals(returns, count);
+    }
+
+    /**
+     * The settings give the paddle length and the motion: the second paddle is smooth only for a second player.
+     */
+    @Test
+    void testLengthAndMotion()
+    {
+        final Match solo = create(Settings.Mode.SOLO_WALL, Settings.Speed.STANDARD, Settings.Length.SHORT,
+                                  Settings.Motion.SMOOTH);
+        final Match cpu = create(Settings.Mode.VS_CPU, Settings.Speed.STANDARD, Settings.Length.LONG,
+                                 Settings.Motion.SMOOTH);
+        final Match duo = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
+                                 Settings.Motion.SMOOTH);
+
+        assertEquals(Tuning.SHORT_LENGTH, solo.getPaddle(Match.FIRST).getLength(), 0.0);
+        assertEquals(Tuning.LONG_LENGTH, cpu.getPaddle(Match.SECOND).getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START, duo.getPaddle(Match.FIRST).getLength(), 0.0);
+        assertTrue(solo.getPaddle(Match.FIRST).isSmooth());
+        assertTrue(cpu.getPaddle(Match.FIRST).isSmooth());
+        assertFalse(cpu.getPaddle(Match.SECOND).isSmooth());
+        assertTrue(duo.getPaddle(Match.SECOND).isSmooth());
+    }
+
+    /**
+     * The smooth motion of the first paddle accelerates: a key held for one step moves it less than the direct one.
+     */
+    @Test
+    void testSmoothFirstPaddle()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.NORMAL,
+                                   Settings.Motion.SMOOTH);
+
+        match.getPaddle(Match.FIRST).push(Tuning.KEY_SPEED);
+        match.update(STEP);
+
+        final double moved = match.getPaddle(Match.FIRST).getY() - CENTER;
+        assertTrue(moved > 0.0);
+        assertTrue(moved < Tuning.KEY_SPEED * STEP);
+    }
+
+    /**
+     * A short paddle misses a ball that a long one returns, at the same distance from the paddle center.
+     */
+    @Test
+    void testLengthChangesReach()
+    {
+        final Match shortMatch = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHORT,
+                                        Settings.Motion.DIRECT);
+        final Match longMatch = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.LONG,
+                                       Settings.Motion.DIRECT);
+        serveFirst(shortMatch);
+        serveFirst(longMatch);
+        shortMatch.getPaddle(Match.SECOND).aim(CENTER - 24.0);
+        longMatch.getPaddle(Match.SECOND).aim(CENTER - 24.0);
+
+        assertTrue(runUntil(shortMatch, Match.EVENT_GOAL));
+        assertTrue(runUntil(longMatch, Match.EVENT_HIT));
+        assertEquals(1, shortMatch.getFirstScore());
+        assertEquals(0, longMatch.getFirstScore());
+    }
+
+    /**
+     * In the shrink mode a paddle shortens at each of its returns, down to the minimum, and the other one is kept.
+     */
+    @Test
+    void testShrinkAtReturns()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
+                                   Settings.Motion.DIRECT);
+        final Paddle first = match.getPaddle(Match.FIRST);
+        final Paddle second = match.getPaddle(Match.SECOND);
+        serveFirst(match);
+
+        rally(match, 1);
+        assertEquals(Tuning.SHRINK_START - Tuning.SHRINK_STEP, second.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START, first.getLength(), 0.0);
+
+        rally(match, 1);
+        assertEquals(Tuning.SHRINK_START - 2.0 * Tuning.SHRINK_STEP, second.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START - Tuning.SHRINK_STEP, first.getLength(), 0.0);
+
+        rally(match, 30);
+        assertEquals(Tuning.SHRINK_MIN, first.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_MIN, second.getLength(), 0.0);
+        assertFalse(match.isServing());
+    }
+
+    /**
+     * In the shrink mode both paddles are long again after a point, but not on the winning point.
+     */
+    @Test
+    void testShrinkRestoredAfterPoint()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
+                                   Settings.Motion.DIRECT);
+        final Paddle second = match.getPaddle(Match.SECOND);
+
+        playPointOfSecond(match);
+
+        assertEquals(1, match.getSecondScore());
+        assertEquals(Tuning.SHRINK_START, second.getLength(), 0.0);
+        assertEquals(Tuning.SHRINK_START, match.getPaddle(Match.FIRST).getLength(), 0.0);
+
+        for (int point = 2; point <= Tuning.POINTS_TO_WIN; point++)
+        {
+            playPointOfSecond(match);
+        }
+
+        assertTrue(match.isOver());
+        assertEquals(Tuning.SHRINK_START - Tuning.SHRINK_STEP, second.getLength(), 0.0);
+    }
+
+    /**
+     * The winning point reports the end of the match with the goal; the other points report the goal only.
+     */
+    @Test
+    void testEventOver()
+    {
+        final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD);
+        for (int point = 1; point < Tuning.POINTS_TO_WIN; point++)
+        {
+            playPointOfSecond(match);
+            assertEquals(Match.EVENT_GOAL, match.getEvents() & (Match.EVENT_GOAL | Match.EVENT_OVER));
+        }
+
+        playPointOfSecond(match);
+
+        assertEquals(Match.EVENT_GOAL | Match.EVENT_OVER, match.getEvents() & (Match.EVENT_GOAL | Match.EVENT_OVER));
+        assertTrue(match.isOver());
+    }
 }

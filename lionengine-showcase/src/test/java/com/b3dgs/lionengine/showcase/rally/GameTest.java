@@ -167,6 +167,91 @@ final class GameTest
     }
 
     /**
+     * The music loop is streamed from the start of the game, and its stream is pulled by the backend.
+     */
+    @Test
+    void testMusic()
+    {
+        assertEquals(1, audio.getStreams().size());
+        assertEquals(1, audio.getPlayingCount());
+
+        audio.advance(4410);
+
+        long pulled = 0L;
+        for (int voice = 0; voice < audio.getMaxVoices(); voice++)
+        {
+            pulled += audio.getPulledFrames(voice);
+        }
+        assertTrue(pulled > 0L);
+        assertEquals(1, audio.getPlayingCount());
+    }
+
+    /**
+     * The new options show and cycle their values through the menu option API, and sit after the speed.
+     */
+    @Test
+    void testOptionValues()
+    {
+        final Context context = game.getContext();
+
+        assertEquals(Settings.label(Settings.Speed.STANDARD), MenuScene.Option.SPEED.getValue(context));
+        assertEquals(MenuScene.Option.SPEED.ordinal() + 1, MenuScene.Option.PADDLE.ordinal());
+        assertEquals(MenuScene.Option.PADDLE.ordinal() + 1, MenuScene.Option.LENGTH.ordinal());
+        assertEquals("PADDLE", MenuScene.Option.PADDLE.getLabel());
+        assertEquals("SMOOTH", MenuScene.Option.PADDLE.getValue(context));
+        MenuScene.Option.PADDLE.change(context, 1);
+        assertEquals("DIRECT", MenuScene.Option.PADDLE.getValue(context));
+        MenuScene.Option.PADDLE.change(context, 1);
+        assertEquals("SMOOTH", MenuScene.Option.PADDLE.getValue(context));
+
+        assertEquals("NORMAL", MenuScene.Option.LENGTH.getValue(context));
+        MenuScene.Option.LENGTH.change(context, 1);
+        assertEquals("LONG", MenuScene.Option.LENGTH.getValue(context));
+        MenuScene.Option.LENGTH.change(context, 1);
+        assertEquals("SHRINK", MenuScene.Option.LENGTH.getValue(context));
+        MenuScene.Option.LENGTH.change(context, -1);
+        MenuScene.Option.LENGTH.change(context, -1);
+        MenuScene.Option.LENGTH.change(context, -1);
+        assertEquals("SHORT", MenuScene.Option.LENGTH.getValue(context));
+        assertTrue(MenuScene.Option.PADDLE.isActive(context));
+        assertTrue(MenuScene.Option.LENGTH.isActive(context));
+    }
+
+    /**
+     * The difficulty applies only against the computer.
+     */
+    @Test
+    void testDifficultyActive()
+    {
+        final Context context = game.getContext();
+
+        assertTrue(MenuScene.Option.DIFFICULTY.isActive(context));
+        MenuScene.Option.MODE.change(context, 1);
+        assertFalse(MenuScene.Option.DIFFICULTY.isActive(context));
+        assertEquals("TWO PLAYERS", MenuScene.Option.MODE.getValue(context));
+    }
+
+    /**
+     * The menu options of the paddle motion and length change the settings of the next match, and the match uses them.
+     */
+    @Test
+    void testPaddleOptions()
+    {
+        tap(Key.UP, 10);
+        tap(Key.RIGHT);
+        assertEquals(Settings.Motion.DIRECT, game.getContext().getSettings().getMotion());
+        tap(Key.DOWN);
+        tap(Key.RIGHT);
+        assertEquals(Settings.Length.LONG, game.getContext().getSettings().getLength());
+        tap(Key.DOWN, 9);
+        tap(Key.ENTER);
+
+        final Paddle paddle = getMatch().getPaddle(Match.FIRST);
+        assertFalse(paddle.isSmooth());
+        assertEquals(Tuning.LONG_LENGTH, paddle.getLength(), 0.0);
+    }
+
+    /**
      * {@code ENTER} on {@code PLAY} starts a match where player 1 holds the ball; the serve key launches it toward the
      * computer, which plays; {@code ESCAPE} goes back to the menu.
      */
@@ -202,7 +287,7 @@ final class GameTest
     {
         tap(Key.ENTER);
         tap(Key.TAB);
-        assertEquals(View.VERTICAL, game.getContext().getCourt().getView());
+        assertEquals(Settings.View.VERTICAL, game.getContext().getCourt().getView());
         final Paddle paddle = getMatch().getPaddle(Match.FIRST);
         final double y = paddle.getY();
 
@@ -225,6 +310,7 @@ final class GameTest
     @Test
     void testMouse()
     {
+        game.getContext().getSettings().cycleMotion(1);
         tap(Key.ENTER);
         final Match match = getMatch();
         final InputState input = game.getInput();
@@ -284,10 +370,10 @@ final class GameTest
     @Test
     void testTwoPlayers()
     {
-        tap(Key.UP, 11);
+        tap(Key.UP, 13);
         tap(Key.RIGHT);
-        assertEquals(Mode.DUO, game.getContext().getSettings().getMode());
-        tap(Key.DOWN, 10);
+        assertEquals(Settings.Mode.TWO_PLAYERS, game.getContext().getSettings().getMode());
+        tap(Key.DOWN, 12);
         tap(Key.ENTER);
         final Match match = getMatch();
         final InputState input = game.getInput();
@@ -307,7 +393,7 @@ final class GameTest
     @Test
     void testQuit()
     {
-        final int texture = game.getContext().getAssets().getBall().getTexture();
+        final int texture = game.getContext().getAssets().getBall().getImage().getTexture();
         tap(Key.DOWN);
         game.getInput().press(Key.ENTER);
         frames(1);
