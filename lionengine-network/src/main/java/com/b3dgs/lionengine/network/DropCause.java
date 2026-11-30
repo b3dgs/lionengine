@@ -17,20 +17,34 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Cause of a dropped received packet, counted by {@link PacketCodec} (REQ-NET-003, ADR-0039 section 2, ADR-0100).
+ * Cause of a received packet that was dropped and counted instead of being processed (REQ-NET-003, REQ-NET-012,
+ * REQ-NET-014, ADR-0039 sections 2 and 4, ADR-0100, ADR-0103).
  *
  * <p>
- * A token or an address that matches no connection is a later cause, counted by the connection batch.
+ * A received packet is checked in this order: its size, its checksum, its type, then, by the session, its sender,
+ * its token or nonce, its sequence, and its content. Nothing is thrown into game code. The counts are read per
+ * connection with {@link ConnectionStats#getDrops(DropCause)}, and for the senders without a connection with
+ * {@link NetworkServer#getDrops(DropCause)}.
  * </p>
+ *
+ * @since 11.0.0
  */
-enum DropCause
+public enum DropCause
 {
-    /** Shorter than the header. */
+    /** Shorter than the 21-byte header. */
     TRUNCATED,
     /** Wrong checksum: corrupted, cut after the header, or of another game or protocol version. */
     CHECKSUM,
     /** Unknown packet type. */
     UNKNOWN_TYPE,
-    /** Content read past its end or holding a value out of its range. */
-    MALFORMED
+    /** Content read past its end, holding a value out of its range, or a connect request not padded. */
+    MALFORMED,
+    /** Session token, or nonce of a join, not the one of the connection of the sender. */
+    TOKEN,
+    /** Sender without a connection: unknown to the server, or not the server of a client. */
+    ADDRESS,
+    /** Sequence already received, or more than 32 older than the newest one received. */
+    DUPLICATE,
+    /** Packet type not expected in the state of the connection, such as data before the acceptance. */
+    UNEXPECTED
 }
