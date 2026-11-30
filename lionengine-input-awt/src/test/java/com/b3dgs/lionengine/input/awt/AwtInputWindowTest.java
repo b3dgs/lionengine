@@ -130,6 +130,25 @@ final class AwtInputWindowTest
     }
 
     /**
+     * Returns the center of the canvas on screen, where the system has placed it now.
+     *
+     * @param canvas The canvas, shown.
+     * @return The center, in screen pixels.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the check fails.
+     */
+    private static Point center(Canvas canvas) throws InterruptedException, InvocationTargetException
+    {
+        final AtomicReference<Point> center = new AtomicReference<>();
+        EventQueue.invokeAndWait(() ->
+        {
+            final Point origin = canvas.getLocationOnScreen();
+            center.set(new Point(origin.x + canvas.getWidth() / 2, origin.y + canvas.getHeight() / 2));
+        });
+        return center.get();
+    }
+
+    /**
      * Tells whether the canvas has the keyboard focus, asking for it otherwise.
      *
      * @param canvas The canvas.
@@ -153,7 +172,9 @@ final class AwtInputWindowTest
 
     /**
      * A mouse click and a key press in the window are each seen by exactly one step; the mouse at the center of the
-     * canvas is at the center of the logical frame, inside, and outside once it left the canvas.
+     * canvas is at the center of the logical frame, inside, and outside once it left the canvas. The click is sent
+     * once a step has seen the pointer inside: a window can be showing before the system delivers its events, and a
+     * click sent then is lost.
      *
      * @throws AWTException If the robot cannot be created.
      * @throws InterruptedException If interrupted.
@@ -196,17 +217,21 @@ final class AwtInputWindowTest
             final Robot robot = new Robot();
             robot.setAutoDelay(ROBOT_DELAY);
             final AtomicReference<Point> center = new AtomicReference<>();
-            EventQueue.invokeAndWait(() ->
+            // The window can be showing before the system has placed it and delivers its events: read the center
+            // again and move until a step sees the pointer inside.
+            final AtomicInteger moves = new AtomicInteger();
+            await(() ->
             {
-                final Point origin = canvas.getLocationOnScreen();
-                center.set(new Point(origin.x + canvas.getWidth() / 2, origin.y + canvas.getHeight() / 2));
-            });
-
+                center.set(center(canvas));
+                robot.mouseMove(center.get().x + moves.getAndIncrement() % 2, center.get().y);
+                return pointer.get()[2] > 0.0;
+            }, "Pointer not inside in time");
             robot.mouseMove(center.get().x, center.get().y);
+            await(() -> Math.abs(pointer.get()[0] - AwtInputFixtures.WIDTH / 2.0) <= POSITION_TOLERANCE,
+                  "Pointer not centered in time");
             robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
             robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
             await(() -> shots.get() > 0, "Click not seen in time");
-            await(() -> pointer.get()[2] > 0.0, "Pointer not inside in time");
             assertEquals(AwtInputFixtures.WIDTH / 2.0, pointer.get()[0], POSITION_TOLERANCE);
             assertEquals(AwtInputFixtures.HEIGHT / 2.0, pointer.get()[1], POSITION_TOLERANCE);
 
