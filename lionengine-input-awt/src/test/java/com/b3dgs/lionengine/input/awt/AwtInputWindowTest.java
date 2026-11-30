@@ -1,0 +1,236 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.input.awt;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+
+import java.awt.AWTException;
+import java.awt.Canvas;
+import java.awt.Container;
+import java.awt.EventQueue;
+import java.awt.GraphicsEnvironment;
+import java.awt.Point;
+import java.awt.Robot;
+import java.awt.Window;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowEvent;
+import java.lang.reflect.InvocationTargetException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.platform.awt.AwtPlatform;
+import com.b3dgs.lionengine.platform.awt.AwtSurface;
+import com.b3dgs.lionengine.runtime.GameLoop;
+import com.b3dgs.lionengine.runtime.LoopConfig;
+
+/**
+ * Test of the AWT input in a real window of the AWT platform, driven by a {@link Robot} (platform test, REQ-IN-002,
+ * REQ-IN-003, ADR-0097): the native key and mouse events reach the game loop's update steps.
+ */
+@Tag(AwtInputFixtures.PLATFORM)
+final class AwtInputWindowTest
+{
+    /** Longest wait, in nanoseconds. */
+    private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(10L);
+    /** Wait between two checks, in nanoseconds. */
+    private static final long RETRY_NANOS = TimeUnit.MILLISECONDS.toNanos(20L);
+    /** Delay of the robot after each event, in milliseconds. */
+    private static final int ROBOT_DELAY = 20;
+    /** Action of the space key. */
+    private static final Action JUMP = new Action(0, "jump", ActionKind.DIGITAL);
+    /** Action of the left pointer button. */
+    private static final Action FIRE = new Action(1, "fire", ActionKind.DIGITAL);
+
+    /**
+     * Skips the tests without display.
+     */
+    @BeforeAll
+    static void requireDisplay()
+    {
+        assumeFalse(GraphicsEnvironment.isHeadless());
+    }
+
+    /**
+     * Waits until a condition holds.
+     *
+     * @param condition The condition.
+     * @param message The failure message.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If an AWT task of the condition fails.
+     */
+    private static void await(Condition condition, String message)
+            throws InterruptedException, InvocationTargetException
+    {
+        final long end = System.nanoTime() + TIMEOUT;
+        while (!condition.holds())
+        {
+            assertTrue(System.nanoTime() < end, message);
+            LockSupport.parkNanos(RETRY_NANOS);
+        }
+    }
+
+    /**
+     * Returns the window of the canvas once shown.
+     *
+     * @param canvas The canvas.
+     * @return The window, {@code null} if not shown yet.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the check fails.
+     */
+    private static Window window(Canvas canvas) throws InterruptedException, InvocationTargetException
+    {
+        final AtomicReference<Window> window = new AtomicReference<>();
+        EventQueue.invokeAndWait(() ->
+        {
+            final Container parent = canvas.getParent();
+            if (parent instanceof final Window opened && opened.isShowing())
+            {
+                window.set(opened);
+            }
+        });
+        return window.get();
+    }
+
+    /**
+     * Tells whether the canvas has the keyboard focus, asking for it otherwise.
+     *
+     * @param canvas The canvas.
+     * @return {@code true} if it has the focus.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the check fails.
+     */
+    private static boolean focus(Canvas canvas) throws InterruptedException, InvocationTargetException
+    {
+        final AtomicBoolean focused = new AtomicBoolean();
+        EventQueue.invokeAndWait(() ->
+        {
+            focused.set(canvas.isFocusOwner());
+            if (!focused.get())
+            {
+                canvas.requestFocus();
+            }
+        });
+        return focused.get();
+    }
+
+    /**
+     * A mouse click and a key press in the window are each seen by exactly one step.
+     *
+     * @throws AWTException If the robot cannot be created.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If an AWT task fails.
+     */
+    @Test
+    void testRobot() throws AWTException, InterruptedException, InvocationTargetException
+    {
+        final AwtPlatform platform = new AwtPlatform(AwtInputFixtures.WIDTH,
+                                                     AwtInputFixtures.HEIGHT,
+                                                     AwtInputFixtures.REQUEST,
+                                                     AwtInputFixtures.SINK);
+        final InputState state = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE)
+                                                                     .bind(FIRE, PointerButton.LEFT)
+                                                                     .build());
+        final AtomicInteger jumps = new AtomicInteger();
+        final AtomicInteger shots = new AtomicInteger();
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        {
+            state.advance();
+            jumps.addAndGet(state.wasPressed(JUMP) ? 1 : 0);
+            shots.addAndGet(state.wasPressed(FIRE) ? 1 : 0);
+        }, (alpha, delta) ->
+        {
+            // No rendering in this test.
+        });
+        final AwtInput input = new AwtInput(platform, loop.getInbox());
+        input.attach(state);
+        final Canvas canvas = platform.getCapability(AwtSurface.class).getCanvas();
+        final Thread thread = new Thread(() -> platform.start(loop, loop.getInbox()));
+        thread.start();
+        try
+        {
+            await(() -> window(canvas) != null, "Window not shown in time");
+            final Robot robot = new Robot();
+            robot.setAutoDelay(ROBOT_DELAY);
+            final AtomicReference<Point> center = new AtomicReference<>();
+            EventQueue.invokeAndWait(() ->
+            {
+                final Point origin = canvas.getLocationOnScreen();
+                center.set(new Point(origin.x + canvas.getWidth() / 2, origin.y + canvas.getHeight() / 2));
+            });
+
+            robot.mouseMove(center.get().x, center.get().y);
+            robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
+            robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
+            await(() -> shots.get() > 0, "Click not seen in time");
+
+            await(() -> focus(canvas), "Canvas not focused in time");
+            robot.keyPress(KeyEvent.VK_SPACE);
+            robot.keyRelease(KeyEvent.VK_SPACE);
+            await(() -> jumps.get() > 0, "Key not seen in time");
+            robot.waitForIdle();
+        }
+        finally
+        {
+            final Window window = window(canvas);
+            if (window != null)
+            {
+                EventQueue.invokeAndWait(() -> window.dispatchEvent(new WindowEvent(window,
+                                                                                    WindowEvent.WINDOW_CLOSING)));
+            }
+            thread.join(TimeUnit.NANOSECONDS.toMillis(TIMEOUT));
+        }
+
+        assertFalse(thread.isAlive());
+        assertEquals(1, shots.get());
+        assertEquals(1, jumps.get());
+        assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * Condition checked by {@link #await(Condition, String)}.
+     */
+    @FunctionalInterface
+    private interface Condition
+    {
+        /**
+         * Checks the condition.
+         *
+         * @return {@code true} if it holds.
+         * @throws InterruptedException If interrupted.
+         * @throws InvocationTargetException If an AWT task fails.
+         */
+        boolean holds() throws InterruptedException, InvocationTargetException;
+    }
+}
