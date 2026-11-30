@@ -78,7 +78,7 @@ final class Controls
      */
     static Bindings bindings(Settings settings)
     {
-        final boolean horizontal = settings.getView() == View.HORIZONTAL;
+        final boolean horizontal = settings.getView() == Settings.View.HORIZONTAL;
         final int negative = settings.getKey(horizontal ? Settings.KEY_UP : Settings.KEY_LEFT);
         final int positive = settings.getKey(horizontal ? Settings.KEY_DOWN : Settings.KEY_RIGHT);
         return new BindingsBuilder().bind(MOVE, negative, -1)

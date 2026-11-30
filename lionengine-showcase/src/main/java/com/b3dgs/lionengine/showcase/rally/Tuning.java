@@ -36,8 +36,24 @@ final class Tuning
     static final double BALL_RADIUS = 4.0;
     /** Distance from a goal line to the center of its paddle. */
     static final double PADDLE_INSET = 16.0;
-    /** Half the length of a paddle, across the court. */
-    static final double PADDLE_HALF_LENGTH = 22.0;
+    /** Length of a short paddle, across the court. */
+    static final double SHORT_LENGTH = 32.0;
+    /** Length of a normal paddle. */
+    static final double NORMAL_LENGTH = 44.0;
+    /** Length of a long paddle. */
+    static final double LONG_LENGTH = 64.0;
+    /** Length of a paddle at the start of each point in the shrink mode. */
+    static final double SHRINK_START = 96.0;
+    /** Length lost by a paddle at each of its returns in the shrink mode. */
+    static final double SHRINK_STEP = 4.0;
+    /** Shortest length of a paddle in the shrink mode. */
+    static final double SHRINK_MIN = 24.0;
+    /** Length of the paddle image core, which the drawing stretches to the paddle length. */
+    static final double IMAGE_LENGTH = 44.0;
+    /** Acceleration of a smooth paddle, in court units per second squared. */
+    static final double SMOOTH_ACCELERATION = 2600.0;
+    /** Rate at which a smooth paddle closes the distance to the mouse, per second. */
+    static final double SMOOTH_FOLLOW = 14.0;
     /** Half the thickness of a paddle, along the court. */
     static final double PADDLE_HALF_THICKNESS = 3.0;
     /** Distance from the far goal line to the face of the wall of the solo mode. */
@@ -56,6 +72,16 @@ final class Tuning
     static final double SERVE_ANGLE = 25.0;
     /** Speed of a paddle moved with the keyboard, before the game speed factor. */
     static final double KEY_SPEED = 320.0;
+    /** Amplitude of the camera shake of a point, in frame pixels. */
+    static final double SHAKE = 4.0;
+    /** Amplitude of the camera shake of the end of a match, in frame pixels. */
+    static final double END_SHAKE = 7.0;
+    /** Frequency of the camera shakes, in Hz. */
+    static final double SHAKE_FREQUENCY = 22.0;
+    /** Duration of the shake and the flash of a point, in seconds. */
+    static final double POINT_EFFECT = 0.35;
+    /** Duration of the shake and the flash of the end of a match, in seconds. */
+    static final double END_EFFECT = 1.6;
     /** Highest speed of a paddle following the mouse. */
     static final double MOUSE_SPEED = 1400.0;
     /** Points that win a match. */

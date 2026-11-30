@@ -138,8 +138,8 @@ final class Hud
     void prepare(Settings settings)
     {
         final String serve = settings.getKeyLabel(Settings.KEY_SERVE) + SERVE;
-        final Mode mode = settings.getMode();
-        if (mode == Mode.DUO)
+        final Settings.Mode mode = settings.getMode();
+        if (mode == Settings.Mode.TWO_PLAYERS)
         {
             setLabels(P1, P2);
             firstHint = P1 + CLICK + SERVE;
@@ -147,7 +147,7 @@ final class Hud
         }
         else
         {
-            setLabels(mode == Mode.SOLO ? RUN : YOU, mode == Mode.SOLO ? BEST : CPU);
+            setLabels(mode == Settings.Mode.SOLO_WALL ? RUN : YOU, mode == Settings.Mode.SOLO_WALL ? BEST : CPU);
             firstHint = CLICK_OR + serve;
             secondHint = NONE;
         }
@@ -173,9 +173,9 @@ final class Hud
      * @param match The match.
      * @param view The view.
      */
-    void render(Match match, View view)
+    void render(Match match, Settings.View view)
     {
-        if (view == View.HORIZONTAL)
+        if (view == Settings.View.HORIZONTAL)
         {
             text.drawTime(match.getTime(), Game.WIDTH / 2.0, TIME_Y, TIME_SCALE, WHITE);
             renderScore(firstLabel, match.getFirstScore(), LEFT_X, SCORE_Y, CYAN);

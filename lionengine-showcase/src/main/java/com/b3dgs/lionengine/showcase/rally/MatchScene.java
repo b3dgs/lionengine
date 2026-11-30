@@ -20,13 +20,15 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
- * A match: reads the players' input, runs the {@link Match} rules once per update step, plays their sounds, and draws
- * the court, the paddles, the ball and the {@link Hud} at the positions interpolated between the last two steps.
+ * A match: reads the players' input, runs the {@link Match} rules once per update step, plays their sounds and
+ * effects, and draws the court, the paddles, the ball and the {@link Hud} at the positions interpolated between the
+ * last two steps.
  *
  * <p>
  * Player 1 plays with the mouse, and with the keyboard too when there is no second human player: the paddle follows
  * the pointer as soon as it moves, and the keys take over when pressed. Player 2 is the computer, the keyboard player
- * or the wall. {@code TAB} turns the court at any time, and the keys follow the new view; {@code ESCAPE} goes back to
+ * or the wall. A point shakes the court and flashes the screen; the end of a match does it longer, in the color of
+ * the winner. {@code TAB} turns the court at any time, and the keys follow the new view; {@code ESCAPE} goes back to
  * the menu, as does a click or {@code ENTER} once the match is won.
  * </p>
  */
@@ -40,9 +42,7 @@ final class MatchScene implements Scene
     private static final int BALL_LAYER = 3;
     /** No tint. */
     private static final int NO_TINT = 0xFFFFFFFF;
-    /** Center of the court. */
-    private static final double CENTER_X = Tuning.LENGTH / 2.0;
-    /** Center of the court. */
+    /** Center of the court across. */
     private static final double CENTER_Y = Tuning.WIDTH / 2.0;
     /** Position of the solo wall center along the court. */
     private static final double WALL_X = Tuning.LENGTH - Tuning.WALL_INSET + Tuning.PADDLE_HALF_THICKNESS;
@@ -94,10 +94,20 @@ final class MatchScene implements Scene
             controls.apply(settings);
             context.getCourt().setView(settings.getView());
         }
-        readFirst(controls, match.getInput(Match.FIRST));
-        readSecond(controls, match.getInput(Match.SECOND));
+        readFirst(controls, match.getPaddle(Match.FIRST));
+        readSecond(controls, match.getPaddle(Match.SECOND));
         match.update(stepSeconds);
-        context.getSounds().play(match.getEvents());
+        final int events = match.getEvents();
+        context.getSounds().play(events);
+        if ((events & Match.EVENT_OVER) != 0)
+        {
+            final int color = match.getWinner() == Match.FIRST ? Hud.CYAN : Hud.MAGENTA;
+            context.getCourt().impact(Tuning.END_SHAKE, Tuning.END_EFFECT, color);
+        }
+        else if ((events & Match.EVENT_GOAL) != 0)
+        {
+            context.getCourt().impact(Tuning.SHAKE, Tuning.POINT_EFFECT, NO_TINT);
+        }
     }
 
     /**
@@ -117,11 +127,11 @@ final class MatchScene implements Scene
      * Reads the input of player 1: the mouse, and the keyboard when it is not the second player's.
      *
      * @param controls The input.
-     * @param input The input of player 1, filled.
+     * @param paddle The paddle of player 1, given its input.
      */
-    private void readFirst(Controls controls, PaddleInput input)
+    private void readFirst(Controls controls, Paddle paddle)
     {
-        final boolean keyboard = context.getSettings().getMode() != Mode.DUO;
+        final boolean keyboard = context.getSettings().getMode() != Settings.Mode.TWO_PLAYERS;
         final double move = keyboard ? controls.getMove() : 0.0;
         if (controls.hasPointerMoved())
         {
@@ -131,18 +141,18 @@ final class MatchScene implements Scene
         {
             mouse = false;
         }
-        input.clear();
+        paddle.clear();
         if (mouse)
         {
-            input.aim(context.getCourt().toCourtY(controls.getPointerX(), controls.getPointerY()));
+            paddle.aim(context.getCourt().toCourtY(controls.getPointerX(), controls.getPointerY()));
         }
         else
         {
-            input.push(move * getKeySpeed());
+            paddle.push(move * getKeySpeed());
         }
         if (controls.wasPressed(Controls.CLICK) || keyboard && controls.wasPressed(Controls.SERVE))
         {
-            input.serve();
+            paddle.serve();
         }
     }
 
@@ -150,17 +160,17 @@ final class MatchScene implements Scene
      * Reads the input of player 2 when it is the keyboard player.
      *
      * @param controls The input.
-     * @param input The input of player 2, filled.
+     * @param paddle The paddle of player 2, given its input.
      */
-    private void readSecond(Controls controls, PaddleInput input)
+    private void readSecond(Controls controls, Paddle paddle)
     {
-        input.clear();
-        if (context.getSettings().getMode() == Mode.DUO)
+        paddle.clear();
+        if (context.getSettings().getMode() == Settings.Mode.TWO_PLAYERS)
         {
-            input.push(controls.getMove() * getKeySpeed());
+            paddle.push(controls.getMove() * getKeySpeed());
             if (controls.wasPressed(Controls.SERVE))
             {
-                input.serve();
+                paddle.serve();
             }
         }
     }
@@ -172,31 +182,49 @@ final class MatchScene implements Scene
      */
     private double getKeySpeed()
     {
-        return Tuning.KEY_SPEED * context.getSettings().getSpeed().getFactor();
+        return Tuning.KEY_SPEED * context.getSettings().getSpeed().factor;
     }
 
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        context.drawBackground();
-        final Assets assets = context.getAssets();
         final Court court = context.getCourt();
-        court.draw(assets.getCourt(), CENTER_X, CENTER_Y, 1.0, NO_TINT, COURT_LAYER);
-        if (context.getSettings().getMode() == Mode.SOLO)
+        final Assets assets = context.getAssets();
+        court.drawBackground(alpha);
+        court.drawCourt(COURT_LAYER);
+        if (context.getSettings().getMode() == Settings.Mode.SOLO_WALL)
         {
-            final double stretch = Tuning.WIDTH / (2.0 * Tuning.PADDLE_HALF_LENGTH);
-            court.draw(assets.getPaddle(), WALL_X, CENTER_Y, stretch, Hud.LAVENDER, PADDLE_LAYER);
+            final double stretch = Tuning.WIDTH / Tuning.IMAGE_LENGTH;
+            court.drawNeon(assets.getPaddle(), WALL_X, CENTER_Y, stretch, Hud.LAVENDER, PADDLE_LAYER);
         }
         else
         {
-            final Paddle second = match.getPaddle(Match.SECOND);
-            court.draw(assets.getPaddle(), second.getX(), second.getY(alpha), 1.0, Hud.MAGENTA, PADDLE_LAYER);
+            renderPaddle(match.getPaddle(Match.SECOND), Hud.MAGENTA, alpha);
         }
-        final Paddle first = match.getPaddle(Match.FIRST);
-        court.draw(assets.getPaddle(), first.getX(), first.getY(alpha), 1.0, Hud.CYAN, PADDLE_LAYER);
+        renderPaddle(match.getPaddle(Match.FIRST), Hud.CYAN, alpha);
         final Ball ball = match.getBall();
-        court.draw(assets.getBall(), ball.getX(alpha), ball.getY(alpha), 1.0, NO_TINT, BALL_LAYER);
+        court.drawNeon(assets.getBall(), ball.getX(alpha), ball.getY(alpha), 1.0, NO_TINT, BALL_LAYER);
+        court.drawFlash();
         hud.render(match, court.getView());
+    }
+
+    /**
+     * Draws a paddle, its image stretched to its length.
+     *
+     * @param paddle The paddle.
+     * @param color The color of its player.
+     * @param alpha The interpolation factor of the frame.
+     */
+    private void renderPaddle(Paddle paddle, int color, double alpha)
+    {
+        final double stretch = paddle.getLength() / Tuning.IMAGE_LENGTH;
+        context.getCourt()
+               .drawNeon(context.getAssets().getPaddle(),
+                         paddle.getX(),
+                         paddle.getY(alpha),
+                         stretch,
+                         color,
+                         PADDLE_LAYER);
     }
 
     @Override

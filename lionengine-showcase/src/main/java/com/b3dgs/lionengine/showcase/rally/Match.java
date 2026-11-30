@@ -27,7 +27,9 @@ import com.b3dgs.lionengine.RandomSource;
  * for the other player, who then lets the loser serve; {@value Tuning#POINTS_TO_WIN} points win. In the solo mode a
  * wall replaces player 2: the first score counts the returns of the current run, the second the best run, and a miss
  * only ends the run. The clock counts the time of play, the end of the match excluded. Each step reports what
- * happened ({@link #EVENT_HIT}, {@link #EVENT_WALL}, {@link #EVENT_GOAL}) for the sounds.
+ * happened ({@link #EVENT_HIT}, {@link #EVENT_WALL}, {@link #EVENT_GOAL}, {@link #EVENT_OVER}) for the sounds and the
+ * effects. The paddle length comes from the settings; in the shrink mode a paddle loses a step at each of its returns
+ * and both start long again at each serve.
  * </p>
  */
 final class Match
@@ -38,6 +40,8 @@ final class Match
     static final int EVENT_WALL = 2;
     /** Event: a point ended. */
     static final int EVENT_GOAL = 4;
+    /** Event: the match was won, with {@link #EVENT_GOAL}. */
+    static final int EVENT_OVER = 8;
     /** Player 1, on the side of {@code x = 0}. */
     static final int FIRST = 1;
     /** Player 2, on the side of {@code x = LENGTH}. */
@@ -67,14 +71,12 @@ final class Match
     private final Paddle firstPaddle = new Paddle(Tuning.PADDLE_INSET, 1);
     /** Paddle of player 2. */
     private final Paddle secondPaddle = new Paddle(Tuning.LENGTH - Tuning.PADDLE_INSET, -1);
-    /** Input of player 1. */
-    private final PaddleInput firstInput = new PaddleInput();
-    /** Input of player 2, when human. */
-    private final PaddleInput secondInput = new PaddleInput();
     /** The computer, playing player 2 in {@link Mode#CPU}. */
     private final Opponent opponent;
     /** Who plays. */
-    private Mode mode = Mode.CPU;
+    private Settings.Mode mode = Settings.Mode.VS_CPU;
+    /** Paddle length. */
+    private Settings.Length length = Settings.Length.NORMAL;
     /** Game speed factor. */
     private double factor = 1.0;
     /** Score of player 1, or the current run in solo. */
@@ -110,17 +112,17 @@ final class Match
     void start(Settings settings)
     {
         mode = settings.getMode();
-        factor = settings.getSpeed().getFactor();
+        factor = settings.getSpeed().factor;
+        length = settings.getLength();
         opponent.reset(settings.getDifficulty());
         firstScore = 0;
         secondScore = 0;
         winner = 0;
         time = 0.0;
         events = 0;
-        firstPaddle.center();
-        secondPaddle.center();
-        firstInput.clear();
-        secondInput.clear();
+        final boolean smooth = settings.getMotion() == Settings.Motion.SMOOTH;
+        firstPaddle.reset(length.length, smooth);
+        secondPaddle.reset(length.length, smooth && mode == Settings.Mode.TWO_PLAYERS);
         server = FIRST;
         phase = Phase.SERVE;
         // Held twice: the previous position too, so the first frame does not draw the ball moving from the last match.
@@ -144,7 +146,7 @@ final class Match
         else
         {
             time += seconds;
-            firstInput.apply(firstPaddle, seconds);
+            firstPaddle.move(seconds);
             moveSecond(seconds);
             if (phase == Phase.SERVE)
             {
@@ -166,8 +168,8 @@ final class Match
     {
         switch (mode)
         {
-            case CPU -> opponent.play(secondPaddle, ball, factor, seconds);
-            case DUO -> secondInput.apply(secondPaddle, seconds);
+            case VS_CPU -> opponent.play(secondPaddle, ball, factor, seconds);
+            case TWO_PLAYERS -> secondPaddle.move(seconds);
             default -> secondPaddle.stay();
         }
     }
@@ -202,15 +204,15 @@ final class Match
         final boolean asked;
         if (server == FIRST)
         {
-            asked = firstInput.isServing();
+            asked = firstPaddle.isServing();
         }
-        else if (mode == Mode.CPU)
+        else if (mode == Settings.Mode.VS_CPU)
         {
             asked = opponent.isReadyToServe(seconds);
         }
         else
         {
-            asked = secondInput.isServing();
+            asked = secondPaddle.isServing();
         }
         return asked;
     }
@@ -230,7 +232,7 @@ final class Match
         {
             hit(firstPaddle, 1);
         }
-        else if (mode == Mode.SOLO)
+        else if (mode == Settings.Mode.SOLO_WALL)
         {
             if (ball.getX() > WALL)
             {
@@ -272,19 +274,25 @@ final class Match
                 ball.setX(contact);
                 ball.bounce(direction, offset, Tuning.MAX_SPEED * factor);
                 events |= EVENT_HIT;
-                countReturn(direction);
+                countReturn(paddle, direction);
             }
         }
     }
 
     /**
-     * Counts a return of player 1 in solo: the current run, and the best run.
+     * Counts a return: shortens the paddle in the shrink mode, and counts the run of player 1 in solo, with the best
+     * run.
      *
+     * @param paddle The paddle that returned the ball.
      * @param direction The direction of the return, {@code 1} for a return of player 1.
      */
-    private void countReturn(int direction)
+    private void countReturn(Paddle paddle, int direction)
     {
-        if (mode == Mode.SOLO && direction == 1)
+        if (length == Settings.Length.SHRINK)
+        {
+            paddle.shrink();
+        }
+        if (mode == Settings.Mode.SOLO_WALL && direction == 1)
         {
             firstScore++;
             secondScore = Math.max(secondScore, firstScore);
@@ -299,7 +307,7 @@ final class Match
     private void point(int scorer)
     {
         events |= EVENT_GOAL;
-        if (mode == Mode.SOLO)
+        if (mode == Settings.Mode.SOLO_WALL)
         {
             firstScore = 0;
             server = FIRST;
@@ -314,13 +322,19 @@ final class Match
             secondScore++;
             server = FIRST;
         }
-        if (Math.max(firstScore, secondScore) >= Tuning.POINTS_TO_WIN && mode != Mode.SOLO)
+        if (Math.max(firstScore, secondScore) >= Tuning.POINTS_TO_WIN && mode != Settings.Mode.SOLO_WALL)
         {
             winner = scorer;
             phase = Phase.OVER;
+            events |= EVENT_OVER;
         }
         else
         {
+            if (length == Settings.Length.SHRINK)
+            {
+                firstPaddle.reset(length.length, firstPaddle.isSmooth());
+                secondPaddle.reset(length.length, secondPaddle.isSmooth());
+            }
             phase = Phase.SERVE;
             if (server == SECOND)
             {
@@ -338,17 +352,6 @@ final class Match
     Paddle getPaddle(int player)
     {
         return player == FIRST ? firstPaddle : secondPaddle;
-    }
-
-    /**
-     * Returns the input of a human player, filled by the scene before each step.
-     *
-     * @param player {@link #FIRST} or {@link #SECOND}.
-     * @return The input.
-     */
-    PaddleInput getInput(int player)
-    {
-        return player == FIRST ? firstInput : secondInput;
     }
 
     /**
