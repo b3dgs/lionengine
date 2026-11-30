@@ -42,7 +42,7 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 
 ## State (2026-11-30)
 
-Batch 1 is done; batches 2 to 5 remain.
+Batches 1 and 2 are done; batches 3 to 5 remain.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -52,6 +52,13 @@ Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the exam
 - `InputState`: `press(code)` and `release(code)` from the delivery of an adapter's inbox events (key repeat and the release of a code not held ignored), `advance()` once per update step before the scene update, then `isDown`, `wasPressed`, `wasReleased`. Edges are per action (first held code, last released code), each seen by the first step after it arrived; a press and release before one step give both edges with `isDown` false. `setBindings(bindings)` rebinds and keeps the held codes, emitting the edges the change causes at the next step. Nothing allocated per step. The adapter-side contract and its suite come with `input-awt` (batch 2); recording and replay with batch 4.
 - Fake device: `FakeDevice` of the `input-api` test JAR posts presses, releases and taps to an `Inbox` with reused events.
 - Tests: `InputCodesTest`, `ActionTest`, `BindingsBuilderTest`, `BindingsTest` (the file and every refusal with its message), `InputStateTest` (press, hold, release, tap, release and press again, waiting edges, several codes, shared codes, repeat, rebinding, refusals), `InputStateLoopTest` (a `GameLoop` on a controllable clock at 30, 60 and 120 steps per second: zero, one and several steps per iteration, taps, each edge exactly once over 1,000 irregular frames, determinism, no allocation over 10,000 iterations), `InputExampleTest`; device test `InputTest` on API 21.
+
+Batch 2 (2026-11-30), the device contract and `input-awt` keyboard and mouse buttons, with the example `InputDesktop` and its API-index row. The details this page leaves to the batch follow [`ADR-0097`](../decisions/0097-input-device-contract-and-awt-keyboard-and-mouse.md) (owner answers and delegation of the batch):
+
+- Device contract: `InputDevice` in `input-api`, `attach(state)` (detaching from another state first), `detach()` (releases in the state every code the device holds, edges at the next step, then drops its events), `isAttached()`; created detached; a code held at the attachment counts from its next press. Abstract suite `InputDeviceContract` in the `input-api` test JAR (routing, key repeat, tap, detach, change of state, events from another thread each seen by exactly one step with zero, one and several steps per iteration).
+- Device events: `DeviceEvents` in `input-api` implements it for every adapter: `press(code)` and `release(code)` from one platform thread post preallocated events from a ring (`DEFAULT_CAPACITY` 1,024, the default inbox capacity), freed at their delivery; when the ring or the inbox is full the event is dropped and counted (`getDroppedCount()`); key repeat is not posted. Nothing allocated per event. `FakeDevice` is built on it.
+- `AwtInput` (`input-awt`): `new AwtInput(platform, inbox)` before the start, on a platform with `AwtSurface`; listeners on the canvas, focus traversal keys off so that `TAB` reaches the game. Keys by AWT key code and location (left and right `SHIFT`, `CONTROL`, `ALT`, unknown location left, `ALT_GRAPH` right `ALT`, numeric keypad none), mouse buttons 1 to 3 as `LEFT`, `MIDDLE`, `RIGHT`; anything else dropped. No pointer position (batch 3), no focus loss (batch 4).
+- Tests: `DeviceEventsTest`, `DeviceEventsContractTest`, `AwtCodesTest`, `AwtInputTest` (mapping, ignored events, drops, no allocation per event), `AwtInputContractTest`, headless; `AwtInputWindowTest` and `InputDesktopTest.testWindow` in a real window with a robot (tag `platform`); `InputDesktopTest` headless; device test `InputTest` on API 21 extended to `DeviceEvents`.
 
 ## Lifecycle and concurrency
 
@@ -72,5 +79,6 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 ## Acceptance criteria
 
 - [x] `REQ-IN-001` and `REQ-IN-003` verified (batch 1).
-- [ ] `REQ-IN-002` (batch 2), `REQ-IN-004` (batch 3), `REQ-IN-005` and `REQ-MP-001` (batch 4), Android adapter (batch 5).
-- [x] Complete Javadoc; headless example (bind keys, read edges, `InputExample`); API-index entry.
+- [x] `REQ-IN-002` on desktop: keyboard and mouse buttons through `input-awt` (batch 2).
+- [ ] `REQ-IN-002` on Android (batch 5), `REQ-IN-004` (batch 3), `REQ-IN-005` and `REQ-MP-001` (batch 4).
+- [x] Complete Javadoc; headless example (bind keys, read edges, `InputExample`); desktop example (`InputDesktop`); API-index entries.

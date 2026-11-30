@@ -23,6 +23,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -32,11 +33,14 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputState;
@@ -44,11 +48,13 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * Runs the pure logic of {@code input-api} on Android API 21 (ADR-0044, ADR-0096): the code names both ways and their
- * refusal, the bindings built in code and read from a definition file with its errors, the per-step edges (press,
- * hold, release, a tap inside one step, edges waiting without a step, several codes per action, key repeat ignored)
- * and the rebinding. Expected values are the ones of the JVM tests of {@code lionengine-input-api} (InputCodesTest,
- * BindingsBuilderTest, BindingsTest, InputStateTest).
+ * Runs the pure logic of {@code input-api} on Android API 21 (ADR-0044, ADR-0096, ADR-0097): the code names both ways
+ * and their refusal, the bindings built in code and read from a definition file with its errors, the per-step edges
+ * (press, hold, release, a tap inside one step, edges waiting without a step, several codes per action, key repeat
+ * ignored), the rebinding, and the device events (detached at creation, key repeat not posted, the ring of reused
+ * events and its drops, detach releasing the held codes). Expected values are the ones of the JVM tests of
+ * {@code lionengine-input-api} (InputCodesTest, BindingsBuilderTest, BindingsTest, InputStateTest, DeviceEventsTest,
+ * InputDeviceContract).
  */
 @RunWith(AndroidJUnit4.class)
 public final class InputTest
@@ -218,5 +224,76 @@ public final class InputTest
         assertEquals("DP", state(state, JUMP));
         assertEquals("R", step(state, JUMP));
         assertEquals("DP", state(state, FIRE));
+    }
+
+    /**
+     * Device events: detached at creation, key repeat not posted, the ring of reused events and its drops, detach
+     * releasing the held codes.
+     */
+    @Test
+    public void testDeviceEvents()
+    {
+        final ListInbox inbox = new ListInbox();
+        final DeviceEvents events = new DeviceEvents(inbox, 2);
+        final InputState state = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build());
+
+        assertFalse(events.isAttached());
+        assertTrue(events.press(Key.SPACE));
+        inbox.deliverAll();
+        assertEquals("-", step(state, JUMP));
+
+        events.attach(state);
+        assertTrue(events.release(Key.SPACE));
+        assertTrue(events.press(Key.SPACE));
+        assertTrue(events.press(Key.SPACE));
+        assertFalse(events.release(Key.SPACE));
+        assertEquals(1L, events.getDroppedCount());
+        inbox.deliverAll();
+        assertEquals("DP", step(state, JUMP));
+
+        events.detach();
+        assertFalse(events.isAttached());
+        assertEquals("R", step(state, JUMP));
+        assertThrows(IllegalArgumentException.class, () -> events.attach(null));
+    }
+
+    /**
+     * Unbounded inbox delivering on the calling thread.
+     */
+    private static final class ListInbox implements Inbox
+    {
+        /** Events waiting for the delivery. */
+        private final List<InboxEvent> pending = new ArrayList<>();
+
+        /**
+         * Creates the inbox.
+         */
+        ListInbox()
+        {
+            super();
+        }
+
+        @Override
+        public boolean post(InboxEvent event)
+        {
+            return pending.add(event);
+        }
+
+        @Override
+        public void deliverAll()
+        {
+            final List<InboxEvent> events = new ArrayList<>(pending);
+            pending.clear();
+            for (int i = 0; i < events.size(); i++)
+            {
+                events.get(i).deliver();
+            }
+        }
+
+        @Override
+        public long getDroppedCount()
+        {
+            return 0L;
+        }
     }
 }

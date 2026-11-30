@@ -17,33 +17,28 @@
 package com.b3dgs.lionengine.input;
 
 import com.b3dgs.lionengine.Inbox;
-import com.b3dgs.lionengine.InboxEvent;
 
 /**
  * Fake input device: posts presses and releases of engine codes to an inbox, as an adapter does from its platform
- * thread, and applies them to an {@link InputState} at delivery (REQ-IN-001, REQ-IN-003, ADR-0040, ADR-0045,
- * ADR-0096).
+ * thread, and applies them to the attached {@link InputState} at delivery (REQ-IN-001, REQ-IN-003, ADR-0040,
+ * ADR-0045, ADR-0096, ADR-0097).
  *
  * <p>
- * Published in the {@code input-api} test JAR. Events are preallocated and reused in turn, so posting allocates
- * nothing: at most {@link #CAPACITY} posts may wait for one delivery. Posts come from one thread at a time (the test
- * thread, or one producer thread).
+ * Published in the {@code input-api} test JAR. Built on {@link DeviceEvents}, so it follows the device contract: posting
+ * allocates nothing, at most {@link #CAPACITY} posts may wait for one delivery, a press of a pressed code (key repeat)
+ * is not posted. Posts come from one thread at a time (the test thread, or one producer thread).
  * </p>
  */
-public final class FakeDevice
+public final class FakeDevice implements InputDevice
 {
     /** Number of events that may wait for one delivery. */
     public static final int CAPACITY = 256;
 
-    /** Inbox posted to. */
-    private final Inbox inbox;
-    /** Reused events. */
-    private final CodeEvent[] events = new CodeEvent[CAPACITY];
-    /** Index of the next event to use. */
-    private int next;
+    /** Events of the device. */
+    private final DeviceEvents events;
 
     /**
-     * Creates a device.
+     * Creates a device attached to a state.
      *
      * @param inbox The inbox of the loop (never {@code null}).
      * @param target The state the events are applied to (never {@code null}).
@@ -51,44 +46,37 @@ public final class FakeDevice
      */
     public FakeDevice(Inbox inbox, InputState target)
     {
-        if (inbox == null || target == null)
-        {
-            throw new IllegalArgumentException("Inbox and target must not be null");
-        }
-        this.inbox = inbox;
-        for (int i = 0; i < CAPACITY; i++)
-        {
-            events[i] = new CodeEvent(target);
-        }
+        events = new DeviceEvents(inbox, CAPACITY);
+        events.attach(target);
     }
 
     /**
      * Posts the press of a code.
      *
      * @param code The input code.
-     * @throws IllegalStateException If the inbox rejects the event.
+     * @throws IllegalStateException If the event is dropped.
      */
     public void press(int code)
     {
-        post(code, true);
+        check(events.press(code));
     }
 
     /**
      * Posts the release of a code.
      *
      * @param code The input code.
-     * @throws IllegalStateException If the inbox rejects the event.
+     * @throws IllegalStateException If the event is dropped.
      */
     public void release(int code)
     {
-        post(code, false);
+        check(events.release(code));
     }
 
     /**
      * Posts the press then the release of a code, as a short tap.
      *
      * @param code The input code.
-     * @throws IllegalStateException If the inbox rejects an event.
+     * @throws IllegalStateException If an event is dropped.
      */
     public void tap(int code)
     {
@@ -97,57 +85,34 @@ public final class FakeDevice
     }
 
     /**
-     * Posts one event.
+     * Throws when an event was dropped.
      *
-     * @param code The input code.
-     * @param down {@code true} for a press, {@code false} for a release.
-     * @throws IllegalStateException If the inbox rejects the event.
+     * @param accepted The result of the post.
+     * @throws IllegalStateException If the event was dropped.
      */
-    private void post(int code, boolean down)
+    private static void check(boolean accepted)
     {
-        final CodeEvent event = events[next];
-        next = (next + 1) % CAPACITY;
-        event.code = code;
-        event.down = down;
-        if (!inbox.post(event))
+        if (!accepted)
         {
             throw new IllegalStateException("Inbox full");
         }
     }
 
-    /**
-     * Press or release of one code, applied at delivery.
-     */
-    private static final class CodeEvent implements InboxEvent
+    @Override
+    public void attach(InputState state)
     {
-        /** Target state. */
-        private final InputState target;
-        /** Code. */
-        private int code;
-        /** {@code true} for a press. */
-        private boolean down;
+        events.attach(state);
+    }
 
-        /**
-         * Creates an event.
-         *
-         * @param target The target state.
-         */
-        CodeEvent(InputState target)
-        {
-            this.target = target;
-        }
+    @Override
+    public void detach()
+    {
+        events.detach();
+    }
 
-        @Override
-        public void deliver()
-        {
-            if (down)
-            {
-                target.press(code);
-            }
-            else
-            {
-                target.release(code);
-            }
-        }
+    @Override
+    public boolean isAttached()
+    {
+        return events.isAttached();
     }
 }
