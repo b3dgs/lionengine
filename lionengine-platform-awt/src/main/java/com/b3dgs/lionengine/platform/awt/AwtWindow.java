@@ -407,16 +407,15 @@ final class AwtWindow
             device.setFullScreenWindow(frame);
         }
         canvas.createBufferStrategy(BUFFERS);
-        // Leaving exclusive full screen restores the desktop mode asynchronously on some systems (Windows): buffers
-        // made now can stay invalid, and the canvas may get its final size without a resize event, leaving the game
-        // drawn for the full-screen surface; once the pending native events are handled, lay the window out, make the
-        // buffers again and report the canvas size as a resize.
+        // Leaving exclusive full screen restores the desktop mode asynchronously on some systems (Windows): the canvas
+        // may get its final size without a resize event; once the pending native events are handled, lay the window
+        // out and report the canvas size as a resize. The buffers are not touched here: the render backend makes them
+        // again on the runtime thread, which draws into them, when the surface or the screen mode changes.
         EventQueue.invokeLater(() ->
         {
             if (canvas.isDisplayable())
             {
                 frame.validate();
-                canvas.createBufferStrategy(BUFFERS);
                 events.resized();
             }
         });
