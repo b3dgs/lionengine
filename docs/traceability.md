@@ -173,7 +173,7 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-MP-002 | Could | VALIDATED | ADR-0024, ADR-0038 | — | — | no test yet |
 | REQ-NET-001 | Should | VALIDATED | ADR-0038, ADR-0039, ADR-0041, ADR-0044 | — | — | no test yet |
 | REQ-NET-002 | Should | VALIDATED | ADR-0039, ADR-0041, ADR-0044, ADR-0045 | — | — | no test yet |
-| REQ-NET-003 | Should | VALIDATED | ADR-0039 | — | — | no test yet |
+| REQ-NET-003 | Should | VALIDATED | ADR-0039, ADR-0100 | — | `PacketCodecTest` (header bytes and checksum against an independent CRC32, every type, every flipped bit, another protocol id or version, every truncation, unknown types, malformed contents, each counted by cause, nothing thrown), `SequencesTest` (wrap-around), `AckWindowTest` (ack bits, duplicates, late and too old packets, wrap-around, reference model over 200,000 packets), `NetReaderTest` (a read past the end and malformed values fail without exception); device test `NetworkTest` on API 21 | partially verified (header, checksum, sequences, acks, malformed packets; token and address checks with batch 3) |
 | REQ-NET-004 | Should | VALIDATED | ADR-0039 | — | — | no test yet |
 | REQ-NET-005 | Should | VALIDATED | ADR-0039 | — | — | no test yet |
 | REQ-NET-006 | Should | VALIDATED | ADR-0039 | — | — | no test yet |
@@ -185,8 +185,8 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-NET-012 | Should | VALIDATED | ADR-0039 | — | — | no test yet |
 | REQ-NET-013 | Could | VALIDATED | ADR-0039, ADR-0041, ADR-0044 | — | — | no test yet |
 | REQ-NET-014 | Should | VALIDATED | ADR-0039 | — | — | no test yet |
-| REQ-NET-015 | Should | VALIDATED | ADR-0020, ADR-0039 | — | — | no test yet |
-| REQ-NET-016 | Should | VALIDATED | ADR-0039, ADR-0041, ADR-0044 | — | — | no test yet |
+| REQ-NET-015 | Should | VALIDATED | ADR-0020, ADR-0039, ADR-0100 | — | `NetWriterTest` (exact bytes of every type, varint and zigzag forms, UTF-8 strings, refused writes), `NetReaderTest` (round trips of every type at its boundaries, raw `float` and `double` bits, strict varints, booleans and UTF-8, string maximum), `MoveOrderExampleTest`; device test `NetworkTest` on API 21 | verified |
+| REQ-NET-016 | Should | VALIDATED | ADR-0039, ADR-0041, ADR-0044, ADR-0100 | — | `NetworkAllocationTest` (writing, sealing, loading, opening, reading, closing and dropping packets allocate nothing over 10,000 packets) | partially verified (the wire path; transports and channels with batches 2 and 4) |
 | REQ-NET-017 | Should | VALIDATED | ADR-0039 | — | — | no test yet |
 | REQ-MP-004 | Should | VALIDATED | ADR-0038, ADR-0039 | — | — | no test yet |
 | REQ-MP-005 | Should | VALIDATED | ADR-0038 | — | — | no test yet |
