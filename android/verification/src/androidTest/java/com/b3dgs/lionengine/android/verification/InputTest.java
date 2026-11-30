@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
@@ -46,19 +47,22 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.input.PointerConversion;
 
 /**
- * Runs the pure logic of {@code input-api} on Android API 21 (ADR-0044, ADR-0096, ADR-0097, ADR-0098): the code names
- * both ways and their refusal, the bindings built in code and read from a definition file with its errors, the
- * per-step edges (press, hold, release, a tap inside one step, edges waiting without a step, several codes per action,
- * key repeat ignored), the rebinding, the device events (detached at creation, key repeat not posted, the ring of
- * reused events and its drops, detach releasing the held codes), the analog values (key signs, the largest magnitude,
- * the radial dead zone with its rescale, a trigger, signs and dead zones read from a file) and the pointer positions
- * (converted at delivery, flagged outside, exit and detach). Expected values are the ones of the JVM tests of
- * {@code lionengine-input-api} (InputCodesTest, BindingsBuilderTest, BindingsTest, InputStateTest,
- * InputStateAnalogTest, InputStatePointerTest, DeviceEventsTest, DeviceEventsAnalogTest, InputDeviceContract).
+ * Runs the pure logic of {@code input-api} on Android API 21 (ADR-0044, ADR-0096, ADR-0097, ADR-0098, ADR-0099): the
+ * code names both ways and their refusal, the bindings built in code and read from a definition file with its errors,
+ * the per-step edges (press, hold, release, a tap inside one step, edges waiting without a step, several codes per
+ * action, key repeat ignored), the rebinding, the device events (detached at creation, key repeat not posted, the ring
+ * of reused events and its drops, detach releasing the held codes), the analog values (key signs, the largest
+ * magnitude, the radial dead zone with its rescale, a trigger, signs and dead zones read from a file) and the pointer
+ * positions (converted at delivery, flagged outside, exit and detach), and focus loss, hot-plug, two players and the
+ * replay of recorded frames. Expected values are the ones of the JVM tests of {@code lionengine-input-api}
+ * (InputCodesTest, BindingsBuilderTest, BindingsTest, InputStateTest, InputStateAnalogTest, InputStatePointerTest,
+ * DeviceEventsTest, DeviceEventsAnalogTest, DeviceEventsFocusTest, InputStateRecordingTest, PlayerTest,
+ * InputDeviceContract).
  */
 @RunWith(AndroidJUnit4.class)
 public final class InputTest
@@ -382,6 +386,117 @@ public final class InputTest
         assertFalse(state.isPointerInside(0));
         assertEquals(0.0, state.getValue(MOVE), 0.0);
         assertThrows(IllegalArgumentException.class, () -> events.move(InputState.POINTERS, 0.0, 0.0));
+    }
+
+    /**
+     * Focus loss, hot-plug, two players and the replay of recorded frames (ADR-0099): {@code releaseAll}, a gamepad
+     * slot keeping its index, connection edges, players with their own devices and bindings, record and replay.
+     */
+    @Test
+    public void testFocusPlayersAndRecording()
+    {
+        final ListInbox inbox = new ListInbox();
+        final Player first = new Player(new BindingsBuilder().bind(JUMP, Key.W).declare(FIRE).declare(MOVE).build());
+        final Player second = new Player(new BindingsBuilder().bind(JUMP, GamepadButton.A)
+                                                              .declare(FIRE)
+                                                              .bind(MOVE, GamepadAxis.LEFT_X, 1, 0.0)
+                                                              .build());
+        final DeviceEvents keyboard = new DeviceEvents(inbox, 8);
+        final DeviceEvents gamepad = new DeviceEvents(inbox, 8, new PointerConversion()
+        {
+            @Override
+            public boolean contains(double deviceX, double deviceY)
+            {
+                return false;
+            }
+
+            @Override
+            public double toLogicalX(double deviceX)
+            {
+                return deviceX;
+            }
+
+            @Override
+            public double toLogicalY(double deviceY)
+            {
+                return deviceY;
+            }
+        }, 3, false);
+        first.assign(keyboard);
+        second.assign(gamepad);
+        final InputState one = first.getState();
+        final InputState two = second.getState();
+        final ActionFrame[] frames = new ActionFrame[4];
+
+        assertEquals(0, keyboard.getIndex());
+        assertTrue(keyboard.isConnected());
+        assertEquals(3, gamepad.getIndex());
+        assertFalse(gamepad.isConnected());
+        assertTrue(gamepad.press(GamepadButton.A));
+        keyboard.press(Key.W);
+        gamepad.connect();
+        gamepad.axis(GamepadAxis.LEFT_X, 0.5);
+        inbox.deliverAll();
+        frames[0] = advance(one, two);
+        assertEquals("DP", state(one, JUMP));
+        assertEquals("-", state(two, JUMP));
+        assertTrue(two.wasConnected(3));
+        assertTrue(gamepad.isConnected());
+        assertEquals(0.5, two.getValue(MOVE), 0.0);
+
+        keyboard.releaseAll();
+        gamepad.press(GamepadButton.A);
+        inbox.deliverAll();
+        frames[1] = advance(one, two);
+        assertEquals("R", state(one, JUMP));
+        assertEquals("DP", state(two, JUMP));
+        assertTrue(keyboard.isAttachedTo(one));
+
+        keyboard.press(Key.W);
+        gamepad.disconnect();
+        inbox.deliverAll();
+        frames[2] = advance(one, two);
+        assertEquals("DP", state(one, JUMP));
+        assertEquals("R", state(two, JUMP));
+        assertTrue(two.wasDisconnected(3));
+        assertEquals(0.0, two.getValue(MOVE), 0.0);
+        assertEquals(3, gamepad.getIndex());
+
+        second.assign(keyboard);
+        frames[3] = advance(one, two);
+        assertEquals("R", state(one, JUMP));
+        assertFalse(first.isAssigned(keyboard));
+        assertEquals(Arrays.asList(gamepad, keyboard), second.getDevices());
+
+        final InputState replay = new InputState(one.getBindings());
+        final ActionFrame check = new ActionFrame(one.getBindings().getActions());
+        final String[] expected =
+        {
+            "DP", "R", "DP", "R"
+        };
+        for (int i = 0; i < frames.length; i++)
+        {
+            replay.advance(frames[i]);
+            assertEquals(expected[i], state(replay, JUMP));
+            replay.capture(check);
+            assertEquals(frames[i], check);
+        }
+    }
+
+    /**
+     * Advances two states and records the first one.
+     *
+     * @param one The first state.
+     * @param two The second state.
+     * @return The frame of the first state.
+     */
+    private static ActionFrame advance(InputState one, InputState two)
+    {
+        one.advance();
+        two.advance();
+        final ActionFrame frame = new ActionFrame(one.getBindings().getActions());
+        one.capture(frame);
+        return frame;
     }
 
     /**

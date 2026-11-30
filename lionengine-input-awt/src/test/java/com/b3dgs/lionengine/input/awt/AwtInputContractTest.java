@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.input.awt;
 
 import java.awt.Canvas;
+import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
@@ -81,6 +82,12 @@ final class AwtInputContractTest extends InputDeviceContract
         {
             Key.SPACE, PointerButton.LEFT
         };
+    }
+
+    @Override
+    protected void focusLost(InputDevice device)
+    {
+        AwtInputFixtures.focus(canvas, FocusEvent.FOCUS_LOST, true);
     }
 
     @Override

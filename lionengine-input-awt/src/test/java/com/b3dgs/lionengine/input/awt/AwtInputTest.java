@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Canvas;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -102,8 +104,11 @@ final class AwtInputTest
 
         assertEquals(1, canvas.getKeyListeners().length);
         assertEquals(1, canvas.getMouseListeners().length);
+        assertEquals(1, canvas.getFocusListeners().length);
         assertFalse(canvas.getFocusTraversalKeysEnabled());
         assertFalse(input.isAttached());
+        assertEquals(0, input.getIndex());
+        assertTrue(input.isConnected());
         assertEquals(0L, input.getDroppedCount());
     }
 
@@ -196,6 +201,116 @@ final class AwtInputTest
 
         assertEquals(1L, input.getDroppedCount());
         assertEquals(1L, inbox.getDroppedCount());
+    }
+
+    /**
+     * Losing the focus, temporarily (window deactivated) or permanently, releases the held keys and buttons at the next
+     * step; gaining it back changes nothing, and a key still held counts from its next press.
+     */
+    @Test
+    void testFocusLost()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final AwtInput input = new AwtInput(AwtInputFixtures.platform(canvas), inbox);
+        final InputState state = new InputState(BINDINGS);
+        input.attach(state);
+        final KeyEvent space = AwtInputFixtures.key(canvas,
+                                                    KeyEvent.KEY_PRESSED,
+                                                    KeyEvent.VK_SPACE,
+                                                    KeyEvent.KEY_LOCATION_STANDARD);
+
+        AwtInputFixtures.send(space);
+        AwtInputFixtures.send(AwtInputFixtures.mouse(canvas, MouseEvent.MOUSE_PRESSED, MouseEvent.BUTTON3));
+        inbox.deliverAll();
+        state.advance();
+        assertTrue(state.wasPressed(JUMP));
+
+        AwtInputFixtures.focus(canvas, FocusEvent.FOCUS_LOST, true);
+        inbox.deliverAll();
+        state.advance();
+        assertTrue(state.wasReleased(JUMP));
+        assertFalse(state.isDown(JUMP));
+        assertTrue(input.isAttached());
+
+        AwtInputFixtures.focus(canvas, FocusEvent.FOCUS_GAINED, true);
+        inbox.deliverAll();
+        state.advance();
+        assertFalse(state.isDown(JUMP));
+        assertFalse(state.wasPressed(JUMP));
+
+        AwtInputFixtures.send(space);
+        inbox.deliverAll();
+        state.advance();
+        assertTrue(state.wasPressed(JUMP));
+        AwtInputFixtures.focus(canvas, FocusEvent.FOCUS_LOST, false);
+        inbox.deliverAll();
+        state.advance();
+        assertTrue(state.wasReleased(JUMP));
+        assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * Focus losses between key presses allocate nothing beyond the AWT events, which AWT creates.
+     */
+    @Test
+    void testFocusLostNoAllocation()
+    {
+        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        final Inbox inbox = new GameLoop(LoopConfig.DEFAULT, new ControllableClock(), new Log(), step ->
+        {
+            // No step in this test.
+        }, (alpha, delta) ->
+        {
+            // No rendering in this test.
+        }).getInbox();
+        final AwtInput input = new AwtInput(AwtInputFixtures.platform(canvas), inbox);
+        final InputState state = new InputState(BINDINGS);
+        input.attach(state);
+        final KeyListener keys = canvas.getKeyListeners()[0];
+        final FocusListener focus = canvas.getFocusListeners()[0];
+        final KeyEvent press = AwtInputFixtures.key(canvas,
+                                                    KeyEvent.KEY_PRESSED,
+                                                    KeyEvent.VK_SPACE,
+                                                    KeyEvent.KEY_LOCATION_STANDARD);
+        final FocusEvent lost = new FocusEvent(canvas, FocusEvent.FOCUS_LOST, true);
+        assertEquals(EVENTS, playFocus(keys, focus, press, lost, inbox, state));
+
+        final long before = bean.getCurrentThreadAllocatedBytes();
+        final int released = playFocus(keys, focus, press, lost, inbox, state);
+        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertEquals(EVENTS, released);
+    }
+
+    /**
+     * Sends key presses each followed by a focus loss, a delivery and a step.
+     *
+     * @param keys The key listener.
+     * @param focus The focus listener.
+     * @param press The press event.
+     * @param lost The focus loss event.
+     * @param inbox The inbox.
+     * @param state The state.
+     * @return The number of steps that saw a release of the jump action.
+     */
+    private static int playFocus(KeyListener keys,
+                                 FocusListener focus,
+                                 KeyEvent press,
+                                 FocusEvent lost,
+                                 Inbox inbox,
+                                 InputState state)
+    {
+        int released = 0;
+        for (int i = 0; i < EVENTS; i++)
+        {
+            keys.keyPressed(press);
+            focus.focusLost(lost);
+            inbox.deliverAll();
+            state.advance();
+            released += state.wasReleased(JUMP) ? 1 : 0;
+        }
+        return released;
     }
 
     /**

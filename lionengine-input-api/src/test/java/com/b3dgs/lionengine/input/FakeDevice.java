@@ -19,9 +19,10 @@ package com.b3dgs.lionengine.input;
 import com.b3dgs.lionengine.Inbox;
 
 /**
- * Fake input device: posts presses and releases of engine codes, axis values and pointer positions to an inbox, as an
- * adapter does from its platform thread, and applies them to the attached {@link InputState} at delivery (REQ-IN-001,
- * REQ-IN-003, REQ-IN-004, ADR-0040, ADR-0045, ADR-0096, ADR-0097, ADR-0098).
+ * Fake input device: posts presses and releases of engine codes, axis values, pointer positions, focus loss and
+ * hot-plug to an inbox, as an adapter does from its platform thread, and applies them to the attached
+ * {@link InputState} at delivery (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, ADR-0040, ADR-0045, ADR-0096,
+ * ADR-0097, ADR-0098, ADR-0099).
  *
  * <p>
  * Published in the {@code input-api} test JAR. Built on {@link DeviceEvents}, so it follows the device contract: posting
@@ -33,6 +34,28 @@ public final class FakeDevice implements InputDevice
 {
     /** Number of events that may wait for one delivery. */
     public static final int CAPACITY = 256;
+
+    /** Conversion of a device without one: positions already in logical-frame pixels, always inside. */
+    private static final PointerConversion IDENTITY = new PointerConversion()
+    {
+        @Override
+        public boolean contains(double deviceX, double deviceY)
+        {
+            return true;
+        }
+
+        @Override
+        public double toLogicalX(double deviceX)
+        {
+            return deviceX;
+        }
+
+        @Override
+        public double toLogicalY(double deviceY)
+        {
+            return deviceY;
+        }
+    };
 
     /** Events of the device. */
     private final DeviceEvents events;
@@ -47,6 +70,21 @@ public final class FakeDevice implements InputDevice
     public FakeDevice(Inbox inbox, InputState target)
     {
         events = new DeviceEvents(inbox, CAPACITY);
+        events.attach(target);
+    }
+
+    /**
+     * Creates a device attached to a state, with its index and its initial connection, such as a gamepad slot.
+     *
+     * @param inbox The inbox of the loop (never {@code null}).
+     * @param target The state the events are applied to (never {@code null}).
+     * @param index The device index, in {@code [0, }{@link InputState#DEVICES}{@code )}.
+     * @param connected {@code true} if the device starts connected.
+     * @throws IllegalArgumentException If an argument is {@code null} or the index is out of range.
+     */
+    public FakeDevice(Inbox inbox, InputState target, int index, boolean connected)
+    {
+        events = new DeviceEvents(inbox, CAPACITY, IDENTITY, index, connected);
         events.attach(target);
     }
 
@@ -135,6 +173,36 @@ public final class FakeDevice implements InputDevice
     }
 
     /**
+     * Posts the loss of the input focus: everything held is released at the next step.
+     *
+     * @throws IllegalStateException If the event is dropped.
+     */
+    public void focusLost()
+    {
+        check(events.releaseAll());
+    }
+
+    /**
+     * Posts the connection of the device.
+     *
+     * @throws IllegalStateException If the event is dropped.
+     */
+    public void connect()
+    {
+        check(events.connect());
+    }
+
+    /**
+     * Posts the disconnection of the device.
+     *
+     * @throws IllegalStateException If the event is dropped.
+     */
+    public void disconnect()
+    {
+        check(events.disconnect());
+    }
+
+    /**
      * Throws when an event was dropped.
      *
      * @param accepted The result of the post.
@@ -164,5 +232,23 @@ public final class FakeDevice implements InputDevice
     public boolean isAttached()
     {
         return events.isAttached();
+    }
+
+    @Override
+    public boolean isAttachedTo(InputState state)
+    {
+        return events.isAttachedTo(state);
+    }
+
+    @Override
+    public int getIndex()
+    {
+        return events.getIndex();
+    }
+
+    @Override
+    public boolean isConnected()
+    {
+        return events.isConnected();
     }
 }

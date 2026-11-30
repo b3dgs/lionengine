@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.input.awt;
 
 import java.awt.Canvas;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -147,6 +149,30 @@ final class AwtInputFixtures
                 case MouseEvent.MOUSE_ENTERED -> listeners[i].mouseEntered(event);
                 case MouseEvent.MOUSE_EXITED -> listeners[i].mouseExited(event);
                 default -> sendMotion(event);
+            }
+        }
+    }
+
+    /**
+     * Sends a focus event to the focus listeners of a canvas.
+     *
+     * @param canvas The canvas.
+     * @param id The event id: {@link FocusEvent#FOCUS_GAINED} or {@link FocusEvent#FOCUS_LOST}.
+     * @param temporary {@code true} for a temporary change, such as the deactivation of the window.
+     */
+    static void focus(Canvas canvas, int id, boolean temporary)
+    {
+        final FocusEvent event = new FocusEvent(canvas, id, temporary);
+        final FocusListener[] listeners = canvas.getFocusListeners();
+        for (int i = 0; i < listeners.length; i++)
+        {
+            if (id == FocusEvent.FOCUS_LOST)
+            {
+                listeners[i].focusLost(event);
+            }
+            else
+            {
+                listeners[i].focusGained(event);
             }
         }
     }
