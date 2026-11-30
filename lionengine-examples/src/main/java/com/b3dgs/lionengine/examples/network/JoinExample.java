@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * The host runs a {@link NetworkServer} and its own {@link NetworkClient}. The server listens on two transports: one
  * of a "LAN" {@link LoopbackNetwork} whose transports receive through a {@link ConditionedTransport} (the latency,
  * jitter and loss of the {@link NetworkConditions}), where guests join, and one of a "local" loopback network, added
- * with {@link NetworkServer#addTransport(Transport)}, where the host's own client joins without delay. A guest joins
+ * with {@link NetworkServer#addHostTransport(Transport)}, where the host's own client joins without delay and gets the
+ * host flag. A guest joins
  * over the LAN; a second guest asking for the same name, ignoring case, is refused with
  * {@link RejectReason#NAME_TAKEN}; the guest plays a while (only keepalives flow), reads its
  * {@code ConnectionStats}, then leaves; finally the server stops and the host's client is told
@@ -100,7 +101,7 @@ public final class JoinExample
             host.addListener(hostEnd);
             try (NetworkServer server = new NetworkServer(JoinConfigs.server(), serverLan, time))
             {
-                server.addTransport(serverLocal);
+                server.addHostTransport(serverLocal);
                 host.connect();
                 played = play(now, server, host, network, serverLan.getLocalAddress(), lan);
                 steps(now, WAIT_STEPS, server, host);

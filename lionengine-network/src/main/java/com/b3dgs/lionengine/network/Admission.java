@@ -68,6 +68,10 @@ final class Admission
     private Authenticator authenticator;
     /** {@code true} when the server accepts new players. */
     private boolean joinable = true;
+    /** Refusal of the last request refused, {@code null} before. */
+    private Rejection refusal;
+    /** Trimmed name of the last request whose checks all passed. */
+    private String admittedName = NO_TEXT;
 
     /**
      * Creates the admission of a server.
@@ -82,15 +86,68 @@ final class Admission
     }
 
     /**
-     * Reads a connect request.
+     * Reads a connect request, kept until the next call.
      *
      * @param reader The reader, after the header.
-     * @return The request read, valid until the next call.
+     * @return {@code true} if well-formed and of the protocol version of the server.
      */
-    JoinRequest read(NetReader reader)
+    boolean read(NetReader reader)
     {
         request.read(reader);
-        return request;
+        return !reader.hasFailed() && request.getVersion() == PacketCodec.PROTOCOL_VERSION;
+    }
+
+    /**
+     * Returns the nonce of the request read.
+     *
+     * @return The nonce.
+     */
+    long getNonce()
+    {
+        return request.getNonce();
+    }
+
+    /**
+     * Returns the player name of the last request whose checks all passed.
+     *
+     * @return The name, trimmed and valid; empty before.
+     */
+    String getAdmittedName()
+    {
+        return admittedName;
+    }
+
+    /**
+     * Decides on the request read from an address without connection: the refusal kept for the same nonce, otherwise
+     * the checks; the refusal is kept for {@link #writeRejection(NetWriter)}.
+     *
+     * @param sender The address of the client.
+     * @param connections The accepted connections.
+     * @param now The current time, in nanoseconds.
+     * @return {@code true} if accepted.
+     * @throws IllegalStateException If the authenticator returns a text longer than {@value Protocol#MAX_TEXT}
+     *             characters.
+     */
+    boolean admit(NetAddress sender, Connections connections, long now)
+    {
+        Rejection rejection = rejections.get(sender);
+        if (rejection == null || rejection.nonce() != request.getNonce())
+        {
+            rejection = check(sender, connections, now);
+        }
+        refusal = rejection;
+        return rejection == null;
+    }
+
+    /**
+     * Writes the content of the refusal of the last request refused by {@link #admit(NetAddress, Connections, long)}.
+     *
+     * @param writer The writer, after the header.
+     * @throws IllegalArgumentException If the text of the authenticator holds an unpaired surrogate.
+     */
+    void writeRejection(NetWriter writer)
+    {
+        SessionPacket.writeReject(writer, refusal.nonce(), refusal.reason(), refusal.text());
     }
 
     /**
@@ -103,7 +160,7 @@ final class Admission
      * @throws IllegalStateException If the authenticator returns a text longer than {@value Protocol#MAX_TEXT}
      *             characters.
      */
-    Rejection check(NetAddress sender, Connections connections, long now)
+    private Rejection check(NetAddress sender, Connections connections, long now)
     {
         final RejectReason reason = checkServer(connections);
         final Rejection rejection;
@@ -116,17 +173,6 @@ final class Admission
             rejection = reject(sender, reason, NO_TEXT, now);
         }
         return rejection;
-    }
-
-    /**
-     * Returns the refusal kept for an address.
-     *
-     * @param sender The address.
-     * @return The refusal, or {@code null} if none is kept.
-     */
-    Rejection getRejection(NetAddress sender)
-    {
-        return rejections.get(sender);
     }
 
     /**
@@ -240,6 +286,10 @@ final class Admission
         else if (authenticator != null)
         {
             rejection = authenticate(sender, name, now);
+        }
+        if (rejection == null)
+        {
+            admittedName = name;
         }
         return rejection;
     }

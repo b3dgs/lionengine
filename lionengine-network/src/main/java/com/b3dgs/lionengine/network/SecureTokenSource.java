@@ -31,7 +31,7 @@ import java.security.SecureRandom;
  */
 final class SecureTokenSource implements TokenSource
 {
-    /** Generator. */
+    /** Generator, self-seeded by the platform. */
     private final SecureRandom random = new SecureRandom();
 
     /**

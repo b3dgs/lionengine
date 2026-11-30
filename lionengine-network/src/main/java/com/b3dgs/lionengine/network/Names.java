@@ -19,13 +19,16 @@ package com.b3dgs.lionengine.network;
 import java.util.Locale;
 
 /**
- * Rules of the names and ids of the sessions (REQ-NET-005, ADR-0032 section 1, ADR-0039 sections 4 and 6, ADR-0103).
+ * Rules of the names, ids and properties of the sessions (REQ-NET-005, REQ-NET-008, ADR-0032 section 1, ADR-0039
+ * sections 4 and 6, ADR-0103, ADR-0108).
  *
  * <ul>
  * <li>A player name, and a server name, is 1 to {@value #MAX_LENGTH} UTF-16 code units after
  * {@link String#trim()}, without control character ({@link Character#isISOControl(char)}); two player names are
  * the same when their lower-case forms with {@link Locale#ROOT} are equal.</li>
  * <li>A game id is a registry id: {@code namespace:name}, each part matching {@code [a-z][a-z0-9_-]*}.</li>
+ * <li>A property key matches {@code [a-z][a-z0-9_-]*} with at most {@value PlayerInfo#MAX_KEY_LENGTH} characters; a
+ * property value has at most {@value PlayerInfo#MAX_VALUE_LENGTH} UTF-16 code units and no unpaired surrogate.</li>
  * </ul>
  */
 final class Names
@@ -82,6 +85,30 @@ final class Names
             valid = separator > 0 && isPart(id, 0, separator) && isPart(id, separator + 1, id.length());
         }
         return valid;
+    }
+
+    /**
+     * Checks a property key.
+     *
+     * @param key The key (may be {@code null}).
+     * @return {@code true} if it matches {@code [a-z][a-z0-9_-]*} with at most {@value PlayerInfo#MAX_KEY_LENGTH}
+     *         characters.
+     */
+    static boolean isPropertyKey(String key)
+    {
+        return key != null && key.length() <= PlayerInfo.MAX_KEY_LENGTH && isPart(key, 0, key.length());
+    }
+
+    /**
+     * Checks a property value.
+     *
+     * @param value The value (may be {@code null}).
+     * @return {@code true} if it has at most {@value PlayerInfo#MAX_VALUE_LENGTH} UTF-16 code units and no unpaired
+     *         surrogate.
+     */
+    static boolean isPropertyValue(String value)
+    {
+        return value != null && value.length() <= PlayerInfo.MAX_VALUE_LENGTH && NetWriter.utf8Bytes(value) >= 0L;
     }
 
     /**

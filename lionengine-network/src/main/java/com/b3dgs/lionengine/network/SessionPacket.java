@@ -42,8 +42,9 @@ final class SessionPacket
      * @param writer The writer, after the header.
      * @param connection The accepted connection.
      * @param config The configuration of the server.
+     * @param serverName The current name of the server.
      */
-    static void writeAccept(NetWriter writer, Connection connection, ServerConfig config)
+    static void writeAccept(NetWriter writer, Connection connection, ServerConfig config, String serverName)
     {
         writer.writeLong(connection.getNonce());
         writer.writeVarInt(connection.getPlayerId());
@@ -51,7 +52,7 @@ final class SessionPacket
         writer.writeInt(connection.getAcceptTick());
         writer.writeVarInt(config.getStepRate());
         writer.writeVarInt(config.getSnapshotInterval());
-        writer.writeString(config.getServerName(), ServerConfig.MAX_NAME_LENGTH);
+        writer.writeString(serverName, ServerConfig.MAX_NAME_LENGTH);
     }
 
     /**
@@ -82,6 +83,25 @@ final class SessionPacket
     {
         writer.writeByte((byte) reason.getCode());
         writer.writeString(text, Protocol.MAX_TEXT);
+    }
+
+    /**
+     * Writes and seals the refusal of the connect request loaded in the buffers, of another protocol version: a
+     * {@code CONNECT_REJECT} with {@link RejectReason#PROTOCOL_MISMATCH} echoing its nonce, sealed with its version so
+     * that its client reads it (ADR-0103 decision 4).
+     *
+     * @param buffers The buffers, the request in their reader.
+     * @return The writer of the sealed refusal.
+     */
+    static NetWriter writeForeignReject(PacketBuffers buffers)
+    {
+        final byte[] request = buffers.getReader().getBuffer();
+        final int version = PacketCodec.getInt(request, Protocol.VERSION_OFFSET);
+        final long nonce = PacketCodec.getLong(request, Protocol.NONCE_OFFSET);
+        final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REJECT);
+        writeReject(writer, nonce, RejectReason.PROTOCOL_MISMATCH, "");
+        buffers.seal(version);
+        return writer;
     }
 
     /**
@@ -131,8 +151,9 @@ final class SessionPacket
      * server name out of its range fails the reader.
      *
      * @param reader The reader, after the header.
+     * @return {@code null} if well-formed, {@link DropCause#MALFORMED} otherwise.
      */
-    void readAccept(NetReader reader)
+    DropCause readAccept(NetReader reader)
     {
         nonce = reader.readLong();
         playerId = reader.readVarInt();
@@ -145,14 +166,16 @@ final class SessionPacket
         {
             reader.fail();
         }
+        return PacketCodec.close(reader);
     }
 
     /**
      * Reads the content of a {@code CONNECT_REJECT}; an unknown reason fails the reader.
      *
      * @param reader The reader, after the header.
+     * @return {@code null} if well-formed, {@link DropCause#MALFORMED} otherwise.
      */
-    void readReject(NetReader reader)
+    DropCause readReject(NetReader reader)
     {
         nonce = reader.readLong();
         rejectReason = RejectReason.fromCode(reader.readByte() & NetWriter.BYTE_MASK);
@@ -161,14 +184,16 @@ final class SessionPacket
         {
             reader.fail();
         }
+        return PacketCodec.close(reader);
     }
 
     /**
      * Reads the content of a {@code DISCONNECT}; an unknown reason fails the reader.
      *
      * @param reader The reader, after the header.
+     * @return {@code null} if well-formed, {@link DropCause#MALFORMED} otherwise.
      */
-    void readDisconnect(NetReader reader)
+    DropCause readDisconnect(NetReader reader)
     {
         disconnectReason = DisconnectReason.fromCode(reader.readByte() & NetWriter.BYTE_MASK);
         text = reader.readString(Protocol.MAX_TEXT);
@@ -176,6 +201,7 @@ final class SessionPacket
         {
             reader.fail();
         }
+        return PacketCodec.close(reader);
     }
 
     /**

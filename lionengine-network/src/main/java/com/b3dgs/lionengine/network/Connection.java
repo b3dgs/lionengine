@@ -21,7 +21,8 @@ import java.util.Arrays;
 /**
  * State of one connection between a client and a server, on either side: the peer and the transport that reaches it,
  * the session token, the sequence numbers, the acknowledgements, the times of the last packets, the measurements and
- * the channels (REQ-NET-003, REQ-NET-004, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106).
+ * the channels, and on a server the player (REQ-NET-003, REQ-NET-004, REQ-NET-006, REQ-NET-007, REQ-NET-012,
+ * REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108).
  *
  * <p>
  * Packets with a sequence number ({@code DATA}, {@code DISCONNECT}) carry the token and acknowledge the packets of the
@@ -44,7 +45,7 @@ final class Connection
     /** Error message of an unreliable message too large. */
     private static final String ERROR_UNRELIABLE_SIZE = "Unreliable message over the fragments of the connection: ";
     /** Error message of a stream out of range. */
-    private static final String ERROR_STREAM = "Stream out of [0, 255]: ";
+    private static final String ERROR_STREAM = "Stream out of [0, 254]: ";
 
     /** Sequence numbers received from the peer. */
     private final AckWindow window = new AckWindow();
@@ -90,6 +91,12 @@ final class Connection
     private boolean ackDue;
     /** {@code true} once the reliable queue overflowed. */
     private boolean overflowed;
+    /** {@code true} once the peer sent a session message that breaks the protocol. */
+    private boolean broken;
+    /** {@code true} once a server removed the connection. */
+    private boolean ended;
+    /** Player of the connection, on a server; {@code null} on a client. */
+    private PlayerInfo player;
 
     /**
      * Creates a connection, started by {@link #start(Transport, NetAddress, long)}.
@@ -124,6 +131,9 @@ final class Connection
         received = 0;
         ackDue = false;
         overflowed = false;
+        broken = false;
+        ended = false;
+        player = null;
         reliableOut.reset();
         reliableIn.reset();
         unreliableOut.reset();
@@ -168,7 +178,8 @@ final class Connection
      * Queues an unreliable message for the next update, with the next sequence of its stream; discarded once the
      * reliable queue overflowed.
      *
-     * @param stream The stream id, in {@code [0, 255]}.
+     * @param stream The stream id of the game, in {@code [0, 254]}; stream {@value Protocol#SESSION_STREAM} is the
+     *            session's.
      * @param message The writer of the message (never {@code null}), copied.
      * @throws IllegalArgumentException If the message is {@code null}, the stream out of range, or the message over
      *             {@value Protocol#MAX_FRAGMENTS} fragments of the connection.
@@ -179,7 +190,7 @@ final class Connection
         {
             throw new IllegalArgumentException(ERROR_MESSAGE);
         }
-        if (stream < 0 || stream >= Protocol.STREAMS)
+        if (stream < 0 || stream >= Protocol.GAME_STREAMS)
         {
             throw new IllegalArgumentException(ERROR_STREAM + stream);
         }
@@ -194,6 +205,77 @@ final class Connection
         {
             unreliableOut.add(stream, message.getBuffer(), length);
         }
+    }
+
+    /**
+     * Queues the round trips of the players on the session stream, sent once by the next update; at most
+     * {@value SessionMessages#MAX_ROUND_TRIPS} bytes, within the fragments of every connection.
+     *
+     * @param message The writer of the message, copied.
+     */
+    void sendRoundTrips(NetWriter message)
+    {
+        if (!overflowed)
+        {
+            unreliableOut.add(Protocol.SESSION_STREAM, message.getBuffer(), message.getSize());
+        }
+    }
+
+    /**
+     * Marks the connection broken: its peer sent a session message that breaks the protocol; the session ends it with
+     * {@link DisconnectReason#PROTOCOL_ERROR} once its packet is delivered.
+     */
+    void setBroken()
+    {
+        broken = true;
+    }
+
+    /**
+     * Tells whether the peer sent a session message that breaks the protocol.
+     *
+     * @return {@code true} if broken.
+     */
+    boolean isBroken()
+    {
+        return broken;
+    }
+
+    /**
+     * Marks the connection ended by its server.
+     */
+    void end()
+    {
+        ended = true;
+    }
+
+    /**
+     * Tells whether the server ended the connection.
+     *
+     * @return {@code true} once removed from its server.
+     */
+    boolean isEnded()
+    {
+        return ended;
+    }
+
+    /**
+     * Sets the player of the connection, on a server.
+     *
+     * @param value The player.
+     */
+    void setPlayer(PlayerInfo value)
+    {
+        player = value;
+    }
+
+    /**
+     * Returns the player of the connection, on a server.
+     *
+     * @return The player, {@code null} on a client.
+     */
+    PlayerInfo getPlayer()
+    {
+        return player;
     }
 
     /**

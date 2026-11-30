@@ -18,19 +18,23 @@ package com.b3dgs.lionengine.network;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Server session: accepts or refuses the clients that join it, keeps their connections alive, exchanges messages with
- * them and ends them (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-012, REQ-NET-014,
- * ADR-0039, ADR-0103, ADR-0106).
+ * Server session: accepts or refuses the clients that join it, keeps their connections alive, keeps the player list
+ * of every client identical to its own, exchanges messages with them and ends them (REQ-NET-001, REQ-NET-003,
+ * REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-012, REQ-NET-014, ADR-0039,
+ * ADR-0103, ADR-0106, ADR-0108).
  *
  * <p>
  * The server owns its transports: the one given at construction (usually a {@link UdpTransport} on
- * {@link UdpTransport#DEFAULT_PORT}) and those added with {@link #addTransport(Transport)} (a host adds the loopback
- * transport its own client joins through); it answers each client through the transport its request came from. Time
- * comes from the {@link NetworkTime} given at construction.
+ * {@link UdpTransport#DEFAULT_PORT}), those added with {@link #addTransport(Transport)} (another socket) and those
+ * added with {@link #addHostTransport(Transport)} (a host adds the loopback transport its own client joins through,
+ * whose players have the host flag); it answers each client through the transport its request came from. Time comes
+ * from the {@link NetworkTime} given at construction.
  * </p>
  *
  * <ul>
@@ -46,6 +50,13 @@ import java.util.Map;
  * <li>Liveness: an empty {@code DATA} packet is sent to a connection when nothing was sent to it for 0.1 s; a
  * connection without any valid packet for the timeout ({@link ServerConfig#getTimeout()}) ends with
  * {@link DisconnectReason#TIMEOUT}, sent three times; a {@code DISCONNECT} of a client ends its connection.</li>
+ * <li>Players ({@link #getPlayers()}): each accepted client is a player, removed when its connection ends; every change
+ * (joined, left with its reason, renamed, property set or removed) is sent reliably to every client in the order the
+ * server makes it, then reported to the {@link PlayerListener}s of the server; the round trips are sent to every client
+ * once per second. Administration: {@link #kick(int, String)}, {@link #setJoinable(boolean)},
+ * {@link #setServerName(String)}, {@link #setProperty(int, String, String)}, {@link #removeProperty(int, String)};
+ * the requests of the players are checked like a join for a name, by the {@link PropertyValidator} for a
+ * property.</li>
  * <li>Messages (package-private until the game messages): reliable messages delivered once and in order, resent at
  * most every 0.1 s until acknowledged, at most 256 in flight and 1,024 queued per connection, beyond which the
  * connection ends with {@link DisconnectReason#OVERFLOW}; unreliable messages on streams, newest wins; both
@@ -59,8 +70,9 @@ import java.util.Map;
  * <p>
  * Driving: the game calls {@link #update()} once per step on the runtime thread; it polls every transport, processes
  * the received packets, then sends what is due; nothing blocks and no thread is started. In steady state (connected
- * clients exchanging keepalives and unreliable messages) it allocates nothing. Not thread-safe. {@link #close()} sends
- * {@link DisconnectReason#SERVER_SHUTDOWN} three times to every connection and closes the transports.
+ * clients exchanging keepalives and unreliable messages, the round trips broadcast) it allocates nothing. Not
+ * thread-safe. {@link #close()} sends {@link DisconnectReason#SERVER_SHUTDOWN} three times to every connection and
+ * closes the transports.
  * </p>
  *
  * @since 11.0.0
@@ -78,6 +90,8 @@ public final class NetworkServer implements AutoCloseable
 
     /** Transports, the first one given at construction. */
     private final List<Transport> transports = new ArrayList<>();
+    /** Transports whose players have the host flag. */
+    private final Set<Transport> hostTransports = new HashSet<>();
     /** Connections, in acceptance order. */
     private final Connections connections;
     /** Connections by address, one map per transport, in the order of {@link #transports}. */
@@ -98,6 +112,8 @@ public final class NetworkServer implements AutoCloseable
     private final TokenSource tokens;
     /** Join decisions. */
     private final Admission admission;
+    /** Players. */
+    private final ServerPlayers players;
     /** Timeout, in nanoseconds. */
     private final long timeout;
     /** Id of the next accepted player. */
@@ -117,7 +133,7 @@ public final class NetworkServer implements AutoCloseable
      */
     public NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
     {
-        this(config, transport, time, new SecureTokenSource());
+        this(config, transport, time, TokenSource.secure());
     }
 
     /**
@@ -140,6 +156,8 @@ public final class NetworkServer implements AutoCloseable
         this.tokens = tokens;
         admission = new Admission(config);
         connections = new Connections(config.getMaxPlayers());
+        players = new ServerPlayers(connections, config.getServerName());
+        channels.setListener(players);
         timeout = Protocol.nanos(config.getTimeout());
         transports.add(transport);
         addresses.add(new HashMap<>());
@@ -162,6 +180,144 @@ public final class NetworkServer implements AutoCloseable
         }
         transports.add(transport);
         addresses.add(new HashMap<>());
+    }
+
+    /**
+     * Adds a transport the server listens on too, whose players have the host flag: the loopback transport of a host's
+     * own client. Nothing a client sends gives the flag, so that a remote client cannot claim it.
+     *
+     * @param transport The transport (never {@code null}), not added yet, owned by the server from now on.
+     * @throws IllegalArgumentException If {@code null} or already added.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public void addHostTransport(Transport transport)
+    {
+        addTransport(transport);
+        hostTransports.add(transport);
+    }
+
+    /**
+     * Returns the player list, the same on every client.
+     *
+     * @return The list, owned by the server, updated in place.
+     */
+    public PlayerList getPlayers()
+    {
+        return players.getList();
+    }
+
+    /**
+     * Registers a player listener, called after those registered before it.
+     *
+     * @param listener The listener, not registered yet.
+     * @throws IllegalArgumentException If {@code null} or already registered.
+     */
+    public void addPlayerListener(PlayerListener listener)
+    {
+        players.getListeners().add(listener);
+    }
+
+    /**
+     * Unregisters a player listener.
+     *
+     * @param listener A registered listener.
+     * @throws IllegalArgumentException If not registered, {@code null} included.
+     */
+    public void removePlayerListener(PlayerListener listener)
+    {
+        players.getListeners().remove(listener);
+    }
+
+    /**
+     * Sets the property validator, asked for every property change a player requests.
+     *
+     * @param validator The validator, or {@code null} (the default) to accept every valid request.
+     */
+    public void setPropertyValidator(PropertyValidator validator)
+    {
+        players.setValidator(validator);
+    }
+
+    /**
+     * Sets a property of a player, sent to every client and reported to the player listeners at once; nothing if the
+     * property already has this value. Not checked by the {@link PropertyValidator}.
+     *
+     * @param playerId The player id.
+     * @param key The key, matching {@code [a-z][a-z0-9_-]*} with at most {@value PlayerInfo#MAX_KEY_LENGTH} characters.
+     * @param value The value, at most {@value PlayerInfo#MAX_VALUE_LENGTH} UTF-16 code units without unpaired
+     *            surrogate (may be empty).
+     * @throws IllegalArgumentException If no connected player has this id, the key or the value is invalid, or the
+     *             key is new and the player already has {@value PlayerInfo#MAX_PROPERTIES} properties.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public void setProperty(int playerId, String key, String value)
+    {
+        players.setProperty(connection(playerId), key, value);
+        players.flush();
+    }
+
+    /**
+     * Removes a property of a player, sent to every client and reported to the player listeners at once; nothing if
+     * the player has no such property.
+     *
+     * @param playerId The player id.
+     * @param key The key, matching {@code [a-z][a-z0-9_-]*} with at most {@value PlayerInfo#MAX_KEY_LENGTH} characters.
+     * @throws IllegalArgumentException If no connected player has this id or the key is invalid.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public void removeProperty(int playerId, String key)
+    {
+        players.removeProperty(connection(playerId), key);
+        players.flush();
+    }
+
+    /**
+     * Kicks a player: sends {@link DisconnectReason#KICKED} with the text three times to it, removes it, sends its
+     * left message with the reason and the text to the other clients, and reports it to the player listeners at once.
+     *
+     * @param playerId The player id.
+     * @param text The text (empty for none), at most 128 characters without unpaired surrogate.
+     * @throws IllegalArgumentException If no connected player has this id, or the text is {@code null}, too long or
+     *             holds an unpaired surrogate.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public void kick(int playerId, String text)
+    {
+        checkOpen();
+        if (text == null || text.length() > Protocol.MAX_TEXT || NetWriter.utf8Bytes(text) < 0L)
+        {
+            throw new IllegalArgumentException("Kick text missing, over 128 characters or with an unpaired surrogate");
+        }
+        final Connection connection = connection(playerId);
+        connection.sendDisconnect(buffers, DisconnectReason.KICKED, text, time.nanoTime());
+        remove(connection);
+        players.leave(connection, DisconnectReason.KICKED, text);
+        players.flush();
+    }
+
+    /**
+     * Sets the name of the server, sent to every client ({@link NetworkClient#getServerName()}) and to the clients
+     * accepted later; nothing if it is the same.
+     *
+     * @param name The name, with the rules of a player name: 1 to {@value ServerConfig#MAX_NAME_LENGTH} UTF-16 code
+     *            units after trimming, without control character; kept trimmed.
+     * @throws IllegalArgumentException If the name is invalid.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public void setServerName(String name)
+    {
+        checkOpen();
+        players.setServerName(name);
+    }
+
+    /**
+     * Returns the name of the server.
+     *
+     * @return The name, from the configuration until {@link #setServerName(String)}.
+     */
+    public String getServerName()
+    {
+        return players.getServerName();
     }
 
     /**
@@ -277,7 +433,7 @@ public final class NetworkServer implements AutoCloseable
      */
     void setChannelListener(ChannelListener listener)
     {
-        channels.setListener(listener);
+        players.setGameListener(listener);
     }
 
     /**
@@ -299,7 +455,7 @@ public final class NetworkServer implements AutoCloseable
      * Queues an unreliable message for a player, sent once by the next update with the next sequence of its stream.
      *
      * @param playerId The player id.
-     * @param stream The stream id, in {@code [0, 255]}.
+     * @param stream The stream id, in {@code [0, 254]} (stream {@value Protocol#SESSION_STREAM} is the session's).
      * @param message The writer of the message (never {@code null}), copied, at most 255 fragments of the connection.
      * @throws IllegalArgumentException If no connected player has this id, the stream is out of range, or the message
      *             is {@code null} or too large.
@@ -314,9 +470,10 @@ public final class NetworkServer implements AutoCloseable
      * Polls every transport and processes the received packets (joins, data, leaves), then ends the silent connections
      * and sends the keepalives due. Once per step, on the runtime thread.
      *
-     * @throws IllegalStateException If the server is closed, or if the authenticator returns a refusal text longer than
-     *             128 characters.
-     * @throws IllegalArgumentException If the authenticator returns a refusal text with an unpaired surrogate.
+     * @throws IllegalStateException If the server is closed, or if the authenticator or the property validator returns
+     *             a refusal text longer than 128 characters.
+     * @throws IllegalArgumentException If the authenticator or the property validator returns a refusal text with an
+     *             unpaired surrogate.
      * @throws NetworkException If a socket fails while receiving.
      */
     public void update()
@@ -332,11 +489,16 @@ public final class NetworkServer implements AutoCloseable
             maintain(now);
             admission.expire(now);
         }
+        if (!closed)
+        {
+            players.flush();
+        }
     }
 
     /**
-     * Sends {@link DisconnectReason#SERVER_SHUTDOWN} three times to every connection, then closes every transport; the
-     * messages not sent are dropped, and a listener that closes the server stops the delivery. Idempotent.
+     * Sends {@link DisconnectReason#SERVER_SHUTDOWN} three times to every connection, then closes every transport and
+     * reports every player left with {@link DisconnectReason#SERVER_SHUTDOWN} to the player listeners; the messages not
+     * sent are dropped, and a listener that closes the server stops the delivery. Idempotent.
      *
      * @throws NetworkException If a transport cannot be closed; every transport is closed all the same, the first
      *             failure thrown with the others suppressed.
@@ -358,7 +520,15 @@ public final class NetworkServer implements AutoCloseable
             {
                 addresses.get(i).clear();
             }
-            closeTransports();
+            players.shutdown();
+            try
+            {
+                TransportChecks.closeAll(transports);
+            }
+            finally
+            {
+                players.flush();
+            }
         }
     }
 
@@ -375,15 +545,28 @@ public final class NetworkServer implements AutoCloseable
         while (sender != null)
         {
             receive(index, sender, now);
-            if (closed)
+            if (!closed)
             {
-                sender = null;
+                players.flush();
             }
-            else
-            {
-                sender = transport.poll(buffers.getReader());
-            }
+            sender = next(transport);
         }
+    }
+
+    /**
+     * Polls the next datagram of a transport, unless the server closed.
+     *
+     * @param transport The transport.
+     * @return The sender of the datagram loaded in the reader, or {@code null} if none or closed.
+     */
+    private NetAddress next(Transport transport)
+    {
+        NetAddress sender = null;
+        if (!closed)
+        {
+            sender = transport.poll(buffers.getReader());
+        }
+        return sender;
     }
 
     /**
@@ -407,7 +590,7 @@ public final class NetworkServer implements AutoCloseable
         }
         else if (cause == DropCause.CHECKSUM && buffers.isForeignRequest())
         {
-            answerForeign(transports.get(index), sender);
+            transports.get(index).send(SessionPacket.writeForeignReject(buffers), sender);
             cause = null;
         }
         if (cause != null)
@@ -460,18 +643,17 @@ public final class NetworkServer implements AutoCloseable
         }
         else
         {
-            final JoinRequest request = admission.read(buffers.getReader());
-            if (buffers.getReader().hasFailed() || request.getVersion() != PacketCodec.PROTOCOL_VERSION)
+            if (!admission.read(buffers.getReader()))
             {
                 cause = DropCause.MALFORMED;
             }
             else if (connection == null)
             {
-                join(index, sender, request, now);
+                join(index, sender, now);
             }
             else
             {
-                cause = repeat(connection, request.getNonce(), now);
+                cause = repeat(connection, admission.getNonce(), now);
             }
         }
         return cause;
@@ -482,24 +664,18 @@ public final class NetworkServer implements AutoCloseable
      *
      * @param index The index of the transport it came from.
      * @param sender Its sender.
-     * @param request The request.
      * @param now The current time, in nanoseconds.
      */
-    private void join(int index, NetAddress sender, JoinRequest request, long now)
+    private void join(int index, NetAddress sender, long now)
     {
-        Rejection rejection = admission.getRejection(sender);
-        if (rejection == null || rejection.nonce() != request.getNonce())
+        if (admission.admit(sender, connections, now))
         {
-            rejection = admission.check(sender, connections, now);
-        }
-        if (rejection == null)
-        {
-            accept(index, sender, request, now);
+            accept(index, sender, now);
         }
         else
         {
             final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REJECT);
-            SessionPacket.writeReject(writer, rejection.nonce(), rejection.reason(), rejection.text());
+            admission.writeRejection(writer);
             buffers.seal();
             transports.get(index).send(writer, sender);
         }
@@ -510,17 +686,15 @@ public final class NetworkServer implements AutoCloseable
      *
      * @param index The index of the transport it came from.
      * @param sender Its sender.
-     * @param request The request.
      * @param now The current time, in nanoseconds.
      */
-    private void accept(int index, NetAddress sender, JoinRequest request, long now)
+    private void accept(int index, NetAddress sender, long now)
     {
         admission.forget(sender);
         final Connection connection = new Connection();
         connection.start(transports.get(index), sender, now);
         connection.setPayload(buffers.getReader().getSize());
-        connection.setNonce(request.getNonce());
-        connection.setName(Names.validName(request.getPlayerName()));
+        connection.setNonce(admission.getNonce());
         connection.accept(nextPlayerId, drawToken(), tick);
         nextPlayerId++;
         connection.getStats().attempt();
@@ -528,6 +702,7 @@ public final class NetworkServer implements AutoCloseable
         connections.add(connection);
         addresses.get(index).put(sender, connection);
         sendAccept(connection, now);
+        players.join(connection, admission.getAdmittedName(), hostTransports.contains(transports.get(index)));
     }
 
     /**
@@ -562,26 +737,10 @@ public final class NetworkServer implements AutoCloseable
      */
     private void sendAccept(Connection connection, long now)
     {
-        SessionPacket.writeAccept(buffers.beginJoin(PacketType.CONNECT_ACCEPT), connection, config);
+        final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_ACCEPT);
+        SessionPacket.writeAccept(writer, connection, config, players.getServerName());
         buffers.seal();
         connection.send(buffers.getWriter(), now);
-    }
-
-    /**
-     * Refuses a connect request of another protocol version, sealed with that version so that its client reads it.
-     *
-     * @param transport The transport it came from.
-     * @param sender Its sender.
-     */
-    private void answerForeign(Transport transport, NetAddress sender)
-    {
-        final byte[] request = buffers.getReader().getBuffer();
-        final int version = PacketCodec.getInt(request, Protocol.VERSION_OFFSET);
-        final long nonce = PacketCodec.getLong(request, Protocol.NONCE_OFFSET);
-        final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REJECT);
-        SessionPacket.writeReject(writer, nonce, RejectReason.PROTOCOL_MISMATCH, NO_TEXT);
-        buffers.seal(version);
-        transport.send(writer, sender);
     }
 
     /**
@@ -614,8 +773,9 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
-     * Delivers the messages of a {@code DATA} packet; ends the connection of a client that broke the protocol, or
-     * acknowledges at once when many packets came without one sent back.
+     * Delivers the messages of a {@code DATA} packet; ends the connection of a client that broke the protocol (the
+     * order of the reliable fragments or a session message), or acknowledges at once when many packets came without
+     * one sent back; nothing more once the connection ended during the delivery (a listener kicked the player).
      *
      * @param connection The connection of the sender.
      * @param now The current time, in nanoseconds.
@@ -626,12 +786,14 @@ public final class NetworkServer implements AutoCloseable
                                                    connection.getPlayerId(),
                                                    buffers.getReader().getBuffer(),
                                                    now);
-        if (!closed && !delivered)
+        final boolean open = !closed && !connection.isEnded();
+        if (open && (!delivered || connection.isBroken()))
         {
             connection.sendDisconnect(buffers, DisconnectReason.PROTOCOL_ERROR, NO_TEXT, now);
             remove(connection);
+            players.leave(connection, DisconnectReason.PROTOCOL_ERROR, NO_TEXT);
         }
-        else if (!closed && connection.isAckRequired())
+        else if (open && connection.isAckRequired())
         {
             connection.acknowledge(buffers, now);
         }
@@ -652,8 +814,7 @@ public final class NetworkServer implements AutoCloseable
             cause = connection.checkToken(buffers.getHeader());
             if (cause == null)
             {
-                packet.readDisconnect(buffers.getReader());
-                cause = PacketCodec.close(buffers.getReader());
+                cause = packet.readDisconnect(buffers.getReader());
             }
             if (cause == null)
             {
@@ -662,6 +823,7 @@ public final class NetworkServer implements AutoCloseable
             if (cause == null)
             {
                 remove(connection);
+                players.leave(connection, packet.getDisconnectReason(), packet.getText());
             }
         }
         return cause;
@@ -674,6 +836,7 @@ public final class NetworkServer implements AutoCloseable
      */
     private void maintain(long now)
     {
+        players.broadcastRoundTrips(now);
         for (int i = connections.size() - 1; i >= 0; i--)
         {
             final Connection connection = connections.get(i);
@@ -681,11 +844,13 @@ public final class NetworkServer implements AutoCloseable
             {
                 connection.sendDisconnect(buffers, DisconnectReason.TIMEOUT, NO_TEXT, now);
                 remove(connection);
+                players.leave(connection, DisconnectReason.TIMEOUT, NO_TEXT);
             }
             else if (connection.isOverflowed())
             {
                 connection.sendDisconnect(buffers, DisconnectReason.OVERFLOW, NO_TEXT, now);
                 remove(connection);
+                players.leave(connection, DisconnectReason.OVERFLOW, NO_TEXT);
             }
             else
             {
@@ -696,7 +861,8 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
-     * Removes a connection.
+     * Removes a connection, marked ended; the caller then removes its player with
+     * {@link ServerPlayers#leave(Connection, DisconnectReason, String)}.
      *
      * @param connection The connection.
      */
@@ -704,6 +870,7 @@ public final class NetworkServer implements AutoCloseable
     {
         connections.remove(connection);
         addresses.get(indexOf(connection.getTransport())).remove(connection.getPeer());
+        connection.end();
     }
 
     /**
@@ -811,38 +978,6 @@ public final class NetworkServer implements AutoCloseable
             live = connections.get(i).getToken() == token;
         }
         return live;
-    }
-
-    /**
-     * Closes every transport, keeping the first failure.
-     *
-     * @throws NetworkException If a transport cannot be closed.
-     */
-    private void closeTransports()
-    {
-        NetworkException failure = null;
-        for (int i = 0; i < transports.size(); i++)
-        {
-            try
-            {
-                transports.get(i).close();
-            }
-            catch (final NetworkException exception)
-            {
-                if (failure == null)
-                {
-                    failure = exception;
-                }
-                else
-                {
-                    failure.addSuppressed(exception);
-                }
-            }
-        }
-        if (failure != null)
-        {
-            throw failure;
-        }
     }
 
     /**

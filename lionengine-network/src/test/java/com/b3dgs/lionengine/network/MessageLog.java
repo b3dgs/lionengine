@@ -28,6 +28,8 @@ final class MessageLog implements ChannelListener
 {
     /** Stream of a reliable message. */
     static final int RELIABLE = -1;
+    /** Bit set in the first byte of a test message, so that it is a game message (ADR-0108). */
+    private static final int GAME_KIND = 0x80;
     /** Multiplier of the seed in a message byte. */
     private static final int SEED_FACTOR = 31;
     /** Multiplier of the position in a message byte. */
@@ -46,6 +48,10 @@ final class MessageLog implements ChannelListener
         for (int i = 0; i < length; i++)
         {
             bytes[i] = (byte) (seed * SEED_FACTOR + i * POSITION_FACTOR);
+        }
+        if (length > 0)
+        {
+            bytes[0] = (byte) (GAME_KIND | bytes[0]);
         }
         return bytes;
     }

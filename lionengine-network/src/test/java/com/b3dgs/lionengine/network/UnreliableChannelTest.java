@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
  */
 final class UnreliableChannelTest
 {
-    /** Highest stream id. */
-    private static final int LAST_STREAM = Protocol.STREAMS - 1;
+    /** Highest stream id of the game, the last stream being the session's. */
+    private static final int LAST_STREAM = Protocol.GAME_STREAMS - 1;
     /** Sequence of a raw message. */
     private static final int SEQUENCE = 5;
     /** Steps given to deliver everything. */
@@ -97,6 +97,7 @@ final class UnreliableChannelTest
         final NetWriter message = MessageLog.message(0, 1);
 
         assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(-1, message));
+        assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(Protocol.SESSION_STREAM, message));
         assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(Protocol.STREAMS, message));
         assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(0, null));
     }
