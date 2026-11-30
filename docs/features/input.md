@@ -40,6 +40,19 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 4. Focus loss, hot-plug, players (`REQ-IN-005`, `REQ-MP-001`).
 5. `input-android` (Phase 4).
 
+## State (2026-11-30)
+
+Batch 1 is done; batches 2 to 5 remain.
+
+Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
+
+- Codes: one flat `int` space with a range per device kind, constants in `Key` (`[0x0100, 0x01FF]`, 69 keys), `PointerButton` (`[0x0200, 0x02FF]`: `LEFT`, also a touch, `RIGHT`, `MIDDLE`) and `GamepadButton` (`[0x0300, 0x03FF]`: `A`, `B`, `X`, `Y` by position, shoulders, stick clicks, D-pad, `START`, `BACK`). In a file a code is named by its device prefix and constant name (`KEY_SPACE`, `POINTER_LEFT`, `GAMEPAD_A`), case-sensitive; `InputCodes.isCode`, `isName`, `getCode`, `getName`. Sticks, triggers and pointer positions come with batch 3.
+- Actions: the record `Action(int id, String name, ActionKind kind)`, id in `[0, 255]` and kept dense (it indexes the tables), name used by the file, kind `DIGITAL` or `ANALOG`; an analog action can be declared but no code bound to it until batch 3.
+- Bindings: immutable `Bindings`, built by `BindingsBuilder.declare(action)`, `bind(action, code)`, `build()`, or read by `Bindings.read(root, actions)` from a parsed `lionengine.bindings` file, version 1, where every action the game passes is required (an empty array for an unbound action). Several codes per action and several actions per code; a repeated code, an unknown code or action name, a code bound to an analog action, a missing action and a wrong header are refused (`DefinitionException` with file, line, column and JSON path for a file, `IllegalArgumentException` in code).
+- `InputState`: `press(code)` and `release(code)` from the delivery of an adapter's inbox events (key repeat and the release of a code not held ignored), `advance()` once per update step before the scene update, then `isDown`, `wasPressed`, `wasReleased`. Edges are per action (first held code, last released code), each seen by the first step after it arrived; a press and release before one step give both edges with `isDown` false. `setBindings(bindings)` rebinds and keeps the held codes, emitting the edges the change causes at the next step. Nothing allocated per step. The adapter-side contract and its suite come with `input-awt` (batch 2); recording and replay with batch 4.
+- Fake device: `FakeDevice` of the `input-api` test JAR posts presses, releases and taps to an `Inbox` with reused events.
+- Tests: `InputCodesTest`, `ActionTest`, `BindingsBuilderTest`, `BindingsTest` (the file and every refusal with its message), `InputStateTest` (press, hold, release, tap, release and press again, waiting edges, several codes, shared codes, repeat, rebinding, refusals), `InputStateLoopTest` (a `GameLoop` on a controllable clock at 30, 60 and 120 steps per second: zero, one and several steps per iteration, taps, each edge exactly once over 1,000 irregular frames, determinism, no allocation over 10,000 iterations), `InputExampleTest`; device test `InputTest` on API 21.
+
 ## Lifecycle and concurrency
 
 Adapters post from platform threads to the inbox; everything else runs on the runtime thread.
@@ -58,4 +71,6 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 
 ## Acceptance criteria
 
-- [ ] Requirements covered; complete Javadoc; headless example (bind keys, read edges); API-index entry.
+- [x] `REQ-IN-001` and `REQ-IN-003` verified (batch 1).
+- [ ] `REQ-IN-002` (batch 2), `REQ-IN-004` (batch 3), `REQ-IN-005` and `REQ-MP-001` (batch 4), Android adapter (batch 5).
+- [x] Complete Javadoc; headless example (bind keys, read edges, `InputExample`); API-index entry.

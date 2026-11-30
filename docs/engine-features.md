@@ -22,7 +22,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Objects and behaviors](#objects-and-behaviors) | In progress | 3 |
 | [Tile maps](#tile-maps) | Available | 3 |
 | [Camera](#camera) | Available | 3 |
-| [Input](#input) | Specified | 3–4 |
+| [Input](#input) | In progress | 3–4 |
 | [Platforms](#platforms) | In progress | 1–4 |
 | [Multiplayer and network](#multiplayer-and-network) | Specified | 5 |
 
@@ -145,6 +145,8 @@ Works now: a camera over a world measured in meters: the game says how many mete
 - A quick tap is never missed and never counted twice.
 - Several local players, each with their own devices and bindings.
 - Input can be recorded and replayed.
+
+Works now: the game names its actions ("jump", "fire", "left") and binds each to several keys, mouse and gamepad buttons, in code or in a bindings file where a misspelled key or action is reported with its line; game logic asks whether an action is down, was just pressed or was just released in this update, and each press is seen by exactly one update, a quick tap included, at 30, 60 or 120 updates per second; bindings can be swapped while keys are held, without memory churn (example `InputExample`). No device is connected yet: the keyboard and mouse adapter comes next, then analog sticks, focus loss, players and Android.
 
 ## Platforms
 

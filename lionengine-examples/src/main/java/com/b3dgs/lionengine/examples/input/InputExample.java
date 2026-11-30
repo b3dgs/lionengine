@@ -1,0 +1,148 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.examples.input;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.input.Bindings;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+
+/**
+ * Game logic reading actions with per-step edges, never devices (REQ-IN-001, REQ-IN-003, ADR-0035, ADR-0040,
+ * ADR-0096).
+ *
+ * <p>
+ * Steps: declare the actions, read the bindings file with {@link JsonReader} and {@link Bindings#read}, create one
+ * {@link InputState}, then give the loop an update callback that calls {@link InputState#advance()} first and then runs
+ * the game logic ({@link Hero}). The input adapter of the platform posts its presses and releases to the loop's inbox;
+ * their delivery calls {@link InputState#press(int)} and {@link InputState#release(int)} on the runtime thread, before
+ * the steps of the iteration.
+ * </p>
+ *
+ * <p>
+ * The hero jumps once per press of "jump" ({@link InputState#wasPressed(Action)}), so a key held for many steps jumps
+ * once and a tap shorter than one step still jumps; it walks while "left" or "right" is down
+ * ({@link InputState#isDown(Action)}), so its distance depends on the steps only. Headless; {@link #run(Log)}
+ * plays a short script, applying the presses directly as the inbox delivery would, and logs the hero.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class InputExample
+{
+    /** Jump: one jump per press. */
+    public static final Action JUMP = new Action(0, "jump", ActionKind.DIGITAL);
+    /** Fire: one shot per press. */
+    public static final Action FIRE = new Action(1, "fire", ActionKind.DIGITAL);
+    /** Walk left while down. */
+    public static final Action LEFT = new Action(2, "left", ActionKind.DIGITAL);
+    /** Walk right while down. */
+    public static final Action RIGHT = new Action(3, "right", ActionKind.DIGITAL);
+    /** Actions of the game. */
+    public static final List<Action> ACTIONS = List.of(JUMP, FIRE, LEFT, RIGHT);
+    /** Bindings file of the example, as it would be stored under {@code resources}: several codes per action. */
+    public static final String BINDINGS = """
+        {
+          "format": "lionengine.bindings",
+          "version": 1,
+          "actions": {
+            "jump": ["KEY_SPACE", "KEY_UP", "GAMEPAD_A"],
+            "fire": ["KEY_CONTROL_LEFT", "POINTER_LEFT", "GAMEPAD_X"],
+            "left": ["KEY_LEFT", "KEY_A", "GAMEPAD_DPAD_LEFT"],
+            "right": ["KEY_RIGHT", "KEY_D", "GAMEPAD_DPAD_RIGHT"]
+          }
+        }""";
+    /** Walking speed of the hero, in meters per second. */
+    public static final double SPEED = 4.0;
+
+    /** Step of the script, in seconds. */
+    private static final double STEP = 1.0 / 60.0;
+    /** Steps of the script. */
+    private static final int STEPS = 60;
+    /** Step of the script that presses right. */
+    private static final int PRESS_RIGHT = 10;
+    /** Step of the script that releases right. */
+    private static final int RELEASE_RIGHT = 40;
+    /** Step of the script that taps jump. */
+    private static final int TAP_JUMP = 20;
+    /** Centimeters per meter, for the log. */
+    private static final double CENTIMETERS_PER_METER = 100.0;
+
+    /**
+     * Private constructor.
+     */
+    private InputExample()
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Reads a bindings file for the actions of the game.
+     *
+     * @param utf8 The file content, in UTF-8.
+     * @param source The resource key of the file, reported in errors.
+     * @return The bindings.
+     * @throws DefinitionException If the file is not a valid bindings file for {@link #ACTIONS}.
+     */
+    public static Bindings load(byte[] utf8, String source)
+    {
+        return Bindings.read(new JsonReader().read(utf8, source), ACTIONS);
+    }
+
+    /**
+     * Runs the example: plays one second of steps with right held for half a second and a tap of jump inside one
+     * step, then logs the hero.
+     *
+     * @param log The log, at level {@link LogLevel#INFO} or finer to see the hero.
+     * @return The hero after the last step.
+     */
+    public static Hero run(Log log)
+    {
+        final InputState input = new InputState(load(BINDINGS.getBytes(StandardCharsets.UTF_8), "bindings.json"));
+        final Hero hero = new Hero(input);
+        for (int step = 0; step < STEPS; step++)
+        {
+            // What the delivery of the adapter's inbox events does before the steps of an iteration.
+            if (step == PRESS_RIGHT)
+            {
+                input.press(Key.D);
+            }
+            else if (step == RELEASE_RIGHT)
+            {
+                input.release(Key.D);
+            }
+            else if (step == TAP_JUMP)
+            {
+                input.press(Key.SPACE);
+                input.release(Key.SPACE);
+            }
+            hero.update(STEP);
+        }
+        log.log(LogLevel.INFO, "Hero jumps:", hero.getJumps());
+        log.log(LogLevel.INFO, "Hero shots:", hero.getShots());
+        log.log(LogLevel.INFO, "Hero x in centimeters:", Math.round(hero.getX() * CENTIMETERS_PER_METER));
+        return hero;
+    }
+}
