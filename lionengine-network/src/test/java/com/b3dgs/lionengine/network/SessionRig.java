@@ -261,6 +261,18 @@ final class SessionRig implements AutoCloseable
     }
 
     /**
+     * Opens a transport of a maximum payload on the network of the rig.
+     *
+     * @param port The port, {@code 0} for an ephemeral one.
+     * @param maxPayload The maximum payload, in bytes.
+     * @return The transport.
+     */
+    Transport open(int port, int maxPayload)
+    {
+        return network.open(port, maxPayload);
+    }
+
+    /**
      * Returns the server.
      *
      * @return The server.

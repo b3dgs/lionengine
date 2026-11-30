@@ -24,7 +24,8 @@
  * {@link com.b3dgs.lionengine.network.NetworkTime} (ADR-0101); sessions: a
  * {@link com.b3dgs.lionengine.network.NetworkServer} that clients join with a
  * {@link com.b3dgs.lionengine.network.NetworkClient}, with reject and disconnect reasons, session tokens, keepalives,
- * timeouts and per-connection {@link com.b3dgs.lionengine.network.ConnectionStats} (ADR-0103). Everything runs on the
- * runtime thread; no thread is started.
+ * timeouts and per-connection {@link com.b3dgs.lionengine.network.ConnectionStats} (ADR-0103); channels carrying
+ * reliable-ordered messages and unreliable streams, fragmented to the datagram size of each connection (ADR-0106).
+ * Everything runs on the runtime thread; no thread is started.
  */
 package com.b3dgs.lionengine.network;

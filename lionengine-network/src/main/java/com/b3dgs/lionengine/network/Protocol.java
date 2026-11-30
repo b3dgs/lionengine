@@ -17,8 +17,9 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Fixed values and time conversions of the sessions of protocol version {@value PacketCodec#PROTOCOL_VERSION}
- * (REQ-NET-005, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103).
+ * Fixed values and time conversions of the sessions and channels of protocol version
+ * {@value PacketCodec#PROTOCOL_VERSION} (REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039,
+ * ADR-0103, ADR-0106).
  */
 final class Protocol
 {
@@ -36,6 +37,28 @@ final class Protocol
     static final double SMOOTHING = 0.1;
     /** Sent packets over which the loss is measured; a power of two. */
     static final int LOSS_WINDOW = 64;
+    /** Shortest time between two copies of a reliable message, in seconds (ADR-0039 section 3). */
+    static final double RESEND_RELIABLE_INTERVAL = 0.1;
+    /** Reliable messages that may be in flight, from the oldest not acknowledged; a power of two. */
+    static final int RELIABLE_WINDOW = 256;
+    /** Reliable messages queued at most, in flight included, before {@link DisconnectReason#OVERFLOW}; power of 2. */
+    static final int RELIABLE_QUEUE = 1024;
+    /** Largest reliable message, in bytes (ADR-0039 section 8). */
+    static final int MAX_RELIABLE_SIZE = 65_536;
+    /** Sequence numbers kept per reliable message: the last packets that carried it; a power of two. */
+    static final int COPIES = 8;
+    /** Packets carrying reliable messages sent at most to a peer in one update. */
+    static final int RELIABLE_PACKETS = 32;
+    /** Packets received from a peer without one sent back, after which an empty {@code DATA} packet answers. */
+    static final int ACK_PACKETS = 32;
+    /** Fragments of a message at most. */
+    static final int MAX_FRAGMENTS = 255;
+    /** Unreliable streams, by id from {@code 0}. */
+    static final int STREAMS = 256;
+    /** Partial unreliable messages kept at most per connection. */
+    static final int PARTIALS = 4;
+    /** Time a partial unreliable message is kept after its first fragment, in seconds. */
+    static final double PARTIAL_LIFETIME = 1.0;
     /** Offset of the protocol version in a connect request, frozen for every protocol version. */
     static final int VERSION_OFFSET = PacketHeader.SIZE;
     /** Offset of the nonce in a connect request, frozen for every protocol version. */

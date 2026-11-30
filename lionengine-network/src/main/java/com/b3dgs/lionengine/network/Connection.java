@@ -16,21 +16,35 @@
  */
 package com.b3dgs.lionengine.network;
 
+import java.util.Arrays;
+
 /**
  * State of one connection between a client and a server, on either side: the peer and the transport that reaches it,
- * the session token, the sequence numbers, the acknowledgements, the times of the last packets and the measurements
- * (REQ-NET-003, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103).
+ * the session token, the sequence numbers, the acknowledgements, the times of the last packets, the measurements and
+ * the channels (REQ-NET-003, REQ-NET-004, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106).
  *
  * <p>
  * Packets with a sequence number ({@code DATA}, {@code DISCONNECT}) carry the token and acknowledge the packets of the
- * peer; join packets carry neither. Preallocated and reused: sending and receiving allocate nothing. Runtime thread;
- * not thread-safe.
+ * peer; join packets carry neither. The datagram size of the connection is the size of the padded connect request of
+ * the client: the maximum payload of the client transport, which the server transport accepts, so that no packet of
+ * either side exceeds what the other receives. Preallocated and reused: sending and receiving unreliable traffic
+ * allocate nothing; a queued reliable message keeps a copy of its bytes. Runtime thread; not thread-safe.
  * </p>
  */
 final class Connection
 {
     /** Keepalive interval, in nanoseconds. */
     private static final long KEEPALIVE = Protocol.nanos(Protocol.KEEPALIVE_INTERVAL);
+    /** Error message of a missing message. */
+    private static final String ERROR_MESSAGE = "Missing message";
+    /** Error message of a reliable message too large. */
+    private static final String ERROR_RELIABLE_SIZE = "Reliable message over "
+                                                      + Protocol.MAX_RELIABLE_SIZE
+                                                      + " bytes: ";
+    /** Error message of an unreliable message too large. */
+    private static final String ERROR_UNRELIABLE_SIZE = "Unreliable message over the fragments of the connection: ";
+    /** Error message of a stream out of range. */
+    private static final String ERROR_STREAM = "Stream out of [0, 255]: ";
 
     /** Sequence numbers received from the peer. */
     private final AckWindow window = new AckWindow();
@@ -38,6 +52,14 @@ final class Connection
     private final SentPackets sent = new SentPackets();
     /** Measurements. */
     private final ConnectionStats stats = new ConnectionStats();
+    /** Reliable messages sent to the peer. */
+    private final ReliableSender reliableOut = new ReliableSender();
+    /** Reliable messages received from the peer. */
+    private final ReliableReceiver reliableIn = new ReliableReceiver();
+    /** Unreliable messages queued for the peer. */
+    private final UnreliableSender unreliableOut = new UnreliableSender();
+    /** Unreliable messages received from the peer. */
+    private final UnreliableReceiver unreliableIn = new UnreliableReceiver();
     /** Transport reaching the peer. */
     private Transport transport;
     /** Address of the peer. */
@@ -60,6 +82,14 @@ final class Connection
     private long lastSend;
     /** Time of the last packet received, in nanoseconds. */
     private long lastReceive;
+    /** Datagram size of the connection, in bytes. */
+    private int payload;
+    /** Packets with a sequence number received since the last one sent. */
+    private int received;
+    /** {@code true} when reliable messages were received since the last packet sent. */
+    private boolean ackDue;
+    /** {@code true} once the reliable queue overflowed. */
+    private boolean overflowed;
 
     /**
      * Creates a connection, started by {@link #start(Transport, NetAddress, long)}.
@@ -70,7 +100,8 @@ final class Connection
     }
 
     /**
-     * Starts the connection: forgets every previous packet and measure.
+     * Starts the connection: forgets every previous packet, message and measure; the datagram size is the maximum
+     * payload of the transport until {@link #setPayload(int)}.
      *
      * @param transport The transport reaching the peer.
      * @param peer The address of the peer.
@@ -89,6 +120,80 @@ final class Connection
         sequence = 0;
         lastSend = now;
         lastReceive = now;
+        payload = transport.getMaxPayload();
+        received = 0;
+        ackDue = false;
+        overflowed = false;
+        reliableOut.reset();
+        reliableIn.reset();
+        unreliableOut.reset();
+        unreliableIn.reset();
+    }
+
+    /**
+     * Sets the datagram size of the connection: on the server, the size of the connect request of the client.
+     *
+     * @param size The size, at most the maximum payload of the transport.
+     */
+    void setPayload(int size)
+    {
+        payload = Math.min(size, transport.getMaxPayload());
+    }
+
+    /**
+     * Queues a reliable message, cut into fragments when it does not fit a packet; discarded once the queue
+     * overflowed.
+     *
+     * @param message The writer of the message (never {@code null}), copied.
+     * @throws IllegalArgumentException If the message is {@code null} or over {@value Protocol#MAX_RELIABLE_SIZE}
+     *             bytes.
+     */
+    void sendReliable(NetWriter message)
+    {
+        if (message == null)
+        {
+            throw new IllegalArgumentException(ERROR_MESSAGE);
+        }
+        if (message.getSize() > Protocol.MAX_RELIABLE_SIZE)
+        {
+            throw new IllegalArgumentException(ERROR_RELIABLE_SIZE + message.getSize());
+        }
+        if (!overflowed && !reliableOut.add(Arrays.copyOf(message.getBuffer(), message.getSize()), payload))
+        {
+            overflowed = true;
+        }
+    }
+
+    /**
+     * Queues an unreliable message for the next update, with the next sequence of its stream; discarded once the
+     * reliable queue overflowed.
+     *
+     * @param stream The stream id, in {@code [0, 255]}.
+     * @param message The writer of the message (never {@code null}), copied.
+     * @throws IllegalArgumentException If the message is {@code null}, the stream out of range, or the message over
+     *             {@value Protocol#MAX_FRAGMENTS} fragments of the connection.
+     */
+    void sendUnreliable(int stream, NetWriter message)
+    {
+        if (message == null)
+        {
+            throw new IllegalArgumentException(ERROR_MESSAGE);
+        }
+        if (stream < 0 || stream >= Protocol.STREAMS)
+        {
+            throw new IllegalArgumentException(ERROR_STREAM + stream);
+        }
+        final int length = message.getSize();
+        final int fragmentSize = Entries.unreliableFragmentSize(payload);
+        final int count = Entries.fragments(length, Entries.unreliableBytes(1, length), payload, fragmentSize);
+        if (count > Protocol.MAX_FRAGMENTS)
+        {
+            throw new IllegalArgumentException(ERROR_UNRELIABLE_SIZE + length);
+        }
+        if (!overflowed)
+        {
+            unreliableOut.add(stream, message.getBuffer(), length);
+        }
     }
 
     /**
@@ -128,21 +233,65 @@ final class Connection
         send(buffers.getWriter(), now);
         sent.sent(sequence, now);
         sequence = Sequences.next(sequence);
+        received = 0;
+        ackDue = false;
     }
 
     /**
-     * Sends an empty {@code DATA} packet if nothing was sent for the keepalive interval.
+     * Sends an empty {@code DATA} packet if nothing was sent for the keepalive interval, or if reliable messages were
+     * received since the last packet sent, so that the peer learns of them in the same update.
      *
      * @param buffers The buffers of the session.
      * @param now The current time, in nanoseconds.
      */
     void keepAlive(PacketBuffers buffers, long now)
     {
-        if (Protocol.elapsed(now, lastSend, KEEPALIVE))
+        if (ackDue || Protocol.elapsed(now, lastSend, KEEPALIVE))
         {
-            begin(buffers, PacketType.DATA);
-            sendSequenced(buffers, now);
+            acknowledge(buffers, now);
         }
+    }
+
+    /**
+     * Sends an empty {@code DATA} packet at once, which acknowledges what was received.
+     *
+     * @param buffers The buffers of the session.
+     * @param now The current time, in nanoseconds.
+     */
+    void acknowledge(PacketBuffers buffers, long now)
+    {
+        begin(buffers, PacketType.DATA);
+        sendSequenced(buffers, now);
+    }
+
+    /**
+     * Tells whether {@value Protocol#ACK_PACKETS} packets were received without one sent back: their acknowledgements
+     * are to be sent at once, before older ones leave the 32 ack bits.
+     *
+     * @return {@code true} if an empty {@code DATA} packet is due now.
+     */
+    boolean isAckRequired()
+    {
+        return received >= Protocol.ACK_PACKETS;
+    }
+
+    /**
+     * Records that reliable messages were received: a packet is due in the current update.
+     */
+    void setAckDue()
+    {
+        ackDue = true;
+    }
+
+    /**
+     * Tells whether the reliable queue overflowed.
+     *
+     * @return {@code true} if a reliable message exceeded the queue: the connection ends with
+     *         {@link DisconnectReason#OVERFLOW}.
+     */
+    boolean isOverflowed()
+    {
+        return overflowed;
     }
 
     /**
@@ -192,7 +341,9 @@ final class Connection
         if (window.receive(header.getSequence()))
         {
             sent.acknowledge(header.getAck(), header.getAckBits(), now, stats);
+            reliableOut.acknowledge(header.getAck(), header.getAckBits());
             lastReceive = now;
+            received++;
         }
         else
         {
@@ -356,5 +507,65 @@ final class Connection
     ConnectionStats getStats()
     {
         return stats;
+    }
+
+    /**
+     * Returns the sequence number of the next packet sent: the one of the open packet while it is written.
+     *
+     * @return The sequence number.
+     */
+    int getSequence()
+    {
+        return sequence;
+    }
+
+    /**
+     * Returns the datagram size of the connection.
+     *
+     * @return The size, in bytes.
+     */
+    int getPayload()
+    {
+        return payload;
+    }
+
+    /**
+     * Returns the reliable messages sent to the peer.
+     *
+     * @return The reliable sender.
+     */
+    ReliableSender getReliableOut()
+    {
+        return reliableOut;
+    }
+
+    /**
+     * Returns the reliable messages received from the peer.
+     *
+     * @return The reliable receiver.
+     */
+    ReliableReceiver getReliableIn()
+    {
+        return reliableIn;
+    }
+
+    /**
+     * Returns the unreliable messages queued for the peer.
+     *
+     * @return The unreliable sender.
+     */
+    UnreliableSender getUnreliableOut()
+    {
+        return unreliableOut;
+    }
+
+    /**
+     * Returns the unreliable messages received from the peer.
+     *
+     * @return The unreliable receiver.
+     */
+    UnreliableReceiver getUnreliableIn()
+    {
+        return unreliableIn;
     }
 }
