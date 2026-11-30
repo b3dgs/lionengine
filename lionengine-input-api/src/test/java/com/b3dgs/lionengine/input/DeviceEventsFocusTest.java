@@ -21,8 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Inbox;
@@ -31,7 +29,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link DeviceEvents} focus loss and hot-plug: index, initial connection, drops, what a disconnected device
@@ -218,12 +215,11 @@ final class DeviceEventsFocusTest
 
     /**
      * Posting and delivering focus losses, connections and disconnections through the inbox of a game loop allocates
-     * nothing.
+     * nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Inbox inbox = new GameLoop(LoopConfig.DEFAULT, new ControllableClock(), new Log(), step ->
         {
             // No step in this test.
@@ -234,21 +230,36 @@ final class DeviceEventsFocusTest
         final DeviceEvents events = slot(inbox, true);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
-        int released = 0;
-        int plugged = 0;
-        cycle(events, inbox, state);
+        final int[] released = new int[1];
+        final int[] plugged = new int[1];
+        final Runnable round = () -> play(events, inbox, state, released, plugged);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < CYCLES; i++)
-        {
-            released += cycle(events, inbox, state);
-            plugged += state.wasConnected(SLOT) ? 1 : 0;
-        }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(CYCLES, released);
-        assertEquals(CYCLES, plugged);
+        assertEquals(CYCLES, released[0]);
+        assertEquals(CYCLES, plugged[0]);
+    }
+
+    /**
+     * Runs {@value #CYCLES} cycles and counts the steps that saw the release of the action and the connection of the
+     * device.
+     *
+     * @param events The device.
+     * @param inbox The inbox.
+     * @param state The state.
+     * @param released The number of steps that saw the release, reset then counted.
+     * @param plugged The number of steps that saw the connection, reset then counted.
+     */
+    private static void play(DeviceEvents events, Inbox inbox, InputState state, int[] released, int[] plugged)
+    {
+        released[0] = 0;
+        plugged[0] = 0;
+        for (int i = 0; i < CYCLES; i++)
+        {
+            released[0] += cycle(events, inbox, state);
+            plugged[0] += state.wasConnected(SLOT) ? 1 : 0;
+        }
     }
 
     /**

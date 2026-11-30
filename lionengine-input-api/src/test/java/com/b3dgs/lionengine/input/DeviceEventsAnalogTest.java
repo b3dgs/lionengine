@@ -21,8 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Inbox;
@@ -31,7 +29,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test the axes and pointers of {@link DeviceEvents}: posting, the conversion at delivery, exit, detach, drops and
@@ -200,12 +197,12 @@ final class DeviceEventsAnalogTest
     }
 
     /**
-     * Posting and delivering axis values and pointer positions through the inbox of a game loop allocates nothing.
+     * Posting and delivering axis values and pointer positions through the inbox of a game loop allocates nothing,
+     * measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Inbox inbox = new GameLoop(LoopConfig.DEFAULT, new ControllableClock(), new Log(), step ->
         {
             // No step in this test.
@@ -216,13 +213,26 @@ final class DeviceEventsAnalogTest
         final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new Conversion());
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
-        double sum = 0.0;
-        events.axis(GamepadAxis.RIGHT_TRIGGER, 0.5);
-        events.move(0, 1.0, 1.0);
-        inbox.deliverAll();
-        state.advance();
+        final double[] sum = new double[1];
+        final Runnable round = () -> sum[0] = play(events, inbox, state);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(sum[0] > 0.0);
+    }
+
+    /**
+     * Posts axis values, pointer positions and pointer exits, each triple followed by a delivery and a step.
+     *
+     * @param events The device.
+     * @param inbox The inbox.
+     * @param state The state.
+     * @return The sum of the action values and pointer positions seen by the steps.
+     */
+    private static double play(DeviceEvents events, Inbox inbox, InputState state)
+    {
+        double sum = 0.0;
         for (int i = 0; i < EVENTS; i++)
         {
             events.axis(GamepadAxis.RIGHT_TRIGGER, (i & 1) * 0.5);
@@ -232,10 +242,7 @@ final class DeviceEventsAnalogTest
             state.advance();
             sum += state.getValue(THROTTLE) + state.getPointerX(0);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(sum > 0.0);
+        return sum;
     }
 
     /**

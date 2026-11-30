@@ -21,13 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link InputState} recording and replay, and the device connection edges (REQ-IN-005, REQ-MP-001, ADR-0024,
@@ -207,27 +205,33 @@ final class InputStateRecordingTest
     }
 
     /**
-     * Recording and replaying allocate nothing per step.
+     * Recording and replaying allocate nothing per step, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final InputState state = new InputState(BINDINGS);
         final ActionFrame frame = new ActionFrame(BINDINGS.getActions());
         frame.setDigital(JUMP, true, true, false);
-        state.advance(frame);
-        state.capture(frame);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> play(state, frame), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Replays a frame, captures it and advances without it, {@value #STEPS} times.
+     *
+     * @param state The state.
+     * @param frame The frame.
+     */
+    private static void play(InputState state, ActionFrame frame)
+    {
         for (int i = 0; i < STEPS; i++)
         {
             state.advance(frame);
             state.capture(frame);
             state.advance();
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }
 }
