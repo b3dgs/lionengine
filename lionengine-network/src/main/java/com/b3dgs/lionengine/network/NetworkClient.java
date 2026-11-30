@@ -17,8 +17,9 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Client session: joins a server, keeps the connection alive and leaves it (REQ-NET-001, REQ-NET-003, REQ-NET-005,
- * REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103).
+ * Client session: joins a server, keeps the connection alive, exchanges messages with the server and leaves it
+ * (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103,
+ * ADR-0106).
  *
  * <p>
  * The client owns its transport (usually a {@link UdpTransport} on an ephemeral port, or a loopback transport for a
@@ -35,6 +36,11 @@ package com.b3dgs.lionengine.network;
  * <li>Liveness: an empty {@code DATA} packet is sent when nothing was sent for 0.1 s; without any valid packet from
  * the server for the timeout the connection ends with {@link DisconnectReason#TIMEOUT}, sent three times; a
  * {@code DISCONNECT} of the server ends it with its reason.</li>
+ * <li>Messages (package-private until the game messages): reliable messages delivered once and in order, resent at
+ * most every 0.1 s until acknowledged, at most 256 in flight and 1,024 queued, beyond which the connection ends with
+ * {@link DisconnectReason#OVERFLOW}; unreliable messages on streams, newest wins; both fragmented to the maximum
+ * payload of the transport. A server that breaks the order of the reliable fragments is left with
+ * {@link DisconnectReason#PROTOCOL_ERROR}.</li>
  * <li>Checks: a packet from another address than the server ({@link DropCause#ADDRESS}), with another token or nonce
  * ({@link DropCause#TOKEN}), unexpected in the state ({@link DropCause#UNEXPECTED}, also every packet while
  * disconnected) or otherwise invalid is dropped and counted in {@link #getStats()}.</li>
@@ -43,8 +49,9 @@ package com.b3dgs.lionengine.network;
  * <p>
  * Driving: the game calls {@link #update()} once per step on the runtime thread; it polls the transport, processes the
  * received packets, then sends what is due; nothing blocks and no thread is started. In steady state (connected,
- * exchanging keepalives) it allocates nothing. Not thread-safe. {@link #close()} sends {@link DisconnectReason#QUIT}
- * three times when connected and closes the transport.
+ * exchanging keepalives and unreliable messages) it allocates nothing. Not thread-safe. {@link #close()} sends
+ * {@link DisconnectReason#QUIT} three times when connected and closes the transport; the messages not sent are
+ * dropped, and a listener that closes the client stops the delivery.
  * </p>
  *
  * @since 11.0.0
@@ -57,6 +64,8 @@ public final class NetworkClient implements AutoCloseable
     private static final String ERROR_NULL = "Missing argument";
     /** No text. */
     private static final String NO_TEXT = "";
+    /** Player id of the server, sender of every message a client receives. */
+    private static final int SERVER_ID = 0;
 
     /** Connection listeners. */
     private final ConnectionListeners listeners = new ConnectionListeners();
@@ -66,6 +75,8 @@ public final class NetworkClient implements AutoCloseable
     private final SessionPacket packet = new SessionPacket();
     /** Connection to the server, reused by each join. */
     private final Connection connection = new Connection();
+    /** Channels of the connection. */
+    private final Channels channels = new Channels(buffers);
     /** Configuration. */
     private final ClientConfig config;
     /** Transport. */
@@ -223,6 +234,7 @@ public final class NetworkClient implements AutoCloseable
         if (!closed)
         {
             closed = true;
+            channels.stop();
             if (state == ConnectionState.CONNECTED)
             {
                 connection.sendDisconnect(buffers, DisconnectReason.QUIT, NO_TEXT, time.nanoTime());
@@ -239,6 +251,44 @@ public final class NetworkClient implements AutoCloseable
                 }
             }
         }
+    }
+
+    /**
+     * Sets the listener of the messages, called during {@link #update()}.
+     *
+     * @param listener The listener, or {@code null} to drop the messages.
+     */
+    void setChannelListener(ChannelListener listener)
+    {
+        channels.setListener(listener);
+    }
+
+    /**
+     * Queues a reliable message for the server, sent by the next updates until acknowledged; discarded once the queue
+     * overflowed (the next update ends the connection with {@link DisconnectReason#OVERFLOW}).
+     *
+     * @param message The writer of the message (never {@code null}), copied, at most 65,536 bytes.
+     * @throws IllegalArgumentException If the message is {@code null} or too large.
+     * @throws IllegalStateException If the client is closed or not connected.
+     */
+    void sendReliable(NetWriter message)
+    {
+        checkConnected();
+        connection.sendReliable(message);
+    }
+
+    /**
+     * Queues an unreliable message for the server, sent once by the next update with the next sequence of its stream.
+     *
+     * @param stream The stream id, in {@code [0, 255]}.
+     * @param message The writer of the message (never {@code null}), copied, at most 255 fragments of the connection.
+     * @throws IllegalArgumentException If the stream is out of range, or the message is {@code null} or too large.
+     * @throws IllegalStateException If the client is closed or not connected.
+     */
+    void sendUnreliable(int stream, NetWriter message)
+    {
+        checkConnected();
+        connection.sendUnreliable(stream, message);
     }
 
     /**
@@ -430,8 +480,8 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Processes a {@code DATA} packet while connected: token, sequence and acknowledgements; its content is not read
-     * yet.
+     * Processes a {@code DATA} packet while connected: token, entries, sequence and acknowledgements, then its
+     * messages.
      *
      * @param now The current time, in nanoseconds.
      * @return {@code null} if processed, otherwise the cause of its drop.
@@ -444,10 +494,37 @@ public final class NetworkClient implements AutoCloseable
             cause = connection.checkToken(buffers.getHeader());
             if (cause == null)
             {
+                cause = channels.read(buffers.getReader(), connection);
+            }
+            if (cause == null)
+            {
                 cause = connection.receive(buffers.getHeader(), now);
+            }
+            if (cause == null)
+            {
+                deliver(now);
             }
         }
         return cause;
+    }
+
+    /**
+     * Delivers the messages of a {@code DATA} packet; leaves a server that broke the protocol, or acknowledges at once
+     * when many packets came without one sent back.
+     *
+     * @param now The current time, in nanoseconds.
+     */
+    private void deliver(long now)
+    {
+        final boolean delivered = channels.deliver(connection, SERVER_ID, buffers.getReader().getBuffer(), now);
+        if (state == ConnectionState.CONNECTED && !delivered)
+        {
+            leave(DisconnectReason.PROTOCOL_ERROR, now);
+        }
+        else if (state == ConnectionState.CONNECTED && connection.isAckRequired())
+        {
+            connection.acknowledge(buffers, now);
+        }
     }
 
     /**
@@ -531,7 +608,7 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Ends a silent connection, or sends the keepalive due.
+     * Ends a silent or overflowed connection, or sends what is due.
      *
      * @param now The current time, in nanoseconds.
      */
@@ -539,12 +616,15 @@ public final class NetworkClient implements AutoCloseable
     {
         if (connection.isSilent(now, timeout))
         {
-            connection.sendDisconnect(buffers, DisconnectReason.TIMEOUT, NO_TEXT, now);
-            end(null, DisconnectReason.TIMEOUT, NO_TEXT);
+            leave(DisconnectReason.TIMEOUT, now);
+        }
+        else if (connection.isOverflowed())
+        {
+            leave(DisconnectReason.OVERFLOW, now);
         }
         else
         {
-            connection.keepAlive(buffers, now);
+            channels.flush(connection, now);
             connection.getStats().measureRates(now);
         }
     }
@@ -589,6 +669,32 @@ public final class NetworkClient implements AutoCloseable
             nonce = tokens.nextLong();
         }
         return nonce;
+    }
+
+    /**
+     * Ends the connection: sends {@code DISCONNECT} three times with a reason, then reports it.
+     *
+     * @param reason The reason.
+     * @param now The current time, in nanoseconds.
+     */
+    private void leave(DisconnectReason reason, long now)
+    {
+        connection.sendDisconnect(buffers, reason, NO_TEXT, now);
+        end(null, reason, NO_TEXT);
+    }
+
+    /**
+     * Checks that the client is connected, to send a message.
+     *
+     * @throws IllegalStateException If closed or not connected.
+     */
+    private void checkConnected()
+    {
+        checkOpen();
+        if (state != ConnectionState.CONNECTED)
+        {
+            throw new IllegalStateException("Client not connected");
+        }
     }
 
     /**
