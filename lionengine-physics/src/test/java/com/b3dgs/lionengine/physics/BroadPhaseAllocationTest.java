@@ -19,12 +19,10 @@ package com.b3dgs.lionengine.physics;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.RandomSource;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of the steady use of {@link BroadPhase}: clearing, adding and finding pairs allocate nothing once
@@ -40,12 +38,11 @@ final class BroadPhaseAllocationTest
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
     /**
-     * Steps of 1,000 random boxes, after a warm-up step that grows the capacities, allocate nothing.
+     * Steps of 1,000 random boxes allocate nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final RandomSource random = new RandomSource(1L);
         final Box[] boxes = new Box[BOXES];
         for (int i = 0; i < BOXES; i++)
@@ -53,18 +50,32 @@ final class BroadPhaseAllocationTest
             boxes[i] = new Box(random.nextDouble() * 60.0, random.nextDouble() * 60.0, 1.0, 1.0);
         }
         final BroadPhase broadPhase = new BroadPhase(BroadPhase.DEFAULT_CELL_SIZE, 1);
-        int pairs = step(broadPhase, boxes);
+        step(broadPhase, boxes);
+        final int[] pairs = new int[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> pairs[0] = steps(broadPhase, boxes),
+                                                             ALLOCATION_TOLERANCE);
+
+        final int total = pairs[0];
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(total > 0, () -> "Pairs: " + total);
+    }
+
+    /**
+     * Runs the measured steps.
+     *
+     * @param broadPhase The broad phase.
+     * @param boxes The boxes.
+     * @return The pairs found over the steps.
+     */
+    private static int steps(BroadPhase broadPhase, Box[] boxes)
+    {
+        int pairs = 0;
         for (int s = 0; s < STEPS; s++)
         {
             pairs += step(broadPhase, boxes);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        final int total = pairs;
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(total > 0, () -> "Pairs: " + total);
+        return pairs;
     }
 
     /**

@@ -19,14 +19,12 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.CountingType;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.World;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of the benchmark step of REQ-ECS-009: with 1,000 objects and the 4 standard traits, the full step
@@ -34,8 +32,9 @@ import com.sun.management.ThreadMXBean;
  * state (ADR-0030, decision 3; ADR-0079; ADR-0081).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM, after a warm-up, with the 1 KiB tolerance of the other
- * allocation tests; this is the CI-asserted part of the benchmark, the wall-clock time is {@link StepBenchmarkTest}.
+ * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}, with the
+ * 1 KiB tolerance of the other allocation tests; this is the CI-asserted part of the benchmark, the wall-clock time is
+ * {@link StepBenchmarkTest}.
  * </p>
  */
 final class BenchmarkAllocationTest
@@ -55,18 +54,15 @@ final class BenchmarkAllocationTest
     @Test
     void testSteadyStepAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final BenchmarkWorld scene = new BenchmarkWorld(OBJECTS);
         scene.populate();
         scene.run(WARMUP);
         final World world = scene.getWorld();
         final int capacity = world.getObjectCapacity();
         final long created = created(scene);
-        final long spawned = scene.getSpawned();
+        final long[] spawned = new long[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        scene.run(STEPS);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> run(scene, spawned), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(capacity, world.getObjectCapacity());
@@ -76,9 +72,21 @@ final class BenchmarkAllocationTest
         {
             assertEquals(OBJECTS, query.getCount());
         }
-        final long respawned = scene.getSpawned() - spawned;
+        final long respawned = scene.getSpawned() - spawned[0];
         assertTrue(respawned > (long) STEPS, () -> "Respawned: " + respawned);
         assertTrue(Double.isFinite(scene.getChecksum()));
+    }
+
+    /**
+     * Runs the measured steps, recording the respawns counted before them.
+     *
+     * @param scene The scene.
+     * @param spawned The respawns counted at the start of the round, written first.
+     */
+    private static void run(BenchmarkWorld scene, long[] spawned)
+    {
+        spawned[0] = scene.getSpawned();
+        scene.run(STEPS);
     }
 
     /**

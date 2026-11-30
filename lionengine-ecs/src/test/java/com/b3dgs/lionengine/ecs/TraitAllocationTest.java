@@ -19,11 +19,9 @@ package com.b3dgs.lionengine.ecs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the steady trait paths: {@link TraitStorage#add(long)}, {@link TraitStorage#remove(long)},
@@ -31,7 +29,7 @@ import com.sun.management.ThreadMXBean;
  * busiest step (ADR-0011, ADR-0030, ADR-0075; the benchmark of REQ-ECS-009 is batch 6).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM, after a warm-up that reaches the busiest step; the
+ * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}; the
  * tolerance absorbs the counter's own noise, far below one allocation per operation.
  * </p>
  */
@@ -52,7 +50,6 @@ final class TraitAllocationTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final World world = new World();
         final TraitStorage<Health> health = world.register(new HealthType());
         final TraitStorage<Health> armor = world.register(new HealthType());
@@ -61,9 +58,8 @@ final class TraitAllocationTest
         steps(world, health, armor, shield, ids, STEPS);
         final int capacity = health.getCapacity();
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        steps(world, health, armor, shield, ids, STEPS);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> steps(world, health, armor, shield, ids, STEPS),
+                                                             ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(capacity, health.getCapacity());

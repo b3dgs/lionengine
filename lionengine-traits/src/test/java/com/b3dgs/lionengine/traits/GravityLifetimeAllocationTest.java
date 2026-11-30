@@ -19,13 +19,11 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of the steady step of {@link GravitySystem} and {@link LifetimeSystem}, with an expiry and a
@@ -33,8 +31,8 @@ import com.sun.management.ThreadMXBean;
  * ADR-0081).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM, after a warm-up, as the {@code ecs} allocation tests;
- * the tolerance absorbs the counter's own noise, far below one allocation per operation.
+ * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}, as the
+ * {@code ecs} allocation tests; the tolerance absorbs the counter's own noise, far below one allocation per operation.
  * </p>
  */
 final class GravityLifetimeAllocationTest
@@ -57,7 +55,6 @@ final class GravityLifetimeAllocationTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final World world = new World();
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
@@ -75,9 +72,7 @@ final class GravityLifetimeAllocationTest
         world.flush();
         steps(world);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        steps(world);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> steps(world), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(OBJECTS, world.getObjectCount());

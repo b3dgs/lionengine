@@ -23,14 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test {@link Animator}: the valid calls of each state, the frame order of each loop mode, per-frame durations, the
@@ -422,8 +420,7 @@ final class AnimatorTest
     }
 
     /**
-     * Updating and reading allocate nothing in the steady state, measured after a first run that loads and
-     * initializes what the first calls need.
+     * Updating and reading allocate nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testUpdateAllocatesNothing()
@@ -433,14 +430,12 @@ final class AnimatorTest
         {
             STEP, 2 * STEP, STEP
         }, AnimationLoop.PING_PONG));
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        int sum = steps(animator);
+        final int[] sum = new int[1];
+        sum[0] = steps(animator);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        sum += steps(animator);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> sum[0] = steps(animator), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
-        assertTrue(sum > 0);
+        assertTrue(sum[0] > 0);
     }
 }

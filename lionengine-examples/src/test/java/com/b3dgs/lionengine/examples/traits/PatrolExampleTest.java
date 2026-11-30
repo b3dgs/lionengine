@@ -26,6 +26,7 @@ import java.lang.management.ManagementFactory;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -49,7 +50,7 @@ final class PatrolExampleTest
     private static final int INSTANCES = 10_000;
     /** Guards of the allocation measure. */
     private static final int GUARDS = 1000;
-    /** Steps of the allocation measure, after as many warm-up steps. */
+    /** Steps of the allocation measure. */
     private static final int STEPS = 1000;
     /** Allocation tolerance, in bytes, over every measured step. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
@@ -273,7 +274,8 @@ final class PatrolExampleTest
     }
 
     /**
-     * Steps of 1,000 patrolling guards on a floor, with the standard systems, allocate nothing after a warm-up.
+     * Steps of 1,000 patrolling guards on a floor, with the standard systems, allocate nothing, measured in steady
+     * state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
@@ -300,15 +302,22 @@ final class PatrolExampleTest
             world.update(1.0 / 60.0);
         }
 
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> play(world), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertEquals(GUARDS, system.getQuery().getCount());
+    }
+
+    /**
+     * Runs the measured steps.
+     *
+     * @param world The world.
+     */
+    private static void play(World world)
+    {
         for (int step = 0; step < STEPS; step++)
         {
             world.update(1.0 / 60.0);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(GUARDS, system.getQuery().getCount());
     }
 }

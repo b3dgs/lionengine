@@ -19,13 +19,11 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of the steady step of {@link JumpSystem} in the standard pipeline: objects on a tile floor press,
@@ -33,8 +31,8 @@ import com.sun.management.ThreadMXBean;
  * is allocated per step (REQ-STD-004, REQ-ECS-009, ADR-0030, ADR-0084).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM over 1,000 steps of 1,000 objects, after a warm-up of
- * 1,000 steps that grows the capacities and the tile buffer, with the 1 KiB tolerance of the other allocation tests.
+ * Measured with the per-thread allocation counter of the JVM over 1,000 steps of 1,000 objects, in steady state by
+ * {@link AllocationMeasure}, with the 1 KiB tolerance of the other allocation tests.
  * </p>
  */
 final class JumpAllocationTest
@@ -60,7 +58,7 @@ final class JumpAllocationTest
     private long jumps;
 
     /**
-     * Steps of 1,000 jumping objects, after a warm-up, allocate nothing.
+     * Steps of 1,000 jumping objects allocate nothing.
      */
     @Test
     void testSteadyStateAllocatesNothing()
@@ -106,19 +104,28 @@ final class JumpAllocationTest
         {
             world.update(STEP);
         }
-        final long warmJumps = jumps;
+        final long[] warmJumps = new long[1];
 
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> play(world, warmJumps), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(jumps > warmJumps[0], "No jump in the measured steps");
+        assertEquals(OBJECTS, jump.getQuery().getCount());
+    }
+
+    /**
+     * Runs the measured steps, recording the jumps counted before them.
+     *
+     * @param world The world.
+     * @param before The jumps counted at the start of the round, written first.
+     */
+    private void play(World world, long[] before)
+    {
+        before[0] = jumps;
         for (int step = 0; step < STEPS; step++)
         {
             world.update(STEP);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(jumps > warmJumps, "No jump in the measured steps");
-        assertEquals(OBJECTS, jump.getQuery().getCount());
     }
 
     /**
