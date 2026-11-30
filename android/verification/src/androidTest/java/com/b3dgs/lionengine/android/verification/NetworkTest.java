@@ -19,9 +19,13 @@ package com.b3dgs.lionengine.android.verification;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.zip.CRC32;
 
 import org.junit.Test;
@@ -29,8 +33,15 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.network.ConditionedTransport;
+import com.b3dgs.lionengine.network.LoopbackNetwork;
+import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
+import com.b3dgs.lionengine.network.NetworkConditions;
+import com.b3dgs.lionengine.network.NetworkTime;
+import com.b3dgs.lionengine.network.Transport;
+import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
  * Runs the wire code path of {@code network} on Android API 21 (ADR-0039, ADR-0044, ADR-0100): the exact big-endian
@@ -42,6 +53,18 @@ import com.b3dgs.lionengine.network.NetWriter;
  * also with another protocol id and version. The packet header codec itself is package-private pure Java over these
  * calls and is run on the JVM. Expected values are the ones of the JVM tests of {@code lionengine-network}
  * (NetWriterTest, NetReaderTest, PacketCodecTest).
+ *
+ * <p>
+ * Transports (ADR-0101, network batch 2): IP literals parsed without lookup and formatted as RFC 5952 states, the
+ * IPv4-mapped form turned into IPv4 by {@code InetAddress.getByAddress}; two {@code UdpTransport} on {@code 127.0.0.1}
+ * and one on the wildcard address through the {@code DatagramChannel} calls of API 21 ({@code open()},
+ * {@code socket().bind}, {@code configureBlocking(false)}, {@code send}, {@code receive}) and the {@code Buffer} methods
+ * {@code clear}, {@code limit} and {@code position}, with the sender reported, the same instance for a known sender and
+ * an oversized datagram dropped and counted; a {@code LoopbackNetwork} delivering at the next poll; a
+ * {@code ConditionedTransport} on a controlled time, its exact latency, and its arrivals for a seed equal to the JVM
+ * ones (the {@code RandomSource} draws and the rounding of the delays). The application declares
+ * {@code android.permission.INTERNET}.
+ * </p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class NetworkTest
@@ -51,6 +74,16 @@ public final class NetworkTest
     /** Reference packet of PacketCodecTest, checksum computed independently with Python zlib.crc32. */
     private static final String REFERENCE = "BD934EBF" + "05" + "0123456789ABCDEF" + "1234" + "FFFF" + "80000001"
                                             + "AC02" + "0A4C696F6E456E67696E65";
+    /** Longest wait for a UDP datagram, in nanoseconds. */
+    private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(5L);
+    /** Pause between two polls, in nanoseconds. */
+    private static final long PAUSE = TimeUnit.MILLISECONDS.toNanos(1L);
+    /** Local IPv4 loopback address. */
+    private static final String LOOPBACK = "127.0.0.1";
+    /** Nanoseconds per millisecond. */
+    private static final long MILLIS = 1_000_000L;
+    /** CRC32 of the arrivals of the conditioned scenario, computed on the JVM. */
+    private static final int CONDITIONED_ARRIVALS = 0x7381_142C;
 
     /**
      * Returns bytes from their hexadecimal form.
@@ -325,5 +358,154 @@ public final class NetworkTest
         System.arraycopy(reference, 0, packet, 0, 4);
 
         assertArrayEquals(reference, packet);
+    }
+
+    /**
+     * Polls a transport until a datagram arrives.
+     *
+     * @param transport The transport.
+     * @param into The reader.
+     * @return The sender, {@code null} if nothing arrived before the timeout.
+     */
+    private static NetAddress receive(Transport transport, NetReader into)
+    {
+        NetAddress sender = transport.poll(into);
+        final long start = System.nanoTime();
+        while (sender == null && System.nanoTime() - start < TIMEOUT)
+        {
+            LockSupport.parkNanos(PAUSE);
+            sender = transport.poll(into);
+        }
+        return sender;
+    }
+
+    /**
+     * Runs the conditioned scenario: 2,000 datagrams, one per millisecond, to a receiver with latency, jitter, loss,
+     * duplication and reordering, polled every millisecond on a controlled time.
+     *
+     * @return The CRC32 of the arrivals, each as its poll time in milliseconds then its index.
+     */
+    private static int conditionedArrivals()
+    {
+        final long[] now = new long[1];
+        final NetworkTime time = () -> now[0];
+        final LoopbackNetwork network = new LoopbackNetwork();
+        final Transport sender = network.open(UdpTransport.EPHEMERAL_PORT);
+        final NetworkConditions conditions = new NetworkConditions(0.05, 0.02, 0.1, 0.05, 0.05, 11L);
+        final Transport receiver = new ConditionedTransport(network.open(UdpTransport.EPHEMERAL_PORT), conditions, time);
+        final NetWriter writer = new NetWriter(Integer.BYTES);
+        final NetReader reader = new NetReader(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetWriter log = new NetWriter(Integer.BYTES * 2);
+        final CRC32 crc = new CRC32();
+        for (int millis = 0; millis < 3000; millis++)
+        {
+            if (millis < 2000)
+            {
+                writer.clear();
+                writer.writeInt(millis);
+                sender.send(writer, receiver.getLocalAddress());
+            }
+            while (receiver.poll(reader) != null)
+            {
+                log.clear();
+                log.writeInt(millis);
+                log.writeInt(reader.readInt());
+                crc.update(written(log), 0, Integer.BYTES * 2);
+            }
+            now[0] += MILLIS;
+        }
+        receiver.close();
+        sender.close();
+        return (int) crc.getValue();
+    }
+
+    /**
+     * IP literals are parsed without lookup and formatted as RFC 5952 states; an IPv4-mapped literal gives the IPv4
+     * address.
+     */
+    @Test
+    public void testAddresses()
+    {
+        assertEquals("2001:db8::1", NetAddress.parse("2001:0DB8:0:0:0:0:0:1", UdpTransport.DEFAULT_PORT).getHost());
+        assertEquals("[::1]:19880", NetAddress.parse("::1", UdpTransport.DEFAULT_PORT).toString());
+        assertEquals("192.0.2.1:0", NetAddress.parse("::ffff:192.0.2.1", 0).toString());
+        assertEquals(NetAddress.parse(LOOPBACK, UdpTransport.DEFAULT_PORT),
+                     NetAddress.parse("::ffff:127.0.0.1", UdpTransport.DEFAULT_PORT));
+        assertThrows(IllegalArgumentException.class, () -> NetAddress.parse("localhost", UdpTransport.DEFAULT_PORT));
+    }
+
+    /**
+     * Two UDP transports on {@code 127.0.0.1} exchange datagrams, each sender reported as the local address of the
+     * other and as the same instance when seen again; a datagram above the maximum payload of the receiver is dropped
+     * and counted; a transport on the wildcard address receives on the loopback address.
+     */
+    @Test
+    public void testUdpTransport()
+    {
+        try (Transport a = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.HIGHEST_MAX_PAYLOAD);
+             Transport b = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.LOWEST_MAX_PAYLOAD);
+             Transport wildcard = UdpTransport.open(UdpTransport.EPHEMERAL_PORT))
+        {
+            final NetReader reader = new NetReader(UdpTransport.HIGHEST_MAX_PAYLOAD);
+            final NetWriter writer = new NetWriter(Integer.BYTES);
+            writer.writeInt(42);
+
+            a.send(writer, b.getLocalAddress());
+            final NetAddress sender = receive(b, reader);
+            assertEquals(a.getLocalAddress(), sender);
+            assertEquals(42, reader.readInt());
+            b.send(writer, sender);
+            assertEquals(b.getLocalAddress(), receive(a, reader));
+            a.send(writer, b.getLocalAddress());
+            assertSame(sender, receive(b, reader));
+
+            final NetWriter large = new NetWriter(1000);
+            while (large.getRemaining() > 0)
+            {
+                large.writeByte((byte) 1);
+            }
+            a.send(large, b.getLocalAddress());
+            a.send(writer, b.getLocalAddress());
+            assertEquals(a.getLocalAddress(), receive(b, reader));
+            assertEquals(Integer.BYTES, reader.getSize());
+            assertEquals(1, b.getOversizedDrops());
+
+            a.send(writer, NetAddress.parse(LOOPBACK, wildcard.getLocalAddress().getPort()));
+            assertEquals(a.getLocalAddress(), receive(wildcard, reader));
+            assertEquals(0, a.getSendFailures());
+        }
+    }
+
+    /**
+     * A loopback network delivers at the next poll; a conditioned transport delays by its latency exactly, and gives
+     * the arrivals of the JVM for the same seed and times.
+     */
+    @Test
+    public void testLoopbackConditioned()
+    {
+        final long[] now = new long[1];
+        final NetworkTime time = () -> now[0];
+        final LoopbackNetwork network = new LoopbackNetwork();
+        final Transport a = network.open(UdpTransport.EPHEMERAL_PORT);
+        final Transport b = network.open(UdpTransport.DEFAULT_PORT);
+        final NetworkConditions conditions = new NetworkConditions(0.1, 0.0, 0.0, 0.0, 0.0, 1L);
+        final Transport c = new ConditionedTransport(network.open(UdpTransport.EPHEMERAL_PORT), conditions, time);
+        final NetReader reader = new NetReader(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetWriter writer = new NetWriter(Integer.BYTES);
+        writer.writeInt(7);
+
+        a.send(writer, b.getLocalAddress());
+        assertEquals("[100::]:49152", b.poll(reader).toString());
+        assertEquals(7, reader.readInt());
+        assertNull(b.poll(reader));
+
+        a.send(writer, c.getLocalAddress());
+        assertNull(c.poll(reader));
+        now[0] += 100 * MILLIS - 1L;
+        assertNull(c.poll(reader));
+        now[0] += 1L;
+        assertEquals(a.getLocalAddress(), c.poll(reader));
+
+        assertEquals(CONDITIONED_ARRIVALS, conditionedArrivals());
     }
 }

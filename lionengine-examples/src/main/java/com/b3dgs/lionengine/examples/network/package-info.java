@@ -15,6 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Examples of the {@code network} module: the codec of a game message written and read with the wire encoding.
+ * Examples of the {@code network} module: the codec of a game message written and read with the wire encoding, and
+ * datagrams sent through transports over a simulated bad link.
  */
 package com.b3dgs.lionengine.examples.network;

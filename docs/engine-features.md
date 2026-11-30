@@ -174,7 +174,7 @@ Works now: desktop through Java AWT (a window, the loop on its own thread, event
 - Designed for up to 16 players; a test mode simulates lag and packet loss on one machine.
 - Not provided yet: encryption and passwords (the protocol is ready for them), internet matchmaking and NAT traversal, taking over when the host leaves.
 
-Works now: the wire format: a game writes and reads the values of its messages (whole numbers in a compact form, exact decimal numbers, text with a length limit), and a damaged, cut, foreign or hostile packet is recognized and dropped without stopping the game (example `MoveOrderExample`); connections, sessions, players and chat come with the next batches.
+Works now: the wire format: a game writes and reads the values of its messages (whole numbers in a compact form, exact decimal numbers, text with a length limit), and a damaged, cut, foreign or hostile packet is recognized and dropped without stopping the game (example `MoveOrderExample`); sending and receiving datagrams over UDP by IP address (IPv4 and IPv6) and port, between two parts of one program with no network, or through a simulated bad link with lag, jitter, loss, duplicates and reordering that gives the same result every run for a seed (example `PingExample`); connections, sessions, players and chat come with the next batches.
 
 ## Not provided
 

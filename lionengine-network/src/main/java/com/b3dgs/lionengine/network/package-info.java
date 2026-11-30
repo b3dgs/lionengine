@@ -18,6 +18,10 @@
 /**
  * Network: wire encoding of values with {@link com.b3dgs.lionengine.network.NetWriter} and
  * {@link com.b3dgs.lionengine.network.NetReader}, packet header with its salted checksum, sequence numbers and
- * acknowledgements (ADR-0038, ADR-0039, ADR-0100). Everything runs on the runtime thread; no thread is started.
+ * acknowledgements (ADR-0038, ADR-0039, ADR-0100); datagram transports behind
+ * {@link com.b3dgs.lionengine.network.Transport}: UDP, in-process loopback and simulated network conditions, with
+ * peer addresses as {@link com.b3dgs.lionengine.network.NetAddress} and time from
+ * {@link com.b3dgs.lionengine.network.NetworkTime} (ADR-0101). Everything runs on the runtime thread; no thread is
+ * started.
  */
 package com.b3dgs.lionengine.network;

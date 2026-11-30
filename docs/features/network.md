@@ -130,7 +130,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-11-30)
 
-Batch 1 is done; batches 2 to 7 remain.
+Batches 1 and 2 are done; batches 3 to 7 remain.
 
 Batch 1 (2026-11-30), wire encoding, packet header, checksum, sequences and acks, with the example `MoveOrderExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0100`](../decisions/0100-network-wire-encoding-packet-header-and-acks.md) (owner answers and delegation of the batch):
 
@@ -142,13 +142,24 @@ Batch 1 (2026-11-30), wire encoding, packet header, checksum, sequences and acks
 - Allocation: none per packet for writing, sealing, loading, opening, reading, closing and dropping (`NetworkAllocationTest`, 10,000 packets after warm-up); `readString` creates its string.
 - Tests: `NetWriterTest`, `NetReaderTest`, `SequencesTest`, `AckWindowTest` (with a reference model over 200,000 packets with loss, duplication and reordering, wrapping the sequence space three times), `PacketCodecTest` (the reference packet against a checksum computed independently, every bit flipped, another protocol id and version, every truncation, unknown types, malformed contents), `NetworkAllocationTest`, `MoveOrderExampleTest`; device test `NetworkTest` on API 21.
 
+Batch 2 (2026-11-30), transports, addresses, network time and simulated conditions, with the example `PingExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0101`](../decisions/0101-network-transports-addresses-time-and-simulated-conditions.md) (owner answers and delegation of the batch):
+
+- `Transport` (public interface): `send(NetWriter, NetAddress)` sends the bytes written as one datagram at once, the writer unchanged; `poll(NetReader)` loads the next received datagram and returns its sender, or `null` with the reader unchanged; `getLocalAddress`, `getMaxPayload`, `getOversizedDrops`, `getSendFailures`, `close` (idempotent, discards what was not polled). An oversized datagram is an `IllegalArgumentException` at sending and is dropped and counted at receiving; a datagram the system refuses to send is counted; a socket that cannot be opened, bound or closed or fails while receiving, and a loopback port bound or exhausted, are an unchecked `NetworkException`. Ports, payloads and their ranges are constants of `UdpTransport`.
+- `NetAddress`: IPv4 and IPv6 literals parsed without any lookup (no leading zero in IPv4, no brackets or zone index in IPv6, a host name refused), the IPv4-mapped form turned into IPv4, the RFC 5952 text, equal by IP address and port.
+- `UdpTransport`: the API 21 calls of the table above, the wildcard or one local address, a receive buffer one byte above the maximum to detect a larger datagram, a cache of the last 256 senders (cleared when full) so that a known sender gives the same `NetAddress` instance; `Buffer.clear` and `limit` through a `Buffer` reference (the covariant `ByteBuffer` forms are missing on API 21).
+- `LoopbackNetwork`: transports on the host `100::` (the discard-only prefix of RFC 6666, never a real peer), ephemeral ports from 49152 in increasing order (RFC 6335), delivery at the next poll in sending order, an unbound destination losing the datagram, pooled copies.
+- `ConditionedTransport` and `NetworkConditions`: conditions applied to what the wrapper receives, sending passing through; per datagram, from one `RandomSource` of the seed: loss, a delay uniform in `[latency - jitter, latency + jitter]` (at least 0, counted from the poll that took it), reordering (held until just after the next datagram that is not held, or one `latency + jitter` after its release), duplication (a copy with its own delay); jitter alone never reorders; times compared by difference, so a wrapping time source gives the same result.
+- `NetworkTime` (`long nanoTime()`, a game passes `System::nanoTime` or its loop clock) and `ControllableNetworkTime` in the test JAR.
+- Allocation: nothing in steady state over loopback, the conditioned wrapper and UDP from one sender; from senders that alternate, the desktop JDK creates a socket address per change of sender, 120 bytes measured (`TransportAllocationTest`, [`../testing.md`](../testing.md)).
+- Tests: the abstract `TransportContract` of the test JAR on `LoopbackNetwork`, on `UdpTransport` bound to `127.0.0.1` and on `ConditionedTransport` without conditions; `NetAddressTest`, `LoopbackNetworkTest`, `UdpTransportTest`, `ConditionedTransportTest` (fixed seeds), `NetworkConditionsTest`, `TransportAllocationTest`, `PingExampleTest`; device test `NetworkTest` on API 21 extended to the transports, the verification application declaring `android.permission.INTERNET`.
+
 ## Lifecycle and concurrency
 
 The game creates a session, configures listeners, calls `update()` once per step on the runtime thread, and closes it (`close()` sends `DISCONNECT` or `SERVER_SHUTDOWN` and releases the socket; idempotent). A session typically lives in the scene-flow context so that a lobby scene and a level scene share it (ADR-0036). Listeners run during `update()`; registering a listener during a dispatch takes effect after it (ADR-0018). The session is not thread-safe.
 
 ## Units and Android/DEX compatibility
 
-Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio.channels.DatagramChannel`, `java.net.InetSocketAddress`, `java.util.zip.CRC32`, `java.security.SecureRandom`, `java.nio.charset.StandardCharsets` (API 19). All are at API 21 without desugaring but are **not compatible yet** until checked by the Android job (ADR-0044, [`../android-compatibility.md`](../android-compatibility.md)). The game declares `android.permission.INTERNET`; network calls must not run on the Android main thread (the runtime thread is the render thread there). No `java.util.function`, `Optional` or streams (ADR-0037).
+Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio.channels.DatagramChannel`, `java.net.InetSocketAddress`, `java.util.zip.CRC32`, `java.security.SecureRandom`, `java.nio.charset.StandardCharsets` (API 19). All are at API 21 without desugaring; `CRC32` and the UTF-8 strings run on API 21 in the device test `NetworkTest` (batch 1), the `DatagramChannel` calls, `InetAddress.getByAddress` and the `Buffer` methods of the transports too (batch 2); `SecureRandom` and the broadcast of discovery stay **not compatible yet** until checked by the Android job with their batches (ADR-0044, [`../android-compatibility.md`](../android-compatibility.md)). The game declares `android.permission.INTERNET`; network calls must not run on the Android main thread (the runtime thread is the render thread there). No `java.util.function`, `Optional` or streams (ADR-0037).
 
 ## Dependencies
 
@@ -164,7 +175,8 @@ Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio
 ## Acceptance criteria
 
 - [x] `REQ-NET-015` verified, and `REQ-NET-003` for the header, checksum, sequences, acks and malformed packets (batch 1).
-- [ ] `REQ-NET-003` token and address checks (batch 3); `REQ-NET-001`, `REQ-NET-002`, `REQ-NET-004` to `REQ-NET-014`, `REQ-NET-016` (the wire path measured by batch 1) and `REQ-NET-017` verified.
-- [ ] Automated tests added and passing; complete Javadoc (units, thread, limits) (done for the wire encoding, batch 1).
-- [ ] Headless example (host and two clients, players and chat) and `api-index.md` entry (the wire-encoding example `MoveOrderExample` and its row exist, batch 1).
-- [ ] No forbidden coupling; Android/DEX compatibility of the socket APIs verified (the wire code path runs on API 21 in `NetworkTest`, batch 1).
+- [x] `REQ-NET-002` verified (batch 2).
+- [ ] `REQ-NET-003` token and address checks (batch 3); `REQ-NET-001`, `REQ-NET-004` to `REQ-NET-014`, `REQ-NET-016` (the wire path measured by batch 1, the transports by batch 2) and `REQ-NET-017` (the transports and the time source with batch 2) verified.
+- [ ] Automated tests added and passing; complete Javadoc (units, thread, limits) (done for the wire encoding, batch 1, and the transports, batch 2).
+- [ ] Headless example (host and two clients, players and chat) and `api-index.md` entry (the wire-encoding example `MoveOrderExample` and its row exist, batch 1; the transport example `PingExample` and its row, batch 2).
+- [ ] No forbidden coupling; Android/DEX compatibility of the socket APIs verified (the wire code path runs on API 21 in `NetworkTest`, batch 1; the UDP, loopback and conditioned transports, batch 2; `SecureRandom` and the broadcast with their batches).

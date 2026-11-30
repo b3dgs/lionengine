@@ -2,6 +2,9 @@
 <!-- DEX verification application: no activity; it hosts the shared modules for the instrumentation tests. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- NetworkTest opens UDP sockets on the loopback address (network batch 2, ADR-0101). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application android:label="LionEngine verification" />
 
 </manifest>
