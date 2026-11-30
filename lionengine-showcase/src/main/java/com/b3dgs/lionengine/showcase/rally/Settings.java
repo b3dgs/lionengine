@@ -115,16 +115,16 @@ final class Settings
         SHRINK(Tuning.SHRINK_START);
 
         /** Length at each serve, across the court. */
-        final double length;
+        final double size;
 
         /**
          * Creates a length.
          *
-         * @param length The length at each serve.
+         * @param size The length at each serve.
          */
-        Length(double length)
+        Length(double size)
         {
-            this.length = length;
+            this.size = size;
         }
     }
 

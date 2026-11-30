@@ -276,7 +276,8 @@ final class Court
         {
             final Image white = assets.getWhite();
             commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                    .scale((float) Game.WIDTH / white.getWidth(), (float) Game.HEIGHT / white.getHeight())
+                    .scale((float) ((double) Game.WIDTH / white.getWidth()),
+                           (float) ((double) Game.HEIGHT / white.getHeight()))
                     .tint(flashColor)
                     .alpha((float) (FLASH_ALPHA * flash / flashDuration))
                     .layer(FLASH_LAYER);

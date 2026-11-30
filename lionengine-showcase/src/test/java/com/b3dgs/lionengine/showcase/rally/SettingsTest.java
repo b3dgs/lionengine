@@ -121,10 +121,10 @@ final class SettingsTest
         assertEquals(Tuning.NORMAL_ERROR, Settings.Difficulty.NORMAL.error, 0.0);
         assertEquals(Tuning.HARD_REACTION, Settings.Difficulty.HARD.reaction, 0.0);
         assertEquals(1.0, Settings.Speed.STANDARD.factor, 0.0);
-        assertEquals(32.0, Settings.Length.SHORT.length, 0.0);
-        assertEquals(44.0, Settings.Length.NORMAL.length, 0.0);
-        assertEquals(64.0, Settings.Length.LONG.length, 0.0);
-        assertEquals(96.0, Settings.Length.SHRINK.length, 0.0);
+        assertEquals(32.0, Settings.Length.SHORT.size, 0.0);
+        assertEquals(44.0, Settings.Length.NORMAL.size, 0.0);
+        assertEquals(64.0, Settings.Length.LONG.size, 0.0);
+        assertEquals(96.0, Settings.Length.SHRINK.size, 0.0);
     }
 
     /**

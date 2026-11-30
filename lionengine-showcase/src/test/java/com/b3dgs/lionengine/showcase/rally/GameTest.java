@@ -194,27 +194,27 @@ final class GameTest
     {
         final Context context = game.getContext();
 
-        assertEquals(Settings.label(Settings.Speed.STANDARD), MenuScene.Option.SPEED.getValue(context));
-        assertEquals(MenuScene.Option.SPEED.ordinal() + 1, MenuScene.Option.PADDLE.ordinal());
-        assertEquals(MenuScene.Option.PADDLE.ordinal() + 1, MenuScene.Option.LENGTH.ordinal());
-        assertEquals("PADDLE", MenuScene.Option.PADDLE.getLabel());
-        assertEquals("SMOOTH", MenuScene.Option.PADDLE.getValue(context));
-        MenuScene.Option.PADDLE.change(context, 1);
-        assertEquals("DIRECT", MenuScene.Option.PADDLE.getValue(context));
-        MenuScene.Option.PADDLE.change(context, 1);
-        assertEquals("SMOOTH", MenuScene.Option.PADDLE.getValue(context));
+        assertEquals(Settings.label(Settings.Speed.STANDARD), MenuOption.SPEED.getValue(context));
+        assertEquals(MenuOption.SPEED.ordinal() + 1, MenuOption.PADDLE.ordinal());
+        assertEquals(MenuOption.PADDLE.ordinal() + 1, MenuOption.LENGTH.ordinal());
+        assertEquals("PADDLE", MenuOption.PADDLE.getLabel());
+        assertEquals("SMOOTH", MenuOption.PADDLE.getValue(context));
+        MenuOption.PADDLE.change(context, 1);
+        assertEquals("DIRECT", MenuOption.PADDLE.getValue(context));
+        MenuOption.PADDLE.change(context, 1);
+        assertEquals("SMOOTH", MenuOption.PADDLE.getValue(context));
 
-        assertEquals("NORMAL", MenuScene.Option.LENGTH.getValue(context));
-        MenuScene.Option.LENGTH.change(context, 1);
-        assertEquals("LONG", MenuScene.Option.LENGTH.getValue(context));
-        MenuScene.Option.LENGTH.change(context, 1);
-        assertEquals("SHRINK", MenuScene.Option.LENGTH.getValue(context));
-        MenuScene.Option.LENGTH.change(context, -1);
-        MenuScene.Option.LENGTH.change(context, -1);
-        MenuScene.Option.LENGTH.change(context, -1);
-        assertEquals("SHORT", MenuScene.Option.LENGTH.getValue(context));
-        assertTrue(MenuScene.Option.PADDLE.isActive(context));
-        assertTrue(MenuScene.Option.LENGTH.isActive(context));
+        assertEquals("NORMAL", MenuOption.LENGTH.getValue(context));
+        MenuOption.LENGTH.change(context, 1);
+        assertEquals("LONG", MenuOption.LENGTH.getValue(context));
+        MenuOption.LENGTH.change(context, 1);
+        assertEquals("SHRINK", MenuOption.LENGTH.getValue(context));
+        MenuOption.LENGTH.change(context, -1);
+        MenuOption.LENGTH.change(context, -1);
+        MenuOption.LENGTH.change(context, -1);
+        assertEquals("SHORT", MenuOption.LENGTH.getValue(context));
+        assertTrue(MenuOption.PADDLE.isActive(context));
+        assertTrue(MenuOption.LENGTH.isActive(context));
     }
 
     /**
@@ -225,10 +225,10 @@ final class GameTest
     {
         final Context context = game.getContext();
 
-        assertTrue(MenuScene.Option.DIFFICULTY.isActive(context));
-        MenuScene.Option.MODE.change(context, 1);
-        assertFalse(MenuScene.Option.DIFFICULTY.isActive(context));
-        assertEquals("TWO PLAYERS", MenuScene.Option.MODE.getValue(context));
+        assertTrue(MenuOption.DIFFICULTY.isActive(context));
+        MenuOption.MODE.change(context, 1);
+        assertFalse(MenuOption.DIFFICULTY.isActive(context));
+        assertEquals("TWO PLAYERS", MenuOption.MODE.getValue(context));
     }
 
     /**

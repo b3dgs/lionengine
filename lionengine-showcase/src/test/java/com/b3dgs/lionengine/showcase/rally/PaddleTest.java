@@ -109,7 +109,7 @@ final class PaddleTest
     {
         paddle.reset(Tuning.NORMAL_LENGTH, true);
         assertTrue(paddle.isSmooth());
-        double previous = 0.0;
+        double previous;
 
         paddle.push(Tuning.KEY_SPEED);
         paddle.move(STEP);

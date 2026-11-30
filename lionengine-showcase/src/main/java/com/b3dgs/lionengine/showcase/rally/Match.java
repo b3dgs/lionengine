@@ -121,8 +121,8 @@ final class Match
         time = 0.0;
         events = 0;
         final boolean smooth = settings.getMotion() == Settings.Motion.SMOOTH;
-        firstPaddle.reset(length.length, smooth);
-        secondPaddle.reset(length.length, smooth && mode == Settings.Mode.TWO_PLAYERS);
+        firstPaddle.reset(length.size, smooth);
+        secondPaddle.reset(length.size, smooth && mode == Settings.Mode.TWO_PLAYERS);
         server = FIRST;
         phase = Phase.SERVE;
         // Held twice: the previous position too, so the first frame does not draw the ball moving from the last match.
@@ -332,8 +332,8 @@ final class Match
         {
             if (length == Settings.Length.SHRINK)
             {
-                firstPaddle.reset(length.length, firstPaddle.isSmooth());
-                secondPaddle.reset(length.length, secondPaddle.isSmooth());
+                firstPaddle.reset(length.size, firstPaddle.isSmooth());
+                secondPaddle.reset(length.size, secondPaddle.isSmooth());
             }
             phase = Phase.SERVE;
             if (server == SECOND)
