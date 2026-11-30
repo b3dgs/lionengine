@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Runtime side of a {@link DeviceEvents}: the attached state, the codes the device pressed in it, the axes it set and
- * the pointers it moved (ADR-0097, ADR-0098).
+ * Runtime side of a {@link DeviceEvents}: the attached state, the codes the device pressed in it, the axes it set, the
+ * pointers it moved and the connection of the device (ADR-0097, ADR-0098, ADR-0099).
  *
  * <p>
  * Runtime thread only.
@@ -36,15 +36,23 @@ final class DeviceRoute
     private final double[] lastX = new double[InputState.POINTERS];
     /** Last vertical position of each pointer moved by this device, in logical-frame pixels. */
     private final double[] lastY = new double[InputState.POINTERS];
+    /** Index of the device. */
+    private final int index;
     /** Attached state, {@code null} when detached. */
     private InputState target;
+    /** Whether the device is connected, as of the last delivered connection or disconnection. */
+    private boolean connected;
 
     /**
      * Creates a detached route.
+     *
+     * @param index The index of the device.
+     * @param connected {@code true} if the device starts connected.
      */
-    DeviceRoute()
+    DeviceRoute(int index, boolean connected)
     {
-        super();
+        this.index = index;
+        this.connected = connected;
     }
 
     /**
@@ -138,6 +146,20 @@ final class DeviceRoute
     {
         if (target != null)
         {
+            releaseAll();
+            exitPointers();
+            target = null;
+        }
+    }
+
+    /**
+     * Releases the held codes in the attached state and sets the axes it set to {@code 0}, staying attached (focus
+     * loss). Pointer positions are kept.
+     */
+    void releaseAll()
+    {
+        if (target != null)
+        {
             for (int code = 0; code < held.length; code++)
             {
                 if (held[code])
@@ -147,12 +169,55 @@ final class DeviceRoute
                 }
             }
             resetAxes();
-            for (int pointer = 0; pointer < moved.length; pointer++)
-            {
-                applyExit(pointer);
-                moved[pointer] = false;
-            }
-            target = null;
+        }
+    }
+
+    /**
+     * Applies a delivered connection: the device is connected, and the attached state gets a connected edge.
+     */
+    void connect()
+    {
+        connected = true;
+        if (target != null)
+        {
+            target.connect(index);
+        }
+    }
+
+    /**
+     * Applies a delivered disconnection: what the device holds is released, its pointers are flagged outside, the
+     * device is disconnected, and the attached state gets a disconnected edge.
+     */
+    void disconnect()
+    {
+        if (target != null)
+        {
+            releaseAll();
+            exitPointers();
+            target.disconnect(index);
+        }
+        connected = false;
+    }
+
+    /**
+     * Tells whether the device is connected.
+     *
+     * @return {@code true} if connected.
+     */
+    boolean isConnected()
+    {
+        return connected;
+    }
+
+    /**
+     * Flags outside in the attached state the pointers this device moved.
+     */
+    private void exitPointers()
+    {
+        for (int pointer = 0; pointer < moved.length; pointer++)
+        {
+            applyExit(pointer);
+            moved[pointer] = false;
         }
     }
 
@@ -179,5 +244,16 @@ final class DeviceRoute
     boolean isAttached()
     {
         return target != null;
+    }
+
+    /**
+     * Tells whether a given state is attached.
+     *
+     * @param state The state.
+     * @return {@code true} if this state is attached.
+     */
+    boolean isAttachedTo(InputState state)
+    {
+        return state != null && target == state;
     }
 }

@@ -37,7 +37,18 @@ final class DeviceEventsContractTest extends InputDeviceContract
     @Override
     protected InputDevice createDevice(Inbox inbox)
     {
-        return new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new PointerConversion()
+        return new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, createConversion());
+    }
+
+    /**
+     * Creates the conversion of the samples: a frame of {@link #SIZE} pixels at {@link #LEFT}, {@link #TOP}, scaled by
+     * {@link #SCALE}.
+     *
+     * @return The conversion.
+     */
+    private static PointerConversion createConversion()
+    {
+        return new PointerConversion()
         {
             @Override
             public boolean contains(double deviceX, double deviceY)
@@ -56,7 +67,7 @@ final class DeviceEventsContractTest extends InputDeviceContract
             {
                 return (deviceY - TOP) / SCALE;
             }
-        });
+        };
     }
 
     /**
@@ -89,6 +100,36 @@ final class DeviceEventsContractTest extends InputDeviceContract
         {
             Key.SPACE, PointerButton.LEFT
         };
+    }
+
+    @Override
+    protected void focusLost(InputDevice device)
+    {
+        ((DeviceEvents) device).releaseAll();
+    }
+
+    @Override
+    protected boolean hasConnection()
+    {
+        return true;
+    }
+
+    @Override
+    protected InputDevice createSlot(Inbox inbox, int index)
+    {
+        return new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, createConversion(), index, false);
+    }
+
+    @Override
+    protected void connect(InputDevice device)
+    {
+        ((DeviceEvents) device).connect();
+    }
+
+    @Override
+    protected void disconnect(InputDevice device)
+    {
+        ((DeviceEvents) device).disconnect();
     }
 
     @Override

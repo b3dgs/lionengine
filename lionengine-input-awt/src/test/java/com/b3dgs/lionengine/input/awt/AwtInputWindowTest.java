@@ -25,6 +25,7 @@ import java.awt.AWTException;
 import java.awt.Canvas;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.Robot;
@@ -232,6 +233,107 @@ final class AwtInputWindowTest
         assertEquals(1, shots.get());
         assertEquals(1, jumps.get());
         assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * A key held while the window loses the focus to another window is released, with a released edge seen by
+     * exactly one step, while the key is still physically down.
+     *
+     * @throws AWTException If the robot cannot be created.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If an event-thread task failed.
+     */
+    @Test
+    void testFocusLost() throws AWTException, InterruptedException, InvocationTargetException
+    {
+        final AwtPlatform platform = new AwtPlatform(AwtInputFixtures.WIDTH,
+                                                     AwtInputFixtures.HEIGHT,
+                                                     AwtInputFixtures.REQUEST,
+                                                     AwtInputFixtures.SINK);
+        final InputState state = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build());
+        final AtomicInteger down = new AtomicInteger();
+        final AtomicInteger released = new AtomicInteger();
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        {
+            state.advance();
+            down.set(state.isDown(JUMP) ? 1 : 0);
+            released.addAndGet(state.wasReleased(JUMP) ? 1 : 0);
+        }, (alpha, delta) ->
+        {
+            // No rendering in this test.
+        });
+        final AwtInput input = new AwtInput(platform, loop.getInbox());
+        input.attach(state);
+        final Canvas canvas = platform.getCapability(AwtSurface.class).getCanvas();
+        final Thread thread = new Thread(() -> platform.start(loop, loop.getInbox()));
+        thread.start();
+        final AtomicReference<Frame> other = new AtomicReference<>();
+        final Robot robot = new Robot();
+        robot.setAutoDelay(ROBOT_DELAY);
+        try
+        {
+            await(() -> window(canvas) != null, "Window not shown in time");
+            await(() -> focus(canvas), "Canvas not focused in time");
+            robot.keyPress(KeyEvent.VK_SPACE);
+            await(() -> down.get() > 0, "Key not seen in time");
+
+            EventQueue.invokeAndWait(() ->
+            {
+                final Frame frame = new Frame("other");
+                frame.setSize(OUTSIDE, OUTSIDE);
+                frame.setVisible(true);
+                other.set(frame);
+            });
+            await(() -> takeFocus(other.get(), canvas), "Focus not lost in time");
+            await(() -> released.get() > 0, "Release not seen in time");
+            assertEquals(0, down.get());
+            robot.keyRelease(KeyEvent.VK_SPACE);
+            robot.waitForIdle();
+        }
+        finally
+        {
+            robot.keyRelease(KeyEvent.VK_SPACE);
+            final Frame frame = other.get();
+            if (frame != null)
+            {
+                EventQueue.invokeAndWait(frame::dispose);
+            }
+            final Window window = window(canvas);
+            if (window != null)
+            {
+                EventQueue.invokeAndWait(() -> window.dispatchEvent(new WindowEvent(window,
+                                                                                    WindowEvent.WINDOW_CLOSING)));
+            }
+            thread.join(TimeUnit.NANOSECONDS.toMillis(TIMEOUT));
+        }
+
+        assertFalse(thread.isAlive());
+        assertEquals(1, released.get());
+        assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * Gives the focus to another window until the canvas lost it.
+     *
+     * @param frame The other window.
+     * @param canvas The canvas.
+     * @return {@code true} once the canvas is no longer the focus owner.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the event-thread task failed.
+     */
+    private static boolean takeFocus(Frame frame, Canvas canvas) throws InterruptedException, InvocationTargetException
+    {
+        final AtomicBoolean lost = new AtomicBoolean();
+        EventQueue.invokeAndWait(() ->
+        {
+            lost.set(!canvas.isFocusOwner());
+            if (!lost.get())
+            {
+                frame.toFront();
+                frame.requestFocus();
+            }
+        });
+        return lost.get();
     }
 
     /**

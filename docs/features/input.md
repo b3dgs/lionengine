@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads)
 - Affected modules: `input-api`, `input-awt`, `input-android`, `test-support`, `examples`
 - Requirements: `REQ-IN-001` to `REQ-IN-005`, `REQ-MP-001`, `REQ-DET-001`
-- Applicable ADRs: [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
+- Applicable ADRs: [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
 - Open questions involved: none
 
 ## Objective
@@ -42,7 +42,7 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 
 ## State (2026-11-30)
 
-Batches 1 to 3 are done; batches 4 and 5 remain.
+Batches 1 to 4 are done; batch 5 (`input-android`, Phase 4) remains.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -70,6 +70,15 @@ Batch 3 (2026-11-30), analog values, the dead zone and the pointer positions, wi
 - Contract: `InputDeviceContract` checks axes (`hasAxes()`) and pointers (`hasPointer()`, sample positions, exit, detach, positions from another thread) for the devices that have them; `FakeDevice` gains `axis`, `move` and `exit`.
 - Tests: `InputStateAnalogTest`, `InputStatePointerTest`, `DeviceEventsAnalogTest` (the conversion at delivery, no allocation per event), `BindingsBuilderTest`, `BindingsTest`, `InputCodesTest` extended, `AwtInputPointerTest` (inverse scaling for `FIT`, `INTEGER`, `STRETCH`, inside and outside, a resize between post and delivery, enter, drag, exit, no allocation), `AwtInputWindowTest` with the mouse position (tag `platform`), `InputExampleTest`, `InputDesktopTest`; device test `InputTest` on API 21 extended to the analog values and the pointer positions.
 
+Batch 4 (2026-11-30), focus loss, hot-plug, players and recording, with the example `PlayersExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (owner answers and delegation of the batch):
+
+- Focus loss: `DeviceEvents.releaseAll()`, posted by the adapter from its platform thread when the application loses the focus, releases at delivery every code the device holds and sets its axes to `0` (released edges at the next step), keeps it attached and its pointer positions; a key still held counts from its next press. `AwtInput` posts it from a focus listener on the canvas (window deactivated or focus moved); `platform-api` is unchanged.
+- Hot-plug: `InputDevice.getIndex()` (in `[0, InputState.DEVICES)`, `DEVICES` 16, chosen by the adapter, constant) and `isConnected()`; `DeviceEvents(inbox, capacity, conversion, index, connected)` and `connect()`, `disconnect()` through the ring; at delivery the attached state gets `wasConnected(index)` or `wasDisconnected(index)` at the next step, each seen by exactly one step; a disconnection first releases what the device holds and flags its pointers outside; a disconnected device posts nothing. One `DeviceEvents` per gamepad slot keeps the index of a plugged gamepad while it is connected. `AwtInput` is index `0`, always connected; no desktop gamepad (a recorded dependency is needed).
+- Players: `Player(bindings)` owns its `InputState` (`getState()`); `assign(device)` attaches a device (moving it from another player, which releases what it held there), `unassign`, `isAssigned`, `getDevices()`; `InputDevice.isAttachedTo(state)` tells a player that a device moved away. The game advances each player's state once per step.
+- Recording: `ActionFrame` holds the action states of one step as plain values (per digital action down, pressed, released; per analog action its value), with setters for decoded frames, `copy`, `clear` and value equality; `InputState.capture(frame)` copies the current step, `InputState.advance(frame)` advances from a frame instead of the devices (pending action edges consumed, held codes kept, pointer positions and device edges from the devices). Frames and states declare the same actions. Nothing allocated per step.
+- Contract: `InputDeviceContract` requires `focusLost(device)` and checks an optional hot-plug capability (`hasConnection()`, `createSlot`, `connect`, `disconnect`); `FakeDevice` gains `focusLost`, `connect`, `disconnect` and a constructor with an index and a connection.
+- Tests: `DeviceEventsFocusTest`, `ActionFrameTest`, `InputStateRecordingTest` (300 recorded steps replayed give identical states), `PlayerTest`, `DeviceEventsContractTest` and `AwtInputContractTest` with the new contract tests, `AwtInputTest` (focus loss, no allocation), `AwtInputWindowTest.testFocusLost` (a key held by a robot is released when another window takes the focus, tag `platform`), `PlayersExampleTest` (two players, hot-plug and focus loss in a `GameLoop` at 30, 60 and 120 steps per second, the replay ending where player 1 ended); device test `InputTest` on API 21 extended to focus loss, hot-plug, players and the replay.
+
 ## Lifecycle and concurrency
 
 Adapters post from platform threads to the inbox; everything else runs on the runtime thread.
@@ -91,5 +100,7 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-001` and `REQ-IN-003` verified (batch 1).
 - [x] `REQ-IN-002` on desktop: keyboard and mouse buttons through `input-awt` (batch 2).
 - [x] `REQ-IN-004`: analog values with the dead zone, pointer positions with the inverse scaling (batch 3).
-- [ ] `REQ-IN-002` on Android (batch 5), `REQ-IN-005` and `REQ-MP-001` (batch 4).
-- [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); API-index entries.
+- [x] `REQ-IN-005`: focus loss releases with edges at the next step, hot-plug events keep device indices (batch 4).
+- [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views comes with `composition` (Phase 5 roadmap item).
+- [ ] `REQ-IN-002` on Android (batch 5).
+- [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.

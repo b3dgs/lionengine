@@ -17,8 +17,9 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Action state seen by the update steps, with per-step edges, analog values and pointer positions (REQ-IN-001,
- * REQ-IN-003, REQ-IN-004, ADR-0035, ADR-0040, ADR-0046, ADR-0096, ADR-0098).
+ * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
+ * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046, ADR-0096, ADR-0098,
+ * ADR-0099).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -57,7 +58,22 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
- * Runtime thread only; allocates nothing except in {@link #setBindings(Bindings)}.
+ * Devices: {@link #connect(int)} and {@link #disconnect(int)} record the connection and disconnection of the device
+ * of an index ({@link #DEVICES} of them), from the delivery of its inbox events; the step reads them as edges,
+ * {@link #wasConnected(int)} and {@link #wasDisconnected(int)}, each seen by exactly one step like a press. A device
+ * that loses the focus or disconnects releases its codes first, so the step also sees their released edges.
+ * </p>
+ *
+ * <p>
+ * Recording (ADR-0024, ADR-0038): {@link #capture(ActionFrame)} copies the action states of the current step into a
+ * frame of plain values; {@link #advance(ActionFrame)} advances to the next step from such a frame instead of the
+ * devices, so that a replay, a remote player or a network input frame drives the same game code. Replaying the frames
+ * recorded from a run gives the same action states, step by step.
+ * </p>
+ *
+ * <p>
+ * Runtime thread only; allocates nothing except in {@link #setBindings(Bindings)}. A {@link Player} owns one state
+ * per local player.
  * </p>
  *
  * @since 11.0.0
@@ -72,16 +88,24 @@ public final class InputState
     static final String ERROR_NOT_ANALOG = "Action not analog: ";
     /** Error start: pointer index out of range. */
     static final String ERROR_POINTER = "Pointer index out of range: ";
+    /** Error start: device index out of range. */
+    static final String ERROR_DEVICE = "Device index out of range: ";
+    /** Error start: frame of other actions. */
+    static final String ERROR_FRAME = "Frame of other actions than the bindings: ";
 
     /** Number of pointers: the mouse is pointer {@code 0}, touches are pointers {@code 0} and up. */
     public static final int POINTERS = 10;
+    /** Number of device indices: a device index is in {@code [0, DEVICES)}. */
+    public static final int DEVICES = 16;
 
     /** State bit: the action is down in the current step. */
-    private static final int DOWN = 1;
+    private static final int DOWN = ActionFrame.DOWN;
     /** State bit: the action was pressed in the current step. */
-    private static final int PRESSED = 1 << 1;
+    private static final int PRESSED = ActionFrame.PRESSED;
     /** State bit: the action was released in the current step. */
-    private static final int RELEASED = 1 << 2;
+    private static final int RELEASED = ActionFrame.RELEASED;
+    /** State bits of the current step. */
+    private static final int STEP_BITS = DOWN | PRESSED | RELEASED;
     /** Pending bit: the action was pressed since the last step. */
     private static final int PENDING_PRESSED = 1 << 3;
     /** Pending bit: the action was released since the last step. */
@@ -127,6 +151,14 @@ public final class InputState
     private final double[] pointerY = new double[POINTERS];
     /** Whether each pointer is inside the presented frame in the current step. */
     private final boolean[] pointerInside = new boolean[POINTERS];
+    /** Device indices connected since the last step, one bit per index. */
+    private int pendingConnected;
+    /** Device indices disconnected since the last step, one bit per index. */
+    private int pendingDisconnected;
+    /** Device indices connected in the current step, one bit per index. */
+    private int connected;
+    /** Device indices disconnected in the current step, one bit per index. */
+    private int disconnected;
 
     /**
      * Creates a state with no code held and no action down.
@@ -291,9 +323,34 @@ public final class InputState
     }
 
     /**
+     * Applies the connection of the device of an index to the pending state. Runtime thread, from an inbox event.
+     *
+     * @param index The device index, in {@code [0, }{@link #DEVICES}{@code )}.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public void connect(int index)
+    {
+        checkDevice(index);
+        pendingConnected |= 1 << index;
+    }
+
+    /**
+     * Applies the disconnection of the device of an index to the pending state. Runtime thread, from an inbox event,
+     * after the device released its codes.
+     *
+     * @param index The device index, in {@code [0, }{@link #DEVICES}{@code )}.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public void disconnect(int index)
+    {
+        checkDevice(index);
+        pendingDisconnected |= 1 << index;
+    }
+
+    /**
      * Advances to the next update step: the pending state becomes the state of the step and the pending edges are
-     * consumed; the analog values are computed and the pointer positions taken. Called once per update step, before
-     * the scene update, by the loop's update callback (ADR-0040).
+     * consumed; the analog values are computed and the pointer positions and device edges taken. Called once per
+     * update step, before the scene update, by the loop's update callback (ADR-0040).
      */
     public void advance()
     {
@@ -316,9 +373,73 @@ public final class InputState
             flags[id] = state;
         }
         advanceAnalog();
-        System.arraycopy(pendingX, 0, pointerX, 0, POINTERS);
-        System.arraycopy(pendingY, 0, pointerY, 0, POINTERS);
-        System.arraycopy(pendingInside, 0, pointerInside, 0, POINTERS);
+        advanceDevices();
+    }
+
+    /**
+     * Advances to the next update step from a recorded frame instead of the devices: each action takes the state and
+     * value of the frame ({@link #isDown(Action)}, {@link #wasPressed(Action)}, {@link #wasReleased(Action)},
+     * {@link #getValue(Action)}), and the pending edges of the actions are consumed without being seen; the pointer
+     * positions and device edges are taken as by {@link #advance()}. The held codes are kept, so a later
+     * {@link #advance()} derives the actions from the devices again. Used by a replay, and by {@code multiplayer} for
+     * the input frames of a player (ADR-0024, ADR-0038). Allocates nothing.
+     *
+     * @param frame A frame of the same actions as the bindings (never {@code null}).
+     * @throws IllegalArgumentException If the frame is {@code null} or declares other actions than the bindings.
+     */
+    public void advance(ActionFrame frame)
+    {
+        checkFrame(frame);
+        for (int id = 0; id < flags.length; id++)
+        {
+            flags[id] = frame.getStates()[id];
+            values[id] = frame.getValues()[id];
+        }
+        advanceDevices();
+    }
+
+    /**
+     * Copies the action states of the current step into a frame: for each digital action whether it is down, pressed
+     * and released, for each analog action its value. Allocates nothing.
+     *
+     * @param frame A frame of the same actions as the bindings (never {@code null}), overwritten.
+     * @throws IllegalArgumentException If the frame is {@code null} or declares other actions than the bindings.
+     */
+    public void capture(ActionFrame frame)
+    {
+        checkFrame(frame);
+        for (int id = 0; id < flags.length; id++)
+        {
+            frame.getStates()[id] = flags[id] & STEP_BITS;
+            frame.getValues()[id] = values[id];
+        }
+    }
+
+    /**
+     * Tells whether the device of an index was connected in the current step.
+     *
+     * @param index The device index, in {@code [0, }{@link #DEVICES}{@code )}.
+     * @return {@code true} if its connection was delivered between the previous {@link #advance()} and the last one.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public boolean wasConnected(int index)
+    {
+        checkDevice(index);
+        return (connected & 1 << index) != 0;
+    }
+
+    /**
+     * Tells whether the device of an index was disconnected in the current step.
+     *
+     * @param index The device index, in {@code [0, }{@link #DEVICES}{@code )}.
+     * @return {@code true} if its disconnection was delivered between the previous {@link #advance()} and the last
+     *         one.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public boolean wasDisconnected(int index)
+    {
+        checkDevice(index);
+        return (disconnected & 1 << index) != 0;
     }
 
     /**
@@ -417,6 +538,34 @@ public final class InputState
     }
 
     /**
+     * Takes the pointer positions and the device edges of the pending state.
+     */
+    private void advanceDevices()
+    {
+        System.arraycopy(pendingX, 0, pointerX, 0, POINTERS);
+        System.arraycopy(pendingY, 0, pointerY, 0, POINTERS);
+        System.arraycopy(pendingInside, 0, pointerInside, 0, POINTERS);
+        connected = pendingConnected;
+        disconnected = pendingDisconnected;
+        pendingConnected = 0;
+        pendingDisconnected = 0;
+    }
+
+    /**
+     * Checks that a frame declares the actions of the bindings.
+     *
+     * @param frame The frame.
+     * @throws IllegalArgumentException If {@code null} or of other actions.
+     */
+    private void checkFrame(ActionFrame frame)
+    {
+        if (frame == null || !frame.matches(bindings))
+        {
+            throw new IllegalArgumentException(ERROR_FRAME + frame);
+        }
+    }
+
+    /**
      * Computes the value of each analog action from the pending state.
      */
     private void advanceAnalog()
@@ -511,6 +660,20 @@ public final class InputState
         if (pointer < 0 || pointer >= POINTERS)
         {
             throw new IllegalArgumentException(ERROR_POINTER + pointer);
+        }
+    }
+
+    /**
+     * Checks a device index.
+     *
+     * @param index The index.
+     * @throws IllegalArgumentException If out of {@code [0, DEVICES)}.
+     */
+    static void checkDevice(int index)
+    {
+        if (index < 0 || index >= DEVICES)
+        {
+            throw new IllegalArgumentException(ERROR_DEVICE + index);
         }
     }
 

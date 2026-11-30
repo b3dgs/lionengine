@@ -38,13 +38,16 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * Contract suite of {@link InputDevice} (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, ADR-0035, ADR-0040, ADR-0045,
- * ADR-0046, ADR-0097, ADR-0098).
+ * ADR-0046, ADR-0097, ADR-0098, ADR-0099).
  *
  * <p>
  * Published in the {@code input-api} test JAR: every device binds it by extending this class, creating a device on
  * an inbox and emitting its platform events for engine codes, on the calling thread, as its platform thread would.
- * The suite checks the routing to the attached state, key repeat, taps, detachment, the change of state and the
- * hand-off from another thread, where each press must be seen by exactly one update step. A device with axes
+ * The suite checks the routing to the attached state, key repeat, taps, detachment, the change of state, the
+ * hand-off from another thread, where each press must be seen by exactly one update step, the release of everything
+ * held on focus loss, and the index and connection of the device. A device with hot-plug ({@link #hasConnection()}) is
+ * also checked for its connection and disconnection edges, a device without it for being always connected. A device
+ * with axes
  * ({@link #hasAxes()}) is also checked for its axis values, a device with a pointer ({@link #hasPointer()}) for the
  * conversion of its positions at delivery, its exit, its detachment and positions posted from another thread; the
  * tests of a capability the device lacks are skipped.
@@ -120,6 +123,56 @@ public abstract class InputDeviceContract
      * @return The two codes.
      */
     protected abstract int[] getCodes();
+
+    /**
+     * Emits the loss of the input focus by the application, as the platform would.
+     *
+     * @param device The device.
+     */
+    protected abstract void focusLost(InputDevice device);
+
+    /**
+     * Tells whether the device can be connected and disconnected (a gamepad slot).
+     *
+     * @return {@code true} if {@link #createSlot(Inbox, int)}, {@link #connect(InputDevice)} and
+     *         {@link #disconnect(InputDevice)} are implemented.
+     */
+    protected boolean hasConnection()
+    {
+        return false;
+    }
+
+    /**
+     * Creates a disconnected device of an index on an inbox.
+     *
+     * @param inbox The inbox.
+     * @param index The device index.
+     * @return The device, detached and disconnected.
+     */
+    protected InputDevice createSlot(Inbox inbox, int index)
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Emits the connection of the device, as the platform would.
+     *
+     * @param device The device.
+     */
+    protected void connect(InputDevice device)
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Emits the disconnection of the device, as the platform would.
+     *
+     * @param device The device.
+     */
+    protected void disconnect(InputDevice device)
+    {
+        throw new UnsupportedOperationException();
+    }
 
     /**
      * Tells whether the device posts axis values; {@link #axis(InputDevice, int, double)} is then implemented.
@@ -503,6 +556,232 @@ public abstract class InputDeviceContract
                 }
                 Thread.onSpinWait();
             }
+        }
+    }
+
+    /**
+     * Checks that focus loss releases every held code at the next step, keeps the device attached, and that a code
+     * still held counts from its next press.
+     */
+    @Test
+    void testFocusLostReleasesHeld()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+        final int[] codes = getCodes();
+
+        press(device, codes[0]);
+        press(device, codes[1]);
+        step(inbox, state);
+        assertEquals("D P -", edges(state, FIRST));
+        focusLost(device);
+        inbox.deliverAll();
+        assertEquals("D P -", edges(state, FIRST));
+        state.advance();
+        assertEquals("- - R", edges(state, FIRST));
+        assertEquals("- - R", edges(state, SECOND));
+        assertTrue(device.isAttached());
+        assertTrue(device.isAttachedTo(state));
+
+        step(inbox, state);
+        assertEquals("- - -", edges(state, FIRST));
+
+        press(device, codes[0]);
+        step(inbox, state);
+        assertEquals("D P -", edges(state, FIRST));
+        release(device, codes[0]);
+        step(inbox, state);
+        assertEquals("- - R", edges(state, FIRST));
+    }
+
+    /**
+     * Checks that a press followed by focus loss before one step gives both edges in that step.
+     */
+    @Test
+    void testFocusLostTap()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+        final int code = getCodes()[0];
+
+        press(device, code);
+        focusLost(device);
+        step(inbox, state);
+        assertEquals("- P R", edges(state, FIRST));
+
+        focusLost(device);
+        step(inbox, state);
+        assertEquals("- - -", edges(state, FIRST));
+    }
+
+    /**
+     * Checks that focus loss of a detached device changes nothing.
+     */
+    @Test
+    void testFocusLostDetached()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+
+        focusLost(device);
+        step(inbox, state);
+        assertFalse(device.isAttached());
+        assertFalse(device.isAttachedTo(state));
+        assertFalse(device.isAttachedTo(null));
+        assertEquals("- - -", edges(state, FIRST));
+    }
+
+    /**
+     * Checks the index and connection of a device without hot-plug: always connected, constant index.
+     */
+    @Test
+    void testAlwaysConnected()
+    {
+        Assumptions.assumeFalse(hasConnection(), "Hot-plug");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        final int index = device.getIndex();
+        device.attach(state);
+
+        assertTrue(index >= 0 && index < InputState.DEVICES);
+        assertTrue(device.isConnected());
+        focusLost(device);
+        step(inbox, state);
+        device.detach();
+        assertTrue(device.isConnected());
+        assertEquals(index, device.getIndex());
+        assertFalse(state.wasConnected(index));
+        assertFalse(state.wasDisconnected(index));
+    }
+
+    /**
+     * Checks hot-plug: connection and disconnection edges at the next step, the index kept, what the device holds
+     * released at its disconnection, its events ignored while disconnected.
+     */
+    @Test
+    void testHotPlug()
+    {
+        Assumptions.assumeTrue(hasConnection(), "No hot-plug");
+        final InboxSpy inbox = new InboxSpy();
+        final int index = InputState.DEVICES - 1;
+        final InputDevice device = createSlot(inbox, index);
+        final InputState state = state();
+        device.attach(state);
+        final int code = getCodes()[0];
+
+        assertFalse(device.isConnected());
+        press(device, code);
+        step(inbox, state);
+        assertEquals("- - -", edges(state, FIRST));
+        assertEquals(0, inbox.getPosted().size());
+
+        connect(device);
+        connect(device);
+        assertEquals(1, inbox.getPosted().size());
+        inbox.deliverAll();
+        assertTrue(device.isConnected());
+        assertFalse(state.wasConnected(index));
+        state.advance();
+        assertTrue(state.wasConnected(index));
+        assertFalse(state.wasDisconnected(index));
+        assertFalse(state.wasConnected(0));
+        assertEquals(index, device.getIndex());
+
+        press(device, code);
+        step(inbox, state);
+        assertEquals("D P -", edges(state, FIRST));
+        assertFalse(state.wasConnected(index));
+
+        disconnect(device);
+        disconnect(device);
+        press(device, getCodes()[1]);
+        inbox.deliverAll();
+        assertFalse(device.isConnected());
+        state.advance();
+        assertEquals("- - R", edges(state, FIRST));
+        assertEquals("- - -", edges(state, SECOND));
+        assertTrue(state.wasDisconnected(index));
+        assertEquals(index, device.getIndex());
+        assertTrue(device.isAttached());
+
+        connect(device);
+        press(device, code);
+        step(inbox, state);
+        assertTrue(state.wasConnected(index));
+        assertEquals("D P -", edges(state, FIRST));
+        assertEquals(index, device.getIndex());
+    }
+
+    /**
+     * Checks that a disconnection and a connection before one step give both edges in that step, and that a detached
+     * slot changes its connection without edges.
+     */
+    @Test
+    void testHotPlugWithinOneStep()
+    {
+        Assumptions.assumeTrue(hasConnection(), "No hot-plug");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createSlot(inbox, 0);
+        final InputState state = state();
+
+        connect(device);
+        step(inbox, state);
+        assertTrue(device.isConnected());
+        assertFalse(state.wasConnected(0));
+
+        device.attach(state);
+        disconnect(device);
+        connect(device);
+        step(inbox, state);
+        assertTrue(state.wasDisconnected(0));
+        assertTrue(state.wasConnected(0));
+        assertTrue(device.isConnected());
+
+        step(inbox, state);
+        assertFalse(state.wasDisconnected(0));
+        assertFalse(state.wasConnected(0));
+    }
+
+    /**
+     * Checks that focus loss sets the axes back to {@code 0} at the next step and keeps the pointer position.
+     */
+    @Test
+    void testFocusLostAxesAndPointer()
+    {
+        Assumptions.assumeTrue(hasAxes() || hasPointer(), "No axis and no pointer");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+
+        if (hasAxes())
+        {
+            axis(device, GamepadAxis.RIGHT_TRIGGER, 0.5);
+        }
+        if (hasPointer())
+        {
+            move(device, getPointerSamples()[0]);
+        }
+        step(inbox, state);
+        focusLost(device);
+        step(inbox, state);
+
+        assertEquals(0.0, state.getValue(THROTTLE));
+        if (hasPointer())
+        {
+            assertPointer(state, getPointerSamples()[0], true);
+        }
+        if (hasAxes())
+        {
+            axis(device, GamepadAxis.RIGHT_TRIGGER, 0.5);
+            step(inbox, state);
+            assertEquals(0.5, state.getValue(THROTTLE));
         }
     }
 
