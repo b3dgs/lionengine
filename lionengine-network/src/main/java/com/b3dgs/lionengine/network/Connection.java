@@ -21,8 +21,8 @@ import java.util.Arrays;
 /**
  * State of one connection between a client and a server, on either side: the peer and the transport that reaches it,
  * the session token, the sequence numbers, the acknowledgements, the times of the last packets, the measurements and
- * the channels, and on a server the player (REQ-NET-003, REQ-NET-004, REQ-NET-006, REQ-NET-007, REQ-NET-012,
- * REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108).
+ * the channels, and on a server the player and its chat rate limit (REQ-NET-003, REQ-NET-004, REQ-NET-006, REQ-NET-007,
+ * REQ-NET-010, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0109).
  *
  * <p>
  * Packets with a sequence number ({@code DATA}, {@code DISCONNECT}) carry the token and acknowledge the packets of the
@@ -36,6 +36,10 @@ final class Connection
 {
     /** Keepalive interval, in nanoseconds. */
     private static final long KEEPALIVE = Protocol.nanos(Protocol.KEEPALIVE_INTERVAL);
+    /** Time a chat message costs, in nanoseconds. */
+    private static final long CHAT_COST = Protocol.nanos(Protocol.CHAT_INTERVAL);
+    /** Time of a burst of chat messages, in nanoseconds. */
+    private static final long CHAT_BURST = CHAT_COST * Protocol.CHAT_BURST;
     /** Error message of a missing message. */
     private static final String ERROR_MESSAGE = "Missing message";
     /** Error message of a reliable message too large. */
@@ -73,8 +77,6 @@ final class Connection
     private int playerId;
     /** Player name, trimmed (server side). */
     private String name;
-    /** Player name compared for uniqueness (server side). */
-    private String key;
     /** Server tick at the acceptance. */
     private int acceptTick;
     /** Sequence number of the next packet sent. */
@@ -97,6 +99,8 @@ final class Connection
     private boolean ended;
     /** Player of the connection, on a server; {@code null} on a client. */
     private PlayerInfo player;
+    /** Theoretical time of the next chat message of the rate limit, in nanoseconds. */
+    private long chatTime;
 
     /**
      * Creates a connection, started by {@link #start(Transport, NetAddress, long)}.
@@ -134,6 +138,7 @@ final class Connection
         broken = false;
         ended = false;
         player = null;
+        chatTime = now;
         reliableOut.reset();
         reliableIn.reset();
         unreliableOut.reset();
@@ -435,6 +440,28 @@ final class Connection
     }
 
     /**
+     * Takes a chat message from the rate limit of the player: a token bucket of {@value Protocol#CHAT_BURST} messages
+     * refilled at one per {@value Protocol#CHAT_INTERVAL} s, measured at the time of the last packet received, kept as
+     * the theoretical time of the next message (the generic cell rate algorithm, equivalent to the bucket).
+     *
+     * @return {@code true} if the message may be relayed, {@code false} if it exceeds the rate.
+     */
+    boolean takeChat()
+    {
+        long next = chatTime;
+        if (next - lastReceive < 0L)
+        {
+            next = lastReceive;
+        }
+        final boolean taken = next + CHAT_COST - lastReceive <= CHAT_BURST;
+        if (taken)
+        {
+            chatTime = next + CHAT_COST;
+        }
+        return taken;
+    }
+
+    /**
      * Records a valid join packet from the peer, which keeps the connection alive.
      *
      * @param now The current time, in nanoseconds.
@@ -488,7 +515,6 @@ final class Connection
     void setName(String playerName)
     {
         name = playerName;
-        key = Names.key(playerName);
     }
 
     /**
@@ -548,7 +574,7 @@ final class Connection
      */
     String getKey()
     {
-        return key;
+        return Names.key(name);
     }
 
     /**

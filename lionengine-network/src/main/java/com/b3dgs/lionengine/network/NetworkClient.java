@@ -17,9 +17,10 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Client session: joins a server, keeps the connection alive, holds the player list of the server, exchanges messages
- * with the server and leaves it (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007,
- * REQ-NET-008, REQ-NET-009, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108).
+ * Client session: joins a server, keeps the connection alive, holds the player list of the server, chats, exchanges
+ * game messages with the server and leaves it (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006,
+ * REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-010, REQ-NET-011, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103,
+ * ADR-0106, ADR-0108, ADR-0109).
  *
  * <p>
  * The client owns its transport (usually a {@link UdpTransport} on an ephemeral port, or a loopback transport for a
@@ -43,11 +44,16 @@ package com.b3dgs.lionengine.network;
  * The client requests a name ({@link #requestName(String)}) or a property change
  * ({@link #requestProperty(String, String)}); the server applies it for everyone or refuses it to the client alone.
  * A server whose session messages break the protocol is left with {@link DisconnectReason#PROTOCOL_ERROR}.</li>
- * <li>Messages (package-private until the game messages): reliable messages delivered once and in order, resent at
- * most every 0.1 s until acknowledged, at most 256 in flight and 1,024 queued, beyond which the connection ends with
- * {@link DisconnectReason#OVERFLOW}; unreliable messages on streams, newest wins; both fragmented to the maximum
- * payload of the transport. A server that breaks the order of the reliable fragments is left with
- * {@link DisconnectReason#PROTOCOL_ERROR}.</li>
+ * <li>Chat: {@link #sendChat(int, String)} sends a message to the server, which relays it to everyone or to one player
+ * after its rate limit and its filter; the {@link ChatListener}s receive the messages for everyone, for the client and
+ * those it sent, its own coming back as relayed, and the notice of a message dropped by the rate limit.</li>
+ * <li>Game messages: the {@link MessageType}s of {@link ClientConfig#withMessageTypes(MessageType...)}, sent to the
+ * server with {@link #send(MessageType, Object)} and received from it by the {@link MessageListener}s of their type.
+ * Reliable messages arrive once and in order among the player events, resent at most every 0.1 s until acknowledged,
+ * at most 1,024 queued (fragments included), beyond which the connection ends with
+ * {@link DisconnectReason#OVERFLOW}; unreliable messages arrive at most once, a message older than the last one
+ * delivered of its type being dropped. A server that sends an invalid message or breaks the order of the reliable
+ * fragments is left with {@link DisconnectReason#PROTOCOL_ERROR}.</li>
  * <li>Checks: a packet from another address than the server ({@link DropCause#ADDRESS}), with another token or nonce
  * ({@link DropCause#TOKEN}), unexpected in the state ({@link DropCause#UNEXPECTED}, also every packet while
  * disconnected) or otherwise invalid is dropped and counted in {@link #getStats()}.</li>
@@ -56,9 +62,9 @@ package com.b3dgs.lionengine.network;
  * <p>
  * Driving: the game calls {@link #update()} once per step on the runtime thread; it polls the transport, processes the
  * received packets, then sends what is due; nothing blocks and no thread is started. In steady state (connected,
- * exchanging keepalives and unreliable messages) it allocates nothing. Not thread-safe. {@link #close()} sends
- * {@link DisconnectReason#QUIT} three times when connected and closes the transport; the messages not sent are
- * dropped, and a listener that closes the client stops the delivery.
+ * exchanging keepalives and unreliable game messages whose codec allocates nothing) it allocates nothing. Not
+ * thread-safe. {@link #close()} sends {@link DisconnectReason#QUIT} three times when connected and closes the
+ * transport; the messages not sent are dropped, and a listener that closes the client stops the delivery.
  * </p>
  *
  * @since 11.0.0
@@ -74,8 +80,6 @@ public final class NetworkClient implements AutoCloseable
     /** Player id of the server, sender of every message a client receives. */
     private static final int SERVER_ID = 0;
 
-    /** Connection and player listeners. */
-    private final SessionListeners listeners = new SessionListeners();
     /** Buffers of the packets. */
     private final PacketBuffers buffers = new PacketBuffers();
     /** Holder of a received session packet. */
@@ -85,7 +89,7 @@ public final class NetworkClient implements AutoCloseable
     /** Channels of the connection. */
     private final Channels channels = new Channels(buffers);
     /** Players. */
-    private final ClientPlayers players = new ClientPlayers(listeners, connection);
+    private final ClientPlayers players;
     /** Configuration. */
     private final ClientConfig config;
     /** Transport. */
@@ -144,6 +148,7 @@ public final class NetworkClient implements AutoCloseable
         this.time = time;
         this.tokens = tokens;
         timeout = Protocol.nanos(config.getTimeout());
+        players = new ClientPlayers(connection, config.getMessageTypes());
         channels.setListener(players);
     }
 
@@ -155,7 +160,7 @@ public final class NetworkClient implements AutoCloseable
      */
     public void addListener(ConnectionListener listener)
     {
-        listeners.add(listener);
+        players.getListeners().add(listener);
     }
 
     /**
@@ -166,7 +171,7 @@ public final class NetworkClient implements AutoCloseable
      */
     public void removeListener(ConnectionListener listener)
     {
-        listeners.remove(listener);
+        players.getListeners().remove(listener);
     }
 
     /**
@@ -177,7 +182,7 @@ public final class NetworkClient implements AutoCloseable
      */
     public void addPlayerListener(PlayerListener listener)
     {
-        listeners.add(listener);
+        players.getListeners().add(listener);
     }
 
     /**
@@ -188,7 +193,7 @@ public final class NetworkClient implements AutoCloseable
      */
     public void removePlayerListener(PlayerListener listener)
     {
-        listeners.remove(listener);
+        players.getListeners().remove(listener);
     }
 
     /**
@@ -242,6 +247,91 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
+     * Registers a listener of a game message type, called after those registered before it for this type.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param listener The listener, not registered yet for this type.
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered in the configuration,
+     *             or the listener is already registered for it.
+     */
+    public <T> void addMessageListener(MessageType<T> type, MessageListener<T> listener)
+    {
+        players.getMessages().addListener(type, listener);
+    }
+
+    /**
+     * Unregisters a listener of a game message type.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param listener A listener registered for this type.
+     * @throws IllegalArgumentException If the type is not registered in the configuration, or the listener is not
+     *             registered for it ({@code null} included).
+     */
+    public <T> void removeMessageListener(MessageType<T> type, MessageListener<T> listener)
+    {
+        players.getMessages().removeListener(type, listener);
+    }
+
+    /**
+     * Sends a game message to the server: the codec writes it at once, the next {@link #update()} sends it.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param message The message (never {@code null}): at most 65,536 bytes written by the codec for a reliable type,
+     *            at most the maximum payload of the transport less 27 bytes for an unreliable one (1,173 at the
+     *            default 1,200).
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered in the configuration,
+     *             or the message is too large.
+     * @throws IllegalStateException If the client is closed or not connected.
+     */
+    public <T> void send(MessageType<T> type, T message)
+    {
+        checkConnected();
+        players.send(type, message);
+    }
+
+    /**
+     * Registers a chat listener, called after those registered before it.
+     *
+     * @param listener The listener, not registered yet.
+     * @throws IllegalArgumentException If {@code null} or already registered.
+     */
+    public void addChatListener(ChatListener listener)
+    {
+        players.getListeners().add(listener);
+    }
+
+    /**
+     * Unregisters a chat listener.
+     *
+     * @param listener A registered listener.
+     * @throws IllegalArgumentException If not registered, {@code null} included.
+     */
+    public void removeChatListener(ChatListener listener)
+    {
+        players.getListeners().remove(listener);
+    }
+
+    /**
+     * Sends a chat message to the server, which relays it after its rate limit (a burst of 5, then 1 per second; an
+     * excess message is dropped and reported by {@link ChatListener#onChatLimited(int, String)}) and its filter; a
+     * message to a player who is no longer connected is dropped.
+     *
+     * @param targetId The target: {@link ChatMessage#EVERYONE}, or a player id.
+     * @param text The text, 1 to {@value ChatMessage#MAX_LENGTH} UTF-16 code units without control character or
+     *            unpaired surrogate.
+     * @throws IllegalArgumentException If the target is negative or the text is invalid.
+     * @throws IllegalStateException If the client is closed or not connected.
+     */
+    public void sendChat(int targetId, String text)
+    {
+        checkConnected();
+        players.getChat().send(targetId, text);
+    }
+
+    /**
      * Starts joining the server: clears the measurements, draws a new nonce, sends the first connect request and
      * reports {@link ConnectionState#CONNECTING} to the listeners.
      *
@@ -263,7 +353,7 @@ public final class NetworkClient implements AutoCloseable
         connectStart = now;
         state = ConnectionState.CONNECTING;
         sendRequest(now);
-        listeners.deliver(ConnectionState.CONNECTING, null, null, NO_TEXT);
+        players.getListeners().deliver(ConnectionState.CONNECTING, null, null, NO_TEXT);
     }
 
     /**
@@ -281,7 +371,7 @@ public final class NetworkClient implements AutoCloseable
         while (sender != null)
         {
             receive(sender, now);
-            listeners.flush();
+            players.getListeners().flush();
             if (closed)
             {
                 sender = null;
@@ -315,6 +405,7 @@ public final class NetworkClient implements AutoCloseable
         {
             closed = true;
             channels.stop();
+            players.getMessages().stop();
             if (state == ConnectionState.CONNECTED)
             {
                 connection.sendDisconnect(buffers, DisconnectReason.QUIT, NO_TEXT, time.nanoTime());
@@ -334,41 +425,25 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Sets the listener of the messages, called during {@link #update()}.
+     * Returns the players, for the tests of the package (their channel listener of bytes).
      *
-     * @param listener The listener, or {@code null} to drop the messages.
+     * @return The players.
      */
-    void setChannelListener(ChannelListener listener)
+    ClientPlayers getClientPlayers()
     {
-        players.setGameListener(listener);
+        return players;
     }
 
     /**
-     * Queues a reliable message for the server, sent by the next updates until acknowledged; discarded once the queue
-     * overflowed (the next update ends the connection with {@link DisconnectReason#OVERFLOW}).
+     * Returns the connection to send to, for the tests of the package (to send bytes).
      *
-     * @param message The writer of the message (never {@code null}), copied, at most 65,536 bytes.
-     * @throws IllegalArgumentException If the message is {@code null} or too large.
+     * @return The connection.
      * @throws IllegalStateException If the client is closed or not connected.
      */
-    void sendReliable(NetWriter message)
+    Connection connected()
     {
         checkConnected();
-        connection.sendReliable(message);
-    }
-
-    /**
-     * Queues an unreliable message for the server, sent once by the next update with the next sequence of its stream.
-     *
-     * @param stream The stream id, in {@code [0, 254]} (stream {@value Protocol#SESSION_STREAM} is the session's).
-     * @param message The writer of the message (never {@code null}), copied, at most 255 fragments of the connection.
-     * @throws IllegalArgumentException If the stream is out of range, or the message is {@code null} or too large.
-     * @throws IllegalStateException If the client is closed or not connected.
-     */
-    void sendUnreliable(int stream, NetWriter message)
-    {
-        checkConnected();
-        connection.sendUnreliable(stream, message);
+        return connection;
     }
 
     /**
@@ -529,7 +604,7 @@ public final class NetworkClient implements AutoCloseable
                 snapshotInterval = packet.getSnapshotInterval();
                 players.setServerName(packet.getServerName());
                 state = ConnectionState.CONNECTED;
-                listeners.deliver(ConnectionState.CONNECTED, null, null, NO_TEXT);
+                players.getListeners().deliver(ConnectionState.CONNECTED, null, null, NO_TEXT);
             }
         }
         return cause;
@@ -716,10 +791,12 @@ public final class NetworkClient implements AutoCloseable
      */
     private void sendRequest(long now)
     {
-        final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REQUEST);
-        JoinRequest.write(writer, config, connection.getNonce(), transport.getMaxPayload());
+        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST),
+                          config,
+                          connection.getNonce(),
+                          transport.getMaxPayload());
         buffers.seal();
-        connection.send(writer, now);
+        connection.send(buffers.getWriter(), now);
         connection.getStats().attempt();
     }
 
@@ -729,7 +806,7 @@ public final class NetworkClient implements AutoCloseable
     private void refused()
     {
         state = ConnectionState.DISCONNECTED;
-        listeners.deliver(ConnectionState.DISCONNECTED, packet.getRejectReason(), null, packet.getText());
+        players.getListeners().deliver(ConnectionState.DISCONNECTED, packet.getRejectReason(), null, packet.getText());
     }
 
     /**
@@ -742,7 +819,7 @@ public final class NetworkClient implements AutoCloseable
     {
         state = ConnectionState.DISCONNECTED;
         players.end(reason, text);
-        listeners.deliver(ConnectionState.DISCONNECTED, null, reason, text);
+        players.getListeners().deliver(ConnectionState.DISCONNECTED, null, reason, text);
     }
 
     /**

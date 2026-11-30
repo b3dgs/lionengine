@@ -117,7 +117,7 @@ final class Names
      * @param value The text.
      * @return {@code true} if it holds a control character.
      */
-    private static boolean hasControl(String value)
+    static boolean hasControl(String value)
     {
         boolean control = false;
         for (int i = 0; !control && i < value.length(); i++)

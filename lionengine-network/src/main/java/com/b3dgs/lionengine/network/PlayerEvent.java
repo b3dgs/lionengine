@@ -140,7 +140,9 @@ final class PlayerEvent implements SessionEvent
     }
 
     @Override
-    public void deliverTo(ConnectionListener[] connectionListeners, PlayerListener[] playerListeners)
+    public void deliverTo(ConnectionListener[] connectionListeners,
+                          PlayerListener[] playerListeners,
+                          ChatListener[] chatListeners)
     {
         for (final PlayerListener listener : playerListeners)
         {

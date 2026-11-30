@@ -78,11 +78,11 @@ final class ChannelAllocationTest
     private void start(NetworkConditions conditions)
     {
         rig = new SessionRig(SessionRig.serverConfig(), conditions);
-        rig.getServer().setChannelListener(reader);
+        ByteChannels.listen(rig.getServer(), reader);
         ann = rig.client(rig.clientConfig("Ann"));
         bob = rig.client(rig.clientConfig("Bob"));
-        ann.setChannelListener(reader);
-        bob.setChannelListener(reader);
+        ByteChannels.listen(ann, reader);
+        ByteChannels.listen(bob, reader);
         ann.connect();
         bob.connect();
         rig.run(JOIN_STEPS);
@@ -105,12 +105,12 @@ final class ChannelAllocationTest
     {
         for (int i = 0; i < STEPS; i++)
         {
-            ann.sendUnreliable(FRAMES, frame);
-            bob.sendUnreliable(FRAMES, frame);
+            ByteChannels.sendUnreliable(ann, FRAMES, frame);
+            ByteChannels.sendUnreliable(bob, FRAMES, frame);
             if (step % SNAPSHOT_STEPS == 0)
             {
-                rig.getServer().sendUnreliable(ann.getPlayerId(), SNAPSHOTS, snapshot);
-                rig.getServer().sendUnreliable(bob.getPlayerId(), SNAPSHOTS, snapshot);
+                ByteChannels.sendUnreliable(rig.getServer(), ann.getPlayerId(), SNAPSHOTS, snapshot);
+                ByteChannels.sendUnreliable(rig.getServer(), bob.getPlayerId(), SNAPSHOTS, snapshot);
             }
             step++;
             rig.step();

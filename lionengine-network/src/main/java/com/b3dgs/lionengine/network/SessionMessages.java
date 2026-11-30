@@ -19,16 +19,18 @@ package com.b3dgs.lionengine.network;
 /**
  * Session messages: the reliable messages whose first byte is a kind below {@value Protocol#SESSION_KINDS}, sharing the
  * reliable-ordered channel with the game messages, and the round trips on the session stream
- * {@value Protocol#SESSION_STREAM} (REQ-NET-007, REQ-NET-008, REQ-NET-009, ADR-0108).
+ * {@value Protocol#SESSION_STREAM} (REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-010, ADR-0108, ADR-0109).
  *
  * <p>
  * Server to client: {@link #JOINED} (id, name, host flag, round trip in microseconds, properties), {@link #LEFT} (id,
  * reason, text), {@link #RENAMED} (id, name), {@link #PROPERTY_SET} (id, key, value), {@link #PROPERTY_REMOVED} (id,
  * key), {@link #SERVER_RENAMED} (name), {@link #NAME_REFUSED} (name requested, reason) and {@link #PROPERTY_REFUSED}
- * (key, value requested, text). Client to server: {@link #NAME_REQUEST} (name) and {@link #PROPERTY_REQUEST} (key,
- * value). Ids and round trips are varints, strings have the limits of their rules, a missing value is a boolean
- * {@code false}. The kinds are frozen for protocol version {@value PacketCodec#PROTOCOL_VERSION}; the next ones are
- * free for the chat. The round trips are a varint count, then the id and the round trip of each player in id order.
+ * (key, value requested, text), {@link #CHAT} (sender id, sender name, target, text, tick as a signed varint) and
+ * {@link #CHAT_LIMITED} (target, text). Client to server: {@link #NAME_REQUEST} (name), {@link #PROPERTY_REQUEST} (key,
+ * value) and {@link #CHAT_REQUEST} (target, text). Ids, targets and round trips are varints, strings have the limits of
+ * their rules, a missing value is a boolean {@code false}. The kinds are frozen for protocol version
+ * {@value PacketCodec#PROTOCOL_VERSION}; {@code 13} to {@code 31} are free. The round trips are a varint count, then
+ * the id and the round trip of each player in id order.
  * </p>
  */
 final class SessionMessages
@@ -53,6 +55,12 @@ final class SessionMessages
     static final int NAME_REQUEST = 8;
     /** A player requests a property change. */
     static final int PROPERTY_REQUEST = 9;
+    /** A player sends a chat message. */
+    static final int CHAT_REQUEST = 10;
+    /** A chat message relayed by the server. */
+    static final int CHAT = 11;
+    /** A chat message of the player was dropped by the rate limit. */
+    static final int CHAT_LIMITED = 12;
     /**
      * Largest session message, in bytes: a joined player with {@value PlayerInfo#MAX_PROPERTIES} properties of the
      * longest keys and values is 6,790 bytes.
@@ -73,6 +81,17 @@ final class SessionMessages
     static boolean isSession(NetReader message)
     {
         return message.getSize() > 0 && (message.getBuffer()[0] & NetWriter.BYTE_MASK) < Protocol.SESSION_KINDS;
+    }
+
+    /**
+     * Tells whether a session message was read whole.
+     *
+     * @param message The reader, after the message.
+     * @return {@code true} if not failed and no byte is left.
+     */
+    static boolean isRead(NetReader message)
+    {
+        return !message.hasFailed() && message.getRemaining() == 0;
     }
 
     /**
@@ -233,6 +252,56 @@ final class SessionMessages
     {
         begin(writer, PROPERTY_REQUEST);
         writeKeyValue(writer, key, value);
+        return writer;
+    }
+
+    /**
+     * Writes a chat request.
+     *
+     * @param writer The writer, cleared first.
+     * @param targetId The target, {@link ChatMessage#EVERYONE} or a player id.
+     * @param text The valid text.
+     * @return The writer.
+     */
+    static NetWriter writeChatRequest(NetWriter writer, int targetId, String text)
+    {
+        begin(writer, CHAT_REQUEST);
+        writer.writeVarInt(targetId);
+        writer.writeString(text, ChatMessage.MAX_LENGTH);
+        return writer;
+    }
+
+    /**
+     * Writes a chat message relayed by the server.
+     *
+     * @param writer The writer, cleared first.
+     * @param message The message.
+     * @return The writer.
+     */
+    static NetWriter writeChat(NetWriter writer, ChatMessage message)
+    {
+        begin(writer, CHAT);
+        writer.writeVarInt(message.getSenderId());
+        writer.writeString(message.getSenderName(), ServerConfig.MAX_NAME_LENGTH);
+        writer.writeVarInt(message.getTargetId());
+        writer.writeString(message.getText(), ChatMessage.MAX_LENGTH);
+        writer.writeSignedVarInt(message.getTick());
+        return writer;
+    }
+
+    /**
+     * Writes the notice of a chat message dropped by the rate limit.
+     *
+     * @param writer The writer, cleared first.
+     * @param targetId The target of the message.
+     * @param text The text of the message.
+     * @return The writer.
+     */
+    static NetWriter writeChatLimited(NetWriter writer, int targetId, String text)
+    {
+        begin(writer, CHAT_LIMITED);
+        writer.writeVarInt(targetId);
+        writer.writeString(text, ChatMessage.MAX_LENGTH);
         return writer;
     }
 

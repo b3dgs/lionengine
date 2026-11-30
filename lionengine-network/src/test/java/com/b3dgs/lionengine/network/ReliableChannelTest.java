@@ -102,9 +102,9 @@ final class ReliableChannelTest
      */
     private NetworkClient join()
     {
-        rig.getServer().setChannelListener(serverLog);
+        ByteChannels.listen(rig.getServer(), serverLog);
         final NetworkClient client = rig.join("Ann", events);
-        client.setChannelListener(clientLog);
+        ByteChannels.listen(client, clientLog);
         assertEquals(ConnectionState.CONNECTED, client.getState());
         return client;
     }
@@ -119,8 +119,8 @@ final class ReliableChannelTest
         final NetworkClient client = join();
         for (int i = 0; i < MESSAGES; i++)
         {
-            client.sendReliable(MessageLog.message(i, length(i)));
-            rig.getServer().sendReliable(1, MessageLog.message(i, length(i)));
+            ByteChannels.sendReliable(client, MessageLog.message(i, length(i)));
+            ByteChannels.sendReliable(rig.getServer(), 1, MessageLog.message(i, length(i)));
         }
         rig.run(DELIVERY_STEPS);
 
@@ -142,7 +142,7 @@ final class ReliableChannelTest
     {
         final NetworkClient client = join();
         rig.setServerRunning(false);
-        client.sendReliable(MessageLog.message(0, 1));
+        ByteChannels.sendReliable(client, MessageLog.message(0, 1));
         rig.run(RESENDS * RESEND_STEPS + 1);
 
         assertEquals(RESENDS, client.getStats().getResentMessages());
@@ -169,7 +169,7 @@ final class ReliableChannelTest
         rig.setServerRunning(false);
         for (int i = 0; i < BEYOND_WINDOW; i++)
         {
-            client.sendReliable(MessageLog.message(i, 1));
+            ByteChannels.sendReliable(client, MessageLog.message(i, 1));
         }
         rig.step();
         rig.setServerRunning(true);
@@ -198,15 +198,15 @@ final class ReliableChannelTest
         rig.setServerRunning(false);
         for (int i = 0; i < Protocol.RELIABLE_QUEUE; i++)
         {
-            client.sendReliable(MessageLog.message(i, 1));
+            ByteChannels.sendReliable(client, MessageLog.message(i, 1));
         }
         rig.step();
 
         assertEquals(ConnectionState.CONNECTED, client.getState());
 
-        client.sendReliable(MessageLog.message(0, 1));
-        client.sendReliable(MessageLog.message(0, 1));
-        client.sendUnreliable(0, MessageLog.message(0, 1));
+        ByteChannels.sendReliable(client, MessageLog.message(0, 1));
+        ByteChannels.sendReliable(client, MessageLog.message(0, 1));
+        ByteChannels.sendUnreliable(client, 0, MessageLog.message(0, 1));
 
         assertEquals(ConnectionState.CONNECTED, client.getState());
 
@@ -235,13 +235,13 @@ final class ReliableChannelTest
         final NetWriter large = MessageLog.message(1, Protocol.MAX_RELIABLE_SIZE);
         for (int i = 0; i < Protocol.RELIABLE_QUEUE / fragments; i++)
         {
-            client.sendReliable(large);
+            ByteChannels.sendReliable(client, large);
         }
         rig.step();
 
         assertEquals(ConnectionState.CONNECTED, client.getState());
 
-        client.sendReliable(large);
+        ByteChannels.sendReliable(client, large);
         rig.step();
 
         assertEquals("DISCONNECTED OVERFLOW", events.last());
@@ -258,7 +258,7 @@ final class ReliableChannelTest
         rig.freeze(client);
         for (int i = 0; i <= Protocol.RELIABLE_QUEUE; i++)
         {
-            rig.getServer().sendReliable(1, MessageLog.message(i, 1));
+            ByteChannels.sendReliable(rig.getServer(), 1, MessageLog.message(i, 1));
         }
 
         assertEquals(1, rig.getServer().getConnectionCount());
@@ -285,7 +285,7 @@ final class ReliableChannelTest
         rig.freeze(client);
         for (int i = 0; i < FROZEN_STEPS; i++)
         {
-            rig.getServer().sendUnreliable(1, 0, MessageLog.message(i, 1));
+            ByteChannels.sendUnreliable(rig.getServer(), 1, 0, MessageLog.message(i, 1));
             rig.step();
         }
         client.update();
@@ -308,7 +308,7 @@ final class ReliableChannelTest
     {
         final RecordingTransport transport = new RecordingTransport(rig.open(UdpTransport.DEFAULT_PORT + 1),
                                                                     rig.getTime());
-        try (NetworkServer server = new NetworkServer(SessionRig.serverConfig(),
+        try (NetworkServer server = SessionRig.server(SessionRig.serverConfig(),
                                                       transport,
                                                       rig.getTime(),
                                                       SessionRig.seeded(SessionRig.SERVER_SEED));
@@ -320,6 +320,7 @@ final class ReliableChannelTest
                                                       rig.getTime(),
                                                       SessionRig.seeded(SessionRig.SERVER_SEED + 1L)))
         {
+            ByteChannels.listen(server, new MessageLog());
             client.connect();
             for (int i = 0; i < RESEND_STEPS / 2; i++)
             {
@@ -329,7 +330,7 @@ final class ReliableChannelTest
             }
             assertEquals(ConnectionState.CONNECTED, client.getState());
 
-            client.sendReliable(MessageLog.message(0, 1));
+            ByteChannels.sendReliable(client, MessageLog.message(0, 1));
             client.update();
             transport.clear();
             rig.getTime().advance(SessionRig.STEP);
@@ -350,26 +351,26 @@ final class ReliableChannelTest
         final NetWriter tooLarge = MessageLog.message(0, Protocol.MAX_RELIABLE_SIZE + 1);
         final NetWriter message = MessageLog.message(0, 1);
 
-        assertThrows(IllegalArgumentException.class, () -> client.sendReliable(null));
-        assertThrows(IllegalArgumentException.class, () -> client.sendReliable(tooLarge));
-        assertThrows(IllegalArgumentException.class, () -> server.sendReliable(1, null));
-        assertThrows(IllegalArgumentException.class, () -> server.sendReliable(1, tooLarge));
-        assertThrows(IllegalArgumentException.class, () -> server.sendReliable(2, message));
-        assertThrows(IllegalArgumentException.class, () -> server.sendUnreliable(2, 0, message));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendReliable(client, null));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendReliable(client, tooLarge));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendReliable(server, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendReliable(server, 1, tooLarge));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendReliable(server, 2, message));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendUnreliable(server, 2, 0, message));
 
-        client.sendReliable(MessageLog.message(0, Protocol.MAX_RELIABLE_SIZE));
+        ByteChannels.sendReliable(client, MessageLog.message(0, Protocol.MAX_RELIABLE_SIZE));
         rig.close(client);
 
-        assertThrows(IllegalStateException.class, () -> client.sendReliable(message));
-        assertThrows(IllegalStateException.class, () -> client.sendUnreliable(0, message));
+        assertThrows(IllegalStateException.class, () -> ByteChannels.sendReliable(client, message));
+        assertThrows(IllegalStateException.class, () -> ByteChannels.sendUnreliable(client, 0, message));
 
         final NetworkClient idle = rig.client(rig.clientConfig("Bob"));
 
-        assertThrows(IllegalStateException.class, () -> idle.sendReliable(message));
+        assertThrows(IllegalStateException.class, () -> ByteChannels.sendReliable(idle, message));
 
         server.close();
 
-        assertThrows(IllegalStateException.class, () -> server.sendReliable(1, message));
+        assertThrows(IllegalStateException.class, () -> ByteChannels.sendReliable(server, 1, message));
     }
 
     /**
@@ -421,7 +422,7 @@ final class ReliableChannelTest
                                                                      SessionRig.GAME,
                                                                      SessionRig.VERSION));
             client.addListener(events);
-            client.setChannelListener(clientLog);
+            ByteChannels.listen(client, clientLog);
             client.connect();
             final long nonce = server.pollRequest().getNonce();
             final NetAddress address = server.getSender();

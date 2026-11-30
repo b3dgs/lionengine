@@ -51,7 +51,7 @@ final class JoinRequest
         writer.writeLong(nonce);
         writer.writeString(config.getGameId(), config.getGameId().length());
         writer.writeInt(config.getGameVersion());
-        writer.writeInt(ContentHash.of(config.getExtraContentHash()));
+        writer.writeInt(config.getContentHash());
         writer.writeString(config.getPlayerName(), config.getPlayerName().length());
         final byte[] data = config.authData();
         writer.writeVarInt(data.length);
