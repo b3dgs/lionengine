@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Insets;
+import java.awt.Rectangle;
 import java.util.Collections;
 import java.util.List;
 
@@ -31,6 +33,7 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
@@ -83,7 +86,45 @@ final class AwtDisplayTest
                                           ScalingPolicy policy,
                                           List<OutputFilter> filters)
     {
-        return new DisplayRequest(screenMode, displayMode, policy, filters);
+        return new DisplayRequest(screenMode, displayMode, null, policy, filters);
+    }
+
+    /**
+     * A requested window size is applied within the window bounds, reduced and reported once the bounds are smaller
+     * (ADR-0102).
+     */
+    @Test
+    void testWindowSize()
+    {
+        final WindowSize size = new WindowSize(1280, 720);
+        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED,
+                                                          null,
+                                                          size,
+                                                          ScalingPolicy.FIT,
+                                                          Collections.emptyList());
+        final AwtDisplay display = display(false, request);
+        assertEquals(size, display.getWindowSize());
+        assertFalse(display.getResult().degraded());
+
+        assertFalse(display.setWindowBounds(1920, 1040));
+        assertTrue(display.setWindowBounds(1000, 700));
+        assertEquals(new WindowSize(1000, 700), display.getWindowSize());
+        assertTrue(display.getResult().degraded());
+        assertEquals("Window size 1280x720 larger than the screen, 1000x700 used", display.getResult().reason());
+    }
+
+    /**
+     * The largest window content is the usable area less the decorations, in device pixels (ADR-0102).
+     */
+    @Test
+    void testMaxContent()
+    {
+        final Rectangle usable = new Rectangle(0, 0, 1920, 1040);
+        final Insets decorations = new Insets(30, 4, 4, 4);
+        assertEquals(1912, AwtWindow.getMaxContent(usable, decorations, 1.0, true));
+        assertEquals(1006, AwtWindow.getMaxContent(usable, decorations, 1.0, false));
+        assertEquals(2868, AwtWindow.getMaxContent(usable, decorations, 1.5, true));
+        assertEquals(1, AwtWindow.getMaxContent(new Rectangle(0, 0, 4, 4), decorations, 1.0, false));
     }
 
     /**
@@ -111,7 +152,13 @@ final class AwtDisplayTest
 
         final EffectiveResult result = display.getResult();
         assertSame(request, result.requested());
-        assertEquals(request, result.effective());
+        assertEquals(new DisplayRequest(ScreenMode.WINDOWED,
+                                        MODE,
+                                        new WindowSize(WIDTH, HEIGHT),
+                                        ScalingPolicy.FIT,
+                                        Collections.emptyList()),
+                     result.effective());
+        assertEquals(new WindowSize(WIDTH, HEIGHT), display.getWindowSize());
         assertFalse(result.degraded());
         assertEquals("", result.reason());
         assertEquals(WIDTH, display.getSurfaceWidth());

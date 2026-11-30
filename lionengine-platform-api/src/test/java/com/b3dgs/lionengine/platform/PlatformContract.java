@@ -72,7 +72,7 @@ public abstract class PlatformContract
      */
     protected static DisplayRequest request(ScalingPolicy policy)
     {
-        return new DisplayRequest(ScreenMode.WINDOWED, null, policy, Collections.emptyList());
+        return new DisplayRequest(ScreenMode.WINDOWED, null, null, policy, Collections.emptyList());
     }
 
     /**
@@ -426,7 +426,7 @@ public abstract class PlatformContract
         final Platform platform = start(driver);
         for (final ScreenMode mode : ScreenMode.values())
         {
-            platform.apply(new DisplayRequest(mode, null, ScalingPolicy.FIT, List.of()));
+            platform.apply(new DisplayRequest(mode, null, null, ScalingPolicy.FIT, List.of()));
             frame(platform);
 
             final EffectiveResult result = platform.getEffectiveResult();
@@ -477,7 +477,7 @@ public abstract class PlatformContract
         final DisplayMode missing = new DisplayMode(7, 5, 1, 1);
         assertFalse(platform.getDisplayModes().contains(missing));
 
-        platform.apply(new DisplayRequest(ScreenMode.WINDOWED, missing, ScalingPolicy.FIT, List.of()));
+        platform.apply(new DisplayRequest(ScreenMode.WINDOWED, missing, null, ScalingPolicy.FIT, List.of()));
         frame(platform);
 
         final EffectiveResult result = platform.getEffectiveResult();
@@ -576,6 +576,7 @@ public abstract class PlatformContract
     {
         final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED,
                                                           null,
+                                                          null,
                                                           ScalingPolicy.FIT,
                                                           List.of(OutputFilter.BILINEAR, OutputFilter.CRT));
         final Platform platform = createPlatform(WIDTH, HEIGHT, request);
@@ -606,7 +607,11 @@ public abstract class PlatformContract
         platform.addDisplayListener(results::add);
         platform.start(driver, driver.inbox);
 
-        platform.apply(new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, List.of(OutputFilter.HQ2X)));
+        platform.apply(new DisplayRequest(ScreenMode.WINDOWED,
+                                          null,
+                                          null,
+                                          ScalingPolicy.FIT,
+                                          List.of(OutputFilter.HQ2X)));
         frame(platform);
 
         final EffectiveResult result = platform.getEffectiveResult();

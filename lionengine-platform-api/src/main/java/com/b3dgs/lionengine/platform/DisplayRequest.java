@@ -37,12 +37,15 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  *
  * @param screenMode The screen mode.
  * @param displayMode The display mode, {@code null} to keep the current one.
+ * @param windowSize The size of the {@link ScreenMode#WINDOWED} window content, {@code null} for the logical frame
+ *            size; kept by the other screen modes for the return to {@code WINDOWED} (ADR-0102).
  * @param scalingPolicy The scaling policy.
  * @param filters The ordered output filter chain, unmodifiable.
  * @since 11.0.0
  */
 public record DisplayRequest(ScreenMode screenMode,
                              DisplayMode displayMode,
+                             WindowSize windowSize,
                              ScalingPolicy scalingPolicy,
                              List<OutputFilter> filters)
 {
@@ -57,6 +60,8 @@ public record DisplayRequest(ScreenMode screenMode,
      *
      * @param screenMode The screen mode (never {@code null}).
      * @param displayMode The display mode, {@code null} to keep the current one.
+     * @param windowSize The size of the {@link ScreenMode#WINDOWED} window content, {@code null} for the logical
+     *            frame size.
      * @param scalingPolicy The scaling policy (never {@code null}).
      * @param filters The ordered output filter chain, copied (never {@code null}, no {@code null} element; empty for
      *            {@link OutputFilter#NONE} alone): at most one scaling filter, before every post filter, and no filter
@@ -66,6 +71,7 @@ public record DisplayRequest(ScreenMode screenMode,
      */
     public DisplayRequest(ScreenMode screenMode,
                           DisplayMode displayMode,
+                          WindowSize windowSize,
                           ScalingPolicy scalingPolicy,
                           List<OutputFilter> filters)
     {
@@ -93,6 +99,7 @@ public record DisplayRequest(ScreenMode screenMode,
         }
         this.screenMode = screenMode;
         this.displayMode = displayMode;
+        this.windowSize = windowSize;
         this.scalingPolicy = scalingPolicy;
         this.filters = Collections.unmodifiableList(copy);
     }

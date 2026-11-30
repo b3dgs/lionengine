@@ -59,7 +59,7 @@ final class DisplayStateTest
      */
     private static DisplayRequest request(ScalingPolicy policy, OutputFilter... filters)
     {
-        return new DisplayRequest(ScreenMode.WINDOWED, null, policy, List.of(filters));
+        return new DisplayRequest(ScreenMode.WINDOWED, null, null, policy, List.of(filters));
     }
 
     /**
@@ -269,7 +269,7 @@ final class DisplayStateTest
         final DisplayMode mode = new DisplayMode(1920, 1080, 60, 32);
         state.setSupported(EnumSet.of(ScreenMode.WINDOWED));
 
-        state.resolve(new DisplayRequest(ScreenMode.FULL_SCREEN, null, ScalingPolicy.FIT, List.of()),
+        state.resolve(new DisplayRequest(ScreenMode.FULL_SCREEN, null, null, ScalingPolicy.FIT, List.of()),
                       mode,
                       "Platform reason");
 
@@ -431,6 +431,7 @@ final class DisplayStateTest
 
         state.resolve(new DisplayRequest(ScreenMode.FULL_SCREEN,
                                          new DisplayMode(800, 600, 75, 32),
+                                         null,
                                          ScalingPolicy.FIT,
                                          List.of()),
                       mode,
@@ -442,6 +443,7 @@ final class DisplayStateTest
 
         state.resolve(new DisplayRequest(ScreenMode.WINDOWED,
                                          new DisplayMode(1920, 1080, 0, 0),
+                                         null,
                                          ScalingPolicy.FIT,
                                          List.of()),
                       mode,
@@ -449,6 +451,45 @@ final class DisplayStateTest
 
         assertFalse(state.getResult().degraded());
         assertEquals(mode, state.getResult().effective().displayMode());
+    }
+
+    /**
+     * The window size is the logical frame size when none is requested, the requested size within the bounds, and is
+     * reduced to the bounds with its reason otherwise; bounds must be positive (ADR-0102).
+     */
+    @Test
+    void testWindowSize()
+    {
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        assertEquals(new WindowSize(WIDTH, HEIGHT), state.selectWindowSize(null));
+        final WindowSize large = new WindowSize(4000, 3000);
+        assertEquals(large, state.selectWindowSize(large));
+
+        state.setWindowBounds(1920, 1040);
+        assertEquals(new WindowSize(1920, 1040), state.selectWindowSize(large));
+        assertEquals(new WindowSize(1920, 900), state.selectWindowSize(new WindowSize(4000, 900)));
+        assertEquals(new WindowSize(WIDTH, HEIGHT), state.selectWindowSize(new WindowSize(WIDTH, HEIGHT)));
+
+        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, null, large, ScalingPolicy.FIT, List.of()), null, "");
+        assertTrue(state.getResult().degraded());
+        assertEquals("Window size 4000x3000 larger than the screen, 1920x1040 used", state.getResult().reason());
+        assertEquals(new WindowSize(1920, 1040), state.getResult().effective().windowSize());
+
+        state.resolve(request(ScalingPolicy.FIT), null, "");
+        assertFalse(state.getResult().degraded());
+        assertEquals(new WindowSize(WIDTH, HEIGHT), state.getResult().effective().windowSize());
+        assertThrows(IllegalArgumentException.class, () -> state.setWindowBounds(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> state.setWindowBounds(1, 0));
+    }
+
+    /**
+     * A window size must be positive.
+     */
+    @Test
+    void testInvalidWindowSize()
+    {
+        assertThrows(IllegalArgumentException.class, () -> new WindowSize(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> new WindowSize(1, -1));
     }
 
     /**

@@ -87,6 +87,7 @@ public final class ScanlinesExample implements CustomFilter
         final DisplayRequest current = platform.getEffectiveResult().requested();
         return platform.apply(new DisplayRequest(current.screenMode(),
                                                  current.displayMode(),
+                                                 null,
                                                  current.scalingPolicy(),
                                                  List.of(OutputFilter.NONE, SCANLINES)));
     }

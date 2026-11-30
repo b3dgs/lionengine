@@ -44,7 +44,7 @@ final class DisplayRequestTest
     void testFiltersCopied()
     {
         final List<OutputFilter> filters = new ArrayList<>(Arrays.asList(OutputFilter.BILINEAR, OutputFilter.CRT));
-        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, filters);
+        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, filters);
         filters.clear();
 
         assertEquals(List.of(OutputFilter.BILINEAR, OutputFilter.CRT), request.filters());
@@ -61,8 +61,8 @@ final class DisplayRequestTest
     {
         final DisplayMode mode = new DisplayMode(1280, 720, 60, 32);
 
-        assertEquals(new DisplayRequest(ScreenMode.FULL_SCREEN, mode, ScalingPolicy.INTEGER, List.of()),
-                     new DisplayRequest(ScreenMode.FULL_SCREEN, mode, ScalingPolicy.INTEGER, List.of()));
+        assertEquals(new DisplayRequest(ScreenMode.FULL_SCREEN, mode, null, ScalingPolicy.INTEGER, List.of()),
+                     new DisplayRequest(ScreenMode.FULL_SCREEN, mode, null, ScalingPolicy.INTEGER, List.of()));
     }
 
     /**
@@ -74,13 +74,17 @@ final class DisplayRequestTest
         final List<OutputFilter> empty = List.of();
         final List<OutputFilter> withNull = Collections.singletonList(null);
 
-        assertThrows(IllegalArgumentException.class, () -> new DisplayRequest(null, null, ScalingPolicy.FIT, empty));
+        assertThrows(IllegalArgumentException.class, () -> new DisplayRequest(null,
+                                                                              null,
+                                                                              null,
+                                                                              ScalingPolicy.FIT,
+                                                                              empty));
         assertThrows(IllegalArgumentException.class,
-                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, empty));
+                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, null, empty));
         assertThrows(IllegalArgumentException.class,
-                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, null));
+                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, null));
         assertThrows(IllegalArgumentException.class,
-                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, withNull));
+                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, withNull));
     }
 
     /**
@@ -99,16 +103,16 @@ final class DisplayRequestTest
         final List<OutputFilter> posts = List.of(OutputFilter.CRT, glow);
         final List<OutputFilter> scaled = List.of(OutputFilter.NONE, OutputFilter.CRT);
 
-        assertEquals(posts, new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, posts).filters());
-        assertEquals(scaled, new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, scaled).filters());
+        assertEquals(posts, new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, posts).filters());
+        assertEquals(scaled, new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, scaled).filters());
         assertThrows(IllegalArgumentException.class,
-                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, twoScaling));
+                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, twoScaling));
         assertThrows(IllegalArgumentException.class,
-                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, postFirst));
+                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, postFirst));
         assertThrows(IllegalArgumentException.class,
-                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, twice));
+                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, twice));
         assertThrows(IllegalArgumentException.class,
-                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, ScalingPolicy.FIT, noneTwice));
+                     () -> new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, noneTwice));
     }
 
     /**
@@ -118,8 +122,16 @@ final class DisplayRequestTest
     void testEffectiveResult()
     {
         final List<OutputFilter> none = List.of();
-        final DisplayRequest requested = new DisplayRequest(ScreenMode.FULL_SCREEN, null, ScalingPolicy.INTEGER, none);
-        final DisplayRequest effective = new DisplayRequest(ScreenMode.FULL_WINDOW, null, ScalingPolicy.FIT, none);
+        final DisplayRequest requested = new DisplayRequest(ScreenMode.FULL_SCREEN,
+                                                            null,
+                                                            null,
+                                                            ScalingPolicy.INTEGER,
+                                                            none);
+        final DisplayRequest effective = new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                                            null,
+                                                            null,
+                                                            ScalingPolicy.FIT,
+                                                            none);
         final EffectiveResult result = new EffectiveResult(requested, effective, true, "exclusive mode refused");
 
         assertEquals(requested, result.requested());

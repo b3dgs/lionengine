@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformContract;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
@@ -119,6 +120,54 @@ final class HeadlessPlatformTest extends PlatformContract
     }
 
     /**
+     * The fake window takes the window size: at the start of a windowed request, then posted as a resize at the frame
+     * boundary when the effective size changes in {@code WINDOWED}; the bounds set by the test reduce it (ADR-0102).
+     */
+    @Test
+    void testWindowSize()
+    {
+        final WindowSize size = new WindowSize(WIDTH * 2, HEIGHT * 2);
+        final HeadlessPlatform platform = new HeadlessPlatform(WIDTH,
+                                                               HEIGHT,
+                                                               windowed(size),
+                                                               new Log().getSink());
+        assertEquals(size.width(), platform.getSurfaceWidth());
+        assertEquals(size.height(), platform.getSurfaceHeight());
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new ManualLoopDriver(), inbox);
+
+        platform.apply(new DisplayRequest(ScreenMode.FULL_WINDOW, null, null, ScalingPolicy.FIT, List.of()));
+        platform.iterate();
+        inbox.deliverAll();
+        assertEquals(size.width(), platform.getSurfaceWidth());
+
+        platform.setWindowBounds(WIDTH * 3, HEIGHT);
+        platform.apply(windowed(new WindowSize(WIDTH * 4, HEIGHT * 4)));
+        platform.iterate();
+        inbox.deliverAll();
+        assertEquals(WIDTH * 3, platform.getSurfaceWidth());
+        assertEquals(HEIGHT, platform.getSurfaceHeight());
+        assertEquals(new WindowSize(WIDTH * 3, HEIGHT), platform.getEffectiveResult().effective().windowSize());
+        assertTrue(platform.getEffectiveResult().degraded());
+
+        platform.apply(windowed(new WindowSize(WIDTH * 5, HEIGHT * 5)));
+        platform.iterate();
+        assertEquals(1, inbox.getPendingCount(), "The result only, no resize: the effective size did not change");
+        assertThrows(IllegalArgumentException.class, () -> platform.setWindowBounds(0, 0));
+    }
+
+    /**
+     * Creates a windowed request.
+     *
+     * @param size The window size.
+     * @return The request.
+     */
+    private static DisplayRequest windowed(WindowSize size)
+    {
+        return new DisplayRequest(ScreenMode.WINDOWED, null, size, ScalingPolicy.FIT, List.of());
+    }
+
+    /**
      * Events need a started platform; a resize is posted with its size only.
      */
     @Test
@@ -153,7 +202,11 @@ final class HeadlessPlatformTest extends PlatformContract
         final DisplayMode mode = new DisplayMode(1920, 1080, 60, 32);
         platform.setDisplayModes(List.of(mode));
 
-        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, mode, ScalingPolicy.FIT, List.of(OutputFilter.NONE)));
+        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN,
+                                          mode,
+                                          null,
+                                          ScalingPolicy.FIT,
+                                          List.of(OutputFilter.NONE)));
         platform.iterate();
 
         final EffectiveResult none = platform.getEffectiveResult();
@@ -162,6 +215,7 @@ final class HeadlessPlatformTest extends PlatformContract
         assertFalse(none.degraded());
 
         platform.apply(new DisplayRequest(ScreenMode.WINDOWED,
+                                          null,
                                           null,
                                           ScalingPolicy.INTEGER,
                                           List.of(OutputFilter.BILINEAR)));
@@ -191,7 +245,7 @@ final class HeadlessPlatformTest extends PlatformContract
         platform.addDisplayListener(results::add);
         platform.setScreenModeSupported(ScreenMode.FULL_SCREEN, false);
 
-        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, ScalingPolicy.FIT, List.of()));
+        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, null, ScalingPolicy.FIT, List.of()));
         platform.iterate();
         inbox.deliverAll();
 
@@ -202,7 +256,7 @@ final class HeadlessPlatformTest extends PlatformContract
         assertSame(platform.getEffectiveResult(), results.get(0));
 
         platform.setScreenModeSupported(ScreenMode.FULL_WINDOW, false);
-        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, ScalingPolicy.FIT, List.of()));
+        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, null, ScalingPolicy.FIT, List.of()));
         platform.iterate();
         assertEquals(ScreenMode.WINDOWED, platform.getEffectiveResult().effective().screenMode());
         assertThrows(IllegalStateException.class,
@@ -233,6 +287,7 @@ final class HeadlessPlatformTest extends PlatformContract
 
         platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN,
                                           new DisplayMode(1280, 800, DisplayMode.UNKNOWN, DisplayMode.UNKNOWN),
+                                          null,
                                           ScalingPolicy.FIT,
                                           List.of()));
         platform.iterate();
@@ -242,7 +297,7 @@ final class HeadlessPlatformTest extends PlatformContract
                      platform.getEffectiveResult().reason());
 
         platform.setDisplayModes(List.of(large));
-        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, ScalingPolicy.FIT, List.of()));
+        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, null, ScalingPolicy.FIT, List.of()));
         platform.iterate();
 
         assertEquals(large, platform.getEffectiveResult().effective().displayMode());

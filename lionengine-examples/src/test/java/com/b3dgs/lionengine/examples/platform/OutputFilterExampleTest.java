@@ -56,6 +56,7 @@ final class OutputFilterExampleTest
                                                                240,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
                                                                                   null,
+                                                                                  null,
                                                                                   ScalingPolicy.INTEGER,
                                                                                   Collections.emptyList()),
                                                                new Log().getSink());

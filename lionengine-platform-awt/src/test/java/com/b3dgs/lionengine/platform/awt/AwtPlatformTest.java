@@ -38,6 +38,7 @@ final class AwtPlatformTest
     /** Windowed request. */
     private static final DisplayRequest REQUEST = new DisplayRequest(ScreenMode.WINDOWED,
                                                                      null,
+                                                                     null,
                                                                      ScalingPolicy.FIT,
                                                                      Collections.emptyList());
     /** Sink writing nothing. */

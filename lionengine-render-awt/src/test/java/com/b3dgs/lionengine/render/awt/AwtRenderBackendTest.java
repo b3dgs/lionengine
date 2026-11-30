@@ -167,6 +167,7 @@ final class AwtRenderBackendTest
 
         platform.apply(new DisplayRequest(ScreenMode.WINDOWED,
                                           null,
+                                          null,
                                           ScalingPolicy.INTEGER,
                                           List.of(OutputFilter.HQ2X, OutputFilter.CRT)));
         platform.iterate();

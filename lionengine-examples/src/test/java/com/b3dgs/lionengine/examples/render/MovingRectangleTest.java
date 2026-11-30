@@ -67,6 +67,7 @@ final class MovingRectangleTest
                                                                HEIGHT,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
                                                                                   null,
+                                                                                  null,
                                                                                   ScalingPolicy.FIT,
                                                                                   Collections.emptyList()),
                                                                new Log().getSink());

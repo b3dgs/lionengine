@@ -53,14 +53,17 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * <p>
  * Behavior: going to the background pauses the loop and coming back resumes it; a close request stops it unless a close
  * listener vetoes it (listeners are asked in the order they were added, and the first veto ends the request); a resize
- * changes the surface, never the logical frame. The surface starts at the logical frame size, and so does the display
- * mode of its imaginary monitor. Every screen mode is supported and the monitor offers that one display mode, until the
- * test sets fake capabilities with {@link #setScreenModeSupported(ScreenMode, boolean)} and
- * {@link #setDisplayModes(List)}; an unsupported screen mode falls back and a display mode that is not offered is
- * replaced by the nearest one (ADR-0060, ADR-0061). The output filters are those the attached render backend
- * implements, and the others are reported as skipped in the effective result. The worker pool
- * is a {@link FakeWorkerPool} of 2 workers that runs tasks only when the test asks it to. Not thread-safe: the test
- * drives it from one thread, its runtime thread.
+ * changes the surface, never the logical frame. The display mode of its imaginary monitor has the logical frame size.
+ * Every screen mode is supported and the monitor offers that one display mode, until the test sets fake capabilities
+ * with {@link #setScreenModeSupported(ScreenMode, boolean)} and {@link #setDisplayModes(List)}; an unsupported screen
+ * mode falls back and a display mode that is not offered is replaced by the nearest one (ADR-0060, ADR-0061). A
+ * {@code WINDOWED} request sizes the fake window to its window size, the logical frame size by default: the surface
+ * starts at the window size of a {@code WINDOWED} initial request, and a later change of the effective window size is
+ * posted as a resize at the frame boundary; the window size is not bounded until the test sets bounds with
+ * {@link #setWindowBounds(int, int)} (ADR-0102). The output filters are those the attached render backend
+ * implements, and the others are reported as skipped in the effective result. The worker pool is a
+ * {@link FakeWorkerPool} of 2 workers that runs tasks only when the test asks it to. Not thread-safe: the test drives
+ * it from one thread, its runtime thread.
  * </p>
  *
  * @since 11.0.0
@@ -98,7 +101,8 @@ public final class HeadlessPlatform implements Platform
     private Inbox inbox;
 
     /**
-     * Creates a headless platform; its surface and its display mode have the logical frame size.
+     * Creates a headless platform; its display mode has the logical frame size, and its surface the window size of a
+     * {@code WINDOWED} initial request (the logical frame size by default, and in the other screen modes).
      *
      * @param logicalWidth The logical frame width in pixels (positive).
      * @param logicalHeight The logical frame height in pixels (positive).
@@ -193,6 +197,20 @@ public final class HeadlessPlatform implements Platform
     }
 
     /**
+     * Sets the largest window content of the fake monitor (ADR-0102), not bounded by default: a larger requested window
+     * size is reduced to it and reported in the effective result. Takes effect at the next request; the request
+     * already applied is not resolved again.
+     *
+     * @param width The largest content width in device pixels (positive).
+     * @param height The largest content height in device pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive.
+     */
+    public void setWindowBounds(int width, int height)
+    {
+        display.setWindowBounds(width, height);
+    }
+
+    /**
      * Posts an event to the inbox, as a thread of a real platform would; it is applied when the loop delivers it.
      *
      * @param kind The kind of event, not {@link PlatformEvent.Kind#SURFACE_RESIZED} (use {@link #resize(int, int)}).
@@ -246,6 +264,10 @@ public final class HeadlessPlatform implements Platform
             pending = null;
             display.apply(request);
             display.post(inbox);
+            if (display.realize())
+            {
+                resize(display.getWindowSize().width(), display.getWindowSize().height());
+            }
         }
         driver.iterate();
     }

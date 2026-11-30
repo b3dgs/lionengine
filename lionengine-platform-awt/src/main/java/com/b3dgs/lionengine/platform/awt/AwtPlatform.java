@@ -364,7 +364,7 @@ public final class AwtPlatform implements Platform
             final DisplayRequest request = pending;
             pending = null;
             display.apply(request);
-            display.setCurrent(window.realize(display.getScreenMode(), display.getTarget()));
+            display.setCurrent(window.realize(display.getScreenMode(), display.getTarget(), display.getWindowSize()));
             display.post(inbox);
         }
     }
@@ -430,7 +430,14 @@ public final class AwtPlatform implements Platform
         }
         this.driver = driver;
         this.inbox = inbox;
-        display.setCurrent(window.open(this::post, display.getScreenMode(), display.getTarget()));
+        display.setCurrent(window.open(this::post,
+                                       display.getScreenMode(),
+                                       display.getTarget(),
+                                       display.getWindowSize()));
+        if (display.setWindowBounds(window.getMaxContentWidth(), window.getMaxContentHeight()))
+        {
+            display.setCurrent(window.realize(display.getScreenMode(), display.getTarget(), display.getWindowSize()));
+        }
         if (!manual)
         {
             run();
