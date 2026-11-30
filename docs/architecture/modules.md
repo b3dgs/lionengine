@@ -1,6 +1,6 @@
 # Conceptual module breakdown
 
-**Status: VALIDATED — module list, responsibilities and allowed dependencies (ADR-0002 to ADR-0049). Each module becomes one artifact `lionengine-<module>` (ADR-0012); its declaration and package tree are done at the build skeleton (ADR-0042), its cross-module contracts at the contract skeleton (ADR-0049, [`interfaces.md`](interfaces.md)).**
+**Status: VALIDATED — module list, responsibilities and allowed dependencies (ADR-0002 to ADR-0049). Each module becomes one artifact `lionengine-<module>` (ADR-0012); its declaration and package tree are done at the build skeleton (ADR-0042) or, for a later module, by its first batch (`audio-codec-ogg`, ADR-0073; `network`, ADR-0100), its cross-module contracts at the contract skeleton (ADR-0049, [`interfaces.md`](interfaces.md)).**
 
 | Domain | Responsibility | Allowed dependencies |
 |---|---|---|
@@ -26,7 +26,7 @@
 | `physics` | Headless collision contracts: shapes (axis-aligned box first), overlap tests, shape-query contract, uniform-grid broad phase; no rigid bodies (ADR-0021, ADR-0028) | `core` |
 | `traits` | Standard traits and systems: `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime` (ADR-0011, ADR-0030, ADR-0034) | `ecs`, `physics`, `core` |
 | `composition` | Optional ready-made scene composition: world, views (`View` = camera + viewport), tile map and its collision hand-over, background, music; camera follow adapter over the world; loop wiring of ADR-0040; nothing depends on it (ADR-0031, ADR-0048) | `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `audio-api`, `input-api`, `platform-api`, `render-api` |
-| `network` | Optional, Phase 5: UDP, loopback and simulated-conditions transports, packet protocol, reliable-ordered and unreliable channels, server and client sessions (join by IP and name, player list and properties, kick), chat, game messages, statistics, LAN discovery; no objects; polled on the runtime thread, no thread; nothing but `multiplayer` depends on it (ADR-0038, ADR-0039) | `core` |
+| `network` | Optional, Phase 5: UDP, loopback and simulated-conditions transports, packet protocol, reliable-ordered and unreliable channels, server and client sessions (join by IP and name, player list and properties, kick), chat, game messages, statistics, LAN discovery; no objects; polled on the runtime thread, no thread; nothing but `multiplayer` (and `examples`) depends on it; declared by its first batch (ADR-0038, ADR-0039, ADR-0100) | `core` |
 | `multiplayer` | Optional, Phase 5: server-authoritative replication of an ECS world: schema and content hash, delta-compressed snapshots, proxies and interpolation, input frames and commands, tick alignment, prediction with replay, standard trait codecs, host helper; nothing depends on it (ADR-0022, ADR-0038) | `network`, `ecs`, `traits`, `input-api`, `core` |
 | `test-support` | Headless application kit: headless platform, recording render backend, manually driven loop (REQ-TEST-001, ADR-0045). Fakes and contract suites of each module are in that module's test JAR (ADR-0045) | `core`, `runtime`, `platform-api`, `render-api`, and the test JARs of `core` and `runtime`; used in `test` scope only, by modules it does not depend on |
 | `examples` | Minimal and demonstration applications, headless first, compiled and run by the build (REQ-DOC-001) | Public APIs only; never depended upon |
@@ -79,7 +79,7 @@ Test scope follows the same direction (ADR-0045): a module depends in test scope
 
 The diagram shows the direct dependencies between the domain modules of the table; for readability it leaves out the edges to `core` that another arrow already implies, and `composition` → `physics` and `render-api`. Producers on other threads (platform, input, audio, loaders, workers) reach the runtime thread through the `core` inbox and loop contracts, never through `runtime` (ADR-0040).
 
-Arrows always point from the dependent module to its dependency. A cycle, or an arrow from `core` or an `*-api` module to an implementation module, is a violation (REQ-CORE-005). No module depends on `composition`, `multiplayer` or `examples`, and only `multiplayer` depends on `network`.
+Arrows always point from the dependent module to its dependency. A cycle, or an arrow from `core` or an `*-api` module to an implementation module, is a violation (REQ-CORE-005). No module depends on `composition`, `multiplayer` or `examples`, and only `multiplayer` (besides `examples`, which may use every module) depends on `network`.
 
 ## Splitting principles
 

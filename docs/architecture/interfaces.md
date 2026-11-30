@@ -57,7 +57,8 @@ The base skeleton of the engine is built in two Phase 0 batches. The build skele
 | `GameSystem` (batch 4, ADR-0077: `update(stepSeconds)`, registered with an `int` slot, enabled flag), `TraitType<T>` with `TraitStorage<T>` (batch 2, ADR-0075: registration, pooled storage, deferred add and remove) | interface, interface with class | `ecs` | `traits`, `multiplayer`, games | `ecs` | [`ecs.md`](../features/ecs.md) batches 2 and 4 |
 | `ObjectListener`, `TraitListener` (batch 4, ADR-0077: flush events with primitive arguments) | interfaces | `ecs` | games, `traits`, `multiplayer`, `composition` | `ecs` | [`ecs.md`](../features/ecs.md) batch 4 |
 | Standard traits (`Transformable`, ...) | class | `traits` | — | `multiplayer` (codecs), `composition` (follow adapter) | [`standard-traits.md`](../features/standard-traits.md) |
-| Sessions and wire encoding (`NetworkServer`, `NetworkClient`, `MessageType<T>`, `MessageCodec<T>`, `NetWriter`, `NetReader`, ...) | — | `network` | `network` | `multiplayer` | [`network.md`](../features/network.md) |
+| `NetWriter`, `NetReader` (batch 1, ADR-0100: arrays allocated once, strict decoding, a failed reader instead of an exception for malformed input) | classes | `network` | — | game message codecs (`MessageCodec<T>`, batch 6), `multiplayer` (snapshots, input frames) | [`network.md`](../features/network.md) batch 1 |
+| Sessions (`NetworkServer`, `NetworkClient`, `MessageType<T>`, `MessageCodec<T>`, ...) | — | `network` | `network` | `multiplayer` | [`network.md`](../features/network.md) |
 
 A seam declared by a feature batch rather than by the contract skeleton is either built on a concrete class of that batch, or has a hot-path shape that the batch fixes (`ShapeQuery`, `FollowLookup`).
 

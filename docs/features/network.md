@@ -128,6 +128,20 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 6. Chat and game messages (`REQ-NET-010`, `REQ-NET-011`); headless example: a host and two clients over loopback listing players and chatting.
 7. Server information and LAN discovery, Android multicast lock capability (`REQ-NET-013`).
 
+## State (2026-11-30)
+
+Batch 1 is done; batches 2 to 7 remain.
+
+Batch 1 (2026-11-30), wire encoding, packet header, checksum, sequences and acks, with the example `MoveOrderExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0100`](../decisions/0100-network-wire-encoding-packet-header-and-acks.md) (owner answers and delegation of the batch):
+
+- Module: `lionengine-network`, on `core` only; its test JAR is published, empty until the transport suite of batch 2.
+- `NetWriter` and `NetReader` (public): an array allocated once per instance; big-endian `byte`, `boolean` (`0` or `1`), `int`, `long`, and `float` and `double` as raw IEEE bits (a NaN payload kept); unsigned LEB128 varints (`int` up to 5 bytes, `long` up to 10) and zigzag signed varints; strings as the UTF-8 byte count (unsigned varint) then the bytes, with a maximum per call in UTF-16 code units. `NetReader.load` copies bytes or the content of a writer.
+- Strict reading: a varint too long, with bits beyond its type or longer than needed, a boolean byte other than `0` or `1`, a string byte count above three bytes per code unit of the maximum or past the end, malformed UTF-8 (overlong form, surrogate code point, above `U+10FFFF`, cut sequence) and a string over its maximum mark the reader failed; it then returns `0`, `false` or an empty string until the next load, and `fail()` lets a codec refuse its own values. A write that does not fit, a string over its maximum or with an unpaired surrogate is an `IllegalArgumentException` and writes nothing.
+- Header and checksum (package-private `PacketHeader`, `PacketCodec`, `PacketType`): the 21 bytes of ADR-0039; CRC32 from `java.util.zip` over the protocol id and version as two big-endian `int`s, then the bytes after the checksum, written last; type codes `0` (`INFO_REQUEST`) to `6` (`DISCONNECT`) in the order of ADR-0039. A received packet is dropped and counted by cause (`DropCause`): `TRUNCATED` (under 21 bytes), `CHECKSUM` (corrupted, cut after the header, another game or protocol version), `UNKNOWN_TYPE`, `MALFORMED` (failed reader after the content); the token and address checks come with batch 3.
+- Sequences and acks (package-private `Sequences`, `AckWindow`): sequences start at `0` and wrap after `65535`; `a` is newer than `b` when `(a - b) & 0xFFFF` is in `[1, 32767]`; bit `i` of the ack bits stands for `ack - 1 - i`; ack `65535` and no bit before anything is received; a duplicate or a sequence more than 32 older than the ack is refused and reported to the caller.
+- Allocation: none per packet for writing, sealing, loading, opening, reading, closing and dropping (`NetworkAllocationTest`, 10,000 packets after warm-up); `readString` creates its string.
+- Tests: `NetWriterTest`, `NetReaderTest`, `SequencesTest`, `AckWindowTest` (with a reference model over 200,000 packets with loss, duplication and reordering, wrapping the sequence space three times), `PacketCodecTest` (the reference packet against a checksum computed independently, every bit flipped, another protocol id and version, every truncation, unknown types, malformed contents), `NetworkAllocationTest`, `MoveOrderExampleTest`; device test `NetworkTest` on API 21.
+
 ## Lifecycle and concurrency
 
 The game creates a session, configures listeners, calls `update()` once per step on the runtime thread, and closes it (`close()` sends `DISCONNECT` or `SERVER_SHUTDOWN` and releases the socket; idempotent). A session typically lives in the scene-flow context so that a lobby scene and a level scene share it (ADR-0036). Listeners run during `update()`; registering a listener during a dispatch takes effect after it (ADR-0018). The session is not thread-safe.
@@ -149,7 +163,8 @@ Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio
 
 ## Acceptance criteria
 
-- [ ] Requirements `REQ-NET-001` to `REQ-NET-017` verified.
-- [ ] Automated tests added and passing; complete Javadoc (units, thread, limits).
-- [ ] Headless example (host and two clients, players and chat) and `api-index.md` entry.
-- [ ] No forbidden coupling; Android/DEX compatibility of the socket APIs verified.
+- [x] `REQ-NET-015` verified, and `REQ-NET-003` for the header, checksum, sequences, acks and malformed packets (batch 1).
+- [ ] `REQ-NET-003` token and address checks (batch 3); `REQ-NET-001`, `REQ-NET-002`, `REQ-NET-004` to `REQ-NET-014`, `REQ-NET-016` (the wire path measured by batch 1) and `REQ-NET-017` verified.
+- [ ] Automated tests added and passing; complete Javadoc (units, thread, limits) (done for the wire encoding, batch 1).
+- [ ] Headless example (host and two clients, players and chat) and `api-index.md` entry (the wire-encoding example `MoveOrderExample` and its row exist, batch 1).
+- [ ] No forbidden coupling; Android/DEX compatibility of the socket APIs verified (the wire code path runs on API 21 in `NetworkTest`, batch 1).
