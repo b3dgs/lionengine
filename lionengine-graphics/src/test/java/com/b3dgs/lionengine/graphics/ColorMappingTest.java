@@ -22,13 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test {@link ColorMapping}: exact key colors replaced by target colors, entries replaced and removed, the order of
@@ -159,7 +157,23 @@ final class ColorMappingTest
     }
 
     /**
-     * Mapping a pixel allocates nothing.
+     * Maps pixels and sums the results.
+     *
+     * @param colors The mapping to apply.
+     * @return The sum of the mapped pixels.
+     */
+    private static int applyAll(ColorMapping colors)
+    {
+        int sum = 0;
+        for (int i = 0; i < ITERATIONS; i++)
+        {
+            sum += colors.apply(0xFF000000 | i & 0x1F);
+        }
+        return sum;
+    }
+
+    /**
+     * Mapping a pixel allocates nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testApplyAllocatesNothing()
@@ -170,17 +184,11 @@ final class ColorMappingTest
             mapping = mapping.with(0xFF000000 | i, 0xFF000000 | i << 8);
         }
         final ColorMapping colors = mapping;
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        int sum = 0;
+        final int[] sum = new int[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < ITERATIONS; i++)
-        {
-            sum += colors.apply(0xFF000000 | i & 0x1F);
-        }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> sum[0] = applyAll(colors), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
-        assertNotEquals(0, sum);
+        assertNotEquals(0, sum[0]);
     }
 }

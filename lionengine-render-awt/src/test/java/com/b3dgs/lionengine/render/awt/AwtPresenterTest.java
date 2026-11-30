@@ -21,16 +21,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.lang.management.ManagementFactory;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Golden images of the scaling filters of {@link AwtPresenter}, drawn headless on an off-screen image
@@ -201,12 +200,11 @@ final class AwtPresenterTest
 
     /**
      * Once the doubled buffer exists, an {@code HQ2X} frame allocates nothing in the presenter: the pixels are copied
-     * into the arrays it keeps.
+     * into the arrays it keeps, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testHq2xAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final AwtPresenter large = new AwtPresenter(64, 48);
         final BufferedImage frame = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
         surface = new BufferedImage(128, 96, BufferedImage.TYPE_INT_RGB);
@@ -217,13 +215,24 @@ final class AwtPresenterTest
             large.draw(graphics, frame, geometry, OutputFilter.HQ2X);
         }
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < 10; i++)
-        {
-            large.draw(graphics, frame, geometry, OutputFilter.HQ2X);
-        }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> drawMany(large, frame, geometry),
+                                                             10 * ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < 10 * ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Draws a frame ten times with the {@code HQ2X} filter.
+     *
+     * @param presenter The presenter.
+     * @param frame The frame.
+     * @param geometry The presentation geometry.
+     */
+    private void drawMany(AwtPresenter presenter, BufferedImage frame, PresentationGeometry geometry)
+    {
+        for (int i = 0; i < 10; i++)
+        {
+            presenter.draw(graphics, frame, geometry, OutputFilter.HQ2X);
+        }
     }
 }

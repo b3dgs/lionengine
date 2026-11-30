@@ -19,10 +19,9 @@ package com.b3dgs.lionengine.tilemap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -33,7 +32,6 @@ import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of the cell accesses, the destruction, the rendering and the shape query of {@link TileMap}:
@@ -73,42 +71,36 @@ final class TileMapAllocationTest
     }
 
     /**
-     * One hundred rounds of set, get, isEmpty and clear over the 10,000 cells of a map allocate nothing, after a
-     * warm-up round.
+     * One hundred rounds of set, get, isEmpty and clear over the 10,000 cells of a map allocate nothing, measured in
+     * steady state by {@link AllocationMeasure}, after a warm-up round.
      */
     @Test
     void testCellAccessesAllocateNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(IMAGE, PngWriter.rgba(2, 2, new int[TILE_COUNT]).write());
         final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
         final SheetGroup group = new SheetGroup(cache);
         group.add(TILES, IMAGE, new SheetGrid(1, 1));
         final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
-        long total = round(map);
+        final long[] total = new long[1];
+        round(map);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int r = 0; r < ROUNDS; r++)
-        {
-            total += round(map);
-        }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> total[0] = rounds(map), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals((ROUNDS + 1L) * SIZE * SIZE * (TILE_COUNT - 1) / 2, total);
+        assertEquals((long) ROUNDS * SIZE * SIZE * (TILE_COUNT - 1) / 2, total[0]);
         map.close();
         group.release();
     }
 
     /**
      * One thousand frames rendering a scrolling rectangle of a full map into a command buffer that fits the frame
-     * allocate nothing, after a warm-up frame.
+     * allocate nothing, measured in steady state by {@link AllocationMeasure}, after a warm-up frame.
      */
     @Test
     void testRenderAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(IMAGE, PngWriter.rgba(2, 2, new int[TILE_COUNT]).write());
         final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
@@ -124,29 +116,25 @@ final class TileMapAllocationTest
             }
         }
         final CommandBuffer commands = new CommandBuffer(VIEW_WIDTH, VIEW_HEIGHT, 1);
-        long total = frame(map, commands, 0);
+        final long[] total = new long[1];
+        frame(map, commands, 0);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int f = 1; f <= FRAMES; f++)
-        {
-            total += frame(map, commands, f);
-        }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> total[0] = frames(map, commands),
+                                                             ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals((FRAMES + 1L) * (VIEW_WIDTH + 2) * (VIEW_HEIGHT + 2), total);
+        assertEquals((long) FRAMES * (VIEW_WIDTH + 2) * (VIEW_HEIGHT + 2), total[0]);
         map.close();
         group.release();
     }
 
     /**
      * Ten thousand shape queries of a moving area over a map of solid and empty tiles, with a placement that is not
-     * the default, allocate nothing, after a warm-up query.
+     * the default, allocate nothing, measured in steady state by {@link AllocationMeasure}, after a warm-up query.
      */
     @Test
     void testQueryAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(IMAGE, PngWriter.rgba(2, 2, new int[TILE_COUNT]).write());
         final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
@@ -169,20 +157,68 @@ final class TileMapAllocationTest
         {
             new Box(), new Box(), new Box(), new Box()
         };
-        long total = query(map, area, results, 0);
+        final long[] total = new long[1];
+        query(map, area, results, 0);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> total[0] = queries(map, area, results),
+                                                             ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        // An area of 2 by 2 cells inside the map, half of them solid.
+        assertEquals(QUERIES * 2L, total[0]);
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Runs the measured rounds over every cell.
+     *
+     * @param map The map.
+     * @return The sum of the tiles read by the rounds.
+     */
+    private static long rounds(TileMap map)
+    {
+        long total = 0L;
+        for (int r = 0; r < ROUNDS; r++)
+        {
+            total += round(map);
+        }
+        return total;
+    }
+
+    /**
+     * Renders the measured frames.
+     *
+     * @param map The map.
+     * @param commands The command buffer.
+     * @return The number of entries of the frames.
+     */
+    private static long frames(TileMap map, CommandBuffer commands)
+    {
+        long total = 0L;
+        for (int f = 1; f <= FRAMES; f++)
+        {
+            total += frame(map, commands, f);
+        }
+        return total;
+    }
+
+    /**
+     * Runs the measured shape queries.
+     *
+     * @param map The map, placed at {@code (-3, 2)} with cells of 0.5 m.
+     * @param area The area, moved.
+     * @param results The results.
+     * @return The number of found cells.
+     */
+    private static long queries(TileMap map, Box area, Box[] results)
+    {
+        long total = 0L;
         for (int q = 1; q <= QUERIES; q++)
         {
             total += query(map, area, results, q);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        // An area of 2 by 2 cells inside the map, half of them solid.
-        assertEquals((QUERIES + 1L) * 2, total);
-        map.close();
-        group.release();
+        return total;
     }
 
     /**
@@ -203,12 +239,11 @@ final class TileMapAllocationTest
 
     /**
      * One hundred rounds that fill a map and destroy every cell, with auto-tiling rules and a listener that allocates
-     * nothing, allocate nothing, after a warm-up round.
+     * nothing, allocate nothing, measured in steady state by {@link AllocationMeasure}, after a warm-up round.
      */
     @Test
     void testDestroyAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(IMAGE, PngWriter.rgba(2, 2, new int[TILE_COUNT]).write());
         final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
@@ -230,18 +265,30 @@ final class TileMapAllocationTest
         });
         destroyRound(map);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> destroyRounds(map, notified),
+                                                             ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(notified[0] > 2L * ROUNDS * SIZE * SIZE, () -> "Notifications: " + notified[0]);
+        assertEquals(0L, notified[1]);
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Runs the measured destroy rounds, with the notification counters reset first.
+     *
+     * @param map The map, empty.
+     * @param notified The notification count and the sum of the tile changes, reset then updated by the rounds.
+     */
+    private static void destroyRounds(TileMap map, long[] notified)
+    {
+        notified[0] = 0L;
+        notified[1] = 0L;
         for (int r = 0; r < ROUNDS; r++)
         {
             destroyRound(map);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(notified[0] > 2L * (ROUNDS + 1L) * SIZE * SIZE, () -> "Notifications: " + notified[0]);
-        assertEquals(0L, notified[1]);
-        map.close();
-        group.release();
     }
 
     /**

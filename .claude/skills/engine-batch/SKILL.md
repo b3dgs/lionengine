@@ -44,6 +44,8 @@ Android constraints, definition of done) and [`docs/testing.md`](../../../docs/t
   (a small private predicate).
 - Start each new Java file from the first 16 lines of an existing one: the license header has lines ending in
   `" * "` with a trailing space, which a generated file easily loses (checkstyle `HeaderCheck` then fails on line 3).
+- An allocation test measures with `AllocationMeasure.steadyState(round, tolerance)` of the `core` test JAR
+  (testing.md), never one warm-up run then one measured run: a late JIT compilation lands in the measure.
 - Before the flush an object is pending: `storage.get(id)` throws for it, so set up a trait through the instance
   `storage.add(id)` returned.
 

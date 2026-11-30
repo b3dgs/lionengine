@@ -22,12 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link LoadGroup}: mean progress and state of its members (REQ-RT-010, ADR-0031).
@@ -158,17 +154,29 @@ final class LoadGroupTest
 
     /**
      * Reading the state, the progress and the failure allocates nothing (REQ-RT-006): a loading screen reads them at
-     * every frame.
+     * every frame, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testReadsAllocateNothing()
     {
         group.add(AsyncLoading.ready("hero"));
         group.add(pending("tiles"));
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        double sum = 0.0;
+        final double[] sum = new double[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> sum[0] = readMany(), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
+        assertEquals(ITERATIONS / 2.0, sum[0]);
+    }
+
+    /**
+     * Reads the progress, the state and the failure of the group many times.
+     *
+     * @return The sum of the progress, or a negative value if a state or a failure was unexpected.
+     */
+    private double readMany()
+    {
+        double sum = 0.0;
         for (int i = 0; i < ITERATIONS; i++)
         {
             sum += group.getProgress();
@@ -177,9 +185,6 @@ final class LoadGroupTest
                 sum = -1.0;
             }
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
-        assertEquals(ITERATIONS / 2.0, sum);
+        return sum;
     }
 }

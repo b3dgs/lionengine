@@ -20,12 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test {@link Scale2x} on reference images (REQ-FILTER-004, ADR-0063).
@@ -120,12 +119,11 @@ final class Scale2xTest
     }
 
     /**
-     * Scaling a frame allocates nothing, once warmed up.
+     * Scaling a frame allocates nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final int width = 64;
         final int height = 48;
         final int[] source = new int[width * height];
@@ -136,13 +134,25 @@ final class Scale2xTest
         final int[] target = new int[4 * source.length];
         filter.apply(source, width, height, target, 2 * width, 2 * height);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> scaleMany(source, width, height, target),
+                                                             ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Scales a frame to twice its size ten times.
+     *
+     * @param source The source pixels.
+     * @param width The source width in pixels.
+     * @param height The source height in pixels.
+     * @param target The target pixels.
+     */
+    private void scaleMany(int[] source, int width, int height, int[] target)
+    {
         for (int i = 0; i < 10; i++)
         {
             filter.apply(source, width, height, target, 2 * width, 2 * height);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }
 }

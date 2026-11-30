@@ -20,11 +20,9 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the steady step of {@link CollisionSystem} on moving objects, with pairs starting and ending
@@ -32,9 +30,8 @@ import com.sun.management.ThreadMXBean;
  * ADR-0082).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM, after a warm-up that grows the capacities to the busiest
- * step, as the {@code ecs} allocation tests; the tolerance absorbs the counter's own noise, far below one allocation
- * per operation.
+ * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}, as the
+ * {@code ecs} allocation tests; the tolerance absorbs the counter's own noise, far below one allocation per operation.
  * </p>
  */
 final class CollisionAllocationTest
@@ -52,25 +49,34 @@ final class CollisionAllocationTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final CollisionBenchmarkWorld scene = new CollisionBenchmarkWorld(OBJECTS);
         scene.populate();
         for (int step = 0; step < STEPS; step++)
         {
             scene.getWorld().update(CollisionBenchmarkWorld.STEP);
         }
-        final long events = scene.getEvents();
+        final long[] events = new long[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> play(scene, events), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(scene.getEvents() > events[0], "No event in the measured steps");
+        assertTrue(scene.getCollision().getPairCount() > 0, "No pair");
+        assertEquals(OBJECTS, scene.getCollision().getQuery().getCount());
+    }
+
+    /**
+     * Runs the measured steps, recording the events counted before them.
+     *
+     * @param scene The scene.
+     * @param events The events counted at the start of the round, written first.
+     */
+    private static void play(CollisionBenchmarkWorld scene, long[] events)
+    {
+        events[0] = scene.getEvents();
         for (int step = 0; step < STEPS; step++)
         {
             scene.getWorld().update(CollisionBenchmarkWorld.STEP);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(scene.getEvents() > events, "No event in the measured steps");
-        assertTrue(scene.getCollision().getPairCount() > 0, "No pair");
-        assertEquals(OBJECTS, scene.getCollision().getQuery().getCount());
     }
 }

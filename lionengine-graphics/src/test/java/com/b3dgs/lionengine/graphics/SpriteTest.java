@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -30,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
@@ -38,7 +38,6 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link Sprite}: loading, frames, transform and pivot, tint and alpha, command emission with and without the
@@ -568,13 +567,12 @@ final class SpriteTest
     }
 
     /**
-     * Once the buffer fits the busiest frame, changing and rendering sprites allocates nothing, measured with the
-     * per-thread allocation counter of the JVM (ADR-0019).
+     * Once the buffer fits the busiest frame, changing and rendering sprites allocates nothing, measured in steady
+     * state by {@link AllocationMeasure} (ADR-0019).
      */
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final SheetGroup group = new SheetGroup(cache);
         final SpriteSheet sheet = group.add(HERO_SHEET, HERO, new SheetGrid(16, 16));
         final Sprite[] sprites = new Sprite[SPRITES];
@@ -582,14 +580,14 @@ final class SpriteTest
         {
             sprites[i] = new Sprite(sheet);
         }
-        long checksum = frames(sprites);
+        final long[] checksum = new long[1];
+        checksum[0] = frames(sprites);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        checksum += frames(sprites);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(sprites),
+                                                             ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(checksum > 0L);
+        assertTrue(checksum[0] > 0L);
         group.release();
     }
 

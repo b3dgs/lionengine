@@ -22,19 +22,18 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link AnimatedSprite}: a sprite over a sheet whose frame follows its animation, advanced by the update step
@@ -246,8 +245,7 @@ final class AnimatedSpriteTest
     }
 
     /**
-     * Updating and rendering allocate nothing in the steady state, measured after a first run that loads and
-     * initializes what the first calls need.
+     * Updating and rendering allocate nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testAllocatesNothing()
@@ -256,12 +254,9 @@ final class AnimatedSpriteTest
         {
             0, 1, 2, 3, 4, 5, 6, 7
         }, STEP, AnimationLoop.PING_PONG));
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         steps();
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        steps();
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(this::steps, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
     }

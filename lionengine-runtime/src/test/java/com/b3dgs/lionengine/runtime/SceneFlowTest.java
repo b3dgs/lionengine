@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -38,8 +37,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.LoopControl;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link SceneFlow} and {@link SceneFlowBuilder} with {@code SWITCH} and {@code EXIT}: start scene, new instance
@@ -523,7 +522,7 @@ final class SceneFlowTest
     }
 
     /**
-     * Updates, renders and unmatched triggers allocate nothing in steady state.
+     * Updates, renders and unmatched triggers allocate nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
@@ -537,12 +536,9 @@ final class SceneFlowTest
                                                                              INTRO)
                                                                  .build();
         flow.start(game, loop);
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         frames(flow);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        frames(flow);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> frames(flow), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }

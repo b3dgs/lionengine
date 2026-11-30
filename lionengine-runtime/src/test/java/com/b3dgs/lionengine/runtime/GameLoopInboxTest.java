@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -30,10 +29,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test the inbox of {@link GameLoop} and the runtime-thread rules (REQ-RT-001, REQ-RT-002, REQ-RT-009), and the
@@ -233,13 +232,12 @@ final class GameLoopInboxTest
     }
 
     /**
-     * An iteration allocates nothing in steady state, inbox delivery included (ADR-0019), measured with the
-     * per-thread allocation counter of the JVM.
+     * An iteration allocates nothing, inbox delivery included (ADR-0019), measured in steady state by
+     * {@link AllocationMeasure}.
      */
     @Test
     void testIterationAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final ControllableClock clock = new ControllableClock();
         final long[] counter = new long[1];
         final GameLoop loop = new GameLoop(GameLoopTest.CONFIG,
@@ -251,9 +249,7 @@ final class GameLoopInboxTest
         loop.setLagListener(seconds -> counter[0]++);
         iterate(loop, clock, event);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        iterate(loop, clock, event);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> iterate(loop, clock, event), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(counter[0] > 0L);

@@ -28,6 +28,7 @@ import java.lang.management.ManagementFactory;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.sun.management.ThreadMXBean;
 
 /**
@@ -243,7 +244,7 @@ final class StreamBufferTest
             }
         };
 
-        final long allocated = SilentAudioBackend.steadyAllocation(workload);
+        final long allocated = AllocationMeasure.steadyState(workload, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNull(stream.getFailure());

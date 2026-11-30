@@ -21,18 +21,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
-
-import com.sun.management.ThreadMXBean;
 
 /**
  * Tests of the {@link SoftwareMixer}, headless, the test mixing the buffers (ADR-0069, ADR-0070, REQ-AUDIO-002):
@@ -424,7 +422,8 @@ final class SoftwareMixerTest
     }
 
     /**
-     * Mixing allocates nothing: buffers at the output rate and resampled, mono and stereo, looping, and streams.
+     * Mixing allocates nothing: buffers at the output rate and resampled, mono and stereo, looping, and streams,
+     * measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testMixAllocatesNothing()
@@ -442,17 +441,25 @@ final class SoftwareMixerTest
         {
             busy.mix(buffer);
         }
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < ITERATIONS; i++)
-        {
-            busy.mix(buffer);
-        }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> mixAll(busy, buffer), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
         assertEquals(6, countPlaying(busy));
+    }
+
+    /**
+     * Mixes the measured buffers.
+     *
+     * @param target The mixer.
+     * @param buffer The output buffer.
+     */
+    private static void mixAll(SoftwareMixer target, byte[] buffer)
+    {
+        for (int i = 0; i < ITERATIONS; i++)
+        {
+            target.mix(buffer);
+        }
     }
 
     /**

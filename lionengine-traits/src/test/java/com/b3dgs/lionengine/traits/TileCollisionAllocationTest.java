@@ -19,11 +19,9 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the steady step of {@link CollisionSystem} with the tile push-out, on walking and hopping
@@ -32,8 +30,8 @@ import com.sun.management.ThreadMXBean;
  *
  * <p>
  * Measured with the per-thread allocation counter of the JVM over 1,000 steps of the 1,000 objects of
- * {@link TileBenchmarkWorld}, after a warm-up that grows the capacities and the tile buffer, with the 1 KiB tolerance
- * of the other allocation tests.
+ * {@link TileBenchmarkWorld}, in steady state by {@link AllocationMeasure}, with the 1 KiB tolerance of the other
+ * allocation tests.
  * </p>
  */
 final class TileCollisionAllocationTest
@@ -46,29 +44,38 @@ final class TileCollisionAllocationTest
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
     /**
-     * Steps of 1,000 objects pushed out of the tiles, after a warm-up, allocate nothing.
+     * Steps of 1,000 objects pushed out of the tiles allocate nothing.
      */
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final TileBenchmarkWorld scene = new TileBenchmarkWorld(OBJECTS);
         scene.populate();
         for (int step = 0; step < STEPS; step++)
         {
             scene.getWorld().update(TileBenchmarkWorld.STEP);
         }
-        final long grounded = scene.getGrounded();
+        final long[] grounded = new long[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(() -> play(scene, grounded), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(scene.getGrounded() > grounded[0], "No landing in the measured steps");
+        assertEquals(OBJECTS, scene.getCollision().getTileQuery().getCount());
+    }
+
+    /**
+     * Runs the measured steps, recording the landings counted before them.
+     *
+     * @param scene The scene.
+     * @param grounded The landings counted at the start of the round, written first.
+     */
+    private static void play(TileBenchmarkWorld scene, long[] grounded)
+    {
+        grounded[0] = scene.getGrounded();
         for (int step = 0; step < STEPS; step++)
         {
             scene.getWorld().update(TileBenchmarkWorld.STEP);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(scene.getGrounded() > grounded, "No landing in the measured steps");
-        assertEquals(OBJECTS, scene.getCollision().getTileQuery().getCount());
     }
 }

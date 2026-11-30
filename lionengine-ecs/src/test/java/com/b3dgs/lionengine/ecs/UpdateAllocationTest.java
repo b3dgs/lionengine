@@ -19,11 +19,9 @@ package com.b3dgs.lionengine.ecs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the steady step: {@link World#update(double)}, the dispatch of the systems, the flush and the
@@ -31,7 +29,7 @@ import com.sun.management.ThreadMXBean;
  * REQ-ECS-012, ADR-0011, ADR-0018, ADR-0034, ADR-0077; the benchmark of REQ-ECS-009 is batch 6).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM, after a warm-up that reaches the busiest step; the
+ * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}; the
  * tolerance absorbs the counter's own noise, far below one allocation per operation.
  * </p>
  */
@@ -70,7 +68,6 @@ final class UpdateAllocationTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         listen();
         world.addSystem(step -> world.setSystemEnabled(blinking, !world.isSystemEnabled(blinking)), 0);
         world.addSystem(blinking, 1000);
@@ -83,18 +80,30 @@ final class UpdateAllocationTest
         world.flush();
         steps();
         final int capacity = world.getObjectCapacity();
-        final long counted = events[0] + events[1] + events[2] + events[3];
+        final long[] counted = new long[1];
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        steps();
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            counted[0] = countEvents();
+            steps();
+        }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(capacity, world.getObjectCapacity());
         assertEquals(OBJECTS, all.getCount());
-        final long measured = events[0] + events[1] + events[2] + events[3] - counted;
+        final long measured = countEvents() - counted[0];
         assertTrue(measured > 2_000L * STEPS, () -> "Events: " + measured);
         assertTrue(sum > 0L);
+    }
+
+    /**
+     * Gets the events counted so far by the listeners.
+     *
+     * @return The total of the events.
+     */
+    private long countEvents()
+    {
+        return events[0] + events[1] + events[2] + events[3];
     }
 
     /**

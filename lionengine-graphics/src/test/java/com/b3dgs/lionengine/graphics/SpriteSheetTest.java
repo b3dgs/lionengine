@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,11 +33,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link SpriteSheet}: grid index math, margin, spacing, derived and given counts, out-of-range indexes
@@ -281,24 +280,35 @@ final class SpriteSheetTest
     }
 
     /**
-     * Cell lookups allocate nothing (REQ-RT-006): sprites read them at every frame.
+     * Looks the cells up and sums their coordinates.
+     *
+     * @param sheet The sheet to read.
+     * @return The sum of the cell coordinates.
      */
-    @Test
-    void testLookupAllocatesNothing()
+    private static int lookupAll(SpriteSheet sheet)
     {
-        final SpriteSheet sheet = new SpriteSheet(ID, image(64, 32), new SheetGrid(16, 16), 0.0, 0.0);
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         int sum = 0;
-
-        final long before = bean.getCurrentThreadAllocatedBytes();
         for (int i = 0; i < ITERATIONS; i++)
         {
             final int index = i % sheet.getCellCount();
             sum += sheet.getCellX(index) + sheet.getCellY(index);
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        return sum;
+    }
+
+    /**
+     * Cell lookups allocate nothing (REQ-RT-006), measured in steady state by {@link AllocationMeasure}: sprites read
+     * them at every frame.
+     */
+    @Test
+    void testLookupAllocatesNothing()
+    {
+        final SpriteSheet sheet = new SpriteSheet(ID, image(64, 32), new SheetGrid(16, 16), 0.0, 0.0);
+        final int[] sum = new int[1];
+
+        final long allocated = AllocationMeasure.steadyState(() -> sum[0] = lookupAll(sheet), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
-        assertEquals(3_200_000, sum);
+        assertEquals(3_200_000, sum[0]);
     }
 }

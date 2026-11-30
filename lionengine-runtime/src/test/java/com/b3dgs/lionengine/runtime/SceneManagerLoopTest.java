@@ -25,14 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Log;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link SceneManager} driven by a {@link GameLoop} and a controllable clock (REQ-SCENE-001, REQ-SCENE-002,
@@ -157,12 +156,11 @@ final class SceneManagerLoopTest
 
     /**
      * Iterations that update and render a scene, and switch between two scenes, allocate nothing in steady state
-     * (ADR-0019), measured with the per-thread allocation counter of the JVM.
+     * (ADR-0019), measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testIterationAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final CountingScene a = new CountingScene();
         final CountingScene b = new CountingScene();
         final SceneManager scenes = new SceneManager();
@@ -170,9 +168,8 @@ final class SceneManagerLoopTest
         scenes.switchTo(a);
         iterate(counted, scenes, a, b);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        iterate(counted, scenes, a, b);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> iterate(counted, scenes, a, b),
+                                                             ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(a.updates > 0L && b.updates > 0L);

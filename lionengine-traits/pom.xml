@@ -48,5 +48,13 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- Steady-state allocation measure (AllocationMeasure) of the core test JAR (ADR-0030, ADR-0045). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

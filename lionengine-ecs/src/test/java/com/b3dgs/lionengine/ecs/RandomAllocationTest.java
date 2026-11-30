@@ -19,20 +19,18 @@ package com.b3dgs.lionengine.ecs;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.RandomSource;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of the world's random source: drawing during {@link World#update(double)} and reseeding between
  * two updates allocate nothing (REQ-DET-003, ADR-0078).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM, after a warm-up of the same steps; the tolerance absorbs
- * the counter's own noise, far below one allocation per draw.
+ * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}; the
+ * tolerance absorbs the counter's own noise, far below one allocation per draw.
  * </p>
  */
 final class RandomAllocationTest
@@ -58,14 +56,11 @@ final class RandomAllocationTest
     @Test
     void testDrawsAllocateNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final RandomSource random = world.getRandomSource();
         world.addSystem(step -> draw(random), 0);
         steps();
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        steps();
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(this::steps, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, sum);

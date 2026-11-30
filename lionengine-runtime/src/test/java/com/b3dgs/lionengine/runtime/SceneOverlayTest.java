@@ -27,13 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test the overlay stack of {@link SceneManager}: push and pop at a frame boundary, update of the top scene only,
@@ -373,7 +372,8 @@ final class SceneOverlayTest
     }
 
     /**
-     * Pushing and popping an overlay within the capacity of the stack allocates nothing.
+     * Pushing and popping an overlay within the capacity of the stack allocates nothing, measured in steady state by
+     * {@link AllocationMeasure}.
      */
     @Test
     void testPushPopAllocatesNothing()
@@ -382,12 +382,9 @@ final class SceneOverlayTest
         final Scene overlay = new EmptyScene();
         manager.switchTo(base);
         frame(1);
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         cycles(overlay);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        cycles(overlay);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> cycles(overlay), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertSame(base, manager.getActive());

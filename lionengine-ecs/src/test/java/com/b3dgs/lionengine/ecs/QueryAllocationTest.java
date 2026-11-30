@@ -19,11 +19,9 @@ package com.b3dgs.lionengine.ecs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the steady query paths: iteration, the incremental update at {@link World#flush()} and
@@ -31,7 +29,7 @@ import com.sun.management.ThreadMXBean;
  * REQ-ECS-013, ADR-0011, ADR-0076; the benchmark of REQ-ECS-009 is batch 6).
  *
  * <p>
- * Measured with the per-thread allocation counter of the JVM, after a warm-up that reaches the busiest step; the
+ * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}; the
  * tolerance absorbs the counter's own noise, far below one allocation per operation.
  * </p>
  */
@@ -70,7 +68,6 @@ final class QueryAllocationTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         for (int i = 0; i < OBJECTS; i++)
         {
             final long id = world.create();
@@ -82,9 +79,7 @@ final class QueryAllocationTest
         final int capacity = world.getObjectCapacity();
         final int activeCount = active.getCount();
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        steps();
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(this::steps, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(capacity, world.getObjectCapacity());

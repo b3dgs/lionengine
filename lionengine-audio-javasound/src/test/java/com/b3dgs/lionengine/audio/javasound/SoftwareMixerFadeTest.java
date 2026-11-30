@@ -20,20 +20,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
-
-import com.sun.management.ThreadMXBean;
 
 /**
  * Tests of the fades of the {@link SoftwareMixer}, headless, the test mixing the buffers (ADR-0071, REQ-AUDIO-012):
@@ -267,7 +265,7 @@ final class SoftwareMixerFadeTest
     /**
      * Mixing allocates nothing with fades running, ramping and completing, nor do the fades started between buffers
      * and the delivery of their completions, once the pool holds enough events; the inbox of the test allocates
-     * nothing either.
+     * nothing either, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testFadingMixAllocatesNothing()
@@ -298,11 +296,8 @@ final class SoftwareMixerFadeTest
             spy.deliverAll();
         };
         workload.run();
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        workload.run();
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(workload, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
         assertTrue(counted[0] > 0);
