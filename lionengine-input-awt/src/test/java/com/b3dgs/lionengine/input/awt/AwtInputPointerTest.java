@@ -93,6 +93,7 @@ final class AwtInputPointerTest
                                                                AwtInputFixtures.HEIGHT,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
                                                                                   null,
+                                                                                  null,
                                                                                   policy,
                                                                                   Collections.emptyList()),
                                                                AwtInputFixtures.SINK);

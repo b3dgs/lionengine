@@ -164,6 +164,7 @@ final class InputDesktopTest
                                                                InputDesktop.HEIGHT,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
                                                                                   null,
+                                                                                  null,
                                                                                   ScalingPolicy.FIT,
                                                                                   Collections.emptyList()),
                                                                log.getSink());
@@ -210,6 +211,7 @@ final class InputDesktopTest
         final HeadlessPlatform platform = new HeadlessPlatform(InputDesktop.WIDTH,
                                                                InputDesktop.HEIGHT,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
+                                                                                  null,
                                                                                   null,
                                                                                   ScalingPolicy.FIT,
                                                                                   Collections.emptyList()),

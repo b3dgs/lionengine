@@ -80,6 +80,6 @@ public final class ScreenModeExample
     {
         platform.addDisplayListener(listener);
         final ScalingPolicy scaling = platform.getEffectiveResult().requested().scalingPolicy();
-        return platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, scaling, Collections.emptyList()));
+        return platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, null, scaling, Collections.emptyList()));
     }
 }

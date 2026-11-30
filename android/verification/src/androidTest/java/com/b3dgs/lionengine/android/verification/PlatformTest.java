@@ -72,7 +72,7 @@ public final class PlatformTest
      */
     private static DisplayRequest request(ScalingPolicy policy, OutputFilter... filters)
     {
-        return new DisplayRequest(ScreenMode.WINDOWED, null, policy, Arrays.asList(filters));
+        return new DisplayRequest(ScreenMode.WINDOWED, null, null, policy, Arrays.asList(filters));
     }
 
     /**
@@ -158,6 +158,7 @@ public final class PlatformTest
         state.setSupported(EnumSet.of(ScreenMode.WINDOWED, ScreenMode.FULL_WINDOW));
         state.resolve(new DisplayRequest(ScreenMode.FULL_SCREEN,
                                          null,
+                                         null,
                                          ScalingPolicy.FIT,
                                          Arrays.asList(OutputFilter.HQ2X, OutputFilter.CRT)),
                       mode,
@@ -189,7 +190,11 @@ public final class PlatformTest
         final List<String> calls = new ArrayList<>();
         final List<InboxEvent> events = new ArrayList<>();
         state.addListener(result -> calls.add(result.effective().screenMode().name()));
-        state.resolve(new DisplayRequest(ScreenMode.FULL_WINDOW, null, ScalingPolicy.FIT, Collections.emptyList()),
+        state.resolve(new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                         null,
+                                         null,
+                                         ScalingPolicy.FIT,
+                                         Collections.emptyList()),
                       null,
                       "");
         assertTrue(state.post(new Inbox()
@@ -239,7 +244,7 @@ public final class PlatformTest
         assertEquals(hd75, state.selectDisplayMode(new DisplayMode(1280, 720, 72, 32), full));
         assertTrue(DisplayState.matches(new DisplayMode(1920, 1080, 0, 0), full));
 
-        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, hd75, ScalingPolicy.FIT, Collections.emptyList()),
+        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, hd75, null, ScalingPolicy.FIT, Collections.emptyList()),
                       full,
                       "");
         assertEquals("Display mode 1280x720 75Hz 32bits not available, 1920x1080 60Hz 32bits used",

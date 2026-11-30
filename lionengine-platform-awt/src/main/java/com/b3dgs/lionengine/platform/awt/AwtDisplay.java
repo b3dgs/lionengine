@@ -31,12 +31,13 @@ import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * Display state of the AWT platform: surface, screen modes, display modes, effective result and presentation geometry
- * (ADR-0006, ADR-0022, ADR-0043, ADR-0046, ADR-0060, ADR-0061, REQ-DISPLAY-001, REQ-DISPLAY-002, REQ-DISPLAY-003,
- * REQ-DISPLAY-007, REQ-DISPLAY-008).
+ * (ADR-0006, ADR-0022, ADR-0043, ADR-0046, ADR-0060, ADR-0061, ADR-0102, REQ-DISPLAY-001, REQ-DISPLAY-002,
+ * REQ-DISPLAY-003, REQ-DISPLAY-007, REQ-DISPLAY-008, REQ-DISPLAY-011).
  *
  * <p>
  * {@code WINDOWED} and {@code FULL_WINDOW} are supported, and {@code FULL_SCREEN} when the default monitor supports
@@ -44,9 +45,10 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * the default monitor. A display mode is changed only in {@code FULL_SCREEN}: the target is the offered mode nearest to
  * the request, or the current one when the request has none; in the other screen modes the target is the desktop mode,
  * the mode of the monitor when the platform was created. The window realizes the target and gives back the mode in
- * effect, which the result reports, with the reason when it differs from the request. The screen-mode fallback, the
- * display-mode selection, the scaling and the output filters are resolved by the shared {@link DisplayState}. Runtime
- * thread only.
+ * effect, which the result reports, with the reason when it differs from the request. The window size is bounded by
+ * the usable area of the default monitor less the window decorations, given by the window once open. The screen-mode
+ * fallback, the display-mode selection, the window size, the scaling and the output filters are resolved by the shared
+ * {@link DisplayState}. Runtime thread only.
  * </p>
  */
 final class AwtDisplay
@@ -158,6 +160,31 @@ final class AwtDisplay
         current = mode;
         realized = true;
         resolve();
+    }
+
+    /**
+     * Sets the largest content of the window and resolves the last request again.
+     *
+     * @param width The largest content width in device pixels.
+     * @param height The largest content height in device pixels.
+     * @return {@code true} if the effective window size changed, to be realized by the window.
+     */
+    boolean setWindowBounds(int width, int height)
+    {
+        final WindowSize previous = getWindowSize();
+        state.setWindowBounds(width, height);
+        resolve();
+        return !previous.equals(getWindowSize());
+    }
+
+    /**
+     * Returns the window size the window must realize for the last request.
+     *
+     * @return The effective window size, used in {@code WINDOWED}.
+     */
+    WindowSize getWindowSize()
+    {
+        return state.getResult().effective().windowSize();
     }
 
     /**

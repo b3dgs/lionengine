@@ -22,11 +22,14 @@ import java.awt.EventQueue;
 import java.awt.Frame;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
+import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.geom.AffineTransform;
 import java.lang.reflect.InvocationTargetException;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 
 /**
  * Window of the AWT platform and its canvas (ADR-0008, ADR-0043).
@@ -42,6 +45,13 @@ import com.b3dgs.lionengine.platform.ScreenMode;
  * of the logical frame size, centered; {@code FULL_WINDOW} an undecorated window covering the default monitor;
  * {@code FULL_SCREEN} an undecorated window made the full-screen window of the default monitor. Changing the
  * decoration hides and shows the window again, and the canvas gets a new buffer strategy.
+ * </p>
+ *
+ * <p>
+ * Window size (ADR-0102): the content of the {@code WINDOWED} window is the requested window size, set as the
+ * preferred size of the canvas; the window is packed and centered again when that size changes in {@code WINDOWED},
+ * and when it comes back to {@code WINDOWED}. The largest content is the usable area of the default monitor less the
+ * decorations of the window, measured when it opens.
  * </p>
  *
  * <p>
@@ -128,6 +138,16 @@ final class AwtWindow
 
     /** Canvas of the surface. */
     private final Canvas canvas = new Canvas();
+    /** Horizontal scale from AWT units to device pixels. */
+    private final double scaleX;
+    /** Vertical scale from AWT units to device pixels. */
+    private final double scaleY;
+    /** Content size of the window in {@code WINDOWED}, in device pixels. */
+    private WindowSize content;
+    /** Largest content width in device pixels, written on the AWT event thread. */
+    private volatile int maxContentWidth;
+    /** Largest content height in device pixels, written on the AWT event thread. */
+    private volatile int maxContentHeight;
     /** Window, {@code null} until opened. */
     private Frame frame;
     /** Screen mode of the window, applied once shown. */
@@ -147,8 +167,85 @@ final class AwtWindow
      */
     AwtWindow(int width, int height, double scaleX, double scaleY)
     {
-        canvas.setPreferredSize(new Dimension(toUnits(width, scaleX), toUnits(height, scaleY)));
+        this.scaleX = scaleX;
+        this.scaleY = scaleY;
+        setContent(new WindowSize(width, height));
         canvas.setIgnoreRepaint(true);
+        measure(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds(), new Insets(0, 0, 0, 0));
+    }
+
+    /**
+     * Computes the largest content of a window in device pixels: the usable area less the decorations.
+     *
+     * @param usable The usable area of the monitor, in AWT units.
+     * @param decorations The decorations of the window, in AWT units.
+     * @param scale The scale from AWT units to device pixels.
+     * @param horizontal {@code true} for the width, {@code false} for the height.
+     * @return The largest content size in device pixels, at least {@code 1}.
+     */
+    static int getMaxContent(Rectangle usable, Insets decorations, double scale, boolean horizontal)
+    {
+        final int units;
+        if (horizontal)
+        {
+            units = usable.width - decorations.left - decorations.right;
+        }
+        else
+        {
+            units = usable.height - decorations.top - decorations.bottom;
+        }
+        return Math.max(1, (int) Math.floor(units * scale));
+    }
+
+    /**
+     * Records the largest content of the window.
+     *
+     * @param usable The usable area of the monitor, in AWT units.
+     * @param decorations The decorations of the window, in AWT units.
+     */
+    private void measure(Rectangle usable, Insets decorations)
+    {
+        maxContentWidth = getMaxContent(usable, decorations, scaleX, true);
+        maxContentHeight = getMaxContent(usable, decorations, scaleY, false);
+    }
+
+    /**
+     * Sets the content size of the {@code WINDOWED} window as the preferred size of the canvas.
+     *
+     * @param size The content size in device pixels.
+     * @return {@code true} if the size changed.
+     */
+    private boolean setContent(WindowSize size)
+    {
+        if (size.equals(content))
+        {
+            return false;
+        }
+        content = size;
+        canvas.setPreferredSize(new Dimension(toUnits(size.width(), scaleX), toUnits(size.height(), scaleY)));
+        return true;
+    }
+
+    /**
+     * Returns the largest content width of the window.
+     *
+     * @return The width in device pixels: the usable width of the default monitor less the decorations, measured when
+     *         the window opened.
+     */
+    int getMaxContentWidth()
+    {
+        return maxContentWidth;
+    }
+
+    /**
+     * Returns the largest content height of the window.
+     *
+     * @return The height in device pixels: the usable height of the default monitor less the decorations, measured
+     *         when the window opened.
+     */
+    int getMaxContentHeight()
+    {
+        return maxContentHeight;
     }
 
     /**
@@ -167,31 +264,44 @@ final class AwtWindow
      * @param receiver The receiver of the window and canvas events.
      * @param mode The screen mode of the window, supported by the platform.
      * @param target The display mode to set in {@code FULL_SCREEN}.
+     * @param size The content size of the window in {@code WINDOWED}.
      * @return The display mode in effect.
      * @throws IllegalStateException If the window cannot be opened or the wait is interrupted.
      */
-    DisplayMode open(AwtWindowEvents.Receiver receiver, ScreenMode mode, DisplayMode target)
+    DisplayMode open(AwtWindowEvents.Receiver receiver, ScreenMode mode, DisplayMode target, WindowSize size)
     {
-        onEventThread(() -> show(receiver, mode, target));
+        onEventThread(() ->
+        {
+            setContent(size);
+            show(receiver, mode, target);
+        });
         return current;
     }
 
     /**
      * Realizes a screen mode and a display mode on the shown window, at once on the AWT event thread, and waits for
      * it; called by the runtime thread at the frame boundary. The window is shown again only if the screen mode
-     * changes; the display mode is set only in {@code FULL_SCREEN}.
+     * changes, or packed and centered again if the content size changes in {@code WINDOWED}; the display mode is set
+     * only in {@code FULL_SCREEN}.
      *
      * @param mode The screen mode, supported by the platform.
      * @param target The display mode to set in {@code FULL_SCREEN}.
+     * @param size The content size of the window in {@code WINDOWED}.
      * @return The display mode in effect.
      */
-    DisplayMode realize(ScreenMode mode, DisplayMode target)
+    DisplayMode realize(ScreenMode mode, DisplayMode target, WindowSize size)
     {
         onEventThread(() ->
         {
+            final boolean resized = setContent(size);
             if (mode != screenMode)
             {
                 change(mode);
+            }
+            else if (resized && mode == ScreenMode.WINDOWED)
+            {
+                frame.pack();
+                frame.setLocationRelativeTo(null);
             }
             update(mode, target);
         });
@@ -318,6 +428,7 @@ final class AwtWindow
         opened.setLocationRelativeTo(null);
         opened.setVisible(true);
         canvas.createBufferStrategy(BUFFERS);
+        measure(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds(), opened.getInsets());
         frame = opened;
         if (mode != ScreenMode.WINDOWED)
         {

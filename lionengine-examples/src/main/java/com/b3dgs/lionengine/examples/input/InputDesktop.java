@@ -81,6 +81,7 @@ public final class InputDesktop
                                                      HEIGHT,
                                                      new DisplayRequest(ScreenMode.WINDOWED,
                                                                         null,
+                                                                        null,
                                                                         ScalingPolicy.FIT,
                                                                         Collections.emptyList()),
                                                      log.getSink());

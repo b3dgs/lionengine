@@ -48,6 +48,7 @@ final class AwtInputFixtures
     /** Windowed request with {@code FIT} scaling and no filter. */
     static final DisplayRequest REQUEST = new DisplayRequest(ScreenMode.WINDOWED,
                                                              null,
+                                                             null,
                                                              ScalingPolicy.FIT,
                                                              Collections.emptyList());
     /** Log sink writing nothing. */
