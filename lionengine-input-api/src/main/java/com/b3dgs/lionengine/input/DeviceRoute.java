@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Runtime side of a {@link DeviceEvents}: the attached state and the codes the device pressed in it (ADR-0097).
+ * Runtime side of a {@link DeviceEvents}: the attached state, the codes the device pressed in it, the axes it set and
+ * the pointers it moved (ADR-0097, ADR-0098).
  *
  * <p>
  * Runtime thread only.
@@ -27,6 +28,14 @@ final class DeviceRoute
 {
     /** Whether each code is pressed by this device in the attached state, by code. */
     private final boolean[] held = new boolean[InputCodes.LIMIT];
+    /** Value of each axis set by this device in the attached state, by code minus {@link GamepadAxis#FIRST}. */
+    private final double[] axes = new double[GamepadAxis.NAMES.length];
+    /** Whether each pointer was moved by this device in the attached state. */
+    private final boolean[] moved = new boolean[InputState.POINTERS];
+    /** Last horizontal position of each pointer moved by this device, in logical-frame pixels. */
+    private final double[] lastX = new double[InputState.POINTERS];
+    /** Last vertical position of each pointer moved by this device, in logical-frame pixels. */
+    private final double[] lastY = new double[InputState.POINTERS];
     /** Attached state, {@code null} when detached. */
     private InputState target;
 
@@ -61,6 +70,53 @@ final class DeviceRoute
     }
 
     /**
+     * Applies a delivered axis value to the attached state.
+     *
+     * @param axis The axis code.
+     * @param value The raw value.
+     */
+    void applyAxis(int axis, double value)
+    {
+        if (target != null)
+        {
+            axes[axis - GamepadAxis.FIRST] = value;
+            target.setAxis(axis, value);
+        }
+    }
+
+    /**
+     * Applies a delivered pointer position to the attached state.
+     *
+     * @param pointer The pointer index.
+     * @param x The horizontal position in logical-frame pixels.
+     * @param y The vertical position in logical-frame pixels.
+     * @param inside {@code true} if inside the presented frame.
+     */
+    void applyMove(int pointer, double x, double y, boolean inside)
+    {
+        if (target != null)
+        {
+            moved[pointer] = true;
+            lastX[pointer] = x;
+            lastY[pointer] = y;
+            target.setPointer(pointer, x, y, inside);
+        }
+    }
+
+    /**
+     * Applies a delivered pointer exit to the attached state: the last position, flagged outside.
+     *
+     * @param pointer The pointer index.
+     */
+    void applyExit(int pointer)
+    {
+        if (target != null && moved[pointer])
+        {
+            target.setPointer(pointer, lastX[pointer], lastY[pointer], false);
+        }
+    }
+
+    /**
      * Attaches to a state, detaching from another one first.
      *
      * @param state The state (not {@code null}).
@@ -75,7 +131,8 @@ final class DeviceRoute
     }
 
     /**
-     * Releases the held codes in the attached state and detaches.
+     * Releases the held codes in the attached state, sets the axes it set to {@code 0}, flags the pointers it moved
+     * outside, and detaches.
      */
     void detach()
     {
@@ -89,7 +146,28 @@ final class DeviceRoute
                     target.release(code);
                 }
             }
+            resetAxes();
+            for (int pointer = 0; pointer < moved.length; pointer++)
+            {
+                applyExit(pointer);
+                moved[pointer] = false;
+            }
             target = null;
+        }
+    }
+
+    /**
+     * Sets to {@code 0} in the attached state the axes this device set to another value.
+     */
+    private void resetAxes()
+    {
+        for (int i = 0; i < axes.length; i++)
+        {
+            if (Double.compare(axes[i], 0.0) != 0)
+            {
+                axes[i] = 0.0;
+                target.setAxis(GamepadAxis.FIRST + i, 0.0);
+            }
         }
     }
 

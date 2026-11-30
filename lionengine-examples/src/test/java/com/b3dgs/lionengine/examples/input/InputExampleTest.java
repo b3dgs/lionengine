@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.FakeDevice;
+import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
@@ -39,8 +40,9 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Runs {@link InputExample} (REQ-DOC-001, REQ-IN-001, REQ-IN-003, ADR-0040, ADR-0096): the bindings file, and the hero
- * driven by a game loop on a controllable clock with a fake device, at 30, 60 and 120 steps per second.
+ * Runs {@link InputExample} (REQ-DOC-001, REQ-IN-001, REQ-IN-003, REQ-IN-004, ADR-0040, ADR-0096, ADR-0098): the
+ * bindings file, and the hero driven by a game loop on a controllable clock with a fake device, at 30, 60 and 120 steps
+ * per second.
  */
 final class InputExampleTest
 {
@@ -63,7 +65,7 @@ final class InputExampleTest
     }
 
     /**
-     * The example file binds three codes to each action.
+     * The example file binds three codes to each digital action, and keys with signs and the stick to "move".
      */
     @Test
     void testLoad()
@@ -79,6 +81,10 @@ final class InputExampleTest
         {
             Key.CONTROL_LEFT, PointerButton.LEFT, GamepadButton.X
         }, bindings.getCodes(InputExample.FIRE));
+        assertArrayEquals(new int[]
+        {
+            Key.LEFT, Key.A, GamepadButton.DPAD_LEFT, Key.RIGHT, Key.D, GamepadButton.DPAD_RIGHT, GamepadAxis.LEFT_X
+        }, bindings.getCodes(InputExample.MOVE));
     }
 
     /**
@@ -102,15 +108,16 @@ final class InputExampleTest
     @Test
     void testTypo()
     {
-        final String json = InputExample.BINDINGS.replace("\"KEY_A\"", "\"KEY_Q_\"");
+        final String json = InputExample.BINDINGS.replace("\"-KEY_A\"", "\"-KEY_Q_\"");
         final DefinitionException error = assertThrows(DefinitionException.class, () -> load(json));
 
-        assertEquals("Unknown input code name: KEY_Q_ (bindings.json:7:26, $.actions.left[1], left)",
+        assertEquals("Unknown input code name: KEY_Q_ (bindings.json:7:27, $.actions.move[1], move)",
                      error.getMessage());
     }
 
     /**
-     * The scripted run: the tap inside one step jumps once, right held for 30 steps of 1/60 s walks 2 m.
+     * The scripted run: the tap inside one step jumps once, right held for 30 steps of 1/60 s walks 2 m, the stick
+     * pushed to 0.5 after the dead zone for 12 steps walks 0.4 m more, the click aims at the pointer.
      */
     @Test
     void testRun()
@@ -118,13 +125,16 @@ final class InputExampleTest
         final Hero hero = InputExample.run(new Log());
 
         assertEquals(1, hero.getJumps());
-        assertEquals(0, hero.getShots());
-        assertEquals(InputExample.SPEED / 2, hero.getX(), TOLERANCE);
+        assertEquals(1, hero.getShots());
+        assertEquals(2.4, hero.getX(), TOLERANCE);
+        assertEquals(160.5, hero.getAimX());
+        assertEquals(90.25, hero.getAimY());
     }
 
     /**
      * Through the loop, whatever the step rate: a held key jumps once, a tap inside one step jumps once, a held
-     * direction walks the same distance, two codes of one action do not double the shots.
+     * direction walks the same distance, the stick held back walks back at its value, two codes of one action do not
+     * double the shots, which aim at the pointer.
      *
      * @param rate The steps per second.
      */
@@ -151,12 +161,16 @@ final class InputExampleTest
         play(loop, clock);
         keyboard.release(Key.RIGHT);
         keyboard.tap(Key.UP);
+        keyboard.move(0, 12.0, 34.0);
         keyboard.press(PointerButton.LEFT);
         keyboard.press(GamepadButton.X);
+        keyboard.axis(GamepadAxis.LEFT_X, -0.575);
         play(loop, clock);
 
         assertEquals(1, hero.getJumps());
         assertEquals(1, hero.getShots());
-        assertEquals(InputExample.SPEED / 2, hero.getX(), TOLERANCE);
+        assertEquals(InputExample.SPEED / 4, hero.getX(), TOLERANCE);
+        assertEquals(12.0, hero.getAimX());
+        assertEquals(34.0, hero.getAimY());
     }
 }

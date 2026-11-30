@@ -26,18 +26,21 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 
 /**
- * Keyboard and mouse buttons of the AWT platform, as one {@link InputDevice} (REQ-IN-002, REQ-IN-003, ADR-0033,
- * ADR-0035, ADR-0040, ADR-0097).
+ * Keyboard, mouse buttons and mouse position of the AWT platform, as one {@link InputDevice} (REQ-IN-002, REQ-IN-003,
+ * REQ-IN-004, ADR-0033, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098).
  *
  * <p>
- * Created with the platform, which must have the {@link AwtSurface} capability ({@code platform-awt}), and the inbox
- * of the loop, before the start: it registers its key and mouse listeners on the canvas of the surface and turns off
- * the focus traversal keys of the canvas, so that {@code TAB} reaches the game. AWT calls the listeners on its event
- * thread; they map the AWT key codes (by virtual key code and location) and mouse buttons 1 to 3 to engine codes, drop
- * the others, and post the presses and releases to the inbox with reused events ({@link DeviceEvents}, at most
- * {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery). Key repeat is not posted. Their delivery, on the
- * runtime thread, applies them to the attached {@link InputState}. It reports no pointer position and no focus loss
- * yet (ADR-0097).
+ * Created with the platform, which must have the {@link AwtSurface} capability ({@code platform-awt}), and the inbox of
+ * the loop, before the start: it registers its key, mouse and mouse motion listeners on the canvas of the surface and
+ * turns off the focus traversal keys of the canvas, so that {@code TAB} reaches the game. AWT calls the listeners on
+ * its event thread; they map the AWT key codes (by virtual key code and location) and mouse buttons 1 to 3 to engine
+ * codes, drop the others, and post the presses and releases to the inbox with reused events ({@link DeviceEvents}, at
+ * most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery). Key repeat is not posted. Their delivery, on
+ * the runtime thread, applies them to the attached {@link InputState}. The mouse is pointer {@code 0}: its position is
+ * posted in device pixels of the canvas (AWT units times the scale of its graphics configuration) when it moves, is
+ * dragged or enters the canvas, and converted at delivery to logical-frame pixels with the inverse of the platform's
+ * current presentation geometry ({@link Platform#getPresentationGeometry()}), flagged outside beyond the presented
+ * frame; leaving the canvas flags it outside at its last position (ADR-0098). It reports no focus loss yet.
  * </p>
  *
  * <p>
@@ -70,12 +73,13 @@ public final class AwtInput implements InputDevice
         {
             throw new IllegalArgumentException("Platform without AWT surface: " + platform);
         }
-        events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new AwtPointer(platform));
         final Canvas canvas = platform.getCapability(AwtSurface.class).getCanvas();
-        final AwtListener listener = new AwtListener(events);
+        final AwtListener listener = new AwtListener(canvas, events);
         canvas.setFocusTraversalKeysEnabled(false);
         canvas.addKeyListener(listener);
         canvas.addMouseListener(listener);
+        canvas.addMouseMotionListener(listener);
     }
 
     /**

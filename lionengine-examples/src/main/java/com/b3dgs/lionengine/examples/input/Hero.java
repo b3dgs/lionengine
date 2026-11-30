@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
  * Game logic of one hero of {@link InputExample}, the update callback of the loop: advances the input, then reads
- * the actions (REQ-IN-001, REQ-IN-003, ADR-0040, ADR-0096).
+ * the actions and the pointer (REQ-IN-001, REQ-IN-003, REQ-IN-004, ADR-0040, ADR-0096, ADR-0098).
  *
  * @since 11.0.0
  */
@@ -35,6 +35,10 @@ public final class Hero implements UpdateCallback
     private int shots;
     /** Horizontal position, in meters. */
     private double x;
+    /** Horizontal position of the last aimed shot, in logical-frame pixels. */
+    private double aimX;
+    /** Vertical position of the last aimed shot, in logical-frame pixels. */
+    private double aimY;
 
     /**
      * Creates a hero at {@code x = 0}.
@@ -57,15 +61,13 @@ public final class Hero implements UpdateCallback
         if (input.wasPressed(InputExample.FIRE))
         {
             shots++;
+            if (input.isPointerInside(0))
+            {
+                aimX = input.getPointerX(0);
+                aimY = input.getPointerY(0);
+            }
         }
-        if (input.isDown(InputExample.RIGHT))
-        {
-            x += InputExample.SPEED * stepSeconds;
-        }
-        if (input.isDown(InputExample.LEFT))
-        {
-            x -= InputExample.SPEED * stepSeconds;
-        }
+        x += InputExample.SPEED * input.getValue(InputExample.MOVE) * stepSeconds;
     }
 
     /**
@@ -86,6 +88,26 @@ public final class Hero implements UpdateCallback
     public int getShots()
     {
         return shots;
+    }
+
+    /**
+     * Returns the horizontal pointer position of the last shot fired with the pointer inside the frame.
+     *
+     * @return The position in logical-frame pixels, {@code 0} before such a shot.
+     */
+    public double getAimX()
+    {
+        return aimX;
+    }
+
+    /**
+     * Returns the vertical pointer position of the last shot fired with the pointer inside the frame.
+     *
+     * @return The position in logical-frame pixels, Y down, {@code 0} before such a shot.
+     */
+    public double getAimY()
+    {
+        return aimY;
     }
 
     /**

@@ -57,7 +57,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * Test of the AWT input in a real window of the AWT platform, driven by a {@link Robot} (platform test, REQ-IN-002,
- * REQ-IN-003, ADR-0097): the native key and mouse events reach the game loop's update steps.
+ * REQ-IN-003, REQ-IN-004, ADR-0097, ADR-0098): the native key and mouse events, and the mouse position converted to
+ * logical-frame pixels, reach the game loop's update steps.
  */
 @Tag(AwtInputFixtures.PLATFORM)
 final class AwtInputWindowTest
@@ -72,6 +73,10 @@ final class AwtInputWindowTest
     private static final Action JUMP = new Action(0, "jump", ActionKind.DIGITAL);
     /** Action of the left pointer button. */
     private static final Action FIRE = new Action(1, "fire", ActionKind.DIGITAL);
+    /** Tolerance of the mouse position, in logical-frame pixels: one device pixel of rounding at scale 1. */
+    private static final double POSITION_TOLERANCE = 1.0;
+    /** Distance of the robot from the canvas when it leaves it, in screen pixels. */
+    private static final int OUTSIDE = 20;
 
     /**
      * Skips the tests without display.
@@ -146,7 +151,8 @@ final class AwtInputWindowTest
     }
 
     /**
-     * A mouse click and a key press in the window are each seen by exactly one step.
+     * A mouse click and a key press in the window are each seen by exactly one step; the mouse at the center of the
+     * canvas is at the center of the logical frame, inside, and outside once it left the canvas.
      *
      * @throws AWTException If the robot cannot be created.
      * @throws InterruptedException If interrupted.
@@ -164,11 +170,16 @@ final class AwtInputWindowTest
                                                                      .build());
         final AtomicInteger jumps = new AtomicInteger();
         final AtomicInteger shots = new AtomicInteger();
+        final AtomicReference<double[]> pointer = new AtomicReference<>(new double[3]);
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
         {
             state.advance();
             jumps.addAndGet(state.wasPressed(JUMP) ? 1 : 0);
             shots.addAndGet(state.wasPressed(FIRE) ? 1 : 0);
+            pointer.set(new double[]
+            {
+                state.getPointerX(0), state.getPointerY(0), state.isPointerInside(0) ? 1.0 : 0.0
+            });
         }, (alpha, delta) ->
         {
             // No rendering in this test.
@@ -194,11 +205,16 @@ final class AwtInputWindowTest
             robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
             robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
             await(() -> shots.get() > 0, "Click not seen in time");
+            await(() -> pointer.get()[2] > 0.0, "Pointer not inside in time");
+            assertEquals(AwtInputFixtures.WIDTH / 2.0, pointer.get()[0], POSITION_TOLERANCE);
+            assertEquals(AwtInputFixtures.HEIGHT / 2.0, pointer.get()[1], POSITION_TOLERANCE);
 
             await(() -> focus(canvas), "Canvas not focused in time");
             robot.keyPress(KeyEvent.VK_SPACE);
             robot.keyRelease(KeyEvent.VK_SPACE);
             await(() -> jumps.get() > 0, "Key not seen in time");
+            robot.mouseMove(center.get().x + canvas.getWidth() / 2 + OUTSIDE, center.get().y);
+            await(() -> pointer.get()[2] < 1.0, "Pointer not outside in time");
             robot.waitForIdle();
         }
         finally

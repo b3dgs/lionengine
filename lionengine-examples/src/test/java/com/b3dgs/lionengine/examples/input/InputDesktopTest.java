@@ -33,6 +33,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.event.MouseMotionListener;
 import java.awt.event.WindowEvent;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -149,7 +150,8 @@ final class InputDesktopTest
     }
 
     /**
-     * The keys and the mouse of the canvas play the hero through the loop, and the hero is logged.
+     * The keys and the mouse of the canvas play the hero through the loop, the shot aims at the mouse position, and
+     * the hero is logged.
      */
     @Test
     void testHeadless()
@@ -180,6 +182,8 @@ final class InputDesktopTest
         key(canvas, KeyEvent.KEY_RELEASED, KeyEvent.VK_D);
         key(canvas, KeyEvent.KEY_PRESSED, KeyEvent.VK_SPACE);
         key(canvas, KeyEvent.KEY_RELEASED, KeyEvent.VK_SPACE);
+        final MouseMotionListener motion = canvas.getMouseMotionListeners()[0];
+        motion.mouseMoved(new MouseEvent(canvas, MouseEvent.MOUSE_MOVED, 0L, 0, 100, 50, 0, false));
         click(canvas);
         step(game, clock);
         step(game, clock);
@@ -187,7 +191,13 @@ final class InputDesktopTest
         assertEquals(1, game.hero().getJumps());
         assertEquals(1, game.hero().getShots());
         assertEquals(WALK_STEPS * InputExample.SPEED / RATE, game.hero().getX(), EPSILON);
-        assertEquals(List.of("Hero jumps: 1", "Hero shots: 1", "Hero x in centimeters: 200"), lines);
+        assertEquals(100.0, game.hero().getAimX(), EPSILON);
+        assertEquals(50.0, game.hero().getAimY(), EPSILON);
+        assertEquals(List.of("Hero jumps: 1",
+                             "Hero shots: 1",
+                             "Hero aim in pixels: 100 50",
+                             "Hero x in centimeters: 200"),
+                     lines);
     }
 
     /**

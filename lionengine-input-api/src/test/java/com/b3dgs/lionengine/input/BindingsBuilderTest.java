@@ -141,7 +141,8 @@ final class BindingsBuilderTest
     }
 
     /**
-     * Invalid bindings are refused: unknown code, repeated code, analog action.
+     * Invalid bindings are refused: unknown code, repeated code, an axis or a sign -1 on a digital action, a sign
+     * other than -1 or 1, a dead zone on a button or outside [0, 1).
      */
     @Test
     void testInvalidBind()
@@ -152,9 +153,30 @@ final class BindingsBuilderTest
                                                                () -> builder.bind(JUMP, Key.SPACE));
         assertEquals(Bindings.ERROR_DUPLICATE + "KEY_SPACE", repeated.getMessage());
         assertThrows(IllegalArgumentException.class, () -> builder.bind(JUMP, 0));
-        final IllegalArgumentException analog = assertThrows(IllegalArgumentException.class,
-                                                             () -> builder.bind(MOVE, Key.A));
-        assertEquals(Bindings.ERROR_ANALOG + "move", analog.getMessage());
+        final IllegalArgumentException axis = assertThrows(IllegalArgumentException.class,
+                                                           () -> builder.bind(JUMP, GamepadAxis.LEFT_X));
+        assertEquals(Bindings.ERROR_AXIS_DIGITAL + "jump", axis.getMessage());
+        final IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
+                                                               () -> builder.bind(JUMP, Key.A, -1));
+        assertEquals(Bindings.ERROR_SIGN_DIGITAL + "jump", negative.getMessage());
+        final IllegalArgumentException sign = assertThrows(IllegalArgumentException.class,
+                                                           () -> builder.bind(MOVE, Key.A, 0));
+        assertEquals(Bindings.ERROR_SIGN + 0, sign.getMessage());
+        final IllegalArgumentException button = assertThrows(IllegalArgumentException.class,
+                                                             () -> builder.bind(MOVE, Key.A, 1, 0.2));
+        assertEquals(Bindings.ERROR_DEAD_ZONE_BUTTON + "KEY_A", button.getMessage());
+        final IllegalArgumentException zone = assertThrows(IllegalArgumentException.class,
+                                                           () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 1, 1.0));
+        assertEquals(Bindings.ERROR_DEAD_ZONE + 1.0, zone.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 1, -0.1));
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 1, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 2, 0.1));
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(JUMP, GamepadAxis.LEFT_X, 1, 0.1));
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, 0, 1, 0.1));
+        builder.bind(MOVE, GamepadAxis.LEFT_X, -1, 0.0);
+        final IllegalArgumentException twice = assertThrows(IllegalArgumentException.class,
+                                                            () -> builder.bind(MOVE, GamepadAxis.LEFT_X));
+        assertEquals(Bindings.ERROR_DUPLICATE + "GAMEPAD_AXIS_LEFT_X", twice.getMessage());
         assertThrows(IllegalArgumentException.class, () -> builder.bind(null, Key.A));
     }
 

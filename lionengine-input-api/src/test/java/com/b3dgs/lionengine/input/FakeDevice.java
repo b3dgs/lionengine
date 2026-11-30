@@ -19,9 +19,9 @@ package com.b3dgs.lionengine.input;
 import com.b3dgs.lionengine.Inbox;
 
 /**
- * Fake input device: posts presses and releases of engine codes to an inbox, as an adapter does from its platform
- * thread, and applies them to the attached {@link InputState} at delivery (REQ-IN-001, REQ-IN-003, ADR-0040,
- * ADR-0045, ADR-0096, ADR-0097).
+ * Fake input device: posts presses and releases of engine codes, axis values and pointer positions to an inbox, as an
+ * adapter does from its platform thread, and applies them to the attached {@link InputState} at delivery (REQ-IN-001,
+ * REQ-IN-003, REQ-IN-004, ADR-0040, ADR-0045, ADR-0096, ADR-0097, ADR-0098).
  *
  * <p>
  * Published in the {@code input-api} test JAR. Built on {@link DeviceEvents}, so it follows the device contract: posting
@@ -47,6 +47,20 @@ public final class FakeDevice implements InputDevice
     public FakeDevice(Inbox inbox, InputState target)
     {
         events = new DeviceEvents(inbox, CAPACITY);
+        events.attach(target);
+    }
+
+    /**
+     * Creates a device attached to a state, whose pointer positions are in device pixels converted at delivery.
+     *
+     * @param inbox The inbox of the loop (never {@code null}).
+     * @param target The state the events are applied to (never {@code null}).
+     * @param conversion The conversion of the pointer positions (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public FakeDevice(Inbox inbox, InputState target, PointerConversion conversion)
+    {
+        events = new DeviceEvents(inbox, CAPACITY, conversion);
         events.attach(target);
     }
 
@@ -82,6 +96,42 @@ public final class FakeDevice implements InputDevice
     {
         press(code);
         release(code);
+    }
+
+    /**
+     * Posts the raw value of an axis.
+     *
+     * @param axis The axis code.
+     * @param value The raw value.
+     * @throws IllegalStateException If the event is dropped.
+     */
+    public void axis(int axis, double value)
+    {
+        check(events.axis(axis, value));
+    }
+
+    /**
+     * Posts the position of a pointer: in logical-frame pixels, or in device pixels with a conversion.
+     *
+     * @param pointer The pointer index.
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @throws IllegalStateException If the event is dropped.
+     */
+    public void move(int pointer, double x, double y)
+    {
+        check(events.move(pointer, x, y));
+    }
+
+    /**
+     * Posts the exit of a pointer from the surface.
+     *
+     * @param pointer The pointer index.
+     * @throws IllegalStateException If the event is dropped.
+     */
+    public void exit(int pointer)
+    {
+        check(events.exit(pointer));
     }
 
     /**
