@@ -21,6 +21,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.event.MouseMotionListener;
 import java.util.Collections;
 
 import com.b3dgs.lionengine.LogSink;
@@ -94,6 +95,21 @@ final class AwtInputFixtures
     }
 
     /**
+     * Creates a mouse event without button at a position of a canvas.
+     *
+     * @param canvas The canvas.
+     * @param id {@link MouseEvent#MOUSE_MOVED}, {@link MouseEvent#MOUSE_DRAGGED}, {@link MouseEvent#MOUSE_ENTERED} or
+     *            {@link MouseEvent#MOUSE_EXITED}.
+     * @param x The horizontal position in AWT units of the canvas.
+     * @param y The vertical position in AWT units of the canvas.
+     * @return The event.
+     */
+    static MouseEvent motion(Canvas canvas, int id, int x, int y)
+    {
+        return new MouseEvent(canvas, id, 0L, 0, x, y, 0, false, MouseEvent.NOBUTTON);
+    }
+
+    /**
      * Sends a key event to the key listeners of its canvas.
      *
      * @param event The event.
@@ -115,22 +131,43 @@ final class AwtInputFixtures
     }
 
     /**
-     * Sends a mouse button event to the mouse listeners of its canvas.
+     * Sends a mouse event to the mouse or mouse motion listeners of its canvas.
      *
-     * @param event The event.
+     * @param event The event: pressed, released, entered, exited, moved or dragged.
      */
     static void send(MouseEvent event)
     {
         final MouseListener[] listeners = event.getComponent().getMouseListeners();
         for (int i = 0; i < listeners.length; i++)
         {
-            if (event.getID() == MouseEvent.MOUSE_PRESSED)
+            switch (event.getID())
             {
-                listeners[i].mousePressed(event);
+                case MouseEvent.MOUSE_PRESSED -> listeners[i].mousePressed(event);
+                case MouseEvent.MOUSE_RELEASED -> listeners[i].mouseReleased(event);
+                case MouseEvent.MOUSE_ENTERED -> listeners[i].mouseEntered(event);
+                case MouseEvent.MOUSE_EXITED -> listeners[i].mouseExited(event);
+                default -> sendMotion(event);
+            }
+        }
+    }
+
+    /**
+     * Sends a mouse motion event to the mouse motion listeners of its canvas.
+     *
+     * @param event The event: moved or dragged.
+     */
+    private static void sendMotion(MouseEvent event)
+    {
+        final MouseMotionListener[] listeners = event.getComponent().getMouseMotionListeners();
+        for (int i = 0; i < listeners.length; i++)
+        {
+            if (event.getID() == MouseEvent.MOUSE_DRAGGED)
+            {
+                listeners[i].mouseDragged(event);
             }
             else
             {
-                listeners[i].mouseReleased(event);
+                listeners[i].mouseMoved(event);
             }
         }
     }

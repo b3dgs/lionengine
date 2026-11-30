@@ -34,7 +34,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Test {@link InputCodes}, {@link Key}, {@link PointerButton} and {@link GamepadButton} (REQ-IN-001, ADR-0096).
+ * Test {@link InputCodes}, {@link Key}, {@link PointerButton}, {@link GamepadButton} and {@link GamepadAxis}
+ * (REQ-IN-001, REQ-IN-004, ADR-0096, ADR-0098).
  */
 final class InputCodesTest
 {
@@ -82,7 +83,13 @@ final class InputCodesTest
         assertEquals(69, check(Key.class, InputCodes.KEY_PREFIX, 0x0100, codes));
         assertEquals(3, check(PointerButton.class, InputCodes.POINTER_PREFIX, 0x0200, codes));
         assertEquals(14, check(GamepadButton.class, InputCodes.GAMEPAD_PREFIX, 0x0300, codes));
-        assertEquals(Key.NAMES.length + PointerButton.NAMES.length + GamepadButton.NAMES.length, codes.size());
+        assertEquals(6, check(GamepadAxis.class, InputCodes.GAMEPAD_AXIS_PREFIX, 0x0400, codes));
+        assertEquals(Key.NAMES.length + PointerButton.NAMES.length + GamepadButton.NAMES.length
+                     + GamepadAxis.NAMES.length, codes.size());
+        for (final Integer code : codes)
+        {
+            assertEquals(code.intValue() >= 0x0400, InputCodes.isAxis(code.intValue()));
+        }
     }
 
     /**
@@ -99,6 +106,35 @@ final class InputCodesTest
         assertEquals(0x0100, Key.A);
         assertEquals(0x0200, PointerButton.LEFT);
         assertEquals(0x0300, GamepadButton.A);
+        assertEquals("GAMEPAD_AXIS_LEFT_X", InputCodes.getName(GamepadAxis.LEFT_X));
+        assertEquals(GamepadAxis.RIGHT_TRIGGER, InputCodes.getCode("GAMEPAD_AXIS_RIGHT_TRIGGER"));
+        assertEquals(0x0400, GamepadAxis.LEFT_X);
+    }
+
+    /**
+     * Axes: the sticks pair their X and Y axes, the triggers are alone; buttons and other values are no axis.
+     */
+    @Test
+    void testAxes()
+    {
+        assertTrue(InputCodes.isStick(GamepadAxis.LEFT_X));
+        assertTrue(InputCodes.isStick(GamepadAxis.RIGHT_Y));
+        assertFalse(InputCodes.isStick(GamepadAxis.LEFT_TRIGGER));
+        assertFalse(InputCodes.isStick(GamepadAxis.RIGHT_TRIGGER));
+        assertEquals(GamepadAxis.LEFT_Y, InputCodes.getStickPair(GamepadAxis.LEFT_X));
+        assertEquals(GamepadAxis.LEFT_X, InputCodes.getStickPair(GamepadAxis.LEFT_Y));
+        assertEquals(GamepadAxis.RIGHT_Y, InputCodes.getStickPair(GamepadAxis.RIGHT_X));
+        assertEquals(GamepadAxis.RIGHT_X, InputCodes.getStickPair(GamepadAxis.RIGHT_Y));
+        assertFalse(InputCodes.isAxis(GamepadButton.BACK));
+        assertFalse(InputCodes.isAxis(GamepadAxis.RIGHT_TRIGGER + 1));
+        assertFalse(InputCodes.isAxis(-1));
+
+        final IllegalArgumentException button = assertThrows(IllegalArgumentException.class,
+                                                             () -> InputCodes.checkButton(GamepadAxis.LEFT_Y));
+        assertEquals(InputCodes.ERROR_NOT_BUTTON + "GAMEPAD_AXIS_LEFT_Y", button.getMessage());
+        final IllegalArgumentException axis = assertThrows(IllegalArgumentException.class,
+                                                           () -> InputCodes.checkAxis(Key.A));
+        assertEquals(InputCodes.ERROR_NOT_AXIS + Key.A, axis.getMessage());
     }
 
     /**
@@ -109,7 +145,7 @@ final class InputCodesTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        -1, 0, 0x00FF, 0x0145, 0x0203, 0x030E, 0x0400, Integer.MAX_VALUE, Integer.MIN_VALUE
+        -1, 0, 0x00FF, 0x0145, 0x0203, 0x030E, 0x0406, 0x04FF, 0x0500, Integer.MAX_VALUE, Integer.MIN_VALUE
     })
     void testUnknownCode(int code)
     {
@@ -127,7 +163,8 @@ final class InputCodesTest
     @ParameterizedTest
     @ValueSource(strings =
     {
-        "", "SPACE", "key_space", "KEY_space", "KEY_SPACE ", "KEY_LEFT_SHOULDER", "GAMEPAD_SPACE", "POINTER_A"
+        "", "SPACE", "key_space", "KEY_space", "KEY_SPACE ", "KEY_LEFT_SHOULDER", "GAMEPAD_SPACE", "POINTER_A",
+        "GAMEPAD_LEFT_X", "GAMEPAD_AXIS_A"
     })
     void testUnknownName(String name)
     {
@@ -146,7 +183,7 @@ final class InputCodesTest
     @ParameterizedTest
     @ValueSource(classes =
     {
-        InputCodes.class, Key.class, PointerButton.class, GamepadButton.class
+        InputCodes.class, Key.class, PointerButton.class, GamepadButton.class, GamepadAxis.class
     })
     void testNoInstance(Class<?> type) throws ReflectiveOperationException
     {

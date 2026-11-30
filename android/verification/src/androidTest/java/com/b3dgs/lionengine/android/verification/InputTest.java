@@ -41,20 +41,24 @@ import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.PointerConversion;
 
 /**
- * Runs the pure logic of {@code input-api} on Android API 21 (ADR-0044, ADR-0096, ADR-0097): the code names both ways
- * and their refusal, the bindings built in code and read from a definition file with its errors, the per-step edges
- * (press, hold, release, a tap inside one step, edges waiting without a step, several codes per action, key repeat
- * ignored), the rebinding, and the device events (detached at creation, key repeat not posted, the ring of reused
- * events and its drops, detach releasing the held codes). Expected values are the ones of the JVM tests of
- * {@code lionengine-input-api} (InputCodesTest, BindingsBuilderTest, BindingsTest, InputStateTest, DeviceEventsTest,
- * InputDeviceContract).
+ * Runs the pure logic of {@code input-api} on Android API 21 (ADR-0044, ADR-0096, ADR-0097, ADR-0098): the code names
+ * both ways and their refusal, the bindings built in code and read from a definition file with its errors, the
+ * per-step edges (press, hold, release, a tap inside one step, edges waiting without a step, several codes per action,
+ * key repeat ignored), the rebinding, the device events (detached at creation, key repeat not posted, the ring of
+ * reused events and its drops, detach releasing the held codes), the analog values (key signs, the largest magnitude,
+ * the radial dead zone with its rescale, a trigger, signs and dead zones read from a file) and the pointer positions
+ * (converted at delivery, flagged outside, exit and detach). Expected values are the ones of the JVM tests of
+ * {@code lionengine-input-api} (InputCodesTest, BindingsBuilderTest, BindingsTest, InputStateTest,
+ * InputStateAnalogTest, InputStatePointerTest, DeviceEventsTest, DeviceEventsAnalogTest, InputDeviceContract).
  */
 @RunWith(AndroidJUnit4.class)
 public final class InputTest
@@ -65,6 +69,8 @@ public final class InputTest
     private static final Action FIRE = new Action(1, "fire", ActionKind.DIGITAL);
     /** Analog action. */
     private static final Action MOVE = new Action(2, "move", ActionKind.ANALOG);
+    /** Tolerance of the analog values. */
+    private static final double EPSILON = 1E-12;
     /** Bindings file. */
     private static final String FILE = "{\n"
                                        + "  \"format\": \"lionengine.bindings\",\n"
@@ -171,8 +177,12 @@ public final class InputTest
         final DefinitionException error = assertThrows(DefinitionException.class, () -> read(unknown));
         assertEquals("Unknown input code name: KEY_Q_ (bindings.json:5:27, $.actions.jump[1], jump)",
                      error.getMessage());
-        final String analog = FILE.replace("\"move\": []", "\"move\": [\"KEY_A\"]");
-        assertThrows(DefinitionException.class, () -> read(analog));
+        final String negative = FILE.replace("\"KEY_W\"", "\"-KEY_W\"");
+        final DefinitionException sign = assertThrows(DefinitionException.class, () -> read(negative));
+        assertEquals("A digital action takes the sign 1 only: jump (bindings.json:5:27, $.actions.jump[1], jump)",
+                     sign.getMessage());
+        final String axis = FILE.replace("\"KEY_W\"", "\"GAMEPAD_AXIS_LEFT_X\"");
+        assertThrows(DefinitionException.class, () -> read(axis));
         final String twice = FILE.replace("\"KEY_W\"", "\"KEY_SPACE\"");
         assertThrows(DefinitionException.class, () -> read(twice));
         final String version = FILE.replace("\"version\": 1", "\"version\": 2");
@@ -255,6 +265,123 @@ public final class InputTest
         assertFalse(events.isAttached());
         assertEquals("R", step(state, JUMP));
         assertThrows(IllegalArgumentException.class, () -> events.attach(null));
+    }
+
+    /**
+     * Analog values: key signs, the first binding on a tie, the radial dead zone of a stick with its rescale, the
+     * largest magnitude, a trigger, and signs and dead zones read from a file.
+     */
+    @Test
+    public void testAnalog()
+    {
+        final String file = FILE.replace("\"move\": []",
+                                         "\"move\": [\"-KEY_LEFT\", \"KEY_RIGHT\", "
+                                                           + "{\"code\": \"GAMEPAD_AXIS_LEFT_X\", \"deadZone\": 0.2}, "
+                                                           + "\"GAMEPAD_AXIS_RIGHT_TRIGGER\"]");
+        final InputState state = new InputState(read(file));
+
+        state.advance();
+        assertEquals(0.0, state.getValue(MOVE), 0.0);
+        state.press(Key.LEFT);
+        state.press(Key.RIGHT);
+        state.advance();
+        assertEquals(-1.0, state.getValue(MOVE), 0.0);
+        state.release(Key.LEFT);
+        state.release(Key.RIGHT);
+        state.setAxis(GamepadAxis.LEFT_X, 0.12);
+        state.setAxis(GamepadAxis.LEFT_Y, 0.16);
+        state.advance();
+        assertEquals(0.0, state.getValue(MOVE), 0.0);
+        state.setAxis(GamepadAxis.LEFT_X, 0.3);
+        state.setAxis(GamepadAxis.LEFT_Y, 0.4);
+        state.advance();
+        assertEquals(0.225, state.getValue(MOVE), EPSILON);
+        state.setAxis(GamepadAxis.LEFT_X, -0.6);
+        state.setAxis(GamepadAxis.LEFT_Y, 0.0);
+        state.setAxis(GamepadAxis.RIGHT_TRIGGER, 0.15);
+        state.advance();
+        assertEquals(-0.5, state.getValue(MOVE), EPSILON);
+        state.setAxis(GamepadAxis.RIGHT_TRIGGER, 1.0);
+        state.advance();
+        assertEquals(1.0, state.getValue(MOVE), EPSILON);
+        state.setAxis(GamepadAxis.LEFT_X, 1.0);
+        state.setAxis(GamepadAxis.LEFT_Y, 1.0);
+        state.setAxis(GamepadAxis.RIGHT_TRIGGER, 0.0);
+        state.advance();
+        assertEquals(0.7071067811865475, state.getValue(MOVE), EPSILON);
+        assertThrows(IllegalArgumentException.class, () -> state.getValue(JUMP));
+        assertThrows(IllegalArgumentException.class, () -> state.press(GamepadAxis.LEFT_X));
+    }
+
+    /**
+     * Pointer positions: converted at their delivery with the conversion current then, flagged outside beyond the
+     * frame, kept outside at exit and at detach; axes set back to 0 at detach.
+     */
+    @Test
+    public void testPointer()
+    {
+        final ListInbox inbox = new ListInbox();
+        final double[] scale =
+        {
+            1.0
+        };
+        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new PointerConversion()
+        {
+            @Override
+            public boolean contains(double deviceX, double deviceY)
+            {
+                return deviceX >= 10.0 && deviceY >= 10.0 && deviceX < 110.0 && deviceY < 110.0;
+            }
+
+            @Override
+            public double toLogicalX(double deviceX)
+            {
+                return (deviceX - 10.0) / scale[0];
+            }
+
+            @Override
+            public double toLogicalY(double deviceY)
+            {
+                return (deviceY - 10.0) / scale[0];
+            }
+        });
+        final InputState state = new InputState(new BindingsBuilder().bind(MOVE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+                                                                     .build());
+        events.attach(state);
+
+        assertFalse(state.isPointerInside(0));
+        assertTrue(events.move(0, 30.0, 50.0));
+        assertTrue(events.axis(GamepadAxis.RIGHT_TRIGGER, 0.25));
+        scale[0] = 2.0;
+        inbox.deliverAll();
+        state.advance();
+        assertEquals(10.0, state.getPointerX(0), 0.0);
+        assertEquals(20.0, state.getPointerY(0), 0.0);
+        assertTrue(state.isPointerInside(0));
+        assertEquals(0.25, state.getValue(MOVE), 0.0);
+
+        events.move(0, 5.0, 50.0);
+        inbox.deliverAll();
+        state.advance();
+        assertEquals(-2.5, state.getPointerX(0), 0.0);
+        assertFalse(state.isPointerInside(0));
+
+        events.move(0, 30.0, 50.0);
+        events.exit(0);
+        inbox.deliverAll();
+        state.advance();
+        assertEquals(10.0, state.getPointerX(0), 0.0);
+        assertFalse(state.isPointerInside(0));
+
+        events.move(0, 30.0, 50.0);
+        inbox.deliverAll();
+        state.advance();
+        assertTrue(state.isPointerInside(0));
+        events.detach();
+        state.advance();
+        assertFalse(state.isPointerInside(0));
+        assertEquals(0.0, state.getValue(MOVE), 0.0);
+        assertThrows(IllegalArgumentException.class, () -> events.move(InputState.POINTERS, 0.0, 0.0));
     }
 
     /**

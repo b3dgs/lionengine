@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Inbox;
@@ -36,13 +37,17 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Contract suite of {@link InputDevice} (REQ-IN-002, REQ-IN-003, REQ-IN-005, ADR-0035, ADR-0040, ADR-0045, ADR-0097).
+ * Contract suite of {@link InputDevice} (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, ADR-0035, ADR-0040, ADR-0045,
+ * ADR-0046, ADR-0097, ADR-0098).
  *
  * <p>
  * Published in the {@code input-api} test JAR: every device binds it by extending this class, creating a device on
  * an inbox and emitting its platform events for engine codes, on the calling thread, as its platform thread would.
  * The suite checks the routing to the attached state, key repeat, taps, detachment, the change of state and the
- * hand-off from another thread, where each press must be seen by exactly one update step.
+ * hand-off from another thread, where each press must be seen by exactly one update step. A device with axes
+ * ({@link #hasAxes()}) is also checked for its axis values, a device with a pointer ({@link #hasPointer()}) for the
+ * conversion of its positions at delivery, its exit, its detachment and positions posted from another thread; the
+ * tests of a capability the device lacks are skipped.
  * </p>
  */
 public abstract class InputDeviceContract
@@ -70,6 +75,20 @@ public abstract class InputDeviceContract
     private static final Action FIRST = new Action(0, "first", ActionKind.DIGITAL);
     /** Action of the second code. */
     private static final Action SECOND = new Action(1, "second", ActionKind.DIGITAL);
+    /** Analog action of the right trigger, with no dead zone. */
+    private static final Action THROTTLE = new Action(2, "throttle", ActionKind.ANALOG);
+    /** Positions posted by the threaded pointer test. */
+    private static final int MOVES = 200;
+    /** Column of a pointer sample: horizontal device position. */
+    private static final int DEVICE_X = 0;
+    /** Column of a pointer sample: vertical device position. */
+    private static final int DEVICE_Y = 1;
+    /** Column of a pointer sample: expected horizontal logical position. */
+    private static final int LOGICAL_X = 2;
+    /** Column of a pointer sample: expected vertical logical position. */
+    private static final int LOGICAL_Y = 3;
+    /** Column of a pointer sample: {@code 1} if expected inside, {@code 0} if outside. */
+    private static final int INSIDE = 4;
 
     /**
      * Creates a device, detached, posting to an inbox.
@@ -103,14 +122,110 @@ public abstract class InputDeviceContract
     protected abstract int[] getCodes();
 
     /**
-     * Creates a state with the two codes bound to two actions.
+     * Tells whether the device posts axis values; {@link #axis(InputDevice, int, double)} is then implemented.
+     *
+     * @return {@code true} if it does, {@code false} by default.
+     */
+    protected boolean hasAxes()
+    {
+        return false;
+    }
+
+    /**
+     * Emits the platform event that sets an axis, as the platform thread of the device would.
+     *
+     * @param device The device.
+     * @param axis The axis code.
+     * @param value The raw value.
+     */
+    protected void axis(InputDevice device, int axis, double value)
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Tells whether the device posts the positions of pointer {@code 0}; {@link #move(InputDevice, double, double)},
+     * {@link #exit(InputDevice)} and {@link #getPointerSamples()} are then implemented.
+     *
+     * @return {@code true} if it does, {@code false} by default.
+     */
+    protected boolean hasPointer()
+    {
+        return false;
+    }
+
+    /**
+     * Emits the platform event that moves pointer {@code 0} to a device-pixel position, as the platform thread of the
+     * device would.
+     *
+     * @param device The device.
+     * @param deviceX The horizontal position in device pixels, from {@link #getPointerSamples()}.
+     * @param deviceY The vertical position in device pixels, from {@link #getPointerSamples()}.
+     */
+    protected void move(InputDevice device, double deviceX, double deviceY)
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Emits the platform event of pointer {@code 0} leaving the surface, as the platform thread of the device would.
+     *
+     * @param device The device.
+     */
+    protected void exit(InputDevice device)
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Returns positions of pointer {@code 0} with their conversion by the device: rows of device X, device Y, logical
+     * X, logical Y, and {@code 1} inside or {@code 0} outside the presented frame. The first row is inside; at least
+     * two rows, with distinct logical positions.
+     *
+     * @return The samples.
+     */
+    protected double[][] getPointerSamples()
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Creates a state with the two codes bound to two actions, and the right trigger bound to an analog action.
      *
      * @return The state.
      */
     private InputState state()
     {
         final int[] codes = getCodes();
-        return new InputState(new BindingsBuilder().bind(FIRST, codes[0]).bind(SECOND, codes[1]).build());
+        return new InputState(new BindingsBuilder().bind(FIRST, codes[0])
+                                                   .bind(SECOND, codes[1])
+                                                   .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+                                                   .build());
+    }
+
+    /**
+     * Moves pointer {@code 0} to a sample.
+     *
+     * @param device The device.
+     * @param sample The sample.
+     */
+    private void move(InputDevice device, double[] sample)
+    {
+        move(device, sample[DEVICE_X], sample[DEVICE_Y]);
+    }
+
+    /**
+     * Checks that the state of a step has pointer {@code 0} at a sample.
+     *
+     * @param state The state.
+     * @param sample The sample.
+     * @param inside {@code true} if expected inside.
+     */
+    private static void assertPointer(InputState state, double[] sample, boolean inside)
+    {
+        assertEquals(sample[LOGICAL_X], state.getPointerX(0));
+        assertEquals(sample[LOGICAL_Y], state.getPointerY(0));
+        assertEquals(inside, state.isPointerInside(0));
     }
 
     /**
@@ -385,6 +500,185 @@ public abstract class InputDeviceContract
                 if (System.nanoTime() > end)
                 {
                     failure.set(new AssertionError("Tap not seen in time: " + i));
+                }
+                Thread.onSpinWait();
+            }
+        }
+    }
+
+    /**
+     * An axis value reaches the state at the step after it arrived; detaching sets it back to 0.
+     */
+    @Test
+    void testAxis()
+    {
+        Assumptions.assumeTrue(hasAxes(), "No axis");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+
+        axis(device, GamepadAxis.RIGHT_TRIGGER, 0.5);
+        assertEquals(0.0, state.getValue(THROTTLE));
+        step(inbox, state);
+        assertEquals(0.5, state.getValue(THROTTLE));
+
+        axis(device, GamepadAxis.RIGHT_TRIGGER, 0.5);
+        step(inbox, state);
+        assertEquals(0.5, state.getValue(THROTTLE));
+
+        device.detach();
+        state.advance();
+        assertEquals(0.0, state.getValue(THROTTLE));
+    }
+
+    /**
+     * Each sample position reaches the state at the step after it arrived, converted to logical-frame pixels and
+     * flagged inside or outside the presented frame.
+     */
+    @Test
+    void testPointerSamples()
+    {
+        Assumptions.assumeTrue(hasPointer(), "No pointer");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+
+        for (final double[] sample : getPointerSamples())
+        {
+            move(device, sample);
+            step(inbox, state);
+            assertPointer(state, sample, sample[INSIDE] > 0.0);
+        }
+    }
+
+    /**
+     * Leaving the surface and detaching keep the last position, flagged outside.
+     */
+    @Test
+    void testPointerExitAndDetach()
+    {
+        Assumptions.assumeTrue(hasPointer(), "No pointer");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+        final double[] sample = getPointerSamples()[0];
+
+        move(device, sample);
+        step(inbox, state);
+        assertPointer(state, sample, true);
+        exit(device);
+        step(inbox, state);
+        assertPointer(state, sample, false);
+
+        move(device, sample);
+        step(inbox, state);
+        assertPointer(state, sample, true);
+        device.detach();
+        state.advance();
+        assertPointer(state, sample, false);
+    }
+
+    /**
+     * Positions posted on another thread while the loop runs zero, one or several steps per iteration: each is seen by
+     * a step with both coordinates of the same post, converted at its delivery.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testPointerOtherThread() throws InterruptedException
+    {
+        Assumptions.assumeTrue(hasPointer(), "No pointer");
+        final double[][] samples = getPointerSamples();
+        final InputState state = state();
+        final AtomicInteger seen = new AtomicInteger(-1);
+        final AtomicReference<AssertionError> failure = new AtomicReference<>();
+        final ControllableClock clock = new ControllableClock();
+        final GameLoop loop = new GameLoop(new LoopConfig(RATE, LAG_CAP, 1.0, SNAP, INBOX), clock, new Log(), step ->
+        {
+            state.advance();
+            observe(state, samples, seen, failure);
+        }, (alpha, delta) ->
+        {
+            // No rendering in this test.
+        });
+        final InputDevice device = createDevice(loop.getInbox());
+        device.attach(state);
+        loop.iterate();
+        final Thread producer = new Thread(() -> produceMoves(device, samples, seen, failure));
+
+        producer.start();
+        int frame = 0;
+        final long end = System.nanoTime() + TIMEOUT;
+        while (producer.isAlive() && System.nanoTime() < end)
+        {
+            clock.advance(STEPS[frame % STEPS.length] * NANOS / RATE);
+            loop.iterate();
+            frame++;
+        }
+        producer.join();
+
+        assertNull(failure.get());
+        assertEquals((MOVES - 1) % samples.length, seen.get());
+    }
+
+    /**
+     * Records the sample of pointer {@code 0} seen by a step, or a failure when the position is no sample or mixes two.
+     *
+     * @param state The state of the step.
+     * @param samples The samples.
+     * @param seen The index of the sample seen, {@code -1} before any.
+     * @param failure The failure, set on a position that is no sample.
+     */
+    private static void observe(InputState state,
+                                double[][] samples,
+                                AtomicInteger seen,
+                                AtomicReference<AssertionError> failure)
+    {
+        if (seen.get() >= 0 || state.isPointerInside(0))
+        {
+            int found = -1;
+            for (int i = 0; i < samples.length && found < 0; i++)
+            {
+                if (Double.compare(samples[i][LOGICAL_X], state.getPointerX(0)) == 0
+                    && Double.compare(samples[i][LOGICAL_Y], state.getPointerY(0)) == 0)
+                {
+                    found = i;
+                }
+            }
+            if (found < 0)
+            {
+                failure.compareAndSet(null, new AssertionError("Position of no sample: " + state.getPointerX(0)));
+            }
+            seen.set(found);
+        }
+    }
+
+    /**
+     * Posts the positions of the threaded pointer test, each one once a step saw the previous one.
+     *
+     * @param device The device.
+     * @param samples The samples, posted in turn.
+     * @param seen The index of the sample seen by the last step.
+     * @param failure The failure, set when a position is not seen in time.
+     */
+    private void produceMoves(InputDevice device,
+                              double[][] samples,
+                              AtomicInteger seen,
+                              AtomicReference<AssertionError> failure)
+    {
+        final long end = System.nanoTime() + TIMEOUT;
+        for (int i = 0; i < MOVES && failure.get() == null; i++)
+        {
+            final int index = i % samples.length;
+            move(device, samples[index]);
+            while (seen.get() != index && failure.get() == null)
+            {
+                if (System.nanoTime() > end)
+                {
+                    failure.set(new AssertionError("Position not seen in time: " + i));
                 }
                 Thread.onSpinWait();
             }

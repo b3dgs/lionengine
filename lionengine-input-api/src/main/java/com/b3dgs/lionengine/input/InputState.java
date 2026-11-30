@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Action state seen by the update steps, with per-step edges (REQ-IN-001, REQ-IN-003, ADR-0035, ADR-0040, ADR-0096).
+ * Action state seen by the update steps, with per-step edges, analog values and pointer positions (REQ-IN-001,
+ * REQ-IN-003, REQ-IN-004, ADR-0035, ADR-0040, ADR-0046, ADR-0096, ADR-0098).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -37,6 +38,25 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
+ * Analog actions: {@link #setAxis(int, double)} sets the raw value of a gamepad axis; at each {@link #advance()} an
+ * analog action takes the value of largest magnitude among its bindings (the first in binding order on a tie): a
+ * button gives its sign while held and {@code 0} otherwise, an axis its value after the dead zone of its binding, times
+ * its sign. A stick takes a radial dead zone over its two axes: when the magnitude of the stick is at most the dead
+ * zone both axes give {@code 0}, above it the magnitude is rescaled from {@code [deadZone, 1]} to {@code [0, 1]} (and
+ * capped at {@code 1}) in the direction of the stick; a trigger takes the dead zone on its own value. The step reads
+ * {@link #getValue(Action)}, in {@code [-1, 1]}. A value is a level, not an edge: a press and a release of a button
+ * before one step leave it at {@code 0}.
+ * </p>
+ *
+ * <p>
+ * Pointers: {@link #setPointer(int, double, double, boolean)} sets the position of a pointer ({@link #POINTERS} of
+ * them, the mouse is pointer {@code 0}) in logical-frame pixels, origin at the top-left, Y down, converted by the
+ * adapter's inbox event with the presentation geometry, and whether it is inside the presented frame. The step reads
+ * {@link #getPointerX(int)}, {@link #getPointerY(int)} and {@link #isPointerInside(int)}, as they were at the last
+ * {@link #advance()}. A pointer starts at {@code (0, 0)}, outside.
+ * </p>
+ *
+ * <p>
  * Runtime thread only; allocates nothing except in {@link #setBindings(Bindings)}.
  * </p>
  *
@@ -48,6 +68,13 @@ public final class InputState
     static final String ERROR_UNDECLARED = "Action not declared in the bindings: ";
     /** Error start: action not digital. */
     static final String ERROR_NOT_DIGITAL = "Action not digital: ";
+    /** Error start: action not analog. */
+    static final String ERROR_NOT_ANALOG = "Action not analog: ";
+    /** Error start: pointer index out of range. */
+    static final String ERROR_POINTER = "Pointer index out of range: ";
+
+    /** Number of pointers: the mouse is pointer {@code 0}, touches are pointers {@code 0} and up. */
+    public static final int POINTERS = 10;
 
     /** State bit: the action is down in the current step. */
     private static final int DOWN = 1;
@@ -84,6 +111,22 @@ public final class InputState
     private int[] heldCount;
     /** State bits of each action, by id: {@link #DOWN}, {@link #PRESSED}, {@link #RELEASED} and the pending edges. */
     private int[] flags;
+    /** Value of each analog action in the current step, by id. */
+    private double[] values;
+    /** Raw value of each axis, by code minus {@link GamepadAxis#FIRST} (pending state). */
+    private final double[] axes = new double[GamepadAxis.NAMES.length];
+    /** Horizontal position of each pointer (pending state). */
+    private final double[] pendingX = new double[POINTERS];
+    /** Vertical position of each pointer (pending state). */
+    private final double[] pendingY = new double[POINTERS];
+    /** Whether each pointer is inside the presented frame (pending state). */
+    private final boolean[] pendingInside = new boolean[POINTERS];
+    /** Horizontal position of each pointer in the current step. */
+    private final double[] pointerX = new double[POINTERS];
+    /** Vertical position of each pointer in the current step. */
+    private final double[] pointerY = new double[POINTERS];
+    /** Whether each pointer is inside the presented frame in the current step. */
+    private final boolean[] pointerInside = new boolean[POINTERS];
 
     /**
      * Creates a state with no code held and no action down.
@@ -96,6 +139,7 @@ public final class InputState
         this.bindings = check(bindings);
         heldCount = new int[bindings.getIdLimit()];
         flags = new int[bindings.getIdLimit()];
+        values = new double[bindings.getIdLimit()];
     }
 
     /**
@@ -115,8 +159,9 @@ public final class InputState
      * The pending state of each action is derived again from the held codes. An action declared by both bindings (same
      * id and equal value) keeps its pending edges and its state in the current step, and gets a pressed or released
      * edge at the next step if the new codes change whether it is held. An action new to these bindings starts up in
-     * the current step and gets a pressed edge at the next step if one of its codes is held. Allocates the per-action
-     * tables.
+     * the current step and gets a pressed edge at the next step if one of its codes is held. An analog action keeps its
+     * value in the current step if declared by both bindings, starts at {@code 0} otherwise, and takes its new codes
+     * at the next step. Allocates the per-action tables.
      * </p>
      *
      * @param bindings The new bindings (never {@code null}).
@@ -127,6 +172,7 @@ public final class InputState
         final Bindings next = check(bindings);
         final int[] counts = countHeld(next);
         final int[] nextFlags = new int[counts.length];
+        final double[] nextValues = new double[counts.length];
         for (int id = 0; id < counts.length; id++)
         {
             final Action action = next.getAction(id);
@@ -135,6 +181,7 @@ public final class InputState
             {
                 wasHeld = heldCount[id] > 0;
                 nextFlags[id] = flags[id];
+                nextValues[id] = values[id];
             }
             final boolean isHeld = counts[id] > 0;
             if (isHeld && !wasHeld)
@@ -149,17 +196,18 @@ public final class InputState
         this.bindings = next;
         heldCount = counts;
         flags = nextFlags;
+        values = nextValues;
     }
 
     /**
      * Applies the press of a code to the pending state. Runtime thread, from an inbox event.
      *
-     * @param code The input code, such as {@link Key#SPACE}.
-     * @throws IllegalArgumentException If the code is not defined.
+     * @param code The input code of a button, such as {@link Key#SPACE}.
+     * @throws IllegalArgumentException If the code is not defined, or is an axis.
      */
     public void press(int code)
     {
-        InputCodes.checkCode(code);
+        InputCodes.checkButton(code);
         if (!held[code])
         {
             held[code] = true;
@@ -179,12 +227,12 @@ public final class InputState
     /**
      * Applies the release of a code to the pending state. Runtime thread, from an inbox event.
      *
-     * @param code The input code, such as {@link Key#SPACE}.
-     * @throws IllegalArgumentException If the code is not defined.
+     * @param code The input code of a button, such as {@link Key#SPACE}.
+     * @throws IllegalArgumentException If the code is not defined, or is an axis.
      */
     public void release(int code)
     {
-        InputCodes.checkCode(code);
+        InputCodes.checkButton(code);
         if (held[code])
         {
             held[code] = false;
@@ -202,8 +250,50 @@ public final class InputState
     }
 
     /**
+     * Applies the raw value of an axis to the pending state, clamped to {@code [-1, 1]} for a stick axis and to
+     * {@code [0, 1]} for a trigger. Runtime thread, from an inbox event.
+     *
+     * @param axis The axis code, such as {@link GamepadAxis#LEFT_X}.
+     * @param value The raw value, before the dead zone.
+     * @throws IllegalArgumentException If the code is not an axis, or the value is not a number.
+     */
+    public void setAxis(int axis, double value)
+    {
+        InputCodes.checkAxis(axis);
+        if (Double.isNaN(value))
+        {
+            throw new IllegalArgumentException("Axis value must be a number");
+        }
+        final double min = InputCodes.isStick(axis) ? -1.0 : 0.0;
+        axes[axis - GamepadAxis.FIRST] = Math.clamp(value, min, 1.0);
+    }
+
+    /**
+     * Applies the position of a pointer to the pending state. Runtime thread, from an inbox event that converted it
+     * from device pixels with the presentation geometry (ADR-0046).
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @param x The horizontal position in logical-frame pixels.
+     * @param y The vertical position in logical-frame pixels, Y down.
+     * @param inside {@code true} if the position is inside the presented frame.
+     * @throws IllegalArgumentException If the index is out of range or a position is not finite.
+     */
+    public void setPointer(int pointer, double x, double y, boolean inside)
+    {
+        checkPointer(pointer);
+        if (!Double.isFinite(x) || !Double.isFinite(y))
+        {
+            throw new IllegalArgumentException("Pointer position must be finite");
+        }
+        pendingX[pointer] = x;
+        pendingY[pointer] = y;
+        pendingInside[pointer] = inside;
+    }
+
+    /**
      * Advances to the next update step: the pending state becomes the state of the step and the pending edges are
-     * consumed. Called once per update step, before the scene update, by the loop's update callback (ADR-0040).
+     * consumed; the analog values are computed and the pointer positions taken. Called once per update step, before
+     * the scene update, by the loop's update callback (ADR-0040).
      */
     public void advance()
     {
@@ -225,6 +315,10 @@ public final class InputState
             }
             flags[id] = state;
         }
+        advanceAnalog();
+        System.arraycopy(pendingX, 0, pointerX, 0, POINTERS);
+        System.arraycopy(pendingY, 0, pointerY, 0, POINTERS);
+        System.arraycopy(pendingInside, 0, pointerInside, 0, POINTERS);
     }
 
     /**
@@ -264,6 +358,163 @@ public final class InputState
     }
 
     /**
+     * Returns the value of an analog action in the current step.
+     *
+     * @param action An analog action of the bindings.
+     * @return The value in {@code [-1, 1]} at the last {@link #advance()}, {@code 0} before the first.
+     * @throws IllegalArgumentException If the action is {@code null}, not declared in the bindings, or not analog.
+     */
+    public double getValue(Action action)
+    {
+        checkDeclared(action);
+        if (action.kind() != ActionKind.ANALOG)
+        {
+            throw new IllegalArgumentException(ERROR_NOT_ANALOG + action);
+        }
+        return values[action.id()];
+    }
+
+    /**
+     * Returns the horizontal position of a pointer in the current step.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @return The position in logical-frame pixels at the last {@link #advance()}; outside {@code [0, logical width)}
+     *         when the pointer is outside the presented frame.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public double getPointerX(int pointer)
+    {
+        checkPointer(pointer);
+        return pointerX[pointer];
+    }
+
+    /**
+     * Returns the vertical position of a pointer in the current step.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @return The position in logical-frame pixels, Y down, at the last {@link #advance()}; outside
+     *         {@code [0, logical height)} when the pointer is outside the presented frame.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public double getPointerY(int pointer)
+    {
+        checkPointer(pointer);
+        return pointerY[pointer];
+    }
+
+    /**
+     * Tells whether a pointer is inside the presented frame in the current step.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @return {@code true} if it was inside at the last {@link #advance()}; {@code false} before its first position,
+     *         when it left the surface or when its device was detached.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public boolean isPointerInside(int pointer)
+    {
+        checkPointer(pointer);
+        return pointerInside[pointer];
+    }
+
+    /**
+     * Computes the value of each analog action from the pending state.
+     */
+    private void advanceAnalog()
+    {
+        for (int id = 0; id < values.length; id++)
+        {
+            final Action action = bindings.getAction(id);
+            if (action != null && action.kind() == ActionKind.ANALOG)
+            {
+                values[id] = computeValue(id);
+            }
+        }
+    }
+
+    /**
+     * Computes the value of an analog action: the binding of largest magnitude, the first on a tie.
+     *
+     * @param id The action id.
+     * @return The value in {@code [-1, 1]}.
+     */
+    private double computeValue(int id)
+    {
+        final int[] codes = bindings.codesOf(id);
+        final int[] signs = bindings.signsOf(id);
+        final double[] deadZones = bindings.deadZonesOf(id);
+        double best = 0.0;
+        for (int i = 0; i < codes.length; i++)
+        {
+            final int code = codes[i];
+            double value = 0.0;
+            if (InputCodes.isAxis(code))
+            {
+                value = signs[i] * getAxisValue(code, deadZones[i]);
+            }
+            else if (held[code])
+            {
+                value = signs[i];
+            }
+            if (Math.abs(value) > Math.abs(best))
+            {
+                best = value;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Returns the value of an axis after a dead zone: radial over the stick for a stick axis, on the value for a
+     * trigger, then rescaled to {@code [0, 1]} in magnitude.
+     *
+     * @param axis The axis code.
+     * @param deadZone The dead zone, in {@code [0, 1)}.
+     * @return The value, in {@code [-1, 1]} for a stick axis and {@code [0, 1]} for a trigger.
+     */
+    private double getAxisValue(int axis, double deadZone)
+    {
+        final double value = axes[axis - GamepadAxis.FIRST];
+        final double result;
+        if (InputCodes.isStick(axis))
+        {
+            final double other = axes[InputCodes.getStickPair(axis) - GamepadAxis.FIRST];
+            final double magnitude = Math.sqrt(value * value + other * other);
+            result = magnitude <= deadZone ? 0.0 : value * rescale(magnitude, deadZone) / magnitude;
+        }
+        else
+        {
+            result = value <= deadZone ? 0.0 : rescale(value, deadZone);
+        }
+        return result;
+    }
+
+    /**
+     * Rescales a magnitude above a dead zone to {@code [0, 1]}.
+     *
+     * @param magnitude The magnitude, above the dead zone.
+     * @param deadZone The dead zone, in {@code [0, 1)}.
+     * @return The rescaled magnitude, capped at {@code 1}.
+     */
+    private static double rescale(double magnitude, double deadZone)
+    {
+        return Math.min(1.0, (magnitude - deadZone) / (1.0 - deadZone));
+    }
+
+    /**
+     * Checks a pointer index.
+     *
+     * @param pointer The index.
+     * @throws IllegalArgumentException If out of {@code [0, POINTERS)}.
+     */
+    static void checkPointer(int pointer)
+    {
+        if (pointer < 0 || pointer >= POINTERS)
+        {
+            throw new IllegalArgumentException(ERROR_POINTER + pointer);
+        }
+    }
+
+    /**
      * Counts the held codes of each action of bindings.
      *
      * @param next The bindings.
@@ -287,6 +538,20 @@ public final class InputState
     }
 
     /**
+     * Checks that an action is declared in the bindings.
+     *
+     * @param action The action.
+     * @throws IllegalArgumentException If the action is {@code null} or not declared in the bindings.
+     */
+    private void checkDeclared(Action action)
+    {
+        if (!bindings.contains(action))
+        {
+            throw new IllegalArgumentException(ERROR_UNDECLARED + action);
+        }
+    }
+
+    /**
      * Checks that an action can be read as digital.
      *
      * @param action The action.
@@ -295,10 +560,7 @@ public final class InputState
      */
     private int checkDigital(Action action)
     {
-        if (!bindings.contains(action))
-        {
-            throw new IllegalArgumentException(ERROR_UNDECLARED + action);
-        }
+        checkDeclared(action);
         if (action.kind() != ActionKind.DIGITAL)
         {
             throw new IllegalArgumentException(ERROR_NOT_DIGITAL + action);

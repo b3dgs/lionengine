@@ -23,7 +23,7 @@ package com.b3dgs.lionengine.input;
  * Codes are engine-defined {@code int} constants in the gamepad range {@code [0x0300, 0x03FF]} of the flat code
  * space of {@link InputCodes}, named by their position on the pad: {@link #A} is the bottom face button whatever
  * its printed label. In a bindings file a button is named {@code GAMEPAD_} followed by the constant name, for
- * example {@code GAMEPAD_A}. Sticks and triggers are analog axes, defined with the analog values (ADR-0035).
+ * example {@code GAMEPAD_A}. Sticks and triggers are analog axes: {@link GamepadAxis}.
  * </p>
  *
  * @since 11.0.0

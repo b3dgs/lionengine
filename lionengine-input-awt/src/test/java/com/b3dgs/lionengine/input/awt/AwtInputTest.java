@@ -148,7 +148,7 @@ final class AwtInputTest
     }
 
     /**
-     * Keys and buttons without engine code, key typing and the other mouse events post nothing.
+     * Keys and buttons without engine code, key typing and clicks post nothing.
      */
     @Test
     void testIgnored()
@@ -171,8 +171,6 @@ final class AwtInputTest
         AwtInputFixtures.send(AwtInputFixtures.mouse(canvas, MouseEvent.MOUSE_RELEASED, MouseEvent.NOBUTTON));
         keys.keyTyped(new KeyEvent(canvas, KeyEvent.KEY_TYPED, 0L, 0, KeyEvent.VK_UNDEFINED, 'a'));
         mouse.mouseClicked(click);
-        mouse.mouseEntered(click);
-        mouse.mouseExited(click);
 
         assertTrue(inbox.getPosted().isEmpty());
         assertEquals(0L, input.getDroppedCount());

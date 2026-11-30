@@ -20,14 +20,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The flat space of engine input codes and their definition-file names (REQ-IN-001, ADR-0035, ADR-0096).
+ * The flat space of engine input codes and their definition-file names (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096,
+ * ADR-0098).
  *
  * <p>
  * Every physical input is one {@code int} code, unique across the device kinds, which own disjoint ranges:
  * {@link Key} {@code [0x0100, 0x01FF]}, {@link PointerButton} {@code [0x0200, 0x02FF]}, {@link GamepadButton}
- * {@code [0x0300, 0x03FF]}. A binding is therefore one {@code int}. A code's name in a bindings file is the device
- * prefix ({@link #KEY_PREFIX}, {@link #POINTER_PREFIX}, {@link #GAMEPAD_PREFIX}) followed by the constant name, for
- * example {@code KEY_SPACE}, {@code POINTER_LEFT}, {@code GAMEPAD_A}; names are case-sensitive.
+ * {@code [0x0300, 0x03FF]}, {@link GamepadAxis} {@code [0x0400, 0x04FF]}. A binding is therefore one {@code int}. The
+ * axes ({@link #isAxis(int)}) carry an analog value; every other code is a button, pressed or released. A code's name
+ * in a bindings file is the device prefix ({@link #KEY_PREFIX}, {@link #POINTER_PREFIX}, {@link #GAMEPAD_PREFIX},
+ * {@link #GAMEPAD_AXIS_PREFIX}) followed by the constant name, for example {@code KEY_SPACE}, {@code POINTER_LEFT},
+ * {@code GAMEPAD_A}, {@code GAMEPAD_AXIS_LEFT_X}; names are case-sensitive.
  * </p>
  *
  * <p>
@@ -44,14 +47,23 @@ public final class InputCodes
     public static final String POINTER_PREFIX = "POINTER_";
     /** Prefix of the gamepad button names in definition files. */
     public static final String GAMEPAD_PREFIX = "GAMEPAD_";
+    /** Prefix of the gamepad axis names in definition files. */
+    public static final String GAMEPAD_AXIS_PREFIX = "GAMEPAD_AXIS_";
 
     /** Exclusive upper bound of the codes: size of the tables indexed by code. */
-    static final int LIMIT = 0x0400;
+    static final int LIMIT = 0x0500;
 
     /** Error start: unknown code. */
     static final String ERROR_CODE = "Unknown input code: ";
     /** Error start: unknown code name. */
     static final String ERROR_NAME = "Unknown input code name: ";
+    /** Error start: an axis where a button is expected. */
+    static final String ERROR_NOT_BUTTON = "Not a button code: ";
+    /** Error start: a button where an axis is expected. */
+    static final String ERROR_NOT_AXIS = "Not an axis code: ";
+
+    /** Number of stick axes, at the start of the axis range in X, Y pairs. */
+    private static final int STICK_AXES = 4;
 
     /** Name of each code, {@code null} where no code is defined. */
     private static final String[] NAMES = new String[LIMIT];
@@ -63,6 +75,7 @@ public final class InputCodes
         register(KEY_PREFIX, Key.FIRST, Key.NAMES);
         register(POINTER_PREFIX, PointerButton.FIRST, PointerButton.NAMES);
         register(GAMEPAD_PREFIX, GamepadButton.FIRST, GamepadButton.NAMES);
+        register(GAMEPAD_AXIS_PREFIX, GamepadAxis.FIRST, GamepadAxis.NAMES);
     }
 
     /**
@@ -86,11 +99,23 @@ public final class InputCodes
      * Checks whether a value is a defined input code.
      *
      * @param code The value.
-     * @return {@code true} if it is the code of a {@link Key}, {@link PointerButton} or {@link GamepadButton} constant.
+     * @return {@code true} if it is the code of a {@link Key}, {@link PointerButton}, {@link GamepadButton} or
+     *         {@link GamepadAxis} constant.
      */
     public static boolean isCode(int code)
     {
         return code >= 0 && code < LIMIT && NAMES[code] != null;
+    }
+
+    /**
+     * Checks whether a value is the code of an analog axis.
+     *
+     * @param code The value.
+     * @return {@code true} if it is the code of a {@link GamepadAxis} constant.
+     */
+    public static boolean isAxis(int code)
+    {
+        return code >= GamepadAxis.FIRST && code < GamepadAxis.FIRST + GamepadAxis.NAMES.length;
     }
 
     /**
@@ -145,6 +170,57 @@ public final class InputCodes
         {
             throw new IllegalArgumentException(ERROR_CODE + code);
         }
+    }
+
+    /**
+     * Checks a button code: a defined code that is not an axis.
+     *
+     * @param code The code.
+     * @throws IllegalArgumentException If the value is not a defined code, or is an axis.
+     */
+    static void checkButton(int code)
+    {
+        checkCode(code);
+        if (isAxis(code))
+        {
+            throw new IllegalArgumentException(ERROR_NOT_BUTTON + NAMES[code]);
+        }
+    }
+
+    /**
+     * Checks an axis code.
+     *
+     * @param code The code.
+     * @throws IllegalArgumentException If the value is not an axis code.
+     */
+    static void checkAxis(int code)
+    {
+        if (!isAxis(code))
+        {
+            throw new IllegalArgumentException(ERROR_NOT_AXIS + code);
+        }
+    }
+
+    /**
+     * Checks whether an axis is a stick axis, paired with the other axis of its stick for the radial dead zone.
+     *
+     * @param axis An axis code.
+     * @return {@code true} for a stick axis, {@code false} for a trigger.
+     */
+    static boolean isStick(int axis)
+    {
+        return axis - GamepadAxis.FIRST < STICK_AXES;
+    }
+
+    /**
+     * Returns the other axis of the stick of an axis: Y for X and X for Y.
+     *
+     * @param axis A stick axis code.
+     * @return The other axis code of the same stick.
+     */
+    static int getStickPair(int axis)
+    {
+        return axis ^ 1;
     }
 
     /**

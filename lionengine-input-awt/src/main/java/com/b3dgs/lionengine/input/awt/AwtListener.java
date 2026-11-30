@@ -16,35 +16,81 @@
  */
 package com.b3dgs.lionengine.input.awt;
 
+import java.awt.Canvas;
+import java.awt.GraphicsConfiguration;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.event.MouseMotionListener;
+import java.awt.geom.AffineTransform;
 
 import com.b3dgs.lionengine.input.DeviceEvents;
 
 /**
- * Listener of the canvas: maps the AWT key and mouse button events to engine codes and posts them (REQ-IN-002,
- * ADR-0097).
+ * Listener of the canvas: maps the AWT key and mouse button events to engine codes and posts them, and posts the mouse
+ * position as pointer {@code 0} in device pixels (REQ-IN-002, REQ-IN-004, ADR-0097, ADR-0098).
  *
  * <p>
  * Called by AWT on its event thread, the one platform thread of the device. Events without an engine code are
- * dropped; key typing (text entry) and the other mouse events are not input codes.
+ * dropped; key typing (text entry) and clicks are not input codes. A mouse position, in AWT units of the canvas, is
+ * multiplied by the scale of the canvas's graphics configuration (device pixels, as the platform reports the surface
+ * size), read again only when the configuration changes; a moved, dragged or entered mouse posts its position, an
+ * exited mouse posts the exit of the pointer.
  * </p>
  */
-final class AwtListener implements KeyListener, MouseListener
+final class AwtListener implements KeyListener, MouseListener, MouseMotionListener
 {
+    /** Index of the mouse pointer. */
+    static final int MOUSE = 0;
+
+    /** Canvas listened to. */
+    private final Canvas canvas;
     /** Events of the device. */
     private final DeviceEvents events;
+    /** Graphics configuration of the last scale read, {@code null} when the canvas is not displayed. */
+    private GraphicsConfiguration configuration;
+    /** Horizontal scale from AWT units to device pixels. */
+    private double scaleX = 1.0;
+    /** Vertical scale from AWT units to device pixels. */
+    private double scaleY = 1.0;
 
     /**
      * Creates the listener.
      *
+     * @param canvas The canvas listened to.
      * @param events The events of the device.
      */
-    AwtListener(DeviceEvents events)
+    AwtListener(Canvas canvas, DeviceEvents events)
     {
+        this.canvas = canvas;
         this.events = events;
+    }
+
+    /**
+     * Posts the position of a mouse event in device pixels.
+     *
+     * @param event The event.
+     */
+    private void move(MouseEvent event)
+    {
+        final GraphicsConfiguration current = canvas.getGraphicsConfiguration();
+        if (current != configuration)
+        {
+            configuration = current;
+            if (current == null)
+            {
+                scaleX = 1.0;
+                scaleY = 1.0;
+            }
+            else
+            {
+                final AffineTransform transform = current.getDefaultTransform();
+                scaleX = transform.getScaleX();
+                scaleY = transform.getScaleY();
+            }
+        }
+        events.move(MOUSE, event.getX() * scaleX, event.getY() * scaleY);
     }
 
     @Override
@@ -102,12 +148,24 @@ final class AwtListener implements KeyListener, MouseListener
     @Override
     public void mouseEntered(MouseEvent event)
     {
-        // No pointer position yet (ADR-0097).
+        move(event);
     }
 
     @Override
     public void mouseExited(MouseEvent event)
     {
-        // No pointer position yet (ADR-0097).
+        events.exit(MOUSE);
+    }
+
+    @Override
+    public void mouseMoved(MouseEvent event)
+    {
+        move(event);
+    }
+
+    @Override
+    public void mouseDragged(MouseEvent event)
+    {
+        move(event);
     }
 }

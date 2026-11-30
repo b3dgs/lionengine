@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.input.PointerButton;
 
 /**
  * Binds the {@link InputDeviceContract} to {@link AwtInput}: the platform events are AWT key and mouse events sent to
- * the listeners of a canvas, headless (REQ-IN-002, REQ-IN-003, ADR-0045, ADR-0097).
+ * the listeners of a canvas, headless, on a platform whose 320 by 240 frame is presented at the scale 1 on a surface of
+ * the same size (REQ-IN-002, REQ-IN-003, REQ-IN-004, ADR-0045, ADR-0097, ADR-0098). It has no axis.
  */
 final class AwtInputContractTest extends InputDeviceContract
 {
@@ -79,6 +80,47 @@ final class AwtInputContractTest extends InputDeviceContract
         return new int[]
         {
             Key.SPACE, PointerButton.LEFT
+        };
+    }
+
+    @Override
+    protected boolean hasPointer()
+    {
+        return true;
+    }
+
+    @Override
+    protected void move(InputDevice device, double deviceX, double deviceY)
+    {
+        AwtInputFixtures.send(AwtInputFixtures.motion(canvas, MouseEvent.MOUSE_MOVED, (int) deviceX, (int) deviceY));
+    }
+
+    @Override
+    protected void exit(InputDevice device)
+    {
+        AwtInputFixtures.send(AwtInputFixtures.motion(canvas, MouseEvent.MOUSE_EXITED, 0, 0));
+    }
+
+    @Override
+    protected double[][] getPointerSamples()
+    {
+        return new double[][]
+        {
+            {
+                10.0, 20.0, 10.0, 20.0, 1.0
+            },
+            {
+                0.0, 0.0, 0.0, 0.0, 1.0
+            },
+            {
+                319.0, 239.0, 319.0, 239.0, 1.0
+            },
+            {
+                320.0, 100.0, 320.0, 100.0, 0.0
+            },
+            {
+                -5.0, 7.0, -5.0, 7.0, 0.0
+            }
         };
     }
 }

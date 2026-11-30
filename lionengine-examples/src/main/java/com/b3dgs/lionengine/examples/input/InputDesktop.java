@@ -36,17 +36,19 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
  * Plays the {@link Hero} of {@link InputExample} with the keyboard and mouse of a desktop window (REQ-IN-002,
- * REQ-IN-003, REQ-DOC-001, ADR-0097).
+ * REQ-IN-003, REQ-IN-004, REQ-DOC-001, ADR-0097, ADR-0098).
  *
  * <p>
  * The wiring of an input adapter: create the {@link AwtPlatform} and the {@link GameLoop}, then the {@link AwtInput} of
  * the platform with the loop's inbox, before the start, and attach it to the game's {@link InputState}. AWT calls the
  * adapter on its event thread; the adapter maps the keys and buttons to engine codes and posts them to the inbox, whose
  * delivery applies them to the state at the start of each iteration. The update callback advances the state, then runs
- * the hero ({@link Hero#update(double)}), and logs each jump and shot and the position where the hero stops. The game
+ * the hero ({@link Hero#update(double)}), and logs each jump and shot, the aim of each shot (the mouse position in
+ * logical-frame pixels, converted by the adapter from the window with the inverse of the {@code FIT} scaling), and the
+ * position where the hero stops. The game
  * reads actions only: the bindings file of {@link InputExample} decides which keys and buttons play it ({@code SPACE}
  * or {@code UP} jumps, the left {@code CONTROL} or the left mouse button fires, {@code LEFT}/{@code A} and
- * {@code RIGHT}/{@code D} walk). Nothing is drawn; close the window to stop.
+ * {@code RIGHT}/{@code D} walk, through the analog "move"). Nothing is drawn; close the window to stop.
  * </p>
  *
  * @since 11.0.0
@@ -185,6 +187,7 @@ public final class InputDesktop
             {
                 shots = hero.getShots();
                 log.log(LogLevel.INFO, "Hero shots:", shots);
+                log.log(LogLevel.INFO, "Hero aim in pixels:", Math.round(hero.getAimX()), Math.round(hero.getAimY()));
             }
             final boolean moved = Double.compare(x, hero.getX()) != 0;
             x = hero.getX();

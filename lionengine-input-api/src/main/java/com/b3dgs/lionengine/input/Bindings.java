@@ -24,13 +24,14 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
- * Binding table: the input codes bound to each action (REQ-IN-001, ADR-0035, ADR-0096).
+ * Binding table: the input codes bound to each action (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098).
  *
  * <p>
  * Built in code with {@link BindingsBuilder}, or read from a definition file with {@link #read(JsonValue, List)}. A
- * digital action is down when any of its codes is down. Several codes per action and several actions per code are
- * allowed. Immutable, so one table can serve several {@link InputState}s; rebinding is a new table given to
- * {@link InputState#setBindings(Bindings)}.
+ * digital action is down when any of its codes is down. An analog action takes the value of largest magnitude among
+ * its bindings: a button gives its sign while held, an axis its value after the dead zone, times its sign. Several
+ * codes per action and several actions per code are allowed. Immutable, so one table can serve several
+ * {@link InputState}s; rebinding is a new table given to {@link InputState#setBindings(Bindings)}.
  * </p>
  *
  * <p>
@@ -44,6 +45,8 @@ import com.b3dgs.lionengine.JsonValue;
  *   "actions": {
  *     "jump": ["KEY_SPACE", "GAMEPAD_A"],
  *     "fire": ["POINTER_LEFT"],
+ *     "move_x": ["-KEY_LEFT", "KEY_RIGHT", "GAMEPAD_AXIS_LEFT_X"],
+ *     "move_y": ["-KEY_UP", "KEY_DOWN", { "code": "GAMEPAD_AXIS_LEFT_Y", "deadZone": 0.2 }],
  *     "pause": []
  *   }
  * }
@@ -51,9 +54,12 @@ import com.b3dgs.lionengine.JsonValue;
  *
  * <p>
  * {@value #ACTIONS} has one member per action the game declares, named by {@link Action#name()}: an array of code names
- * ({@link InputCodes}), empty for an unbound action. A missing action, an unknown action or code name, a code given
- * twice for one action, a code bound to an analog action, an unknown field and a wrong header are refused with a
- * {@link DefinitionException} giving the file, line, column, JSON path and, where it applies, the action name.
+ * ({@link InputCodes}), empty for an unbound action. A leading {@code -} gives the sign {@code -1} to a binding of an
+ * analog action. An axis takes {@link #DEFAULT_DEAD_ZONE}, or the dead zone of an object {@code {"code": name,
+ * "deadZone": value}} with both members required. A missing action, an unknown action or code name, a code given twice
+ * for one action, an axis or a sign {@code -} on a digital action, a dead zone on a button or outside {@code [0, 1)},
+ * an unknown field and a wrong header are refused with a {@link DefinitionException} giving the file, line, column,
+ * JSON path and, where it applies, the action name.
  * </p>
  *
  * @since 11.0.0
@@ -66,11 +72,27 @@ public final class Bindings
     public static final int VERSION = 1;
     /** Member holding the codes of each action. */
     public static final String ACTIONS = "actions";
+    /** Member holding the code name of a binding object. */
+    public static final String CODE = "code";
+    /** Member holding the dead zone of a binding object. */
+    public static final String DEAD_ZONE = "deadZone";
+    /** Dead zone of an axis binding that states none (ADR-0035). */
+    public static final double DEFAULT_DEAD_ZONE = 0.15;
+    /** Prefix of a code name bound with the sign {@code -1}. */
+    public static final String NEGATIVE = "-";
 
     /** Error start: code bound twice to one action. */
     static final String ERROR_DUPLICATE = "Code bound twice to the action: ";
-    /** Error start: code bound to an analog action. */
-    static final String ERROR_ANALOG = "Codes cannot be bound to an analog action yet: ";
+    /** Error start: axis bound to a digital action. */
+    static final String ERROR_AXIS_DIGITAL = "Axes can be bound to analog actions only: ";
+    /** Error start: sign -1 on a digital action. */
+    static final String ERROR_SIGN_DIGITAL = "A digital action takes the sign 1 only: ";
+    /** Error start: invalid sign. */
+    static final String ERROR_SIGN = "Sign must be -1 or 1: ";
+    /** Error start: dead zone on a button. */
+    static final String ERROR_DEAD_ZONE_BUTTON = "Dead zone applies to axes only: ";
+    /** Error start: dead zone out of range. */
+    static final String ERROR_DEAD_ZONE = "Dead zone must be in [0, 1): ";
 
     /** No action. */
     private static final int[] NONE = new int[0];
@@ -109,31 +131,84 @@ public final class Bindings
      *
      * @param builder The builder, with the action declared.
      * @param action The action.
-     * @param names The code names of the action.
-     * @throws DefinitionException If a name is not a string or no code, a code is repeated, or the action is analog.
+     * @param bindings The bindings of the action: code names or binding objects.
+     * @throws DefinitionException If a binding is invalid.
      */
-    private static void readCodes(BindingsBuilder builder, Action action, JsonArray names)
+    private static void readCodes(BindingsBuilder builder, Action action, JsonArray bindings)
     {
-        final int count = names.size();
+        final int count = bindings.size();
         for (int i = 0; i < count; i++)
         {
-            final JsonValue value = names.get(i);
-            final String name = value.asString();
-            if (!InputCodes.isName(name))
+            final JsonValue value = bindings.get(i);
+            if (value.getKind() == JsonValue.Kind.OBJECT)
             {
-                throw new DefinitionException(InputCodes.ERROR_NAME + name, value, null, action.name());
+                final Configuration binding = new Configuration(value.asObject());
+                final String name = binding.getString(CODE);
+                final double deadZone = binding.getDouble(DEAD_ZONE);
+                binding.checkAllRead();
+                final int code = getCode(name, value, action);
+                check(BindingsBuilder.checkDeadZone(code, deadZone), value, action);
+                check(builder.checkBinding(action, code, getSign(name)), value, action);
+                builder.bind(action, code, getSign(name), deadZone);
             }
-            if (action.kind() != ActionKind.DIGITAL)
+            else
             {
-                throw new DefinitionException(ERROR_ANALOG + action.name(), value, null, action.name());
+                final String name = value.asString();
+                final int code = getCode(name, value, action);
+                check(builder.checkBinding(action, code, getSign(name)), value, action);
+                builder.bind(action, code, getSign(name));
             }
-            final int code = InputCodes.getCode(name);
-            if (builder.isBound(action, code))
-            {
-                throw new DefinitionException(ERROR_DUPLICATE + name, value, null, action.name());
-            }
-            builder.bind(action, code);
         }
+    }
+
+    /**
+     * Returns the code of a code name with an optional sign prefix.
+     *
+     * @param name The name, such as {@code -KEY_LEFT}.
+     * @param value The value of the binding, for the error location.
+     * @param action The action, for the error.
+     * @return The code.
+     * @throws DefinitionException If it names no code.
+     */
+    private static int getCode(String name, JsonValue value, Action action)
+    {
+        String code = name;
+        if (name.startsWith(NEGATIVE))
+        {
+            code = name.substring(NEGATIVE.length());
+        }
+        if (!InputCodes.isName(code))
+        {
+            throw new DefinitionException(InputCodes.ERROR_NAME + code, value, null, action.name());
+        }
+        return InputCodes.getCode(code);
+    }
+
+    /**
+     * Throws the error of a binding, if any.
+     *
+     * @param error The error message, {@code null} if none.
+     * @param value The value of the binding, for the error location.
+     * @param action The action, for the error.
+     * @throws DefinitionException If {@code error} is not {@code null}.
+     */
+    private static void check(String error, JsonValue value, Action action)
+    {
+        if (error != null)
+        {
+            throw new DefinitionException(error, value, null, action.name());
+        }
+    }
+
+    /**
+     * Returns the sign of a code name with an optional sign prefix.
+     *
+     * @param name The name, such as {@code -KEY_LEFT}.
+     * @return {@code -1} with the prefix {@link #NEGATIVE}, {@code 1} without.
+     */
+    private static int getSign(String name)
+    {
+        return name.startsWith(NEGATIVE) ? -1 : 1;
     }
 
     /** Declared actions, in declaration order. */
@@ -142,6 +217,10 @@ public final class Bindings
     private final Action[] byId;
     /** Codes of each declared action, by id. */
     private final int[][] codesById;
+    /** Sign of each code of each declared action, by id, parallel to {@link #codesById}. */
+    private final int[][] signsById;
+    /** Dead zone of each code of each declared action, by id, parallel to {@link #codesById}. */
+    private final double[][] deadZonesById;
     /** Ids of the actions bound to each code, by code. */
     private final int[][] idsByCode = new int[InputCodes.LIMIT][];
 
@@ -151,12 +230,16 @@ public final class Bindings
      * @param actions The declared actions, in declaration order, unmodifiable.
      * @param byId The actions by id, owned by these bindings.
      * @param codesById The codes of each action by id, owned by these bindings.
+     * @param signsById The sign of each code of each action by id, owned by these bindings.
+     * @param deadZonesById The dead zone of each code of each action by id, owned by these bindings.
      */
-    Bindings(List<Action> actions, Action[] byId, int[][] codesById)
+    Bindings(List<Action> actions, Action[] byId, int[][] codesById, int[][] signsById, double[][] deadZonesById)
     {
         declared = actions;
         this.byId = byId;
         this.codesById = codesById;
+        this.signsById = signsById;
+        this.deadZonesById = deadZonesById;
         final int[] counts = new int[InputCodes.LIMIT];
         for (int id = 0; id < byId.length; id++)
         {
@@ -235,6 +318,40 @@ public final class Bindings
     Action getAction(int id)
     {
         return byId[id];
+    }
+
+    /**
+     * Returns the codes of a declared action, without copy.
+     *
+     * @param id The id of a declared action.
+     * @return The codes, in binding order (shared, never modified).
+     */
+    int[] codesOf(int id)
+    {
+        return codesById[id];
+    }
+
+    /**
+     * Returns the signs of the codes of a declared action, without copy.
+     *
+     * @param id The id of a declared action.
+     * @return The signs, parallel to {@link #codesOf(int)} (shared, never modified).
+     */
+    int[] signsOf(int id)
+    {
+        return signsById[id];
+    }
+
+    /**
+     * Returns the dead zones of the codes of a declared action, without copy.
+     *
+     * @param id The id of a declared action.
+     * @return The dead zones, parallel to {@link #codesOf(int)}, {@link #DEFAULT_DEAD_ZONE} for a button (shared, never
+     *         modified).
+     */
+    double[] deadZonesOf(int id)
+    {
+        return deadZonesById[id];
     }
 
     /**

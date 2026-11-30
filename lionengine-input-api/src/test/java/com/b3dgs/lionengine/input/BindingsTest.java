@@ -115,7 +115,16 @@ final class BindingsTest
         "KEY_W"|"key_w"|Unknown input code name: key_w|6:27, $.actions.jump[1], jump
         "KEY_W"|"KEY_SPACE"|Code bound twice to the action: KEY_SPACE|6:27, $.actions.jump[1], jump
         "KEY_W"|12|Expected a string, found an integer|6:27, $.actions.jump[1]
-        "move": []|"move": ["KEY_A"]|Codes cannot be bound to an analog action yet: move|8:14, $.actions.move[0], move
+        "KEY_W"|"-KEY_W"|A digital action takes the sign 1 only: jump|6:27, $.actions.jump[1], jump
+        "KEY_W"|"GAMEPAD_AXIS_LEFT_X"|Axes can be bound to analog actions only: jump|6:27, $.actions.jump[1], jump
+        "move": []|"move": ["-KEY_Q_"]|Unknown input code name: KEY_Q_|8:14, $.actions.move[0], move
+        "move": []|"move": ["KEY_A", "-KEY_A"]|Code bound twice to the action: KEY_A|8:23, $.actions.move[1], move
+        "move": []|"move": [{"code": "KEY_A", "deadZone": 0.1}]|Dead zone applies to axes only: KEY_A|8:14, $.actions.move[0], move
+        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 1}]|Dead zone must be in [0, 1): 1.0|8:14, $.actions.move[0], move
+        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X"}]|Missing value|8:14, $.actions.move[0], deadZone
+        "move": []|"move": [{"deadZone": 0.2}]|Missing value|8:14, $.actions.move[0], code
+        "move": []|"move": [{"code": 3, "deadZone": 0.2}]|Expected a string, found an integer|8:23, $.actions.move[0].code, code
+        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 0.2, "x": 1}]|Unknown field|8:68, $.actions.move[0].x, x
         "jump":|"jmup":|Missing value|5:14, $.actions, jump
         "move": []|"move": [], "dash": []|Unknown field|8:25, $.actions.dash, dash
         "lionengine.bindings"|"x.y"|Unknown format x.y, expected lionengine.bindings|2:13, $.format, format
@@ -129,6 +138,33 @@ final class BindingsTest
         final DefinitionException error = assertThrows(DefinitionException.class, () -> Bindings.read(root, ACTIONS));
 
         assertEquals(message + " (" + SOURCE + ':' + where + ')', error.getMessage());
+    }
+
+    /**
+     * Analog bindings: a sign prefix on buttons and axes, a dead zone in a binding object, the default dead zone
+     * otherwise.
+     */
+    @Test
+    void testReadAnalog()
+    {
+        final Bindings bindings = read(FILE.replace("\"move\": []", """
+            "move": ["-KEY_LEFT", "KEY_RIGHT", "-GAMEPAD_AXIS_LEFT_X",
+                     { "code": "-GAMEPAD_AXIS_RIGHT_X", "deadZone": 0.25, "comment": "inverted" },
+                     { "code": "GAMEPAD_AXIS_LEFT_TRIGGER", "deadZone": 0 }]"""));
+        final int id = MOVE.id();
+
+        assertArrayEquals(new int[]
+        {
+            Key.LEFT, Key.RIGHT, GamepadAxis.LEFT_X, GamepadAxis.RIGHT_X, GamepadAxis.LEFT_TRIGGER
+        }, bindings.getCodes(MOVE));
+        assertArrayEquals(new int[]
+        {
+            -1, 1, -1, -1, 1
+        }, bindings.signsOf(id));
+        assertArrayEquals(new double[]
+        {
+            Bindings.DEFAULT_DEAD_ZONE, Bindings.DEFAULT_DEAD_ZONE, Bindings.DEFAULT_DEAD_ZONE, 0.25, 0.0
+        }, bindings.deadZonesOf(id));
     }
 
     /**
