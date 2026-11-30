@@ -27,6 +27,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
+import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -61,6 +62,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  */
 public final class AwtRenderBackend implements RenderBackend
 {
+    /** Number of buffers of the canvas, as the platform makes them. */
+    private static final int BUFFERS = 2;
     /** Color of the surface outside the presented frame. */
     private static final Color BARS = new Color(AwtFrame.CLEAR, true);
 
@@ -76,6 +79,12 @@ public final class AwtRenderBackend implements RenderBackend
     private final AwtFilters filters;
     /** Identity transform, to draw in device pixels. */
     private final AffineTransform identity = new AffineTransform();
+    /** Surface width the buffers were made for, {@code -1} before the first present. */
+    private int buffersWidth = -1;
+    /** Surface height the buffers were made for. */
+    private int buffersHeight = -1;
+    /** Screen mode the buffers were made for, {@code null} before the first present. */
+    private ScreenMode buffersMode;
 
     /**
      * Creates the backend of a platform.
@@ -199,10 +208,32 @@ public final class AwtRenderBackend implements RenderBackend
             throw new IllegalArgumentException("Commands must not be null");
         }
         frame.draw(commands, textures);
+        refreshBuffers();
         final BufferStrategy strategy = canvas.getBufferStrategy();
         if (strategy != null)
         {
             show(strategy);
+        }
+    }
+
+    /**
+     * Makes the buffers of the canvas again when the surface size or the screen mode changed since they were made, on
+     * the runtime thread that draws into them. Buffers kept across a change of screen mode can present nothing on some
+     * systems (Windows, after leaving exclusive full screen), and making them on another thread while this one draws
+     * races with the drawing.
+     */
+    private void refreshBuffers()
+    {
+        final int width = platform.getSurfaceWidth();
+        final int height = platform.getSurfaceHeight();
+        final ScreenMode mode = platform.getEffectiveResult().effective().screenMode();
+        final boolean changed = width != buffersWidth || height != buffersHeight || mode != buffersMode;
+        if (changed && canvas.isDisplayable() && width > 0 && height > 0)
+        {
+            canvas.createBufferStrategy(BUFFERS);
+            buffersWidth = width;
+            buffersHeight = height;
+            buffersMode = mode;
         }
     }
 }
