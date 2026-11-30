@@ -30,6 +30,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.sun.management.ThreadMXBean;
@@ -293,7 +294,7 @@ final class StreamBufferLoopTest
             }
         };
 
-        final long allocated = SilentAudioBackend.steadyAllocation(workload);
+        final long allocated = AllocationMeasure.steadyState(workload, 1_024L);
 
         assertTrue(allocated < 1_024L, () -> "Allocated bytes: " + allocated);
         assertEquals(1, files.opened.size());

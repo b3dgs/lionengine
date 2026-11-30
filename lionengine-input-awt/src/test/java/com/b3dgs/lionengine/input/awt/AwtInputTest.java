@@ -31,12 +31,12 @@ import java.awt.event.MouseListener;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
-import com.b3dgs.lionengine.input.AllocationMeasure;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;

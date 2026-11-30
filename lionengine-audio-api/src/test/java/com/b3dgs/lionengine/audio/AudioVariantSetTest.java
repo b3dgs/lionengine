@@ -28,6 +28,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -345,7 +346,7 @@ final class AudioVariantSetTest
         final int[] voices = new int[composed.getVoicesPerPlay()];
         final Runnable workload = () -> run(audio, silent, random, composed, voices);
 
-        final long allocated = SilentAudioBackend.steadyAllocation(workload);
+        final long allocated = AllocationMeasure.steadyState(workload, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }

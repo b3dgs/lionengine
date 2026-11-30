@@ -29,13 +29,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
-import com.b3dgs.lionengine.input.AllocationMeasure;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PointerButton;
