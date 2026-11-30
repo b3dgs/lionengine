@@ -36,7 +36,10 @@ import com.sun.management.ThreadMXBean;
  * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
  * {@value #WARM_UP_ROUNDS} rounds): the JVM allocates a little once while it compiles the measured code, at a moment
  * that depends on the compilation and the test order, so a single warm-up step is not enough (testing.md, ADR-0030);
- * code that allocates in each step never has a round without allocation and fails the measure.
+ * code that allocates in each step never has a round without allocation and fails the measure. The compilation can
+ * still land in a measured round after a round without allocation (1,088 bytes seen once on the Windows runner), so
+ * the measure keeps the smallest of up to {@value #MEASURES} rounds, stopping at the first under the tolerance; code
+ * that allocates in each step allocates in every round and still fails.
  * </p>
  */
 final class CameraAllocationTest
@@ -45,6 +48,8 @@ final class CameraAllocationTest
     private static final int STEPS = 10_000;
     /** Largest number of warm-up rounds before the measure. */
     private static final int WARM_UP_ROUNDS = 20;
+    /** Largest number of measured rounds, the smallest kept. */
+    private static final int MEASURES = 3;
     /** Allocation tolerance, in bytes, over every measured step. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
@@ -57,7 +62,8 @@ final class CameraAllocationTest
     }
 
     /**
-     * Measures the bytes allocated by {@value #STEPS} steps in steady state, after the warm-up rounds.
+     * Measures the bytes allocated by {@value #STEPS} steps in steady state, after the warm-up rounds: the smallest of
+     * up to {@value #MEASURES} measured rounds, stopping at the first under the tolerance.
      *
      * @param steps The steps, given the index of each step, counted from {@code 0} over the warm-up and the measure.
      * @return The bytes allocated by the measured steps.
@@ -74,7 +80,12 @@ final class CameraAllocationTest
             round++;
         }
         while (warmUp > 0L && round < WARM_UP_ROUNDS);
-        return measure(bean, steps, index);
+        long allocated = measure(bean, steps, index);
+        for (int i = 1; i < MEASURES && allocated >= ALLOCATION_TOLERANCE; i++)
+        {
+            allocated = Math.min(allocated, measure(bean, steps, index));
+        }
+        return allocated;
     }
 
     /**
