@@ -18,32 +18,22 @@ package com.b3dgs.lionengine.network;
 
 /**
  * The players seen by a client: its player list kept identical to the server's by the session messages, the name of
- * the server, its requests and its player events (REQ-NET-007, REQ-NET-008, REQ-NET-009, ADR-0039 section 6,
- * ADR-0108).
+ * the server, its requests, its player events, its chat and its game messages (REQ-NET-007, REQ-NET-008, REQ-NET-009,
+ * REQ-NET-010, REQ-NET-011, ADR-0039 sections 6 to 8, ADR-0108, ADR-0109).
  *
  * <p>
  * Routes the messages of the channels: a reliable message whose first byte is a session kind is read here (a malformed
  * one, or one that does not match the list, breaks the connection) and its event is delivered before the next message
  * is applied, so that a listener reads the list as that change left it; the round trips of the session stream update
- * the players in place without allocation; the other messages reach the game listener. Runtime thread; not
- * thread-safe.
+ * the players in place without allocation; the other messages are game messages, read by {@link GameMessages} (an
+ * invalid one breaks the connection), or given whole to the channel listener of the tests of the package when one is
+ * set. Runtime thread; not thread-safe.
  * </p>
  */
 final class ClientPlayers implements ChannelListener
 {
     /** No text. */
     private static final String NO_TEXT = "";
-
-    /**
-     * Tells whether a session message was read whole and well.
-     *
-     * @param message The message.
-     * @return {@code true} if not failed and fully read.
-     */
-    private static boolean isRead(NetReader message)
-    {
-        return !message.hasFailed() && message.getRemaining() == 0;
-    }
 
     /**
      * Tells whether a name read is valid as it is.
@@ -61,24 +51,75 @@ final class ClientPlayers implements ChannelListener
     /** Writer of the requests. */
     private final NetWriter writer = new NetWriter(SessionMessages.MAX_SIZE);
     /** Listeners and events of the client. */
-    private final SessionListeners listeners;
+    private final SessionListeners listeners = new SessionListeners();
     /** Connection to the server. */
     private final Connection connection;
+    /** Game messages. */
+    private final GameMessages messages;
+    /** Chat. */
+    private final ClientChat chat;
     /** Name of the server. */
     private String serverName = NO_TEXT;
-    /** Listener of the game messages, {@code null} to drop them. */
+    /** Listener of the game messages as bytes, for the tests of the package, {@code null} to read them as types. */
     private ChannelListener game;
 
     /**
      * Creates the players of a client.
      *
-     * @param listeners The listeners of the client.
      * @param connection The connection of the client.
+     * @param types The registered game message types.
      */
-    ClientPlayers(SessionListeners listeners, Connection connection)
+    ClientPlayers(Connection connection, MessageTypes types)
     {
-        this.listeners = listeners;
         this.connection = connection;
+        messages = new GameMessages(types);
+        chat = new ClientChat(list, listeners, connection, writer);
+    }
+
+    /**
+     * Returns the listeners of the client and its queue of events: connection changes, player events and chat.
+     *
+     * @return The listeners.
+     */
+    SessionListeners getListeners()
+    {
+        return listeners;
+    }
+
+    /**
+     * Returns the game messages.
+     *
+     * @return The game messages.
+     */
+    GameMessages getMessages()
+    {
+        return messages;
+    }
+
+    /**
+     * Sends a game message to the server.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param message The message (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered, or the message is
+     *             too large.
+     */
+    <T> void send(MessageType<T> type, T message)
+    {
+        messages.write(type, message);
+        messages.checkRoom(connection);
+        messages.send(connection);
+    }
+
+    /**
+     * Returns the chat.
+     *
+     * @return The chat.
+     */
+    ClientChat getChat()
+    {
+        return chat;
     }
 
     /**
@@ -112,9 +153,9 @@ final class ClientPlayers implements ChannelListener
     }
 
     /**
-     * Sets the listener of the game messages.
+     * Sets the listener of the game messages as bytes, for the tests of the package.
      *
-     * @param listener The listener, or {@code null} to drop them.
+     * @param listener The listener, or {@code null} to read the game messages as types.
      */
     void setGameListener(ChannelListener listener)
     {
@@ -176,6 +217,10 @@ final class ClientPlayers implements ChannelListener
             {
                 game.onReliable(senderId, message);
             }
+            else if (!messages.receiveReliable(senderId, message, connection))
+            {
+                connection.setBroken();
+            }
         }
     }
 
@@ -190,6 +235,10 @@ final class ClientPlayers implements ChannelListener
         {
             game.onUnreliable(senderId, stream, message);
         }
+        else if (!connection.isBroken() && !messages.receiveUnreliable(senderId, stream, message, connection))
+        {
+            connection.setBroken();
+        }
     }
 
     /**
@@ -199,8 +248,33 @@ final class ClientPlayers implements ChannelListener
      */
     private void receive(NetReader message)
     {
+        final int kind = message.readByte() & NetWriter.BYTE_MASK;
         final boolean valid;
-        switch (message.readByte() & NetWriter.BYTE_MASK)
+        if (kind >= SessionMessages.CHAT_REQUEST)
+        {
+            valid = chat.receive(kind, message);
+        }
+        else
+        {
+            valid = receivePlayers(kind, message);
+        }
+        if (!valid)
+        {
+            connection.setBroken();
+        }
+    }
+
+    /**
+     * Reads a session message of the players.
+     *
+     * @param kind The kind, below {@link SessionMessages#CHAT_REQUEST}.
+     * @param message The message, after its kind.
+     * @return {@code true} if valid, {@code false} for a kind a client does not take or an invalid message.
+     */
+    private boolean receivePlayers(int kind, NetReader message)
+    {
+        final boolean valid;
+        switch (kind)
         {
             case SessionMessages.JOINED -> valid = receiveJoined(message);
             case SessionMessages.LEFT -> valid = receiveLeft(message);
@@ -212,10 +286,7 @@ final class ClientPlayers implements ChannelListener
             case SessionMessages.PROPERTY_REFUSED -> valid = receivePropertyRefused(message);
             default -> valid = false;
         }
-        if (!valid)
-        {
-            connection.setBroken();
-        }
+        return valid;
     }
 
     /**
@@ -243,7 +314,7 @@ final class ClientPlayers implements ChannelListener
                 player.putProperty(key, value);
             }
         }
-        valid = valid && isRead(message);
+        valid = valid && SessionMessages.isRead(message);
         if (valid)
         {
             player.setRoundTrip(Protocol.fromMicros(micros));
@@ -276,7 +347,7 @@ final class ClientPlayers implements ChannelListener
         final PlayerInfo player = list.find(message.readVarInt());
         final DisconnectReason reason = DisconnectReason.fromCode(message.readByte() & NetWriter.BYTE_MASK);
         final String text = message.readString(Protocol.MAX_TEXT);
-        final boolean valid = isRead(message) && player != null && reason != null;
+        final boolean valid = SessionMessages.isRead(message) && player != null && reason != null;
         if (valid)
         {
             list.remove(player.getId());
@@ -295,7 +366,7 @@ final class ClientPlayers implements ChannelListener
     {
         final PlayerInfo player = list.find(message.readVarInt());
         final String name = message.readString(ServerConfig.MAX_NAME_LENGTH);
-        final boolean valid = isRead(message) && player != null && isValidName(name);
+        final boolean valid = SessionMessages.isRead(message) && player != null && isValidName(name);
         if (valid)
         {
             final String previous = player.getName();
@@ -316,7 +387,10 @@ final class ClientPlayers implements ChannelListener
         final PlayerInfo player = list.find(message.readVarInt());
         final String key = message.readString(PlayerInfo.MAX_KEY_LENGTH);
         final String value = message.readString(PlayerInfo.MAX_VALUE_LENGTH);
-        final boolean valid = isRead(message) && player != null && Names.isPropertyKey(key) && player.canPut(key);
+        final boolean valid = SessionMessages.isRead(message)
+                              && player != null
+                              && Names.isPropertyKey(key)
+                              && player.canPut(key);
         if (valid)
         {
             final String previous = player.putProperty(key, value);
@@ -335,7 +409,7 @@ final class ClientPlayers implements ChannelListener
     {
         final PlayerInfo player = list.find(message.readVarInt());
         final String key = message.readString(PlayerInfo.MAX_KEY_LENGTH);
-        final boolean valid = isRead(message) && player != null && player.hasProperty(key);
+        final boolean valid = SessionMessages.isRead(message) && player != null && player.hasProperty(key);
         if (valid)
         {
             final String previous = player.removeProperty(key);
@@ -353,7 +427,7 @@ final class ClientPlayers implements ChannelListener
     private boolean receiveServerName(NetReader message)
     {
         final String name = message.readString(ServerConfig.MAX_NAME_LENGTH);
-        final boolean valid = isRead(message) && isValidName(name);
+        final boolean valid = SessionMessages.isRead(message) && isValidName(name);
         if (valid)
         {
             serverName = name;
@@ -372,7 +446,7 @@ final class ClientPlayers implements ChannelListener
         final String name = message.readString(SessionMessages.MAX_REQUESTED_NAME);
         final RejectReason reason = RejectReason.fromCode(message.readByte() & NetWriter.BYTE_MASK);
         final boolean refused = reason == RejectReason.NAME_INVALID || reason == RejectReason.NAME_TAKEN;
-        final boolean valid = isRead(message) && refused;
+        final boolean valid = SessionMessages.isRead(message) && refused;
         if (valid)
         {
             listeners.post(PlayerEvent.nameRefused(name, reason));
@@ -395,7 +469,7 @@ final class ClientPlayers implements ChannelListener
             value = message.readString(PlayerInfo.MAX_VALUE_LENGTH);
         }
         final String text = message.readString(Protocol.MAX_TEXT);
-        final boolean valid = isRead(message) && Names.isPropertyKey(key);
+        final boolean valid = SessionMessages.isRead(message) && Names.isPropertyKey(key);
         if (valid)
         {
             listeners.post(PlayerEvent.propertyRefused(key, value, text));

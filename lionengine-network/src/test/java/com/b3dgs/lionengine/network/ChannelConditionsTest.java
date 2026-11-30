@@ -152,14 +152,14 @@ final class ChannelConditionsTest
         try (SessionRig rig = new SessionRig(SessionRig.serverConfig(), conditions))
         {
             final MessageLog serverLog = new MessageLog();
-            rig.getServer().setChannelListener(serverLog);
+            ByteChannels.listen(rig.getServer(), serverLog);
             final List<NetworkClient> clients = new ArrayList<>();
             final List<MessageLog> logs = new ArrayList<>();
             for (int i = 0; i < CLIENTS; i++)
             {
                 final NetworkClient client = rig.client(rig.clientConfig("Player" + i));
                 final MessageLog log = new MessageLog();
-                client.setChannelListener(log);
+                ByteChannels.listen(client, log);
                 client.connect();
                 clients.add(client);
                 logs.add(log);
@@ -206,14 +206,14 @@ final class ChannelConditionsTest
             for (int j = 0; j < PER_STEP; j++)
             {
                 final int index = step * PER_STEP + j;
-                client.sendReliable(MessageLog.message(player * PLAYER_SEEDS + index, length(index)));
-                server.sendReliable(player, MessageLog.message(player * PLAYER_SEEDS + index, length(index)));
+                ByteChannels.sendReliable(client, MessageLog.message(player * PLAYER_SEEDS + index, length(index)));
+                ByteChannels.sendReliable(server, player, MessageLog.message(player * PLAYER_SEEDS + index, length(index)));
             }
         }
-        client.sendUnreliable(FRAMES, indexed(writer, step, FRAME));
+        ByteChannels.sendUnreliable(client, FRAMES, indexed(writer, step, FRAME));
         if (step % SNAPSHOT_STEPS == 0)
         {
-            server.sendUnreliable(player, SNAPSHOTS, indexed(writer, step, SNAPSHOT));
+            ByteChannels.sendUnreliable(server, player, SNAPSHOTS, indexed(writer, step, SNAPSHOT));
         }
     }
 }

@@ -144,11 +144,11 @@ final class FragmentationTest
      */
     private void connect(int payload)
     {
-        server = new NetworkServer(SessionRig.serverConfig(),
+        server = SessionRig.server(SessionRig.serverConfig(),
                                    rig.open(PORT, UdpTransport.HIGHEST_MAX_PAYLOAD),
                                    rig.getTime(),
                                    SessionRig.seeded(SessionRig.SERVER_SEED));
-        server.setChannelListener(serverLog);
+        ByteChannels.listen(server, serverLog);
         transport = new DroppingTransport(rig.open(UdpTransport.EPHEMERAL_PORT, payload));
         client = new NetworkClient(new ClientConfig(NetAddress.parse("100::", PORT),
                                                     "Ann",
@@ -157,7 +157,7 @@ final class FragmentationTest
                                    transport,
                                    rig.getTime(),
                                    SessionRig.seeded(SessionRig.SERVER_SEED + 1L));
-        client.setChannelListener(clientLog);
+        ByteChannels.listen(client, clientLog);
         client.connect();
         run(1);
         assertEquals(ConnectionState.CONNECTED, client.getState());
@@ -195,8 +195,8 @@ final class FragmentationTest
         final int[] lengths = reliableLengths(payload);
         for (int i = 0; i < lengths.length; i++)
         {
-            client.sendReliable(MessageLog.message(i, lengths[i]));
-            server.sendReliable(1, MessageLog.message(i, lengths[i]));
+            ByteChannels.sendReliable(client, MessageLog.message(i, lengths[i]));
+            ByteChannels.sendReliable(server, 1, MessageLog.message(i, lengths[i]));
         }
         run(DELIVERY_STEPS);
 
@@ -223,8 +223,8 @@ final class FragmentationTest
         final int[] lengths = unreliableLengths(payload);
         for (int i = 0; i < lengths.length; i++)
         {
-            client.sendUnreliable(0, MessageLog.message(i, lengths[i]));
-            server.sendUnreliable(1, 0, MessageLog.message(i, lengths[i]));
+            ByteChannels.sendUnreliable(client, 0, MessageLog.message(i, lengths[i]));
+            ByteChannels.sendUnreliable(server, 1, 0, MessageLog.message(i, lengths[i]));
             run(1);
         }
         run(1);
@@ -235,7 +235,7 @@ final class FragmentationTest
 
         final NetWriter tooLarge = MessageLog.message(0, lengths[lengths.length - 1] + 1);
 
-        assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(0, tooLarge));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendUnreliable(client, 0, tooLarge));
     }
 
     /**
@@ -247,18 +247,18 @@ final class FragmentationTest
     {
         connect(UdpTransport.DEFAULT_MAX_PAYLOAD);
         final int length = Entries.unreliableFragmentSize(UdpTransport.DEFAULT_MAX_PAYLOAD) * FRAGMENTS;
-        client.sendUnreliable(0, MessageLog.message(0, length));
+        ByteChannels.sendUnreliable(client, 0, MessageLog.message(0, length));
         transport.drop(1, 1);
         run(1);
-        client.sendUnreliable(0, MessageLog.message(1, length));
+        ByteChannels.sendUnreliable(client, 0, MessageLog.message(1, length));
         run(2);
 
         assertEquals(1, serverLog.size());
         assertArrayEquals(MessageLog.bytes(1, length), serverLog.of(0).get(0));
 
         serverLog.clear();
-        client.sendReliable(MessageLog.message(0, length));
-        client.sendReliable(MessageLog.message(1, 1));
+        ByteChannels.sendReliable(client, MessageLog.message(0, length));
+        ByteChannels.sendReliable(client, MessageLog.message(1, 1));
         transport.drop(1, 1);
         run(1);
 

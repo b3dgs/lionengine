@@ -21,8 +21,8 @@ import java.util.Arrays;
 import java.util.Deque;
 
 /**
- * Listeners of a session and the delivery of its events, connection changes and player events in one order
- * (REQ-NET-006, REQ-NET-007, ADR-0018, ADR-0103, ADR-0108).
+ * Listeners of a session and the delivery of its events, connection changes, player events and chat in one order
+ * (REQ-NET-006, REQ-NET-007, REQ-NET-010, ADR-0018, ADR-0103, ADR-0108, ADR-0109).
  *
  * <p>
  * The listeners are arrays replaced on each registration, so that a listener added or removed during a delivery takes
@@ -38,6 +38,8 @@ final class SessionListeners
     private static final ConnectionListener[] NO_CONNECTION = new ConnectionListener[0];
     /** No player listener. */
     private static final PlayerListener[] NO_PLAYER = new PlayerListener[0];
+    /** No chat listener. */
+    private static final ChatListener[] NO_CHAT = new ChatListener[0];
 
     /**
      * Finds a listener.
@@ -95,6 +97,8 @@ final class SessionListeners
     private ConnectionListener[] connectionListeners = NO_CONNECTION;
     /** Registered player listeners, in registration order. */
     private PlayerListener[] playerListeners = NO_PLAYER;
+    /** Registered chat listeners, in registration order. */
+    private ChatListener[] chatListeners = NO_CHAT;
     /** {@code true} during a delivery. */
     private boolean delivering;
 
@@ -169,6 +173,37 @@ final class SessionListeners
     }
 
     /**
+     * Registers a chat listener, called after those registered before it.
+     *
+     * @param listener The listener, not registered yet.
+     * @throws IllegalArgumentException If {@code null} or already registered.
+     */
+    void add(ChatListener listener)
+    {
+        if (listener == null || indexOf(chatListeners, listener) >= 0)
+        {
+            throw new IllegalArgumentException("Chat listener is null or already registered");
+        }
+        chatListeners = with(chatListeners, listener);
+    }
+
+    /**
+     * Unregisters a chat listener.
+     *
+     * @param listener A registered listener.
+     * @throws IllegalArgumentException If not registered, {@code null} included.
+     */
+    void remove(ChatListener listener)
+    {
+        final int index = indexOf(chatListeners, listener);
+        if (index < 0)
+        {
+            throw new IllegalArgumentException("Chat listener not registered");
+        }
+        chatListeners = without(chatListeners, index);
+    }
+
+    /**
      * Queues an event after those already waiting, delivered by the next {@link #flush()}.
      *
      * @param event The event.
@@ -215,7 +250,7 @@ final class SessionListeners
                 SessionEvent next = pending.poll();
                 while (next != null)
                 {
-                    next.deliverTo(connectionListeners, playerListeners);
+                    next.deliverTo(connectionListeners, playerListeners, chatListeners);
                     next = pending.poll();
                 }
             }

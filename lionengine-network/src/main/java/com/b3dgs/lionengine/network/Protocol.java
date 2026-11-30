@@ -43,8 +43,10 @@ final class Protocol
     static final int RELIABLE_WINDOW = 256;
     /** Reliable messages queued at most, in flight included, before {@link DisconnectReason#OVERFLOW}; power of 2. */
     static final int RELIABLE_QUEUE = 1024;
-    /** Largest reliable message, in bytes (ADR-0039 section 8). */
-    static final int MAX_RELIABLE_SIZE = 65_536;
+    /** Largest game message written by a codec, in bytes (ADR-0039 section 8, ADR-0109). */
+    static final int MAX_MESSAGE_SIZE = 65_536;
+    /** Largest reliable message on the channel, in bytes: a game message with its type code (ADR-0109). */
+    static final int MAX_RELIABLE_SIZE = MAX_MESSAGE_SIZE + MessageTypes.MAX_CODE_BYTES;
     /** Sequence numbers kept per reliable message: the last packets that carried it; a power of two. */
     static final int COPIES = 8;
     /** Packets carrying reliable messages sent at most to a peer in one update. */
@@ -63,6 +65,10 @@ final class Protocol
     static final int SESSION_KINDS = 32;
     /** Interval between two broadcasts of the round trips of the players, in seconds (ADR-0039 section 6). */
     static final double ROUND_TRIP_INTERVAL = 1.0;
+    /** Chat messages a player may send in a burst: the capacity of its token bucket (ADR-0039 section 7). */
+    static final int CHAT_BURST = 5;
+    /** Time to refill one chat message of the token bucket of a player, in seconds (ADR-0039 section 7). */
+    static final double CHAT_INTERVAL = 1.0;
     /** Partial unreliable messages kept at most per connection. */
     static final int PARTIALS = 4;
     /** Time a partial unreliable message is kept after its first fragment, in seconds. */

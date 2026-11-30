@@ -437,7 +437,7 @@ final class NetworkJoinTest
             assertEquals(PacketCodec.PROTOCOL_VERSION, request.getVersion());
             assertEquals(SessionRig.GAME, request.getGameId());
             assertEquals(SessionRig.VERSION, request.getGameVersion());
-            assertEquals(ContentHash.of(0), request.getContentHash());
+            assertEquals(ContentHash.of(MessageTypes.NONE, 0), request.getContentHash());
             assertEquals("Ann", request.getPlayerName());
             assertEquals(0, request.getAuthData().getSize());
         }
@@ -546,7 +546,7 @@ final class NetworkJoinTest
             auth.writeLong(NONCE);
             auth.writeString(SessionRig.GAME, SessionRig.GAME.length());
             auth.writeInt(SessionRig.VERSION);
-            auth.writeInt(ContentHash.of(0));
+            auth.writeInt(ContentHash.of(MessageTypes.NONE, 0));
             auth.writeString("Ann", 3);
             auth.writeVarInt(ClientConfig.MAX_AUTH_DATA + 1);
             pad(auth, UdpTransport.DEFAULT_MAX_PAYLOAD);

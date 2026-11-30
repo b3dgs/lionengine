@@ -18,16 +18,19 @@ package com.b3dgs.lionengine.network;
 
 /**
  * The players of a server: its player list, the session messages that keep the lists of its clients identical to it,
- * the requests of its clients, the round trips broadcast once per second and its player events (REQ-NET-007,
- * REQ-NET-008, REQ-NET-009, ADR-0039 section 6, ADR-0108).
+ * the requests of its clients, the round trips broadcast once per second, its player events, its chat and its game
+ * messages (REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-010, REQ-NET-011, ADR-0039 sections 6 to 8, ADR-0108,
+ * ADR-0109).
  *
  * <p>
  * Every change of the list is sent to every connection in the order the server makes it, then reported to the
  * {@link PlayerListener}s of the server; a joining client first receives the players already there, then its own
  * joined message with every other client. Routes the messages of the channels: a reliable message whose first byte
  * is a session kind is read here (a malformed one breaks its connection) and its event delivered before the next
- * message is applied; the messages of the session stream are dropped (a client sends none); the others reach the game
- * listener. The round trips allocate nothing. Runtime thread; not thread-safe.
+ * message is applied; the messages of the session stream are dropped (a client sends none); the others are game
+ * messages, read by {@link GameMessages} (an invalid one breaks its connection), or given whole to the channel
+ * listener of the tests of the package when one is set. The round trips allocate nothing. Runtime thread; not
+ * thread-safe.
  * </p>
  */
 final class ServerPlayers implements ChannelListener
@@ -36,17 +39,6 @@ final class ServerPlayers implements ChannelListener
     private static final String NO_TEXT = "";
     /** Interval between two broadcasts of the round trips, in nanoseconds. */
     private static final long ROUND_TRIP_INTERVAL = Protocol.nanos(Protocol.ROUND_TRIP_INTERVAL);
-
-    /**
-     * Tells whether a session message was read whole and well.
-     *
-     * @param message The message.
-     * @return {@code true} if not failed and fully read.
-     */
-    private static boolean isRead(NetReader message)
-    {
-        return !message.hasFailed() && message.getRemaining() == 0;
-    }
 
     /**
      * Tells whether two optional values are the same.
@@ -94,11 +86,15 @@ final class ServerPlayers implements ChannelListener
     private final NetWriter roundTrips = new NetWriter(SessionMessages.MAX_ROUND_TRIPS);
     /** Connections of the server. */
     private final Connections connections;
+    /** Game messages. */
+    private final GameMessages messages;
+    /** Chat. */
+    private final ServerChat chat;
     /** Name of the server. */
     private String serverName;
     /** Property validator, {@code null} to accept every valid request. */
     private PropertyValidator validator;
-    /** Listener of the game messages, {@code null} to drop them. */
+    /** Listener of the game messages as bytes, for the tests of the package, {@code null} to read them as types. */
     private ChannelListener game;
     /** Time of the last broadcast of the round trips, in nanoseconds. */
     private long lastRoundTrips;
@@ -110,11 +106,14 @@ final class ServerPlayers implements ChannelListener
      *
      * @param connections The connections of the server.
      * @param serverName The name of the server, valid and trimmed.
+     * @param types The registered game message types.
      */
-    ServerPlayers(Connections connections, String serverName)
+    ServerPlayers(Connections connections, String serverName, MessageTypes types)
     {
         this.connections = connections;
         this.serverName = serverName;
+        messages = new GameMessages(types);
+        chat = new ServerChat(connections, listeners, writer);
     }
 
     /**
@@ -138,6 +137,72 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
+     * Returns the game messages.
+     *
+     * @return The game messages.
+     */
+    GameMessages getMessages()
+    {
+        return messages;
+    }
+
+    /**
+     * Returns the chat.
+     *
+     * @return The chat.
+     */
+    ServerChat getChat()
+    {
+        return chat;
+    }
+
+    /**
+     * Sends a game message to a player.
+     *
+     * @param <T> The message type.
+     * @param connection The connection of the player.
+     * @param type The type, registered in the configuration.
+     * @param message The message (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered, or the message is
+     *             too large.
+     */
+    <T> void send(Connection connection, MessageType<T> type, T message)
+    {
+        messages.write(type, message);
+        messages.checkRoom(connection);
+        messages.send(connection);
+    }
+
+    /**
+     * Sends a game message to the connected players, unless excluded.
+     *
+     * @param <T> The message type.
+     * @param type The type, registered in the configuration.
+     * @param message The message (never {@code null}).
+     * @param exceptId The id of the player excluded, {@link PlayerInfo#SERVER_ID} to send to every player.
+     * @throws IllegalArgumentException If an argument is {@code null}, the type is not registered, or the message is
+     *             too large for a target.
+     */
+    <T> void sendToAll(MessageType<T> type, T message, int exceptId)
+    {
+        messages.write(type, message);
+        for (int i = 0; i < connections.size(); i++)
+        {
+            if (connections.get(i).getPlayerId() != exceptId)
+            {
+                messages.checkRoom(connections.get(i));
+            }
+        }
+        for (int i = 0; i < connections.size(); i++)
+        {
+            if (connections.get(i).getPlayerId() != exceptId)
+            {
+                messages.send(connections.get(i));
+            }
+        }
+    }
+
+    /**
      * Returns the name of the server.
      *
      * @return The name.
@@ -148,9 +213,9 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Sets the listener of the game messages.
+     * Sets the listener of the game messages as bytes, for the tests of the package.
      *
-     * @param listener The listener, or {@code null} to drop them.
+     * @param listener The listener, or {@code null} to read the game messages as types.
      */
     void setGameListener(ChannelListener listener)
     {
@@ -208,10 +273,12 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Removes every player when the server stops, queuing their events with {@link DisconnectReason#SERVER_SHUTDOWN}.
+     * Removes every player when the server stops, queuing their events with {@link DisconnectReason#SERVER_SHUTDOWN};
+     * the game messages are no longer delivered.
      */
     void shutdown()
     {
+        messages.stop();
         for (int i = 0; i < list.size(); i++)
         {
             listeners.post(PlayerEvent.left(list.get(i), DisconnectReason.SERVER_SHUTDOWN, NO_TEXT));
@@ -357,14 +424,22 @@ final class ServerPlayers implements ChannelListener
     @Override
     public void onUnreliable(int senderId, int stream, NetReader message)
     {
-        if (stream != Protocol.SESSION_STREAM && game != null && find(senderId) != null)
+        final Connection connection = find(senderId);
+        if (stream != Protocol.SESSION_STREAM && connection != null && !connection.isBroken())
         {
-            game.onUnreliable(senderId, stream, message);
+            if (game != null)
+            {
+                game.onUnreliable(senderId, stream, message);
+            }
+            else if (!messages.receiveUnreliable(senderId, stream, message, connection))
+            {
+                connection.setBroken();
+            }
         }
     }
 
     /**
-     * Routes a reliable message of a client: a session message read here, a game message to the game listener.
+     * Routes a reliable message of a client: a session message read here, a game message to its listeners.
      *
      * @param connection The connection of the client, not broken.
      * @param message The message, from its first byte.
@@ -383,6 +458,10 @@ final class ServerPlayers implements ChannelListener
         {
             game.onReliable(connection.getPlayerId(), message);
         }
+        else if (!messages.receiveReliable(connection.getPlayerId(), message, connection))
+        {
+            connection.setBroken();
+        }
     }
 
     /**
@@ -399,6 +478,7 @@ final class ServerPlayers implements ChannelListener
         {
             case SessionMessages.NAME_REQUEST -> valid = receiveName(connection, message);
             case SessionMessages.PROPERTY_REQUEST -> valid = receiveProperty(connection, message);
+            case SessionMessages.CHAT_REQUEST -> valid = chat.receive(connection, message);
             default -> valid = false;
         }
         return valid;
@@ -414,7 +494,7 @@ final class ServerPlayers implements ChannelListener
     private boolean receiveName(Connection connection, NetReader message)
     {
         final String name = message.readString(SessionMessages.MAX_REQUESTED_NAME);
-        final boolean valid = isRead(message);
+        final boolean valid = SessionMessages.isRead(message);
         if (valid)
         {
             final String trimmed = Names.validName(name);
@@ -449,7 +529,7 @@ final class ServerPlayers implements ChannelListener
         {
             value = message.readString(PlayerInfo.MAX_VALUE_LENGTH);
         }
-        final boolean valid = isRead(message) && Names.isPropertyKey(key);
+        final boolean valid = SessionMessages.isRead(message) && Names.isPropertyKey(key);
         final PlayerInfo player = connection.getPlayer();
         if (valid && !isSame(player.getProperty(key), value))
         {

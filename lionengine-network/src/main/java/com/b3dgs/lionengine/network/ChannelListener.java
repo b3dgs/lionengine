@@ -17,15 +17,16 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Receives the game messages of the channels of a session as bytes, until the game messages of a later batch give them
- * a type (REQ-NET-004, ADR-0106, ADR-0108).
+ * Receives the messages of the channels of a session as bytes (REQ-NET-004, ADR-0106, ADR-0108, ADR-0109): implemented
+ * by the players of a session, which read the session messages and the game messages by their types, and set on a
+ * session by the tests of the package to receive the game messages as bytes instead.
  *
  * <p>
  * Called on the runtime thread during the {@code update()} of the session: reliable messages once each and in their
  * sending order, unreliable messages only when newer than the last delivered one of their stream. The session keeps
  * its own messages: a reliable message whose first byte is below {@value Protocol#SESSION_KINDS} and the stream
- * {@value Protocol#SESSION_STREAM} never reach this listener. The reader is shared by the session and valid only during
- * the call.
+ * {@value Protocol#SESSION_STREAM} never reach a listener set by a test. The reader is shared by the session and valid
+ * only during the call.
  * </p>
  */
 interface ChannelListener

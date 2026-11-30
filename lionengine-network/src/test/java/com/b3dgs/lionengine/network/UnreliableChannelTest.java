@@ -73,13 +73,13 @@ final class UnreliableChannelTest
     @Test
     void testStreams()
     {
-        rig.getServer().setChannelListener(serverLog);
+        ByteChannels.listen(rig.getServer(), serverLog);
         final NetworkClient client = rig.join("Ann", new EventLog());
         for (int i = 0; i < DELIVERY_STEPS; i++)
         {
-            client.sendUnreliable(0, MessageLog.message(i, 1));
-            client.sendUnreliable(LAST_STREAM, MessageLog.message(i, 2));
-            client.sendUnreliable(LAST_STREAM, MessageLog.message(i + DELIVERY_STEPS, 2));
+            ByteChannels.sendUnreliable(client, 0, MessageLog.message(i, 1));
+            ByteChannels.sendUnreliable(client, LAST_STREAM, MessageLog.message(i, 2));
+            ByteChannels.sendUnreliable(client, LAST_STREAM, MessageLog.message(i + DELIVERY_STEPS, 2));
         }
         rig.step();
         rig.step();
@@ -96,10 +96,10 @@ final class UnreliableChannelTest
         }
         final NetWriter message = MessageLog.message(0, 1);
 
-        assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(-1, message));
-        assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(Protocol.SESSION_STREAM, message));
-        assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(Protocol.STREAMS, message));
-        assertThrows(IllegalArgumentException.class, () -> client.sendUnreliable(0, null));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendUnreliable(client, -1, message));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendUnreliable(client, Protocol.SESSION_STREAM, message));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendUnreliable(client, Protocol.STREAMS, message));
+        assertThrows(IllegalArgumentException.class, () -> ByteChannels.sendUnreliable(client, 0, null));
     }
 
     /**
@@ -109,7 +109,7 @@ final class UnreliableChannelTest
     @Test
     void testNewestWins()
     {
-        rig.getServer().setChannelListener(serverLog);
+        ByteChannels.listen(rig.getServer(), serverLog);
         try (RawPeer peer = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
             final NetAddress server = rig.getAddress();
@@ -148,17 +148,17 @@ final class UnreliableChannelTest
         final MessageLog bobLog = new MessageLog();
         final DroppingTransport transport = new DroppingTransport(rig.open(UdpTransport.EPHEMERAL_PORT));
         final NetworkClient ann = rig.client(rig.clientConfig("Ann"), transport);
-        ann.setChannelListener(annLog);
+        ByteChannels.listen(ann, annLog);
         ann.connect();
         final NetworkClient bob = rig.join("Bob", new EventLog());
-        bob.setChannelListener(bobLog);
-        rig.getServer().setChannelListener(serverLog);
+        ByteChannels.listen(bob, bobLog);
+        ByteChannels.listen(rig.getServer(), serverLog);
 
         assertEquals(2, rig.getServer().getConnectionCount());
 
-        rig.getServer().sendUnreliable(1, 0, MessageLog.message(1, 1));
-        rig.getServer().sendUnreliable(2, 0, MessageLog.message(2, 1));
-        ann.sendUnreliable(0, MessageLog.message(0, 1));
+        ByteChannels.sendUnreliable(rig.getServer(), 1, 0, MessageLog.message(1, 1));
+        ByteChannels.sendUnreliable(rig.getServer(), 2, 0, MessageLog.message(2, 1));
+        ByteChannels.sendUnreliable(ann, 0, MessageLog.message(0, 1));
         transport.drop(0, 1);
         rig.run(DELIVERY_STEPS);
 

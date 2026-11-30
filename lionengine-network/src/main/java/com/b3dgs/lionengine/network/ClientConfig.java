@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * Configuration of a {@link NetworkClient}: the server to join and what the connect request carries (REQ-NET-005,
- * REQ-NET-006, REQ-NET-014, ADR-0039 sections 4, 5 and 12, ADR-0103).
+ * REQ-NET-006, REQ-NET-011, REQ-NET-014, ADR-0039 sections 4, 5, 8 and 12, ADR-0103, ADR-0109).
  *
  * <p>
  * Immutable: the constructor takes the required values, every other value has its default and is changed by a
@@ -32,7 +32,8 @@ import java.util.Arrays;
  * transport.</li>
  * <li>Player name: sent as given and checked by the server, which trims it and refuses it with
  * {@link RejectReason#NAME_INVALID} or {@link RejectReason#NAME_TAKEN}.</li>
- * <li>Game id, game version and extra content hash: as in {@link ServerConfig}, compared by the server.</li>
+ * <li>Game id, game version, game message types and extra content hash: as in {@link ServerConfig}, compared by the
+ * server (the types and the extra hash through the content hash).</li>
  * <li>Authentication data: empty by default, at most {@value #MAX_AUTH_DATA} bytes, checked by the
  * {@link Authenticator} of the server.</li>
  * <li>Timeout: {@value ServerConfig#DEFAULT_TIMEOUT} s by default, in [{@value ServerConfig#LOWEST_TIMEOUT},
@@ -64,6 +65,8 @@ public final class ClientConfig
     private final int gameVersion;
     /** Extra content hash. */
     private int extraContentHash;
+    /** Game message types. */
+    private MessageTypes messageTypes = MessageTypes.NONE;
     /** Authentication data, never shared. */
     private byte[] authData = NO_DATA;
     /** Timeout, in seconds. */
@@ -103,6 +106,7 @@ public final class ClientConfig
         gameId = other.gameId;
         gameVersion = other.gameVersion;
         extraContentHash = other.extraContentHash;
+        messageTypes = other.messageTypes;
         authData = other.authData;
         timeout = other.timeout;
     }
@@ -117,6 +121,23 @@ public final class ClientConfig
     {
         final ClientConfig copy = new ClientConfig(this);
         copy.extraContentHash = value;
+        return copy;
+    }
+
+    /**
+     * Returns a copy with other game message types, which replace those registered before; the server and its clients
+     * register the same types in the same order, the content hash covering them.
+     *
+     * @param types The types, in registration order (none by default): at most {@value MessageTypes#MAX_RELIABLE}
+     *            reliable and {@value MessageTypes#MAX_UNRELIABLE} unreliable, each id once.
+     * @return The copy.
+     * @throws IllegalArgumentException If the array or a type is {@code null}, an id is given twice, or a delivery has
+     *             too many types.
+     */
+    public ClientConfig withMessageTypes(MessageType<?>... types)
+    {
+        final ClientConfig copy = new ClientConfig(this);
+        copy.messageTypes = MessageTypes.of(types);
         return copy;
     }
 
@@ -202,6 +223,38 @@ public final class ClientConfig
     public int getExtraContentHash()
     {
         return extraContentHash;
+    }
+
+    /**
+     * Returns the number of game message types.
+     *
+     * @return The number of registered types.
+     */
+    public int getMessageTypeCount()
+    {
+        return messageTypes.size();
+    }
+
+    /**
+     * Returns the content hash compared at the join: the 32-bit FNV-1a hash of each message type in registration order
+     * (the UTF-8 bytes of its id, a {@code 0} byte, the position of its delivery as one byte), then of the 4 big-endian
+     * bytes of the extra content hash.
+     *
+     * @return The content hash.
+     */
+    public int getContentHash()
+    {
+        return ContentHash.of(messageTypes, extraContentHash);
+    }
+
+    /**
+     * Returns the game message types.
+     *
+     * @return The types.
+     */
+    MessageTypes getMessageTypes()
+    {
+        return messageTypes;
     }
 
     /**

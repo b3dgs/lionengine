@@ -482,6 +482,16 @@ public final class NetReader
     }
 
     /**
+     * Reads again from a position of the loaded bytes, the reader not failed: the next listener of a game message.
+     *
+     * @param index The position, in [0, {@link #getSize()}].
+     */
+    void rewind(int index)
+    {
+        position = index;
+    }
+
+    /**
      * Returns the array, shared and not copied, for the packet checksum of the module.
      *
      * @return The array, valid from {@code 0} to the size.

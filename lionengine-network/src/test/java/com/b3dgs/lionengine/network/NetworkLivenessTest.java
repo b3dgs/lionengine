@@ -467,7 +467,6 @@ final class NetworkLivenessTest
             assertThrows(IllegalArgumentException.class, () -> new NetworkServer(null, transport, time));
             assertThrows(IllegalArgumentException.class, () -> new NetworkServer(config, null, time));
             assertThrows(IllegalArgumentException.class, () -> new NetworkServer(config, transport, null));
-            assertThrows(IllegalArgumentException.class, () -> new NetworkServer(config, transport, time, null));
             assertThrows(IllegalArgumentException.class, () -> new NetworkClient(null, transport, time));
             assertThrows(IllegalArgumentException.class, () -> new NetworkClient(client, null, time));
             assertThrows(IllegalArgumentException.class, () -> new NetworkClient(client, transport, null));
