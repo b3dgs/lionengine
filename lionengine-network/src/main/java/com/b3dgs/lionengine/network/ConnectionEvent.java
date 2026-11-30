@@ -28,6 +28,14 @@ package com.b3dgs.lionengine.network;
 record ConnectionEvent(ConnectionState state,
                        RejectReason rejectReason,
                        DisconnectReason disconnectReason,
-                       String text)
+                       String text) implements SessionEvent
 {
+    @Override
+    public void deliverTo(ConnectionListener[] connectionListeners, PlayerListener[] playerListeners)
+    {
+        for (final ConnectionListener listener : connectionListeners)
+        {
+            listener.onConnectionChanged(state, rejectReason, disconnectReason, text);
+        }
+    }
 }

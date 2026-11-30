@@ -93,6 +93,7 @@ final class NetworkLivenessTest
     void testServerTimesOutClient()
     {
         final NetworkClient client = rig.join("Ann", new EventLog());
+        rig.step();
         final long silentSince = rig.getTime().nanoTime();
         rig.freeze(client);
         rig.run(BEFORE_TIMEOUT);
@@ -169,6 +170,7 @@ final class NetworkLivenessTest
         try (SessionRig quick = new SessionRig(SessionRig.serverConfig().withTimeout(1.0)))
         {
             final NetworkClient client = quick.join("Ann", new EventLog());
+            quick.step();
             quick.freeze(client);
             quick.run(SECOND - 1);
 

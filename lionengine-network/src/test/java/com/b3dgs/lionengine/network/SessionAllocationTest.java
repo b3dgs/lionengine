@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.management.ManagementFactory;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,8 +29,8 @@ import com.sun.management.ThreadMXBean;
 
 /**
  * Test that the steady state of the sessions allocates nothing: a server and two connected clients updated every
- * step, exchanging keepalives and acknowledgements, over a loopback network and under simulated conditions
- * (REQ-NET-012, REQ-NET-016, ADR-0103).
+ * step, exchanging keepalives, acknowledgements and the round trips of the players broadcast once per second, over a
+ * loopback network and under simulated conditions (REQ-NET-007, REQ-NET-012, REQ-NET-016, ADR-0103, ADR-0108).
  *
  * <p>
  * Measured with the per-thread allocation counter of the desktop JDK over {@value #STEPS} steps after a warm-up, like
@@ -93,17 +95,41 @@ final class SessionAllocationTest
      * Joins two clients.
      *
      * @param rig The rig.
+     * @return The clients.
      */
-    private static void join(SessionRig rig)
+    private static List<NetworkClient> join(SessionRig rig)
     {
+        final List<NetworkClient> clients = new ArrayList<>();
         for (final String name : new String[]
         {
             "Ann", "Bob"
         })
         {
-            rig.client(rig.clientConfig(name)).connect();
+            final NetworkClient client = rig.client(rig.clientConfig(name));
+            client.connect();
+            clients.add(client);
         }
         rig.run(JOIN_STEPS);
+        return clients;
+    }
+
+    /**
+     * Checks that the clients hold both players with the round trips broadcast by the server, which the measure
+     * included.
+     *
+     * @param clients The clients.
+     */
+    private static void assertRoundTrips(List<NetworkClient> clients)
+    {
+        for (final NetworkClient client : clients)
+        {
+            assertEquals(2, client.getPlayers().size());
+            for (int i = 0; i < client.getPlayers().size(); i++)
+            {
+                final double roundTrip = client.getPlayers().get(i).getRoundTrip();
+                assertTrue(roundTrip > 0.0, () -> "Round trip " + roundTrip);
+            }
+        }
     }
 
     /**
@@ -114,11 +140,12 @@ final class SessionAllocationTest
     {
         try (SessionRig rig = new SessionRig())
         {
-            join(rig);
+            final List<NetworkClient> clients = join(rig);
             final long allocated = measureSteadyState(rig);
 
             assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
             assertEquals(2, rig.getServer().getConnectionCount());
+            assertRoundTrips(clients);
         }
     }
 
@@ -131,11 +158,12 @@ final class SessionAllocationTest
     {
         try (SessionRig rig = new SessionRig(SessionRig.serverConfig(), CONDITIONS))
         {
-            join(rig);
+            final List<NetworkClient> clients = join(rig);
             final long allocated = measureSteadyState(rig);
 
             assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
             assertEquals(2, rig.getServer().getConnectionCount());
+            assertRoundTrips(clients);
             assertTrue(rig.getServer().getStats(1).getDrops(DropCause.DUPLICATE) > 0);
         }
     }

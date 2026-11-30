@@ -21,13 +21,23 @@ package com.b3dgs.lionengine.network;
  * and 12, ADR-0103).
  *
  * <p>
- * The sessions use {@link SecureTokenSource}; tests of this package pass a seeded source to a package-private
- * constructor, so that no insecure source is reachable from the public API.
+ * The sessions use {@link #secure()}; tests of this package pass a seeded source to a package-private constructor,
+ * so that no insecure source is reachable from the public API.
  * </p>
  */
 @FunctionalInterface
 interface TokenSource
 {
+    /**
+     * Creates a source of a self-seeded {@link java.security.SecureRandom}.
+     *
+     * @return The source.
+     */
+    static TokenSource secure()
+    {
+        return new SecureTokenSource();
+    }
+
     /**
      * Returns the next random value.
      *

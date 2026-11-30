@@ -385,6 +385,8 @@ final class ReliableChannelTest
             peer.request(server, rig.clientConfig("Ann"), 1L, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             final long token = peer.pollAccept().getToken();
+            // The player list follows the acceptance in a DATA packet (ADR-0108)
+            peer.drain();
             final int fragmentSize = Entries.reliableFragmentSize(UdpTransport.DEFAULT_MAX_PAYLOAD);
 
             peer.begin(PacketType.DATA, token, 0).writeByte((byte) (Entries.UNRELIABLE_FRAGMENT + 1));
@@ -428,7 +430,8 @@ final class ReliableChannelTest
             accepted.accept(1, 1L, 0);
             SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0),
                                       accepted,
-                                      rig.getServer().getConfig());
+                                      rig.getServer().getConfig(),
+                                      rig.getServer().getServerName());
             server.send(address);
             rig.step();
             final int fragmentSize = Entries.reliableFragmentSize(UdpTransport.DEFAULT_MAX_PAYLOAD);

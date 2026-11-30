@@ -16,7 +16,7 @@
  */
 /**
  * Examples of the {@code network} module: the codec of a game message written and read with the wire encoding,
- * datagrams sent through transports over a simulated bad link, and a hosted session that players join, are refused
- * from and leave.
+ * datagrams sent through transports over a simulated bad link, a hosted session that players join, are refused
+ * from and leave, and its lobby: the player list with properties, renames and a kick.
  */
 package com.b3dgs.lionengine.examples.network;

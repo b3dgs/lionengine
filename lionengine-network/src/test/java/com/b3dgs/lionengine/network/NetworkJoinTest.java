@@ -271,6 +271,8 @@ final class NetworkJoinTest
             final SessionPacket accept = peer.pollAccept();
             final byte[] first = Arrays.copyOf(peer.getBuffers().getReader().getBuffer(),
                                                peer.getBuffers().getReader().getSize());
+            // The player list follows the acceptance in a DATA packet (ADR-0108)
+            peer.drain();
 
             assertEquals(NONCE, accept.getNonce());
             assertEquals(1, accept.getPlayerId());
@@ -353,6 +355,8 @@ final class NetworkJoinTest
             peer.request(rig.getAddress(), rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             peer.pollAccept();
+            // The player list follows the acceptance in a DATA packet (ADR-0108)
+            peer.drain();
             peer.request(rig.getAddress(), rig.clientConfig("Bob"), OTHER_NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
 
@@ -647,7 +651,7 @@ final class NetworkJoinTest
             final Connection accepted = new Connection();
             accepted.setNonce(nonce + 1L);
             accepted.accept(1, 5L, 0);
-            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0), accepted, serverConfig);
+            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0), accepted, serverConfig, serverConfig.getServerName());
             server.send(address);
             SessionPacket.writeReject(server.begin(PacketType.CONNECT_REJECT, 0L, 0),
                                       nonce + 1L,
@@ -655,10 +659,10 @@ final class NetworkJoinTest
                                       "");
             server.send(address);
             accepted.setNonce(nonce);
-            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 9L, 0), accepted, serverConfig);
+            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 9L, 0), accepted, serverConfig, serverConfig.getServerName());
             server.send(address);
             accepted.accept(0, 5L, 0);
-            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0), accepted, serverConfig);
+            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0), accepted, serverConfig, serverConfig.getServerName());
             server.send(address);
             server.send(address, PacketType.DATA, 5L, 0);
             rig.step();
@@ -669,7 +673,7 @@ final class NetworkJoinTest
             assertEquals(1, client.getStats().getDrops(DropCause.UNEXPECTED));
 
             accepted.accept(4, 5L, 7);
-            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0), accepted, serverConfig);
+            SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0), accepted, serverConfig, serverConfig.getServerName());
             server.send(address);
             rig.step();
 

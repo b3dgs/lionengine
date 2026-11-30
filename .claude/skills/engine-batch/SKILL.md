@@ -48,6 +48,10 @@ Android constraints, definition of done) and [`docs/testing.md`](../../../docs/t
   (testing.md), never one warm-up run then one measured run: a late JIT compilation lands in the measure.
 - Before the flush an object is pending: `storage.get(id)` throws for it, so set up a trait through the instance
   `storage.add(id)` returned.
+- Check the next free ADR number again right before writing the ADR (`git fetch` then `git ls-tree --name-only
+  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran.
+- Name a new example after a search of `lionengine-examples`: a simple name already used in another package
+  (`examples.input.PlayersExample`) makes the API index ambiguous.
 
 ## 3. Inner loop
 

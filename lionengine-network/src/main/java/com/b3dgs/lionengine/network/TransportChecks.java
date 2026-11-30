@@ -16,8 +16,11 @@
  */
 package com.b3dgs.lionengine.network;
 
+import java.util.List;
+
 /**
- * Argument and state checks shared by the transports (REQ-NET-002, ADR-0039 section 1, ADR-0101).
+ * Argument and state checks shared by the transports, and the closing of the transports of a session (REQ-NET-002,
+ * ADR-0039 section 1, ADR-0101, ADR-0108).
  */
 final class TransportChecks
 {
@@ -124,6 +127,40 @@ final class TransportChecks
         if (closed)
         {
             throw new IllegalStateException(ERROR_CLOSED);
+        }
+    }
+
+    /**
+     * Closes every transport of a session, keeping the first failure.
+     *
+     * @param transports The transports.
+     * @throws NetworkException If a transport cannot be closed; every transport is closed all the same, the first
+     *             failure thrown with the others suppressed.
+     */
+    static void closeAll(List<Transport> transports)
+    {
+        NetworkException failure = null;
+        for (int i = 0; i < transports.size(); i++)
+        {
+            try
+            {
+                transports.get(i).close();
+            }
+            catch (final NetworkException exception)
+            {
+                if (failure == null)
+                {
+                    failure = exception;
+                }
+                else
+                {
+                    failure.addSuppressed(exception);
+                }
+            }
+        }
+        if (failure != null)
+        {
+            throw failure;
         }
     }
 

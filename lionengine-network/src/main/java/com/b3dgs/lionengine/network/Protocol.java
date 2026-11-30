@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.network;
 
 /**
  * Fixed values and time conversions of the sessions and channels of protocol version
- * {@value PacketCodec#PROTOCOL_VERSION} (REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039,
- * ADR-0103, ADR-0106).
+ * {@value PacketCodec#PROTOCOL_VERSION} (REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-012, REQ-NET-014,
+ * ADR-0039, ADR-0103, ADR-0106, ADR-0108).
  */
 final class Protocol
 {
@@ -55,6 +55,14 @@ final class Protocol
     static final int MAX_FRAGMENTS = 255;
     /** Unreliable streams, by id from {@code 0}. */
     static final int STREAMS = 256;
+    /** Unreliable streams of the game, by id from {@code 0}; the last stream is the session's. */
+    static final int GAME_STREAMS = 255;
+    /** Unreliable stream of the session, carrying the round trips of the players (ADR-0108). */
+    static final int SESSION_STREAM = 255;
+    /** First byte of a reliable message from which it is a game message; below, a session message kind. */
+    static final int SESSION_KINDS = 32;
+    /** Interval between two broadcasts of the round trips of the players, in seconds (ADR-0039 section 6). */
+    static final double ROUND_TRIP_INTERVAL = 1.0;
     /** Partial unreliable messages kept at most per connection. */
     static final int PARTIALS = 4;
     /** Time a partial unreliable message is kept after its first fragment, in seconds. */
@@ -66,6 +74,8 @@ final class Protocol
 
     /** Nanoseconds per second. */
     private static final double NANOS_PER_SECOND = 1e9;
+    /** Microseconds per second, the unit of a round trip on the wire. */
+    private static final double MICROS_PER_SECOND = 1e6;
 
     /**
      * Converts seconds to nanoseconds.
@@ -87,6 +97,28 @@ final class Protocol
     static double seconds(long nanos)
     {
         return nanos / NANOS_PER_SECOND;
+    }
+
+    /**
+     * Rounds a duration to whole microseconds, the unit of a round trip on the wire.
+     *
+     * @param seconds The duration, in seconds, not negative.
+     * @return The microseconds, at most {@link Integer#MAX_VALUE}.
+     */
+    static int micros(double seconds)
+    {
+        return (int) Math.min(Math.round(seconds * MICROS_PER_SECOND), Integer.MAX_VALUE);
+    }
+
+    /**
+     * Converts whole microseconds to seconds.
+     *
+     * @param micros The microseconds.
+     * @return The seconds.
+     */
+    static double fromMicros(int micros)
+    {
+        return micros / MICROS_PER_SECOND;
     }
 
     /**

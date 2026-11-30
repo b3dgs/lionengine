@@ -17,9 +17,12 @@
 package com.b3dgs.lionengine.examples.network;
 
 import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkConditions;
+import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
+import com.b3dgs.lionengine.network.Transport;
 
 /**
  * Session configurations of the {@link JoinExample}: the game id and version a server and its clients must share, and
@@ -57,6 +60,19 @@ final class JoinConfigs
     static ClientConfig client(NetAddress server, String name)
     {
         return new ClientConfig(server, name, GAME, GAME_VERSION);
+    }
+
+    /**
+     * Wraps a transport of the LAN with its conditions.
+     *
+     * @param transport The transport.
+     * @param lan The conditions of the LAN, applied to what the transport receives.
+     * @param time The time source.
+     * @return The conditioned transport.
+     */
+    static Transport conditioned(Transport transport, NetworkConditions lan, NetworkTime time)
+    {
+        return new ConditionedTransport(transport, lan, time);
     }
 
     /**

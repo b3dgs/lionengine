@@ -133,7 +133,8 @@ final class NetworkChecksTest
             accepted.accept(1, TOKEN, 0);
             SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0),
                                       accepted,
-                                      rig.getServer().getConfig());
+                                      rig.getServer().getConfig(),
+                                      rig.getServer().getServerName());
             server.send(address);
             rig.step();
 
@@ -141,7 +142,8 @@ final class NetworkChecksTest
 
             SessionPacket.writeAccept(server.begin(PacketType.CONNECT_ACCEPT, 0L, 0),
                                       accepted,
-                                      rig.getServer().getConfig());
+                                      rig.getServer().getConfig(),
+                                      rig.getServer().getServerName());
             server.send(address);
             stranger.send(address, PacketType.DATA, TOKEN, 0);
             server.send(address, PacketType.DATA, TOKEN - 1L, 0);
