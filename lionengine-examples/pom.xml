@@ -96,6 +96,11 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-graphics-imageio</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-tilemap</artifactId>
             <version>${project.version}</version>
         </dependency>

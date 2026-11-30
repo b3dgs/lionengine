@@ -15,7 +15,7 @@ Represent an image as a grid of cells and group sheets by unique id; foundation 
 
 ## Out of scope
 
-Sprite rendering and animation playback (see [`sprite.md`](sprite.md), [`animated-sprite.md`](animated-sprite.md)); optional decoder modules (`graphics-imageio`, `graphics-android`), added in their own batch.
+Sprite rendering and animation playback (see [`sprite.md`](sprite.md), [`animated-sprite.md`](animated-sprite.md)); optional decoder modules: `graphics-imageio` is batch 5 (ADR-0103), `graphics-android` is added in its own batch (Phase 4).
 
 ## Expected behavior
 
@@ -37,10 +37,11 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 2. `ImageCache` with the resource convention suite.
 3. Grid, cells, groups and ids (`REQ-SHEET-001`, `REQ-SHEET-002`).
 4. Sheet definition loader (`REQ-SHEET-003`).
+5. `graphics-imageio`: the desktop ImageIO decoder (`REQ-SPRITE-009`, ADR-0103).
 
-## State (2026-11-25)
+## State (2026-11-30)
 
-Batches 1 to 4 are implemented in `graphics`, with the examples `ImageDecodingExample`, `ImageCacheExample`, `SpriteSheetExample` and `SheetLoaderExample` and their API-index rows: the feature is complete. Names and details chosen by batch 1, within this page, ADR-0026, ADR-0033 and ADR-0047:
+Batch 5 (2026-11-30, ADR-0103): `ImageIoDecoder` in `graphics-imageio` (one class for every format of the JDK ImageIO readers, registered per extension, straight-alpha sRGB pixels, first frame only, limits from the header, `IOException` of the stream kept), bound to `ImageDecoderContract`, with the example `ImageFormatsExample`. Batches 1 to 4 are implemented in `graphics`, with the examples `ImageDecodingExample`, `ImageCacheExample`, `SpriteSheetExample` and `SheetLoaderExample` and their API-index rows: the feature is complete. Names and details chosen by batch 1, within this page, ADR-0026, ADR-0033 and ADR-0047:
 - `PixelBuffer`: a final class created with its width and height (positive, at most `Integer.MAX_VALUE` pixels), transparent black; `getPixel(x, y)` and `setPixel(x, y, argb)` throw `IndexOutOfBoundsException` outside it; `copyPixels()` returns a new row-major array, ready for `TextureStore.create`, and `setPixels(int[])` copies exactly `width * height` values. The buffer never shares its array, so a cached image can never be changed through it.
 - *Image decoder contract*: `ImageDecoder`, one method `decode(InputStream)` returning a new `PixelBuffer` owned by the caller. The caller opens and closes the stream; an `IOException` of the stream propagates unchanged, so that the loader reports an inaccessible resource (ADR-0007); invalid content is an `ImageDecodingException`. Implementations are thread-safe, for decoding on loading workers. Contract suite: the abstract `ImageDecoderContract` of the `graphics` test JAR (decoding, a new buffer per call, stream left open, read failure, empty and non-image content, `null`, two threads).
 - `ImageDecodingException`: unchecked, message and optional cause, like `ResourceException`.
