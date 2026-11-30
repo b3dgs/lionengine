@@ -95,6 +95,16 @@ final class AckWindow
     }
 
     /**
+     * Forgets every received sequence number, at the start of a connection.
+     */
+    void reset()
+    {
+        ack = INITIAL_ACK;
+        ackBits = 0;
+        received = false;
+    }
+
+    /**
      * Tells whether a sequence number was received.
      *
      * @return {@code true} once one was received.

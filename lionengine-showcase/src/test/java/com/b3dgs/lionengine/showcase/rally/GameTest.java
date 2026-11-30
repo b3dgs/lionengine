@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Plays Neon Rally on the headless platform, with the recording renderer and the fake audio backend: the real game
  * code, driven by input events applied to its input state as the desktop adapter does (REQ-DOC-001, REQ-TEST-001,
- * ADR-0103).
+ * ADR-0104).
  */
 final class GameTest
 {

@@ -1,4 +1,4 @@
-# ADR-0103 — Showcase module and its first game, Neon Rally
+# ADR-0104 — Showcase module and its first game, Neon Rally
 
 - Status: ACCEPTED
 - Date: 2026-11-30

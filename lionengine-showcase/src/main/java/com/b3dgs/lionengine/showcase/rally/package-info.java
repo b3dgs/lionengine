@@ -17,6 +17,6 @@
 /**
  * Neon Rally, a two-paddle ball game: a menu scene and a match scene sharing one game context, the court seen
  * horizontally or vertically, mouse and keyboard players, a computer opponent, a bitmap font for the menu and the
- * heads-up display, and short sounds (ADR-0103).
+ * heads-up display, and short sounds (ADR-0104).
  */
 package com.b3dgs.lionengine.showcase.rally;

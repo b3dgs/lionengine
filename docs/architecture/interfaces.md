@@ -59,7 +59,8 @@ The base skeleton of the engine is built in two Phase 0 batches. The build skele
 | Standard traits (`Transformable`, ...) | class | `traits` | — | `multiplayer` (codecs), `composition` (follow adapter) | [`standard-traits.md`](../features/standard-traits.md) |
 | `NetWriter`, `NetReader` (batch 1, ADR-0100: arrays allocated once, strict decoding, a failed reader instead of an exception for malformed input) | classes | `network` | — | game message codecs (`MessageCodec<T>`, batch 6), `multiplayer` (snapshots, input frames) | [`network.md`](../features/network.md) batch 1 |
 | `Transport` (batch 2, ADR-0101: send from a `NetWriter`, poll into a `NetReader` returning the sender `NetAddress` or `null`, oversized datagrams and refused sends counted) and `NetworkTime` (nanoseconds) | interfaces | `network` | `UdpTransport`, the transports of `LoopbackNetwork`, `ConditionedTransport`; suite `TransportContract` and `ControllableNetworkTime` in the `network` test JAR | the sessions (batch 3 onward), `multiplayer` (`Host`) | [`network.md`](../features/network.md) batch 2 |
-| Sessions (`NetworkServer`, `NetworkClient`, `MessageType<T>`, `MessageCodec<T>`, ...) | — | `network` | `network` | `multiplayer` | [`network.md`](../features/network.md) |
+| `ConnectionListener` (batch 3, ADR-0103: `onConnectionChanged(state, rejectReason, disconnectReason, text)`, a change caused by a listener delivered after the current one) and `Authenticator` (`null` accepts, a text refuses with `AUTH_FAILED`) | callbacks | `network` | games, `multiplayer` (`Host`) | `NetworkClient`, `NetworkServer` | [`network.md`](../features/network.md) batch 3 |
+| Sessions (`NetworkServer`, `NetworkClient` from batch 3, ADR-0103; `MessageType<T>`, `MessageCodec<T>`, ... from batch 6) | — | `network` | `network` | `multiplayer` | [`network.md`](../features/network.md) |
 
 A seam declared by a feature batch rather than by the contract skeleton is either built on a concrete class of that batch, or has a hot-path shape that the batch fixes (`ShapeQuery`, `FollowLookup`).
 
@@ -91,7 +92,7 @@ Names already fixed by ADR-0037, ADR-0038, ADR-0040 and the feature pages. *Bold
 | `multiplayer` | `.multiplayer` | `ReplicationSchema`, `TraitCodec<T>`, `ReplicatedTypeFactory`, `RelevanceFilter`, `StandardCodecs`, `ServerWorld`, `ClientWorld`, `Host`, `Replicated`, `NetProxy`, `InputFrame` | [`multiplayer.md`](../features/multiplayer.md) |
 | `test-support` | `.testsupport` | `HeadlessPlatform`, `RecordingBackend`, `RecordedCommand`; the manually driven loop is a `GameLoop` on the controllable clock (ADR-0045) | [`platform-and-rendering.md`](../features/platform-and-rendering.md), [`game-loop.md`](../features/game-loop.md) |
 | `examples` | `.examples` | none (applications) | every page |
-| `showcase` | `.showcase` | `rally.Game`, `rally.NeonRally` (applications, ADR-0103) | every page |
+| `showcase` | `.showcase` | `rally.Game`, `rally.NeonRally` (applications, ADR-0104) | every page |
 
 Implementation modules (`platform-*`, `render-*`, `resources-*`, `audio-*`, `graphics-*`, `input-*`) implement the seams above. The only types they add for other modules are capability types: `AwtSurface` (`platform-awt`) and the Wi-Fi multicast lock capability of `platform-android` (ADR-0039).
 

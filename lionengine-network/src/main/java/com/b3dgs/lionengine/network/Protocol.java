@@ -1,0 +1,90 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.network;
+
+/**
+ * Fixed values and time conversions of the sessions of protocol version {@value PacketCodec#PROTOCOL_VERSION}
+ * (REQ-NET-005, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103).
+ */
+final class Protocol
+{
+    /** Interval between two connect requests of a join attempt, in seconds (ADR-0039 section 4). */
+    static final double RESEND_INTERVAL = 0.5;
+    /** Time without sending to a peer after which an empty {@code DATA} packet is sent, in seconds. */
+    static final double KEEPALIVE_INTERVAL = 0.1;
+    /** Copies of a {@code DISCONNECT} packet sent when a connection ends. */
+    static final int DISCONNECT_COPIES = 3;
+    /** Smallest connect request answered, in bytes: the lowest maximum payload, larger than every answer. */
+    static final int MIN_REQUEST = UdpTransport.LOWEST_MAX_PAYLOAD;
+    /** Longest text of a refusal or of a disconnection, in UTF-16 code units, so that an answer fits a request. */
+    static final int MAX_TEXT = 128;
+    /** Smoothing factor of the round trip and of the byte rates. */
+    static final double SMOOTHING = 0.1;
+    /** Sent packets over which the loss is measured; a power of two. */
+    static final int LOSS_WINDOW = 64;
+    /** Offset of the protocol version in a connect request, frozen for every protocol version. */
+    static final int VERSION_OFFSET = PacketHeader.SIZE;
+    /** Offset of the nonce in a connect request, frozen for every protocol version. */
+    static final int NONCE_OFFSET = VERSION_OFFSET + NetWriter.INT_BYTES;
+
+    /** Nanoseconds per second. */
+    private static final double NANOS_PER_SECOND = 1e9;
+
+    /**
+     * Converts seconds to nanoseconds.
+     *
+     * @param seconds The duration in seconds.
+     * @return The duration in nanoseconds, rounded.
+     */
+    static long nanos(double seconds)
+    {
+        return Math.round(seconds * NANOS_PER_SECOND);
+    }
+
+    /**
+     * Converts nanoseconds to seconds.
+     *
+     * @param nanos The duration in nanoseconds.
+     * @return The duration in seconds.
+     */
+    static double seconds(long nanos)
+    {
+        return nanos / NANOS_PER_SECOND;
+    }
+
+    /**
+     * Checks that a duration elapsed between two times, comparing their difference so that a wrapping time source
+     * gives the same result.
+     *
+     * @param now The current time, in nanoseconds.
+     * @param since The time of the start, in nanoseconds.
+     * @param duration The duration, in nanoseconds.
+     * @return {@code true} if at least {@code duration} elapsed since {@code since}.
+     */
+    static boolean elapsed(long now, long since, long duration)
+    {
+        return now - since >= duration;
+    }
+
+    /**
+     * Private constructor.
+     */
+    private Protocol()
+    {
+        throw new UnsupportedOperationException();
+    }
+}
