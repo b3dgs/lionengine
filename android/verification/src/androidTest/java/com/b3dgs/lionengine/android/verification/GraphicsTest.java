@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Animator;
 import com.b3dgs.lionengine.graphics.AnimatorState;
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorMapping;
 import com.b3dgs.lionengine.graphics.ColorMatrix;
 import com.b3dgs.lionengine.graphics.ColorTransform;
@@ -57,6 +58,7 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.render.ColorCapability;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -650,6 +652,40 @@ public final class GraphicsTest
         group.release();
         assertThrows(IllegalStateException.class, () -> sprite.render(commands));
         assertEquals(1, commands.size());
+    }
+
+    /**
+     * A bitmap font draws one command per character from its cell, aligned and scaled, a lower-case letter as its
+     * upper-case glyph and a space as nothing (REQ-SPRITE-011).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testBitmapFont() throws IOException
+    {
+        final ResourceKey key = new ResourceKey("tiles/forest.png");
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(key))
+        {
+            output.write(png(5, 2, 8, GRAY, 0, null, null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        }
+        final ImageCache cache = new ImageCache(new Resources(memory), new Textures());
+        final SheetGroup group = new SheetGroup(cache);
+        final SheetGrid grid = new SheetGrid(2, 2, SheetGrid.DERIVED, SheetGrid.DERIVED, 0, 1);
+        final BitmapFont font = new BitmapFont(group.add(new ResourceKey("fonts/tiny"), key, grid), "AB", 3);
+        final CommandBuffer commands = new CommandBuffer(16, 16, 1);
+        font.setLayer(4);
+
+        font.draw(commands, "b a", 12.0, 1.0, TextAlign.RIGHT, 2, CommandBuffer.NO_TINT);
+
+        assertEquals(18, font.getWidth("b a", 2));
+        assertEquals(2, commands.size());
+        assertEquals(3, commands.getSourceX(0));
+        assertEquals(-6.0F, commands.getX(0), 0.0F);
+        assertEquals(6.0F, commands.getX(1), 0.0F);
+        assertEquals(2.0F, commands.getScaleX(0), 0.0F);
+        assertEquals(4, commands.getLayer(1));
+        group.release();
     }
 
     /**

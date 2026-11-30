@@ -24,9 +24,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.showcase.MenuInput;
 
 /**
- * Test {@link Controls}: movement keys of each view, rebinding, edges, pointer movement and key capture.
+ * Test {@link Controls}: movement keys of each view, rebinding, and through its {@link MenuInput}, edges, pointer
+ * movement and key capture.
  */
 final class ControlsTest
 {
@@ -55,18 +58,18 @@ final class ControlsTest
     @Test
     void testMoveHorizontal()
     {
-        controls.getState().press(Key.UP);
-        controls.advance();
+        controls.getInput().getState().press(Key.UP);
+        controls.getInput().advance();
         assertEquals(-1.0, controls.getMove(), 0.0);
 
-        controls.getState().release(Key.UP);
-        controls.getState().press(Key.DOWN);
-        controls.advance();
+        controls.getInput().getState().release(Key.UP);
+        controls.getInput().getState().press(Key.DOWN);
+        controls.getInput().advance();
         assertEquals(1.0, controls.getMove(), 0.0);
 
-        controls.getState().release(Key.DOWN);
-        controls.getState().press(Key.LEFT);
-        controls.advance();
+        controls.getInput().getState().release(Key.DOWN);
+        controls.getInput().getState().press(Key.LEFT);
+        controls.getInput().advance();
         assertEquals(0.0, controls.getMove(), 0.0);
     }
 
@@ -79,18 +82,18 @@ final class ControlsTest
         settings.rotate();
         controls.apply(settings);
 
-        controls.getState().press(Key.LEFT);
-        controls.advance();
+        controls.getInput().getState().press(Key.LEFT);
+        controls.getInput().advance();
         assertEquals(-1.0, controls.getMove(), 0.0);
 
-        controls.getState().release(Key.LEFT);
-        controls.getState().press(Key.RIGHT);
-        controls.advance();
+        controls.getInput().getState().release(Key.LEFT);
+        controls.getInput().getState().press(Key.RIGHT);
+        controls.getInput().advance();
         assertEquals(1.0, controls.getMove(), 0.0);
 
-        controls.getState().release(Key.RIGHT);
-        controls.getState().press(Key.UP);
-        controls.advance();
+        controls.getInput().getState().release(Key.RIGHT);
+        controls.getInput().getState().press(Key.UP);
+        controls.getInput().advance();
         assertEquals(0.0, controls.getMove(), 0.0);
     }
 
@@ -100,16 +103,16 @@ final class ControlsTest
     @Test
     void testRebind()
     {
-        settings.setKey(Settings.KEY_UP, Key.A);
-        settings.setKey(Settings.KEY_SERVE, Key.B);
+        settings.getKeys().set(Settings.KEY_UP, Key.A);
+        settings.getKeys().set(Settings.KEY_SERVE, Key.B);
         controls.apply(settings);
 
-        controls.getState().press(Key.A);
-        controls.getState().press(Key.B);
-        controls.advance();
+        controls.getInput().getState().press(Key.A);
+        controls.getInput().getState().press(Key.B);
+        controls.getInput().advance();
 
         assertEquals(-1.0, controls.getMove(), 0.0);
-        assertTrue(controls.wasPressed(Controls.SERVE));
+        assertTrue(controls.getInput().wasPressed(Controls.SERVE));
     }
 
     /**
@@ -118,15 +121,15 @@ final class ControlsTest
     @Test
     void testWasPressed()
     {
-        controls.advance();
-        assertFalse(controls.wasPressed(Controls.SERVE));
+        controls.getInput().advance();
+        assertFalse(controls.getInput().wasPressed(Controls.SERVE));
 
-        controls.getState().press(Key.SPACE);
-        controls.advance();
-        assertTrue(controls.wasPressed(Controls.SERVE));
+        controls.getInput().getState().press(Key.SPACE);
+        controls.getInput().advance();
+        assertTrue(controls.getInput().wasPressed(Controls.SERVE));
 
-        controls.advance();
-        assertFalse(controls.wasPressed(Controls.SERVE));
+        controls.getInput().advance();
+        assertFalse(controls.getInput().wasPressed(Controls.SERVE));
     }
 
     /**
@@ -135,45 +138,49 @@ final class ControlsTest
     @Test
     void testPointerMoved()
     {
-        controls.advance();
-        assertFalse(controls.hasPointerMoved());
+        controls.getInput().advance();
+        assertFalse(controls.getInput().hasPointerMoved());
 
-        controls.getState().setPointer(MOUSE, 100.0, 50.0, true);
-        controls.advance();
-        assertTrue(controls.hasPointerMoved());
-        assertEquals(100.0, controls.getPointerX(), 0.0);
-        assertEquals(50.0, controls.getPointerY(), 0.0);
+        controls.getInput().getState().setPointer(MOUSE, 100.0, 50.0, true);
+        controls.getInput().advance();
+        assertTrue(controls.getInput().hasPointerMoved());
+        assertEquals(100.0, controls.getInput().getPointerX(), 0.0);
+        assertEquals(50.0, controls.getInput().getPointerY(), 0.0);
 
-        controls.advance();
-        assertFalse(controls.hasPointerMoved());
+        controls.getInput().advance();
+        assertFalse(controls.getInput().hasPointerMoved());
 
-        controls.getState().setPointer(MOUSE, 120.0, 60.0, false);
-        controls.advance();
-        assertFalse(controls.hasPointerMoved());
+        controls.getInput().getState().setPointer(MOUSE, 120.0, 60.0, false);
+        controls.getInput().advance();
+        assertFalse(controls.getInput().hasPointerMoved());
     }
 
     /**
-     * A capture started while a key is still held waits for every key to be released, then returns the next pressed
-     * key.
+     * A capture started by a key still held does not capture it, and returns the next pressed key; a mouse button is
+     * ignored.
      */
     @Test
     void testCapture()
     {
-        controls.getState().press(Key.ENTER);
-        controls.advance();
-        controls.startCapture();
-        assertTrue(controls.isCapturing());
+        controls.getInput().getState().press(Key.ENTER);
+        controls.getInput().advance();
+        controls.getInput().startCapture();
+        assertTrue(controls.getInput().isCapturing());
 
-        controls.advance();
-        assertEquals(Controls.NONE, controls.pollCapture());
+        controls.getInput().advance();
+        assertEquals(MenuInput.NONE, controls.getInput().pollCapture());
 
-        controls.getState().release(Key.ENTER);
-        controls.advance();
-        assertEquals(Controls.NONE, controls.pollCapture());
+        controls.getInput().getState().release(Key.ENTER);
+        controls.getInput().advance();
+        assertEquals(MenuInput.NONE, controls.getInput().pollCapture());
 
-        controls.getState().press(Key.F);
-        controls.advance();
-        assertEquals(Key.F, controls.pollCapture());
+        controls.getInput().getState().press(PointerButton.LEFT);
+        controls.getInput().advance();
+        assertEquals(MenuInput.NONE, controls.getInput().pollCapture());
+
+        controls.getInput().getState().press(Key.F);
+        controls.getInput().advance();
+        assertEquals(Key.F, controls.getInput().pollCapture());
     }
 
     /**
@@ -182,35 +189,36 @@ final class ControlsTest
     @Test
     void testStopCapture()
     {
-        controls.startCapture();
-        controls.getState().press(Key.UP);
-        controls.getState().press(Key.SPACE);
-        controls.advance();
+        controls.getInput().startCapture();
+        controls.getInput().getState().press(Key.UP);
+        controls.getInput().getState().press(Key.SPACE);
+        controls.getInput().advance();
 
         assertEquals(0.0, controls.getMove(), 0.0);
-        assertFalse(controls.wasPressed(Controls.SERVE));
+        assertFalse(controls.getInput().wasPressed(Controls.SERVE));
 
-        controls.getState().release(Key.SPACE);
-        controls.stopCapture(settings);
-        controls.advance();
+        controls.getInput().getState().release(Key.SPACE);
+        controls.getInput().stopCapture();
+        controls.apply(settings);
+        controls.getInput().advance();
 
-        assertFalse(controls.isCapturing());
+        assertFalse(controls.getInput().isCapturing());
         assertEquals(-1.0, controls.getMove(), 0.0);
-        controls.getState().press(Key.SPACE);
-        controls.advance();
-        assertTrue(controls.wasPressed(Controls.SERVE));
+        controls.getInput().getState().press(Key.SPACE);
+        controls.getInput().advance();
+        assertTrue(controls.getInput().wasPressed(Controls.SERVE));
     }
 
     /**
-     * The key capture returns nothing while no key is pressed after the arming.
+     * The key capture returns nothing while no key is pressed.
      */
     @Test
     void testCaptureIdle()
     {
-        controls.startCapture();
-        controls.advance();
-        assertEquals(Controls.NONE, controls.pollCapture());
-        controls.advance();
-        assertEquals(Controls.NONE, controls.pollCapture());
+        controls.getInput().startCapture();
+        controls.getInput().advance();
+        assertEquals(MenuInput.NONE, controls.getInput().pollCapture());
+        controls.getInput().advance();
+        assertEquals(MenuInput.NONE, controls.getInput().pollCapture());
     }
 }

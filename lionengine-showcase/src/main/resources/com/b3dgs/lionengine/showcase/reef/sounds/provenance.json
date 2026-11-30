@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0, and ffmpeg 6.1.1 with libvorbis for music.ogg: lionengine-showcase/src/assets/generate-reef-assets.py, deterministic (fixed seeds)",
+  "model": "none: drawn and synthesized by the script, no AI model, no third-party material",
+  "date": "2026-11-30",
+  "comment": "Assets of the Pearl Puff showcase game (ADR-0110): images, sound effects and music. The font reuses the 5 by 7 glyphs of the Neon Rally script, made bold with a drop shadow; run the script again to regenerate everything."
+}

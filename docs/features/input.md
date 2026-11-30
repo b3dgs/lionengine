@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads)
 - Affected modules: `input-api`, `input-awt`, `input-android`, `test-support`, `examples`
 - Requirements: `REQ-IN-001` to `REQ-IN-005`, `REQ-MP-001`, `REQ-DET-001`
-- Applicable ADRs: [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
+- Applicable ADRs: [`ADR-0109`](../decisions/0109-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
 - Open questions involved: none
 
 ## Objective
@@ -39,10 +39,11 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 3. Analog values, dead zone, pointer inverse scaling (`REQ-IN-004`).
 4. Focus loss, hot-plug, players (`REQ-IN-005`, `REQ-MP-001`).
 5. `input-android` (Phase 4).
+6. Key capture: the first button pressed in a step (`REQ-IN-006`, ADR-0109), added at the owner's request of 2026-11-30 for the showcase games, before batch 5.
 
 ## State (2026-11-30)
 
-Batches 1 to 4 are done; batch 5 (`input-android`, Phase 4) remains.
+Batches 1 to 4 and 6 are done; batch 5 (`input-android`, Phase 4) remains.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -79,6 +80,11 @@ Batch 4 (2026-11-30), focus loss, hot-plug, players and recording, with the exam
 - Contract: `InputDeviceContract` requires `focusLost(device)` and checks an optional hot-plug capability (`hasConnection()`, `createSlot`, `connect`, `disconnect`); `FakeDevice` gains `focusLost`, `connect`, `disconnect` and a constructor with an index and a connection.
 - Tests: `DeviceEventsFocusTest`, `ActionFrameTest`, `InputStateRecordingTest` (300 recorded steps replayed give identical states), `PlayerTest`, `DeviceEventsContractTest` and `AwtInputContractTest` with the new contract tests, `AwtInputTest` (focus loss, no allocation), `AwtInputWindowTest.testFocusLost` (a key held by a robot is released when another window takes the focus, tag `platform`), `PlayersExampleTest` (two players, hot-plug and focus loss in a `GameLoop` at 30, 60 and 120 steps per second, the replay ending where player 1 ended); device test `InputTest` on API 21 extended to focus loss, hot-plug, players and the replay.
 
+Batch 6 (2026-11-30), key capture, with the example `KeyCaptureExample` and its API-index row. The details follow [ADR-0109](../decisions/0109-bitmap-font-and-key-capture.md):
+
+- `InputState.getPressedCode()`: the code of the first button pressed in the current step, in delivery order, bound to an action or not (a key, a pointer button or a gamepad button, never an axis), `InputState.NO_CODE` when none; seen by exactly one step like an edge, so the press that starts a capture is not captured; key repeat ignored; taken from the devices by `advance(ActionFrame)` too. Nothing allocated.
+- Tests: `InputStatePressedCodeTest`, `KeyCaptureExampleTest`; device test `InputTest.testPressedCode` on API 21.
+
 ## Lifecycle and concurrency
 
 Adapters post from platform threads to the inbox; everything else runs on the runtime thread.
@@ -103,4 +109,5 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-005`: focus loss releases with edges at the next step, hot-plug events keep device indices (batch 4).
 - [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views comes with `composition` (Phase 5 roadmap item).
 - [ ] `REQ-IN-002` on Android (batch 5).
+- [x] `REQ-IN-006`: key capture, `KeyCaptureExample` (batch 6).
 - [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.

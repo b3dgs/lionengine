@@ -19,12 +19,13 @@ package com.b3dgs.lionengine.showcase.rally;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.KeySlots;
 
 /**
- * Game options chosen in the menu, and their choices; the display options belong to {@link Display}. Kept in memory
- * for the session. The menu label of a choice is its name, with spaces for the underscores.
+ * Game options chosen in the menu, and their choices; the display options belong to
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session. The menu label of a choice is
+ * its name, with spaces for the underscores.
  */
 final class Settings
 {
@@ -147,8 +148,6 @@ final class Settings
     static final int KEY_RIGHT = 3;
     /** Key slot serving the ball. */
     static final int KEY_SERVE = 4;
-    /** Number of key slots. */
-    static final int SLOTS = 5;
 
     /** Menu labels of the choices, computed once each, so that drawing the menu allocates nothing. */
     private static final Map<Enum<?>, String> LABELS = new HashMap<>();
@@ -178,24 +177,8 @@ final class Settings
         return LABELS.computeIfAbsent(choice, key -> key.name().replace('_', ' '));
     }
 
-    /**
-     * Returns the menu label of a key: its definition-file name without the {@code KEY_} prefix.
-     *
-     * @param code The key code.
-     * @return The label, such as {@code SPACE}.
-     */
-    private static String keyLabel(int code)
-    {
-        return InputCodes.getName(code).substring(InputCodes.KEY_PREFIX.length()).replace('_', ' ');
-    }
-
     /** Keys of the keyboard player, by slot. */
-    private final int[] codes =
-    {
-        Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT, Key.SPACE
-    };
-    /** Menu labels of the keys, by slot. */
-    private final String[] keyLabels = new String[SLOTS];
+    private final KeySlots keys = new KeySlots(Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT, Key.SPACE);
     /** Who plays. */
     private Mode mode = Mode.VS_CPU;
     /** Skill of the computer. */
@@ -215,10 +198,7 @@ final class Settings
      */
     Settings()
     {
-        for (int slot = 0; slot < SLOTS; slot++)
-        {
-            keyLabels[slot] = keyLabel(codes[slot]);
-        }
+        super();
     }
 
     /**
@@ -280,46 +260,13 @@ final class Settings
     }
 
     /**
-     * Sets the key of a slot. A key already used by another slot moves to it the previous key of this slot, so that
-     * every slot keeps its own key.
+     * Returns the keys of the keyboard player.
      *
-     * @param slot The slot, such as {@link #KEY_SERVE}.
-     * @param code The key code.
+     * @return The keys, by slot, such as {@link #KEY_SERVE}.
      */
-    void setKey(int slot, int code)
+    KeySlots getKeys()
     {
-        for (int other = 0; other < SLOTS; other++)
-        {
-            if (codes[other] == code)
-            {
-                codes[other] = codes[slot];
-                keyLabels[other] = keyLabels[slot];
-            }
-        }
-        codes[slot] = code;
-        keyLabels[slot] = keyLabel(code);
-    }
-
-    /**
-     * Returns the menu label of the key of a slot.
-     *
-     * @param slot The slot.
-     * @return The label, such as {@code SPACE}.
-     */
-    String getKeyLabel(int slot)
-    {
-        return keyLabels[slot];
-    }
-
-    /**
-     * Returns the key of a slot.
-     *
-     * @param slot The slot.
-     * @return The key code.
-     */
-    int getKey(int slot)
-    {
-        return codes[slot];
+        return keys;
     }
 
     /**

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.rally;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.showcase.MenuInput;
 
 /**
  * A match: reads the players' input, runs the {@link Match} rules once per update step, plays their sounds and
@@ -47,8 +48,8 @@ final class MatchScene implements Scene
     /** Position of the solo wall center along the court. */
     private static final double WALL_X = Tuning.LENGTH - Tuning.WALL_INSET + Tuning.PADDLE_HALF_THICKNESS;
 
-    /** Context of the game. */
-    private final Context context;
+    /** The game. */
+    private final Game game;
     /** Rules of the match. */
     private final Match match;
     /** Heads-up display. */
@@ -59,54 +60,54 @@ final class MatchScene implements Scene
     /**
      * Creates the scene.
      *
-     * @param context The context of the game.
+     * @param game The game.
      * @param seed The seed of the computer's random source.
      */
-    MatchScene(Context context, long seed)
+    MatchScene(Game game, long seed)
     {
-        this.context = context;
+        this.game = game;
         match = new Match(new RandomSource(seed));
-        hud = new Hud(context.getText());
+        hud = new Hud(game.getText());
     }
 
     @Override
     public void enter()
     {
-        final Settings settings = context.getSettings();
+        final Settings settings = game.getSettings();
         match.start(settings);
         hud.prepare(settings);
-        context.getCourt().setView(settings.getView());
+        game.getCourt().setView(settings.getView());
         mouse = false;
     }
 
     @Override
     public void update(double stepSeconds)
     {
-        final Controls controls = context.getControls();
-        if (controls.wasPressed(Controls.BACK) || match.isOver() && isAgainAsked(controls))
+        final Controls controls = game.getControls();
+        if (controls.getInput().wasPressed(Controls.BACK) || match.isOver() && isAgainAsked(controls))
         {
-            context.showMenu();
+            game.showMenu();
         }
-        if (controls.wasPressed(Controls.ROTATE))
+        if (controls.getInput().wasPressed(Controls.ROTATE))
         {
-            final Settings settings = context.getSettings();
+            final Settings settings = game.getSettings();
             settings.rotate();
             controls.apply(settings);
-            context.getCourt().setView(settings.getView());
+            game.getCourt().setView(settings.getView());
         }
         readFirst(controls, match.getPaddle(Match.FIRST));
         readSecond(controls, match.getPaddle(Match.SECOND));
         match.update(stepSeconds);
         final int events = match.getEvents();
-        context.getSounds().play(events);
+        game.getSounds().play(events);
         if ((events & Match.EVENT_OVER) != 0)
         {
             final int color = match.getWinner() == Match.FIRST ? Hud.CYAN : Hud.MAGENTA;
-            context.getCourt().impact(Tuning.END_SHAKE, Tuning.END_EFFECT, color);
+            game.getCourt().impact(Tuning.END_SHAKE, Tuning.END_EFFECT, color);
         }
         else if ((events & Match.EVENT_GOAL) != 0)
         {
-            context.getCourt().impact(Tuning.SHAKE, Tuning.POINT_EFFECT, NO_TINT);
+            game.getCourt().impact(Tuning.SHAKE, Tuning.POINT_EFFECT, NO_TINT);
         }
     }
 
@@ -118,9 +119,9 @@ final class MatchScene implements Scene
      */
     private static boolean isAgainAsked(Controls controls)
     {
-        return controls.wasPressed(Controls.CLICK)
-               || controls.wasPressed(Controls.CONFIRM)
-               || controls.wasPressed(Controls.SERVE);
+        return controls.getInput().wasPressed(Controls.CLICK)
+               || controls.getInput().wasPressed(Controls.CONFIRM)
+               || controls.getInput().wasPressed(Controls.SERVE);
     }
 
     /**
@@ -131,9 +132,9 @@ final class MatchScene implements Scene
      */
     private void readFirst(Controls controls, Paddle paddle)
     {
-        final boolean keyboard = context.getSettings().getMode() != Settings.Mode.TWO_PLAYERS;
+        final boolean keyboard = game.getSettings().getMode() != Settings.Mode.TWO_PLAYERS;
         final double move = keyboard ? controls.getMove() : 0.0;
-        if (controls.hasPointerMoved())
+        if (controls.getInput().hasPointerMoved())
         {
             mouse = true;
         }
@@ -144,13 +145,14 @@ final class MatchScene implements Scene
         paddle.clear();
         if (mouse)
         {
-            paddle.aim(context.getCourt().toCourtY(controls.getPointerX(), controls.getPointerY()));
+            paddle.aim(game.getCourt().toCourtY(controls.getInput().getPointerX(), controls.getInput().getPointerY()));
         }
         else
         {
             paddle.push(move * getKeySpeed());
         }
-        if (controls.wasPressed(Controls.CLICK) || keyboard && controls.wasPressed(Controls.SERVE))
+        final MenuInput keys = controls.getInput();
+        if (keys.wasPressed(Controls.CLICK) || keyboard && keys.wasPressed(Controls.SERVE))
         {
             paddle.serve();
         }
@@ -165,10 +167,10 @@ final class MatchScene implements Scene
     private void readSecond(Controls controls, Paddle paddle)
     {
         paddle.clear();
-        if (context.getSettings().getMode() == Settings.Mode.TWO_PLAYERS)
+        if (game.getSettings().getMode() == Settings.Mode.TWO_PLAYERS)
         {
             paddle.push(controls.getMove() * getKeySpeed());
-            if (controls.wasPressed(Controls.SERVE))
+            if (controls.getInput().wasPressed(Controls.SERVE))
             {
                 paddle.serve();
             }
@@ -182,17 +184,17 @@ final class MatchScene implements Scene
      */
     private double getKeySpeed()
     {
-        return Tuning.KEY_SPEED * context.getSettings().getSpeed().factor;
+        return Tuning.KEY_SPEED * game.getSettings().getSpeed().factor;
     }
 
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        final Court court = context.getCourt();
-        final Assets assets = context.getAssets();
+        final Court court = game.getCourt();
+        final Assets assets = game.getAssets();
         court.drawBackground(alpha);
         court.drawCourt(COURT_LAYER);
-        if (context.getSettings().getMode() == Settings.Mode.SOLO_WALL)
+        if (game.getSettings().getMode() == Settings.Mode.SOLO_WALL)
         {
             final double stretch = Tuning.WIDTH / Tuning.IMAGE_LENGTH;
             court.drawNeon(assets.getPaddle(), WALL_X, CENTER_Y, stretch, Hud.LAVENDER, PADDLE_LAYER);
@@ -218,8 +220,8 @@ final class MatchScene implements Scene
     private void renderPaddle(Paddle paddle, int color, double alpha)
     {
         final double stretch = paddle.getLength() / Tuning.IMAGE_LENGTH;
-        context.getCourt()
-               .drawNeon(context.getAssets().getPaddle(),
+        game.getCourt()
+               .drawNeon(game.getAssets().getPaddle(),
                          paddle.getX(),
                          paddle.getY(alpha),
                          stretch,
@@ -230,7 +232,7 @@ final class MatchScene implements Scene
     @Override
     public void exit()
     {
-        // The match holds nothing of its own: the images belong to the context.
+        // The match holds nothing of its own: the images belong to the game.
     }
 
     @Override

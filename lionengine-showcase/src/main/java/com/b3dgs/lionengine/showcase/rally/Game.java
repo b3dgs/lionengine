@@ -16,37 +16,31 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
-import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
+import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
- * Neon Rally on any platform: the wiring of the loop, the scenes and their shared context (REQ-DOC-001).
+ * Neon Rally on any platform, and what its scenes share: the settings, the input, the images, the sounds and the
+ * court, over the frame of a {@link ShowcaseGame} (REQ-DOC-001).
  *
  * <p>
  * The game runs at a logical frame of {@value #WIDTH} by {@value #HEIGHT} pixels, scaled to the window by whole
- * factors. Each update step first advances the input state, then updates the active scene (the menu or a match); each
- * frame clears the render commands, lets the scene add its own, and presents them. The platform, the render backend,
- * the input devices and the audio backend are given by the caller: {@link NeonRally} uses the desktop ones, the tests
- * the headless ones, with the same game code.
- * </p>
- *
- * <p>
- * Use: {@link #create(Platform, RenderBackend, Clock, Log, long)}, attach the input devices to {@link #getInput()}
- * and the audio backend with {@link #attach(AudioBackend)}, then {@link #run()}.
+ * factors. Each update step first advances the input, then updates the active scene (the menu or a match). The images
+ * and sounds are loaded once and released when the game ends, so going from the menu to a match and back loads
+ * nothing. The platform, the render backend, the input devices and the audio backend are given by the caller:
+ * {@link NeonRally} uses the desktop ones, the tests the headless ones, with the same game code.
  * </p>
  *
  * @since 11.0.0
  */
-public final class Game
+public final class Game extends ShowcaseGame
 {
     /** Logical frame width in pixels. */
     public static final int WIDTH = 640;
@@ -68,133 +62,105 @@ public final class Game
      */
     public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, long seed)
     {
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
-        final SceneManager scenes = new SceneManager();
-        final Context context = new Context(platform, renderer.getTextureStore(), commands, scenes);
-        final Controls controls = context.getControls();
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-        {
-            controls.advance();
-            context.getCourt().update(step);
-            scenes.update(step);
-        }, (alpha, delta) ->
-        {
-            commands.clear();
-            scenes.render(alpha, delta);
-            renderer.present(commands);
-        });
-        final MenuScene menu = new MenuScene(context);
-        final MatchScene match = new MatchScene(context, seed);
-        context.attach(loop, menu, match);
-        scenes.switchTo(menu);
-        return new Game(platform, loop, scenes, context);
+        final Game game = new Game(platform, renderer.getTextureStore());
+        final Runnable input = game.controls.getInput()::advance;
+        game.open(renderer, clock, log, input, new MenuScene(game), new MatchScene(game, seed));
+        return game;
     }
 
-    /** The platform. */
-    private final Platform platform;
-    /** The loop. */
-    private final GameLoop loop;
-    /** The scenes. */
-    private final SceneManager scenes;
-    /** What the scenes share. */
-    private final Context context;
+    /** Game options. */
+    private final Settings settings = new Settings();
+    /** Input. */
+    private final Controls controls = new Controls(settings);
+    /** Images. */
+    private final Assets assets;
+    /** Sounds. */
+    private final Sounds sounds;
+    /** View of the court. */
+    private final Court court;
 
     /**
-     * Creates the game.
+     * Creates the game and loads the images.
      *
      * @param platform The platform.
-     * @param loop The loop.
-     * @param scenes The scenes.
-     * @param context What the scenes share.
+     * @param textures The textures of the render backend.
      */
-    private Game(Platform platform, GameLoop loop, SceneManager scenes, Context context)
+    private Game(Platform platform, TextureStore textures)
     {
-        this.platform = platform;
-        this.loop = loop;
-        this.scenes = scenes;
-        this.context = context;
+        super(platform, WIDTH, HEIGHT, COMMANDS);
+        final Resources resources = Assets.createResources();
+        assets = new Assets(resources, textures);
+        sounds = new Sounds(resources);
+        setFont(assets.getFont());
+        court = new Court(getCommands(), assets);
     }
 
-    /**
-     * Returns the action state the input devices are attached to.
-     *
-     * @return The input state of the keyboard and the mouse.
-     */
+    @Override
     public InputState getInput()
     {
-        return context.getControls().getState();
+        return controls.getInput().getState();
     }
 
-    /**
-     * Returns the inbox of the loop, given to the input devices and the audio backend.
-     *
-     * @return The inbox.
-     */
-    public Inbox getInbox()
-    {
-        return loop.getInbox();
-    }
-
-    /**
-     * Attaches the audio backend and loads the sounds, before the start.
-     *
-     * @param backend The audio backend, {@code null} to play silently.
-     */
+    @Override
     public void attach(AudioBackend backend)
     {
-        context.attach(backend);
+        sounds.attach(backend);
     }
 
-    /**
-     * Starts the platform with the loop. On the desktop the call returns when the window is closed or the player quits;
-     * on the headless platform it returns at once, and the test runs the frames.
-     */
-    public void start()
+    @Override
+    protected void release()
     {
-        platform.start(loop, loop.getInbox());
+        sounds.release();
+        assets.release();
     }
 
     /**
-     * Exits the active scene and releases the images and sounds; called once, after the loop has ended.
-     */
-    public void close()
-    {
-        scenes.clear();
-        context.release();
-    }
-
-    /**
-     * Runs the game until the window is closed or the player quits, then releases it.
-     */
-    public void run()
-    {
-        try
-        {
-            start();
-        }
-        finally
-        {
-            close();
-        }
-    }
-
-    /**
-     * Returns what the scenes share, for the tests.
+     * Returns the game options.
      *
-     * @return The context.
+     * @return The settings.
      */
-    Context getContext()
+    Settings getSettings()
     {
-        return context;
+        return settings;
     }
 
     /**
-     * Returns the scenes, for the tests.
+     * Returns the input.
      *
-     * @return The scenes.
+     * @return The controls.
      */
-    SceneManager getScenes()
+    Controls getControls()
     {
-        return scenes;
+        return controls;
+    }
+
+    /**
+     * Returns the images.
+     *
+     * @return The assets.
+     */
+    Assets getAssets()
+    {
+        return assets;
+    }
+
+    /**
+     * Returns the sounds.
+     *
+     * @return The sounds.
+     */
+    Sounds getSounds()
+    {
+        return sounds;
+    }
+
+    /**
+     * Returns the arena: the court in its view, the background, the animations and the effects.
+     *
+     * @return The court.
+     */
+    Court getCourt()
+    {
+        return court;
     }
 }

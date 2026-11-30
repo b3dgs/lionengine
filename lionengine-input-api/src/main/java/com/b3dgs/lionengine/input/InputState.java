@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.input;
 
 /**
  * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
- * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046, ADR-0096, ADR-0098,
- * ADR-0099).
+ * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046, ADR-0096,
+ * ADR-0098, ADR-0099, ADR-0109).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -65,6 +65,11 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
+ * Key capture (ADR-0109): {@link #getPressedCode()} gives the code of the first button pressed in the current step,
+ * bound to an action or not, so that a settings menu binds the key the player presses next.
+ * </p>
+ *
+ * <p>
  * Recording (ADR-0024, ADR-0038): {@link #capture(ActionFrame)} copies the action states of the current step into a
  * frame of plain values; {@link #advance(ActionFrame)} advances to the next step from such a frame instead of the
  * devices, so that a replay, a remote player or a network input frame drives the same game code. Replaying the frames
@@ -97,6 +102,8 @@ public final class InputState
     public static final int POINTERS = 10;
     /** Number of device indices: a device index is in {@code [0, DEVICES)}. */
     public static final int DEVICES = 16;
+    /** Code returned by {@link #getPressedCode()} when no button was pressed. */
+    public static final int NO_CODE = -1;
 
     /** State bit: the action is down in the current step. */
     private static final int DOWN = ActionFrame.DOWN;
@@ -155,6 +162,10 @@ public final class InputState
     private int pendingConnected;
     /** Device indices disconnected since the last step, one bit per index. */
     private int pendingDisconnected;
+    /** First button code pressed since the last step, {@link #NO_CODE} if none (pending state). */
+    private int pendingPressedCode = NO_CODE;
+    /** First button code pressed in the current step, {@link #NO_CODE} if none. */
+    private int pressedCode = NO_CODE;
     /** Device indices connected in the current step, one bit per index. */
     private int connected;
     /** Device indices disconnected in the current step, one bit per index. */
@@ -243,6 +254,10 @@ public final class InputState
         if (!held[code])
         {
             held[code] = true;
+            if (pendingPressedCode == NO_CODE)
+            {
+                pendingPressedCode = code;
+            }
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
             {
@@ -443,6 +458,20 @@ public final class InputState
     }
 
     /**
+     * Returns the code of the first button pressed in the current step, whether or not an action is bound to it: a
+     * key, a pointer button or a gamepad button. A menu reads it to bind the key a player presses (key capture). Like
+     * an edge, a press belongs to the first step after it arrived: the step that started a capture has already
+     * seen the press that started it, so the next steps return only new presses. A press of a held code (key repeat) is
+     * ignored; when several codes are pressed before one step, the first one delivered is returned.
+     *
+     * @return The code, such as {@link Key#SPACE}, or {@link #NO_CODE} if no button was pressed.
+     */
+    public int getPressedCode()
+    {
+        return pressedCode;
+    }
+
+    /**
      * Checks whether an action is down in the current step.
      *
      * @param action A digital action of the bindings.
@@ -549,6 +578,8 @@ public final class InputState
         disconnected = pendingDisconnected;
         pendingConnected = 0;
         pendingDisconnected = 0;
+        pressedCode = pendingPressedCode;
+        pendingPressedCode = NO_CODE;
     }
 
     /**

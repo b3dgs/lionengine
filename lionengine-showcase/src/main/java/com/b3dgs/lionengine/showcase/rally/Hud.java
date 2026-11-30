@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
+import com.b3dgs.lionengine.showcase.GameText;
+
 /**
  * The heads-up display of a match: the time of play, the score of each player next to its side, the serve hint and the
  * end of the match.
@@ -106,7 +108,7 @@ final class Hud
     private static final String NONE = "";
 
     /** Text drawer. */
-    private final Text text;
+    private final GameText text;
     /** Label of player 1. */
     private String firstLabel = "";
     /** Label of player 2. */
@@ -125,7 +127,7 @@ final class Hud
      *
      * @param text The text drawer.
      */
-    Hud(Text text)
+    Hud(GameText text)
     {
         this.text = text;
     }
@@ -137,7 +139,7 @@ final class Hud
      */
     void prepare(Settings settings)
     {
-        final String serve = settings.getKeyLabel(Settings.KEY_SERVE) + SERVE;
+        final String serve = settings.getKeys().getLabel(Settings.KEY_SERVE) + SERVE;
         final Settings.Mode mode = settings.getMode();
         if (mode == Settings.Mode.TWO_PLAYERS)
         {

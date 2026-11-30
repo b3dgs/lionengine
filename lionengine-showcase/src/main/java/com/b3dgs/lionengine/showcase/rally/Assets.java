@@ -16,9 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
-import java.io.IOException;
-import java.io.InputStream;
-
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -27,15 +25,15 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.StreamProvider;
+import com.b3dgs.lionengine.showcase.PackagedResources;
 
 /**
  * The images of the game, loaded once and shared by its scenes, and the resources they come from.
  *
  * <p>
- * The files are packaged with the classes, next to this one; a {@link StreamProvider} serves each of them under its
+ * The files are packaged with the classes, next to this one ({@link PackagedResources}), each served under its
  * resource key, so that the image cache and the sound cache read them as any other resource. The font is a sheet of
- * 8 by 8 cells, characters 32 to 95 ({@link Text}).
+ * 8 by 8 cells, characters 32 to 95 (a {@link BitmapFont}).
  * </p>
  */
 final class Assets
@@ -73,6 +71,9 @@ final class Assets
     /** Sound of a menu choice. */
     static final ResourceKey MENU = new ResourceKey("sounds/menu.wav");
 
+    /** Layer of the text, above everything else. */
+    static final int TEXT_LAYER = 10;
+
     /** Side of a font cell, in pixels. */
     private static final int FONT_CELL = 8;
     /** Width of a paddle frame, in pixels. */
@@ -83,8 +84,10 @@ final class Assets
     private static final int BALL_SIDE = 16;
     /** Height of a grid frame, in pixels: the frame below the horizon. */
     private static final int GRID_HEIGHT = 150;
-    /** Error message of a missing packaged file. */
-    private static final String ERROR_MISSING = "Packaged file not found: ";
+    /** Characters of the font cells, 32 to 95. */
+    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
+    /** Horizontal advance of a character, in pixels. */
+    private static final int FONT_ADVANCE = 6;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -93,33 +96,19 @@ final class Assets
      */
     static Resources createResources()
     {
-        final StreamProvider files = new StreamProvider();
-        final ResourceKey[] keys =
-        {
-            BACKGROUND, COURT, PADDLE_IMAGE, BALL_IMAGE, GRID_IMAGE, WHITE, FONT_IMAGE, HIT, WALL, GOAL, MENU, MUSIC
-        };
-        for (final ResourceKey key : keys)
-        {
-            files.register(key, () -> open(key));
-        }
-        return new Resources(files);
-    }
-
-    /**
-     * Opens a file packaged next to this class.
-     *
-     * @param key The key of the file, its path relative to this package.
-     * @return The stream, owned by the caller.
-     * @throws IOException If the file is not packaged.
-     */
-    private static InputStream open(ResourceKey key) throws IOException
-    {
-        final InputStream stream = Assets.class.getResourceAsStream(key.path());
-        if (stream == null)
-        {
-            throw new IOException(ERROR_MISSING + key.path());
-        }
-        return stream;
+        return PackagedResources.create(Assets.class,
+                                        BACKGROUND,
+                                        COURT,
+                                        PADDLE_IMAGE,
+                                        BALL_IMAGE,
+                                        GRID_IMAGE,
+                                        WHITE,
+                                        FONT_IMAGE,
+                                        HIT,
+                                        WALL,
+                                        GOAL,
+                                        MENU,
+                                        MUSIC);
     }
 
     /** Sheets of the game. */
@@ -131,7 +120,7 @@ final class Assets
     /** White image of the flashes. */
     private final Image whiteImage;
     /** Font. */
-    private final SpriteSheet fontSheet;
+    private final BitmapFont bitmapFont;
     /** Paddle frames. */
     private final SpriteSheet paddleSheet;
     /** Ball frames. */
@@ -149,7 +138,10 @@ final class Assets
     {
         final ImageCache cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
-        fontSheet = sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_CELL, FONT_CELL));
+        bitmapFont = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_CELL, FONT_CELL)),
+                                    FONT_CHARACTERS,
+                                    FONT_ADVANCE);
+        bitmapFont.setLayer(TEXT_LAYER);
         paddleSheet = sheets.add(PADDLE, PADDLE_IMAGE, new SheetGrid(PADDLE_WIDTH, PADDLE_HEIGHT));
         ballSheet = sheets.add(BALL, BALL_IMAGE, new SheetGrid(BALL_SIDE, BALL_SIDE));
         gridSheet = sheets.add(GRID, GRID_IMAGE, new SheetGrid(Game.WIDTH, GRID_HEIGHT));
@@ -202,11 +194,11 @@ final class Assets
     /**
      * Returns the font.
      *
-     * @return The sheet.
+     * @return The font, on the text layer.
      */
-    SpriteSheet getFont()
+    BitmapFont getFont()
     {
-        return fontSheet;
+        return bitmapFont;
     }
 
     /**

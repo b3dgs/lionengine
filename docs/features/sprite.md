@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 2, see `roadmap.md` (batch order: sprite sheet, sprite, animated sprite)
 - Affected modules: `graphics`, `render-api`, `resources`, `test-support`, `examples`
 - Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-010`, `REQ-SPR-001`
-- Applicable ADRs: [`ADR-0003`](../decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0056`](../decisions/0056-sprite-color-transforms-mask-grading-capability-and-bake.md), [`ADR-0057`](../decisions/0057-template-color-mapping-exact-argb-keys-first-in-the-transform.md)
+- Applicable ADRs: [`ADR-0109`](../decisions/0109-bitmap-font-and-key-capture.md) (batch 5), [`ADR-0003`](../decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0056`](../decisions/0056-sprite-color-transforms-mask-grading-capability-and-bake.md), [`ADR-0057`](../decisions/0057-template-color-mapping-exact-argb-keys-first-in-the-transform.md)
 - Open questions involved: none
 
 ## Objective
@@ -37,8 +37,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 2. Cache sharing (`REQ-SPRITE-002`).
 3. Color transforms: capability query, per-frame tint and alpha, CPU bake (`REQ-SPRITE-004`).
 4. Template color variants (`REQ-SPRITE-005`). The sheet loader of [`sprite-sheet.md`](sprite-sheet.md) batch 4 already checks the `templates` of a definition and keeps nothing; this batch builds the color mappings from them.
+5. Bitmap font: text drawn from the cells of a sheet (`REQ-SPRITE-011`, ADR-0109), added at the owner's request of 2026-11-30 for the showcase games.
 
-## State (2026-11-26)
+## State (2026-11-30)
 
 Batch 1 (2026-11-26), source, instance, transform and pivot, command emission, with the example `SpriteExample` and its API-index row. Names and details chosen by the batch, within this page, ADR-0003, ADR-0014, ADR-0016, ADR-0026 and ADR-0033:
 - Source: no type of its own. The shared immutable source is an `Image` of the image cache, whose whole area is the only frame, or a `SpriteSheet`, whose cells are the frames (cell indexes, row by row from the top-left). `new Sprite(image)` and `new Sprite(sheet)` refuse `null` (`IllegalArgumentException`) and a released image (`IllegalStateException`). Loading a sprite is loading its image, so the errors of REQ-SPRITE-001 are those of the cache: `ResourceException` (`MISSING`) for a missing key, `ImageDecodingException` for invalid data.
@@ -67,6 +68,11 @@ Batch 4 (2026-11-26), template color variants, with the example `TeamColorExampl
 - Templates: the sheet loader keeps the `templates` of a definition, `#RRGGBB` read as the opaque `#FFRRGGBB`. `SpriteSheet.getTemplate(name)` (`IllegalStateException` for a name the sheet does not have), `hasTemplate(name)` and `getTemplateNames()` (order of the file); a sheet added in code has none. A key color given twice in one template, in any form (`#FF00FF` and `#FFFF00FF`), is a `DefinitionException`.
 - Drawing: `cache.bake(sheet.getImage(), ColorTransform.NONE.withMapping(sheet.getTemplate("red")))`, then `new Sprite(sheet, variant)`; the caller releases the variant.
 - Tests: `ColorMappingTest`; `ColorTransformTest.testMapping` (order and split) and `testEqualityAndText`; `SheetLoaderTest` (templates kept, a key color given twice in two forms); `SpriteSheetTest` (`testNoTemplate`, `testTemplates`); `TemplateVariantTest` (integration: a definition read through the resources, two variants drawn by two sprites, sharing by mapping, combination with grading and mask, empty template); `TeamColorExampleTest`; device test `GraphicsTest.testTemplateVariant` on API 21.
+
+Batch 5 (2026-11-30), bitmap font, with the example `BitmapFontExample` and its API-index row. The details follow [ADR-0109](../decisions/0109-bitmap-font-and-key-capture.md) (owner answer: the engine first, before the second showcase game; the shape under the owner's delegation):
+
+- `BitmapFont(sheet, characters, advance)`: one glyph per cell, the characters in cell order, each once, at most one per cell; monospaced, the line as high as a cell. `getGlyph(char)`: its cell, else the cell of its upper-case form, else the one of `?`, else `NO_GLYPH`; a space never drawn. `getWidth(text, scale)`: characters times advance times scale. `draw(commands, text, x, y, align, scale, tint)`: one command per drawn character (sheet texture, cell, top-left position, whole-factor scale, tint, the layer of `setLayer`, `0` by default), the position the left edge, center or right edge by `TextAlign`; a `CharSequence` read without copy, nothing allocated; refusals with `IllegalArgumentException`, a released sheet with `IllegalStateException`.
+- Tests: `BitmapFontTest`, `BitmapFontExampleTest`; device test `GraphicsTest.testBitmapFont` on API 21.
 
 ## Lifecycle and concurrency
 

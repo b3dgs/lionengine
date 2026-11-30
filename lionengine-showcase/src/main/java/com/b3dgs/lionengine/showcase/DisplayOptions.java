@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.rally;
+package com.b3dgs.lionengine.showcase;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,20 +30,23 @@ import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
- * The display options of the menu: the screen mode, and the resolution, which means the window size in a window and
- * the display mode in full screen.
+ * The display options of a game menu: the screen mode, and the resolution, which means the window size in a window and
+ * the display mode in full screen (ADR-0104, ADR-0110).
  *
  * <p>
  * The choices come from the platform: the screen modes it supports, the window sizes that are whole multiples of the
  * logical frame and fit the largest display mode, and the sizes of its display modes, largest first. The frame is
  * scaled by whole factors ({@link ScalingPolicy#INTEGER}) to keep the pixels sharp. A change is requested at once; the
- * platform applies it at the next frame boundary, and reduces or replaces what it cannot apply.
+ * platform applies it at the next frame boundary, and reduces or replaces what it cannot apply. Shared by the games of
+ * the showcase; runtime thread only.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Display
+public final class DisplayOptions
 {
     /** Window scale of the first start: twice the logical frame. */
-    static final int DEFAULT_SCALE = 2;
+    public static final int DEFAULT_SCALE = 2;
     /** Label of the resolution in a full window, which covers the desktop. */
     private static final String DESKTOP = "DESKTOP";
     /** Separator of a width and a height in a label. */
@@ -52,13 +55,13 @@ final class Display
     /**
      * Returns the display request of the first start: a window twice the logical frame.
      *
+     * @param width The logical frame width, in pixels.
+     * @param height The logical frame height, in pixels.
      * @return The request, given to the platform when it is created.
      */
-    static DisplayRequest initialRequest()
+    public static DisplayRequest initialRequest(int width, int height)
     {
-        return request(ScreenMode.WINDOWED,
-                       null,
-                       new WindowSize(Game.WIDTH * DEFAULT_SCALE, Game.HEIGHT * DEFAULT_SCALE));
+        return request(ScreenMode.WINDOWED, null, new WindowSize(width * DEFAULT_SCALE, height * DEFAULT_SCALE));
     }
 
     /**
@@ -86,20 +89,12 @@ final class Display
         return width + BY + height;
     }
 
-    /**
-     * Tells whether a window of the logical frame scaled by a factor fits in a display mode.
-     *
-     * @param mode The display mode.
-     * @param scale The scale.
-     * @return {@code true} if it fits.
-     */
-    private static boolean fits(DisplayMode mode, int scale)
-    {
-        return Game.WIDTH * scale <= mode.width() && Game.HEIGHT * scale <= mode.height();
-    }
-
     /** The platform. */
     private final Platform platform;
+    /** The logical frame width, in pixels. */
+    private final int width;
+    /** The logical frame height, in pixels. */
+    private final int height;
     /** Supported screen modes. */
     private final List<ScreenMode> screens = new ArrayList<>();
     /** Labels of the supported screen modes. */
@@ -123,10 +118,14 @@ final class Display
      * Lists the choices of a platform; the current choice is the initial request.
      *
      * @param platform The platform.
+     * @param width The logical frame width, in pixels.
+     * @param height The logical frame height, in pixels.
      */
-    Display(Platform platform)
+    public DisplayOptions(Platform platform, int width, int height)
     {
         this.platform = platform;
+        this.width = width;
+        this.height = height;
         for (final ScreenMode candidate : ScreenMode.values())
         {
             if (platform.isSupported(candidate))
@@ -139,10 +138,22 @@ final class Display
         final DisplayMode largest = modes.get(0);
         for (int scale = 1; scale == 1 || fits(largest, scale); scale++)
         {
-            windows.add(new WindowSize(Game.WIDTH * scale, Game.HEIGHT * scale));
-            windowLabels.add(label(Game.WIDTH * scale, Game.HEIGHT * scale));
+            windows.add(new WindowSize(width * scale, height * scale));
+            windowLabels.add(label(width * scale, height * scale));
         }
         window = Math.min(DEFAULT_SCALE, windows.size()) - 1;
+    }
+
+    /**
+     * Tells whether a window of the logical frame scaled by a factor fits in a display mode.
+     *
+     * @param mode The display mode.
+     * @param scale The scale.
+     * @return {@code true} if it fits.
+     */
+    private boolean fits(DisplayMode mode, int scale)
+    {
+        return width * scale <= mode.width() && height * scale <= mode.height();
     }
 
     /**
@@ -170,7 +181,7 @@ final class Display
      *
      * @param step {@code 1} for the next mode, {@code -1} for the previous one.
      */
-    void cycleScreen(int step)
+    public void cycleScreen(int step)
     {
         screen = Math.floorMod(screen + step, screens.size());
         apply();
@@ -181,7 +192,7 @@ final class Display
      *
      * @param step {@code 1} for the next resolution, {@code -1} for the previous one.
      */
-    void cycleResolution(int step)
+    public void cycleResolution(int step)
     {
         final ScreenMode current = screens.get(screen);
         if (current == ScreenMode.WINDOWED)
@@ -210,7 +221,7 @@ final class Display
      *
      * @return {@code false} in a full window.
      */
-    boolean hasResolution()
+    public boolean hasResolution()
     {
         return screens.get(screen) != ScreenMode.FULL_WINDOW;
     }
@@ -220,7 +231,7 @@ final class Display
      *
      * @return The label, such as {@code FULL SCREEN}.
      */
-    String getScreenLabel()
+    public String getScreenLabel()
     {
         return screenLabels.get(screen);
     }
@@ -230,7 +241,7 @@ final class Display
      *
      * @return The window size in a window, the display mode in full screen, {@code DESKTOP} in a full window.
      */
-    String getResolutionLabel()
+    public String getResolutionLabel()
     {
         return switch (screens.get(screen))
         {

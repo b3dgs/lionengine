@@ -1,0 +1,91 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.examples.input;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+
+/**
+ * Runs {@link KeyCaptureExample} step by step, applying the presses as the inbox delivery would (REQ-DOC-001,
+ * REQ-IN-006).
+ */
+final class KeyCaptureExampleTest
+{
+    /**
+     * Runs one step.
+     *
+     * @param menu The menu.
+     */
+    private static void step(KeyCaptureExample menu)
+    {
+        menu.getInput().advance();
+        menu.update();
+    }
+
+    /**
+     * {@code ENTER} starts the capture without being captured; the next key pressed becomes the jump key and jumps.
+     */
+    @Test
+    void testCapture()
+    {
+        final KeyCaptureExample menu = new KeyCaptureExample();
+        final InputState input = menu.getInput();
+
+        input.press(Key.ENTER);
+        step(menu);
+        assertTrue(menu.isCapturing());
+        step(menu);
+        input.release(Key.ENTER);
+        step(menu);
+        assertTrue(menu.isCapturing());
+
+        input.press(Key.W);
+        step(menu);
+        assertFalse(menu.isCapturing());
+        assertEquals("KEY_W", menu.getJumpKeyName());
+        input.release(Key.W);
+        step(menu);
+
+        input.press(Key.W);
+        step(menu);
+        assertTrue(input.wasPressed(KeyCaptureExample.JUMP));
+    }
+
+    /**
+     * {@code ESCAPE} cancels the capture and keeps the key.
+     */
+    @Test
+    void testCancel()
+    {
+        final KeyCaptureExample menu = new KeyCaptureExample();
+        final InputState input = menu.getInput();
+        input.press(Key.ENTER);
+        step(menu);
+
+        input.press(Key.ESCAPE);
+        step(menu);
+
+        assertFalse(menu.isCapturing());
+        assertEquals("KEY_SPACE", menu.getJumpKeyName());
+    }
+}
