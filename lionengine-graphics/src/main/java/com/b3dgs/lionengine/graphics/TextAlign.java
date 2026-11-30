@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 /**
  * Horizontal alignment of a text drawn by a {@link BitmapFont}: which point of the text the given position is
- * (REQ-SPRITE-011, ADR-0109).
+ * (REQ-SPRITE-011, ADR-0110).
  *
  * @since 11.0.0
  */

@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Test {@link Round}: the start, the pearls and the sea stars, the scared jellies eaten in chain, the catches, the
  * levels, the end of a game, the reverse mode, and the systems of the jellies and of the puffer of the computer
- * (ADR-0110).
+ * (ADR-0111).
  */
 final class RoundTest
 {

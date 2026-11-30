@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.input.Key;
 
 /**
  * A settings menu that binds the key a player presses: key capture with {@link InputState#getPressedCode()}
- * (REQ-IN-006, ADR-0109).
+ * (REQ-IN-006, ADR-0110).
  *
  * <p>
  * The menu waits for {@code ENTER} ("change the jump key"), then captures: the next step that reports a pressed code

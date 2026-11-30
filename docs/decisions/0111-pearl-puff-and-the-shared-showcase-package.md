@@ -1,11 +1,11 @@
-# ADR-0110 — Pearl Puff, the second showcase game, and the shared showcase package
+# ADR-0111 — Pearl Puff, the second showcase game, and the shared showcase package
 
 - Status: ACCEPTED
 - Date: 2026-11-30
-- Decision makers: project owner (the request of a second showcase game: a maze chase against computer hunters, a reverse mode, two players together, flash and shake when the computer eats a player, animated entities, a simple display, sounds, music, an animated background, an options menu, three crafted mazes and random ones, the ECS module, assets made in the repository; and the answers of 2026-11-30: the reef identity, the reverse team made of the players and the computer, lives and levels, the text drawing and the key capture in the engine first ([ADR-0109](0109-bitmap-font-and-key-capture.md)), the code shared by the games in the root package of the showcase); agent, under the owner's delegation for what the request left open ("you choose": the number of hunters, the numbers, the layouts, the art, the sounds and the music), reversible by a superseding ADR
+- Decision makers: project owner (the request of a second showcase game: a maze chase against computer hunters, a reverse mode, two players together, flash and shake when the computer eats a player, animated entities, a simple display, sounds, music, an animated background, an options menu, three crafted mazes and random ones, the ECS module, assets made in the repository; and the answers of 2026-11-30: the reef identity, the reverse team made of the players and the computer, lives and levels, the text drawing and the key capture in the engine first ([ADR-0110](0110-bitmap-font-and-key-capture.md)), the code shared by the games in the root package of the showcase); agent, under the owner's delegation for what the request left open ("you choose": the number of hunters, the numbers, the layouts, the art, the sounds and the music), reversible by a superseding ADR
 - Related requirements: `REQ-DOC-001`, `REQ-DOC-006`, `REQ-ECS-001` to `REQ-ECS-007`, `REQ-STD-001`, `REQ-STD-010`, `REQ-MAP-001`, `REQ-MAP-005`, `REQ-CAM-001`, `REQ-CAM-006`, `REQ-AUDIO-006`, `REQ-AUDIO-012`, `REQ-IN-006`, `REQ-SPRITE-011`, `REQ-DET-003`
-- Open questions resolved: none; raised: `OQ-183` (path distances on a tile grid), `OQ-184` (full-screen flash and fades); `OQ-179` and `OQ-181` concern this game too
-- Supersedes / superseded by: supersedes in part [ADR-0104](0104-showcase-module-and-neon-rally.md), decision 1 ("its classes are package-private but for the wiring and the desktop launcher": the root package now holds public helpers shared by the games, decision 2 below) and the key capture of its decision 6 ([ADR-0109](0109-bitmap-font-and-key-capture.md)); ADR-0104 stays otherwise in force
+- Open questions resolved: none; raised: `OQ-184` (path distances on a tile grid), `OQ-185` (full-screen flash and fades); `OQ-179` and `OQ-181` concern this game too
+- Supersedes / superseded by: supersedes in part [ADR-0104](0104-showcase-module-and-neon-rally.md), decision 1 ("its classes are package-private but for the wiring and the desktop launcher": the root package now holds public helpers shared by the games, decision 2 below) and the key capture of its decision 6 ([ADR-0110](0110-bitmap-font-and-key-capture.md)); ADR-0104 stays otherwise in force
 
 ## Context
 
@@ -24,21 +24,21 @@ The owner asked for a second showcase game, a maze chase whose hunters are playe
 9. **Threads.** On the desktop the loop runs on its own thread: every operation the image cache confines to its thread (ADR-0018) is done at the load, before the start, and at the release, after the loop; the sheets are kept as fields and the tile map of the walls is created once and filled again for each maze. A headless test runs the frames on another thread than the one that loaded the game.
 10. **Sounds and music.** WAV effects, 16-bit mono at 22.05 kHz: two pitches of pearl alternating, sea star, gulp, caught, start, clear, menu; the most important event of a step is heard. The music is a loop of 16 bars at 140 beats per minute in D minor (driving bass, arpeggios, a lead in the second half, drums), OGG Vorbis through `audio-codec-ogg`, streamed and looping from the start of the game.
 11. **Assets.** `lionengine-showcase/src/assets/generate-reef-assets.py` (Python and Pillow, and ffmpeg with libvorbis for the music) draws and synthesizes every image, effect and the music deterministically, without third-party material or AI model, under the license of the repository, with a provenance entry per folder (REQ-DOC-006).
-12. **Engine requests raised.** `OQ-183`: path distances on a tile grid (the maze distances to the house and the searches of the computer are written by the game). `OQ-184`: a full-screen flash and fade (the game draws a white image scaled to the frame, as Neon Rally does since ADR-0107). `OQ-179` (window title) and `OQ-181` (class-path resources) apply to this game too.
+12. **Engine requests raised.** `OQ-184`: path distances on a tile grid (the maze distances to the house and the searches of the computer are written by the game). `OQ-185`: a full-screen flash and fade (the game draws a white image scaled to the frame, as Neon Rally does since ADR-0107). `OQ-179` (window title) and `OQ-181` (class-path resources) apply to this game too.
 
 ## Options considered
 
 - Identity: a haunted garden (a lantern sprite and wisps) or a neon arcade like Neon Rally (proposed, the reef chosen by the owner).
 - Reverse team: the players alone, faster than the puffer (proposed, the players and the computer chosen by the owner).
 - Rules: one maze per game (proposed, lives and levels chosen by the owner).
-- Shared code: copied in each game (rejected: the duplicated-lines gate); in the engine (chosen by the owner for the text and the key capture only, ADR-0109; a menu list or a display-options list is game code).
+- Shared code: copied in each game (rejected: the duplicated-lines gate); in the engine (chosen by the owner for the text and the key capture only, ADR-0110; a menu list or a display-options list is game code).
 - Pearls as ECS objects with a trigger box each: rejected, about 250 objects for what a grid read by the puffer of the computer gives directly.
 - The standard `MovementSystem` for the walk: rejected, a corridor walk needs exact stops at the centers of the tiles.
 
 ## Consequences
 
 - Positive consequences: the second game runs on the ECS module with the standard traits, the camera shake, a tile map, the OGG decoder, streamed music and mixer groups; the two games share their menus and wiring, each a little smaller.
-- Costs / constraints: the root package of the showcase has public types to keep documented; the settings last for the session only; the maze searches and the flash stay in the game until `OQ-183` and `OQ-184`.
+- Costs / constraints: the root package of the showcase has public types to keep documented; the settings last for the session only; the maze searches and the flash stay in the game until `OQ-184` and `OQ-185`.
 - Impact on modules and APIs: `lionengine-showcase` now depends on `ecs`, `traits` and `tilemap` too (`modules.md`; `camera` and `audio-codec-ogg` came with ADR-0107); no engine API change in this ADR.
 - Impact on tests and documentation (including Android/DEX compatibility): unit tests of the mazes, the walk, the rules and the computer, the settings, and headless tests of the whole game (menu, game, catch with shake, reverse mode, pause, options and keys, display, random maze, two players, mouse, the loop on another thread, quit); `README.md`, `engine-features.md`, `game-development-guide.md`, `architecture/modules.md`, `architecture/interfaces.md`, `open-questions.md`, `decisions/README.md`; the showcase stays a desktop module outside the Android build.
 

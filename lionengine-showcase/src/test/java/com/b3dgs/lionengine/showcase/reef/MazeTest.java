@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Test {@link Maze} and {@link MazeLayouts}: the crafted layouts and many random ones are playable, symmetric and
- * complete; the tunnels wrap; broken layouts are refused (ADR-0110).
+ * complete; the tunnels wrap; broken layouts are refused (ADR-0111).
  */
 final class MazeTest
 {

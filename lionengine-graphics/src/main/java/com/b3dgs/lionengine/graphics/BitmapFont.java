@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * A bitmap font: the glyphs of a {@link SpriteSheet}, one per cell, drawn as text with one render command per
- * character, scaled by a whole factor and tinted (REQ-SPRITE-011, ADR-0109).
+ * character, scaled by a whole factor and tinted (REQ-SPRITE-011, ADR-0110).
  *
  * <p>
  * The font is monospaced: each character advances the same number of pixels ({@link #getAdvance()}), the glyphs are

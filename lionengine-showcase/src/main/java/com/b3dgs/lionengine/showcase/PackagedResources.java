@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
 
 /**
- * The resources of a game whose files are packaged with its classes (ADR-0104, ADR-0110).
+ * The resources of a game whose files are packaged with its classes (ADR-0104, ADR-0111).
  *
  * <p>
  * A {@link StreamProvider} serves each file under its resource key, the path of the file relative to the package of the

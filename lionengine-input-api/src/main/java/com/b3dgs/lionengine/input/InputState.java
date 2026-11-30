@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.input;
 /**
  * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
  * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046, ADR-0096,
- * ADR-0098, ADR-0099, ADR-0109).
+ * ADR-0098, ADR-0099, ADR-0110).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -65,7 +65,7 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
- * Key capture (ADR-0109): {@link #getPressedCode()} gives the code of the first button pressed in the current step,
+ * Key capture (ADR-0110): {@link #getPressedCode()} gives the code of the first button pressed in the current step,
  * bound to an action or not, so that a settings menu binds the key the player presses next.
  * </p>
  *
