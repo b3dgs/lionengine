@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
 
 /**
  * Tests {@link ImageIoDecoder} on the formats that {@link PngDecoder} does not read (REQ-SPRITE-009, ADR-0054,
- * ADR-0104).
+ * ADR-0105).
  */
 final class ImageIoDecoderTest
 {

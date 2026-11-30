@@ -1,4 +1,4 @@
-# ADR-0104 — ImageIO image decoder of `graphics-imageio`
+# ADR-0105 — ImageIO image decoder of `graphics-imageio`
 
 - Status: ACCEPTED
 - Date: 2026-11-30

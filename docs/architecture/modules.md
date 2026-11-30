@@ -17,7 +17,7 @@
 | `audio-api` | Backend-independent audio contracts: short and long sounds, variant sets, playlists, voices, mixer groups, fades (ADR-0004, ADR-0027, ADR-0033) | `core`, `resources` |
 | `audio-*` | Audio backends per output library or platform (`audio-javasound`, `audio-android`, later `audio-openal`) and decoder modules per third-party codec (`audio-codec-ogg`); they own the decoded caches (ADR-0022, ADR-0033). `audio-javasound` mixes in software into one Java Sound line, is desktop only, the only module using `javax.sound.sampled`, and depends on `audio-api` alone (ADR-0070). `audio-codec-ogg` decodes OGG Vorbis on desktop with JOrbis, is desktop only, the only module using JOrbis, and depends on `audio-api` and JOrbis alone (ADR-0073) | `audio-api`, `resources` |
 | `graphics` | Pixel buffer, PNG decoder, image cache, sprites, sprite sheets, animations, color transforms (ADR-0003, ADR-0026, ADR-0033) | `core`, `resources`, `render-api` |
-| `graphics-*` | Optional image decoders (`graphics-imageio` on desktop, `graphics-android`) registered explicitly (ADR-0026, ADR-0033). `graphics-imageio` decodes every format of the JDK ImageIO readers with `ImageIoDecoder`, is desktop only, the only module using `javax.imageio`, and depends on `graphics` alone (ADR-0104) | `graphics` |
+| `graphics-*` | Optional image decoders (`graphics-imageio` on desktop, `graphics-android`) registered explicitly (ADR-0026, ADR-0033). `graphics-imageio` decodes every format of the JDK ImageIO readers with `ImageIoDecoder`, is desktop only, the only module using `javax.imageio`, and depends on `graphics` alone (ADR-0105) | `graphics` |
 | `tilemap` | Tile maps: grid, tileset reference, loader contract and Tiled JSON loader, viewport rendering, auto-tiling, tile collision through the `physics` shape-query contract (ADR-0009, ADR-0028) | `core`, `resources`, `graphics`, `render-api`, `physics` |
 | `camera` | Camera: view rectangle, view transform, zoom, translation, follow through a `long`-keyed lookup, smoothing, bounds, dead zone, shake (ADR-0010, ADR-0029, ADR-0034) | `core` |
 | `input-api` | Devices, input codes, actions and bindings, per-step edges, players (ADR-0035) | `core` |
@@ -30,6 +30,7 @@
 | `multiplayer` | Optional, Phase 5: server-authoritative replication of an ECS world: schema and content hash, delta-compressed snapshots, proxies and interpolation, input frames and commands, tick alignment, prediction with replay, standard trait codecs, host helper; nothing depends on it (ADR-0022, ADR-0038) | `network`, `ecs`, `traits`, `input-api`, `core` |
 | `test-support` | Headless application kit: headless platform, recording render backend, manually driven loop (REQ-TEST-001, ADR-0045). Fakes and contract suites of each module are in that module's test JAR (ADR-0045) | `core`, `runtime`, `platform-api`, `render-api`, and the test JARs of `core` and `runtime`; used in `test` scope only, by modules it does not depend on |
 | `examples` | Minimal and demonstration applications, headless first, compiled and run by the build (REQ-DOC-001) | Public APIs only; never depended upon |
+| `showcase` | Complete small games built on the public APIs, compiled, tested headless and playable on the desktop: the first is Neon Rally (ADR-0104); never depended upon | `core`, `runtime`, `resources`, `render-api`, `platform-api`, `graphics`, `input-api`, `audio-api`, `platform-awt`, `render-awt`, `input-awt`, `audio-javasound` |
 
 ## Root packages
 
@@ -79,7 +80,7 @@ Test scope follows the same direction (ADR-0045): a module depends in test scope
 
 The diagram shows the direct dependencies between the domain modules of the table; for readability it leaves out the edges to `core` that another arrow already implies, and `composition` → `physics` and `render-api`. Producers on other threads (platform, input, audio, loaders, workers) reach the runtime thread through the `core` inbox and loop contracts, never through `runtime` (ADR-0040).
 
-Arrows always point from the dependent module to its dependency. A cycle, or an arrow from `core` or an `*-api` module to an implementation module, is a violation (REQ-CORE-005). No module depends on `composition`, `multiplayer` or `examples`, and only `multiplayer` (besides `examples`, which may use every module) depends on `network`.
+Arrows always point from the dependent module to its dependency. A cycle, or an arrow from `core` or an `*-api` module to an implementation module, is a violation (REQ-CORE-005). No module depends on `composition`, `multiplayer`, `examples` or `showcase`, and only `multiplayer` (besides `examples`, which may use every module) depends on `network`.
 
 ## Splitting principles
 

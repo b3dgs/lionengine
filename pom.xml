@@ -43,6 +43,7 @@
         <module>lionengine-audio-codec-ogg</module>
         <module>lionengine-graphics-imageio</module>
         <module>lionengine-examples</module>
+        <module>lionengine-showcase</module>
     </modules>
     <scm>
         <url>https://github.com/b3dgs/lionengine</url>

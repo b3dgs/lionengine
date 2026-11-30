@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
 
 /**
  * Optional desktop image decoder on {@code javax.imageio}, for the formats that the built-in {@link PngDecoder} does
- * not read (ADR-0026, ADR-0033, ADR-0104, REQ-SPRITE-009).
+ * not read (ADR-0026, ADR-0033, ADR-0105, REQ-SPRITE-009).
  *
  * <p>
  * The decoder reads every format for which the running JDK has an ImageIO reader: JPEG, GIF, BMP, WBMP, TIFF and PNG

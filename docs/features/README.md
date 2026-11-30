@@ -42,7 +42,7 @@ Next batch: [`network.md`](network.md) batch 4 (reliable-ordered channel and fra
 | 1–2 | [`scenes.md`](scenes.md) | 4 | 1 (2026-11-24), 2 (2026-11-26, #935), 3 (2026-11-26, #936), 4 (2026-11-26, #937) | none |
 | 1 | [`resources.md`](resources.md) | 4 | 1 and 2 (2026-11-24), 3 (2026-11-25, with sprite sheet batch 2) | 4 (`resources-archive`; `resources-android` later) |
 | 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 3 | 1 and 2 (2026-11-24), 3 (2026-11-25) | none |
-| 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0104, `graphics-imageio`) | none; `graphics-android` waits for Phase 4 |
+| 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105, `graphics-imageio`) | none; `graphics-android` waits for Phase 4 |
 | 2 | [`sprite.md`](sprite.md) | 4 | 1 to 3 (2026-11-26), 4 (2026-11-26, #931) | none; `REQ-SPRITE-004` parity waits for the OpenGL and Android backends |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | 3 | 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934) | none |
 | 2 | [`display-modes.md`](display-modes.md) | 5 | 1 (2026-11-26, #938), 2 (2026-11-26, #939), 3 (2026-11-26, #940, delivered by earlier batches and recorded), 4 (2026-11-26, #941, review; `OQ-174` raised), 5 (2026-11-30, window size, ADR-0102) | none |

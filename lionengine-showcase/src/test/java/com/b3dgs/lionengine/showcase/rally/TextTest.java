@@ -1,0 +1,200 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.rally;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.PixelBuffer;
+import com.b3dgs.lionengine.graphics.SheetGrid;
+import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.ResourceProvider;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+
+/**
+ * Test {@link Text}: the width of a text and the commands of the drawing with a font made in memory.
+ */
+final class TextTest
+{
+    /** Size of a character cell. */
+    private static final int CELL = 8;
+    /** Number of cells per side of the font image. */
+    private static final int CELLS = 8;
+    /** Tint of the drawings. */
+    private static final int TINT = 0xFFFFFFFF;
+
+    /** The command buffer. */
+    private CommandBuffer commands;
+    /** The text drawer. */
+    private Text text;
+
+    /**
+     * Creates the font, the command buffer and the text drawer of each test.
+     */
+    @BeforeEach
+    void prepare()
+    {
+        final ImageCache cache = new ImageCache(new Resources(new StubProvider()), new RecordingBackend());
+        cache.setDecoder("png", input -> new PixelBuffer(CELL * CELLS, CELL * CELLS));
+        final SpriteSheet font = new SheetGroup(cache).add(new ResourceKey("font"),
+                                                           new ResourceKey("font.png"),
+                                                           new SheetGrid(CELL, CELL));
+        commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 64);
+        text = new Text(font, commands);
+    }
+
+    /**
+     * Provider that holds every resource as one byte, whatever its key.
+     */
+    private static final class StubProvider implements ResourceProvider
+    {
+        /**
+         * Creates the provider.
+         */
+        StubProvider()
+        {
+            super();
+        }
+
+        @Override
+        public boolean has(ResourceKey key)
+        {
+            return true;
+        }
+
+        @Override
+        public InputStream open(ResourceKey key)
+        {
+            return new ByteArrayInputStream(new byte[1]);
+        }
+
+        @Override
+        public boolean isWritable()
+        {
+            return false;
+        }
+
+        @Override
+        public OutputStream openWrite(ResourceKey key)
+        {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    /**
+     * The width counts the advance of each character without the last gap, times the scale.
+     */
+    @Test
+    void testWidth()
+    {
+        assertEquals(0, Text.width("", 1));
+        assertEquals(Text.ADVANCE - 1, Text.width("A", 1));
+        assertEquals(3 * Text.ADVANCE - 1, Text.width("ABC", 1));
+        assertEquals(2 * (3 * Text.ADVANCE - 1), Text.width("ABC", 2));
+    }
+
+    /**
+     * A drawing adds one command per visible character, spaced by the advance, and none for a space.
+     */
+    @Test
+    void testDraw()
+    {
+        text.draw("A b", 10.0, 20.0, 2, TINT);
+
+        assertEquals(2, commands.size());
+        assertEquals(10.0F, commands.getX(commands.getEntry(0)), 0.0F);
+        assertEquals(10.0F + 2 * 2 * Text.ADVANCE, commands.getX(commands.getEntry(1)), 0.0F);
+        assertEquals(20.0F, commands.getY(commands.getEntry(0)), 0.0F);
+        assertEquals(2.0F, commands.getScaleX(commands.getEntry(0)), 0.0F);
+        assertEquals(Text.LAYER, commands.getLayer(commands.getEntry(0)));
+        assertEquals(Text.LINE, commands.getSourceWidth(commands.getEntry(0)));
+    }
+
+    /**
+     * Lower case is drawn as upper case: both give the same cell.
+     */
+    @Test
+    void testCase()
+    {
+        text.draw("a", 0.0, 0.0, 1, TINT);
+        text.draw("A", 0.0, 0.0, 1, TINT);
+
+        assertEquals(commands.getSourceX(commands.getEntry(0)), commands.getSourceX(commands.getEntry(1)));
+        assertEquals(commands.getSourceY(commands.getEntry(0)), commands.getSourceY(commands.getEntry(1)));
+    }
+
+    /**
+     * A character out of the font is drawn as a question mark.
+     */
+    @Test
+    void testUnknown()
+    {
+        text.draw("~", 0.0, 0.0, 1, TINT);
+        text.draw("?", 0.0, 0.0, 1, TINT);
+
+        assertEquals(commands.getSourceX(commands.getEntry(0)), commands.getSourceX(commands.getEntry(1)));
+        assertEquals(commands.getSourceY(commands.getEntry(0)), commands.getSourceY(commands.getEntry(1)));
+    }
+
+    /**
+     * A centered text is centered on the position and a right-aligned text ends on it.
+     */
+    @Test
+    void testAlign()
+    {
+        text.drawCentered("ABC", 100.0, 0.0, 1, TINT);
+        text.drawRight("ABC", 100.0, 0.0, 1, TINT);
+
+        assertEquals(100.0F - Text.width("ABC", 1) / 2, commands.getX(commands.getEntry(0)), 0.0F);
+        assertEquals(100.0F - Text.width("ABC", 1), commands.getX(commands.getEntry(3)), 0.0F);
+    }
+
+    /**
+     * A number is drawn with one command per digit.
+     */
+    @Test
+    void testNumber()
+    {
+        text.drawNumber(407, 100.0, 0.0, 1, TINT);
+
+        assertEquals(3, commands.size());
+    }
+
+    /**
+     * A time is drawn as minutes, a colon and two digits of seconds: 75 seconds give four characters.
+     */
+    @Test
+    void testTime()
+    {
+        text.drawTime(75.0, 100.0, 0.0, 1, TINT);
+        assertEquals(4, commands.size());
+
+        text.drawTime(5.0, 100.0, 0.0, 1, TINT);
+        assertEquals(8, commands.size());
+    }
+}

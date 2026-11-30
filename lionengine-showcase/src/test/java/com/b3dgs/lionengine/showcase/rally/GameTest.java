@@ -1,0 +1,320 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.rally;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.FakeAudioBackend;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+
+/**
+ * Plays Neon Rally on the headless platform, with the recording renderer and the fake audio backend: the real game
+ * code, driven by input events applied to its input state as the desktop adapter does (REQ-DOC-001, REQ-TEST-001,
+ * ADR-0104).
+ */
+final class GameTest
+{
+    /** Duration of a frame, in nanoseconds: one update step per frame. */
+    private static final long FRAME = 16_666_667L;
+    /** Seed of the computer. */
+    private static final long SEED = 42L;
+    /** Large display mode of the fake monitor. */
+    private static final DisplayMode LARGE = new DisplayMode(1920, 1080, 60, 32);
+    /** Small display mode of the fake monitor. */
+    private static final DisplayMode SMALL = new DisplayMode(1280, 720, 60, 32);
+
+    /** Time of the clock of the loop. */
+    private final long[] now = new long[1];
+    /** The platform. */
+    private HeadlessPlatform platform;
+    /** The renderer. */
+    private RecordingBackend renderer;
+    /** The audio backend. */
+    private FakeAudioBackend audio;
+    /** The game. */
+    private Game game;
+
+    /**
+     * Creates and starts the game on a fake monitor offering two display modes.
+     */
+    @BeforeEach
+    void start()
+    {
+        platform = new HeadlessPlatform(Game.WIDTH, Game.HEIGHT, Display.initialRequest(), new Log().getSink());
+        platform.setDisplayModes(List.of(SMALL, LARGE));
+        renderer = new RecordingBackend();
+        platform.attach(renderer);
+        game = Game.create(platform, renderer, () -> now[0], new Log(), SEED);
+        audio = new FakeAudioBackend(game.getInbox());
+        game.attach(audio);
+        game.start();
+        frames(2);
+    }
+
+    /**
+     * Releases the game if a test left it open.
+     */
+    @AfterEach
+    void close()
+    {
+        if (game != null)
+        {
+            game.close();
+        }
+    }
+
+    /**
+     * Runs frames, one update step each.
+     *
+     * @param count The number of frames.
+     */
+    private void frames(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            now[0] += FRAME;
+            platform.iterate();
+        }
+    }
+
+    /**
+     * Presses and releases a key or a button, with a frame after each.
+     *
+     * @param code The input code.
+     */
+    private void tap(int code)
+    {
+        final InputState input = game.getInput();
+        input.press(code);
+        frames(1);
+        input.release(code);
+        frames(1);
+    }
+
+    /**
+     * Taps a key several times.
+     *
+     * @param code The key.
+     * @param times The number of taps.
+     */
+    private void tap(int code, int times)
+    {
+        for (int i = 0; i < times; i++)
+        {
+            tap(code);
+        }
+    }
+
+    /**
+     * Returns the match scene's rules.
+     *
+     * @return The match.
+     */
+    private Match getMatch()
+    {
+        return assertInstanceOf(MatchScene.class, game.getScenes().getActive()).getMatch();
+    }
+
+    /**
+     * The game opens on the menu in a window twice the logical frame, draws a frame with commands, and plays a sound
+     * when an option is chosen.
+     */
+    @Test
+    void testMenu()
+    {
+        assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        assertEquals(Game.WIDTH * 2, platform.getSurfaceWidth());
+        assertEquals(Game.HEIGHT * 2, platform.getSurfaceHeight());
+        assertFalse(renderer.getLastFrame().isEmpty());
+        final int played = audio.getPlayed().size();
+
+        tap(Key.DOWN);
+
+        assertEquals(played + 1, audio.getPlayed().size());
+    }
+
+    /**
+     * {@code ENTER} on {@code PLAY} starts a match where player 1 holds the ball; the serve key launches it toward the
+     * computer, which plays; {@code ESCAPE} goes back to the menu.
+     */
+    @Test
+    void testMatch()
+    {
+        tap(Key.ENTER);
+        final Match match = getMatch();
+        assertTrue(match.isServing());
+        assertEquals(Match.FIRST, match.getServer());
+
+        tap(Key.SPACE);
+        assertFalse(match.isServing());
+        final double x = match.getBall().getX();
+        frames(10);
+        assertTrue(match.getBall().getX() > x);
+        assertTrue(match.getTime() > 0.0);
+
+        frames(600);
+        assertTrue(match.getFirstScore() + match.getSecondScore() > 0, "A point within 10 s");
+        assertFalse(audio.getPlayed().isEmpty());
+
+        tap(Key.ESCAPE);
+        assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+    }
+
+    /**
+     * {@code TAB} turns the court during a match; the arrow keys then follow the vertical view: left moves the paddle of
+     * player 1 toward a smaller {@code y}, up no longer moves it.
+     */
+    @Test
+    void testRotate()
+    {
+        tap(Key.ENTER);
+        tap(Key.TAB);
+        assertEquals(View.VERTICAL, game.getContext().getCourt().getView());
+        final Paddle paddle = getMatch().getPaddle(Match.FIRST);
+        final double y = paddle.getY();
+
+        game.getInput().press(Key.UP);
+        frames(10);
+        game.getInput().release(Key.UP);
+        frames(1);
+        assertEquals(y, paddle.getY(), 0.0);
+
+        game.getInput().press(Key.LEFT);
+        frames(10);
+        game.getInput().release(Key.LEFT);
+        frames(1);
+        assertTrue(paddle.getY() < y);
+    }
+
+    /**
+     * The mouse moves the paddle of player 1 to the pointer and a click serves.
+     */
+    @Test
+    void testMouse()
+    {
+        tap(Key.ENTER);
+        final Match match = getMatch();
+        final InputState input = game.getInput();
+        input.setPointer(0, Game.WIDTH / 2.0, Game.HEIGHT / 2.0 + 50.0, true);
+        frames(30);
+        assertEquals(Tuning.WIDTH / 2.0 + 50.0, match.getPaddle(Match.FIRST).getY(), 1.0E-9);
+
+        tap(PointerButton.LEFT);
+        assertFalse(match.isServing());
+    }
+
+    /**
+     * The display options request a larger window, a full window, then full screen in the largest display mode.
+     */
+    @Test
+    void testDisplay()
+    {
+        tap(Key.UP, 6);
+        tap(Key.RIGHT);
+        DisplayRequest effective = platform.getEffectiveResult().effective();
+        assertEquals(new WindowSize(1920, 1080), effective.windowSize());
+        assertEquals(1920, platform.getSurfaceWidth());
+
+        tap(Key.UP);
+        tap(Key.RIGHT);
+        assertEquals(ScreenMode.FULL_WINDOW, platform.getEffectiveResult().effective().screenMode());
+
+        tap(Key.RIGHT);
+        effective = platform.getEffectiveResult().effective();
+        assertEquals(ScreenMode.FULL_SCREEN, effective.screenMode());
+        assertEquals(LARGE, effective.displayMode());
+        assertEquals("1920X1080", game.getContext().getDisplay().getResolutionLabel());
+    }
+
+    /**
+     * A key option waits for the next key, which then serves in a match.
+     */
+    @Test
+    void testKeyBinding()
+    {
+        tap(Key.UP);
+        tap(Key.ENTER);
+        assertTrue(game.getContext().getControls().isCapturing());
+        tap(Key.W);
+        assertFalse(game.getContext().getControls().isCapturing());
+        assertEquals(Key.W, game.getContext().getSettings().getKey(Settings.KEY_SERVE));
+
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        tap(Key.W);
+        assertFalse(getMatch().isServing());
+    }
+
+    /**
+     * In the two-player mode the keyboard plays player 2, who serves after losing a point.
+     */
+    @Test
+    void testTwoPlayers()
+    {
+        tap(Key.UP, 11);
+        tap(Key.RIGHT);
+        assertEquals(Mode.DUO, game.getContext().getSettings().getMode());
+        tap(Key.DOWN, 10);
+        tap(Key.ENTER);
+        final Match match = getMatch();
+        final InputState input = game.getInput();
+        input.setPointer(0, Game.WIDTH / 2.0, 0.0, true);
+        frames(2);
+        tap(PointerButton.LEFT);
+        input.press(Key.UP);
+        frames(400);
+        input.release(Key.UP);
+        frames(1);
+        assertTrue(match.getFirstScore() + match.getSecondScore() > 0, "A point within 7 s");
+    }
+
+    /**
+     * {@code QUIT} stops the loop; closing the game releases its textures.
+     */
+    @Test
+    void testQuit()
+    {
+        final int texture = game.getContext().getAssets().getBall().getTexture();
+        tap(Key.DOWN);
+        game.getInput().press(Key.ENTER);
+        frames(1);
+        assertThrows(IllegalStateException.class, platform::iterate);
+
+        game.close();
+        game = null;
+        assertFalse(renderer.isAlive(texture));
+    }
+}
