@@ -28,8 +28,9 @@ import com.sun.management.ThreadMXBean;
 
 /**
  * Allocation measure of {@link Camera} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
- * the pixel rectangle, the conversions, the follow with its smoothing, the snap and the zoom animation allocate nothing
- * (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-007, ADR-0091, ADR-0092, ADR-0093).
+ * the pixel rectangle, the conversions, the follow with its smoothing, the snap, the zoom animation and the shake
+ * allocate nothing (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007,
+ * ADR-0091, ADR-0092, ADR-0093, ADR-0094).
  *
  * <p>
  * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
@@ -170,6 +171,38 @@ final class CameraAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, total[0]);
         assertTrue(camera.getZoom() >= 0.5 && camera.getZoom() <= 3.0, () -> "Zoom: " + camera.getZoom());
+    }
+
+    /**
+     * Steps and frames of a shaking camera, with a new shake every 32 steps replacing the running one, a reseed every
+     * 64 steps, the picking transform and the pixel rectangle, allocate nothing in steady state, the transform values
+     * aside.
+     */
+    @Test
+    void testShakeAllocatesNothing()
+    {
+        final Camera camera = new Camera(320, 240, 20.0);
+        final long[] total = new long[1];
+
+        final long allocated = measureSteadyState(s ->
+        {
+            if ((s & 63) == 0)
+            {
+                camera.reseed(s);
+            }
+            if ((s & 31) == 0)
+            {
+                camera.shake(0.5 + (s & 32) / 64.0, 12.0, 0.75);
+            }
+            camera.capture();
+            camera.update(1.0 / 60.0);
+            total[0] += camera.getPixelX(0.5) + (long) camera.getPixelY(0.5) + (long) camera.getShakeAmplitude();
+        });
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertNotEquals(0L, total[0]);
+        assertTrue(camera.isShaking());
+        assertEquals(0.0, camera.getX());
     }
 
     /**

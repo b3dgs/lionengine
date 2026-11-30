@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `camera`, `core`, `test-support`, `examples`; the follow adapter over the world lives in `composition` (ADR-0031)
 - Requirements: `REQ-CAM-001` to `REQ-CAM-010`
-- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md)
+- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md), [`ADR-0094`](../decisions/0094-camera-shake.md)
 - Open questions involved: none
 
 ## Objective
@@ -41,9 +41,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Shake (`REQ-CAM-006`).
 5. Bounds clamp, then dead zone and follow offset (`REQ-CAM-010`).
 
-## State (2026-11-29)
+## State (2026-11-30)
 
-Batches 1 to 3 are done; batches 4 and 5 remain.
+Batches 1 to 4 are done; batch 5 remains.
 
 Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp, with the example `CameraExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) (owner answers and delegation of the batch):
 
@@ -72,6 +72,16 @@ Batch 3 (2026-11-29), zoom animation, with the example `CameraZoomExample` and i
 - Anchor: at each step from zoom `z` to `z'`, the center becomes `anchor + (center - anchor) * z / z'`; ignored while following (checked at each step); an immediate anchored request also moves the center of the step start.
 - Refusals: target not positive and finite, duration negative or not finite, `null` curve, anchor not finite, an anchored zoom overflowing the position; `IllegalArgumentException`, nothing changed.
 - Tests: `ZoomCurveTest` (each curve at known fractions, monotony, refusals), `CameraZoomTest` (default curve, the same end at 30, 60 and 120 steps per second for each curve, the zoom interpolated with `alpha`, immediate requests, the anchor keeping its pixel in every frame, the immediate anchor, the anchor ignored while following and resumed when the follow stops, replacement, target clamp and new range, snap keeping the zoom interpolation, refusals and overflow), `CameraAllocationTest` (10,000 anchored animation steps with each curve and replacements), `CameraZoomExampleTest`; device test `CameraTest` on API 21.
+
+Batch 4 (2026-11-30), shake, with the example `CameraShakeExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0094`](../decisions/0094-camera-shake.md) (owner answers and delegation of the batch):
+
+- Request: `shake(amplitudeMeters, frequencyHz, durationSeconds)`, each value positive and finite, advanced by `update(stepSeconds)` after the follow and the zoom; `isShaking()`, `getShakeAmplitude()` (the current, decayed amplitude, `0` when none runs). A shake asked while another runs replaces it when its amplitude is at least the current amplitude of the running one (equality restarts it), else it is ignored; shakes never add up.
+- Noise: per axis (`0` horizontal, `1` vertical), the lattice value `fmix32(seed + axis * 0x632BE5AB + index * 0x9E3779B9) >> 8`, the lattice coordinate `(long) (n * step * frequency * 65536)` from the `n` steps elapsed since the shake started, the smoothstep weight `f * f * (3 * 2^16 - 2 * f) >> 32` and the noise `a + ((b - a) * w >> 16)` in integer arithmetic; the offset `amplitude * (noise * 2^-23) * (1 - n * step / duration)` in meters, the only `double` step; bit-exact, with reference values tested on the JVM and on API 21.
+- End: on the first step where `n * step` reaches the duration minus one nanosecond, with an offset and an amplitude of exactly `0` (0.5 s ends on step 15, 30 and 60 at 30, 60 and 120 steps per second).
+- Seed: `Camera.DEFAULT_SHAKE_SEED` (`0x4C494F4E`); `reseed(int)` applies from the next shake, a running shake keeps its seed; `getShakeSeed()`.
+- Presentation: `capture()` stores the offset with the position and the zoom; the frames show it interpolated with `alpha`, added to the frame center. The view transform, the view rectangle and the pixel rectangle of the tile map include it; `getX()`, `getY()` and `getPixelsPerMeter()` never do. Picking: `getViewTransform(alpha, false)` ignores the shake (`includeShake`); `getViewTransform(alpha)` is `getViewTransform(alpha, true)`.
+- The shake state lives in the package-private `CameraShake`, the shared checks in the package-private `CameraMath`, which keeps `Camera` within the Sonar method limit (50 methods, reached).
+- Tests: `CameraShakeTest` (hash, lattice and noise reference values, the 29 reference offsets bit for bit, decay to zero at the duration at 30, 60 and 120 steps per second, strongest wins, reseed at the next shake, logical position unchanged while following and zooming, offset interpolated with `alpha`, frame reads including the shake, picking with and without it, refusals), `CameraAllocationTest` (10,000 shaking steps with replacements and reseeds), `CameraShakeExampleTest`; device test `CameraTest` on API 21.
 
 ## Lifecycle and concurrency
 
