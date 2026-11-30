@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 2 (after the first rendering backend), see `roadmap.md`
 - Affected modules: `platform-api`, `platform-awt`, `render-api`, `render-awt`, `render-opengl`, `platform-android`, `test-support`, `examples`
-- Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
+- Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
 - Applicable ADRs: [`ADR-0002`](../decisions/0002-display-modes-resolution-and-output-filtering.md), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0049`](../decisions/0049-interface-catalog-and-contract-skeleton.md), [`ADR-0060`](../decisions/0060-screen-mode-capability-fallback-display-listener-awt-modes.md), [`ADR-0061`](../decisions/0061-display-mode-list-nearest-selection-awt-full-screen-only.md)
 - Open questions involved: none (multi-monitor and HiDPI scope of version 11: [`ADR-0043`](../decisions/0043-display-v11-scope-default-monitor-device-pixels.md))
 
@@ -38,6 +38,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 2. Display-mode enumeration and selection on `platform-awt` (`REQ-DISPLAY-003`).
 3. Scaling policies and resize handling (`REQ-DISPLAY-004`, `REQ-DISPLAY-007`, `REQ-PLATFORM-002`). The scaling function (`FrameScaling` of `render-api`) and the resize of the headless platform were brought forward by [`platform-and-rendering.md`](platform-and-rendering.md) batch 1 (2026-11-24); this batch keeps the resize handling of `platform-awt`.
 4. Review of the settings and HiDPI constraints (`REQ-DISPLAY-009`).
+5. Window size of the windowed screen mode (`REQ-DISPLAY-011`, [ADR-0102](../decisions/0102-window-size-of-the-windowed-screen-mode.md)), asked by the owner before the first showcase game.
 
 ## State (2026-11-26)
 
@@ -68,6 +69,14 @@ Batch 4 (2026-11-26), review of the display settings and the HiDPI constraints (
 - No scale-1.0 assumption: surface sizes, display modes and the presentation geometry are in device pixels. `AwtWindowEventsTest` converts at the scales 1.0, 1.25, 1.5 and 2.0; `render-awt` draws with an identity transform, at device-pixel resolution; no density value is exposed (ADR-0043, decision 3).
 - Gap found: the unit of the AWT display modes on a scaled macOS display is not verified, recorded as `OQ-174` with a check and a proposal. Until it is answered, sizes are taken as AWT reports them, which is right on Windows and Linux.
 
+Batch 5 (2026-11-30), window size of the windowed screen mode, with the example `WindowSizeExample` and its API-index row. Owner decisions and details in ADR-0102:
+- Request: `DisplayRequest(screenMode, displayMode, windowSize, scalingPolicy, filters)`; `WindowSize(width, height)` is the size of the window content in device pixels, `null` the logical frame size (the behavior before the batch). Applied in `WINDOWED` only, kept by `FULL_WINDOW` and `FULL_SCREEN` for the return to a window.
+- Effective value: always known; the requested size with each side reduced to the window bounds, reported as `"Window size 4000x3000 larger than the screen, 1920x1040 used"` after the display-mode reason. `DisplayState.setWindowBounds(width, height)` (not bounded by default) and `selectWindowSize(requested)`.
+- The window is resized at the frame boundary only when the effective size changes in `WINDOWED` or when it comes back to `WINDOWED`; a window the player resized stays as it is otherwise. The new surface arrives as a resize.
+- `platform-awt`: the canvas gets the size as its preferred size, the window is packed and centered; bounds are the usable area of the default monitor less the decorations, measured when the window opens.
+- Headless platform: the surface starts at the window size of a `WINDOWED` initial request; a change is posted as a resize at the frame boundary; `HeadlessPlatform.setWindowBounds(width, height)` sets fake bounds.
+- Tests: `DisplayStateTest` (`testWindowSize`, `testInvalidWindowSize`), `HeadlessPlatformTest.testWindowSize`, `AwtDisplayTest` (`testWindowSize`, `testMaxContent`), platform test `AwtPlatformWindowTest.testWindowSize`, `WindowSizeExampleTest`.
+
 ## Lifecycle and concurrency
 
 Requests may come from the runtime thread at any time; they apply at the next frame boundary. The platform posts the effective result to the inbox; it is delivered on the runtime thread (ADR-0018). Native windows belong to the platform implementation.
@@ -89,8 +98,8 @@ Pixels, Hz, bits; world units unchanged. Own value types with `int` fields only.
 
 ## Acceptance criteria
 
-- [x] Requirements covered (`REQ-DISPLAY-001` to `REQ-DISPLAY-009`; `REQ-PLATFORM-002` partial until a backend can lose its context).
-- [x] API proposed in the pull requests of the batches (#938, #939) and merged under the owner's delegation (ADR-0060, ADR-0061).
+- [x] Requirements covered (`REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`; `REQ-PLATFORM-002` partial until a backend can lose its context).
+- [x] API proposed in the pull requests of the batches (#938, #939) and merged under the owner's delegation (ADR-0060, ADR-0061); window size approved by the owner (ADR-0102).
 - [x] Automated tests added and passing.
 - [x] Complete Javadoc.
 - [x] Headless example (list capabilities, request a mode, print the effective result), API-index entry, traceability updated.

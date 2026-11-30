@@ -31,20 +31,22 @@ import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * Display state shared by the platform implementations: the surface size, the attached render backend, the supported
- * screen modes, the display modes, the display listeners, and the resolution of a request into its effective result
- * and presentation geometry (ADR-0006, ADR-0046, ADR-0060, ADR-0061, REQ-DISPLAY-001, REQ-DISPLAY-002,
- * REQ-DISPLAY-003, REQ-DISPLAY-004, REQ-DISPLAY-007, REQ-DISPLAY-008, REQ-FILTER-002).
+ * screen modes, the display modes, the window bounds, the display listeners, and the resolution of a request into its
+ * effective result and presentation geometry (ADR-0006, ADR-0046, ADR-0060, ADR-0061, ADR-0102, REQ-DISPLAY-001,
+ * REQ-DISPLAY-002, REQ-DISPLAY-003, REQ-DISPLAY-004, REQ-DISPLAY-007, REQ-DISPLAY-008, REQ-DISPLAY-011,
+ * REQ-FILTER-002).
  *
  * <p>
  * A platform declares the screen modes it supports with {@link #setSupported(java.util.Set)} and the display modes it
  * offers with {@link #setDisplayModes(List)}, selects the display mode to apply with
  * {@link #selectDisplayMode(DisplayMode, DisplayMode)}, then calls
  * {@link #resolve(DisplayRequest, DisplayMode, String)} with the display mode it applies and the reasons it already
- * has, and applies the effective screen mode of the result. This class adds the screen-mode fallback (ADR-0006,
- * {@link #selectScreenMode(ScreenMode)}), the display-mode reason, the scaling fallback ({@code INTEGER} to
- * {@code FIT}, ADR-0006) and the output filters: the effective filters are those the attached backend supports, in
- * the order requested, without {@code NONE}; the others are skipped and explained. The scaling is computed on the
- * current surface size and never changes the logical frame.
+ * has, and applies the effective screen mode and window size of the result. This class adds the screen-mode fallback
+ * (ADR-0006, {@link #selectScreenMode(ScreenMode)}), the display-mode reason, the window size within the bounds set
+ * with {@link #setWindowBounds(int, int)} ({@link #selectWindowSize(WindowSize)}), the scaling fallback
+ * ({@code INTEGER} to {@code FIT}, ADR-0006) and the output filters: the effective filters are those the attached
+ * backend supports, in the order requested, without {@code NONE}; the others are skipped and explained. The scaling
+ * is computed on the current surface size and never changes the logical frame.
  * </p>
  *
  * <p>
@@ -63,6 +65,12 @@ public final class DisplayState
     /** Reason of the scaling fallback. */
     private static final String REASON_INTEGER = "INTEGER scaling falls back to FIT: the surface is smaller than the "
                                                  + "logical frame";
+    /** Separator of a width and a height in a reason. */
+    private static final String SIZE_SEPARATOR = "x";
+    /** Start of the reason of a window size reduced to the window bounds. */
+    private static final String REASON_WINDOW_SIZE = "Window size ";
+    /** Middle of the reason of a window size reduced to the window bounds. */
+    private static final String REASON_TOO_LARGE = " larger than the screen, ";
     /** Reason of the filters requested without backend. */
     private static final String REASON_NO_BACKEND = "Output filters not applied: no render backend attached";
     /** Reason of a screen mode not supported, between the requested and the effective mode. */
@@ -103,6 +111,10 @@ public final class DisplayState
     private int surfaceWidth;
     /** Surface height in device pixels. */
     private int surfaceHeight;
+    /** Largest window content width in device pixels. */
+    private int maxWindowWidth = Integer.MAX_VALUE;
+    /** Largest window content height in device pixels. */
+    private int maxWindowHeight = Integer.MAX_VALUE;
     /** No display listener. */
     private static final DisplayListener[] NO_LISTENER = new DisplayListener[0];
 
@@ -154,6 +166,50 @@ public final class DisplayState
     {
         surfaceWidth = width;
         surfaceHeight = height;
+    }
+
+    /**
+     * Sets the largest content a {@link ScreenMode#WINDOWED} window can have on the monitor (ADR-0102), not bounded
+     * by default; the platform then resolves its request again.
+     *
+     * @param width The largest content width in device pixels (positive).
+     * @param height The largest content height in device pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive.
+     */
+    public void setWindowBounds(int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+        {
+            throw new IllegalArgumentException("Invalid window bounds: " + width + 'x' + height);
+        }
+        maxWindowWidth = width;
+        maxWindowHeight = height;
+    }
+
+    /**
+     * Returns the window size applied for a requested one (ADR-0102): the logical frame size if none is requested,
+     * otherwise the requested size with each side reduced to the window bounds.
+     *
+     * @param requested The requested window size, {@code null} for the logical frame size.
+     * @return The effective window size (never {@code null}).
+     */
+    public WindowSize selectWindowSize(WindowSize requested)
+    {
+        final WindowSize selected;
+        if (requested == null)
+        {
+            selected = new WindowSize(logicalWidth, logicalHeight);
+        }
+        else if (requested.width() <= maxWindowWidth && requested.height() <= maxWindowHeight)
+        {
+            selected = requested;
+        }
+        else
+        {
+            selected = new WindowSize(Math.min(requested.width(), maxWindowWidth),
+                                      Math.min(requested.height(), maxWindowHeight));
+        }
+        return selected;
     }
 
     /**
@@ -307,7 +363,19 @@ public final class DisplayState
      */
     private static String format(DisplayMode mode)
     {
-        return mode.width() + "x" + mode.height() + ' ' + mode.refreshRate() + "Hz " + mode.bitDepth() + "bits";
+        return mode.width() + SIZE_SEPARATOR + mode.height() + ' ' + mode.refreshRate() + "Hz " + mode.bitDepth()
+               + "bits";
+    }
+
+    /**
+     * Formats a window size for a reason: {@code "1920x1040"}.
+     *
+     * @param size The window size (never {@code null}).
+     * @return The text.
+     */
+    private static String format(WindowSize size)
+    {
+        return size.width() + SIZE_SEPARATOR + size.height();
     }
 
     /**
@@ -424,10 +492,12 @@ public final class DisplayState
 
     /**
      * Resolves a request into the result and the geometry, read with their getters: the screen mode with its
-     * fallback ({@link #selectScreenMode(ScreenMode)}), the display mode given by the platform, the scaling with its
-     * fallback, and the filters of the backend. A screen-mode fallback is the first reason; a display mode that does
-     * not {@link #matches(DisplayMode, DisplayMode) match} the requested one comes next, as
-     * {@code "Display mode 800x600 75Hz 32bits not available, 800x600 60Hz 32bits used"}, then the platform's reasons.
+     * fallback ({@link #selectScreenMode(ScreenMode)}), the display mode given by the platform, the window size
+     * ({@link #selectWindowSize(WindowSize)}), the scaling with its fallback, and the filters of the backend. A
+     * screen-mode fallback is the first reason; a display mode that does not {@link #matches(DisplayMode, DisplayMode)
+     * match} the requested one comes next, as
+     * {@code "Display mode 800x600 75Hz 32bits not available, 800x600 60Hz 32bits used"}, then a reduced window size,
+     * as {@code "Window size 4000x3000 larger than the screen, 1920x1040 used"}, then the platform's reasons.
      *
      * @param request The request (never {@code null}).
      * @param displayMode The display mode the platform applies, {@code null} if unknown.
@@ -449,6 +519,12 @@ public final class DisplayState
             addReason(reason, REASON_DISPLAY_MODE + format(requestedMode) + REASON_NOT_AVAILABLE + format(displayMode)
                               + REASON_USED);
         }
+        final WindowSize windowSize = selectWindowSize(request.windowSize());
+        if (request.windowSize() != null && !windowSize.equals(request.windowSize()))
+        {
+            addReason(reason, REASON_WINDOW_SIZE + format(request.windowSize()) + REASON_TOO_LARGE + format(windowSize)
+                              + REASON_USED);
+        }
         if (!reasons.isEmpty())
         {
             addReason(reason, reasons);
@@ -463,7 +539,11 @@ public final class DisplayState
             addReason(reason, REASON_INTEGER);
         }
         final List<OutputFilter> filters = selectFilters(request.filters(), reason);
-        final DisplayRequest effective = new DisplayRequest(screenMode, displayMode, scaling.policy(), filters);
+        final DisplayRequest effective = new DisplayRequest(screenMode,
+                                                          displayMode,
+                                                          windowSize,
+                                                          scaling.policy(),
+                                                          filters);
         final String text = reason.toString();
         result = new EffectiveResult(request, effective, !text.isEmpty(), text);
         geometry = new PresentationGeometry(scaling.x(),

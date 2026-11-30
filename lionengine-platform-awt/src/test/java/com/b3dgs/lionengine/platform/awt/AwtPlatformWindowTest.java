@@ -46,6 +46,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
@@ -61,6 +62,7 @@ final class AwtPlatformWindowTest
     private static final int HEIGHT = 120;
     /** Windowed request. */
     private static final DisplayRequest REQUEST = new DisplayRequest(ScreenMode.WINDOWED,
+                                                                     null,
                                                                      null,
                                                                      ScalingPolicy.FIT,
                                                                      Collections.emptyList());
@@ -123,6 +125,62 @@ final class AwtPlatformWindowTest
     }
 
     /**
+     * The window content takes the requested window size at the start and at each change, comes back to it after a
+     * full window, and a size larger than the screen is reduced to the largest content (ADR-0102).
+     */
+    @Test
+    void testWindowSize()
+    {
+        final WindowSize size = new WindowSize(WIDTH * 2, HEIGHT * 2);
+        platform = new AwtPlatform(WIDTH, HEIGHT, windowed(size), AwtFixtures.SINK, true);
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new StoppingDriver(inbox, Integer.MAX_VALUE, null), inbox);
+        AwtFixtures.flush();
+        platform.iterate();
+        assertEquals(size, platform.getEffectiveResult().effective().windowSize());
+        assertEquals(size.width(), platform.getSurfaceWidth());
+        assertEquals(size.height(), platform.getSurfaceHeight());
+
+        final WindowSize larger = new WindowSize(WIDTH * 3, HEIGHT * 3);
+        platform.apply(windowed(larger));
+        platform.iterate();
+        AwtFixtures.flush();
+        platform.iterate();
+        assertEquals(larger.width(), platform.getSurfaceWidth());
+        assertEquals(larger.height(), platform.getSurfaceHeight());
+
+        platform.apply(new DisplayRequest(ScreenMode.FULL_WINDOW, null, larger, ScalingPolicy.FIT, List.of()));
+        platform.iterate();
+        AwtFixtures.flush();
+        platform.apply(windowed(larger));
+        platform.iterate();
+        AwtFixtures.flush();
+        platform.iterate();
+        assertEquals(larger.width(), platform.getSurfaceWidth());
+        assertEquals(larger.height(), platform.getSurfaceHeight());
+
+        platform.apply(windowed(new WindowSize(100_000, 100_000)));
+        platform.iterate();
+        AwtFixtures.flush();
+        platform.iterate();
+        final EffectiveResult result = platform.getEffectiveResult();
+        assertTrue(result.degraded());
+        assertTrue(result.effective().windowSize().width() < 100_000);
+        assertTrue(result.effective().windowSize().height() < 100_000);
+    }
+
+    /**
+     * Creates a windowed request.
+     *
+     * @param size The window size.
+     * @return The request.
+     */
+    private static DisplayRequest windowed(WindowSize size)
+    {
+        return new DisplayRequest(ScreenMode.WINDOWED, null, size, ScalingPolicy.FIT, Collections.emptyList());
+    }
+
+    /**
      * {@code FULL_WINDOW} makes the window undecorated over the bounds of the default monitor, the new canvas size
      * reaches the platform as a resize, and the display listeners get the result; {@code WINDOWED} restores a decorated
      * window; {@code FULL_SCREEN} is applied when supported and falls back to {@code FULL_WINDOW} otherwise (ADR-0060).
@@ -143,7 +201,11 @@ final class AwtPlatformWindowTest
                                                     .getDefaultConfiguration()
                                                     .getBounds();
 
-        platform.apply(new DisplayRequest(ScreenMode.FULL_WINDOW, null, ScalingPolicy.FIT, Collections.emptyList()));
+        platform.apply(new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                          null,
+                                          null,
+                                          ScalingPolicy.FIT,
+                                          Collections.emptyList()));
         platform.iterate();
         AwtFixtures.flush();
         platform.iterate();
@@ -167,7 +229,11 @@ final class AwtPlatformWindowTest
         assertTrue(window.isShowing());
         assertEquals(ScreenMode.WINDOWED, platform.getEffectiveResult().effective().screenMode());
 
-        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, ScalingPolicy.FIT, Collections.emptyList()));
+        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN,
+                                          null,
+                                          null,
+                                          ScalingPolicy.FIT,
+                                          Collections.emptyList()));
         platform.iterate();
         AwtFixtures.flush();
 
@@ -208,7 +274,11 @@ final class AwtPlatformWindowTest
         assertEquals(desktop, platform.getEffectiveResult().effective().displayMode());
 
         final DisplayMode small = new DisplayMode(123, 45, 7, 8);
-        platform.apply(new DisplayRequest(ScreenMode.WINDOWED, small, ScalingPolicy.FIT, Collections.emptyList()));
+        platform.apply(new DisplayRequest(ScreenMode.WINDOWED,
+                                          small,
+                                          null,
+                                          ScalingPolicy.FIT,
+                                          Collections.emptyList()));
         platform.iterate();
 
         assertEquals(desktop, platform.getEffectiveResult().effective().displayMode());
@@ -220,7 +290,11 @@ final class AwtPlatformWindowTest
                                                  desktop.height(),
                                                  DisplayMode.UNKNOWN,
                                                  DisplayMode.UNKNOWN);
-        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, size, ScalingPolicy.FIT, Collections.emptyList()));
+        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN,
+                                          size,
+                                          null,
+                                          ScalingPolicy.FIT,
+                                          Collections.emptyList()));
         platform.iterate();
         AwtFixtures.flush();
 

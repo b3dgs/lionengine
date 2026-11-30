@@ -73,6 +73,7 @@ public final class MovingRectangleDesktop
                                                      HEIGHT,
                                                      new DisplayRequest(ScreenMode.WINDOWED,
                                                                         null,
+                                                                        null,
                                                                         ScalingPolicy.FIT,
                                                                         Collections.emptyList()),
                                                      log.getSink());

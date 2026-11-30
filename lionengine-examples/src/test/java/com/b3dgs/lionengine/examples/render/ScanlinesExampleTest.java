@@ -58,6 +58,7 @@ final class ScanlinesExampleTest
                                     240,
                                     new DisplayRequest(ScreenMode.WINDOWED,
                                                        null,
+                                                       null,
                                                        ScalingPolicy.FIT,
                                                        Collections.emptyList()),
                                     new Log().getSink());

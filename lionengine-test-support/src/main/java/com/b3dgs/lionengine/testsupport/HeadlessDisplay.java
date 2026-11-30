@@ -27,16 +27,20 @@ import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
- * Display state of the headless platform: surface, screen modes, display modes, effective result and presentation
- * geometry (ADR-0006, ADR-0046, ADR-0060, ADR-0061, REQ-DISPLAY-003, REQ-DISPLAY-007, REQ-DISPLAY-008).
+ * Display state of the headless platform: surface, screen modes, display modes, window size, effective result and
+ * presentation geometry (ADR-0006, ADR-0046, ADR-0060, ADR-0061, ADR-0102, REQ-DISPLAY-003, REQ-DISPLAY-007,
+ * REQ-DISPLAY-008, REQ-DISPLAY-011).
  *
  * <p>
  * The supported screen modes and the offered display modes are fake capabilities set by the test; the screen-mode
  * fallback, the display-mode selection, the scaling and the output filters are resolved by the shared
- * {@link DisplayState}: the filters are those the attached render backend implements, none without a backend.
+ * {@link DisplayState}: the filters are those the attached render backend implements, none without a backend. The
+ * fake window takes the effective window size when its screen mode is {@code WINDOWED}, which the platform posts as a
+ * surface resize.
  * Runtime thread only.
  * </p>
  */
@@ -46,6 +50,8 @@ final class HeadlessDisplay
     private final DisplayState state;
     /** Display mode of the imaginary monitor. */
     private DisplayMode displayMode;
+    /** Content size of the fake window in {@code WINDOWED}. */
+    private WindowSize window;
 
     /**
      * Creates the display state and applies the initial request.
@@ -59,7 +65,52 @@ final class HeadlessDisplay
         state = new DisplayState(logicalWidth, logicalHeight);
         displayMode = new DisplayMode(logicalWidth, logicalHeight, DisplayMode.UNKNOWN, DisplayMode.UNKNOWN);
         state.setDisplayModes(List.of(displayMode));
+        window = new WindowSize(logicalWidth, logicalHeight);
         apply(request);
+        if (realize())
+        {
+            state.setSurface(window.width(), window.height());
+            apply(request);
+        }
+    }
+
+    /**
+     * Gives the fake window the effective window size of the last request when its effective screen mode is
+     * {@code WINDOWED}.
+     *
+     * @return {@code true} if the content size of the window changed, to be posted as a surface resize.
+     */
+    boolean realize()
+    {
+        final DisplayRequest effective = state.getResult().effective();
+        if (effective.screenMode() == ScreenMode.WINDOWED && !effective.windowSize().equals(window))
+        {
+            window = effective.windowSize();
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Returns the content size of the fake window.
+     *
+     * @return The size of its last realization in {@code WINDOWED}.
+     */
+    WindowSize getWindowSize()
+    {
+        return window;
+    }
+
+    /**
+     * Sets the largest window content of the fake monitor.
+     *
+     * @param width The largest content width in device pixels.
+     * @param height The largest content height in device pixels.
+     * @throws IllegalArgumentException If a size is not positive.
+     */
+    void setWindowBounds(int width, int height)
+    {
+        state.setWindowBounds(width, height);
     }
 
     /**

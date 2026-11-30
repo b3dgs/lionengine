@@ -221,6 +221,7 @@ final class AwtRenderBackendWindowTest
     {
         final BufferedImage screen = capture(new DisplayRequest(ScreenMode.WINDOWED,
                                                                 null,
+                                                                null,
                                                                 ScalingPolicy.FIT,
                                                                 List.of(OutputFilter.BILINEAR)));
         assumeTrue(screen != null, "Pixel checks written for a scale of 1");
