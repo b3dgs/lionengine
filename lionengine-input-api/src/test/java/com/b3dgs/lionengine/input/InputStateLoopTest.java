@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,7 +32,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link InputState} advanced by the update callback of a {@link GameLoop} on a controllable clock, with events
@@ -256,12 +254,12 @@ final class InputStateLoopTest
     }
 
     /**
-     * Posting, delivering and advancing allocate nothing per step.
+     * Posting, delivering and advancing allocate nothing per step, measured in steady state by
+     * {@link AllocationMeasure}.
      */
     @Test
     void testNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final int[] presses = new int[1];
         final InputState state = new InputState(BINDINGS);
         final GameLoop driven = new GameLoop(LoopConfig.DEFAULT, clock, new Log(), step ->
@@ -277,11 +275,8 @@ final class InputStateLoopTest
         });
         final FakeDevice pad = new FakeDevice(driven.getInbox(), state);
         driven.iterate();
-        play(driven, pad);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        play(driven, pad);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(() -> play(driven, pad), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(presses[0] > 0);

@@ -23,8 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Inbox;
@@ -33,7 +31,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link DeviceEvents}: arguments, the ring of reused events, drops and allocation (REQ-IN-002, REQ-IN-003,
@@ -134,12 +131,12 @@ final class DeviceEventsTest
     }
 
     /**
-     * Posting and delivering presses and releases through the inbox of a game loop allocates nothing.
+     * Posting and delivering presses and releases through the inbox of a game loop allocates nothing, measured in
+     * steady state by {@link AllocationMeasure}.
      */
     @Test
     void testNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Inbox inbox = new GameLoop(LoopConfig.DEFAULT, new ControllableClock(), new Log(), step ->
         {
             // No step in this test.
@@ -150,13 +147,26 @@ final class DeviceEventsTest
         final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
-        int pressed = 0;
-        events.press(Key.SPACE);
-        events.release(Key.SPACE);
-        inbox.deliverAll();
-        state.advance();
+        final int[] pressed = new int[1];
+        final Runnable round = () -> pressed[0] = play(events, inbox, state);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
+        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertEquals(EVENTS, pressed[0]);
+    }
+
+    /**
+     * Posts presses and releases, each pair followed by a delivery and a step.
+     *
+     * @param events The device.
+     * @param inbox The inbox.
+     * @param state The state.
+     * @return The number of steps that saw a press of the action.
+     */
+    private static int play(DeviceEvents events, Inbox inbox, InputState state)
+    {
+        int pressed = 0;
         for (int i = 0; i < EVENTS; i++)
         {
             events.press(Key.SPACE);
@@ -165,9 +175,6 @@ final class DeviceEventsTest
             state.advance();
             pressed += state.wasPressed(JUMP) ? 1 : 0;
         }
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(EVENTS, pressed);
+        return pressed;
     }
 }

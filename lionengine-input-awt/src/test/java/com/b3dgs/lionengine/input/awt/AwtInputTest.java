@@ -28,7 +28,6 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.lang.management.ManagementFactory;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +36,7 @@ import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.input.AllocationMeasure;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
@@ -46,7 +46,6 @@ import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test {@link AwtInput} headless: arguments, listeners, the events it drops and allocation (REQ-IN-002, REQ-IN-003,
@@ -250,12 +249,12 @@ final class AwtInputTest
     }
 
     /**
-     * Focus losses between key presses allocate nothing beyond the AWT events, which AWT creates.
+     * Focus losses between key presses allocate nothing beyond the AWT events, which AWT creates, measured in steady
+     * state by {@link AllocationMeasure}.
      */
     @Test
     void testFocusLostNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Inbox inbox = new GameLoop(LoopConfig.DEFAULT, new ControllableClock(), new Log(), step ->
         {
             // No step in this test.
@@ -273,14 +272,13 @@ final class AwtInputTest
                                                     KeyEvent.VK_SPACE,
                                                     KeyEvent.KEY_LOCATION_STANDARD);
         final FocusEvent lost = new FocusEvent(canvas, FocusEvent.FOCUS_LOST, true);
-        assertEquals(EVENTS, playFocus(keys, focus, press, lost, inbox, state));
+        final int[] released = new int[1];
+        final Runnable round = () -> released[0] = playFocus(keys, focus, press, lost, inbox, state);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        final int released = playFocus(keys, focus, press, lost, inbox, state);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(EVENTS, released);
+        assertEquals(EVENTS, released[0]);
     }
 
     /**
@@ -315,12 +313,11 @@ final class AwtInputTest
 
     /**
      * Mapping, posting and delivering key presses and releases through the inbox of a game loop allocates nothing
-     * beyond the AWT events, which AWT creates. A first run warms up the code paths.
+     * beyond the AWT events, which AWT creates, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Inbox inbox = new GameLoop(LoopConfig.DEFAULT, new ControllableClock(), new Log(), step ->
         {
             // No step in this test.
@@ -340,14 +337,13 @@ final class AwtInputTest
                                                       KeyEvent.KEY_RELEASED,
                                                       KeyEvent.VK_SPACE,
                                                       KeyEvent.KEY_LOCATION_STANDARD);
-        assertEquals(EVENTS, play(keys, press, release, inbox, state));
+        final int[] pressed = new int[1];
+        final Runnable round = () -> pressed[0] = play(keys, press, release, inbox, state);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        final int pressed = play(keys, press, release, inbox, state);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(EVENTS, pressed);
+        assertEquals(EVENTS, pressed[0]);
     }
 
     /**

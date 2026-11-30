@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Canvas;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
-import java.lang.management.ManagementFactory;
 import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
@@ -36,6 +35,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.input.AllocationMeasure;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PointerButton;
@@ -47,7 +47,6 @@ import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
-import com.sun.management.ThreadMXBean;
 
 /**
  * Test the mouse position of {@link AwtInput} headless: inverse scaling for each policy, the conversion at delivery,
@@ -229,12 +228,11 @@ final class AwtInputPointerTest
 
     /**
      * Posting and delivering mouse moves through the inbox of a game loop allocates nothing beyond the AWT events,
-     * which AWT creates. A first run warms up the code paths.
+     * which AWT creates, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testNoAllocation()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Inbox loopInbox = new GameLoop(LoopConfig.DEFAULT, new ControllableClock(), new Log(), step ->
         {
             // No step in this test.
@@ -247,14 +245,13 @@ final class AwtInputPointerTest
         final MouseMotionListener motion = canvas.getMouseMotionListeners()[0];
         final MouseEvent first = AwtInputFixtures.motion(canvas, MouseEvent.MOUSE_MOVED, 10, 20);
         final MouseEvent second = AwtInputFixtures.motion(canvas, MouseEvent.MOUSE_DRAGGED, 30, 40);
-        assertEquals(EVENTS * 20.0, play(motion, first, second, loopInbox), EPSILON);
+        final double[] sum = new double[1];
+        final Runnable round = () -> sum[0] = play(motion, first, second, loopInbox);
 
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        final double sum = play(motion, first, second, loopInbox);
-        final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
+        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertEquals(EVENTS * 20.0, sum, EPSILON);
+        assertEquals(EVENTS * 20.0, sum[0], EPSILON);
     }
 
     /**
