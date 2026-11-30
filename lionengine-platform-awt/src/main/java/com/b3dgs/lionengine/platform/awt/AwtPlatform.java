@@ -113,6 +113,22 @@ public final class AwtPlatform implements Platform
         return next;
     }
 
+    /** System property of the Direct3D pipeline of Java2D on Windows. */
+    private static final String D3D = "sun.java2d.d3d";
+
+    /*
+     * Temporary fix, OQ-182: with the Direct3D pipeline, the window stays black after leaving exclusive full screen
+     * on Windows. Turned off before AWT starts, unless the application chose a value. The renderer composes each frame
+     * on the CPU, so the pipeline brings little.
+     */
+    static
+    {
+        if (System.getProperty(D3D) == null && System.getProperty("os.name", "").startsWith("Windows"))
+        {
+            System.setProperty(D3D, Boolean.FALSE.toString());
+        }
+    }
+
     /** Close listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
     private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
     /** Worker pool. */
