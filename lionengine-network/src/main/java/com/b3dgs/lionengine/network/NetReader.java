@@ -469,6 +469,19 @@ public final class NetReader
     }
 
     /**
+     * Skips bytes, the content of a message in a channel entry, read later from {@link #getBuffer()}.
+     *
+     * @param bytes The bytes to skip, at least {@code 0}; failed if they are not left.
+     */
+    void skip(int bytes)
+    {
+        if (take(bytes))
+        {
+            position += bytes;
+        }
+    }
+
+    /**
      * Returns the array, shared and not copied, for the packet checksum of the module.
      *
      * @return The array, valid from {@code 0} to the size.

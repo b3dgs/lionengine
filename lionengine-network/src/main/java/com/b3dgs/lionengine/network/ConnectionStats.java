@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Measurements of one connection, read at any time without allocation (REQ-NET-012, ADR-0039 section 10, ADR-0103).
+ * Measurements of one connection, read at any time without allocation (REQ-NET-012, ADR-0039 section 10, ADR-0103,
+ * ADR-0106).
  *
  * <p>
  * One instance per connection, updated in place by its session: {@link NetworkClient#getStats()} for a client (the
@@ -36,6 +37,8 @@ package com.b3dgs.lionengine.network;
  * <li>Byte rates: the bytes of the datagrams sent to and received from the peer (joining included) over the time since
  * the previous measure, measured by the first update at least 0.1 s (the keepalive interval) after it, so that each
  * measure of a live connection holds its traffic; smoothed like the round trip.</li>
+ * <li>Resent messages: each copy of a reliable message sent again because no acknowledgement of it arrived within
+ * 0.1 s; a fragment of a large message counts as one message.</li>
  * </ul>
  *
  * @since 11.0.0
@@ -91,6 +94,8 @@ public final class ConnectionStats
     private long lastMeasure;
     /** Connect requests sent (client) or received (server). */
     private int attempts;
+    /** Copies of reliable messages sent again. */
+    private int resent;
 
     /**
      * Creates empty measurements.
@@ -168,6 +173,17 @@ public final class ConnectionStats
     }
 
     /**
+     * Returns the reliable messages sent again.
+     *
+     * @return The copies of reliable messages sent again because they were not acknowledged within 0.1 s, since the
+     *         start of the connection; a fragment of a large message counts as one message.
+     */
+    public int getResentMessages()
+    {
+        return resent;
+    }
+
+    /**
      * Clears every measure, at the start of a connection.
      *
      * @param now The current time, in nanoseconds, the start of the first rate measure.
@@ -188,6 +204,7 @@ public final class ConnectionStats
         receivedBytes = 0L;
         lastMeasure = now;
         attempts = 0;
+        resent = 0;
     }
 
     /**
@@ -206,6 +223,14 @@ public final class ConnectionStats
     void attempt()
     {
         attempts++;
+    }
+
+    /**
+     * Counts a reliable message sent again.
+     */
+    void resend()
+    {
+        resent++;
     }
 
     /**

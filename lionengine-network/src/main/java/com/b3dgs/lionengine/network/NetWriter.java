@@ -453,6 +453,21 @@ public final class NetWriter
     }
 
     /**
+     * Writes bytes as they are: the content of a message in a channel entry.
+     *
+     * @param data The bytes, not kept.
+     * @param offset The index of the first byte in {@code data}.
+     * @param length The number of bytes.
+     * @throws IllegalArgumentException If the bytes do not fit.
+     */
+    void writeBytes(byte[] data, int offset, int length)
+    {
+        ensure(length);
+        System.arraycopy(data, offset, buffer, size, length);
+        size += length;
+    }
+
+    /**
      * Replaces 4 bytes already written: the checksum of a packet, written last.
      *
      * @param index The index of the first byte, with {@code index + 4} at most the size.
