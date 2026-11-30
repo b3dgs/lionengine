@@ -1,0 +1,737 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.network;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Server session: accepts or refuses the clients that join it, keeps their connections alive and ends them
+ * (REQ-NET-001, REQ-NET-003, REQ-NET-005, REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103).
+ *
+ * <p>
+ * The server owns its transports: the one given at construction (usually a {@link UdpTransport} on
+ * {@link UdpTransport#DEFAULT_PORT}) and those added with {@link #addTransport(Transport)} (a host adds the loopback
+ * transport its own client joins through); it answers each client through the transport its request came from. Time
+ * comes from the {@link NetworkTime} given at construction.
+ * </p>
+ *
+ * <ul>
+ * <li>Joining: a connect request is checked in the order of {@link RejectReason}; the first failure is answered by
+ * {@code CONNECT_REJECT} with its reason, kept for the timeout so that the same request (same address and nonce)
+ * receives the same answer; an accepted request is answered by {@code CONNECT_ACCEPT} with the player id (from
+ * {@code 1}, never reused), a random session token, the server tick, the step rate, the snapshot interval and the
+ * server name, and a repeated request receives the same acceptance. One connection per address of a transport:
+ * another request from the address of a connection is dropped ({@link DropCause#TOKEN}) until that connection ends;
+ * the same address on two transports (two loopback networks) is two peers. A request of another
+ * protocol version is refused with {@link RejectReason#PROTOCOL_MISMATCH}; a request shorter than 512 bytes (not
+ * padded) is dropped.</li>
+ * <li>Liveness: an empty {@code DATA} packet is sent to a connection when nothing was sent to it for 0.1 s; a
+ * connection without any valid packet for the timeout ({@link ServerConfig#getTimeout()}) ends with
+ * {@link DisconnectReason#TIMEOUT}, sent three times; a {@code DISCONNECT} of a client ends its connection.</li>
+ * <li>Checks: a packet whose sender has no connection ({@link DropCause#ADDRESS}), whose token is not the one of the
+ * connection ({@link DropCause#TOKEN}), or otherwise invalid is dropped and counted, per connection in
+ * {@link #getStats(int)}, or in {@link #getDrops(DropCause)} for a sender without a connection.</li>
+ * </ul>
+ *
+ * <p>
+ * Driving: the game calls {@link #update()} once per step on the runtime thread; it polls every transport, processes
+ * the received packets, then sends what is due; nothing blocks and no thread is started. In steady state (connected
+ * clients exchanging keepalives) it allocates nothing. Not thread-safe. {@link #close()} sends
+ * {@link DisconnectReason#SERVER_SHUTDOWN} three times to every connection and closes the transports.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class NetworkServer implements AutoCloseable
+{
+    /** Error message of a missing argument. */
+    private static final String ERROR_NULL = "Missing argument";
+    /** Error message of a closed session. */
+    private static final String ERROR_CLOSED = "Server closed";
+    /** No text. */
+    private static final String NO_TEXT = "";
+
+    /** Transports, the first one given at construction. */
+    private final List<Transport> transports = new ArrayList<>();
+    /** Connections, in acceptance order. */
+    private final Connections connections;
+    /** Connections by address, one map per transport, in the order of {@link #transports}. */
+    private final List<Map<NetAddress, Connection>> addresses = new ArrayList<>();
+    /** Buffers of the packets. */
+    private final PacketBuffers buffers = new PacketBuffers();
+    /** Holder of a received {@code DISCONNECT}. */
+    private final SessionPacket packet = new SessionPacket();
+    /** Packets dropped from senders without a connection, by cause ordinal. */
+    private final int[] drops = new int[DropCause.values().length];
+    /** Configuration. */
+    private final ServerConfig config;
+    /** Time source. */
+    private final NetworkTime time;
+    /** Source of the session tokens. */
+    private final TokenSource tokens;
+    /** Join decisions. */
+    private final Admission admission;
+    /** Timeout, in nanoseconds. */
+    private final long timeout;
+    /** Id of the next accepted player. */
+    private int nextPlayerId = 1;
+    /** Server tick, sent at the acceptance. */
+    private int tick;
+    /** {@code true} once closed. */
+    private boolean closed;
+
+    /**
+     * Creates a server listening on a transport, with session tokens from {@link java.security.SecureRandom}.
+     *
+     * @param config The configuration (never {@code null}).
+     * @param transport The transport (never {@code null}), owned by the server from now on.
+     * @param time The time source (never {@code null}), for example {@code System::nanoTime}.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
+    {
+        this(config, transport, time, new SecureTokenSource());
+    }
+
+    /**
+     * Creates a server with a source of session tokens, for the tests of this package.
+     *
+     * @param config The configuration (never {@code null}).
+     * @param transport The transport (never {@code null}), owned by the server from now on.
+     * @param time The time source (never {@code null}).
+     * @param tokens The source of the session tokens (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    NetworkServer(ServerConfig config, Transport transport, NetworkTime time, TokenSource tokens)
+    {
+        if (config == null || transport == null || time == null || tokens == null)
+        {
+            throw new IllegalArgumentException(ERROR_NULL);
+        }
+        this.config = config;
+        this.time = time;
+        this.tokens = tokens;
+        admission = new Admission(config);
+        connections = new Connections(config.getMaxPlayers());
+        timeout = Protocol.nanos(config.getTimeout());
+        transports.add(transport);
+        addresses.add(new HashMap<>());
+    }
+
+    /**
+     * Adds a transport the server listens on too, for example the loopback transport of a host's own client; the
+     * server answers each client through the transport its request came from.
+     *
+     * @param transport The transport (never {@code null}), not added yet, owned by the server from now on.
+     * @throws IllegalArgumentException If {@code null} or already added.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public void addTransport(Transport transport)
+    {
+        checkOpen();
+        if (transport == null || indexOf(transport) >= 0)
+        {
+            throw new IllegalArgumentException("Transport missing or already added");
+        }
+        transports.add(transport);
+        addresses.add(new HashMap<>());
+    }
+
+    /**
+     * Sets the authenticator, asked for every request that passes the other checks.
+     *
+     * @param authenticator The authenticator, or {@code null} (the default) to accept every such request.
+     */
+    public void setAuthenticator(Authenticator authenticator)
+    {
+        admission.setAuthenticator(authenticator);
+    }
+
+    /**
+     * Opens or closes joining: when closed, new requests are refused with {@link RejectReason#NOT_JOINABLE}; the
+     * connected players stay.
+     *
+     * @param joinable {@code true} to accept new players (the default).
+     */
+    public void setJoinable(boolean joinable)
+    {
+        admission.setJoinable(joinable);
+    }
+
+    /**
+     * Tells whether joining is open.
+     *
+     * @return {@code true} if new players are accepted.
+     */
+    public boolean isJoinable()
+    {
+        return admission.isJoinable();
+    }
+
+    /**
+     * Sets the server tick, sent to each client at its acceptance; {@code multiplayer} sets it every step, a game
+     * without ticks leaves it at {@code 0}.
+     *
+     * @param tick The tick.
+     */
+    public void setTick(int tick)
+    {
+        this.tick = tick;
+    }
+
+    /**
+     * Returns the server tick.
+     *
+     * @return The tick, {@code 0} until set.
+     */
+    public int getTick()
+    {
+        return tick;
+    }
+
+    /**
+     * Returns the configuration.
+     *
+     * @return The configuration.
+     */
+    public ServerConfig getConfig()
+    {
+        return config;
+    }
+
+    /**
+     * Returns the number of connected players.
+     *
+     * @return The number of accepted connections not ended yet.
+     */
+    public int getConnectionCount()
+    {
+        return connections.size();
+    }
+
+    /**
+     * Returns the measurements of the connection of a player, without allocation.
+     *
+     * @param playerId The player id.
+     * @return The measurements, updated in place while the player is connected, or {@code null} if no connected player
+     *         has this id.
+     */
+    public ConnectionStats getStats(int playerId)
+    {
+        ConnectionStats stats = null;
+        for (int i = 0; stats == null && i < connections.size(); i++)
+        {
+            final Connection connection = connections.get(i);
+            if (connection.getPlayerId() == playerId)
+            {
+                stats = connection.getStats();
+            }
+        }
+        return stats;
+    }
+
+    /**
+     * Returns the packets dropped from senders without a connection.
+     *
+     * @param cause The cause (never {@code null}).
+     * @return The count since the creation; the drops of a connected sender are in its {@link #getStats(int)}.
+     * @throws IllegalArgumentException If {@code cause} is {@code null}.
+     */
+    public int getDrops(DropCause cause)
+    {
+        if (cause == null)
+        {
+            throw new IllegalArgumentException(ERROR_NULL);
+        }
+        return drops[cause.ordinal()];
+    }
+
+    /**
+     * Polls every transport and processes the received packets (joins, data, leaves), then ends the silent connections
+     * and sends the keepalives due. Once per step, on the runtime thread.
+     *
+     * @throws IllegalStateException If the server is closed, or if the authenticator returns a refusal text longer than
+     *             128 characters.
+     * @throws IllegalArgumentException If the authenticator returns a refusal text with an unpaired surrogate.
+     * @throws NetworkException If a socket fails while receiving.
+     */
+    public void update()
+    {
+        checkOpen();
+        final long now = time.nanoTime();
+        for (int i = 0; !closed && i < transports.size(); i++)
+        {
+            poll(i, now);
+        }
+        if (!closed)
+        {
+            maintain(now);
+            admission.expire(now);
+        }
+    }
+
+    /**
+     * Sends {@link DisconnectReason#SERVER_SHUTDOWN} three times to every connection, then closes every transport.
+     * Idempotent.
+     *
+     * @throws NetworkException If a transport cannot be closed; every transport is closed all the same, the first
+     *             failure thrown with the others suppressed.
+     */
+    @Override
+    public void close()
+    {
+        if (!closed)
+        {
+            closed = true;
+            final long now = time.nanoTime();
+            for (int i = 0; i < connections.size(); i++)
+            {
+                connections.get(i).sendDisconnect(buffers, DisconnectReason.SERVER_SHUTDOWN, NO_TEXT, now);
+            }
+            connections.clear();
+            for (int i = 0; i < addresses.size(); i++)
+            {
+                addresses.get(i).clear();
+            }
+            closeTransports();
+        }
+    }
+
+    /**
+     * Polls a transport until it has no datagram left or the server is closed.
+     *
+     * @param index The index of the transport.
+     * @param now The current time, in nanoseconds.
+     */
+    private void poll(int index, long now)
+    {
+        final Transport transport = transports.get(index);
+        final NetReader reader = buffers.getReader();
+        NetAddress sender = transport.poll(reader);
+        while (sender != null)
+        {
+            receive(index, sender, now);
+            if (closed)
+            {
+                sender = null;
+            }
+            else
+            {
+                sender = transport.poll(reader);
+            }
+        }
+    }
+
+    /**
+     * Processes a received datagram.
+     *
+     * @param index The index of the transport it came from.
+     * @param sender Its sender.
+     * @param now The current time, in nanoseconds.
+     */
+    private void receive(int index, NetAddress sender, long now)
+    {
+        final Connection connection = addresses.get(index).get(sender);
+        if (connection != null)
+        {
+            connection.getStats().received(buffers.getReader().getSize());
+        }
+        DropCause cause = buffers.open();
+        if (cause == null)
+        {
+            cause = process(index, sender, connection, now);
+        }
+        else if (cause == DropCause.CHECKSUM && buffers.isForeignRequest())
+        {
+            answerForeign(transports.get(index), sender);
+            cause = null;
+        }
+        if (cause != null)
+        {
+            drop(connection, cause);
+        }
+    }
+
+    /**
+     * Processes an opened packet by type.
+     *
+     * @param index The index of the transport it came from.
+     * @param sender Its sender.
+     * @param connection The connection of the sender, or {@code null}.
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause process(int index, NetAddress sender, Connection connection, long now)
+    {
+        final DropCause cause;
+        switch (buffers.getHeader().getType())
+        {
+            case CONNECT_REQUEST -> cause = request(index, sender, connection, now);
+            case DATA -> cause = data(connection, now);
+            case DISCONNECT -> cause = disconnect(connection, now);
+            default -> cause = DropCause.UNEXPECTED;
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a connect request.
+     *
+     * @param index The index of the transport it came from.
+     * @param sender Its sender.
+     * @param connection The connection of the sender, or {@code null}.
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if answered, otherwise the cause of its drop.
+     */
+    private DropCause request(int index, NetAddress sender, Connection connection, long now)
+    {
+        final NetReader reader = buffers.getReader();
+        DropCause cause = null;
+        if (reader.getSize() < Protocol.MIN_REQUEST)
+        {
+            cause = DropCause.MALFORMED;
+        }
+        else if (buffers.getHeader().getToken() != 0L)
+        {
+            cause = DropCause.TOKEN;
+        }
+        else
+        {
+            final JoinRequest request = admission.read(reader);
+            if (reader.hasFailed() || request.getVersion() != PacketCodec.PROTOCOL_VERSION)
+            {
+                cause = DropCause.MALFORMED;
+            }
+            else if (connection == null)
+            {
+                join(index, sender, request, now);
+            }
+            else
+            {
+                cause = repeat(connection, request.getNonce(), now);
+            }
+        }
+        return cause;
+    }
+
+    /**
+     * Answers the request of an address without connection: the kept refusal for the same nonce, otherwise the checks.
+     *
+     * @param index The index of the transport it came from.
+     * @param sender Its sender.
+     * @param request The request.
+     * @param now The current time, in nanoseconds.
+     */
+    private void join(int index, NetAddress sender, JoinRequest request, long now)
+    {
+        Rejection rejection = admission.getRejection(sender);
+        if (rejection == null || rejection.nonce() != request.getNonce())
+        {
+            rejection = admission.check(sender, connections, now);
+        }
+        if (rejection == null)
+        {
+            accept(index, sender, request, now);
+        }
+        else
+        {
+            final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REJECT);
+            SessionPacket.writeReject(writer, rejection.nonce(), rejection.reason(), rejection.text());
+            buffers.seal();
+            transports.get(index).send(writer, sender);
+        }
+    }
+
+    /**
+     * Accepts a request: creates its connection and answers it.
+     *
+     * @param index The index of the transport it came from.
+     * @param sender Its sender.
+     * @param request The request.
+     * @param now The current time, in nanoseconds.
+     */
+    private void accept(int index, NetAddress sender, JoinRequest request, long now)
+    {
+        admission.forget(sender);
+        final Connection connection = new Connection();
+        connection.start(transports.get(index), sender, now);
+        connection.setNonce(request.getNonce());
+        connection.setName(Names.validName(request.getPlayerName()));
+        connection.accept(nextPlayerId, drawToken(), tick);
+        nextPlayerId++;
+        connection.getStats().attempt();
+        connection.getStats().received(buffers.getReader().getSize());
+        connections.add(connection);
+        addresses.get(index).put(sender, connection);
+        sendAccept(connection, now);
+    }
+
+    /**
+     * Answers a request from the address of a connection: the same acceptance for the same nonce.
+     *
+     * @param connection The connection.
+     * @param nonce The nonce of the request.
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if answered, {@link DropCause#TOKEN} for another nonce.
+     */
+    private DropCause repeat(Connection connection, long nonce, long now)
+    {
+        DropCause cause = null;
+        if (nonce == connection.getNonce())
+        {
+            connection.getStats().attempt();
+            connection.touch(now);
+            sendAccept(connection, now);
+        }
+        else
+        {
+            cause = DropCause.TOKEN;
+        }
+        return cause;
+    }
+
+    /**
+     * Sends the acceptance of a connection.
+     *
+     * @param connection The connection.
+     * @param now The current time, in nanoseconds.
+     */
+    private void sendAccept(Connection connection, long now)
+    {
+        SessionPacket.writeAccept(buffers.beginJoin(PacketType.CONNECT_ACCEPT), connection, config);
+        buffers.seal();
+        connection.send(buffers.getWriter(), now);
+    }
+
+    /**
+     * Refuses a connect request of another protocol version, sealed with that version so that its client reads it.
+     *
+     * @param transport The transport it came from.
+     * @param sender Its sender.
+     */
+    private void answerForeign(Transport transport, NetAddress sender)
+    {
+        final byte[] request = buffers.getReader().getBuffer();
+        final int version = PacketCodec.getInt(request, Protocol.VERSION_OFFSET);
+        final long nonce = PacketCodec.getLong(request, Protocol.NONCE_OFFSET);
+        final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REJECT);
+        SessionPacket.writeReject(writer, nonce, RejectReason.PROTOCOL_MISMATCH, NO_TEXT);
+        buffers.seal(version);
+        transport.send(writer, sender);
+    }
+
+    /**
+     * Processes a {@code DATA} packet: token, sequence and acknowledgements; its content is not read yet.
+     *
+     * @param connection The connection of the sender, or {@code null}.
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause data(Connection connection, long now)
+    {
+        DropCause cause = DropCause.ADDRESS;
+        if (connection != null)
+        {
+            cause = connection.checkToken(buffers.getHeader());
+            if (cause == null)
+            {
+                cause = connection.receive(buffers.getHeader(), now);
+            }
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a {@code DISCONNECT} packet: ends the connection of its sender.
+     *
+     * @param connection The connection of the sender, or {@code null}.
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause disconnect(Connection connection, long now)
+    {
+        DropCause cause = DropCause.ADDRESS;
+        if (connection != null)
+        {
+            cause = connection.checkToken(buffers.getHeader());
+            if (cause == null)
+            {
+                packet.readDisconnect(buffers.getReader());
+                cause = PacketCodec.close(buffers.getReader());
+            }
+            if (cause == null)
+            {
+                cause = connection.receive(buffers.getHeader(), now);
+            }
+            if (cause == null)
+            {
+                remove(connection);
+            }
+        }
+        return cause;
+    }
+
+    /**
+     * Ends the silent connections, sends the keepalives due and measures the byte rates.
+     *
+     * @param now The current time, in nanoseconds.
+     */
+    private void maintain(long now)
+    {
+        for (int i = connections.size() - 1; i >= 0; i--)
+        {
+            final Connection connection = connections.get(i);
+            if (connection.isSilent(now, timeout))
+            {
+                connection.sendDisconnect(buffers, DisconnectReason.TIMEOUT, NO_TEXT, now);
+                remove(connection);
+            }
+            else
+            {
+                connection.keepAlive(buffers, now);
+                connection.getStats().measureRates(now);
+            }
+        }
+    }
+
+    /**
+     * Removes a connection.
+     *
+     * @param connection The connection.
+     */
+    private void remove(Connection connection)
+    {
+        connections.remove(connection);
+        addresses.get(indexOf(connection.getTransport())).remove(connection.getPeer());
+    }
+
+    /**
+     * Finds a transport.
+     *
+     * @param transport The transport.
+     * @return Its index, or {@code -1} if not added.
+     */
+    private int indexOf(Transport transport)
+    {
+        int index = -1;
+        for (int i = 0; index < 0 && i < transports.size(); i++)
+        {
+            if (transports.get(i) == transport)
+            {
+                index = i;
+            }
+        }
+        return index;
+    }
+
+    /**
+     * Counts a dropped packet.
+     *
+     * @param connection The connection of its sender, or {@code null}.
+     * @param cause The cause.
+     */
+    private void drop(Connection connection, DropCause cause)
+    {
+        if (connection == null)
+        {
+            drops[cause.ordinal()]++;
+        }
+        else
+        {
+            connection.getStats().drop(cause);
+        }
+    }
+
+    /**
+     * Draws a session token: not {@code 0}, not the token of another connection.
+     *
+     * @return The token.
+     */
+    private long drawToken()
+    {
+        long token = tokens.nextLong();
+        while (token == 0L || isLive(token))
+        {
+            token = tokens.nextLong();
+        }
+        return token;
+    }
+
+    /**
+     * Checks whether a token belongs to a connection.
+     *
+     * @param token The token.
+     * @return {@code true} if a connection has it.
+     */
+    private boolean isLive(long token)
+    {
+        boolean live = false;
+        for (int i = 0; !live && i < connections.size(); i++)
+        {
+            live = connections.get(i).getToken() == token;
+        }
+        return live;
+    }
+
+    /**
+     * Closes every transport, keeping the first failure.
+     *
+     * @throws NetworkException If a transport cannot be closed.
+     */
+    private void closeTransports()
+    {
+        NetworkException failure = null;
+        for (int i = 0; i < transports.size(); i++)
+        {
+            try
+            {
+                transports.get(i).close();
+            }
+            catch (final NetworkException exception)
+            {
+                if (failure == null)
+                {
+                    failure = exception;
+                }
+                else
+                {
+                    failure.addSuppressed(exception);
+                }
+            }
+        }
+        if (failure != null)
+        {
+            throw failure;
+        }
+    }
+
+    /**
+     * Checks that the server is open.
+     *
+     * @throws IllegalStateException If closed.
+     */
+    private void checkOpen()
+    {
+        if (closed)
+        {
+            throw new IllegalStateException(ERROR_CLOSED);
+        }
+    }
+}

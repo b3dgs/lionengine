@@ -58,7 +58,7 @@ Replication of ECS objects, prediction and interpolation (`multiplayer`); NAT tr
 - Content hash: 32-bit FNV-1a over the registered message types (ids, deliveries, order) and the extra content hash; computed the same way on the server from `ServerConfig`.
 - `CONNECT_REQUEST` padded to the maximum datagram size, resent every 0.5 s; the attempt fails with `TIMEOUT` after 10 s.
 - Server checks in this order, the first failure being the `RejectReason`: `PROTOCOL_MISMATCH`, `GAME_MISMATCH`, `CONTENT_MISMATCH`, `NOT_JOINABLE`, `SERVER_FULL`, `NAME_INVALID`, `NAME_TAKEN`, `AUTH_FAILED` (`Authenticator` callback, default accept, optional text).
-- `CONNECT_ACCEPT`: player id, session token (64 bits from `SecureRandom`), server tick, step rate (Hz), snapshot interval (ticks), server name, player list. A repeated request gets the same answer.
+- `CONNECT_ACCEPT`: player id, session token (64 bits from `SecureRandom`), server tick, step rate (Hz), snapshot interval (ticks), server name; the player list follows in reliable messages (ADR-0103). A repeated request gets the same answer.
 - One pending connection per source address. The `PacketProtection` stage is the identity in protocol version 1.
 
 ```mermaid
@@ -68,7 +68,8 @@ sequenceDiagram
   C->>S: CONNECT_REQUEST (versions, game, content hash, name, auth data), padded
   Note over S: protocol, game, content, joinable, capacity, name, authenticator
   alt accepted
-    S-->>C: CONNECT_ACCEPT (player id, token, tick, rates, players)
+    S-->>C: CONNECT_ACCEPT (player id, token, tick, rates, server name)
+    S-->>C: reliable: player list
     S-->>C: reliable: player joined (to everyone)
   else refused
     S-->>C: CONNECT_REJECT (reason, text)
@@ -130,14 +131,14 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-11-30)
 
-Batches 1 and 2 are done; batches 3 to 7 remain.
+Batches 1 to 3 are done; batches 4 to 7 remain.
 
 Batch 1 (2026-11-30), wire encoding, packet header, checksum, sequences and acks, with the example `MoveOrderExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0100`](../decisions/0100-network-wire-encoding-packet-header-and-acks.md) (owner answers and delegation of the batch):
 
 - Module: `lionengine-network`, on `core` only; its test JAR is published, empty until the transport suite of batch 2.
 - `NetWriter` and `NetReader` (public): an array allocated once per instance; big-endian `byte`, `boolean` (`0` or `1`), `int`, `long`, and `float` and `double` as raw IEEE bits (a NaN payload kept); unsigned LEB128 varints (`int` up to 5 bytes, `long` up to 10) and zigzag signed varints; strings as the UTF-8 byte count (unsigned varint) then the bytes, with a maximum per call in UTF-16 code units. `NetReader.load` copies bytes or the content of a writer.
 - Strict reading: a varint too long, with bits beyond its type or longer than needed, a boolean byte other than `0` or `1`, a string byte count above three bytes per code unit of the maximum or past the end, malformed UTF-8 (overlong form, surrogate code point, above `U+10FFFF`, cut sequence) and a string over its maximum mark the reader failed; it then returns `0`, `false` or an empty string until the next load, and `fail()` lets a codec refuse its own values. A write that does not fit, a string over its maximum or with an unpaired surrogate is an `IllegalArgumentException` and writes nothing.
-- Header and checksum (package-private `PacketHeader`, `PacketCodec`, `PacketType`): the 21 bytes of ADR-0039; CRC32 from `java.util.zip` over the protocol id and version as two big-endian `int`s, then the bytes after the checksum, written last; type codes `0` (`INFO_REQUEST`) to `6` (`DISCONNECT`) in the order of ADR-0039. A received packet is dropped and counted by cause (`DropCause`): `TRUNCATED` (under 21 bytes), `CHECKSUM` (corrupted, cut after the header, another game or protocol version), `UNKNOWN_TYPE`, `MALFORMED` (failed reader after the content); the token and address checks come with batch 3.
+- Header and checksum (package-private `PacketHeader`, `PacketCodec`, `PacketType`): the 21 bytes of ADR-0039; CRC32 from `java.util.zip` over the protocol id and version as two big-endian `int`s, then the bytes after the checksum, written last; type codes `0` (`INFO_REQUEST`) to `6` (`DISCONNECT`) in the order of ADR-0039. A received packet is dropped and counted by cause (`DropCause`): `TRUNCATED` (under 21 bytes), `CHECKSUM` (corrupted, cut after the header, another game or protocol version), `UNKNOWN_TYPE`, `MALFORMED` (failed reader after the content); the token and address checks came with batch 3 (`TOKEN`, `ADDRESS`, counted by the sessions).
 - Sequences and acks (package-private `Sequences`, `AckWindow`): sequences start at `0` and wrap after `65535`; `a` is newer than `b` when `(a - b) & 0xFFFF` is in `[1, 32767]`; bit `i` of the ack bits stands for `ack - 1 - i`; ack `65535` and no bit before anything is received; a duplicate or a sequence more than 32 older than the ack is refused and reported to the caller.
 - Allocation: none per packet for writing, sealing, loading, opening, reading, closing and dropping (`NetworkAllocationTest`, 10,000 packets after warm-up); `readString` creates its string.
 - Tests: `NetWriterTest`, `NetReaderTest`, `SequencesTest`, `AckWindowTest` (with a reference model over 200,000 packets with loss, duplication and reordering, wrapping the sequence space three times), `PacketCodecTest` (the reference packet against a checksum computed independently, every bit flipped, another protocol id and version, every truncation, unknown types, malformed contents), `NetworkAllocationTest`, `MoveOrderExampleTest`; device test `NetworkTest` on API 21.
@@ -153,13 +154,24 @@ Batch 2 (2026-11-30), transports, addresses, network time and simulated conditio
 - Allocation: nothing in steady state over loopback, the conditioned wrapper and UDP from one sender; from senders that alternate, the desktop JDK creates a socket address per change of sender, 120 bytes measured (`TransportAllocationTest`, [`../testing.md`](../testing.md)).
 - Tests: the abstract `TransportContract` of the test JAR on `LoopbackNetwork`, on `UdpTransport` bound to `127.0.0.1` and on `ConditionedTransport` without conditions; `NetAddressTest`, `LoopbackNetworkTest`, `UdpTransportTest`, `ConditionedTransportTest` (fixed seeds), `NetworkConditionsTest`, `TransportAllocationTest`, `PingExampleTest`; device test `NetworkTest` on API 21 extended to the transports, the verification application declaring `android.permission.INTERNET`.
 
+Batch 3 (2026-11-30), sessions: join, reject reasons, tokens, keepalive, timeout, leave and statistics, with the example `JoinExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0103`](../decisions/0103-network-sessions-join-liveness-tokens-and-statistics.md) (owner answers and delegation of the batch):
+
+- `NetworkServer(ServerConfig, Transport, NetworkTime)` and `NetworkClient(ClientConfig, Transport, NetworkTime)` own their transports; `addTransport` adds the loopback transport of a host's own client, each client being answered through the transport its request came from (connections kept by address per transport). `update()` once per step, `close()` idempotent; the server has `setJoinable`, `setAuthenticator`, `setTick` (the tick sent at acceptance), `getConnectionCount`, `getStats(playerId)` and `getDrops(cause)` for senders without a connection; the client has `connect()`, its state and the values of the acceptance.
+- `ServerConfig` and `ClientConfig`: immutable, required values in the constructor and `withXxx` copies; server name with the rules of a player name; step rate 60 Hz in `[1, 1000]` (the loop update rate) and snapshot interval 3 ticks in `[1, 60]` (`multiplayer`); the client's name is checked by the server only; one timeout per side for the attempt and the connection.
+- `ConnectionListener.onConnectionChanged(state, rejectReason, disconnectReason, text)` on the client, a change caused by a listener delivered after the current one; `ConnectionStats` per connection, updated in place; `DropCause` public with `TOKEN`, `ADDRESS`, `DUPLICATE` and `UNEXPECTED` added.
+- Join packets: the request starts with the protocol version and a 64-bit nonce, a prefix frozen for every protocol version, so that a request of another version is answered `PROTOCOL_MISMATCH` sealed with its version; requests under 512 bytes are dropped and every answer fits 512 bytes; texts at most 128 characters; the same address and nonce gets the same answer (a refusal kept for the timeout); one connection per address; `CONNECT_ACCEPT` carries no player list, which follows in reliable messages (batch 5, refining ADR-0039 section 4). Content hash: FNV-1a of the extra content hash until batch 6.
+- Tokens and nonces from one self-seeded `SecureRandom` per session (redrawn when `0` or in use), through a package-private source that tests replace with a seed.
+- Measurements: round trip per newly acknowledged packet, loss over the last 64 sent packets judged up to the newest acknowledged one, byte rates measured once per 0.1 s; under the conditions of the integration test, a round trip of 0.25 to 0.32 s, a loss of 0.05 to 0.2 and 210 bytes per second of keepalives.
+- Allocation: nothing in steady state over loopback and under simulated conditions (`SessionAllocationTest`).
+- Tests: `NetworkJoinTest`, `NetworkLivenessTest`, `NetworkChecksTest`, `ConnectionStatsTest`, `SessionConditionsTest` (a server and three clients under the conditions of the integration test), `SessionAllocationTest`, `SessionConfigTest`, `SecureTokenSourceTest`, `JoinExampleTest`; device test `NetworkTest` on API 21 extended with `SecureRandom` and joins over loopback and UDP.
+
 ## Lifecycle and concurrency
 
 The game creates a session, configures listeners, calls `update()` once per step on the runtime thread, and closes it (`close()` sends `DISCONNECT` or `SERVER_SHUTDOWN` and releases the socket; idempotent). A session typically lives in the scene-flow context so that a lobby scene and a level scene share it (ADR-0036). Listeners run during `update()`; registering a listener during a dispatch takes effect after it (ADR-0018). The session is not thread-safe.
 
 ## Units and Android/DEX compatibility
 
-Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio.channels.DatagramChannel`, `java.net.InetSocketAddress`, `java.util.zip.CRC32`, `java.security.SecureRandom`, `java.nio.charset.StandardCharsets` (API 19). All are at API 21 without desugaring; `CRC32` and the UTF-8 strings run on API 21 in the device test `NetworkTest` (batch 1), the `DatagramChannel` calls, `InetAddress.getByAddress` and the `Buffer` methods of the transports too (batch 2); `SecureRandom` and the broadcast of discovery stay **not compatible yet** until checked by the Android job with their batches (ADR-0044, [`../android-compatibility.md`](../android-compatibility.md)). The game declares `android.permission.INTERNET`; network calls must not run on the Android main thread (the runtime thread is the render thread there). No `java.util.function`, `Optional` or streams (ADR-0037).
+Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio.channels.DatagramChannel`, `java.net.InetSocketAddress`, `java.util.zip.CRC32`, `java.security.SecureRandom`, `java.nio.charset.StandardCharsets` (API 19). All are at API 21 without desugaring; `CRC32` and the UTF-8 strings run on API 21 in the device test `NetworkTest` (batch 1), the `DatagramChannel` calls, `InetAddress.getByAddress` and the `Buffer` methods of the transports too (batch 2), and `SecureRandom` with the sessions (batch 3); the broadcast of discovery stays **not compatible yet** until checked by the Android job with its batch (ADR-0044, [`../android-compatibility.md`](../android-compatibility.md)). The game declares `android.permission.INTERNET`; network calls must not run on the Android main thread (the runtime thread is the render thread there). No `java.util.function`, `Optional` or streams (ADR-0037).
 
 ## Dependencies
 
@@ -176,7 +188,8 @@ Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio
 
 - [x] `REQ-NET-015` verified, and `REQ-NET-003` for the header, checksum, sequences, acks and malformed packets (batch 1).
 - [x] `REQ-NET-002` verified (batch 2).
-- [ ] `REQ-NET-003` token and address checks (batch 3); `REQ-NET-001`, `REQ-NET-004` to `REQ-NET-014`, `REQ-NET-016` (the wire path measured by batch 1, the transports by batch 2) and `REQ-NET-017` (the transports and the time source with batch 2) verified.
-- [ ] Automated tests added and passing; complete Javadoc (units, thread, limits) (done for the wire encoding, batch 1, and the transports, batch 2).
-- [ ] Headless example (host and two clients, players and chat) and `api-index.md` entry (the wire-encoding example `MoveOrderExample` and its row exist, batch 1; the transport example `PingExample` and its row, batch 2).
-- [ ] No forbidden coupling; Android/DEX compatibility of the socket APIs verified (the wire code path runs on API 21 in `NetworkTest`, batch 1; the UDP, loopback and conditioned transports, batch 2; `SecureRandom` and the broadcast with their batches).
+- [x] `REQ-NET-003` token and address checks, `REQ-NET-005`, `REQ-NET-006`, `REQ-NET-012` and `REQ-NET-014` verified (batch 3).
+- [ ] `REQ-NET-001` (the sessions and a host on two transports with batch 3), `REQ-NET-004`, `REQ-NET-007` to `REQ-NET-011`, `REQ-NET-013`, `REQ-NET-016` (the wire path measured by batch 1, the transports by batch 2, the sessions by batch 3) and `REQ-NET-017` (the transports and the time source with batch 2, the sessions with batch 3) verified.
+- [ ] Automated tests added and passing; complete Javadoc (units, thread, limits) (done for the wire encoding, batch 1, the transports, batch 2, and the sessions, batch 3).
+- [ ] Headless example (host and two clients, players and chat) and `api-index.md` entry (the wire-encoding example `MoveOrderExample` and its row exist, batch 1; the transport example `PingExample` and its row, batch 2; the session example `JoinExample` and its row, batch 3).
+- [ ] No forbidden coupling; Android/DEX compatibility of the socket APIs verified (the wire code path runs on API 21 in `NetworkTest`, batch 1; the UDP, loopback and conditioned transports, batch 2; `SecureRandom` and the sessions, batch 3; the broadcast with its batch).

@@ -24,6 +24,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.security.SecureRandom;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import java.util.zip.CRC32;
@@ -33,13 +36,20 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConditionedTransport;
+import com.b3dgs.lionengine.network.ConnectionState;
+import com.b3dgs.lionengine.network.ConnectionStats;
+import com.b3dgs.lionengine.network.DropCause;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
+import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
+import com.b3dgs.lionengine.network.NetworkServer;
 import com.b3dgs.lionengine.network.NetworkTime;
+import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -65,6 +75,14 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * ones (the {@code RandomSource} draws and the rounding of the delays). The application declares
  * {@code android.permission.INTERNET}.
  * </p>
+ *
+ * <p>
+ * Sessions (ADR-0103, network batch 3): {@code new SecureRandom()} of the platform, self-seeded, giving distinct
+ * values; a {@code NetworkServer} and {@code NetworkClient} created with their public constructors, so that their
+ * session tokens and nonces come from {@code SecureRandom}, joining over a loopback network on a controlled time
+ * (acceptance, a name taken ignoring case with {@code Locale.ROOT}, keepalives, statistics, a graceful leave) and over
+ * UDP on {@code 127.0.0.1}.
+ * </p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class NetworkTest
@@ -82,6 +100,14 @@ public final class NetworkTest
     private static final String LOOPBACK = "127.0.0.1";
     /** Nanoseconds per millisecond. */
     private static final long MILLIS = 1_000_000L;
+    /** Values drawn from {@code SecureRandom}. */
+    private static final int RANDOM_VALUES = 1000;
+    /** Game id of the session tests. */
+    private static final String GAME = "test:arena";
+    /** One step at 60 Hz, in nanoseconds. */
+    private static final long STEP = 16_666_667L;
+    /** Steps of one second at 60 Hz. */
+    private static final int SECOND = 60;
     /** CRC32 of the arrivals of the conditioned scenario, computed on the JVM. */
     private static final int CONDITIONED_ARRIVALS = 0x7381_142C;
 
@@ -507,5 +533,103 @@ public final class NetworkTest
         assertEquals(a.getLocalAddress(), c.poll(reader));
 
         assertEquals(CONDITIONED_ARRIVALS, conditionedArrivals());
+    }
+
+    /**
+     * {@code new SecureRandom()} works without seeding and gives distinct values.
+     */
+    @Test
+    public void testSecureRandom()
+    {
+        final SecureRandom random = new SecureRandom();
+        final Set<Long> values = new HashSet<>();
+        for (int i = 0; i < RANDOM_VALUES; i++)
+        {
+            values.add(Long.valueOf(random.nextLong()));
+        }
+        assertEquals(RANDOM_VALUES, values.size());
+        assertTrue(random.getAlgorithm().length() > 0);
+        assertTrue(new SecureRandom().nextLong() != new SecureRandom().nextLong());
+    }
+
+    /**
+     * A server and clients created with their public constructors join over a loopback network on a controlled time:
+     * acceptance, a name taken ignoring case, keepalives in both directions, statistics, and a graceful leave.
+     */
+    @Test
+    public void testLoopbackSession()
+    {
+        final long[] now = new long[1];
+        final NetworkTime time = () -> now[0];
+        final LoopbackNetwork network = new LoopbackNetwork();
+        final Transport transport = network.open(UdpTransport.DEFAULT_PORT);
+        final NetAddress address = transport.getLocalAddress();
+        final NetworkClient ann = new NetworkClient(new ClientConfig(address, "Ann", GAME, 1),
+                                                    network.open(UdpTransport.EPHEMERAL_PORT),
+                                                    time);
+        try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1), transport, time);
+             NetworkClient other = new NetworkClient(new ClientConfig(address, "ANN", GAME, 1),
+                                                     network.open(UdpTransport.EPHEMERAL_PORT),
+                                                     time))
+        {
+            final String[] refusal = new String[1];
+            other.addListener((state, reject, disconnect, text) -> refusal[0] = String.valueOf(reject));
+            ann.connect();
+            other.connect();
+            for (int i = 0; i < SECOND; i++)
+            {
+                now[0] += STEP;
+                server.update();
+                ann.update();
+                other.update();
+            }
+            assertEquals(ConnectionState.CONNECTED, ann.getState());
+            assertEquals(1, ann.getPlayerId());
+            assertEquals("Device", ann.getServerName());
+            assertEquals("NAME_TAKEN", refusal[0]);
+            final ConnectionStats stats = server.getStats(1);
+            assertTrue(stats.getRoundTrip() > 0.0);
+            assertEquals(0.0, stats.getPacketLoss(), 0.0);
+            assertTrue(ann.getStats().getSentBytesPerSecond() > 0.0);
+            assertEquals(0, stats.getDrops(DropCause.TOKEN));
+
+            ann.close();
+            now[0] += STEP;
+            server.update();
+            assertEquals(0, server.getConnectionCount());
+            assertEquals(2, server.getDrops(DropCause.ADDRESS));
+        }
+        finally
+        {
+            ann.close();
+        }
+    }
+
+    /**
+     * A client joins a server over UDP on {@code 127.0.0.1}.
+     */
+    @Test
+    public void testUdpSession()
+    {
+        final NetworkTime time = System::nanoTime;
+        final Transport transport = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
+        try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1), transport, time);
+             NetworkClient client = new NetworkClient(new ClientConfig(transport.getLocalAddress(), "Ann", GAME, 1),
+                                                      UdpTransport.open(NetAddress.parse(LOOPBACK, 0),
+                                                                        UdpTransport.DEFAULT_MAX_PAYLOAD),
+                                                      time))
+        {
+            client.connect();
+            final long start = System.nanoTime();
+            while (client.getState() == ConnectionState.CONNECTING && System.nanoTime() - start < TIMEOUT)
+            {
+                server.update();
+                client.update();
+                LockSupport.parkNanos(PAUSE);
+            }
+            assertEquals(ConnectionState.CONNECTED, client.getState());
+            assertEquals(1, client.getPlayerId());
+            assertEquals(1, server.getConnectionCount());
+        }
     }
 }

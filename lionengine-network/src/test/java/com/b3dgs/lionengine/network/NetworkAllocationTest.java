@@ -66,6 +66,8 @@ final class NetworkAllocationTest
     private final AckWindow window = new AckWindow();
     /** Copy of a packet, corrupted. */
     private final byte[] corrupted = new byte[CAPACITY];
+    /** Dropped packets, by cause ordinal. */
+    private final int[] drops = new int[DropCause.values().length];
     /** Sum of the values read, so that the reads are not removed. */
     private long total;
     /** Packets accepted. */
@@ -147,12 +149,12 @@ final class NetworkAllocationTest
         codec.seal(writer);
 
         reader.load(writer);
-        if (codec.open(reader, received))
+        if (codec.open(reader, received) == null)
         {
             total += reader.readVarInt() + reader.readSignedVarInt() + reader.readVarLong() + reader.readSignedVarLong();
             total += reader.readInt() + reader.readLong() + (long) reader.readFloat() + (long) reader.readDouble();
             total += (reader.readBoolean() ? 1 : 0) + reader.readByte();
-            if (codec.close(reader) && window.receive(received.getSequence()))
+            if (PacketCodec.close(reader) == null && window.receive(received.getSequence()))
             {
                 accepted++;
             }
@@ -161,18 +163,31 @@ final class NetworkAllocationTest
         System.arraycopy(writer.getBuffer(), 0, corrupted, 0, writer.getSize());
         corrupted[PacketHeader.SIZE + (step & 7)] ^= 1;
         reader.load(corrupted, 0, writer.getSize());
-        codec.open(reader, received);
+        count(codec.open(reader, received));
         reader.load(corrupted, 0, PacketHeader.SIZE - 1);
-        codec.open(reader, received);
+        count(codec.open(reader, received));
         reader.load(writer);
-        codec.open(reader, received);
+        count(codec.open(reader, received));
         reader.readLong();
         reader.readLong();
         reader.readLong();
         reader.readLong();
         reader.readLong();
         reader.readLong();
-        codec.close(reader);
+        count(PacketCodec.close(reader));
+    }
+
+    /**
+     * Counts a drop cause as a session does.
+     *
+     * @param cause The cause, or {@code null} when accepted.
+     */
+    private void count(DropCause cause)
+    {
+        if (cause != null)
+        {
+            drops[cause.ordinal()]++;
+        }
     }
 
     /**
@@ -185,9 +200,9 @@ final class NetworkAllocationTest
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, total);
-        assertEquals(codec.getDrops(DropCause.CHECKSUM), codec.getDrops(DropCause.TRUNCATED));
-        assertEquals(codec.getDrops(DropCause.CHECKSUM), codec.getDrops(DropCause.MALFORMED));
-        assertEquals(codec.getDrops(DropCause.CHECKSUM), accepted);
+        assertEquals(drops[DropCause.CHECKSUM.ordinal()], drops[DropCause.TRUNCATED.ordinal()]);
+        assertEquals(drops[DropCause.CHECKSUM.ordinal()], drops[DropCause.MALFORMED.ordinal()]);
+        assertEquals(drops[DropCause.CHECKSUM.ordinal()], accepted);
         assertTrue(AckWindow.isAcknowledged(window.getAck(), window.getAckBits(), received.getSequence()));
     }
 }
