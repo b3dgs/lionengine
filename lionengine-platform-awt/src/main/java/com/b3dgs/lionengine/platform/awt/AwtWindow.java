@@ -149,6 +149,8 @@ final class AwtWindow
     private volatile int maxContentWidth;
     /** Largest content height in device pixels, written on the AWT event thread. */
     private volatile int maxContentHeight;
+    /** Listener of the window and canvas events, {@code null} until opened. */
+    private AwtWindowEvents events;
     /** Window, {@code null} until opened. */
     private Frame frame;
     /** Screen mode of the window, applied once shown. */
@@ -406,12 +408,16 @@ final class AwtWindow
         }
         canvas.createBufferStrategy(BUFFERS);
         // Leaving exclusive full screen restores the desktop mode asynchronously on some systems (Windows): buffers
-        // made now can stay invalid and the window grey; make them again once the pending native events are handled.
+        // made now can stay invalid, and the canvas may get its final size without a resize event, leaving the game
+        // drawn for the full-screen surface; once the pending native events are handled, lay the window out, make the
+        // buffers again and report the canvas size as a resize.
         EventQueue.invokeLater(() ->
         {
             if (canvas.isDisplayable())
             {
+                frame.validate();
                 canvas.createBufferStrategy(BUFFERS);
+                events.resized();
             }
         });
         screenMode = mode;
@@ -429,7 +435,7 @@ final class AwtWindow
     {
         desktop = getDevice().getDisplayMode();
         final Frame opened = new Frame();
-        final AwtWindowEvents events = new AwtWindowEvents(canvas, receiver);
+        events = new AwtWindowEvents(canvas, receiver);
         opened.addWindowListener(events);
         opened.addWindowFocusListener(events);
         canvas.addComponentListener(events);

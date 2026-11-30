@@ -133,6 +133,15 @@ final class AwtWindowEvents extends WindowAdapter implements ComponentListener
         send(PlatformEvent.Kind.FOCUS_LOST);
     }
 
+    /**
+     * Reports the current canvas size as a resize, on the AWT event thread: for a size the system set without a resize
+     * event, as after a screen mode change.
+     */
+    void resized()
+    {
+        send(PlatformEvent.Kind.SURFACE_RESIZED);
+    }
+
     @Override
     public void componentResized(ComponentEvent event)
     {
