@@ -26,6 +26,8 @@ import static com.b3dgs.lionengine.network.WireData.hex;
 import static com.b3dgs.lionengine.network.WireData.written;
 
 import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,6 +42,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 final class PacketCodecTest
 {
+
     /**
      * Reference packet: {@code DATA}, token {@code 0x0123456789ABCDEF}, sequence {@code 0x1234}, ack {@code 0xFFFF},
      * ack bits {@code 0x80000001}, content varint {@code 300} and string {@code "LionEngine"}; checksum computed with
@@ -52,6 +55,9 @@ final class PacketCodecTest
     private static final long TOKEN = 0x0123456789ABCDEFL;
     /** Capacity of the test packets. */
     private static final int CAPACITY = 1200;
+
+    /** Drop counts per codec, as a session keeps them. */
+    private final Map<PacketCodec, int[]> counts = new IdentityHashMap<>();
 
     /**
      * Writes the reference packet.
@@ -120,12 +126,65 @@ final class PacketCodecTest
      * @param unknownType The expected unknown types.
      * @param malformed The expected malformed contents.
      */
-    private static void assertDrops(PacketCodec codec, int truncated, int checksum, int unknownType, int malformed)
+    private void assertDrops(PacketCodec codec, int truncated, int checksum, int unknownType, int malformed)
     {
-        assertEquals(truncated, codec.getDrops(DropCause.TRUNCATED));
-        assertEquals(checksum, codec.getDrops(DropCause.CHECKSUM));
-        assertEquals(unknownType, codec.getDrops(DropCause.UNKNOWN_TYPE));
-        assertEquals(malformed, codec.getDrops(DropCause.MALFORMED));
+        final int[] actual = drops(codec);
+        assertEquals(truncated, actual[DropCause.TRUNCATED.ordinal()]);
+        assertEquals(checksum, actual[DropCause.CHECKSUM.ordinal()]);
+        assertEquals(unknownType, actual[DropCause.UNKNOWN_TYPE.ordinal()]);
+        assertEquals(malformed, actual[DropCause.MALFORMED.ordinal()]);
+    }
+
+    /**
+     * Opens a packet, counting the cause of its drop for the codec as a session does.
+     *
+     * @param codec The codec.
+     * @param reader The reader.
+     * @param header The header.
+     * @return {@code true} if the packet can be read.
+     */
+    private boolean open(PacketCodec codec, NetReader reader, PacketHeader header)
+    {
+        return count(codec, codec.open(reader, header));
+    }
+
+    /**
+     * Closes a packet, counting a malformed content for the codec as a session does.
+     *
+     * @param codec The codec.
+     * @param reader The reader.
+     * @return {@code true} if the content was read without failure.
+     */
+    private boolean close(PacketCodec codec, NetReader reader)
+    {
+        return count(codec, PacketCodec.close(reader));
+    }
+
+    /**
+     * Counts a drop cause for a codec.
+     *
+     * @param codec The codec.
+     * @param cause The cause, or {@code null} when accepted.
+     * @return {@code true} if accepted.
+     */
+    private boolean count(PacketCodec codec, DropCause cause)
+    {
+        if (cause != null)
+        {
+            drops(codec)[cause.ordinal()]++;
+        }
+        return cause == null;
+    }
+
+    /**
+     * Returns the drop counts of a codec.
+     *
+     * @param codec The codec.
+     * @return The counts by cause ordinal.
+     */
+    private int[] drops(PacketCodec codec)
+    {
+        return counts.computeIfAbsent(codec, key -> new int[DropCause.values().length]);
     }
 
     /**
@@ -151,7 +210,7 @@ final class PacketCodecTest
         final NetReader reader = reader(packet, packet.length);
         final PacketHeader header = new PacketHeader();
 
-        assertTrue(codec.open(reader, header));
+        assertTrue(open(codec, reader, header));
         assertEquals(PacketType.DATA, header.getType());
         assertEquals(TOKEN, header.getToken());
         assertEquals(0x1234, header.getSequence());
@@ -160,7 +219,7 @@ final class PacketCodecTest
         assertEquals(PacketHeader.SIZE, reader.getPosition());
         assertEquals(300, reader.readVarInt());
         assertEquals("LionEngine", reader.readString(16));
-        assertTrue(codec.close(reader));
+        assertTrue(close(codec, reader));
         assertDrops(codec, 0, 0, 0, 0);
     }
 
@@ -182,7 +241,7 @@ final class PacketCodecTest
 
         final PacketHeader read = sentinel();
 
-        assertTrue(codec.open(reader(writer.getBuffer(), writer.getSize()), read));
+        assertTrue(open(codec, reader(writer.getBuffer(), writer.getSize()), read));
         assertEquals(type, read.getType());
         assertEquals(Long.MIN_VALUE, read.getToken());
         assertEquals(65535, read.getSequence());
@@ -229,7 +288,7 @@ final class PacketCodecTest
                 final byte[] corrupted = packet.clone();
                 corrupted[index] ^= (byte) (1 << bit);
 
-                assertFalse(codec.open(reader(corrupted, corrupted.length), header));
+                assertFalse(open(codec, reader(corrupted, corrupted.length), header));
             }
         }
 
@@ -258,12 +317,12 @@ final class PacketCodecTest
 
         assertArrayEquals(hex(foreignChecksum), Arrays.copyOf(writer.getBuffer(), PacketHeader.CHECKSUM_BYTES));
         assertEquals(Boolean.valueOf(same),
-                     Boolean.valueOf(ours.open(reader(writer.getBuffer(), writer.getSize()), new PacketHeader())));
-        assertTrue(foreign.open(reader(writer.getBuffer(), writer.getSize()), new PacketHeader()));
+                     Boolean.valueOf(open(ours, reader(writer.getBuffer(), writer.getSize()), new PacketHeader())));
+        assertTrue(open(foreign, reader(writer.getBuffer(), writer.getSize()), new PacketHeader()));
 
         final byte[] packet = hex(REFERENCE);
 
-        assertEquals(Boolean.valueOf(same), Boolean.valueOf(foreign.open(reader(packet, packet.length),
+        assertEquals(Boolean.valueOf(same), Boolean.valueOf(open(foreign, reader(packet, packet.length),
                                                                          new PacketHeader())));
         assertDrops(ours, 0, same ? 0 : 1, 0, 0);
         assertDrops(foreign, 0, same ? 0 : 1, 0, 0);
@@ -280,7 +339,7 @@ final class PacketCodecTest
         final PacketHeader header = sentinel();
         for (int length = 0; length < packet.length; length++)
         {
-            assertFalse(codec.open(reader(packet, length), header));
+            assertFalse(open(codec, reader(packet, length), header));
         }
 
         assertDrops(codec, PacketHeader.SIZE, packet.length - PacketHeader.SIZE, 0, 0);
@@ -305,7 +364,7 @@ final class PacketCodecTest
         codec.seal(writer);
         final PacketHeader header = sentinel();
 
-        assertFalse(codec.open(reader(writer.getBuffer(), writer.getSize()), header));
+        assertFalse(open(codec, reader(writer.getBuffer(), writer.getSize()), header));
         assertDrops(codec, 0, 0, 1, 0);
         assertSentinel(header);
     }
@@ -321,26 +380,26 @@ final class PacketCodecTest
         final PacketHeader header = new PacketHeader();
 
         final NetReader pastEnd = reader(packet, packet.length);
-        assertTrue(codec.open(pastEnd, header));
+        assertTrue(open(codec, pastEnd, header));
         assertEquals(300, pastEnd.readVarInt());
         assertEquals(0x0A4C696F6E456E67L, pastEnd.readLong());
         assertEquals(0L, pastEnd.readLong());
 
-        assertFalse(codec.close(pastEnd));
+        assertFalse(close(codec, pastEnd));
 
         final NetReader refused = reader(packet, packet.length);
-        assertTrue(codec.open(refused, header));
+        assertTrue(open(codec, refused, header));
         assertEquals(300, refused.readVarInt());
         refused.fail();
 
-        assertFalse(codec.close(refused));
+        assertFalse(close(codec, refused));
 
         final NetReader shortString = reader(packet, packet.length);
-        assertTrue(codec.open(shortString, header));
+        assertTrue(open(codec, shortString, header));
         assertEquals(300, shortString.readVarInt());
         assertEquals("", shortString.readString(5));
 
-        assertFalse(codec.close(shortString));
+        assertFalse(close(codec, shortString));
         assertDrops(codec, 0, 0, 0, 3);
     }
 
@@ -364,8 +423,7 @@ final class PacketCodecTest
         assertThrows(IllegalArgumentException.class, () -> codec.seal(small));
         assertThrows(IllegalArgumentException.class, () -> codec.open(null, header));
         assertThrows(IllegalArgumentException.class, () -> codec.open(reader, null));
-        assertThrows(IllegalArgumentException.class, () -> codec.close(null));
-        assertThrows(IllegalArgumentException.class, () -> codec.getDrops(null));
+        assertThrows(IllegalArgumentException.class, () -> PacketCodec.close(null));
         assertThrows(IllegalArgumentException.class, () -> header.set(null, 0L, 0, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> header.set(PacketType.DATA, 0L, -1, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> header.set(PacketType.DATA, 0L, 65536, 0, 0));

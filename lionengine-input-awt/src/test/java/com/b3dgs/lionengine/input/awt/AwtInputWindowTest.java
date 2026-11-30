@@ -76,6 +76,16 @@ final class AwtInputWindowTest
     private static final Action FIRE = new Action(1, "fire", ActionKind.DIGITAL);
     /** Tolerance of the mouse position, in logical-frame pixels: one device pixel of rounding at scale 1. */
     private static final double POSITION_TOLERANCE = 1.0;
+    /**
+     * Smallest offset of the robot from the center of the canvas while the test looks for the canvas, in screen
+     * pixels: far enough that a pointer already at the center (where the virtual display starts it) cannot pass for
+     * the robot's.
+     */
+    private static final int MARK = 8;
+    /** Number of distinct offsets of the robot while the test looks for the canvas, one more pixel each. */
+    private static final int OFFSETS = 4;
+    /** Tolerance of the position seen while the test looks for the canvas, below one pixel: offsets differ by one. */
+    private static final double OFFSET_TOLERANCE = 0.25;
     /** Distance of the robot from the canvas when it leaves it, in screen pixels. */
     private static final int OUTSIDE = 20;
 
@@ -130,22 +140,83 @@ final class AwtInputWindowTest
     }
 
     /**
-     * Returns the center of the canvas on screen, where the system has placed it now.
+     * Returns where the canvas may be on the screen, read on the event thread: for an even call, the location AWT
+     * reports; for an odd call, the location of a window placed as {@code AwtWindow} places it
+     * ({@code setLocationRelativeTo(null)}: centered on the center point of the screen).
      *
-     * @param canvas The canvas, shown.
-     * @return The center, in screen pixels.
+     * <p>
+     * {@code AwtWindow} packs the window, which creates it at {@code (0, 0)}, then centers and shows it. Without a
+     * window manager (the virtual display of the CI), AWT can keep reporting {@code (0, 0)} for the window and the
+     * canvas while the window is shown centered: measured in 3 runs of 25 on {@code xvfb-run}, the AWT bounds staying
+     * at {@code (0, 0)} for ten seconds while the canvas was at {@code (480, 392)}. A robot sent to the reported
+     * location then misses the canvas, as the single click of the earlier version of this test did on the CI.
+     * </p>
+     *
+     * @param canvas The canvas.
+     * @param move The index of the call.
+     * @return The location of the top-left corner of the canvas, in screen pixels.
      * @throws InterruptedException If interrupted.
-     * @throws InvocationTargetException If the check fails.
+     * @throws InvocationTargetException If the read fails.
      */
-    private static Point center(Canvas canvas) throws InterruptedException, InvocationTargetException
+    private static Point origin(Canvas canvas, int move) throws InterruptedException, InvocationTargetException
     {
-        final AtomicReference<Point> center = new AtomicReference<>();
+        final AtomicReference<Point> origin = new AtomicReference<>();
         EventQueue.invokeAndWait(() ->
         {
-            final Point origin = canvas.getLocationOnScreen();
-            center.set(new Point(origin.x + canvas.getWidth() / 2, origin.y + canvas.getHeight() / 2));
+            if ((move & 1) == 0)
+            {
+                origin.set(canvas.getLocationOnScreen());
+            }
+            else
+            {
+                final Point center = GraphicsEnvironment.getLocalGraphicsEnvironment().getCenterPoint();
+                final Container window = canvas.getParent();
+                final Point inWindow = canvas.getLocation();
+                origin.set(new Point(center.x - window.getWidth() / 2 + inWindow.x,
+                                     center.y - window.getHeight() / 2 + inWindow.y));
+            }
         });
-        return center.get();
+        return origin.get();
+    }
+
+    /**
+     * Moves the robot near the center of the canvas, at one of its possible locations, and keeps that location once a
+     * step saw the pointer at the position of this move.
+     *
+     * <p>
+     * Each move is {@value #MARK} to {@value #MARK} + 3 pixels right of the center, one pixel more at each call in
+     * turn, so that a step that saw an earlier move, delivered late, cannot confirm the location of this one.
+     * </p>
+     *
+     * @param robot The robot.
+     * @param canvas The canvas.
+     * @param move The index of the call.
+     * @param pointer The pointer seen by the last step: horizontal and vertical position, {@code 1} if inside.
+     * @param found The location of the canvas on the screen, set once confirmed.
+     * @return {@code true} once a step saw the pointer inside, at the position of this move.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If reading the location fails.
+     */
+    private static boolean findCanvas(Robot robot,
+                                      Canvas canvas,
+                                      int move,
+                                      AtomicReference<double[]> pointer,
+                                      AtomicReference<Point> found)
+            throws InterruptedException, InvocationTargetException
+    {
+        final Point origin = origin(canvas, move);
+        final int offset = MARK + move % OFFSETS;
+        robot.mouseMove(origin.x + canvas.getWidth() / 2 + offset, origin.y + canvas.getHeight() / 2 + MARK);
+        robot.waitForIdle();
+        final double[] seen = pointer.get();
+        final boolean confirmed = seen[2] > 0.0
+                                  && Math.abs(seen[0] - (AwtInputFixtures.WIDTH / 2.0 + offset)) < OFFSET_TOLERANCE
+                                  && Math.abs(seen[1] - (AwtInputFixtures.HEIGHT / 2.0 + MARK)) < OFFSET_TOLERANCE;
+        if (confirmed)
+        {
+            found.set(origin);
+        }
+        return confirmed;
     }
 
     /**
@@ -172,9 +243,7 @@ final class AwtInputWindowTest
 
     /**
      * A mouse click and a key press in the window are each seen by exactly one step; the mouse at the center of the
-     * canvas is at the center of the logical frame, inside, and outside once it left the canvas. The click is sent
-     * once a step has seen the pointer inside: a window can be showing before the system delivers its events, and a
-     * click sent then is lost.
+     * canvas is at the center of the logical frame, inside, and outside once it left the canvas.
      *
      * @throws AWTException If the robot cannot be created.
      * @throws InterruptedException If interrupted.
@@ -216,22 +285,18 @@ final class AwtInputWindowTest
             await(() -> window(canvas) != null, "Window not shown in time");
             final Robot robot = new Robot();
             robot.setAutoDelay(ROBOT_DELAY);
-            final AtomicReference<Point> center = new AtomicReference<>();
-            // The window can be showing before the system has placed it and delivers its events: read the center
-            // again and move until a step sees the pointer inside.
             final AtomicInteger moves = new AtomicInteger();
-            await(() ->
-            {
-                center.set(center(canvas));
-                robot.mouseMove(center.get().x + moves.getAndIncrement() % 2, center.get().y);
-                return pointer.get()[2] > 0.0;
-            }, "Pointer not inside in time");
-            robot.mouseMove(center.get().x, center.get().y);
-            await(() -> Math.abs(pointer.get()[0] - AwtInputFixtures.WIDTH / 2.0) <= POSITION_TOLERANCE,
-                  "Pointer not centered in time");
+            final AtomicReference<Point> origin = new AtomicReference<>();
+            await(() -> findCanvas(robot, canvas, moves.getAndIncrement(), pointer, origin),
+                  "Canvas not found in time");
+
+            final Point center = new Point(origin.get().x + canvas.getWidth() / 2,
+                                           origin.get().y + canvas.getHeight() / 2);
+            robot.mouseMove(center.x, center.y);
             robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
             robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
             await(() -> shots.get() > 0, "Click not seen in time");
+            await(() -> pointer.get()[2] > 0.0, "Pointer not inside in time");
             assertEquals(AwtInputFixtures.WIDTH / 2.0, pointer.get()[0], POSITION_TOLERANCE);
             assertEquals(AwtInputFixtures.HEIGHT / 2.0, pointer.get()[1], POSITION_TOLERANCE);
 
@@ -239,7 +304,7 @@ final class AwtInputWindowTest
             robot.keyPress(KeyEvent.VK_SPACE);
             robot.keyRelease(KeyEvent.VK_SPACE);
             await(() -> jumps.get() > 0, "Key not seen in time");
-            robot.mouseMove(center.get().x + canvas.getWidth() / 2 + OUTSIDE, center.get().y);
+            robot.mouseMove(center.x + canvas.getWidth() / 2 + OUTSIDE, center.y);
             await(() -> pointer.get()[2] < 1.0, "Pointer not outside in time");
             robot.waitForIdle();
         }

@@ -1,0 +1,606 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.network;
+
+/**
+ * Client session: joins a server, keeps the connection alive and leaves it (REQ-NET-001, REQ-NET-003, REQ-NET-005,
+ * REQ-NET-006, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103).
+ *
+ * <p>
+ * The client owns its transport (usually a {@link UdpTransport} on an ephemeral port, or a loopback transport for a
+ * host's own client) and reads time from the {@link NetworkTime} given at construction.
+ * </p>
+ *
+ * <ul>
+ * <li>Joining: {@link #connect()} moves from {@link ConnectionState#DISCONNECTED} to
+ * {@link ConnectionState#CONNECTING} and sends a connect request padded to the maximum payload of the transport, with
+ * a new random nonce; it is resent every 0.5 s until the server answers with this nonce: {@code CONNECT_ACCEPT} moves
+ * to {@link ConnectionState#CONNECTED}, {@code CONNECT_REJECT} back to {@link ConnectionState#DISCONNECTED} with its
+ * {@link RejectReason}; without answer for the timeout ({@link ClientConfig#getTimeout()}) the attempt ends with
+ * {@link DisconnectReason#TIMEOUT}.</li>
+ * <li>Liveness: an empty {@code DATA} packet is sent when nothing was sent for 0.1 s; without any valid packet from
+ * the server for the timeout the connection ends with {@link DisconnectReason#TIMEOUT}, sent three times; a
+ * {@code DISCONNECT} of the server ends it with its reason.</li>
+ * <li>Checks: a packet from another address than the server ({@link DropCause#ADDRESS}), with another token or nonce
+ * ({@link DropCause#TOKEN}), unexpected in the state ({@link DropCause#UNEXPECTED}, also every packet while
+ * disconnected) or otherwise invalid is dropped and counted in {@link #getStats()}.</li>
+ * </ul>
+ *
+ * <p>
+ * Driving: the game calls {@link #update()} once per step on the runtime thread; it polls the transport, processes the
+ * received packets, then sends what is due; nothing blocks and no thread is started. In steady state (connected,
+ * exchanging keepalives) it allocates nothing. Not thread-safe. {@link #close()} sends {@link DisconnectReason#QUIT}
+ * three times when connected and closes the transport.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class NetworkClient implements AutoCloseable
+{
+    /** Interval between two connect requests, in nanoseconds. */
+    private static final long RESEND = Protocol.nanos(Protocol.RESEND_INTERVAL);
+    /** Error message of a missing argument. */
+    private static final String ERROR_NULL = "Missing argument";
+    /** No text. */
+    private static final String NO_TEXT = "";
+
+    /** Connection listeners. */
+    private final ConnectionListeners listeners = new ConnectionListeners();
+    /** Buffers of the packets. */
+    private final PacketBuffers buffers = new PacketBuffers();
+    /** Holder of a received session packet. */
+    private final SessionPacket packet = new SessionPacket();
+    /** Connection to the server, reused by each join. */
+    private final Connection connection = new Connection();
+    /** Configuration. */
+    private final ClientConfig config;
+    /** Transport. */
+    private final Transport transport;
+    /** Time source. */
+    private final NetworkTime time;
+    /** Source of the nonces. */
+    private final TokenSource tokens;
+    /** Timeout, in nanoseconds. */
+    private final long timeout;
+    /** State. */
+    private ConnectionState state = ConnectionState.DISCONNECTED;
+    /** Time of the start of the join attempt, in nanoseconds. */
+    private long connectStart;
+    /** Step rate given at the acceptance, in Hz. */
+    private int stepRate;
+    /** Snapshot interval given at the acceptance, in ticks. */
+    private int snapshotInterval;
+    /** Server name given at the acceptance. */
+    private String serverName = NO_TEXT;
+    /** {@code true} once closed. */
+    private boolean closed;
+
+    /**
+     * Creates a disconnected client, with nonces from {@link java.security.SecureRandom}.
+     *
+     * @param config The configuration (never {@code null}).
+     * @param transport The transport (never {@code null}), owned by the client once created.
+     * @param time The time source (never {@code null}), for example {@code System::nanoTime}.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the connect request does not fit the maximum
+     *             payload of the transport (authentication data too large) or holds an unpaired surrogate; the
+     *             transport is then not taken.
+     */
+    public NetworkClient(ClientConfig config, Transport transport, NetworkTime time)
+    {
+        this(config, transport, time, new SecureTokenSource());
+    }
+
+    /**
+     * Creates a disconnected client with a source of nonces, for the tests of this package.
+     *
+     * @param config The configuration (never {@code null}).
+     * @param transport The transport (never {@code null}), owned by the client once created.
+     * @param time The time source (never {@code null}).
+     * @param tokens The source of the nonces (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}, or the connect request does not fit the maximum
+     *             payload of the transport or holds an unpaired surrogate.
+     */
+    NetworkClient(ClientConfig config, Transport transport, NetworkTime time, TokenSource tokens)
+    {
+        if (config == null || transport == null || time == null || tokens == null)
+        {
+            throw new IllegalArgumentException(ERROR_NULL);
+        }
+        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, 0L, transport.getMaxPayload());
+        this.config = config;
+        this.transport = transport;
+        this.time = time;
+        this.tokens = tokens;
+        timeout = Protocol.nanos(config.getTimeout());
+    }
+
+    /**
+     * Registers a connection listener, called after those registered before it.
+     *
+     * @param listener The listener, not registered yet.
+     * @throws IllegalArgumentException If {@code null} or already registered.
+     */
+    public void addListener(ConnectionListener listener)
+    {
+        listeners.add(listener);
+    }
+
+    /**
+     * Unregisters a connection listener.
+     *
+     * @param listener A registered listener.
+     * @throws IllegalArgumentException If not registered, {@code null} included.
+     */
+    public void removeListener(ConnectionListener listener)
+    {
+        listeners.remove(listener);
+    }
+
+    /**
+     * Starts joining the server: clears the measurements, draws a new nonce, sends the first connect request and
+     * reports {@link ConnectionState#CONNECTING} to the listeners.
+     *
+     * @throws IllegalStateException If the client is closed, connecting or connected.
+     */
+    public void connect()
+    {
+        checkOpen();
+        if (state != ConnectionState.DISCONNECTED)
+        {
+            throw new IllegalStateException("Client already connecting or connected");
+        }
+        final long now = time.nanoTime();
+        connection.start(transport, config.getServer(), now);
+        connection.setNonce(drawNonce());
+        stepRate = 0;
+        snapshotInterval = 0;
+        serverName = NO_TEXT;
+        connectStart = now;
+        state = ConnectionState.CONNECTING;
+        sendRequest(now);
+        listeners.deliver(new ConnectionEvent(ConnectionState.CONNECTING, null, null, NO_TEXT));
+    }
+
+    /**
+     * Polls the transport and processes the received packets, then ends a silent connection or a join attempt without
+     * answer, and sends the connect request or the keepalive due. Once per step, on the runtime thread.
+     *
+     * @throws IllegalStateException If the client is closed.
+     * @throws NetworkException If the socket fails while receiving.
+     */
+    public void update()
+    {
+        checkOpen();
+        final long now = time.nanoTime();
+        final NetReader reader = buffers.getReader();
+        NetAddress sender = transport.poll(reader);
+        while (sender != null)
+        {
+            receive(sender, now);
+            if (closed)
+            {
+                sender = null;
+            }
+            else
+            {
+                sender = transport.poll(reader);
+            }
+        }
+        if (state == ConnectionState.CONNECTING)
+        {
+            connecting(now);
+        }
+        else if (state == ConnectionState.CONNECTED)
+        {
+            connected(now);
+        }
+    }
+
+    /**
+     * Leaves: sends {@link DisconnectReason#QUIT} three times when connected, closes the transport and reports
+     * {@link ConnectionState#DISCONNECTED} with {@link DisconnectReason#QUIT} to the listeners when connecting or
+     * connected. Idempotent.
+     *
+     * @throws NetworkException If the transport cannot be closed; the client is closed all the same.
+     */
+    @Override
+    public void close()
+    {
+        if (!closed)
+        {
+            closed = true;
+            if (state == ConnectionState.CONNECTED)
+            {
+                connection.sendDisconnect(buffers, DisconnectReason.QUIT, NO_TEXT, time.nanoTime());
+            }
+            try
+            {
+                transport.close();
+            }
+            finally
+            {
+                if (state != ConnectionState.DISCONNECTED)
+                {
+                    end(null, DisconnectReason.QUIT, NO_TEXT);
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the state.
+     *
+     * @return The state.
+     */
+    public ConnectionState getState()
+    {
+        return state;
+    }
+
+    /**
+     * Returns the player id given by the server at the acceptance.
+     *
+     * @return The id, from {@code 1}; {@code 0} before the acceptance; kept after the end until the next
+     *         {@link #connect()}.
+     */
+    public int getPlayerId()
+    {
+        return connection.getPlayerId();
+    }
+
+    /**
+     * Returns the server tick at the acceptance.
+     *
+     * @return The tick, {@code 0} before the acceptance.
+     */
+    public int getAcceptTick()
+    {
+        return connection.getAcceptTick();
+    }
+
+    /**
+     * Returns the step rate of the server, given at the acceptance.
+     *
+     * @return The step rate, in Hz, {@code 0} before the acceptance.
+     */
+    public int getStepRate()
+    {
+        return stepRate;
+    }
+
+    /**
+     * Returns the snapshot interval of the server, given at the acceptance.
+     *
+     * @return The snapshot interval, in ticks, {@code 0} before the acceptance.
+     */
+    public int getSnapshotInterval()
+    {
+        return snapshotInterval;
+    }
+
+    /**
+     * Returns the name of the server, given at the acceptance.
+     *
+     * @return The server name, empty before the acceptance.
+     */
+    public String getServerName()
+    {
+        return serverName;
+    }
+
+    /**
+     * Returns the measurements of the current or last connection, without allocation.
+     *
+     * @return The measurements, updated in place, cleared by {@link #connect()}.
+     */
+    public ConnectionStats getStats()
+    {
+        return connection.getStats();
+    }
+
+    /**
+     * Returns the configuration.
+     *
+     * @return The configuration.
+     */
+    public ClientConfig getConfig()
+    {
+        return config;
+    }
+
+    /**
+     * Processes a received datagram.
+     *
+     * @param sender Its sender.
+     * @param now The current time, in nanoseconds.
+     */
+    private void receive(NetAddress sender, long now)
+    {
+        final ConnectionStats stats = connection.getStats();
+        if (state == ConnectionState.DISCONNECTED)
+        {
+            stats.drop(DropCause.UNEXPECTED);
+        }
+        else if (sender.equals(config.getServer()))
+        {
+            stats.received(buffers.getReader().getSize());
+            DropCause cause = buffers.open();
+            if (cause == null)
+            {
+                cause = process(now);
+            }
+            if (cause != null)
+            {
+                stats.drop(cause);
+            }
+        }
+        else
+        {
+            stats.drop(DropCause.ADDRESS);
+        }
+    }
+
+    /**
+     * Processes an opened packet of the server by type.
+     *
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause process(long now)
+    {
+        final DropCause cause;
+        switch (buffers.getHeader().getType())
+        {
+            case CONNECT_ACCEPT -> cause = accepted(now);
+            case CONNECT_REJECT -> cause = rejected();
+            case DATA -> cause = data(now);
+            case DISCONNECT -> cause = disconnected(now);
+            default -> cause = DropCause.UNEXPECTED;
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a {@code CONNECT_ACCEPT}: the first one with the nonce of the join connects, a repeated one keeps the
+     * connection alive.
+     *
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause accepted(long now)
+    {
+        DropCause cause = checkJoinPacket();
+        if (cause == null)
+        {
+            packet.readAccept(buffers.getReader());
+            cause = checkNonce();
+        }
+        if (cause == null)
+        {
+            connection.touch(now);
+            if (state == ConnectionState.CONNECTING)
+            {
+                connection.accept(packet.getPlayerId(), packet.getToken(), packet.getTick());
+                stepRate = packet.getStepRate();
+                snapshotInterval = packet.getSnapshotInterval();
+                serverName = packet.getServerName();
+                state = ConnectionState.CONNECTED;
+                listeners.deliver(new ConnectionEvent(ConnectionState.CONNECTED, null, null, NO_TEXT));
+            }
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a {@code CONNECT_REJECT} while connecting: ends the attempt with its reason.
+     *
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause rejected()
+    {
+        DropCause cause = DropCause.UNEXPECTED;
+        if (state == ConnectionState.CONNECTING)
+        {
+            cause = checkJoinPacket();
+            if (cause == null)
+            {
+                packet.readReject(buffers.getReader());
+                cause = checkNonce();
+            }
+        }
+        if (cause == null)
+        {
+            end(packet.getRejectReason(), null, packet.getText());
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a {@code DATA} packet while connected: token, sequence and acknowledgements; its content is not read
+     * yet.
+     *
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause data(long now)
+    {
+        DropCause cause = DropCause.UNEXPECTED;
+        if (state == ConnectionState.CONNECTED)
+        {
+            cause = connection.checkToken(buffers.getHeader());
+            if (cause == null)
+            {
+                cause = connection.receive(buffers.getHeader(), now);
+            }
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a {@code DISCONNECT} while connected: ends the connection with its reason.
+     *
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause disconnected(long now)
+    {
+        DropCause cause = DropCause.UNEXPECTED;
+        if (state == ConnectionState.CONNECTED)
+        {
+            cause = connection.checkToken(buffers.getHeader());
+            if (cause == null)
+            {
+                packet.readDisconnect(buffers.getReader());
+                cause = PacketCodec.close(buffers.getReader());
+            }
+            if (cause == null)
+            {
+                cause = connection.receive(buffers.getHeader(), now);
+            }
+        }
+        if (cause == null)
+        {
+            end(null, packet.getDisconnectReason(), packet.getText());
+        }
+        return cause;
+    }
+
+    /**
+     * Checks the token of a join answer, which carries none.
+     *
+     * @return {@code null} if the token is {@code 0}, {@link DropCause#TOKEN} otherwise.
+     */
+    private DropCause checkJoinPacket()
+    {
+        DropCause cause = null;
+        if (buffers.getHeader().getToken() != 0L)
+        {
+            cause = DropCause.TOKEN;
+        }
+        return cause;
+    }
+
+    /**
+     * Checks a join answer read in {@link #packet}: its content, then its nonce.
+     *
+     * @return {@code null} if valid, otherwise the cause of its drop.
+     */
+    private DropCause checkNonce()
+    {
+        DropCause cause = PacketCodec.close(buffers.getReader());
+        if (cause == null && packet.getNonce() != connection.getNonce())
+        {
+            cause = DropCause.TOKEN;
+        }
+        return cause;
+    }
+
+    /**
+     * Ends the join attempt without answer, or resends the request when due.
+     *
+     * @param now The current time, in nanoseconds.
+     */
+    private void connecting(long now)
+    {
+        if (Protocol.elapsed(now, connectStart, timeout))
+        {
+            end(null, DisconnectReason.TIMEOUT, NO_TEXT);
+        }
+        else
+        {
+            if (Protocol.elapsed(now, connection.getLastSend(), RESEND))
+            {
+                sendRequest(now);
+            }
+            connection.getStats().measureRates(now);
+        }
+    }
+
+    /**
+     * Ends a silent connection, or sends the keepalive due.
+     *
+     * @param now The current time, in nanoseconds.
+     */
+    private void connected(long now)
+    {
+        if (connection.isSilent(now, timeout))
+        {
+            connection.sendDisconnect(buffers, DisconnectReason.TIMEOUT, NO_TEXT, now);
+            end(null, DisconnectReason.TIMEOUT, NO_TEXT);
+        }
+        else
+        {
+            connection.keepAlive(buffers, now);
+            connection.getStats().measureRates(now);
+        }
+    }
+
+    /**
+     * Sends a connect request.
+     *
+     * @param now The current time, in nanoseconds.
+     */
+    private void sendRequest(long now)
+    {
+        final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_REQUEST);
+        JoinRequest.write(writer, config, connection.getNonce(), transport.getMaxPayload());
+        buffers.seal();
+        connection.send(writer, now);
+        connection.getStats().attempt();
+    }
+
+    /**
+     * Ends the attempt or the connection and reports it.
+     *
+     * @param rejectReason The reason of a refusal, or {@code null}.
+     * @param disconnectReason The reason of another end, or {@code null}.
+     * @param text The text, empty when none.
+     */
+    private void end(RejectReason rejectReason, DisconnectReason disconnectReason, String text)
+    {
+        state = ConnectionState.DISCONNECTED;
+        listeners.deliver(new ConnectionEvent(ConnectionState.DISCONNECTED, rejectReason, disconnectReason, text));
+    }
+
+    /**
+     * Draws a nonce, not {@code 0}.
+     *
+     * @return The nonce.
+     */
+    private long drawNonce()
+    {
+        long nonce = tokens.nextLong();
+        while (nonce == 0L)
+        {
+            nonce = tokens.nextLong();
+        }
+        return nonce;
+    }
+
+    /**
+     * Checks that the client is open.
+     *
+     * @throws IllegalStateException If closed.
+     */
+    private void checkOpen()
+    {
+        if (closed)
+        {
+            throw new IllegalStateException("Client closed");
+        }
+    }
+}

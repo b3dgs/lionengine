@@ -21,7 +21,10 @@
  * acknowledgements (ADR-0038, ADR-0039, ADR-0100); datagram transports behind
  * {@link com.b3dgs.lionengine.network.Transport}: UDP, in-process loopback and simulated network conditions, with
  * peer addresses as {@link com.b3dgs.lionengine.network.NetAddress} and time from
- * {@link com.b3dgs.lionengine.network.NetworkTime} (ADR-0101). Everything runs on the runtime thread; no thread is
- * started.
+ * {@link com.b3dgs.lionengine.network.NetworkTime} (ADR-0101); sessions: a
+ * {@link com.b3dgs.lionengine.network.NetworkServer} that clients join with a
+ * {@link com.b3dgs.lionengine.network.NetworkClient}, with reject and disconnect reasons, session tokens, keepalives,
+ * timeouts and per-connection {@link com.b3dgs.lionengine.network.ConnectionStats} (ADR-0103). Everything runs on the
+ * runtime thread; no thread is started.
  */
 package com.b3dgs.lionengine.network;
