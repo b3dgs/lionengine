@@ -390,6 +390,25 @@ final class GameMessageTest
     }
 
     /**
+     * The largest unreliable message of a player follows the datagram size of its connection; an unknown player and a
+     * closed server are refused.
+     */
+    @Test
+    void testMaxUnreliableSize()
+    {
+        final TestMessages smallLog = new TestMessages();
+        final NetworkClient small = join("Dan", UdpTransport.LOWEST_MAX_PAYLOAD, smallLog);
+        final int annId = ann.getPlayerId();
+        final int smallId = small.getPlayerId();
+
+        assertEquals(MAX_UNRELIABLE, server.getMaxUnreliableSize(annId));
+        assertEquals(MAX_UNRELIABLE_LOWEST, server.getMaxUnreliableSize(smallId));
+        assertThrows(IllegalArgumentException.class, () -> server.getMaxUnreliableSize(0));
+        server.close();
+        assertThrows(IllegalStateException.class, () -> server.getMaxUnreliableSize(annId));
+    }
+
+    /**
      * A client whose types differ from those of the server (another order, a type missing, another delivery, none) is
      * refused with {@link RejectReason#CONTENT_MISMATCH}.
      */

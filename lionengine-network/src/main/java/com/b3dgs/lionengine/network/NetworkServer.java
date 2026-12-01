@@ -540,6 +540,26 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
+     * Returns the largest unreliable game message a connected player receives: what a codec may write for it in
+     * {@link #send(int, MessageType, Object)} with an unreliable type (a reliable one takes up to 65,536 bytes).
+     *
+     * <p>
+     * A sender sizes a message with it before sending, so that a message too large for a player is left out rather
+     * than refused by an exception; {@code multiplayer} does so for its snapshots (ADR-0113).
+     * </p>
+     *
+     * @param playerId The player id.
+     * @return The bytes: the datagram size of the connection less 27 bytes (1,173 at the default 1,200, from 485 to
+     *         1,445).
+     * @throws IllegalArgumentException If no connected player has this id.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public int getMaxUnreliableSize(int playerId)
+    {
+        return GameMessages.maxUnreliableSize(connection(playerId));
+    }
+
+    /**
      * Returns the packets dropped from senders without a connection.
      *
      * @param cause The cause (never {@code null}).

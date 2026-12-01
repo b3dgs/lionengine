@@ -1,0 +1,105 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.multiplayer;
+
+import com.b3dgs.lionengine.network.MessageListener;
+
+/**
+ * Keeps the newest snapshot a client received and has not applied yet (REQ-MP-008, ADR-0038 section 3, ADR-0113).
+ *
+ * <p>
+ * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated
+ * snapshot never replaces a newer one. A snapshot whose header is malformed is remembered, so that the client world
+ * fails at its next update rather than inside the session. Receiving allocates nothing.
+ * </p>
+ */
+final class SnapshotInbox implements MessageListener<SnapshotMessage>
+{
+    /** The tick of no snapshot. */
+    private static final long NONE = -1L;
+
+    /** The snapshot kept. */
+    private final SnapshotMessage pending = new SnapshotMessage();
+    /** The tick of the snapshot kept, {@link #NONE} if none. */
+    private long pendingTick = NONE;
+    /** The tick of the snapshot applied last, {@link #NONE} if none. */
+    private long appliedTick = NONE;
+    /** {@code true} once a malformed snapshot arrived. */
+    private boolean invalid;
+
+    /**
+     * Creates an empty inbox.
+     */
+    SnapshotInbox()
+    {
+        super();
+    }
+
+    @Override
+    public void onMessage(int senderId, SnapshotMessage message)
+    {
+        final long tick = message.peekTick();
+        if (tick == SnapshotMessage.INVALID)
+        {
+            invalid = true;
+        }
+        else if (tick > pendingTick && tick > appliedTick)
+        {
+            pending.copyFrom(message);
+            pendingTick = tick;
+        }
+    }
+
+    /**
+     * Tells whether a malformed snapshot arrived.
+     *
+     * @return {@code true} if one did.
+     */
+    boolean isInvalid()
+    {
+        return invalid;
+    }
+
+    /**
+     * Tells whether a snapshot waits.
+     *
+     * @return {@code true} if one is kept.
+     */
+    boolean hasPending()
+    {
+        return pendingTick != NONE;
+    }
+
+    /**
+     * Returns the snapshot kept.
+     *
+     * @return The snapshot.
+     */
+    SnapshotMessage getPending()
+    {
+        return pending;
+    }
+
+    /**
+     * Marks the snapshot kept as applied.
+     */
+    void applied()
+    {
+        appliedTick = pendingTick;
+        pendingTick = NONE;
+    }
+}

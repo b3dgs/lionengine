@@ -1,0 +1,31 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Multiplayer: server-authoritative replication of an ECS world over the sessions of {@code network} (ADR-0038,
+ * ADR-0113). A {@link com.b3dgs.lionengine.multiplayer.ReplicationSchema}, built identically on both sides with a
+ * {@link com.b3dgs.lionengine.multiplayer.ReplicationSchemaBuilder}, registers the replicated trait types
+ * ({@link com.b3dgs.lionengine.multiplayer.ReplicatedTrait} with its
+ * {@link com.b3dgs.lionengine.multiplayer.TraitCodec}), the replicated object types with their
+ * {@link com.b3dgs.lionengine.multiplayer.ReplicatedTypeFactory} and the input action layout; its hash joins the
+ * content hash checked when a client joins. A {@link com.b3dgs.lionengine.multiplayer.ServerWorld} marks objects
+ * {@link com.b3dgs.lionengine.multiplayer.Replicated} and sends complete snapshots of them; a
+ * {@link com.b3dgs.lionengine.multiplayer.ClientWorld} mirrors them as proxies carrying
+ * {@link com.b3dgs.lionengine.multiplayer.NetProxy}, applied with an explicit flush between two world updates, and
+ * refuses the structural changes game code makes to them. Everything runs on the runtime thread; no thread is started.
+ */
+package com.b3dgs.lionengine.multiplayer;

@@ -83,6 +83,17 @@ final class GameMessages
     }
 
     /**
+     * Returns the largest unreliable game message a connection receives.
+     *
+     * @param connection The connection.
+     * @return The bytes a codec may write: what a packet of the connection holds whole.
+     */
+    static int maxUnreliableSize(Connection connection)
+    {
+        return Entries.maxWholeUnreliable(connection.getPayload());
+    }
+
+    /**
      * Registers a listener of a type, called after those registered before it.
      *
      * @param <T> The message type.
