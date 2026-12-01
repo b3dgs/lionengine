@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.input.InputState;
  * An update of two world ticks first runs an extra tick whose frame repeats the held states of the previous frame
  * without edges, then the tick sampled from the source. An update of no world tick captures the source all the same,
  * and its {@code pressed} and {@code released} edges are added to the next frame sampled, so that no press is lost.
- * Allocates nothing in steady state; a rebinding of the input source allocates its capture frame again.
+ * A replay of the prediction drives the state with the recorded frames ({@link #replay(InputFrame)}). Allocates nothing
+ * in steady state; a rebinding of the input source allocates its capture frame again.
  * </p>
  */
 final class ClientInput
@@ -202,6 +203,20 @@ final class ClientInput
         previous.copy(frame);
         frame.hold(previous, tick);
         drive();
+    }
+
+    /**
+     * Replays a recorded frame: it becomes the frame of the current tick and drives the state, without being kept for
+     * sending, the frames to send and the client tick unchanged (ADR-0127). The replay ends on the frame of the last
+     * tick run, so that the current frame is the same afterwards.
+     *
+     * @param recorded The frame of the replayed tick.
+     */
+    void replay(InputFrame recorded)
+    {
+        frame.copy(recorded);
+        frame.decode(decoded);
+        state.advance(decoded);
     }
 
     /**
