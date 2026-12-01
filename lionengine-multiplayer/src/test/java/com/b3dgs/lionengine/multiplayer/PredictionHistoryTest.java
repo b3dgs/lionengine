@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Test the prediction history: the ticks kept, consecutive and at most {@value PredictionHistory#SIZE}, cleared, their
- * frames, and the byte comparison of their state with the predicted objects of a snapshot (REQ-MP-011, ADR-0127).
+ * frames, and the byte comparison of their state with the predicted objects of a snapshot (REQ-MP-011, ADR-0128).
  */
 final class PredictionHistoryTest
 {

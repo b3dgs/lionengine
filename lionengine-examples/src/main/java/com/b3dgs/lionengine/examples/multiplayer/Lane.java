@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The client side of {@link PredictionExample}: the player's devices, given to the client world as its input source,
  * and its sprinter, predicted by the same {@link Sprinter} code as the server, which plays the jump sound only outside
- * a replay (REQ-MP-011, ADR-0127).
+ * a replay (REQ-MP-011, ADR-0128).
  */
 final class Lane
 {

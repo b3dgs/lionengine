@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
  * The local player's own object responds at once while the server stays the reference: a sprinter predicted by its
- * client, corrected when the server disagrees (REQ-MP-011, ADR-0038 section 5, ADR-0127).
+ * client, corrected when the server disagrees (REQ-MP-011, ADR-0038 section 5, ADR-0128).
  *
  * <p>
  * The schema declares the sprinter type predicted ({@link ReplicationSchemaBuilder#addPredictedObjectType}), and the

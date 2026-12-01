@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.traits.MovementSystem;
  * objects created and removed each step, with objects leaving and entering the relevance of a client, under the
  * network conditions of the convergence suite, with the input frames of scripted players, and with a predicted avatar
  * corrected and replayed (REQ-MP-004, REQ-MP-006,
- * REQ-MP-008, REQ-MP-009, REQ-MP-011, REQ-MP-012, REQ-MP-015, ADR-0113, ADR-0115, ADR-0118, ADR-0127).
+ * REQ-MP-008, REQ-MP-009, REQ-MP-011, REQ-MP-012, REQ-MP-015, ADR-0113, ADR-0115, ADR-0118, ADR-0128).
  *
  * <p>
  * Measured with the shared steady-state measure of the core test JAR ({@link AllocationMeasure}) over rounds of

@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * Test the prediction of a client world: the predicted objects, the byte comparison at each snapshot, the replay of
  * the ticks after a wrong prediction with the recorded frames, the snap of a snapshot outside the history, the history
  * cleared at a jump of the client tick, and a predicted avatar ending at the server position under the conditions of
- * the convergence suite (REQ-MP-011, ADR-0038 section 5, ADR-0127).
+ * the convergence suite (REQ-MP-011, ADR-0038 section 5, ADR-0128).
  */
 final class PredictionTest
 {

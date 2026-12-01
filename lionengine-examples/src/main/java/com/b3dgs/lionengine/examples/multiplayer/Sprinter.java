@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The game code of {@link PredictionExample}: moves a sprinter from an {@link InputState}, the same code on the
  * server and on the client that predicts it; and the schema of the sprinters, a predicted object type (REQ-MP-005,
- * REQ-MP-011, ADR-0127).
+ * REQ-MP-011, ADR-0128).
  */
 final class Sprinter
 {

@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Test {@link PredictionExample}: the sprinter moves on the client in the update its stick moves and on the server a
  * few ticks later; the gust only the server knows is corrected once, no jump sounds twice, and both sides end at the
- * same position (REQ-MP-011, ADR-0127).
+ * same position (REQ-MP-011, ADR-0128).
  */
 final class PredictionExampleTest
 {

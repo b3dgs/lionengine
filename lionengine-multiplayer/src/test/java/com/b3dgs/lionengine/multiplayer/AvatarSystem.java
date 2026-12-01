@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * A game system of the prediction tests, run the same on the server and on a client: each crate owned by a player
  * moves with the input of its owner (the stick and the toggle steer it, a jump tap lifts it by one meter), and the
  * position of each tick is recorded; on the client the proxies are excluded and an effect is counted at each jump only
- * outside a replay, as a game plays a sound (REQ-MP-011, ADR-0127).
+ * outside a replay, as a game plays a sound (REQ-MP-011, ADR-0128).
  */
 final class AvatarSystem implements GameSystem
 {

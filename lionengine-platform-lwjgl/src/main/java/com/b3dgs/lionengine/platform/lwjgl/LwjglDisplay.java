@@ -33,14 +33,18 @@ import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * Display state of the LWJGL platform and the pacing of its frames (ADR-0006, ADR-0043, ADR-0046, ADR-0052, ADR-0060,
- * ADR-0061, ADR-0102, ADR-0124, REQ-DISPLAY-001, REQ-DISPLAY-002, REQ-DISPLAY-003, REQ-DISPLAY-007, REQ-DISPLAY-008).
+ * ADR-0061, ADR-0102, ADR-0124, ADR-0127, REQ-DISPLAY-001, REQ-DISPLAY-002, REQ-DISPLAY-003, REQ-DISPLAY-007,
+ * REQ-DISPLAY-008).
  *
  * <p>
- * {@code WINDOWED} and {@code FULL_WINDOW} are supported; {@code FULL_SCREEN} falls back to {@code FULL_WINDOW}. The
- * only display mode is the current video mode of the primary monitor, read when the platform is created: a request for
- * another one is reported as not available. The window size is bounded by the work area of the monitor less the window
- * decorations, given once the window is open. The screen-mode fallback, the window size, the scaling and the output
- * filters are resolved by the shared {@link DisplayState}. Runtime thread only.
+ * Every screen mode is supported. The display modes are the video modes GLFW lists for the primary monitor, in its
+ * order, or the desktop mode if it lists none; the desktop mode is the video mode of the monitor when the platform is
+ * created. The display mode changes only in {@code FULL_SCREEN}, to the listed mode nearest to the request
+ * ({@link DisplayState#selectDisplayMode(DisplayMode, DisplayMode)}); the other screen modes keep the desktop mode. The
+ * result reports the mode in effect, read by the window after each realization, with the reasons of ADR-0061 when it
+ * differs from the request. The window size is bounded by the work area of the monitor less the window decorations,
+ * given once the window is open. The screen-mode fallback, the window size, the scaling and the output filters are
+ * resolved by the shared {@link DisplayState}. Runtime thread only.
  * </p>
  */
 final class LwjglDisplay
@@ -49,6 +53,10 @@ final class LwjglDisplay
     static final int DEFAULT_REFRESH_RATE = 60;
     /** Frame rate in the background, in Hz (ADR-0052). */
     static final int BACKGROUND_RATE = 10;
+    /** Reason of a display mode requested outside {@code FULL_SCREEN} (ADR-0061). */
+    static final String REASON_WINDOWED = "Display mode change needs FULL_SCREEN, the desktop mode is kept";
+    /** Reason of a display mode the system did not set (ADR-0061). */
+    static final String REASON_REFUSED = "Display mode change refused by the system, the current mode is kept";
     /** Nanoseconds per second. */
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
 
@@ -69,34 +77,104 @@ final class LwjglDisplay
 
     /** Shared display state. */
     private final DisplayState state;
-    /** Video mode of the primary monitor. */
-    private final DisplayMode current;
+    /** Video mode of the primary monitor when the platform was created. */
+    private final DisplayMode desktop;
+    /** Video mode in effect, read after the last realization. */
+    private DisplayMode current;
+    /** Last request. */
+    private DisplayRequest request;
+    /** {@code true} once the window realized the last request. */
+    private boolean realized;
 
     /**
      * Creates the display state and applies the initial request.
      *
      * @param logicalWidth The logical frame width in pixels.
      * @param logicalHeight The logical frame height in pixels.
-     * @param current The video mode of the primary monitor.
+     * @param modes The video modes of the primary monitor, in the order of GLFW, possibly empty.
+     * @param desktop The video mode of the primary monitor.
      * @param request The initial request.
      */
-    LwjglDisplay(int logicalWidth, int logicalHeight, DisplayMode current, DisplayRequest request)
+    LwjglDisplay(int logicalWidth,
+                 int logicalHeight,
+                 List<DisplayMode> modes,
+                 DisplayMode desktop,
+                 DisplayRequest request)
     {
         state = new DisplayState(logicalWidth, logicalHeight);
-        state.setSupported(EnumSet.of(ScreenMode.WINDOWED, ScreenMode.FULL_WINDOW));
-        state.setDisplayModes(List.of(current));
-        this.current = current;
+        state.setSupported(EnumSet.allOf(ScreenMode.class));
+        state.setDisplayModes(modes.isEmpty() ? List.of(desktop) : modes);
+        this.desktop = desktop;
+        current = desktop;
         apply(request);
     }
 
     /**
-     * Applies a request; the window then realizes its screen mode and window size.
+     * Applies a request; the window then realizes its screen mode, display mode and window size, and gives the mode in
+     * effect to {@link #setCurrent(DisplayMode)}.
      *
      * @param request The request.
      */
     void apply(DisplayRequest request)
     {
-        state.resolve(request, current, "");
+        this.request = request;
+        realized = false;
+        resolve();
+    }
+
+    /**
+     * Sets the video mode in effect once the window realized the last request, and resolves it again.
+     *
+     * @param mode The video mode of the primary monitor, read after the realization.
+     */
+    void setCurrent(DisplayMode mode)
+    {
+        current = mode;
+        realized = true;
+        resolve();
+    }
+
+    /**
+     * Returns the video mode the window sets: in {@code FULL_SCREEN} the listed mode nearest to the request, the mode
+     * in effect if none is requested; otherwise the desktop mode.
+     *
+     * @return The video mode to realize.
+     */
+    DisplayMode getTarget()
+    {
+        final boolean fullScreen = getScreenMode() == ScreenMode.FULL_SCREEN;
+        return fullScreen ? state.selectDisplayMode(request.displayMode(), current) : desktop;
+    }
+
+    /**
+     * Resolves the last request with the mode in effect and the reason of the platform.
+     */
+    private void resolve()
+    {
+        state.resolve(request, current, getReason());
+    }
+
+    /**
+     * Returns the reason of ADR-0061 when the mode in effect does not match the requested one: the desktop mode kept
+     * outside {@code FULL_SCREEN}, or a target the system did not set once the window realized the request.
+     *
+     * @return The reason, empty if none.
+     */
+    private String getReason()
+    {
+        final DisplayMode requested = request.displayMode();
+        final boolean differs = requested != null && !DisplayState.matches(requested, current);
+        final boolean fullScreen = getScreenMode() == ScreenMode.FULL_SCREEN;
+        String reason = "";
+        if (differs && !fullScreen)
+        {
+            reason = REASON_WINDOWED;
+        }
+        else if (differs && realized && !current.equals(getTarget()))
+        {
+            reason = REASON_REFUSED;
+        }
+        return reason;
     }
 
     /**
@@ -110,7 +188,7 @@ final class LwjglDisplay
     {
         final WindowSize previous = getWindowSize();
         state.setWindowBounds(width, height);
-        apply(state.getResult().requested());
+        resolve();
         return !previous.equals(getWindowSize());
     }
 
@@ -125,13 +203,13 @@ final class LwjglDisplay
     {
         final EffectiveResult previous = state.getResult();
         state.setSurface(width, height);
-        apply(previous.requested());
+        resolve();
         return !previous.equals(state.getResult());
     }
 
     /**
-     * Returns the duration a frame lasts at least: one refresh period of the video mode, {@value #DEFAULT_REFRESH_RATE}
-     * Hz when unknown, at most {@value #BACKGROUND_RATE} Hz in the background.
+     * Returns the duration a frame lasts at least: one refresh period of the video mode in effect,
+     * {@value #DEFAULT_REFRESH_RATE} Hz when unknown, at most {@value #BACKGROUND_RATE} Hz in the background.
      *
      * @param background {@code true} while the window is in the background.
      * @return The period in nanoseconds.
@@ -149,7 +227,7 @@ final class LwjglDisplay
      */
     ScreenMode getScreenMode()
     {
-        return state.getResult().effective().screenMode();
+        return state.selectScreenMode(request.screenMode());
     }
 
     /**
@@ -174,7 +252,7 @@ final class LwjglDisplay
     }
 
     /**
-     * Returns the display modes: the video mode of the primary monitor.
+     * Returns the display modes: the video modes of the primary monitor.
      *
      * @return The display modes, unmodifiable.
      */
@@ -221,7 +299,7 @@ final class LwjglDisplay
     void attach(RenderBackend backend)
     {
         state.setBackend(backend);
-        apply(state.getResult().requested());
+        resolve();
     }
 
     /**

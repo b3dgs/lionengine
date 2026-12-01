@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.network.NetWriter;
  * order: a client fails with {@link IllegalStateException} when a codec reads more or fewer bytes than were written for
  * its trait.</li>
  * <li>The same values give the same bytes, so that the server skips unchanged traits in its deltas and a client checks
- * its predictions byte for byte (ADR-0115, ADR-0127): a codec that quantizes makes a prediction differ whenever the
+ * its predictions byte for byte (ADR-0115, ADR-0128): a codec that quantizes makes a prediction differ whenever the
  * quantization does.</li>
  * <li>A {@code double} is written exactly ({@link NetWriter#writeDouble(double)}) unless the game chooses to quantize
  * it.</li>

@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 /**
  * The prediction history of a client world: for each of the last {@value #SIZE} client ticks run, the input frame it
  * ran with and the encoded replicated state of the predicted objects after its world update (REQ-MP-011, ADR-0038
- * section 5, ADR-0127).
+ * section 5, ADR-0128).
  *
  * <p>
  * The state of a tick lists the predicted objects by ascending network id, each with its network id, its trait mask

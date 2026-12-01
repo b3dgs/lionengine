@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.network.NetReader;
  * added to one that no longer is. The world is flushed if something was recorded.</li>
  * <li>Phase 2: for each object of the snapshot, each replicated trait it holds is read into the attached instance, or
  * added and read into the new one (so a trait added by the factory is kept); each replicated trait it no longer holds
- * is removed. The predicted objects are left as they are when their prediction was right (ADR-0127). The world is
+ * is removed. The predicted objects are left as they are when their prediction was right (ADR-0128). The world is
  * flushed if something was recorded.</li>
  * </ol>
  *

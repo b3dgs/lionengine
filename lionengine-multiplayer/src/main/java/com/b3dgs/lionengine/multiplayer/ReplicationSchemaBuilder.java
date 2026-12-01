@@ -111,7 +111,7 @@ public final class ReplicationSchemaBuilder
     /**
      * Registers the next replicated object type, predicted: the objects of this type owned by the local player are
      * simulated ahead by their client, without {@link NetProxy}, and corrected by the snapshots
-     * ({@link ClientWorld}, ADR-0038 section 5, ADR-0127).
+     * ({@link ClientWorld}, ADR-0038 section 5, ADR-0128).
      *
      * @param id The registry id {@code namespace:name}, not registered yet.
      * @param factory The factory of this side (never {@code null}).

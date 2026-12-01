@@ -170,8 +170,8 @@ final class AwtFiltersTest
     }
 
     /**
-     * The standard scaling filters and the custom filters with a CPU implementation are supported, a custom one only
-     * with the kind it was registered with; CRT and a filter without CPU implementation are not.
+     * The standard filters and the custom filters with a CPU implementation are supported, a custom one only with the
+     * kind it was registered with; a filter without CPU implementation is not.
      */
     @Test
     void testSupported()
@@ -182,7 +182,7 @@ final class AwtFiltersTest
         assertTrue(filters.isSupported(OutputFilter.NONE));
         assertTrue(filters.isSupported(OutputFilter.BILINEAR));
         assertTrue(filters.isSupported(OutputFilter.HQ2X));
-        assertFalse(filters.isSupported(OutputFilter.CRT));
+        assertTrue(filters.isSupported(OutputFilter.CRT));
         assertTrue(filters.isSupported(INVERT));
         assertFalse(filters.isSupported(new OutputFilter(INVERT.id(), FilterKind.SCALING)));
         assertFalse(filters.isSupported(gpu));
@@ -225,6 +225,38 @@ final class AwtFiltersTest
 
         assertEquals(0x00FFFF, pixel(2, 1));
         assertEquals(0xFFFFFF, pixel(4, 1));
+    }
+
+    /**
+     * The standard CRT runs as a post filter on the frame scaled to the geometry, at its size and position, in the
+     * chain order with the custom post filters (ADR-0127).
+     */
+    @Test
+    void testCrt()
+    {
+        final int[] scaled = new int[16];
+        for (int i = 0; i < scaled.length; i++)
+        {
+            scaled[i] = 0xFF000000 | (i % 4 < 2 ? RED : BLUE);
+        }
+        final int[] expected = new int[16];
+        new AwtCrt(HEIGHT).apply(scaled, 4, 4, expected, 4, 4);
+
+        filters.draw(graphics, frame(), geometry, List.of(OutputFilter.CRT));
+
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 4; x++)
+            {
+                assertEquals(expected[y * 4 + x] & 0xFFFFFF, pixel(2 + x, 1 + y), x + "," + y);
+            }
+        }
+        assertEquals(BLACK, pixel(1, 1));
+        assertEquals(BLACK, pixel(6, 4));
+
+        filters.draw(graphics, frame(), geometry, List.of(OutputFilter.CRT, INVERT));
+
+        assertEquals(~expected[0] & 0xFFFFFF, pixel(2, 1));
     }
 
     /**

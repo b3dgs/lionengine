@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The server side of {@link PredictionExample}: a sprinter for the first player, moved by {@link Sprinter} from the
- * input of its player, and a gust of wind that pushes it once, a rule only the server knows (REQ-MP-011, ADR-0127).
+ * input of its player, and a gust of wind that pushes it once, a rule only the server knows (REQ-MP-011, ADR-0128).
  */
 final class Stadium
 {

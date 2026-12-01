@@ -67,8 +67,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 /**
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
- * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-003,
- * ADR-0114, ADR-0124).
+ * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-001, REQ-FILTER-002,
+ * REQ-FILTER-003, ADR-0114, ADR-0124, ADR-0127).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries for
@@ -76,7 +76,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * tint, opacity over another
  * entry, a viewport and a source rectangle partly outside its texture, presented with {@code INTEGER} scaling at a
  * scale of 2 with black bars; then with bilinear filtering; then with a custom post filter that has a CPU version for
- * the AWT renderer and a fragment shader for the OpenGL one. The AWT window is read with a screen capture of its
+ * the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post filter, computed on the CPU
+ * by the AWT renderer and by its shader on the OpenGL one. The AWT window is read with a screen capture of its
  * canvas, the OpenGL frame from its back buffer before it is shown.
  * </p>
  */
@@ -98,7 +99,7 @@ final class DesktopRendererParityTest
     /** Largest number of frames of a run. */
     private static final int MAX_FRAMES = 600;
     /** Number of captures: sharp, bilinear, custom filter. */
-    private static final int CAPTURES = 3;
+    private static final int CAPTURES = 4;
     /** Post filter darkening the odd rows of the presented frame. */
     private static final OutputFilter ROWS = new OutputFilter("test:rows", FilterKind.POST);
     /** Fragment shader of {@link #ROWS}: the color halved and floored on odd rows, as the CPU version. */
@@ -147,7 +148,11 @@ final class DesktopRendererParityTest
         {
             return request(List.of(OutputFilter.BILINEAR));
         }
-        return request(List.of(OutputFilter.NONE, ROWS));
+        if (capture == 1)
+        {
+            return request(List.of(OutputFilter.NONE, ROWS));
+        }
+        return request(List.of(OutputFilter.NONE, OutputFilter.CRT));
     }
 
     /**

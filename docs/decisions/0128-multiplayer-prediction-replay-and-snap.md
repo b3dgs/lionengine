@@ -1,4 +1,4 @@
-# ADR-0127 — Multiplayer batch 6: prediction, replay and snap
+# ADR-0128 — Multiplayer batch 6: prediction, replay and snap
 
 - Status: ACCEPTED
 - Date: 2026-12-01

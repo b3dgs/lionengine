@@ -207,7 +207,7 @@ final class ClientInput
 
     /**
      * Replays a recorded frame: it becomes the frame of the current tick and drives the state, without being kept for
-     * sending, the frames to send and the client tick unchanged (ADR-0127). The replay ends on the frame of the last
+     * sending, the frames to send and the client tick unchanged (ADR-0128). The replay ends on the frame of the last
      * tick run, so that the current frame is the same afterwards.
      *
      * @param recorded The frame of the replayed tick.

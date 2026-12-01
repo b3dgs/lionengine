@@ -145,7 +145,7 @@ final class AwtRenderBackendTest
         assertTrue(backend.isSupported(OutputFilter.NONE));
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
         assertTrue(backend.isSupported(OutputFilter.HQ2X));
-        assertFalse(backend.isSupported(OutputFilter.CRT));
+        assertTrue(backend.isSupported(OutputFilter.CRT));
         assertFalse(backend.isSupported(new OutputFilter("game:sharp", FilterKind.SCALING)));
         assertThrows(IllegalArgumentException.class, () -> backend.isSupported((OutputFilter) null));
         assertThrows(IllegalArgumentException.class, () -> backend.present(null));
@@ -154,8 +154,8 @@ final class AwtRenderBackendTest
     }
 
     /**
-     * Attached to a platform, the backend keeps {@code HQ2X} (drawn by Scale2x) and the CRT request is skipped with
-     * its reason (ADR-0062, ADR-0063).
+     * Attached to a platform, the backend keeps {@code HQ2X} (drawn by Scale2x) and the CRT post filter, with no
+     * reason (ADR-0062, ADR-0063, ADR-0127).
      */
     @Test
     void testFiltersOnPlatform()
@@ -173,8 +173,9 @@ final class AwtRenderBackendTest
         platform.iterate();
 
         final EffectiveResult result = platform.getEffectiveResult();
-        assertEquals(List.of(OutputFilter.HQ2X), result.effective().filters());
-        assertEquals("Output filter not implemented by the render backend, skipped: lionengine:crt", result.reason());
+        assertEquals(List.of(OutputFilter.HQ2X, OutputFilter.CRT), result.effective().filters());
+        assertFalse(result.degraded());
+        assertEquals("", result.reason());
     }
 
     /**

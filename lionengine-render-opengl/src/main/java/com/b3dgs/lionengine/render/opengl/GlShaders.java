@@ -32,7 +32,8 @@ package com.b3dgs.lionengine.render.opengl;
  * vertices are in clip coordinates and the texture coordinate {@code (0, 0)} is the bottom-left corner of the image.
  * Custom filter shaders are fragment shaders of the present program's vertex shader: they read the varying
  * {@code v_texCoord} and may declare the uniforms {@link #SOURCE}, {@link #SOURCE_SIZE}, {@link #OUTPUT_SIZE} and
- * {@link #TIME}.
+ * {@link #TIME}. The standard CRT post filter is such a shader, {@link #CRT_FRAGMENT}, which also reads the logical
+ * frame size {@link #FRAME_SIZE} (ADR-0127).
  * </p>
  */
 final class GlShaders
@@ -69,6 +70,20 @@ final class GlShaders
     static final String OUTPUT_SIZE = "u_outputSize";
     /** Uniform of a filter: the presentation time in seconds. */
     static final String TIME = "u_time";
+    /** Uniform of the CRT filter only: the logical frame size in pixels, whose rows the scanlines follow. */
+    static final String FRAME_SIZE = "u_frameSize";
+    /**
+     * Curvature of the CRT: each centered coordinate (from {@code -1} to {@code 1}) is multiplied by {@code 1} plus
+     * this value times the square of the other one, so that the corners are cut by this fraction of the half size
+     * (ADR-0127).
+     */
+    static final float CRT_CURVATURE = 0.03F;
+    /** Darkness of the CRT scanlines: the darkest part of each logical row keeps {@code 1} less this value. */
+    static final float CRT_SCANLINE = 0.3F;
+    /** Darkness of the CRT vignette: the corners keep {@code 1} less this value, the center is unchanged. */
+    static final float CRT_VIGNETTE = 0.2F;
+    /** Turn in radians, as a literal of the shaders. */
+    private static final float TURN = 6.2831855F;
     /** Attributes of the sprite program, by index. */
     static final String[] SPRITE_ATTRIBUTES =
     {
@@ -118,6 +133,35 @@ final class GlShaders
                                          + COPY_TEX_COORD
                                          + "    gl_Position = vec4(a_position, 0.0, 1.0);\n"
                                          + END;
+    /**
+     * Body of the fragment shader of the standard CRT post filter (ADR-0127), the same computation as the CPU version
+     * of {@code render-awt}: the source, the output of the scaling at the geometry size, is read nearest-neighbor
+     * through a barrel curvature ({@link #CRT_CURVATURE}), black outside it; each logical row of the frame, counted
+     * from the top, is a scanline bright in its upper half and darker in its lower half ({@link #CRT_SCANLINE}, a sine
+     * of the position in the row); a vignette darkens the corners ({@link #CRT_VIGNETTE}). Opaque.
+     */
+    static final String CRT_FRAGMENT = "uniform sampler2D u_source;\nuniform vec2 u_frameSize;\n"
+                                       + VARYING_TEX_COORD
+                                       + MAIN
+                                       + "    vec2 centered = v_texCoord * 2.0 - 1.0;\n"
+                                       + "    centered *= 1.0 + "
+                                       + CRT_CURVATURE
+                                       + " * centered.yx * centered.yx;\n"
+                                       + "    vec2 uv = centered * 0.5 + 0.5;\n"
+                                       + "    float row = fract((1.0 - uv.y) * u_frameSize.y);\n"
+                                       + "    float scan = 1.0 - "
+                                       + CRT_SCANLINE
+                                       + " * (0.5 - 0.5 * sin("
+                                       + TURN
+                                       + " * row));\n"
+                                       + "    float vignette = 1.0 - "
+                                       + CRT_VIGNETTE
+                                       + " * 0.5 * dot(centered, centered);\n"
+                                       + "    float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y)"
+                                       + " * step(uv.y, 1.0);\n"
+                                       + "    float light = scan * vignette * inside;\n"
+                                       + "    gl_FragColor = vec4(texture2D(u_source, uv).rgb * light, 1.0);\n"
+                                       + END;
     /** Body of the fragment shader of the present program: the presented frame is opaque. */
     static final String PRESENT_FRAGMENT = UNIFORM_TEXTURE
                                            + VARYING_TEX_COORD

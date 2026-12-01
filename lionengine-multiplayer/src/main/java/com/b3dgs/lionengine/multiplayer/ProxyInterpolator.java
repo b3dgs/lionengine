@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.network.NetReader;
  * <p>
  * A value is read from the bytes of the snapshot: at {@code P} equal to a snapshot tick, the proxies hold exactly the
  * values of that snapshot. A predicted object, without {@link NetProxy}, is not presented: it shows its predicted state
- * (ADR-0127). Allocates nothing once its arrays and its cursors fit the proxies and the snapshots.
+ * (ADR-0128). Allocates nothing once its arrays and its cursors fit the proxies and the snapshots.
  * </p>
  */
 final class ProxyInterpolator

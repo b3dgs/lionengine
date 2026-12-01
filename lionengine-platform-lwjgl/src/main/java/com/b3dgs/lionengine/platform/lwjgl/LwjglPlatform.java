@@ -38,8 +38,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
 /**
  * Desktop platform with GLFW and OpenGL 2.1 through LWJGL: a window on the primary monitor with an OpenGL context, the
  * loop on the thread that starts it, GLFW events converted into platform events, and the {@code GlContext} capability
- * for the {@code render-opengl} renderer (ADR-0018, ADR-0040, ADR-0043, ADR-0046, ADR-0114, ADR-0124, REQ-FE-001,
- * REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008).
+ * for the {@code render-opengl} renderer (ADR-0018, ADR-0040, ADR-0043, ADR-0046, ADR-0114, ADR-0124, ADR-0127,
+ * REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-002, REQ-DISPLAY-003).
  *
  * <p>
  * The application creates it on the main thread with the logical frame size, the initial display request and the log
@@ -56,8 +56,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * context is OpenGL 2.1 (GLSL 1.20), with framebuffer objects, current on the loop thread, which the {@link GlContext}
  * capability gives to the renderer; it is never lost while the window lives. Each frame handles the window events,
  * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization;
- * a frame lasts at least one refresh period of the monitor (60 Hz when unknown), so the loop is paced where the system
- * has no vertical synchronization too.
+ * a frame lasts at least one refresh period of the video mode in effect (60 Hz when unknown), so the loop is paced
+ * where the system has no vertical synchronization too.
  * </p>
  *
  * <p>
@@ -70,10 +70,13 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * </p>
  *
  * <p>
- * Display (ADR-0060, ADR-0061, ADR-0102): {@code WINDOWED} and {@code FULL_WINDOW} are supported; {@code FULL_SCREEN}
- * falls back to {@code FULL_WINDOW}. The only display mode is the current video mode of the primary monitor, read at
- * the creation. Requests are applied at the next frame boundary; what could not be applied is reported in the effective
- * result. The worker pool has 2 daemon workers and is closed with the loop.
+ * Display (ADR-0060, ADR-0061, ADR-0102, ADR-0127): every screen mode is supported. {@code FULL_SCREEN} makes the
+ * window full screen on the primary monitor, exclusive: the monitor is set to the listed display mode nearest to the
+ * request, or keeps its mode when none is requested, and GLFW gives it its previous mode back when the window leaves
+ * full screen, is iconified (GLFW iconifies a full-screen window that loses the focus) or closes. The display modes are
+ * the video modes GLFW lists for the primary monitor, read at the creation; the other screen modes keep the desktop
+ * mode. Requests are applied at the next frame boundary; the result reports the mode in effect, and what could not be
+ * applied is reported in it. The worker pool has 2 daemon workers and is closed with the loop.
  * </p>
  *
  * <p>
@@ -181,17 +184,19 @@ public final class LwjglPlatform implements Platform
         owner = Thread.currentThread();
         final int[] area = new int[LwjglWindow.AREA_LENGTH];
         final DisplayMode monitor;
+        final List<DisplayMode> modes;
         glfw.init();
         try
         {
             monitor = glfw.getVideoMode();
+            modes = glfw.getVideoModes();
             glfw.getMonitorArea(area);
         }
         finally
         {
             glfw.terminate();
         }
-        display = new LwjglDisplay(logicalWidth, logicalHeight, monitor, request);
+        display = new LwjglDisplay(logicalWidth, logicalHeight, modes, monitor, request);
         window = new LwjglWindow(glfw, area, monitor);
     }
 
@@ -311,9 +316,18 @@ public final class LwjglPlatform implements Platform
             final DisplayRequest request = pending;
             pending = null;
             display.apply(request);
-            window.realize(display.getScreenMode(), display.getWindowSize());
+            realize();
             display.post(inbox);
         }
+    }
+
+    /**
+     * Realizes the effective screen mode, display mode and window size on the window, and gives the display the video
+     * mode in effect.
+     */
+    private void realize()
+    {
+        display.setCurrent(window.realize(display.getScreenMode(), display.getTarget(), display.getWindowSize()));
     }
 
     /**
@@ -439,10 +453,13 @@ public final class LwjglPlatform implements Platform
         glfw.init();
         try
         {
-            window.open(display.getScreenMode(), display.getWindowSize(), events);
+            display.setCurrent(window.open(display.getScreenMode(),
+                                           display.getTarget(),
+                                           display.getWindowSize(),
+                                           events));
             if (display.setWindowBounds(window.getMaxContentWidth(), window.getMaxContentHeight()))
             {
-                window.realize(display.getScreenMode(), display.getWindowSize());
+                realize();
             }
             window.show();
             window.getSurface(surface);
