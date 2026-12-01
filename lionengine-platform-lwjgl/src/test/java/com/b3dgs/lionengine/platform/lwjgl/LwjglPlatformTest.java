@@ -44,6 +44,8 @@ import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowAppearance;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -329,6 +331,39 @@ final class LwjglPlatformTest
         platform.iterate();
         assertFalse(driver.manual.isPauseRequested());
         assertEquals(List.of(Boolean.FALSE, Boolean.TRUE), focus);
+        platform.close();
+    }
+
+    /**
+     * The title and the icon set before the start are those of the opened window, and a later change reaches it at the
+     * next frame, once (ADR-0139).
+     */
+    @Test
+    void testWindowAppearance()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        final LwjglPlatform platform = create(glfw, LwjglFixtures.WINDOWED, true);
+        final WindowAppearance appearance = platform.getCapability(WindowAppearance.class);
+        assertTrue(platform.hasCapability(WindowAppearance.class));
+        appearance.setTitle("Before");
+        appearance.setIcon(new WindowIcon(1, 1, new int[]
+        {
+            0xFF112233
+        }));
+
+        platform.start(new ManualLoopDriver(), new InboxSpy());
+
+        assertEquals("Before", glfw.getTitle());
+        assertEquals(0xFF112233, glfw.getIcon().getPixels()[0]);
+        appearance.setTitle("After");
+        assertEquals("Before", glfw.getTitle());
+
+        platform.iterate();
+        platform.iterate();
+
+        assertEquals("After", glfw.getTitle());
+        assertEquals(2, glfw.getTitleCalls());
+        assertEquals(1, glfw.getIconCalls());
         platform.close();
     }
 

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 
@@ -110,6 +111,8 @@ final class LwjglWindow
 
     /** GLFW. */
     private final Glfw glfw;
+    /** Title and icon of the window. */
+    private final LwjglAppearance appearance = new LwjglAppearance();
     /** Monitor position and work area, in screen coordinates. */
     private final int[] area;
     /** Video mode of the primary monitor when the platform was created, its size in screen coordinates. */
@@ -184,6 +187,28 @@ final class LwjglWindow
             change(mode, target);
         }
         return glfw.getVideoMode();
+    }
+
+    /**
+     * Returns the title and the icon of the window.
+     *
+     * @return The appearance, usable before the window opens.
+     */
+    WindowAppearance getAppearance()
+    {
+        return appearance;
+    }
+
+    /**
+     * Applies the title and the icon that changed, on the thread that runs the loop; nothing if the window is not
+     * open.
+     */
+    void applyAppearance()
+    {
+        if (handle != NONE)
+        {
+            appearance.apply(glfw, handle);
+        }
     }
 
     /**

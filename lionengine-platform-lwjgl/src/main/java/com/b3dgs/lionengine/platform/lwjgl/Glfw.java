@@ -95,6 +95,24 @@ interface Glfw
     Gl getGl();
 
     /**
+     * Sets the title of a window.
+     *
+     * @param window The window.
+     * @param title The title.
+     */
+    void setTitle(long window, String title);
+
+    /**
+     * Sets the icon of a window; ignored by GLFW where the window system has no per-window icon.
+     *
+     * @param window The window.
+     * @param width The width of the icon in pixels.
+     * @param height The height of the icon in pixels.
+     * @param argb The pixels, {@code width * height} values {@code 0xAARRGGBB}, row by row from the top left.
+     */
+    void setIcon(long window, int width, int height, int[] argb);
+
+    /**
      * Shows a window and gives it the focus.
      *
      * @param window The window.

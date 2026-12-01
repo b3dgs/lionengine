@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.runtime.LoopState;
 
@@ -100,6 +101,7 @@ final class MovingRectangleDesktopTest
     void testRunAndClose() throws InterruptedException, InvocationTargetException
     {
         final MovingRectangleDesktop.Game game = MovingRectangleDesktop.create(new Log());
+        assertEquals(ExampleWindow.TITLE, game.platform().getCapability(WindowAppearance.class).getTitle());
         game.platform().addCloseListener(() -> game.square().getX() >= DISTANCE);
         final Canvas canvas = game.platform().getCapability(AwtSurface.class).getCanvas();
         final Thread thread = new Thread(game::run);

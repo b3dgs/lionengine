@@ -79,6 +79,7 @@ public final class MovingRectangleDesktop
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);
+        ExampleWindow.apply(platform);
         return Game.wire(platform, backend, log);
     }
 

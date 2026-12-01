@@ -88,6 +88,7 @@ public final class MovingRectangleLwjgl
                                                          log.getSink());
         final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());
         platform.attach(renderer);
+        ExampleWindow.apply(platform);
         return Game.wire(platform, renderer, log);
     }
 
