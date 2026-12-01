@@ -1,0 +1,148 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.meadow;
+
+/**
+ * Every number that shapes the game, in one place to tune it.
+ *
+ * <p>
+ * The world is the level: one tile is one meter, {@code x} to the right, {@code y} up, the bottom-left corner of tile
+ * {@code (tx, ty)} at {@code (tx, ty)}. Speeds are meters per second, accelerations meters per second squared,
+ * durations seconds. With the jump speed and the gravity below, a jump rises {@code 17² / (2 * 42)}, about 3.4 m, and
+ * crosses about 6 m at full speed: the level never asks more than 3 m up or 4 tiles across.
+ * </p>
+ */
+final class Tuning
+{
+    /** Width of the box of the fox. */
+    static final double HERO_WIDTH = 0.7;
+    /** Height of the box of the fox. */
+    static final double HERO_HEIGHT = 0.9;
+    /** Top running speed. */
+    static final double RUN_SPEED = 7.5;
+    /** Acceleration on the ground. */
+    static final double GROUND_ACCELERATION = 45.0;
+    /** Acceleration in the air. */
+    static final double AIR_ACCELERATION = 28.0;
+    /** Slowing down on the ground without a key. */
+    static final double FRICTION = 55.0;
+    /** Vertical speed of a jump: a short press is cut to {@link #JUMP_CUT} of it. */
+    static final double JUMP_SPEED = 17.0;
+    /** Part of the vertical speed kept when the jump key is released while rising. */
+    static final double JUMP_CUT = 0.4;
+    /** Gravity, pulling down. */
+    static final double GRAVITY = -42.0;
+    /** Fastest fall: 0.3 m per step at 60 steps per second, under half of the smallest box. */
+    static final double TERMINAL_SPEED = 18.0;
+    /** Vertical speed of the bounce on a stomped monster. */
+    static final double STOMP_BOUNCE = 12.0;
+    /** Vertical speed of the bounce on a stomped monster while the jump key is held. */
+    static final double STOMP_HIGH_BOUNCE = 16.0;
+    /** Horizontal speed of the knock back of a hit. */
+    static final double KNOCK_SPEED = 6.0;
+    /** Vertical speed of the knock back of a hit. */
+    static final double KNOCK_LIFT = 7.0;
+    /** Time without control after a hit. */
+    static final double KNOCK_TIME = 0.3;
+    /** Time without damage after a hit: the fox blinks. */
+    static final double SAFE_TIME = 1.6;
+    /** Margin of a stomp: the bottom of the fox may be this far under the top of the monster at the previous step. */
+    static final double STOMP_MARGIN = 0.25;
+    /** Vertical speed of the fox leaving the level when it loses a life. */
+    static final double DEATH_LIFT = 13.0;
+    /** Height under which the fox fell into a pit. */
+    static final double PIT_DEPTH = -1.5;
+
+    /** Speed of a hedgehog. */
+    static final double HEDGEHOG_SPEED = 2.0;
+    /** Speed of a beetle. */
+    static final double BEETLE_SPEED = 3.2;
+    /** Speed of a bee. */
+    static final double BEE_SPEED = 2.5;
+    /** Distance of a bee from its spawn, on each side. */
+    static final double BEE_RANGE = 3.0;
+    /** Bob of a bee, up and down. */
+    static final double BEE_BOB = 0.35;
+    /** Speed of a bat. */
+    static final double BAT_SPEED = 3.0;
+    /** Distance of a bat from its spawn, up and down. */
+    static final double BAT_RANGE = 2.5;
+    /** Time a stomped walker stays flat before it is removed. */
+    static final double SQUASH_TIME = 0.5;
+    /** Time a defeated flyer falls before it is removed. */
+    static final double FALL_TIME = 1.5;
+
+    /** Health by default: the hits the fox takes before it loses a life. */
+    static final int DEFAULT_HEALTH = 3;
+    /** Largest health. */
+    static final int MAX_HEALTH = 5;
+    /** Lives by default. */
+    static final int DEFAULT_LIVES = 3;
+    /** Largest number of lives. */
+    static final int MAX_LIVES = 9;
+    /** Coins for an extra life. */
+    static final int COINS_PER_LIFE = 40;
+
+    /** Points of a coin. */
+    static final int COIN_POINTS = 10;
+    /** Points of the first monster stomped before landing, doubled for each next one. */
+    static final int STOMP_POINTS = 100;
+    /** Most points of a stomp. */
+    static final int MAX_STOMP_POINTS = 800;
+    /** Points of a heart. */
+    static final int HEART_POINTS = 200;
+    /** Points of reaching the den. */
+    static final int GOAL_POINTS = 1000;
+    /** Points per health left at the den. */
+    static final int HEALTH_POINTS = 100;
+
+    /** Time of the "ready" pause at the start of a life. */
+    static final double READY_TIME = 1.5;
+    /** Time from the loss of a life to the next start. */
+    static final double DEATH_TIME = 2.2;
+    /** Time the fox walks into its den. */
+    static final double GOAL_TIME = 1.2;
+    /** Rise of a block hit from below, drawn. */
+    static final double BUMP_HEIGHT = 0.3;
+    /** Time of the bump of a block. */
+    static final double BUMP_TIME = 0.18;
+    /** Time a coin out of a block rises, drawn. */
+    static final double POP_TIME = 0.5;
+    /** Time of a hit mark. */
+    static final double MARK_TIME = 0.3;
+    /** Time of the points shown over a stomp. */
+    static final double POINTS_TIME = 0.8;
+
+    /** Camera shake of a hit: amplitude. */
+    static final double SHAKE_AMPLITUDE = 0.25;
+    /** Camera shake of a hit: frequency. */
+    static final double SHAKE_FREQUENCY = 22.0;
+    /** Camera shake of a hit: duration, also the duration of the short flash. */
+    static final double SHAKE_TIME = 0.3;
+    /** Opacity of the short flash at its start. */
+    static final double FLASH_ALPHA = 0.55;
+    /** Duration of the long flash of the game over. */
+    static final double GAME_OVER_FLASH = 2.0;
+
+    /**
+     * Private constructor.
+     */
+    private Tuning()
+    {
+        throw new UnsupportedOperationException();
+    }
+}

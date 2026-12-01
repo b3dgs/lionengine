@@ -50,10 +50,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * Collision: each tile has a {@link TileCollision}, {@link TileCollision#EMPTY} by default. The shape query of the map
  * ({@link TileMap#query(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Box[])}) finds the cells whose
- * tile is {@link TileCollision#SOLID}, so a change of a cell changes its collision at once, and a change of the
+ * tile is {@link TileCollision#SOLID}, its platform query
+ * ({@link TileMap#queryPlatforms(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Box[])}) the cells
+ * whose tile is {@link TileCollision#ONE_WAY}, so a change of a cell changes its collision at once, and a change of the
  * property of a tile ({@link #setCollision(int, TileCollision)}) changes every cell holding that tile from the next
  * query on, with no notification (the tile-changed listener reports cells). The Tiled loader sets the property from
- * the tile property {@code collision} (ADR-0032, ADR-0090).
+ * the tile property {@code collision} (ADR-0032, ADR-0090, ADR-0132).
  * </p>
  *
  * <p>
@@ -212,14 +214,14 @@ public final class Tileset
     }
 
     /**
-     * Tells whether a tile is solid, without the checks, for the shape query of the map.
+     * Returns the collision property of a tile without the checks, for the shape queries of the map.
      *
      * @param tile The tile, a tile of the tileset.
-     * @return {@code true} if its collision property is {@link TileCollision#SOLID}.
+     * @return The collision property.
      */
-    boolean isSolid(int tile)
+    TileCollision getCollisionUnchecked(int tile)
     {
-        return collisions[tile] == TileCollision.SOLID;
+        return collisions[tile];
     }
 
     /**

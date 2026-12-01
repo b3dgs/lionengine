@@ -1,0 +1,384 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.meadow;
+
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.ViewRectangle;
+import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameText;
+import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.traits.Transformable;
+
+/**
+ * Draws a stage through the camera: the tiles of the level as a {@link TileMap}, the coins in view, the den, the
+ * hearts, the monsters and the fox at the positions interpolated between the last two steps, then the effects.
+ *
+ * <p>
+ * The map is drawn from the pixel rectangle of the camera, so it scrolls and shakes with it. The sprites are one meter
+ * square, standing on the bottom of their box. The fox faces where it runs, stands, runs, jumps, falls, winces when
+ * hit and blinks while safe; it is thrown when it loses a life and hides in its den once the level is cleared. The
+ * monsters face where they go (their sprites face left), and lie flat or dazed once stomped. A bumping block is drawn
+ * raised over its hidden tile.
+ * </p>
+ */
+final class View
+{
+    /** Layer of the tiles, the den and a bumping block. */
+    static final int TILE_LAYER = 5;
+    /** Layer of the coins and the hearts. */
+    static final int ITEM_LAYER = 6;
+    /** Layer of the monsters. */
+    static final int MONSTER_LAYER = 7;
+    /** Layer of the fox. */
+    static final int HERO_LAYER = 8;
+    /** Layer of the effects. */
+    static final int EFFECT_LAYER = 9;
+
+    /** Center of a tile, from its corner, in meters. */
+    private static final double CENTER = 0.5;
+    /** Frames per animation row. */
+    private static final int FRAMES = 4;
+    /** Row of the fox running. */
+    private static final int RUN_ROW = 1;
+    /** Cell of the fox rising. */
+    private static final int JUMP_CELL = 8;
+    /** Cell of the fox falling. */
+    private static final int FALL_CELL = 9;
+    /** Cell of the fox hit. */
+    private static final int HURT_CELL = 10;
+    /** Cell of the fox thrown. */
+    private static final int THROWN_CELL = 11;
+    /** Row of the defeated monsters. */
+    private static final int DEFEATED_ROW = 4;
+    /** Row of the hearts. */
+    private static final int HEART_ROW = 1;
+    /** Row of the hit marks. */
+    private static final int MARK_ROW = 2;
+    /** Speed under which the fox stands, in meters per second. */
+    private static final double STILL = 0.5;
+    /** Blinks per second of the fox while safe. */
+    private static final double BLINK = 12.0;
+    /** Rise of a coin out of a block, in meters. */
+    private static final double COIN_RISE = 1.6;
+    /** Rise of the points of a stomp, in meters. */
+    private static final double POINTS_RISE = 1.0;
+    /** Spin of the fox thrown, in degrees per second. */
+    private static final double SPIN = 540.0;
+
+    /** Images. */
+    private final Assets assets;
+    /** Render commands of the frame. */
+    private final CommandBuffer commands;
+    /** Text drawer. */
+    private final GameText text;
+    /** Background, for the animation time. */
+    private final Backdrop backdrop;
+
+    /**
+     * Creates the drawing.
+     *
+     * @param game The game.
+     */
+    View(Game game)
+    {
+        assets = game.getAssets();
+        commands = game.getCommands();
+        text = game.getText();
+        backdrop = game.getBackdrop();
+        assets.getMap().setLayer(TILE_LAYER);
+    }
+
+    /**
+     * Draws a stage.
+     *
+     * @param stage The stage.
+     * @param camera The camera.
+     * @param alpha The presentation factor of the loop, in {@code [0, 1]}.
+     */
+    void render(Stage stage, Camera camera, double alpha)
+    {
+        final ViewTransform view = camera.getViewTransform(alpha);
+        assets.getMap().render(commands, camera.getPixelX(alpha), camera.getPixelY(alpha), Game.WIDTH, Game.HEIGHT);
+        renderBump(stage, view);
+        renderCoins(stage, view, camera.getViewRectangle(alpha));
+        renderItems(stage, view, alpha);
+        renderMonsters(stage, view, alpha);
+        renderHero(stage, view, alpha);
+        renderEffects(stage, view);
+    }
+
+    /**
+     * Draws the block bumping, raised over its hidden tile.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     */
+    private void renderBump(Stage stage, ViewTransform view)
+    {
+        final int tile = stage.getBumpTile();
+        if (tile >= 0)
+        {
+            final int width = stage.getLevel().getWidth();
+            final double rise = Math.sin(stage.getBumpProgress() * Math.PI) * Tuning.BUMP_HEIGHT;
+            final int row = tile / width;
+            drawCell(assets.getTiles(), stage.getBumpCell(), view, tile % width + CENTER, row + rise);
+            commands.layer(TILE_LAYER);
+        }
+    }
+
+    /**
+     * Draws the coins in view, turning.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     * @param area The area in view, in meters.
+     */
+    private void renderCoins(Stage stage, ViewTransform view, ViewRectangle area)
+    {
+        final Level level = stage.getLevel();
+        final int first = Math.max(0, (int) Math.floor(area.x()));
+        final int last = Math.min(level.getWidth() - 1, (int) Math.ceil(area.x() + area.width()));
+        for (int y = 0; y < level.getHeight(); y++)
+        {
+            for (int x = first; x <= last; x++)
+            {
+                if (stage.hasCoin(x, y))
+                {
+                    drawCell(assets.getItems(), backdrop.getFrame(x), view, x + CENTER, y);
+                    commands.layer(ITEM_LAYER);
+                }
+            }
+        }
+    }
+
+    /**
+     * Draws the den, with the fox inside once the level is cleared, and the hearts, beating.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     * @param alpha The presentation factor of the loop.
+     */
+    private void renderItems(Stage stage, ViewTransform view, double alpha)
+    {
+        final Actors actors = stage.getActors();
+        final Query query = actors.getItemQuery();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            final long id = query.getId(i);
+            final Transformable position = actors.getTransformables().get(id);
+            final double x = interpolate(position.getPreviousX(), position.getX(), alpha);
+            final double bottom = interpolate(position.getPreviousY(), position.getY(), alpha)
+                                  - position.getHeight() / 2.0;
+            if (actors.getItems().get(id).isGoal())
+            {
+                final SpriteSheet den = assets.getDen();
+                final int cell = stage.getState() == StageState.CLEARED ? 1 : 0;
+                commands.add(den.getImage().getTexture(),
+                             den.getCellX(cell),
+                             den.getCellY(cell),
+                             den.getCellWidth(),
+                             den.getCellHeight())
+                        .position((float) (view.toScreenX(x) - den.getCellWidth() / 2.0),
+                                  (float) (view.toScreenY(bottom) - den.getCellHeight()))
+                        .layer(TILE_LAYER);
+            }
+            else
+            {
+                drawCell(assets.getItems(), HEART_ROW * FRAMES + backdrop.getFrame(0), view, x, bottom);
+                commands.layer(ITEM_LAYER);
+            }
+        }
+    }
+
+    /**
+     * Draws the monsters.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     * @param alpha The presentation factor of the loop.
+     */
+    private void renderMonsters(Stage stage, ViewTransform view, double alpha)
+    {
+        final Actors actors = stage.getActors();
+        final Query query = actors.getMonsterQuery();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            final long id = query.getId(i);
+            final Monster monster = actors.getMonsters().get(id);
+            final Transformable position = actors.getTransformables().get(id);
+            final int row = monster.getKind().ordinal();
+            final int cell;
+            if (monster.isDefeated())
+            {
+                cell = DEFEATED_ROW * FRAMES + row;
+            }
+            else
+            {
+                cell = row * FRAMES + backdrop.getFrame(i);
+            }
+            drawCell(assets.getMonsters(),
+                     cell,
+                     view,
+                     interpolate(position.getPreviousX(), position.getX(), alpha),
+                     interpolate(position.getPreviousY(), position.getY(), alpha) - position.getHeight() / 2.0);
+            final boolean right = monster.getDirection() > 0 && monster.getKind() != Kind.BAT;
+            commands.scale(right ? -1.0F : 1.0F, 1.0F).layer(MONSTER_LAYER);
+        }
+    }
+
+    /**
+     * Draws the fox.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     * @param alpha The presentation factor of the loop.
+     */
+    private void renderHero(Stage stage, ViewTransform view, double alpha)
+    {
+        final Actors actors = stage.getActors();
+        final long id = actors.getHero();
+        final Hero hero = actors.getHeroes().get(id);
+        final boolean blink = hero.getSafe() > 0.0 && (int) (hero.getSafe() * BLINK) % 2 == 0;
+        final StageState state = stage.getState();
+        if (state == StageState.CLEARED || blink && state == StageState.PLAYING)
+        {
+            return;
+        }
+        final Transformable position = actors.getTransformables().get(id);
+        drawCell(assets.getFox(),
+                 getHeroCell(stage, hero, id),
+                 view,
+                 interpolate(position.getPreviousX(), position.getX(), alpha),
+                 interpolate(position.getPreviousY(), position.getY(), alpha) - position.getHeight() / 2.0);
+        if (state == StageState.DYING)
+        {
+            commands.rotation((float) ((Tuning.DEATH_TIME - stage.getClock()) * SPIN));
+        }
+        commands.scale((float) hero.getFacing(), 1.0F).layer(HERO_LAYER);
+    }
+
+    /**
+     * Returns the cell of the fox.
+     *
+     * @param stage The stage.
+     * @param hero The fox trait.
+     * @param id The fox.
+     * @return The cell of the fox sheet.
+     */
+    private int getHeroCell(Stage stage, Hero hero, long id)
+    {
+        final Actors actors = stage.getActors();
+        final double velocityX = actors.getMovables().get(id).getVelocityX();
+        final double velocityY = actors.getMovables().get(id).getVelocityY();
+        final int cell;
+        if (stage.getState() == StageState.DYING)
+        {
+            cell = THROWN_CELL;
+        }
+        else if (hero.getKnock() > 0.0)
+        {
+            cell = HURT_CELL;
+        }
+        else if (!actors.getJumpables().get(id).isGrounded() && stage.getState() == StageState.PLAYING)
+        {
+            cell = velocityY > 0.0 ? JUMP_CELL : FALL_CELL;
+        }
+        else if (Math.abs(velocityX) > STILL)
+        {
+            cell = RUN_ROW * FRAMES + backdrop.getFrame(0);
+        }
+        else
+        {
+            cell = (int) (backdrop.getTime() * 2.0) % FRAMES;
+        }
+        return cell;
+    }
+
+    /**
+     * Draws the effects: coins rising out of the blocks, points rising over the stomps, marks of the hits.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     */
+    private void renderEffects(Stage stage, ViewTransform view)
+    {
+        final Effects effects = stage.getEffects();
+        for (int i = 0; i < Effects.COUNT; i++)
+        {
+            if (effects.isActive(i))
+            {
+                final double progress = effects.getProgress(i);
+                final double x = effects.getX(i);
+                final double y = effects.getY(i);
+                final int type = effects.getType(i);
+                if (type == Effects.POINTS)
+                {
+                    text.drawNumber(effects.getValue(i),
+                                    view.toScreenX(x),
+                                    view.toScreenY(y + progress * POINTS_RISE),
+                                    1,
+                                    MenuScene.WHITE);
+                }
+                else
+                {
+                    final boolean coin = type == Effects.COIN;
+                    final int frame = Math.min(FRAMES - 1, (int) (progress * FRAMES));
+                    final double rise = coin ? Math.sin(progress * Math.PI) * COIN_RISE : -0.5;
+                    drawCell(assets.getItems(), (coin ? 0 : MARK_ROW * FRAMES) + frame, view, x, y + rise);
+                    commands.layer(EFFECT_LAYER);
+                }
+            }
+        }
+    }
+
+    /**
+     * Adds the command of a cell of one meter standing on a point; the caller completes it.
+     *
+     * @param sheet The sheet.
+     * @param cell The cell.
+     * @param view The view of the frame.
+     * @param x The horizontal center, in meters.
+     * @param bottom The bottom, in meters.
+     */
+    private void drawCell(SpriteSheet sheet, int cell, ViewTransform view, double x, double bottom)
+    {
+        final float half = (float) (sheet.getCellWidth() / 2.0);
+        commands.add(sheet.getImage().getTexture(),
+                     sheet.getCellX(cell),
+                     sheet.getCellY(cell),
+                     sheet.getCellWidth(),
+                     sheet.getCellHeight())
+                .position((float) view.toScreenX(x), (float) (view.toScreenY(bottom) - half))
+                .pivot(half, half);
+    }
+
+    /**
+     * Interpolates between two values.
+     *
+     * @param previous The value at the start of the step.
+     * @param current The value at its end.
+     * @param alpha The presentation factor of the loop.
+     * @return The value drawn.
+     */
+    private static double interpolate(double previous, double current, double alpha)
+    {
+        return previous + (current - previous) * alpha;
+    }
+}

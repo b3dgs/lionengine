@@ -22,11 +22,14 @@ package com.b3dgs.lionengine.tilemap;
  *
  * <p>
  * A cell is solid when its tile is {@link #SOLID}: the query of the map returns its full box, placed in the world by
- * the origin and the tile size of the map ({@link TileMap#setPlacement(double, double, double)}). An empty cell
- * ({@link TileMap#EMPTY}) and a cell whose tile is {@link #EMPTY} have no box. A Tiled tileset gives the property with
- * the tile property {@code collision}, value {@code "empty"} or {@code "solid"}; a map built in code sets it with
- * {@link Tileset#setCollision(int, TileCollision)}. One-way tiles and slopes come later, each with its own value
- * (ADR-0034).
+ * the origin and the tile size of the map ({@link TileMap#setPlacement(double, double, double)}). A cell is a one-way
+ * platform when its tile is {@link #ONE_WAY}: the platform query of the map
+ * ({@link TileMap#queryPlatforms(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Box[])}) returns its
+ * full box, and the collision of the standard traits lands an object falling onto its top only (REQ-MAP-009,
+ * ADR-0132). An empty cell ({@link TileMap#EMPTY}) and a cell whose tile is {@link #EMPTY} have no box. A Tiled tileset
+ * gives the property with the tile property {@code collision}, value {@code "empty"}, {@code "solid"} or
+ * {@code "one-way"}; a map built in code sets it with {@link Tileset#setCollision(int, TileCollision)}. Slopes come
+ * later, with their own value (ADR-0034).
  * </p>
  *
  * @since 11.0.0
@@ -36,5 +39,12 @@ public enum TileCollision
     /** Default: the tile blocks nothing, the query finds no box in its cells. */
     EMPTY,
     /** The tile blocks on its full box: the query finds one box per cell holding it. */
-    SOLID
+    SOLID,
+    /**
+     * The tile is a one-way platform: passable from below and from the sides, it holds an object falling onto its top;
+     * the platform query finds one box per cell holding it, the solid query none (REQ-MAP-009, ADR-0132).
+     *
+     * @since 11.0.0
+     */
+    ONE_WAY
 }

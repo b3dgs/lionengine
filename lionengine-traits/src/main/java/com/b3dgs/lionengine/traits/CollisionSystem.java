@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 /**
  * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose boxes
  * overlap and reports the pairs that start and stop overlapping (REQ-STD-005, REQ-STD-008, REQ-STD-010, REQ-STD-011,
- * REQ-MAP-008, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083).
+ * REQ-MAP-008, REQ-MAP-009, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132).
  *
  * <p>
  * Tiles (ADR-0083): a system created with the storages of {@link Movable} and {@link Jumpable} pushes objects out of
@@ -48,8 +48,17 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <li>an axis without displacement has no pass; a velocity component pointing into a shape that stopped the object is
  * set to {@code 0};</li>
  * <li>the {@link Jumpable} of the object, if it has one, is grounded if and only if the Y pass pushed it up (a contact
- * below); with no shape query, the flags are not written.</li>
+ * below); with no shape query and no platform query, the flags are not written.</li>
  * </ol>
+ *
+ * <p>
+ * One-way platforms (REQ-MAP-009, ADR-0132): the system also takes a second {@link ShapeQuery}, of the platforms
+ * ({@link #setPlatformQuery(ShapeQuery)}, none by default; for a tile map, {@code map::queryPlatforms}). In the Y pass
+ * of an object moving down, a platform overlapping its box counts as a solid shape when its top is at or under the
+ * bottom of the box at the previous position: the object lands on it, is grounded and stands on it while gravity pulls
+ * it. Otherwise a platform is passable: on X, moving up, and for an object already lower than its top, so an object
+ * jumps through it from below, walks through it from the sides and lands on it from above.
+ * </p>
  *
  * <p>
  * A pushed box ends exactly touching the shape, never overlapping it. Since boxes that only touch do not overlap, a
@@ -355,6 +364,32 @@ public final class CollisionSystem implements GameSystem
     public void setShapeQuery(ShapeQuery tiles)
     {
         checkTiles().setShapeQuery(tiles);
+    }
+
+    /**
+     * Returns the one-way platforms the falling objects land on (REQ-MAP-009, ADR-0132).
+     *
+     * @return The platform query, {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public ShapeQuery getPlatformQuery()
+    {
+        return checkTiles().getPlatformQuery();
+    }
+
+    /**
+     * Sets the one-way platforms the falling objects land on, for example {@code map::queryPlatforms} of the map of a
+     * new level (REQ-MAP-009, ADR-0132); used from the next step of the system. A platform holds an object falling onto
+     * its top only: it is passable on X, moving up and from under its top.
+     *
+     * @param platforms The platform query, kept; {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void setPlatformQuery(ShapeQuery platforms)
+    {
+        checkTiles().setPlatformQuery(platforms);
     }
 
     /**

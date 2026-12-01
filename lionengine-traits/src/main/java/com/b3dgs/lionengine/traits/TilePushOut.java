@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The tile push-out of {@link CollisionSystem}: moves the objects out of the solid shapes of a {@link ShapeQuery}, one
- * axis after the other, and writes their grounded flag (REQ-STD-010, REQ-MAP-008, ADR-0028, ADR-0030, decisions 6 and
- * 7, ADR-0083).
+ * axis after the other, lands the falling objects on the one-way platforms of another one, and writes their grounded
+ * flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0132).
  *
  * <p>
  * For each non-trigger object of its query (a {@link Transformable}, a {@link Collidable} and a {@link Movable}, none
@@ -37,8 +37,13 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * pass;</li>
  * <li>Y pass: the box at the resolved X and {@code y}; moving down, above the highest overlapping shape (the object is
  * then grounded), moving up, under the lowest one; no Y displacement, no Y pass;</li>
+ * <li>platforms: moving down, a one-way platform overlapping the box of the Y pass whose top is at or under the bottom
+ * of the box at the previous position, {@code (previousY + offsetY) - height / 2}, counts as a shape of the Y pass
+ * (the object lands on the highest of all); a platform is never met on X, moving up or by an object already lower
+ * than its top, so an object jumps through it from below and walks through it from the sides;</li>
  * <li>a velocity component pointing into a shape that stopped the object is set to {@code 0};</li>
- * <li>the {@link Jumpable} of the object, if any, is grounded if and only if the Y pass pushed it up.</li>
+ * <li>the {@link Jumpable} of the object, if any, is grounded if and only if the Y pass pushed it up; with neither
+ * shapes nor platforms, nothing is pushed and the flags are not written.</li>
  * </ol>
  *
  * <p>
@@ -76,8 +81,12 @@ final class TilePushOut
     private final Box box = new Box();
     /** The solid shapes found. */
     private Box[] solids = NO_BOXES;
+    /** The platforms found. */
+    private Box[] platformBoxes = NO_BOXES;
     /** The solid shapes, {@code null} for none. */
     private ShapeQuery tiles;
+    /** The one-way platforms, {@code null} for none. */
+    private ShapeQuery platforms;
 
     /**
      * Creates the push-out.
@@ -142,14 +151,34 @@ final class TilePushOut
     }
 
     /**
-     * Pushes every non-trigger object out of the solid shapes and writes its grounded flag; does nothing without
-     * shapes.
+     * Returns the one-way platforms.
+     *
+     * @return The platform query, {@code null} for none.
+     */
+    ShapeQuery getPlatformQuery()
+    {
+        return platforms;
+    }
+
+    /**
+     * Sets the one-way platforms.
+     *
+     * @param platforms The platform query, {@code null} for none.
+     */
+    void setPlatformQuery(ShapeQuery platforms)
+    {
+        this.platforms = platforms;
+    }
+
+    /**
+     * Pushes every non-trigger object out of the solid shapes, lands it on the platforms and writes its grounded flag;
+     * does nothing without shapes and platforms.
      *
      * @throws IllegalArgumentException If the position of a pushed object is not finite.
      */
     void update()
     {
-        if (tiles == null)
+        if (tiles == null && platforms == null)
         {
             return;
         }
@@ -183,11 +212,15 @@ final class TilePushOut
     {
         final double x = transformable.getX();
         final double previousX = transformable.getPreviousX();
+        if (tiles == null || Double.compare(x, previousX) == 0)
+        {
+            return;
+        }
         box.set(x + collidable.getOffsetX(),
                 transformable.getPreviousY() + collidable.getOffsetY(),
                 collidable.getWidth(),
                 collidable.getHeight());
-        final int count = find(x, previousX);
+        final int count = find(tiles, false);
         if (count > 0)
         {
             final double offsetX = collidable.getOffsetX();
@@ -206,7 +239,7 @@ final class TilePushOut
     }
 
     /**
-     * Pushes an object out of the shapes on Y, its box at its resolved X.
+     * Pushes an object out of the shapes on Y, its box at its resolved X, and lands it on the platforms it falls onto.
      *
      * @param transformable The position.
      * @param collidable The box.
@@ -217,29 +250,60 @@ final class TilePushOut
     {
         final double y = transformable.getY();
         final double previousY = transformable.getPreviousY();
+        if (Double.compare(y, previousY) == 0)
+        {
+            return false;
+        }
+        final double offsetY = collidable.getOffsetY();
+        final double half = collidable.getHeight() * HALF;
         box.set(transformable.getX() + collidable.getOffsetX(),
-                y + collidable.getOffsetY(),
+                y + offsetY,
                 collidable.getWidth(),
                 collidable.getHeight());
-        final int count = find(y, previousY);
+        final int count = tiles == null ? 0 : find(tiles, false);
         boolean grounded = false;
-        if (count > 0)
+        if (y < previousY)
         {
-            final double offsetY = collidable.getOffsetY();
-            final double half = collidable.getHeight() * HALF;
-            if (y < previousY)
+            final double solid = count > 0 ? highest(count, true) : Double.NEGATIVE_INFINITY;
+            final double top = Math.max(solid, highestPlatform(previousY + offsetY - half));
+            if (top > Double.NEGATIVE_INFINITY)
             {
-                transformable.setPosition(transformable.getX(), above(highest(count, true), offsetY, half));
+                transformable.setPosition(transformable.getX(), above(top, offsetY, half));
                 movable.setVelocity(movable.getVelocityX(), Math.max(movable.getVelocityY(), 0.0));
                 grounded = true;
             }
-            else
-            {
-                transformable.setPosition(transformable.getX(), below(lowest(count, true), offsetY, half));
-                movable.setVelocity(movable.getVelocityX(), Math.min(movable.getVelocityY(), 0.0));
-            }
+        }
+        else if (count > 0)
+        {
+            transformable.setPosition(transformable.getX(), below(lowest(count, true), offsetY, half));
+            movable.setVelocity(movable.getVelocityX(), Math.min(movable.getVelocityY(), 0.0));
         }
         return grounded;
+    }
+
+    /**
+     * Returns the highest top of the platforms overlapping the box that are at or under the previous bottom of the
+     * object.
+     *
+     * @param bottom The bottom of the box at the previous position, in meters.
+     * @return The highest top, in meters, {@link Double#NEGATIVE_INFINITY} if none.
+     */
+    private double highestPlatform(double bottom)
+    {
+        double limit = Double.NEGATIVE_INFINITY;
+        if (platforms != null)
+        {
+            final int count = find(platforms, true);
+            for (int i = 0; i < count; i++)
+            {
+                final double top = platformBoxes[i].getMaxY();
+                if (top <= bottom)
+                {
+                    limit = Math.max(limit, top);
+                }
+            }
+        }
+        return limit;
     }
 
     /**
@@ -277,39 +341,34 @@ final class TilePushOut
     }
 
     /**
-     * Finds the shapes overlapping the box when the object moved on the axis.
-     *
-     * @param position The position on the axis, in meters.
-     * @param previous The previous position on the axis, in meters.
-     * @return The number of shapes found, all in the buffer; {@code 0} without displacement.
-     */
-    private int find(double position, double previous)
-    {
-        if (Double.compare(position, previous) != 0)
-        {
-            return find();
-        }
-        return 0;
-    }
-
-    /**
      * Finds the shapes overlapping the box, growing the buffer when they do not fit.
      *
+     * @param query The shapes or the platforms.
+     * @param platform {@code true} to write the platform buffer, {@code false} the solid one.
      * @return The number of shapes found, all in the buffer.
      */
-    private int find()
+    private int find(ShapeQuery query, boolean platform)
     {
-        int count = tiles.query(box, solids);
-        if (count > solids.length)
+        Box[] buffer = platform ? platformBoxes : solids;
+        int count = query.query(box, buffer);
+        if (count > buffer.length)
         {
-            final Box[] grown = new Box[Math.max(count, solids.length * 2)];
-            System.arraycopy(solids, 0, grown, 0, solids.length);
-            for (int i = solids.length; i < grown.length; i++)
+            final Box[] grown = new Box[Math.max(count, buffer.length * 2)];
+            System.arraycopy(buffer, 0, grown, 0, buffer.length);
+            for (int i = buffer.length; i < grown.length; i++)
             {
                 grown[i] = new Box();
             }
-            solids = grown;
-            count = tiles.query(box, solids);
+            buffer = grown;
+            if (platform)
+            {
+                platformBoxes = grown;
+            }
+            else
+            {
+                solids = grown;
+            }
+            count = query.query(box, buffer);
         }
         return count;
     }
