@@ -119,7 +119,8 @@ Measured in a 4-processor cloud container (2026-11-28):
   -Dsurefire.failIfNoSpecifiedTests=false`). Extend them for new GL code; a pixel center exactly on a texel boundary
   of a rotated entry may take either texel in each renderer, so keep test pivots off the boundaries. Read a frame
   where its renderer draws it, never from the screen: under Xvfb without a window manager, AWT may report a window at
-  the origin of the screen (every `Robot` capture then black) and `Robot.waitForIdle()` may block for seconds. The
+  the origin of the screen (every `Robot` capture then black) and `Robot.waitForIdle()` may block for seconds; a test
+  that needs the screen (robot input, the on-screen check of `render-awt`) follows the rule of `docs/testing.md`. The
   parity test hands `render-awt` a canvas whose buffer strategy draws into a `VolatileImage` of the window's graphics
   configuration (the same Java2D pipeline, XRender) and keeps each frame shown. A Java2D result can depend on the
   images drawn before in the same JVM (the XRender scratch surface, fixed for `BILINEAR` on 2026-12-01): reproduce a

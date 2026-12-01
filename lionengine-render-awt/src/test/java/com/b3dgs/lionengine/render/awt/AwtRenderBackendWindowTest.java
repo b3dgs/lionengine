@@ -28,12 +28,14 @@ import java.awt.EventQueue;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Robot;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -116,6 +118,36 @@ final class AwtRenderBackendWindowTest
     }
 
     /**
+     * Waits until AWT reports the canvas away from the origin of the screen, and returns that location.
+     *
+     * <p>
+     * {@code AwtWindow} packs the window, which creates it at the origin, then centers and shows it. Without a window
+     * manager (the virtual display of the CI), AWT may keep reporting the origin while the window is shown centered:
+     * measured in 2 of 20 windows of this test before their resize, the window at {@code (624, 500)}. A capture at the
+     * reported location would then read the screen beside the window. The resize of the test brings the real location
+     * with the new size; this wait makes that explicit instead of relying on it.
+     * </p>
+     *
+     * @param canvas The canvas.
+     * @return The location of the top-left corner of the canvas, in screen pixels.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the read fails.
+     */
+    private static Point awaitLocation(Canvas canvas) throws InterruptedException, InvocationTargetException
+    {
+        final long end = System.nanoTime() + TIMEOUT;
+        final AtomicReference<Point> location = new AtomicReference<>();
+        EventQueue.invokeAndWait(() -> location.set(canvas.getLocationOnScreen()));
+        while (location.get().x == 0 && location.get().y == 0)
+        {
+            assertTrue(System.nanoTime() < end, "Canvas location not received in time");
+            LockSupport.parkNanos(CHECK_NANOS);
+            EventQueue.invokeAndWait(() -> location.set(canvas.getLocationOnScreen()));
+        }
+        return location.get();
+    }
+
+    /**
      * Resizes the window so that the canvas has a size, and waits for the AWT event thread.
      *
      * @param canvas The canvas.
@@ -176,7 +208,7 @@ final class AwtRenderBackendWindowTest
         {
             resize(canvas, 3 * WIDTH, 2 * HEIGHT);
             await(driver, awaitSurface(platform, driver, 3 * WIDTH, 2 * HEIGHT) + 5);
-            screen = new Robot().createScreenCapture(new Rectangle(canvas.getLocationOnScreen(), canvas.getSize()));
+            screen = new Robot().createScreenCapture(new Rectangle(awaitLocation(canvas), canvas.getSize()));
         }
         driver.stop();
         game.join(TimeUnit.NANOSECONDS.toMillis(TIMEOUT));
