@@ -87,9 +87,11 @@ Measured in a 4-processor cloud container (2026-11-28):
   `<scratchpad>/android-sdk/cmdline-tools/latest`, accept the licenses (`yes | sdkmanager --sdk_root=... --licenses`),
   install `"platforms;android-37.0" platform-tools` (the package is `android-37.0`; `android-37` is not found), then
   after `mvn -B -q install -DskipTests` run in `android/` `ANDROID_HOME=<sdk> ./gradlew --no-daemon :api-lint:lintDebug
-  :verification:verifyDebugDex :verification:verifyReleaseDex :verification:assembleDebugAndroidTest
-  :examples:assembleDebug` (lint, D8, R8, test APK, examples APK; a few minutes the first time, the Gradle plugin
-  downloading the build tools itself), then `python3 -I scripts/check-api-index.py --android`.
+  :input-android:testDebugUnitTest :verification:verifyDebugDex :verification:verifyReleaseDex
+  :verification:assembleDebugAndroidTest :examples:assembleDebug` (lint, the JVM tests of the Android modules, D8, R8,
+  test APK, examples APK; a few minutes the first time, the Gradle plugin downloading the build tools itself), then
+  `python3 -I scripts/check-api-index.py --android`. The proxy port changes when the worker restarts: write
+  `~/.m2/settings.xml` again (section 1) before the next Maven run.
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).
@@ -121,7 +123,9 @@ Run in this order; each step must pass before the next. Push once, when everythi
 
 Sonar rules missed most often in earlier batches, beyond the table of implementation-guide section 5:
 floating-point equality (S1244: `Double.compare(a, b) == 0`), a lambda with more than one throwing call inside
-`assertThrows` (S5778), `throws` clauses a method cannot throw (S1130).
+`assertThrows` (S5778), `throws` clauses a method cannot throw (S1130), a render position computed from `int` values
+(S2184 on the `int` sum, then S1905 on a cast of it, S2164 on `float` arithmetic: compute in `double` and cast the
+result to `float`, as `MovingRectangle` does).
 
 ## 5. Documentation
 

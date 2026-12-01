@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.input.awt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.event.KeyEvent;
@@ -51,7 +52,7 @@ final class AwtCodesTest
     private static final int DIGITS = 10;
     /** Number of function keys. */
     private static final int FUNCTIONS = 12;
-    /** Number of engine keys (ADR-0096). */
+    /** Number of engine keys of a desktop keyboard (ADR-0096): every key but {@link Key#BACK} (ADR-0122). */
     private static final int KEYS = 69;
 
     /**
@@ -162,7 +163,7 @@ final class AwtCodesTest
     }
 
     /**
-     * Every engine key is reached by an AWT key.
+     * Every engine key is reached by an AWT key, except the Android back key.
      */
     @Test
     void testEveryKeyMapped()
@@ -182,10 +183,14 @@ final class AwtCodesTest
         int keys = 0;
         for (int code = FIRST_KEY; InputCodes.isCode(code); code++)
         {
-            assertTrue(mapped.contains(Integer.valueOf(code)), InputCodes.getName(code));
-            keys++;
+            if (code != Key.BACK)
+            {
+                assertTrue(mapped.contains(Integer.valueOf(code)), InputCodes.getName(code));
+                keys++;
+            }
         }
         assertEquals(KEYS, keys);
+        assertFalse(mapped.contains(Integer.valueOf(Key.BACK)));
     }
 
     /**

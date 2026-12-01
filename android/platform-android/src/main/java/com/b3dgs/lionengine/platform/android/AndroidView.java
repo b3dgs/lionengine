@@ -19,14 +19,16 @@ package com.b3dgs.lionengine.platform.android;
 import android.content.Context;
 import android.opengl.GLSurfaceView;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 
 /**
  * Surface of {@link AndroidPlatform}: a {@link GLSurfaceView} with an OpenGL ES 2.0 context kept while the activity is
  * paused when the device can, focusable so that it receives the keys (ADR-0114).
  *
  * <p>
- * It reports the focus of its window and turns the back key into a close request of the platform (below API 33, or
- * when the game did not opt in for the back callbacks). Main thread.
+ * It offers its key, touch and generic motion events to the input listeners of the platform before its own handling
+ * (ADR-0122), reports the focus of its window, and turns the back key into a close request of the platform (below API
+ * 33, or when the game did not opt in for the back callbacks), after the input listeners saw it. Main thread.
  * </p>
  */
 final class AndroidView extends GLSurfaceView
@@ -74,24 +76,55 @@ final class AndroidView extends GLSurfaceView
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event)
     {
-        if (keyCode == KeyEvent.KEYCODE_BACK && platform != null)
+        boolean handled = false;
+        if (platform != null)
         {
-            if (event.getRepeatCount() == 0)
+            handled = platform.key(event);
+            if (keyCode == KeyEvent.KEYCODE_BACK)
             {
-                platform.requestClose();
+                if (event.getRepeatCount() == 0)
+                {
+                    platform.requestClose();
+                }
+                handled = true;
             }
-            return true;
         }
-        return super.onKeyDown(keyCode, event);
+        return handled || super.onKeyDown(keyCode, event);
     }
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event)
     {
-        if (keyCode == KeyEvent.KEYCODE_BACK && platform != null)
+        boolean handled = false;
+        if (platform != null)
         {
-            return true;
+            handled = platform.key(event) || keyCode == KeyEvent.KEYCODE_BACK;
         }
-        return super.onKeyUp(keyCode, event);
+        return handled || super.onKeyUp(keyCode, event);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event)
+    {
+        final boolean handled = platform != null && platform.touch(event);
+        if (handled && event.getActionMasked() == MotionEvent.ACTION_UP)
+        {
+            // The end of a gesture an input listener consumed is a click for the accessibility services.
+            performClick();
+        }
+        return handled || super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performClick()
+    {
+        return super.performClick();
+    }
+
+    @Override
+    public boolean onGenericMotionEvent(MotionEvent event)
+    {
+        final boolean handled = platform != null && platform.genericMotion(event);
+        return handled || super.onGenericMotionEvent(event);
     }
 }
