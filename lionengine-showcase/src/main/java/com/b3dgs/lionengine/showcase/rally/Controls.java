@@ -20,9 +20,12 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.showcase.GamepadSeats;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
 /**
@@ -36,6 +39,14 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * {@link Settings#KEY_LEFT} and {@link Settings#KEY_RIGHT} in the vertical one), so {@link #apply(Settings)} builds the
  * bindings again when the view or a key changes. The menu keys are fixed: arrows, {@code ENTER}, {@code ESCAPE},
  * {@code TAB}.
+ * </p>
+ *
+ * <p>
+ * Gamepads (ADR-0138): the first gamepad plays for player 1 and drives the menu through the same state, with its own
+ * actions {@link #PAD_MOVE} (the left stick and the D-pad along the paddle axis of the view) and {@link #PAD_SERVE}
+ * ({@code A}); the second plays for player 2 through the state of the {@link GamepadSeats}, with {@link #MOVE} and
+ * {@link #SERVE} bound to the gamepad only. Menu: the D-pad moves, {@code A} confirms, {@code B} or {@code BACK} goes
+ * back, {@code Y} switches the view.
  * </p>
  */
 final class Controls
@@ -60,6 +71,10 @@ final class Controls
     static final Action BACK = new Action(8, "back", ActionKind.DIGITAL);
     /** Switch between the horizontal and the vertical view. */
     static final Action ROTATE = new Action(9, "rotate", ActionKind.DIGITAL);
+    /** Paddle of the first gamepad, from {@code -1} to {@code 1}. */
+    static final Action PAD_MOVE = new Action(10, "padMove", ActionKind.ANALOG);
+    /** Serve of the first gamepad. */
+    static final Action PAD_SERVE = new Action(11, "padServe", ActionKind.DIGITAL);
 
     /**
      * Builds the bindings of the game for the current view and keys.
@@ -72,22 +87,70 @@ final class Controls
         final boolean horizontal = settings.getView() == Settings.View.HORIZONTAL;
         final int negative = settings.getKeys().get(horizontal ? Settings.KEY_UP : Settings.KEY_LEFT);
         final int positive = settings.getKeys().get(horizontal ? Settings.KEY_DOWN : Settings.KEY_RIGHT);
-        return new BindingsBuilder().bind(MOVE, negative, -1)
-                                    .bind(MOVE, positive, 1)
-                                    .bind(SERVE, settings.getKeys().get(Settings.KEY_SERVE))
-                                    .bind(CLICK, PointerButton.LEFT)
-                                    .bind(UP, Key.UP)
-                                    .bind(DOWN, Key.DOWN)
-                                    .bind(LEFT, Key.LEFT)
-                                    .bind(RIGHT, Key.RIGHT)
-                                    .bind(CONFIRM, Key.ENTER)
-                                    .bind(BACK, Key.ESCAPE)
-                                    .bind(ROTATE, Key.TAB)
-                                    .build();
+        final BindingsBuilder builder = new BindingsBuilder().bind(MOVE, negative, -1)
+                                                             .bind(MOVE, positive, 1)
+                                                             .bind(SERVE, settings.getKeys().get(Settings.KEY_SERVE))
+                                                             .bind(CLICK, PointerButton.LEFT)
+                                                             .bind(UP, Key.UP)
+                                                             .bind(DOWN, Key.DOWN)
+                                                             .bind(LEFT, Key.LEFT)
+                                                             .bind(RIGHT, Key.RIGHT)
+                                                             .bind(CONFIRM, Key.ENTER)
+                                                             .bind(BACK, Key.ESCAPE)
+                                                             .bind(ROTATE, Key.TAB)
+                                                             .bind(UP, GamepadButton.DPAD_UP)
+                                                             .bind(DOWN, GamepadButton.DPAD_DOWN)
+                                                             .bind(LEFT, GamepadButton.DPAD_LEFT)
+                                                             .bind(RIGHT, GamepadButton.DPAD_RIGHT)
+                                                             .bind(CONFIRM, GamepadButton.A)
+                                                             .bind(BACK, GamepadButton.B)
+                                                             .bind(BACK, GamepadButton.BACK)
+                                                             .bind(ROTATE, GamepadButton.Y)
+                                                             .bind(PAD_SERVE, GamepadButton.A);
+        bindPad(builder, PAD_MOVE, horizontal);
+        return builder.build();
     }
 
-    /** Input of the keyboard and the mouse. */
+    /**
+     * Builds the bindings of the second gamepad: its paddle and its serve.
+     *
+     * @param settings The settings giving the view.
+     * @return The bindings.
+     */
+    static Bindings secondBindings(Settings settings)
+    {
+        final BindingsBuilder builder = new BindingsBuilder().bind(SERVE, GamepadButton.A);
+        bindPad(builder, MOVE, settings.getView() == Settings.View.HORIZONTAL);
+        return builder.build();
+    }
+
+    /**
+     * Binds the left stick and the D-pad to the paddle action of a gamepad, along the paddle axis of the view.
+     *
+     * @param builder The builder.
+     * @param action The analog action.
+     * @param horizontal {@code true} for the horizontal view, whose paddles move up and down.
+     */
+    private static void bindPad(BindingsBuilder builder, Action action, boolean horizontal)
+    {
+        if (horizontal)
+        {
+            builder.bind(action, GamepadAxis.LEFT_Y)
+                   .bind(action, GamepadButton.DPAD_UP, -1)
+                   .bind(action, GamepadButton.DPAD_DOWN, 1);
+        }
+        else
+        {
+            builder.bind(action, GamepadAxis.LEFT_X)
+                   .bind(action, GamepadButton.DPAD_LEFT, -1)
+                   .bind(action, GamepadButton.DPAD_RIGHT, 1);
+        }
+    }
+
+    /** Input of the keyboard, the mouse and the first gamepad. */
     private final MenuInput input;
+    /** The gamepad seats: the first gamepad reads {@link #input}, the second its own state. */
+    private final GamepadSeats seats;
 
     /**
      * Creates the input of the game.
@@ -97,6 +160,7 @@ final class Controls
     Controls(Settings settings)
     {
         input = new MenuInput(bindings(settings));
+        seats = new GamepadSeats(input.getState(), secondBindings(settings));
     }
 
     /**
@@ -107,6 +171,16 @@ final class Controls
     void apply(Settings settings)
     {
         input.setBindings(bindings(settings));
+        seats.setBindings(secondBindings(settings));
+    }
+
+    /**
+     * Advances the input states, once per update step.
+     */
+    void advance()
+    {
+        input.advance();
+        seats.advance();
     }
 
     /**
@@ -117,6 +191,46 @@ final class Controls
     double getMove()
     {
         return input.isCapturing() ? 0.0 : input.getState().getValue(MOVE);
+    }
+
+    /**
+     * Returns the value of {@link #PAD_MOVE}: the paddle of the first gamepad.
+     *
+     * @return The value, from {@code -1} to {@code 1}, {@code 0} while a key is captured.
+     */
+    double getPadMove()
+    {
+        return input.isCapturing() ? 0.0 : input.getState().getValue(PAD_MOVE);
+    }
+
+    /**
+     * Returns the value of {@link #MOVE} of the second gamepad.
+     *
+     * @return The value, from {@code -1} to {@code 1}.
+     */
+    double getSecondMove()
+    {
+        return seats.getState(1).getValue(MOVE);
+    }
+
+    /**
+     * Tells whether the second gamepad serves.
+     *
+     * @return {@code true} in the step its serve button was pressed.
+     */
+    boolean wasSecondServe()
+    {
+        return seats.getState(1).wasPressed(SERVE);
+    }
+
+    /**
+     * Returns the gamepad seats.
+     *
+     * @return The seats.
+     */
+    GamepadSeats getSeats()
+    {
+        return seats;
     }
 
     /**

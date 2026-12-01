@@ -16,8 +16,11 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 
 /**
@@ -54,6 +57,26 @@ public interface Showcase
      * @param backend The audio backend, {@code null} to play silently.
      */
     void attach(AudioBackend backend);
+
+    /**
+     * Attaches the gamepad slots to the players, before the start: slot {@code n} plays for player {@code n}, with the
+     * hot-plug of the slots (ADR-0138). Does nothing by default, for a game without gamepads.
+     *
+     * @param slots The gamepad slots, in order.
+     */
+    default void attachGamepads(List<InputDevice> slots)
+    {
+        // A game without gamepads leaves them unattached.
+    }
+
+    /**
+     * Offers the standard CRT in the settings of the game, for a platform whose renderer draws it on the GPU, before
+     * the start (ADR-0138). Does nothing by default, for a game without a CRT setting.
+     */
+    default void enableCrt()
+    {
+        // A game without a CRT setting offers none.
+    }
 
     /**
      * Starts the platform with the loop.

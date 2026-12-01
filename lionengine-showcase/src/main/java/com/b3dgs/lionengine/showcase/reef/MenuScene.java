@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.GameText;
@@ -63,6 +65,10 @@ final class MenuScene implements Scene, MenuList.Entries
     private static final int TITLE_Y = 10;
     /** Top of the heading. */
     private static final int HEADING_Y = 66;
+    /** Top of the gamepad label. */
+    private static final int PADS_Y = 2;
+    /** Margin of the gamepad label to the right edge. */
+    private static final int PADS_MARGIN = 6;
     /** Top of the first option. */
     private static final int FIRST_Y = 86;
     /** Height of an option row. */
@@ -84,6 +90,8 @@ final class MenuScene implements Scene, MenuList.Entries
     private final MenuList list;
     /** Page shown. */
     private Page page = Page.MAIN;
+    /** Options of the page the platform offers, in their order on screen. */
+    private Option[] options;
     /** Help line while a key is captured. */
     private String capturePrompt = HELP;
 
@@ -97,7 +105,19 @@ final class MenuScene implements Scene, MenuList.Entries
         this.game = game;
         list = new MenuList(game.getText(), FIRST_Y, ROW, LABEL_X, VALUE_X);
         list.setColors(FOAM, DIM, CORAL);
-        list.setSelected(Page.MAIN.indexOf(Option.PLAY));
+        options = page.getOptions(game);
+        list.setSelected(indexOf(Option.PLAY));
+    }
+
+    /**
+     * Returns the index of an option on the page shown.
+     *
+     * @param option The option.
+     * @return The index, {@code 0} if the option is not on the page.
+     */
+    private int indexOf(Option option)
+    {
+        return Math.max(0, Arrays.asList(options).indexOf(option));
     }
 
     /**
@@ -108,6 +128,7 @@ final class MenuScene implements Scene, MenuList.Entries
     void open(Page next)
     {
         page = next;
+        options = page.getOptions(game);
         list.setSelected(0);
     }
 
@@ -122,10 +143,30 @@ final class MenuScene implements Scene, MenuList.Entries
         }
         else
         {
-            final Option opener = page == Page.KEYS ? Option.KEYS : Option.OPTIONS;
+            final Option opener = getOpener();
             page = page.getParent();
-            list.setSelected(page.indexOf(opener));
+            options = page.getOptions(game);
+            list.setSelected(indexOf(opener));
         }
+    }
+
+    /**
+     * Returns the option of the parent page that opened the page shown.
+     *
+     * @return The option.
+     */
+    private Option getOpener()
+    {
+        final Option opener;
+        if (page == Page.KEYS)
+        {
+            opener = Option.KEYS;
+        }
+        else
+        {
+            opener = page == Page.CRT ? Option.CRT : Option.OPTIONS;
+        }
+        return opener;
     }
 
     /**
@@ -170,7 +211,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private void capture(MenuInput input)
     {
-        if (input.capture(game.getSettings().getKeys(), page.get(list.getSelected()).getSlot()))
+        if (input.capture(game.getSettings().getKeys(), options[list.getSelected()].getSlot()))
         {
             game.getControls().apply(game.getSettings());
             game.getSounds().playMenu();
@@ -184,7 +225,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private void navigate(MenuInput input)
     {
-        final Option option = page.get(list.getSelected());
+        final Option option = options[list.getSelected()];
         final int vertical = step(input, Controls.UP, Controls.DOWN);
         final int horizontal = step(input, Controls.LEFT, Controls.RIGHT);
         final boolean confirmed = input.wasPressed(Controls.CONFIRM) || list.isClicked(input, this, Controls.CLICK);
@@ -243,6 +284,7 @@ final class MenuScene implements Scene, MenuList.Entries
         text.drawTitle(TITLE_START, TITLE_END, Game.WIDTH / 2.0, TITLE_Y, TITLE_SCALE, GOLD, CORAL);
         text.drawCentered(page.getHeading(), Game.WIDTH / 2.0, HEADING_Y, 1, FOAM);
         list.render(this);
+        text.drawRight(game.getControls().getSeats().getLabel(), (double) Game.WIDTH - PADS_MARGIN, PADS_Y, 1, DIM);
         final boolean capturing = game.getControls().getInput().isCapturing();
         final String help = page == Page.MAIN ? HELP_MAIN : HELP;
         text.drawCentered(capturing ? capturePrompt : help, Game.WIDTH / 2.0, HELP_Y, 1, capturing ? AQUA : FOAM);
@@ -251,19 +293,19 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public int size()
     {
-        return page.size();
+        return options.length;
     }
 
     @Override
     public String getLabel(int index)
     {
-        return page.get(index).getLabel();
+        return options[index].getLabel();
     }
 
     @Override
     public String getValue(int index)
     {
-        final Option option = page.get(index);
+        final Option option = options[index];
         final boolean capturing = game.getControls().getInput().isCapturing();
         final boolean waiting = option.isKey() && index == list.getSelected() && capturing;
         return waiting ? WAITING : option.getValue(game);
@@ -272,7 +314,7 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public boolean isActive(int index)
     {
-        return page.get(index).isActive(game);
+        return options[index].isActive(game);
     }
 
     @Override
@@ -288,7 +330,17 @@ final class MenuScene implements Scene, MenuList.Entries
     }
 
     /**
-     * Returns the page shown, for the tests.
+     * Returns the option the choice is on.
+     *
+     * @return The option.
+     */
+    Option getSelected()
+    {
+        return options[list.getSelected()];
+    }
+
+    /**
+     * Returns the page shown.
      *
      * @return The page.
      */
