@@ -228,7 +228,7 @@ final class BaselineTest
             assertFalse(reader.hasFailed());
             assertEquals(lead, read.getLead());
             assertEquals(3L, read.peekTick());
-            assertEquals(1 + SnapshotMessage.sizeOfVarInt(SnapshotMessage.encodeLead(lead)) + 3, writer.getSize());
+            assertEquals(1 + 1 + SnapshotMessage.sizeOfVarInt(SnapshotMessage.encodeLead(lead)) + 3, writer.getSize());
         }
         assertEquals(0, SnapshotMessage.encodeLead(SnapshotMessage.NO_LEAD));
         assertEquals(1, SnapshotMessage.encodeLead(0));
@@ -236,6 +236,7 @@ final class BaselineTest
         assertEquals(3, SnapshotMessage.encodeLead(1));
 
         final NetWriter beyond = new NetWriter(16);
+        beyond.writeVarInt(0);
         beyond.writeVarInt(0);
         beyond.writeVarInt(SnapshotMessage.encodeLead(SnapshotMessage.MAX_LEAD + 1));
         beyond.writeByte(SnapshotMessage.COMPLETE);
@@ -247,6 +248,53 @@ final class BaselineTest
         message.setLead(-7);
         copy.copyFrom(message);
         assertEquals(-7, copy.getLead());
+    }
+
+    /**
+     * The snapshot codec writes the world epoch first, reads it back, fails an epoch beyond an {@code int}, and a copy
+     * keeps it (REQ-MP-015, ADR-0130).
+     */
+    @Test
+    void testSnapshotCodecEpoch()
+    {
+        final SnapshotCodec codec = new SnapshotCodec();
+        final SnapshotMessage message = new SnapshotMessage(4);
+        message.appendByte(SnapshotMessage.COMPLETE);
+        message.appendVarInt(3);
+        message.appendVarInt(0);
+        final NetReader reader = new NetReader(32);
+        final int[] epochs =
+        {
+            0, 1, 127, 128, Integer.MAX_VALUE
+        };
+        for (final int epoch : epochs)
+        {
+            message.setEpoch(epoch);
+            final NetWriter writer = new NetWriter(32);
+            codec.write(writer, message);
+            reader.load(writer);
+            assertEquals(epoch, reader.readVarInt());
+            reader.load(writer);
+            final SnapshotMessage read = codec.read(reader);
+            assertFalse(reader.hasFailed());
+            assertEquals(epoch, read.getEpoch());
+            assertEquals(3L, read.peekTick());
+            assertEquals(SnapshotMessage.sizeOfVarInt(epoch) + 1 + 1 + 3, writer.getSize());
+        }
+
+        final NetWriter beyond = new NetWriter(16);
+        beyond.writeVarInt(-1);
+        beyond.writeVarInt(0);
+        beyond.writeVarInt(0);
+        beyond.writeByte(SnapshotMessage.COMPLETE);
+        reader.load(beyond);
+        codec.read(reader);
+        assertTrue(reader.hasFailed());
+
+        final SnapshotMessage copy = new SnapshotMessage(1);
+        message.setEpoch(9);
+        copy.copyFrom(message);
+        assertEquals(9, copy.getEpoch());
     }
 
     /**
@@ -268,8 +316,8 @@ final class BaselineTest
         codec.write(large, message);
         final NetReader reader = new NetReader(32);
 
-        assertEquals(1 + 1 + 3, writer.getSize());
-        assertEquals(5 + 1 + 3, large.getSize());
+        assertEquals(1 + 1 + 1 + 3, writer.getSize());
+        assertEquals(1 + 5 + 1 + 3, large.getSize());
         reader.load(writer);
         final SnapshotMessage none = codec.read(reader);
         assertEquals(PlayerBaseline.NONE, none.getFrameAck());
@@ -283,6 +331,7 @@ final class BaselineTest
         assertEquals(2, SnapshotMessage.sizeOfVarInt(128));
 
         final NetWriter beyond = new NetWriter(16);
+        beyond.writeVarInt(0);
         beyond.writeVarInt(-1);
         reader.load(beyond);
         codec.read(reader);

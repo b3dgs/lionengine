@@ -41,6 +41,12 @@
             <artifactId>lionengine-core</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0117: Host holds the MulticastLock capability of the platform while it serves. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- Controllable time (ControllableNetworkTime) of the network test JAR (ADR-0045, ADR-0101). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -55,6 +61,21 @@
             <artifactId>lionengine-core</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- FakeMulticastLock of the platform-api test JAR, for the lock held by Host (ADR-0045, ADR-0117). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- HeadlessPlatform, the platform of the Host tests and of the dedicated server (ADR-0045). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-test-support</artifactId>
+            <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

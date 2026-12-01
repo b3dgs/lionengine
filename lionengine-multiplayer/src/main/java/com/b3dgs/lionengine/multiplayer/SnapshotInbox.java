@@ -27,7 +27,9 @@ import com.b3dgs.lionengine.network.MessageListener;
  * snapshot never replaces a newer one. A snapshot whose header is malformed is remembered, so that the client world
  * fails at its next update rather than inside the session. The acknowledgement of the input frames of every snapshot
  * received is kept, the newest only (ADR-0118), and so is the input lead of the newest snapshot that carries one,
- * a late or duplicated snapshot never replacing it (ADR-0125). Receiving allocates nothing.
+ * a late or duplicated snapshot never replacing it (ADR-0125). A snapshot of another world epoch than the one of its
+ * client world is dropped whole, its acknowledgement and lead included, and counted (ADR-0130). Receiving allocates
+ * nothing.
  * </p>
  */
 final class SnapshotInbox implements MessageListener<SnapshotMessage>
@@ -35,6 +37,8 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     /** The tick of no snapshot. */
     private static final long NONE = -1L;
 
+    /** The world epoch of the client world. */
+    private final int epoch;
     /** The snapshot kept. */
     private final SnapshotMessage pending = new SnapshotMessage();
     /** The tick of the snapshot kept, {@link #NONE} if none. */
@@ -51,17 +55,49 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     private boolean freshLead;
     /** {@code true} once a malformed snapshot arrived. */
     private boolean invalid;
+    /** The snapshots of another world epoch, dropped. */
+    private int foreign;
 
     /**
      * Creates an empty inbox.
+     *
+     * @param epoch The world epoch of the client world, not negative.
      */
-    SnapshotInbox()
+    SnapshotInbox(int epoch)
     {
         super();
+        this.epoch = epoch;
     }
 
     @Override
     public void onMessage(int senderId, SnapshotMessage message)
+    {
+        if (message.getEpoch() == epoch)
+        {
+            receive(message);
+        }
+        else
+        {
+            foreign++;
+        }
+    }
+
+    /**
+     * Returns the snapshots of another world epoch, dropped.
+     *
+     * @return The count since the creation.
+     */
+    int getForeign()
+    {
+        return foreign;
+    }
+
+    /**
+     * Receives a snapshot of the world epoch of the client world.
+     *
+     * @param message The snapshot.
+     */
+    private void receive(SnapshotMessage message)
     {
         final long tick = message.peekTick();
         frameAck = Math.max(frameAck, message.getFrameAck());

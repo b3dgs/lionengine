@@ -351,7 +351,7 @@ final class TickAlignmentTest
     @Test
     void testInboxLead()
     {
-        final SnapshotInbox inbox = new SnapshotInbox();
+        final SnapshotInbox inbox = new SnapshotInbox(ServerWorld.FIRST_EPOCH);
         assertEquals(SnapshotMessage.NO_LEAD, inbox.getLead());
         assertEquals(SnapshotMessage.NO_LEAD, inbox.takeLead());
 
