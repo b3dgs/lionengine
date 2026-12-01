@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.network.ServerConfig;
  * {@value #TICKS} ticks over a network that loses, duplicates, reorders and delays datagrams; every press and release
  * a client sends reaches the input of its player on the server once, at its tick or at most {@value #MAX_DELAY} ticks
  * later, nothing is seen that was not sent, nearly every frame is applied exactly as sent, no frame is dropped, and once
- * the scripts rest both inputs are at rest (REQ-MP-009, ADR-0038 section 6, ADR-0117).
+ * the scripts rest both inputs are at rest (REQ-MP-009, ADR-0038 section 6, ADR-0118).
  */
 final class InputConvergenceTest
 {

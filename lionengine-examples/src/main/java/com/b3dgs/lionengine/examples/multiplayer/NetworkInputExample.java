@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
  * Steers a car over the network with the same game code as a local game: input frames, the input of a player on the
- * server, and a command (REQ-MP-009, ADR-0117).
+ * server, and a command (REQ-MP-009, ADR-0118).
  *
  * <p>
  * The player's devices ({@code Cockpit}) tap the space bar every {@value #TAP_STEPS} steps and push the left stick

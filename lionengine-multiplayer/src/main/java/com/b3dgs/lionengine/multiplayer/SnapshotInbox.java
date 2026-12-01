@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.network.MessageListener;
  * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated
  * snapshot never replaces a newer one. A snapshot whose header is malformed is remembered, so that the client world
  * fails at its next update rather than inside the session. The acknowledgement of the input frames of every snapshot
- * received is kept, the newest only (ADR-0117). Receiving allocates nothing.
+ * received is kept, the newest only (ADR-0118). Receiving allocates nothing.
  * </p>
  */
 final class SnapshotInbox implements MessageListener<SnapshotMessage>

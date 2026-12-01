@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.network.PlayerList;
 /**
  * The inputs of the players of a server world: the listener of the messages of the clients, which gives their snapshot
  * acknowledgements to the snapshots and their frames to the input of each player, and the application of the frames
- * at each tick (REQ-MP-006, REQ-MP-009, ADR-0117).
+ * at each tick (REQ-MP-006, REQ-MP-009, ADR-0118).
  *
  * <p>
  * The input of a player is created when the player first appears among the connected players (its first message, a

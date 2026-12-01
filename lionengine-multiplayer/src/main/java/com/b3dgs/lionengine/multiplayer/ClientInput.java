@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.input.InputState;
 /**
  * The input of the local player of a client world: the frame of each client tick, quantized from the input source,
  * the {@link InputState} its decoded frames drive, and the unacknowledged frames sent to the server (REQ-MP-009,
- * ADR-0038 section 6, ADR-0117).
+ * ADR-0038 section 6, ADR-0118).
  *
  * <p>
  * The client tick starts at the first update that applies a snapshot once a round trip is measured: the tick of that

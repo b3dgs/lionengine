@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The server side of {@link NetworkInputExample}: a car per player, driven by the {@link Driver} from the input of
- * its player ({@link ServerWorld#inputOf(int)}), and the home orders applied when received (REQ-MP-009, ADR-0117).
+ * its player ({@link ServerWorld#inputOf(int)}), and the home orders applied when received (REQ-MP-009, ADR-0118).
  */
 final class Circuit
 {

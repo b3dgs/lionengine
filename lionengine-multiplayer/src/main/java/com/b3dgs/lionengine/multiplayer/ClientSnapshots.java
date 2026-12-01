@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.multiplayer;
 /**
  * The snapshots of a client world: the newest one received, the complete form of a delta rebuilt from its baseline,
  * the snapshots applied kept as baselines, and the acknowledgement the client sends to the server (REQ-MP-006,
- * REQ-MP-008, ADR-0115, ADR-0117).
+ * REQ-MP-008, ADR-0115, ADR-0118).
  *
  * <p>
  * The acknowledgement is the tick of the newest snapshot applied; it is a reset before the first snapshot applied and

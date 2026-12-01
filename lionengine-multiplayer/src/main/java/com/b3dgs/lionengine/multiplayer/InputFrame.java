@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.input.ActionKind;
 /**
  * The input of one player for one tick, quantized as it travels from a client to the server: for each digital action
  * whether it is down, was pressed and was released, for each analog action a signed 16-bit value (REQ-MP-009, ADR-0035,
- * ADR-0038 section 6, ADR-0117).
+ * ADR-0038 section 6, ADR-0118).
  *
  * <p>
  * A frame declares the input action layout of the {@link ReplicationSchema} ({@link ReplicationSchema#getActions()}).

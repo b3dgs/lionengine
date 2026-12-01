@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.multiplayer;
 /**
  * What a client sends at each update: the acknowledgement of the newest snapshot it applied and its unacknowledged
  * input frames; the value of the message type {@value ReplicationSchema#INPUT_TYPE_ID} (REQ-MP-006, REQ-MP-009,
- * ADR-0115, ADR-0117).
+ * ADR-0115, ADR-0118).
  *
  * <p>
  * Wire layout: the snapshot acknowledgement (varint, {@code 0} for a reset, otherwise the tick plus one), the tick of

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The run of {@link NetworkInputExample}: the time, the steps of both sides, the local game driven by the device state
  * with the same {@link Driver}, and the comparison of the frames the client sent with those the server applied
- * (REQ-MP-009, ADR-0117).
+ * (REQ-MP-009, ADR-0118).
  */
 final class DrivingRun
 {

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.network.PlayerList;
  * A snapshot larger than the limit is not sent to that player: it is counted, reported to the listener, and the player
  * keeps its baseline. The state of a player is created at its first snapshot (a warm-up cost) and given to the next
  * player once its player left; the steady state allocates nothing. Each snapshot starts with the acknowledgement of
- * the input frames of its player, the tick of the newest frame the server took from it (ADR-0117).
+ * the input frames of its player, the tick of the newest frame the server took from it (ADR-0118).
  * </p>
  */
 final class ServerSnapshots

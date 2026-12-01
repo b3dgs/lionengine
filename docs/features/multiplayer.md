@@ -132,7 +132,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Interpolation of proxies (`REQ-MP-008`).
 5. Tick alignment (`REQ-MP-010`).
 6. Prediction, replay and snap (`REQ-MP-011`).
-7. Standard codecs, `Host`, world epochs, allocation check; examples: a headless two-player platformer over loopback with simulated latency and loss, and an RTS-style order example (`REQ-MP-013` to `REQ-MP-015`).
+7. Standard codecs, `Host` (holding the platform's `MulticastLock` capability while it serves, which adds the dependency `multiplayer` → `platform-api`, ADR-0117), world epochs, allocation check; examples: a headless two-player platformer over loopback with simulated latency and loss, and an RTS-style order example (`REQ-MP-013` to `REQ-MP-015`).
 
 ## State (2026-12-01)
 
@@ -163,7 +163,7 @@ Batch 2 (2026-12-01), deltas against the acknowledged baseline, fragmented snaps
 - Allocation: none in steady state for capture, delta writing, sending, receiving, rebuilding, application and acknowledgement, with churn, with relevance changing every snapshot and under the conditions of the suite (`ReplicationAllocationTest`); memory about 64 captures on the server and 64 complete snapshots per client.
 - Tests: `DeltaTest`, `BaselineTest`, `DeltaReplicationTest`, `ConvergenceTest`, `ReplicationAllocationTest`, `ServerWorldTest`, `ClientWorldTest`, `RelevanceExampleTest`, and in `network` `FragmentedMessageTest` and `MessageTypeTest.testHashFragmented`; no new JDK API, so the device test `MultiplayerTest` is unchanged.
 
-Batch 3 (2026-12-01), input frames, the server frame buffer with the missing and late rules, the per-player `InputState` and commands, with the example `NetworkInputExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0117`](../decisions/0117-multiplayer-input-frames-server-buffer-and-commands.md) (owner answers and delegation of the batch):
+Batch 3 (2026-12-01), input frames, the server frame buffer with the missing and late rules, the per-player `InputState` and commands, with the example `NetworkInputExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0118`](../decisions/0118-multiplayer-input-frames-server-buffer-and-commands.md) (owner answers and delegation of the batch):
 
 - `InputFrame` (public): `new InputFrame(schema.getActions())`, `set(tick, actionFrame)` quantizing with `Math.rint` (half to even, `-v` gives `-q`), `decode(actionFrame)`, the readers, `copy`, `quantize` and `dequantize`, `NO_TICK` and `SCALE` (`32767`). Bytes of a frame: the digital actions in layout order, 3 bits each from the lowest bit, padded to a byte, then each analog value on two bytes, high byte first (6 bytes for 3 digital and 2 analog actions, 56 at most); a received frame with a padding bit set or a value of `-32768` is invalid. Views: `ClientWorld.getFrame()` and `ServerWorld.frameOf(playerId)`.
 - Message: `configure` registers `lionengine:snapshot` then `lionengine:input` (`UNRELIABLE_FRAGMENTED`, client to server), which replaces `lionengine:snapshot-ack`: at every client update while connected, the snapshot acknowledgement (`0` for a reset, else the tick plus one; a reset before the first snapshot applied and after a delta without baseline, until the next snapshot applied), the newest frame tick plus one (`0` without frame), a count in `[1, 32]` and the frames of consecutive ticks, oldest first. A message breaking the layout ends the connection with `PROTOCOL_ERROR`.

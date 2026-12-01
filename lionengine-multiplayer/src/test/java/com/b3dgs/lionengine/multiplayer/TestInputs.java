@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.input.Key;
 /**
  * The input actions of the tests and a scripted device: three digital actions (a tap, a long hold, a toggle) and two
  * analog actions (a stick and a trigger), driven step by step without devices and without allocation (REQ-MP-009,
- * ADR-0117).
+ * ADR-0118).
  */
 final class TestInputs
 {
