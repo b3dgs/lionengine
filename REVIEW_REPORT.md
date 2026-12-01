@@ -12,12 +12,12 @@ What it found, in order of weight:
 
 - **CI.** Each code pull request was built twice and merges queued behind each other's builds. Fixed: one build, merged by the build itself, about 15 % fewer runner-minutes per pull request and no more queueing or cancelled merges (section 4). The three merge paths were each exercised by a real pull request tonight.
 - **Documentation.** The contracts were consistent; the status documents were not: the README, the feature summary, the roadmap and the type catalog described the project of a week ago. Fixed in two pull requests; what needs wording from an ADR is listed for a `docs-checker` task.
-- **Performance on Android, unmeasured.** Two real costs on the frame path: trigonometry for every unrotated quad (fixed) and a mixer lock held while decoding (batch 1). Four more need a public method to remove and wait for the device measure of android-frontend batch 6 (`OQ-197`).
+- **Performance on Android, unmeasured.** Two real costs on the frame path: trigonometry for every unrotated quad (fixed) and a mixer lock held while decoding (batch 1). Four more need a public method to remove and wait for the owner's run of the Android benchmark on the reference phone (`OQ-197`).
 - **Tests that can pass without checking.** About 30 platform tests skip when the display is missing, and one window test still reads the screen: batches 5 and 6.
 - **Process.** An agent read about 80 KB of instructions and status before a batch, most of it repeated history; it now reads about 43 KB, with checklists and exact file lists (section 6, items 5 and 6, to double-check).
 - **Gaps against other 2D engines.** Save data, blend modes and primitives, particles, proportional text, tweens and interface widgets come first (section 2.4); none is in the roadmap yet.
 
-Six pull requests, all merged by the CI; ten follow-up batches proposed; two decision packets and five open questions for the owner (section 6).
+Seven pull requests, all merged by the CI; ten follow-up batches proposed; two decision packets and five open questions for the owner (section 6).
 
 ## 2. Findings by area
 
@@ -84,7 +84,7 @@ Read by three review agents on the main sources of the 35 Maven modules and the 
 | P4 | Medium | Every getter of `CommandBuffer` checks its entry index: about 22 checked calls per quad in both renderers | Decision (OQ-197: a bulk read path is a public API of `render-api`) |
 | P5 | Medium | No texture atlas: each image is its own texture, so sprites of several sheets in one layer cost a draw call per texture change | Decision (gap analysis, rank 8) |
 | P6 | Medium | `TileMap.render` adds one command per visible tile per frame (about 8,000 per layer at 1080p with 16-pixel tiles) | Decision (OQ-197: cached chunks need a render command for them) |
-| P7 | Medium | A system pays a full liveness check plus an `ArrayList` read per object and per trait (`TraitStorage.get` through `World.checkAlive`); traits are objects, not arrays of fields. Fine at 1,000 objects on the desktop (30 µs per step), unmeasured on a phone | Decision (OQ-197: an iteration API validated once per query; measure first with android-frontend batch 6) |
+| P7 | Medium | A system pays a full liveness check plus an `ArrayList` read per object and per trait (`TraitStorage.get` through `World.checkAlive`); traits are objects, not arrays of fields. Fine at 1,000 objects on the desktop (30 µs per step), unmeasured on a phone | Decision (OQ-197: an iteration API validated once per query; measure first on the reference phone, ADR-0145) |
 | P8 | Medium | `AwtFrame` allocates raster children and a `RescaleOp` for tinted entries, against its own Javadoc; `AwtCrt` recomputes row terms per pixel; `AwtCpuChain` copies the frame twice | Batch 3 |
 | P9 | Low | `Camera.getViewTransform` and `getViewRectangle` allocate a record per call (documented in `camera.md`; ART has no escape analysis) | Decision (OQ-197) |
 | P10 | Low | Every pointer move goes through the inbox ring of 1,024 events: a 1,000 Hz mouse in a slow frame can push out a button event | Batch 4 |
@@ -167,7 +167,8 @@ All against `rewrite/v11`, all merged by the CI itself (none by hand, none close
 | [#1048](https://github.com/b3dgs/lionengine/pull/1048) | Process: checklists, exact files to read, one place per fact | documentation path | `check-docs.py` |
 | [#1049](https://github.com/b3dgs/lionengine/pull/1049) | README, showcase screenshots, four logo proposals | documentation path | `check-docs.py`, the SVG files rendered and looked at |
 | [#1054](https://github.com/b3dgs/lionengine/pull/1054) | Small code fixes of the review (one module each, no public API) | code path | `mvn -B verify`, the structural checks, `check-sonar.py` |
-| this one | Review report, follow-up batches, five open questions | documentation path | `check-docs.py` |
+| [#1055](https://github.com/b3dgs/lionengine/pull/1055) | Review report, follow-up batches, five open questions | documentation path | `check-docs.py` |
+| this one | The report and the follow-up page brought up to date with android-frontend batch 6, merged by another session during the review | documentation path | `check-docs.py` |
 
 The third merge path, a draft made ready, was exercised by another session's pull request ([#1050](https://github.com/b3dgs/lionengine/pull/1050)) twenty minutes after the CI change: build of the merge result, wait for the two checks, merge.
 
@@ -200,7 +201,7 @@ The deferred work is written as ten batches in [`docs/features/review-follow-ups
 | Order | Batch | Module | Model | Effort | Depends on |
 |---|---|---|---|---|---|
 | 1 | Audio mixer without a lock held while mixing (P2) | `audio-mixer` | Opus | `xhigh` (threading) | nothing |
-| 2 | OpenGL batch path: buffer streaming, packed colors, bulk texture upload (P3) | `render-opengl` | Opus | `high` (measured on a device) | android-frontend batch 6 for the device measure |
+| 2 | OpenGL batch path: buffer streaming, packed colors, bulk texture upload (P3) | `render-opengl` | Opus | `high` (measured on a device) | the owner's run of `AndroidStepBenchmarkTest` on the reference phone (ADR-0145) for the device measure |
 | 3 | AWT renderer per-frame costs (P8) | `render-awt` | Sonnet | `medium` | nothing |
 | 4 | Pointer moves coalesced (P10) | `input-api` | Sonnet | `medium` | nothing |
 | 5 | Platform tests that fail instead of skipping (Q2) | aggregator POM, desktop test fixtures | Sonnet | `medium` | nothing |
@@ -210,58 +211,13 @@ The deferred work is written as ten batches in [`docs/features/review-follow-ups
 | 9 | Allocation tests of the frame path (P12) | `render-api`, `graphics`, `tilemap`, `input-api` (one pull request each) | Sonnet (`test-writer`) | `medium` | nothing |
 | 10 | Test helpers shared inside a module (Q9) | `showcase`, `runtime`, `network`, `multiplayer` (one pull request each) | Sonnet (`test-writer`) | `low` | nothing |
 
-Already in the batch status before the review and unchanged: android-frontend batch 6 (next), output-filtering batch 4 (the real `HQ2X`, after its license record), resources batch 4 (`resources-archive`, reserved for the local agents); each now lists its files to read.
+Already in the batch status before the review: android-frontend batch 6 (done meanwhile by another session, ADR-0145), output-filtering batch 4 (the real `HQ2X`, after its license record), resources batch 4 (`resources-archive`, reserved for the local agents); each now lists its files to read.
 
 A Fable row was added to the routing table: the integrated review before a phase and unattended runs over several topics, or an investigation an Opus `xhigh` session could not close. Not for single batches.
 
 ### Next batch prompt
 
-The next batch of the status table is android-frontend batch 6, as before the review:
-
-```text
-Model: Opus. Effort: xhigh (a new Android application module, a device benchmark and open points on the touch controls, docs/agent-workflow.md "Cloud model routing").
-
-Implement android-frontend batch 6 (the showcase games on Android and the Android measurements; REQ-PERF-002 and REQ-ECS-009 on Android) of docs/features/android-frontend.md and open a PR against rewrite/v11. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
-
-Depends on: nothing (batches 1 to 5 are merged: ADR-0114, ADR-0116, ADR-0122, ADR-0126, ADR-0144).
-
-Files to read (exact; nothing else up front):
-• docs/features/android-frontend.md: "Showcase on Android (batch 6, proposed)", "State", "Tests", "Acceptance criteria"
-• docs/decisions/0117-*.md: decision 4 (the Android benchmark device and the instrumentation test); docs/decisions/0138-*.md and 0143-*.md (the showcase launcher, gamepad seats and CRT settings); docs/decisions/0144-*.md (the Android screen modes)
-• lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/DesktopLauncher.java, AwtDesktop.java, LwjglDesktop.java, and the Game.create of each game (rally, reef, meadow)
-• android/examples/build.gradle.kts (the tasks sharedExamples and sharedAssets) and android/examples/src/main/java/com/b3dgs/lionengine/examples/android/DisplayModesAndroid.java
-• lionengine-traits/src/test/java/**/StepBenchmarkTest.java and the StepHarness of the ecs test JAR (the benchmark to port)
-• docs/testing.md: "Measured budgets" (the Android row); .claude/skills/engine-batch/pitfalls-android.md
-
-Context:
-• The three showcase games run on the AWT and LWJGL platforms through DesktopLauncher, with keyboard, mouse and gamepads; their menus assume a keyboard or a mouse.
-• AndroidPlatform, AssetProvider, BitmapFactoryDecoder, AndroidInput and AndroidAudioBackend exist; android/examples shares scenes and assets with lionengine-examples through two Gradle tasks.
-• The batch is PROPOSED on its page: its content is validated by the answers to the points below.
-
-Points to ask me first, in one round (each with the recommended option first):
-• Touch controls of the three games: on-screen buttons drawn by each game (recommended: no engine API, the games bind pointers to their actions) or a shared touch-pad helper in the showcase module.
-• The application: one android/showcase application with a game chooser (recommended) or one activity per game.
-• Sharing the game code: the showcase module compiled for Android through a shared-sources task like sharedExamples (recommended), or lionengine-showcase made a shared module (it is at Java 25 today).
-• The device measure: I run it on my phone and give you the numbers (ADR-0117), or the batch records the emulator numbers as indicative only.
-
-Scope:
-• android/showcase with the three games playable by touch and gamepad, audio paused in the background by the game, assets from the application; the step benchmark of REQ-ECS-009 as an instrumentation test in android/verification, outside the CI run.
-• Left out: composition, the monitor selection, any change to the games' rules.
-• New ADR: the next free number (check it right before writing).
-
-Tests:
-• Device tests launching each game and playing a few steps by injected touches; the benchmark test printing its report; DexContent and the API index check --android covering the new module.
-
-Acceptance (checked before the report):
-• ./gradlew :showcase:assembleDebug and the device tests pass on the API 21 emulator of the android job.
-• docs/testing.md holds the Android row of "Measured budgets" (device numbers, or marked as waiting for the owner's run).
-• docs/features/README.md: android-frontend 6 done, the Android track closed.
-
-Docs beyond the skill's standard list:
-• docs/android-compatibility.md ("Commands" line and the workflow, for the new module), README.md (playing the games on Android).
-```
-
-The first follow-up batch, once the owner validates the page:
+While the review ran, another session finished android-frontend batch 6 (the showcase games on Android, ADR-0145, [#1053](https://github.com/b3dgs/lionengine/pull/1053)): the next batch of the status table is now the feature page of `composition`, written and asked to the owner before any code, which that session's report covers. The prompt below is the first batch this review adds, ready to run once the owner validates the follow-up page:
 
 ```text
 Model: Opus. Effort: xhigh (threading between the game thread and the mixing thread, docs/agent-workflow.md "Cloud model routing").
@@ -314,7 +270,7 @@ Docs beyond the skill's standard list:
 | ID | Subject | Recommendation in the row |
 |---|---|---|
 | `OQ-196` | API index check of a documentation-only pull request (C9) | Leave it; the author runs the check |
-| `OQ-197` | Read paths of the per-frame loops: command buffer, tile map chunks, trait iteration, camera values (P4, P6, P7, P9) | Measure on the Android device first, then one ADR for the paths over budget |
+| `OQ-197` | Read paths of the per-frame loops: command buffer, tile map chunks, trait iteration, camera values (P4, P6, P7, P9) | Measure on the reference phone first (the benchmark tests of ADR-0145 exist, the run is the owner's), then one ADR for the paths over budget |
 | `OQ-198` | Unused `core` dependencies; LWJGL test settings of five modules and the missing macOS profile in `examples` (A5, A6) | Clean the POMs; centralize in the aggregator with the run on a Mac |
 | `OQ-199` | Conventions before the 11.0.0 API is frozen: closing, listeners, `@since` on test JARs, module names, the wording of the thread rule (A7, A8, Q10, D14) | One packet for the rules; keep the module names |
 | `OQ-200` | Size limit and shared helper for whole-file reads (Q4, Q5) | `Resources.readBytes(key, limit)` and `ResourceKey.getExtension()`, 1 MiB for shader files |
@@ -328,7 +284,7 @@ Docs beyond the skill's standard list:
 5. **`AGENTS.md` asks for less reading**: the state table and one section of `engine-features.md` instead of the whole page, and the files a batch prompt lists. The rules themselves are untouched.
 6. **The hand-off history of `agent-workflow.md` was deleted** (12 KB that repeated the feature pages; the git history keeps it), and the batch status rows were cut down to numbers, dates and ADRs. Check that nothing you relied on lived only there: I verified that each feature page has its "State" section, not every sentence.
 7. **A Fable row in the model routing table**, as you allowed; it recommends Fable for reviews and unattended multi-topic runs only.
-8. **"Objects and behaviors" is now *Available*** in `engine-features.md`, by the page's own rule (every batch merged with its example); the Android measure it still waits for is noted with android-frontend batch 6.
+8. **"Objects and behaviors" is now *Available*** in `engine-features.md`, by the page's own rule (every batch merged with its example); the Android measure it still waits for is the owner's run on the reference phone (ADR-0145).
 9. **`interfaces.md` section 3 was completed from the code** (seven module rows, eleven types) and `PacketProtection` marked as planned. `interfaces.md` is a `VALIDATED` catalog: I treated the additions as recording merged, reviewed APIs, not as changing a contract.
 10. **Two decision packets were filed as GitHub issues** (#1051, #1052), the place the mobile flow of `change-process.md` reads them from, rather than as files.
 11. **The follow-up page is `PROPOSED`** and its ten batches are listed in the batch status with "none done": remove the row if you do not want proposed work there.
