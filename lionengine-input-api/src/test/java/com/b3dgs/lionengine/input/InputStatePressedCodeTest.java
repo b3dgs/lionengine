@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Test the key capture of {@link InputState}: the first button pressed in a step, bound or not (REQ-IN-006,
- * ADR-0110).
+ * ADR-0111).
  */
 final class InputStatePressedCodeTest
 {

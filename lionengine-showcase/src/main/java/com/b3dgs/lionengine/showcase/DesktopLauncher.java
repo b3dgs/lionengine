@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 
 /**
  * Runs a game of the showcase on the desktop: a window, the keyboard and the mouse, and Java Sound (REQ-DOC-001,
- * ADR-0104, ADR-0111).
+ * ADR-0104, ADR-0112).
  *
  * <p>
  * The wiring of a desktop game: create the {@link AwtPlatform} with the logical frame size and the first display

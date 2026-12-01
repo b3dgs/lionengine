@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.input.Action;
 
 /**
  * The list of options of a game menu: which one is chosen, its choice with the keys or the mouse, and its drawing, the
- * label on the left, the value on the right, between markers when chosen (ADR-0104, ADR-0111).
+ * label on the left, the value on the right, between markers when chosen (ADR-0104, ADR-0112).
  *
  * <p>
  * The options are read through {@link Entries}; an option that is not active is dimmed and skipped. The text is drawn

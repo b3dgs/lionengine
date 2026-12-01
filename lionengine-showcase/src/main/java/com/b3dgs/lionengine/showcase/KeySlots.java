@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.showcase;
 import com.b3dgs.lionengine.input.InputCodes;
 
 /**
- * The rebindable keys of a game: one key code per slot, each slot its own key, and their menu labels (ADR-0111).
+ * The rebindable keys of a game: one key code per slot, each slot its own key, and their menu labels (ADR-0112).
  *
  * <p>
  * Setting a key already used by another slot moves to that slot the previous key of the slot set, so that two slots

@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
  * The display options of a game menu: the screen mode, and the resolution, which means the window size in a window and
- * the display mode in full screen (ADR-0104, ADR-0111).
+ * the display mode in full screen (ADR-0104, ADR-0112).
  *
  * <p>
  * The choices come from the platform: the screen modes it supports, the window sizes that are whole multiples of the

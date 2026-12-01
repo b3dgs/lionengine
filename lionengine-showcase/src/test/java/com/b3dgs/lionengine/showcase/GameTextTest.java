@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link GameText}: the width of a text and the commands of the drawing with a font made in memory, through the
- * bitmap font of the engine (ADR-0111).
+ * bitmap font of the engine (ADR-0112).
  */
 final class GameTextTest
 {

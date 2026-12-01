@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.input.InputState;
 
 /**
  * A game of the showcase, as its launcher sees it: the input state to attach the devices to, the inbox of the loop,
- * the audio backend, and its run (ADR-0104, ADR-0111).
+ * the audio backend, and its run (ADR-0104, ADR-0112).
  *
  * <p>
  * Use: attach the input devices to {@link #getInput()} and the audio backend with {@link #attach(AudioBackend)}, then

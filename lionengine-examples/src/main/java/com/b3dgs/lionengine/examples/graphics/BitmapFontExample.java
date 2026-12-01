@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Draws the heads-up display of a game with a bitmap font: a title centered, a label on the left and a score on the
- * right, written each frame into a reused buffer (REQ-SPRITE-011, ADR-0110).
+ * right, written each frame into a reused buffer (REQ-SPRITE-011, ADR-0111).
  *
  * <p>
  * The font image is a grid of 8 by 8 pixel glyphs, one per character, here the space, the upper-case letters and the

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.input.Key;
 
 /**
  * Test {@link Settings} and {@link Controls}: the default options, the values wrapping around, the keys swapped when
- * taken by another slot, and the keys of the players read as directions (ADR-0111).
+ * taken by another slot, and the keys of the players read as directions (ADR-0112).
  */
 final class SettingsTest
 {

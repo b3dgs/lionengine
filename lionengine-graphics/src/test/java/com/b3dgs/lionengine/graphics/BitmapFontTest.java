@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link BitmapFont}: the glyph of each character, the case and fallback rules, the width, the commands of a text
- * for each alignment, the refusals and the absence of allocation (REQ-SPRITE-011, ADR-0110).
+ * for each alignment, the refusals and the absence of allocation (REQ-SPRITE-011, ADR-0111).
  */
 final class BitmapFontTest
 {

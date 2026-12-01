@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Test {@link WalkSystem#walk(Maze, Walker, double)} and {@link Walker}: straight walks, turns at the center of a tile,
- * early wishes, reversals, stops at walls, tunnels and the door of the house (ADR-0111).
+ * early wishes, reversals, stops at walls, tunnels and the door of the house (ADR-0112).
  */
 final class WalkSystemTest
 {

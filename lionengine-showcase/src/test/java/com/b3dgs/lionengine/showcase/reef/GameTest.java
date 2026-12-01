@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Plays Pearl Puff on the headless platform, with the recording renderer and the fake audio backend: the real game
  * code, driven by input events applied to its input state as the desktop adapter does (REQ-DOC-001, REQ-TEST-001,
- * ADR-0111).
+ * ADR-0112).
  */
 final class GameTest
 {

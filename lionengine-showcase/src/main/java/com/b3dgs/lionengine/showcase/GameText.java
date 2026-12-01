@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * Draws the text of a game with its bitmap font ({@link BitmapFont} of the engine) into the render commands of the
- * frame, scaled by a whole factor so the pixels stay sharp, and tinted (ADR-0104, ADR-0110, ADR-0111).
+ * frame, scaled by a whole factor so the pixels stay sharp, and tinted (ADR-0104, ADR-0111, ADR-0112).
  *
  * <p>
  * The layer of the text is the one of the font. Numbers and times are written into a reused buffer, so drawing them

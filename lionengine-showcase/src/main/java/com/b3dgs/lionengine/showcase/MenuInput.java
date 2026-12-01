@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.input.Key;
 
 /**
  * The input of a game menu: one {@link InputState} for the keyboard and the mouse, the motion of the mouse pointer, and
- * the capture of a key to bind (ADR-0110, ADR-0111).
+ * the capture of a key to bind (ADR-0111, ADR-0112).
  *
  * <p>
  * The game reads actions only. To bind a key, the menu starts a capture and reads the next key pressed

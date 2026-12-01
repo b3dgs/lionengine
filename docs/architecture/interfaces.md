@@ -94,7 +94,7 @@ Names already fixed by ADR-0037, ADR-0038, ADR-0040 and the feature pages. *Bold
 | `multiplayer` | `.multiplayer` | `ReplicationSchema`, `TraitCodec<T>`, `ReplicatedTypeFactory`, `RelevanceFilter`, `StandardCodecs`, `ServerWorld`, `ClientWorld`, `Host`, `Replicated`, `NetProxy`, `InputFrame` | [`multiplayer.md`](../features/multiplayer.md) |
 | `test-support` | `.testsupport` | `HeadlessPlatform`, `RecordingBackend`, `RecordedCommand`; the manually driven loop is a `GameLoop` on the controllable clock (ADR-0045) | [`platform-and-rendering.md`](../features/platform-and-rendering.md), [`game-loop.md`](../features/game-loop.md) |
 | `examples` | `.examples` | none (applications) | every page |
-| `showcase` | `.showcase` | `Showcase`, `ShowcaseGame`, `DesktopLauncher`, `DisplayOptions`, `GameText`, `KeySlots`, `MenuInput`, `MenuList`, `PackagedResources` (shared by the games, ADR-0111); `rally.Game`, `rally.NeonRally`, `reef.Game`, `reef.PearlPuff` (applications, ADR-0104, ADR-0111) | every page |
+| `showcase` | `.showcase` | `Showcase`, `ShowcaseGame`, `DesktopLauncher`, `DisplayOptions`, `GameText`, `KeySlots`, `MenuInput`, `MenuList`, `PackagedResources` (shared by the games, ADR-0112); `rally.Game`, `rally.NeonRally`, `reef.Game`, `reef.PearlPuff` (applications, ADR-0104, ADR-0112) | every page |
 
 Implementation modules (`platform-*`, `render-*`, `resources-*`, `audio-*`, `graphics-*`, `input-*`) implement the seams above. The only types they add for other modules are capability types: `AwtSurface` (`platform-awt`) and the Wi-Fi multicast lock capability of `platform-android` (ADR-0039).
 
