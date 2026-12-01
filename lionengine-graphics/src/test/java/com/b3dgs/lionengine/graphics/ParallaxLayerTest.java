@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link ParallaxLayer}: the copies covering the frame at each scroll, the factors, the offset, the drift
- * wrapping, the repeat on each axis, the layer, the refused arguments and no allocation (REQ-SPRITE-012, ADR-0135).
+ * wrapping, the repeat on each axis, the layer, the refused arguments and no allocation (REQ-SPRITE-012, ADR-0136).
  */
 final class ParallaxLayerTest
 {

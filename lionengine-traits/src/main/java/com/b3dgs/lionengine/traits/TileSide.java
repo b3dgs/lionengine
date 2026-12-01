@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 /**
  * The side of an object that a solid shape or a one-way platform stopped during the tile push-out of
- * {@link CollisionSystem} (REQ-STD-012, ADR-0135).
+ * {@link CollisionSystem} (REQ-STD-012, ADR-0136).
  *
  * @since 11.0.0
  */

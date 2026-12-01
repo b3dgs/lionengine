@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * A stomp told from a hit by the side of a contact (REQ-STD-013, ADR-0030, ADR-0135).
+ * A stomp told from a hit by the side of a contact (REQ-STD-013, ADR-0030, ADR-0136).
  *
  * <p>
  * A guard of one meter stands at the origin. A falling hero comes down onto it from above, a walking hero runs into it

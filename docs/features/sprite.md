@@ -38,7 +38,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 3. Color transforms: capability query, per-frame tint and alpha, CPU bake (`REQ-SPRITE-004`).
 4. Template color variants (`REQ-SPRITE-005`). The sheet loader of [`sprite-sheet.md`](sprite-sheet.md) batch 4 already checks the `templates` of a definition and keeps nothing; this batch builds the color mappings from them.
 5. Bitmap font: text drawn from the cells of a sheet (`REQ-SPRITE-011`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games.
-6. Parallax layer: an image scrolled at a fraction of the view, repeated and drifting (`REQ-SPRITE-012`, ADR-0135), added at the owner's request of 2026-12-01 for the platform game of the showcase.
+6. Parallax layer: an image scrolled at a fraction of the view, repeated and drifting (`REQ-SPRITE-012`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
 
 ## State (2026-12-01)
 
@@ -75,7 +75,7 @@ Batch 5 (2026-11-30), bitmap font, with the example `BitmapFontExample` and its 
 - `BitmapFont(sheet, characters, advance)`: one glyph per cell, the characters in cell order, each once, at most one per cell; monospaced, the line as high as a cell. `getGlyph(char)`: its cell, else the cell of its upper-case form, else the one of `?`, else `NO_GLYPH`; a space never drawn. `getWidth(text, scale)`: characters times advance times scale. `draw(commands, text, x, y, align, scale, tint)`: one command per drawn character (sheet texture, cell, top-left position, whole-factor scale, tint, the layer of `setLayer`, `0` by default), the position the left edge, center or right edge by `TextAlign`; a `CharSequence` read without copy, nothing allocated; refusals with `IllegalArgumentException`, a released sheet with `IllegalStateException`.
 - Tests: `BitmapFontTest`, `BitmapFontExampleTest`; device test `GraphicsTest.testBitmapFont` on API 21.
 
-Batch 6 (2026-12-01), parallax layer, with the example `ParallaxExample` and its API-index row. The details follow [ADR-0135](../decisions/0135-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md):
+Batch 6 (2026-12-01), parallax layer, with the example `ParallaxExample` and its API-index row. The details follow [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md):
 
 - `ParallaxLayer(Image)`: `setFactor`, `setOffset`, `setDrift`, `setRepeat` (X only by default), `setLayer`, `advance(seconds)`, `render(commands, scrollX, scrollY, width, height)` with the scroll of the view in pixels, Y up; the image at `offsetX - scrollX * factorX + driftX`, `offsetY + scrollY * factorY - driftY`, rounded down, repeated to cover the frame; the drift wraps within one image; the layer does not own its image; no allocation (the remainder in project code, `Math.floorMod` needing API 24).
 - Tests: `ParallaxLayerTest`, `ParallaxExampleTest`; device test `GraphicsTest.testParallaxLayer`.

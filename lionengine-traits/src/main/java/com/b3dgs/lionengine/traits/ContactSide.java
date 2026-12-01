@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.traits;
 /**
  * The side from which an object met another one, told from their boxes at the previous step: for example a fox
  * falling onto a monster comes from {@link #ABOVE} it, while running into it comes from its {@link #LEFT} or its
- * {@link #RIGHT} (REQ-STD-013, ADR-0135).
+ * {@link #RIGHT} (REQ-STD-013, ADR-0136).
  *
  * <p>
  * {@link #of(Transformable, Collidable, Transformable, Collidable, double)} compares the boxes of the two objects at

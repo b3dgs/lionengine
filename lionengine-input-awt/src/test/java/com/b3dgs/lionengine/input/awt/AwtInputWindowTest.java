@@ -68,6 +68,11 @@ final class AwtInputWindowTest
     private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(10L);
     /** Wait between two checks, in nanoseconds. */
     private static final long RETRY_NANOS = TimeUnit.MILLISECONDS.toNanos(20L);
+    /**
+     * Longest wait for a step to see the pointer at the position of a move while the test looks for the canvas, in
+     * nanoseconds: the delivery of one event, with a wide margin.
+     */
+    private static final long CONFIRM_NANOS = TimeUnit.MILLISECONDS.toNanos(500L);
     /** Delay of the robot after each event, in milliseconds. */
     private static final int ROBOT_DELAY = 20;
     /** Action of the space key. */
@@ -188,6 +193,12 @@ final class AwtInputWindowTest
      * turn, so that a step that saw an earlier move, delivered late, cannot confirm the location of this one.
      * </p>
      *
+     * <p>
+     * The step is awaited at most {@link #CONFIRM_NANOS}, so that a wrong location costs a bounded time and the next
+     * call tries the other one. {@code Robot.waitForIdle()} is not used: on the virtual display, while AWT reported a
+     * stale window location, it blocked from a third of a second to nearly three seconds per call.
+     * </p>
+     *
      * @param robot The robot.
      * @param canvas The canvas.
      * @param move The index of the call.
@@ -207,16 +218,32 @@ final class AwtInputWindowTest
         final Point origin = origin(canvas, move);
         final int offset = MARK + move % OFFSETS;
         robot.mouseMove(origin.x + canvas.getWidth() / 2 + offset, origin.y + canvas.getHeight() / 2 + MARK);
-        robot.waitForIdle();
-        final double[] seen = pointer.get();
-        final boolean confirmed = seen[2] > 0.0
-                                  && Math.abs(seen[0] - (AwtInputFixtures.WIDTH / 2.0 + offset)) < OFFSET_TOLERANCE
-                                  && Math.abs(seen[1] - (AwtInputFixtures.HEIGHT / 2.0 + MARK)) < OFFSET_TOLERANCE;
+        final long end = System.nanoTime() + CONFIRM_NANOS;
+        boolean confirmed = isAt(pointer.get(), offset);
+        while (!confirmed && System.nanoTime() < end)
+        {
+            LockSupport.parkNanos(RETRY_NANOS);
+            confirmed = isAt(pointer.get(), offset);
+        }
         if (confirmed)
         {
             found.set(origin);
         }
         return confirmed;
+    }
+
+    /**
+     * Tells whether a step saw the pointer inside, at the position of a move while the test looks for the canvas.
+     *
+     * @param seen The pointer seen by the last step: horizontal and vertical position, {@code 1} if inside.
+     * @param offset The offset of the move right of the center, in screen pixels.
+     * @return {@code true} if the pointer is inside, at the position of the move.
+     */
+    private static boolean isAt(double[] seen, int offset)
+    {
+        return seen[2] > 0.0
+               && Math.abs(seen[0] - (AwtInputFixtures.WIDTH / 2.0 + offset)) < OFFSET_TOLERANCE
+               && Math.abs(seen[1] - (AwtInputFixtures.HEIGHT / 2.0 + MARK)) < OFFSET_TOLERANCE;
     }
 
     /**
@@ -306,7 +333,6 @@ final class AwtInputWindowTest
             await(() -> jumps.get() > 0, "Key not seen in time");
             robot.mouseMove(center.x + canvas.getWidth() / 2 + OUTSIDE, center.y);
             await(() -> pointer.get()[2] < 1.0, "Pointer not outside in time");
-            robot.waitForIdle();
         }
         finally
         {
@@ -378,7 +404,6 @@ final class AwtInputWindowTest
             await(() -> released.get() > 0, "Release not seen in time");
             assertEquals(0, down.get());
             robot.keyRelease(KeyEvent.VK_SPACE);
-            robot.waitForIdle();
         }
         finally
         {

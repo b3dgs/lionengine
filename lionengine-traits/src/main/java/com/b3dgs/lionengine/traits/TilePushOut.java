@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <li>the {@link Jumpable} of the object, if any, is grounded if and only if the Y pass pushed it up; with neither
  * shapes nor platforms, nothing is pushed and the flags are not written;</li>
  * <li>each pass that stopped the object reports the side and the shape to the {@link TileContactListener}s, the shape
- * at the bound nearest to the center of the object on the other axis (ADR-0135).</li>
+ * at the bound nearest to the center of the object on the other axis (ADR-0136).</li>
  * </ol>
  *
  * <p>

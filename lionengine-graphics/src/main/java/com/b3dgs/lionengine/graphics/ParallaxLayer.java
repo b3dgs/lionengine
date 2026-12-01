@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 /**
  * A background layer drawn in parallax: an image that scrolls at a fraction of the camera, repeated to fill the frame,
  * optionally drifting by itself, for skies, mountains, clouds and forests behind a scrolling game (REQ-SPRITE-012,
- * ADR-0135).
+ * ADR-0136).
  *
  * <p>
  * Units: pixels of the logical frame. The scroll given to {@link #render(CommandBuffer, double, double, int, int)} is

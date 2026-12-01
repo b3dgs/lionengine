@@ -729,7 +729,7 @@ public final class GraphicsTest
 
     /**
      * A parallax layer repeats its image to cover the frame at a fraction of the scroll, and drifts (REQ-SPRITE-012,
-     * ADR-0135, ParallaxLayerTest).
+     * ADR-0136, ParallaxLayerTest).
      *
      * @throws IOException If a resource cannot be written.
      */

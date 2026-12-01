@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
- * Reads the objects of the object layers of a Tiled map (REQ-MAP-010, ADR-0135).
+ * Reads the objects of the object layers of a Tiled map (REQ-MAP-010, ADR-0136).
  *
  * <p>
  * Each object layer ({@code "type": "objectgroup"}) at the top level holds an array {@code objects}; each object has

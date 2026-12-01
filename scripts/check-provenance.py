@@ -30,6 +30,8 @@ ASSET_EXTENSIONS = {
     ".tmj", ".tsj", ".tmx", ".tsx",
     # definition files
     ".json",
+    # libretro shader files and presets, often third-party (ADR-0135)
+    ".glsl", ".glslp",
 }
 FOLDER_FILE = "provenance.json"
 SUFFIX = ".provenance.json"

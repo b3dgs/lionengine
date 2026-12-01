@@ -452,7 +452,7 @@ final class Stage
     }
 
     /**
-     * Receives the tile contacts of the collision: the cell the head of the fox hits from below is bumped (ADR-0135).
+     * Receives the tile contacts of the collision: the cell the head of the fox hits from below is bumped (ADR-0136).
      *
      * @param object The object stopped.
      * @param side The side of the object.

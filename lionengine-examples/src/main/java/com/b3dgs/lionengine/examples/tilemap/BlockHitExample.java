@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.TileSide;
 
 /**
- * A block hit from below, found by a tile contact listener (REQ-STD-012, ADR-0083, ADR-0135).
+ * A block hit from below, found by a tile contact listener (REQ-STD-012, ADR-0083, ADR-0136).
  *
  * <p>
  * The map is 8 by 6 tiles of one meter: a floor of rock and two blocks side by side at {@code (3, 3)} and

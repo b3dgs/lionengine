@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
 
 /**
  * A level drawn in Tiled with its objects: the tile layer and an object layer of spawns, read together
- * (REQ-MAP-010, ADR-0088, ADR-0135).
+ * (REQ-MAP-010, ADR-0088, ADR-0136).
  *
  * <p>
  * {@code TiledMapLoader.loadLevel} gives the tile map and the objects of the object layers, in tiles from the

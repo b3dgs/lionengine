@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -264,8 +265,8 @@ public final class RecordingBackend implements RenderBackend, TextureStore
      * {@inheritDoc}
      *
      * <p>
-     * This backend acts as a GPU backend (ADR-0064): a registered filter is supported when it has a fragment shader,
-     * which is never run.
+     * This backend acts as a GPU backend (ADR-0064): a registered filter is supported when it has a fragment shader or
+     * passes (ADR-0135), which are never run.
      * </p>
      */
     @Override
@@ -277,9 +278,10 @@ public final class RecordingBackend implements RenderBackend, TextureStore
             throw new IllegalArgumentException("Invalid custom filter: " + id);
         }
         final FilterValues parameters = new FilterValues(filter.getParameters());
+        final List<FilterPass> passes = FilterPass.check(filter);
         custom.put(id.id(), filter);
         values.put(id, parameters);
-        if (filter.getFragmentShader() != null)
+        if (filter.getFragmentShader() != null || !passes.isEmpty())
         {
             filters.add(id);
         }

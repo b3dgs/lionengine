@@ -64,7 +64,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * solid cell in the world placement, row by row from the bottom-left, nothing outside the map, and follows set,
  * clear and destroy, the collision coming from the code or from the Tiled tile property {@code collision}
  * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132), and the objects of the object
- * layers (ADR-0135). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
+ * layers (ADR-0136). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
  * TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest). The
  * tileset image
  * comes from a stand-in decoder, so that the test needs no image encoder.
@@ -606,7 +606,7 @@ public final class TileMapTest
 
     /**
      * A Tiled map with an object layer loads its objects in tiles from the bottom-left, Y up, with their types and
-     * properties as text; a polygon is refused (REQ-MAP-010, ADR-0135, TiledLevelTest).
+     * properties as text; a polygon is refused (REQ-MAP-010, ADR-0136, TiledLevelTest).
      *
      * @throws IOException If a resource cannot be written.
      */

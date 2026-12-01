@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <p>
  * Presentation only: its time advances with the frames ({@link #advance(double)}), not with the update steps, so the
  * clouds keep drifting while a game is paused, and it changes nothing of the game. Each layer is a
- * {@link ParallaxLayer} of an image the width of the frame, repeated side by side (ADR-0135).
+ * {@link ParallaxLayer} of an image the width of the frame, repeated side by side (ADR-0136).
  * </p>
  */
 final class Backdrop

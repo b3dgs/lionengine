@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Tests of the object layers of {@link TiledMapLoader#loadLevel(SheetGroup, ResourceKey)}: rectangles, points, tile
  * objects and ellipses in tiles from the bottom-left, Y up, names, types and classes, properties as text, layers in
  * order, a map without objects, {@code load} still ignoring the object layers, and the refused objects (REQ-MAP-010,
- * ADR-0135).
+ * ADR-0136).
  */
 final class TiledLevelTest
 {

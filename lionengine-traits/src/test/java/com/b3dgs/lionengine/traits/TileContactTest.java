@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.physics.Box;
 /**
  * Tests of the tile contacts of {@link CollisionSystem}: a wall on each side, a floor, a ceiling and its nearest cell
  * at a seam, a platform, nothing for a resting object, the listeners added and removed, the refused arguments, and no
- * allocation (REQ-STD-012, ADR-0135).
+ * allocation (REQ-STD-012, ADR-0136).
  */
 final class TileContactTest
 {

@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.JsonValue;
  * Fields read: {@code orientation} ({@code orthogonal} only), {@code infinite} ({@code false} by default, {@code true}
  * refused), {@code width} and {@code height} in tiles and {@code tilewidth} and {@code tileheight} in pixels
  * (positive), {@code layers} (exactly one {@code tilelayer} at the top level; the {@code objectgroup} layers at the top
- * level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} only (ADR-0135); {@code imagelayer} and
+ * level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} only (ADR-0136); {@code imagelayer} and
  * {@code group} layers ignored with their content; any other type refused) and {@code tilesets} (exactly one).
  * Other fields, properties included, are ignored.
  * </p>

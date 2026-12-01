@@ -27,7 +27,7 @@
 | Contract skeleton | Phase 0 batch after the build skeleton that declares, with complete Javadoc and no behavior beyond value types, the cross-module contracts listed in `architecture/interfaces.md` (ADR-0049). |
 | Core library desugaring | Android build feature that makes some newer Java library APIs available on older Android versions. |
 | Coyote time | The short time, default 0.1 s, during which `JumpSystem` still accepts a jump after the last step an object was seen grounded, for example just after walking off a ledge; counted down by the step in `Jumpable.getCoyoteRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
-| Custom filter | An output filter supplied by a game: `CustomFilter` of `render-api`, with its `OutputFilter` id and `FilterKind` (scaling or post), a fragment shader `ResourceKey`, with an optional vertex shader, and/or a `CpuFilter`, and its parameters (`FilterParameter`), registered explicitly on the render backend (ADR-0033, ADR-0047, ADR-0131). |
+| Custom filter | An output filter supplied by a game: `CustomFilter` of `render-api`, with its `OutputFilter` id and `FilterKind` (scaling or post), a fragment shader `ResourceKey`, with an optional vertex shader, and/or a `CpuFilter`, and its parameters (`FilterParameter`), or passes (`FilterPass`), registered explicitly on the render backend (ADR-0033, ADR-0047, ADR-0131, ADR-0135). |
 | D8 / R8 | Android tools that convert Java bytecode to DEX (D8) and shrink/optimize it (R8). |
 | Definition file | A JSON data file declaring `"format"` and `"version"` (sprite sheet, tileset, object definition), read by the strict reader of `core` (ADR-0028, ADR-0032). |
 | DEX | Dalvik Executable: the bytecode format run by Android. |
@@ -38,6 +38,7 @@
 | Engine change request | A need raised by a game that the engine does not cover; filed as a GitHub issue instead of being worked around inside the game (ADR-0023). |
 | Entity | In ECS, an identifier grouping components. Called "object" in this engine. |
 | Extrapolation | Presentation-only prediction of a visual state beyond the last known simulation state; opt-in, never fed back into the simulation (ADR-0017). |
+| Filter pass | One pass of a custom filter made of several: `FilterPass` of `render-api`, with its shaders in the engine or the libretro format, its output size (`PassScale`, per axis relative to the source, to the output or absolute), its sampling, a frame-count modulo and an alias; it reads the previous pass and the original frame, the input of the filter (ADR-0135). |
 | Flush | Single point at the end of each simulation step where the command buffer is applied and structural events are delivered (ADR-0011, ADR-0030). |
 | Frame boundary | Point between two presentations, outside any simulation update; a display or filter change requested while presentations are skipped applies at the next presentation (ADR-0002). |
 | Frameskipping | Dropping a presentation (render) when the machine cannot keep up, without dropping simulation computations. |
@@ -54,6 +55,7 @@
 | Jump buffer | The short time, default 0.1 s, during which `JumpSystem` keeps a jump pressed in the air, so that the object jumps at the first step it is seen grounded if that comes in time; counted down by the step in `Jumpable.getBufferRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
 | Lag cap | Maximum real time added to the accumulator in one iteration (default 0.25 s); the excess is dropped and reported (ADR-0017, ADR-0031). |
 | Layer and mask (collision) | Two objects collide only if each one's mask includes the other's layer (ADR-0030); both are `int` bit sets, one bit per layer, 32 layers (ADR-0082). |
+| Libretro shader, preset | A shader file of the libretro GLSL format, both stages in one file under `VERTEX` and `FRAGMENT`, with `#pragma parameter` lines, and a `.glslp` preset listing its passes; loaded as a custom filter by `LibretroShaders` of `render-libretro`. The engine ships none; a game records the license of each it uses (ADR-0023, ADR-0135). |
 | Logical resolution | Resolution in pixels of the frame the game renders, independent of the output display mode. |
 | Long sound | Music or ambient sound, streamed by default, released when no longer needed (ADR-0004, ADR-0027). |
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |

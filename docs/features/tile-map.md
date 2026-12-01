@@ -39,7 +39,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Auto-tiling rules and destruction, tile-changed listener (`REQ-MAP-006`, `REQ-MAP-007`, `REQ-MAP-002`).
 5. Tile collision through the `physics` shape query (`REQ-MAP-008`).
 6. One-way platform tiles, found by a platform query and landed on by the push-out of the standard traits (`REQ-MAP-009`, ADR-0132), added at the owner's request for the platform game of the showcase.
-7. Object layers of Tiled maps read with the tile layer (`REQ-MAP-010`, ADR-0135), added at the owner's request of 2026-12-01 for the platform game of the showcase.
+7. Object layers of Tiled maps read with the tile layer (`REQ-MAP-010`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
 
 ## State (2026-12-01)
 
@@ -92,7 +92,7 @@ Batch 6 (2026-12-01), one-way platform tiles, with the example `OneWayPlatformEx
 - `CollisionSystem.setPlatformQuery(ShapeQuery)` and `getPlatformQuery()` (`traits`): in the Y pass of an object moving down, a platform overlapping its box whose top is at or under the bottom of the box at the previous position counts as a solid shape; never on X, moving up or from under the top. The push-out runs with platforms alone; with neither query nothing is pushed.
 - Tests: `TileMapCollisionTest.testPlatforms`, `TileMapPlatformQueryContractTest`, `TiledMapLoaderTest` (the value `"one-way"`), `PlatformCollisionTest` (in `traits`), `OneWayPlatformExampleTest`; device tests `TileMapTest.testLoadCollision` and `PhysicsTest.testPlatforms`, checked on the JVM with a temporary JUnit 5 copy.
 
-Batch 7 (2026-12-01), Tiled object layers, with the example `TiledObjectsExample` and its API-index row. The details follow [ADR-0135](../decisions/0135-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (owner answers of 2026-12-01):
+Batch 7 (2026-12-01), Tiled object layers, with the example `TiledObjectsExample` and its API-index row. The details follow [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (owner answers of 2026-12-01):
 
 - `TiledMapLoader.loadLevel(group, key)` returns `TiledLevel(map, objects)` with `getObjects(type)`; `load` is unchanged and ignores object layers.
 - `TiledObject(name, type, x, y, width, height, properties)` in tiles of the map from its bottom-left corner, Y up: rectangles, points (size `0`), tile objects (`gid`, anchored at their bottom in Tiled), ellipses (their bounds); `type` or the `class` of Tiled 1.9; properties as text; `getCenterX`, `getCenterY`, `getProperty`. Every object layer at the top level, in order; polygons, polylines, texts, rotations, negative sizes and properties of another kind refused, before the tileset enters the group.

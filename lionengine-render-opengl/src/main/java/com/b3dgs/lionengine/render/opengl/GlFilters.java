@@ -21,10 +21,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -33,14 +35,17 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Output filters of the OpenGL renderer: the standard filters it implements, the registered custom filters with a
- * fragment shader, and the values of their parameters (ADR-0062, ADR-0064, ADR-0114, ADR-0127, ADR-0131,
- * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
+ * fragment shader or passes, and the values of their parameters (ADR-0062, ADR-0064, ADR-0114, ADR-0127, ADR-0131,
+ * ADR-0135, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007,
+ * REQ-FILTER-008).
  *
  * <p>
  * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#CRT} (the program of
  * {@link GlShaders#CRT_FRAGMENT}, given the logical frame size and the values of its parameters), and every registered
- * custom filter that has a fragment shader, of the kind it was registered with, with its vertex shader if it has one.
- * The shader texts are read once, at the registration, from the resources of the backend. {@link OutputFilter#HQ2X} is
+ * custom filter that has a fragment shader, with its vertex shader if it has one, or passes
+ * ({@link CustomFilter#getPasses()}: a program per pass, of the engine format or of the libretro format), of the kind
+ * it was registered with; each is a {@link GlPassFilter}. The shader texts are read once, at the registration, from the
+ * resources of the backend. {@link OutputFilter#HQ2X} is
  * not implemented yet: the platform replaces it with bilinear and reports it (ADR-0006). The values of the parameters
  * of the CRT and of every registered custom filter, whatever its implementations, are kept here and read by the
  * programs at each pass. Thread: the runtime thread.
@@ -57,8 +62,8 @@ final class GlFilters
     private final int version;
     /** Registered custom filters by registry id. */
     private final Map<String, CustomFilter> custom = new HashMap<>();
-    /** Programs of the CRT filter and of the registered custom filters with a fragment shader, by registry id. */
-    private final Map<String, GlFilterProgram> programs = new HashMap<>();
+    /** GPU implementations of the CRT filter and of the registered custom filters, by registry id. */
+    private final Map<String, GlPassFilter> programs = new HashMap<>();
     /** Values of the parameters of the CRT and of the registered custom filters, by identifier and kind. */
     private final Map<OutputFilter, FilterValues> values = new HashMap<>();
 
@@ -78,17 +83,23 @@ final class GlFilters
         final FilterValues crt = new FilterValues(FilterParameter.standard(OutputFilter.CRT));
         values.put(OutputFilter.CRT, crt);
         programs.put(OutputFilter.CRT.id(),
-                     new GlFilterProgram(null, GlShaders.CRT_FRAGMENT, version, crt, frameWidth, frameHeight));
+                     GlPassFilter.single(new GlFilterProgram(null,
+                                                             GlShaders.CRT_FRAGMENT,
+                                                             version,
+                                                             crt,
+                                                             frameWidth,
+                                                             frameHeight)));
     }
 
     /**
-     * Registers a custom filter, reading its fragment shader if it has one, and then its vertex shader if it has one.
-     * Nothing is registered when it fails.
+     * Registers a custom filter, reading its fragment shader if it has one, and then its vertex shader if it has one,
+     * or the shaders of its passes in their order. Nothing is registered when it fails.
      *
      * @param filter The custom filter.
      * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
-     *             standard one, a filter with the same identifier is already registered, or its parameters are
-     *             {@code null}, hold {@code null} or two of the same name.
+     *             standard one, a filter with the same identifier is already registered, its parameters are
+     *             {@code null}, hold {@code null} or two of the same name, or its passes are refused
+     *             ({@link FilterPass#check(CustomFilter)}).
      * @throws ResourceException If one of its shaders is missing or cannot be read.
      */
     void register(CustomFilter filter)
@@ -99,16 +110,52 @@ final class GlFilters
             throw new IllegalArgumentException("Invalid custom filter: " + id);
         }
         final FilterValues parameters = new FilterValues(filter.getParameters());
+        final List<FilterPass> passes = FilterPass.check(filter);
         final ResourceKey shader = filter.getFragmentShader();
-        if (shader != null)
+        if (!passes.isEmpty())
+        {
+            programs.put(id.id(), GlPassFilter.of(programs(passes, parameters), passes));
+        }
+        else if (shader != null)
         {
             final ResourceKey vertex = filter.getVertexShader();
             final String fragmentSource = read(shader);
             final String vertexSource = vertex == null ? null : read(vertex);
-            programs.put(id.id(), new GlFilterProgram(vertexSource, fragmentSource, version, parameters));
+            programs.put(id.id(),
+                         GlPassFilter.single(new GlFilterProgram(vertexSource, fragmentSource, version, parameters)));
         }
         custom.put(id.id(), filter);
         values.put(id, parameters);
+    }
+
+    /**
+     * Reads the shaders of passes and creates their programs.
+     *
+     * @param passes The passes, of one format.
+     * @param parameters The values of the parameters of the filter.
+     * @return The programs, by pass.
+     * @throws ResourceException If one of the shaders is missing or cannot be read.
+     */
+    private GlPassProgram[] programs(List<FilterPass> passes, FilterValues parameters)
+    {
+        final GlPassProgram[] passPrograms = new GlPassProgram[passes.size()];
+        for (int i = 0; i < passPrograms.length; i++)
+        {
+            final FilterPass pass = passes.get(i);
+            final String text = read(pass.shader());
+            if (pass.format() == FilterPass.Format.LIBRETRO)
+            {
+                final String alias = i > 0 ? passes.get(i - 1).alias() : null;
+                passPrograms[i] = new GlLibretroProgram(text, version, parameters, i + 1, alias);
+            }
+            else
+            {
+                final ResourceKey vertex = pass.vertexShader();
+                final String vertexSource = vertex == null ? null : read(vertex);
+                passPrograms[i] = new GlFilterProgram(vertexSource, text, version, parameters);
+            }
+        }
+        return passPrograms;
     }
 
     /**
@@ -154,8 +201,8 @@ final class GlFilters
      * Tells whether a filter is implemented.
      *
      * @param filter The filter (not {@code null}).
-     * @return {@code true} for {@code NONE}, {@code BILINEAR} and the registered custom filters, of the same kind, with
-     *         a fragment shader.
+     * @return {@code true} for {@code NONE}, {@code BILINEAR}, {@code CRT} and the registered custom filters, of the
+     *         same kind, with a fragment shader or passes.
      */
     boolean isSupported(OutputFilter filter)
     {
@@ -170,12 +217,12 @@ final class GlFilters
     }
 
     /**
-     * Returns the program of the CRT filter or of a custom filter.
+     * Returns the GPU implementation of the CRT filter or of a custom filter.
      *
      * @param filter The filter, supported.
-     * @return The program.
+     * @return The implementation.
      */
-    GlFilterProgram getProgram(OutputFilter filter)
+    GlPassFilter getFilter(OutputFilter filter)
     {
         return programs.get(filter.id());
     }

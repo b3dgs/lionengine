@@ -35,8 +35,9 @@ import com.b3dgs.lionengine.render.FilterParameter;
  * vertices are in clip coordinates and the texture coordinate {@code (0, 0)} is the bottom-left corner of the image.
  * A filter is a fragment shader, run with the present program's vertex shader, which passes {@code v_texCoord}, or
  * with its own vertex shader, compiled with {@link #filterVertexHeader(int)}. Both stages may declare the uniforms
- * {@link #SOURCE}, {@link #SOURCE_SIZE}, {@link #OUTPUT_SIZE}, {@link #TIME}, {@link #FRAME_COUNT} and one
- * {@code float} per parameter of the filter, named as the parameter (ADR-0131). The standard CRT post filter is such a
+ * {@link #SOURCE}, {@link #SOURCE_SIZE}, {@link #OUTPUT_SIZE}, {@link #TIME}, {@link #FRAME_COUNT}, {@link #ORIGINAL},
+ * {@link #ORIGINAL_SIZE} and one {@code float} per parameter of the filter, named as the parameter (ADR-0131,
+ * ADR-0135). The standard CRT post filter is such a
  * shader, {@link #CRT_FRAGMENT}, which also reads the logical frame size {@link #FRAME_SIZE} (ADR-0127) and the
  * parameters of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}.
  * </p>
@@ -85,6 +86,10 @@ final class GlShaders
      * {@code int} (ADR-0131).
      */
     static final String FRAME_COUNT = "u_frameCount";
+    /** Uniform of a filter: the original frame, the input of the filter, on texture unit {@code 1} (ADR-0135). */
+    static final String ORIGINAL = "u_original";
+    /** Uniform of a filter: the size of the original frame in pixels (ADR-0135). */
+    static final String ORIGINAL_SIZE = "u_originalSize";
     /** Uniform of the CRT filter only: the logical frame size in pixels, whose rows the scanlines follow. */
     static final String FRAME_SIZE = "u_frameSize";
     /** Turn in radians, as a literal of the shaders. */

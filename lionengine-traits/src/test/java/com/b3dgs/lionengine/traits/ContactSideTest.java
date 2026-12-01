@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests of {@link ContactSide}: each side from the previous boxes, the tolerance, the corner counted as a landing,
- * the offsets, and the refused arguments (REQ-STD-013, ADR-0135).
+ * the offsets, and the refused arguments (REQ-STD-013, ADR-0136).
  */
 final class ContactSideTest
 {

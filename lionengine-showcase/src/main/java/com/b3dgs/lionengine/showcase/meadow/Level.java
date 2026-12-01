@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
 /**
  * The level as designed in Tiled: the tile map of {@code levels/meadow.tmj} with its tileset {@code meadow.tsj} (the
  * collision of each tile: ground, stone and blocks {@code solid}, planks {@code one-way}, decorations empty), and the
- * objects of its object layer (ADR-0135).
+ * objects of its object layer (ADR-0136).
  *
  * <p>
  * Objects, by type: {@code start} (a point, where the fox stands), {@code den} (the rectangle of the goal),

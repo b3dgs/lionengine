@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * A Tiled map loaded with its objects by {@link TiledMapLoader#loadLevel(com.b3dgs.lionengine.graphics.SheetGroup,
  * com.b3dgs.lionengine.resources.ResourceKey)}: the tile map of its tile layer and the objects of its object layers
- * (REQ-MAP-010, ADR-0135).
+ * (REQ-MAP-010, ADR-0136).
  *
  * @param map The tile map, owned by the caller, who closes it.
  * @param objects The objects of every object layer at the top level of the map, layer after layer in the order of the

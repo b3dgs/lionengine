@@ -168,7 +168,7 @@ public final class TiledMapLoader implements TileMapLoader
     }
 
     /**
-     * Loads a map with the objects of its object layers (REQ-MAP-010, ADR-0135): the tile map as
+     * Loads a map with the objects of its object layers (REQ-MAP-010, ADR-0136): the tile map as
      * {@link #load(SheetGroup, ResourceKey)} gives it, and the objects of every {@code objectgroup} layer at the top
      * level, read by the rules of {@link TiledObject}; a map without object layer gives no object. The objects are
      * read before the tileset enters the group, so an invalid object leaves the group unchanged.

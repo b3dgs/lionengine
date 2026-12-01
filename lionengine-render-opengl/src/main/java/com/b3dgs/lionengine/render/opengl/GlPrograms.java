@@ -69,6 +69,28 @@ final class GlPrograms
      */
     static int link(Gl gl, String vertex, String fragment, String[] attributes)
     {
+        final int[] indices = new int[attributes.length];
+        for (int i = 0; i < indices.length; i++)
+        {
+            indices[i] = i;
+        }
+        return link(gl, vertex, fragment, attributes, indices);
+    }
+
+    /**
+     * Compiles and links a program, its attributes bound to the given indices; several names may share an index when
+     * at most one of them is used by the shaders (ADR-0135).
+     *
+     * @param gl The binding.
+     * @param vertex The source of the vertex shader.
+     * @param fragment The source of the fragment shader.
+     * @param attributes The attribute names.
+     * @param indices The index of each attribute name.
+     * @return The program name.
+     * @throws IllegalStateException If a shader does not compile or the program does not link.
+     */
+    static int link(Gl gl, String vertex, String fragment, String[] attributes, int[] indices)
+    {
         final int[] status = new int[1];
         final int vertexShader = compile(gl, GlValues.VERTEX_SHADER, vertex, status);
         final int fragmentShader;
@@ -88,7 +110,7 @@ final class GlPrograms
         gl.glAttachShader(program, fragmentShader);
         for (int i = 0; i < attributes.length; i++)
         {
-            gl.glBindAttribLocation(program, i, attributes[i]);
+            gl.glBindAttribLocation(program, indices[i], attributes[i]);
         }
         gl.glLinkProgram(program);
         gl.glDeleteShader(vertexShader);

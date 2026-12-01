@@ -57,7 +57,9 @@ import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.PassScale;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -74,17 +76,18 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
  * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-001, REQ-FILTER-002,
- * REQ-FILTER-003, REQ-FILTER-005, ADR-0114, ADR-0124, ADR-0127, ADR-0131).
+ * REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135).
  *
  * <p>
- * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries for
- * 45 degrees: a pixel center exactly on a boundary may take either texel, a tie each renderer breaks its own way),
- * tint, opacity over another
- * entry, a viewport and a source rectangle partly outside its texture, presented with {@code INTEGER} scaling at a
- * scale of 2 with black bars; then with bilinear filtering; then with a custom post filter that has a CPU version for
- * the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post filter, computed on the CPU
- * by the AWT renderer and by its shader on the OpenGL one, first at its default parameters, then tuned by the game
- * (stronger scanlines, curvature and vignette, the aperture grille on, ADR-0131).
+ * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
+ * for 45 degrees: a pixel center exactly on a boundary may take either texel, a tie each renderer breaks its own way),
+ * tint, opacity over another entry, a viewport and a source rectangle partly outside its texture, presented with
+ * {@code INTEGER} scaling at a scale of 2 with black bars; then with bilinear filtering; then with a custom post filter
+ * that has a CPU version for the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post
+ * filter, computed on the CPU by the AWT renderer and by its shader on the OpenGL one, first at its default parameters,
+ * then tuned by the game (stronger scanlines, curvature and vignette, the aperture grille on, ADR-0131); then with a
+ * custom post filter of two passes on the OpenGL renderer, the odd rows darkened then averaged with the original frame,
+ * and its CPU version on the AWT renderer (ADR-0135).
  * </p>
  *
  * <p>
@@ -113,8 +116,10 @@ final class DesktopRendererParityTest
     private static final int PERIOD = 4;
     /** Largest number of frames of a run. */
     private static final int MAX_FRAMES = 600;
-    /** Number of captures: sharp, bilinear, custom filter, CRT, tuned CRT. */
-    private static final int CAPTURES = 5;
+    /** Number of captures: sharp, bilinear, custom filter, CRT, tuned CRT, filter of two passes. */
+    private static final int CAPTURES = 6;
+    /** Index of the capture of the tuned CRT. */
+    private static final int TUNED_CAPTURE = 4;
     /** Values of the tuned CRT: scanline, mask, curvature, vignette. */
     private static final float[] TUNED =
     {
@@ -124,6 +129,22 @@ final class DesktopRendererParityTest
     private static final OutputFilter ROWS = new OutputFilter("test:rows", FilterKind.POST);
     /** Fragment shader of {@link #ROWS}: the color halved and floored on odd rows, as the CPU version. */
     private static final ResourceKey ROWS_SHADER = new ResourceKey("shaders/rows.frag");
+    /** Post filter of two passes: the odd rows darkened, then averaged with the original frame (ADR-0135). */
+    private static final OutputFilter PASSES = new OutputFilter("test:passes", FilterKind.POST);
+    /** Fragment shader of the second pass of {@link #PASSES}: the average of the source and the original frame. */
+    private static final ResourceKey AVERAGE_SHADER = new ResourceKey("shaders/average.frag");
+    /** Source of {@link #AVERAGE_SHADER}, the sum halved and floored as the CPU version. */
+    private static final String AVERAGE_SOURCE = """
+                                                 uniform sampler2D u_source;
+                                                 uniform sampler2D u_original;
+                                                 varying vec2 v_texCoord;
+                                                 void main()
+                                                 {
+                                                     vec3 sum = texture2D(u_source, v_texCoord).rgb
+                                                                + texture2D(u_original, v_texCoord).rgb;
+                                                     gl_FragColor = vec4(floor(sum * 127.5 + 0.01) / 255.0, 1.0);
+                                                 }
+                                                 """;
     /** Source of {@link #ROWS_SHADER}, in the subset of GLSL ES 1.00 and GLSL 1.20. */
     private static final String ROWS_SOURCE = """
                                               uniform sampler2D u_source;
@@ -171,6 +192,10 @@ final class DesktopRendererParityTest
         if (capture == 1)
         {
             return request(List.of(OutputFilter.NONE, ROWS));
+        }
+        if (capture == TUNED_CAPTURE)
+        {
+            return request(List.of(OutputFilter.NONE, PASSES));
         }
         return request(List.of(OutputFilter.NONE, OutputFilter.CRT));
     }
@@ -239,6 +264,84 @@ final class DesktopRendererParityTest
     }
 
     /**
+     * Creates the filter of two passes, with its CPU version and its passes.
+     *
+     * @return The filter.
+     */
+    private static CustomFilter passes()
+    {
+        return new CustomFilter()
+        {
+            @Override
+            public OutputFilter getFilter()
+            {
+                return PASSES;
+            }
+
+            @Override
+            public ResourceKey getFragmentShader()
+            {
+                return null;
+            }
+
+            @Override
+            public List<FilterPass> getPasses()
+            {
+                return List.of(new FilterPass(FilterPass.Format.ENGINE,
+                                              ROWS_SHADER,
+                                              null,
+                                              PassScale.SOURCE_SIZE,
+                                              false,
+                                              0,
+                                              null),
+                               new FilterPass(FilterPass.Format.ENGINE,
+                                              AVERAGE_SHADER,
+                                              null,
+                                              PassScale.OUTPUT_SIZE,
+                                              false,
+                                              0,
+                                              null));
+            }
+
+            @Override
+            public CpuFilter getCpuFilter()
+            {
+                return DesktopRendererParityTest::average;
+            }
+        };
+    }
+
+    /**
+     * CPU version of {@link #PASSES}: the odd rows darkened, then each channel the floor of the average with the
+     * presented frame.
+     *
+     * @param source The presented frame.
+     * @param sourceWidth The source width, the target one.
+     * @param sourceHeight The source height, the target one.
+     * @param target The filtered frame.
+     * @param targetWidth The target width.
+     * @param targetHeight The target height.
+     */
+    private static void average(int[] source,
+                                int sourceWidth,
+                                int sourceHeight,
+                                int[] target,
+                                int targetWidth,
+                                int targetHeight)
+    {
+        ScanlinesExample.darkenOddRows(source, targetWidth, targetHeight, target);
+        for (int i = 0; i < targetWidth * targetHeight; i++)
+        {
+            int color = 0xFF000000;
+            for (int shift = 0; shift < 24; shift += 8)
+            {
+                color |= ((target[i] >> shift & 0xFF) + (source[i] >> shift & 0xFF) >> 1) << shift;
+            }
+            target[i] = color;
+        }
+    }
+
+    /**
      * Creates the resources holding the shader of the filter.
      *
      * @return The resources.
@@ -250,6 +353,10 @@ final class DesktopRendererParityTest
         try (OutputStream output = provider.openWrite(ROWS_SHADER))
         {
             output.write(ROWS_SOURCE.getBytes(StandardCharsets.UTF_8));
+        }
+        try (OutputStream output = provider.openWrite(AVERAGE_SHADER))
+        {
+            output.write(AVERAGE_SOURCE.getBytes(StandardCharsets.UTF_8));
         }
         return new Resources(provider);
     }
@@ -327,6 +434,7 @@ final class DesktopRendererParityTest
         final FrameRecorder recorder = new FrameRecorder(platform);
         final AwtRenderBackend backend = new AwtRenderBackend(withCanvas(platform, new RecordingCanvas(recorder)));
         backend.register(rows());
+        backend.register(passes());
         platform.attach(backend);
         return run(platform, backend, recorder::read);
     }
@@ -381,6 +489,7 @@ final class DesktopRendererParityTest
         }
         final GlRenderBackend backend = new GlRenderBackend(platform, resources());
         backend.register(rows());
+        backend.register(passes());
         platform.attach(backend);
         final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * 4)
                                             .order(ByteOrder.nativeOrder());
@@ -458,8 +567,11 @@ final class DesktopRendererParityTest
             assertEquals(0, different, "Capture " + capture + ": " + mismatches);
             assertTrue(colored > 1000, "Capture " + capture + " almost black: " + colored);
         }
-        assertFalse(Arrays.equals(awt.get(CAPTURES - 2), awt.get(CAPTURES - 1)), "Tuning not shown by render-awt");
-        assertFalse(Arrays.equals(gl.get(CAPTURES - 2), gl.get(CAPTURES - 1)), "Tuning not shown by render-opengl");
+        assertFalse(Arrays.equals(awt.get(TUNED_CAPTURE - 1), awt.get(TUNED_CAPTURE)),
+                    "Tuning not shown by render-awt");
+        assertFalse(Arrays.equals(gl.get(TUNED_CAPTURE - 1), gl.get(TUNED_CAPTURE)),
+                    "Tuning not shown by render-opengl");
+        assertFalse(Arrays.equals(gl.get(2), gl.get(CAPTURES - 1)), "Second pass not shown by render-opengl");
     }
 
     /**
@@ -535,7 +647,7 @@ final class DesktopRendererParityTest
                     captures.add(image);
                     previous = null;
                     frames = 0;
-                    if (captures.size() == CAPTURES - 1)
+                    if (captures.size() == TUNED_CAPTURE)
                     {
                         tune(backend);
                     }

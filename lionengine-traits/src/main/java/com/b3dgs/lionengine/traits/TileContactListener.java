@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.physics.Box;
 
 /**
  * Receives the tile contacts of the push-out of a {@link CollisionSystem}: each time a solid shape or a one-way
- * platform stops an object, the side of the object and the shape that stopped it (REQ-STD-012, ADR-0135).
+ * platform stops an object, the side of the object and the shape that stopped it (REQ-STD-012, ADR-0136).
  *
  * <p>
  * Registered with {@link CollisionSystem#addTileContactListener(TileContactListener)} on a system created with the

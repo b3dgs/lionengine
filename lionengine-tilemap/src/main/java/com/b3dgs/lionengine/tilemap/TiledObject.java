@@ -20,7 +20,7 @@ import java.util.Map;
 
 /**
  * An object of an object layer of a Tiled map: a spawn point, a trigger area, a start or a goal (REQ-MAP-010,
- * ADR-0135).
+ * ADR-0136).
  *
  * <p>
  * Units: tiles of the map, from its bottom-left corner, Y up, like the cells of {@link TileMap}: a rectangle has its

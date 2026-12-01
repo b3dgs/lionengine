@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * A background in parallax: far mountains at a tenth of the scroll, drifting clouds and near hills at half of it
- * (REQ-SPRITE-012, ADR-0135).
+ * (REQ-SPRITE-012, ADR-0136).
  *
  * <p>
  * The frame is {@value #WIDTH} by {@value #HEIGHT} pixels. Each image is 160 pixels wide and repeats side by side to

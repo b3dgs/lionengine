@@ -44,21 +44,6 @@ import com.b3dgs.lionengine.render.opengl.Gl;
 final class LwjglGl implements Gl
 {
     /**
-     * Returns the address of a buffer at its position.
-     *
-     * @param buffer The direct buffer, {@code null} for none.
-     * @return The address, {@code 0} for none.
-     */
-    private static long address(Buffer buffer)
-    {
-        if (buffer == null)
-        {
-            return MemoryUtil.NULL;
-        }
-        return MemoryUtil.memAddress(buffer);
-    }
-
-    /**
      * Creates the binding.
      */
     LwjglGl()
@@ -111,13 +96,13 @@ final class LwjglGl implements Gl
     @Override
     public void glBufferData(int target, int size, Buffer data, int usage)
     {
-        GL15C.nglBufferData(target, size, address(data), usage);
+        GL15C.nglBufferData(target, size, data == null ? MemoryUtil.NULL : MemoryUtil.memAddress(data), usage);
     }
 
     @Override
     public void glBufferSubData(int target, int offset, int size, Buffer data)
     {
-        GL15C.nglBufferSubData(target, offset, size, address(data));
+        GL15C.nglBufferSubData(target, offset, size, data == null ? MemoryUtil.NULL : MemoryUtil.memAddress(data));
     }
 
     @Override
@@ -343,7 +328,8 @@ final class LwjglGl implements Gl
     @Override
     public void glTexImage2D(int target, int internalFormat, int width, int height, int format, int type, Buffer pixels)
     {
-        GL11C.nglTexImage2D(target, 0, internalFormat, width, height, 0, format, type, address(pixels));
+        final long address = pixels == null ? MemoryUtil.NULL : MemoryUtil.memAddress(pixels);
+        GL11C.nglTexImage2D(target, 0, internalFormat, width, height, 0, format, type, address);
     }
 
     @Override
@@ -368,6 +354,12 @@ final class LwjglGl implements Gl
     public void glUniform2f(int location, float vx, float vy)
     {
         GL20C.glUniform2f(location, vx, vy);
+    }
+
+    @Override
+    public void glUniformMatrix4fv(int location, float[] values)
+    {
+        GL20C.glUniformMatrix4fv(location, false, values);
     }
 
     @Override
