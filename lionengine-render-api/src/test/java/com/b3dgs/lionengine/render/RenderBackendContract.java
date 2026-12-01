@@ -35,13 +35,15 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
- * ADR-0131, REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
+ * ADR-0131, ADR-0135, REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006,
+ * REQ-FILTER-007).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
  * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels. What a backend draws is checked by its own
  * tests; this suite checks what every backend shares. A GPU backend reads the shaders of the suite,
- * {@link #FRAGMENT_SHADER} and {@link #VERTEX_SHADER}, from the resources it is created with.
+ * {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created
+ * with.
  * </p>
  */
 public abstract class RenderBackendContract
@@ -54,6 +56,8 @@ public abstract class RenderBackendContract
     protected static final ResourceKey FRAGMENT_SHADER = new ResourceKey("shaders/test.frag");
     /** Vertex shader of the custom filters of the suite. */
     protected static final ResourceKey VERTEX_SHADER = new ResourceKey("shaders/test.vert");
+    /** Libretro GLSL file of the passes of the suite, holding both stages. */
+    protected static final ResourceKey LIBRETRO_SHADER = new ResourceKey("shaders/test.glsl");
     /** Parameter of the custom filters of the suite. */
     private static final FilterParameter STRENGTH = new FilterParameter("strength", 0.5F, 0.0F, 1.0F);
     /** Second parameter of the custom filters of the suite. */
@@ -335,6 +339,102 @@ public abstract class RenderBackendContract
     }
 
     /**
+     * A filter of passes is a GPU implementation in either format: supported on a GPU backend, skipped on a CPU backend
+     * unless it also has a {@link CpuFilter}; its parameters are declared on every backend (ADR-0135,
+     * REQ-FILTER-007).
+     */
+    @Test
+    void testPasses()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter engine = new OutputFilter("game:engine-passes", FilterKind.SCALING);
+        final OutputFilter libretro = new OutputFilter("game:libretro-passes", FilterKind.POST);
+        final OutputFilter both = new OutputFilter("game:passes-cpu", FilterKind.POST);
+        final FilterPass first = new FilterPass(FilterPass.Format.ENGINE,
+                                                FRAGMENT_SHADER,
+                                                VERTEX_SHADER,
+                                                PassScale.source(2.0F),
+                                                true,
+                                                0,
+                                                null);
+        final FilterPass second = new FilterPass(FilterPass.Format.ENGINE,
+                                                 FRAGMENT_SHADER,
+                                                 null,
+                                                 PassScale.OUTPUT_SIZE,
+                                                 false,
+                                                 2,
+                                                 null);
+        final FilterPass retro = new FilterPass(FilterPass.Format.LIBRETRO,
+                                                LIBRETRO_SHADER,
+                                                null,
+                                                PassScale.SOURCE_SIZE,
+                                                false,
+                                                0,
+                                                "First");
+
+        backend.register(new TestFilter(engine, List.of(first, second), null, List.of(STRENGTH)));
+        backend.register(new TestFilter(libretro, List.of(retro, retro), null, List.of()));
+        backend.register(new TestFilter(both, List.of(first), TestFilter::copy, List.of(STRENGTH, OFFSET)));
+
+        assertEquals(isGpu(), backend.isSupported(engine));
+        assertEquals(isGpu(), backend.isSupported(libretro));
+        assertTrue(backend.isSupported(both));
+        assertFalse(backend.isSupported(new OutputFilter("game:engine-passes", FilterKind.POST)));
+        assertEquals(List.of(STRENGTH), backend.getParameters(engine));
+        assertEquals(List.of(STRENGTH, OFFSET), backend.getParameters(both));
+
+        backend.setParameter(engine, "strength", 0.25F);
+
+        assertEquals(0.25F, backend.getParameter(engine, "strength"));
+    }
+
+    /**
+     * Passes that are {@code null}, hold {@code null} or two formats, or come with a fragment shader of the filter,
+     * refuse the registration and nothing is registered (ADR-0135).
+     */
+    @Test
+    void testPassesRefused()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter glow = new OutputFilter("game:glow", FilterKind.POST);
+        final FilterPass engine = new FilterPass(FilterPass.Format.ENGINE,
+                                                 FRAGMENT_SHADER,
+                                                 null,
+                                                 PassScale.OUTPUT_SIZE,
+                                                 false,
+                                                 0,
+                                                 null);
+        final FilterPass retro = new FilterPass(FilterPass.Format.LIBRETRO,
+                                                LIBRETRO_SHADER,
+                                                null,
+                                                PassScale.OUTPUT_SIZE,
+                                                false,
+                                                0,
+                                                null);
+        final TestFilter none = new TestFilter(glow, null, TestFilter::copy, List.of(STRENGTH));
+        final TestFilter nullPass = new TestFilter(glow, Arrays.asList(engine, null), TestFilter::copy, List.of());
+        final TestFilter mixed = new TestFilter(glow, List.of(engine, retro), TestFilter::copy, List.of());
+        final TestFilter shader = new TestFilter(glow,
+                                                 FRAGMENT_SHADER,
+                                                 null,
+                                                 TestFilter::copy,
+                                                 List.of(),
+                                                 List.of(retro));
+
+        assertThrows(IllegalArgumentException.class, () -> backend.register(none));
+        assertThrows(IllegalArgumentException.class, () -> backend.register(nullPass));
+        assertThrows(IllegalArgumentException.class, () -> backend.register(mixed));
+        assertThrows(IllegalArgumentException.class, () -> backend.register(shader));
+        assertFalse(backend.isSupported(glow));
+        assertEquals(Collections.emptyList(), backend.getParameters(glow));
+
+        backend.register(new TestFilter(glow, List.of(retro), TestFilter::copy, List.of(STRENGTH)));
+
+        assertTrue(backend.isSupported(glow));
+        assertEquals(List.of(STRENGTH), backend.getParameters(glow));
+    }
+
+    /**
      * The color capability answers for every effect, the same answer each time; a {@code null} effect is rejected
      * (ADR-0056).
      */
@@ -410,6 +510,8 @@ public abstract class RenderBackendContract
         private final CpuFilter cpu;
         /** Parameters, {@code null} to test the refusal. */
         private final List<FilterParameter> parameters;
+        /** Passes, {@code null} to test the refusal. */
+        private final List<FilterPass> passes;
 
         /**
          * Creates a filter without vertex shader and parameters.
@@ -438,11 +540,45 @@ public abstract class RenderBackendContract
                    CpuFilter cpu,
                    List<FilterParameter> parameters)
         {
+            this(filter, shader, vertex, cpu, parameters, List.of());
+        }
+
+        /**
+         * Creates a filter of passes, without shader of its own.
+         *
+         * @param filter The identifier.
+         * @param passes The passes.
+         * @param cpu The CPU implementation, {@code null} for none.
+         * @param parameters The parameters.
+         */
+        TestFilter(OutputFilter filter, List<FilterPass> passes, CpuFilter cpu, List<FilterParameter> parameters)
+        {
+            this(filter, null, null, cpu, parameters, passes);
+        }
+
+        /**
+         * Creates a filter.
+         *
+         * @param filter The identifier.
+         * @param shader The fragment shader, {@code null} for none.
+         * @param vertex The vertex shader, {@code null} for none.
+         * @param cpu The CPU implementation, {@code null} for none.
+         * @param parameters The parameters.
+         * @param passes The passes.
+         */
+        TestFilter(OutputFilter filter,
+                   ResourceKey shader,
+                   ResourceKey vertex,
+                   CpuFilter cpu,
+                   List<FilterParameter> parameters,
+                   List<FilterPass> passes)
+        {
             this.filter = filter;
             this.shader = shader;
             this.vertex = vertex;
             this.cpu = cpu;
             this.parameters = parameters;
+            this.passes = passes;
         }
 
         @Override
@@ -467,6 +603,12 @@ public abstract class RenderBackendContract
         public List<FilterParameter> getParameters()
         {
             return parameters;
+        }
+
+        @Override
+        public List<FilterPass> getPasses()
+        {
+            return passes;
         }
 
         @Override

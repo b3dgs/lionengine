@@ -1,0 +1,17 @@
+# Glow preset of LibretroExample, written for the LionEngine project (GPL-3.0-or-later, see provenance.json).
+# Pass 0 softens the logical frame at its size; pass 1 adds it to the frame scaled to the output, by the parameter glow.
+shaders = 2
+
+shader0 = glow-blur.glsl
+scale_type0 = source
+scale0 = 1.0
+filter_linear0 = false
+alias0 = Blur
+
+shader1 = glow-mix.glsl
+scale_type1 = viewport
+scale1 = 1.0
+filter_linear1 = true
+
+parameters = "glow"
+glow = 0.4
