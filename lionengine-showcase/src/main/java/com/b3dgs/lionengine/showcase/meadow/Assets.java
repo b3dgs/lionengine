@@ -33,15 +33,15 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  *
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
- * 32 pixels, one meter: the tiles, the fox, the monsters and the items; the den is one cell of 64 by 96 pixels per
- * look, the clouds 96 by 48, the display icons 16 by 16 and the font 8 by 10, characters 32 to 95. The sky, the
- * mountains, the hills and the trees are the layers of the background.
+ * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
+ * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16 and the font 8 by 10, characters
+ * 32 to 95. The sky, the mountains, the clouds, the hills and the trees are the layers of the background.
  * </p>
  *
  * <p>
  * The image cache belongs to the thread that loads the assets (ADR-0018): on the desktop the loop runs on its own
  * thread, so everything the cache checks is done here, at the load and at the release, never while the game runs. The
- * tile map of the level is created here once, and filled again for each life.
+ * Tiled level is loaded here once, and its map restored for each life.
  * </p>
  */
 final class Assets
@@ -56,10 +56,8 @@ final class Assets
     static final ResourceKey TREES = new ResourceKey("images/trees.png");
     /** White, tinted for the flash and the band of the display. */
     static final ResourceKey WHITE = new ResourceKey("images/white.png");
-    /** Tiles image. */
+    /** Tiles image, the image of the tileset of the level. */
     static final ResourceKey TILES_IMAGE = new ResourceKey("images/tiles.png");
-    /** Tiles sheet: the tileset of the level. */
-    static final ResourceKey TILES = new ResourceKey("sheets/tiles");
     /** Fox image. */
     static final ResourceKey FOX_IMAGE = new ResourceKey("images/fox.png");
     /** Fox sheet. */
@@ -76,10 +74,8 @@ final class Assets
     static final ResourceKey DEN_IMAGE = new ResourceKey("images/den.png");
     /** Den sheet. */
     static final ResourceKey DEN = new ResourceKey("sheets/den");
-    /** Clouds image. */
-    static final ResourceKey CLOUDS_IMAGE = new ResourceKey("images/clouds.png");
-    /** Clouds sheet. */
-    static final ResourceKey CLOUDS = new ResourceKey("sheets/clouds");
+    /** Clouds, a strip the width of the frame. */
+    static final ResourceKey CLOUDS = new ResourceKey("images/clouds.png");
     /** Display icons image. */
     static final ResourceKey ICONS_IMAGE = new ResourceKey("images/icons.png");
     /** Display icons sheet. */
@@ -121,10 +117,6 @@ final class Assets
     private static final int DEN_WIDTH = 64;
     /** Height of the den, in pixels. */
     private static final int DEN_HEIGHT = 96;
-    /** Width of a cloud, in pixels. */
-    private static final int CLOUD_WIDTH = 96;
-    /** Height of a cloud, in pixels. */
-    private static final int CLOUD_HEIGHT = 48;
     /** Side of an icon, in pixels. */
     private static final int ICON = 16;
     /** Width of a font cell, in pixels. */
@@ -145,8 +137,10 @@ final class Assets
     {
         return PackagedResources.create(Assets.class,
                                         Level.MEADOW,
+                                        Level.TILESET,
                                         SKY,
                                         MOUNTAINS,
+                                        CLOUDS,
                                         HILLS,
                                         TREES,
                                         WHITE,
@@ -155,7 +149,6 @@ final class Assets
                                         MONSTERS_IMAGE,
                                         ITEMS_IMAGE,
                                         DEN_IMAGE,
-                                        CLOUDS_IMAGE,
                                         ICONS_IMAGE,
                                         FONT_IMAGE,
                                         JUMP,
@@ -176,7 +169,7 @@ final class Assets
     private final Level level;
     /** Sheets of the game. */
     private final SheetGroup sheets;
-    /** Background layers, from the farthest: sky, mountains, hills, trees. */
+    /** Background layers, from the farthest: sky, mountains, clouds, hills, trees. */
     private final Image[] layers;
     /** White. */
     private final Image whiteImage;
@@ -192,12 +185,8 @@ final class Assets
     private final SpriteSheet itemSheet;
     /** Den. */
     private final SpriteSheet denSheet;
-    /** Clouds. */
-    private final SpriteSheet cloudSheet;
     /** Display icons. */
     private final SpriteSheet iconSheet;
-    /** Map of the level, over the tiles sheet. */
-    private final TileMap tileMap;
 
     /**
      * Loads the level and the images.
@@ -207,26 +196,23 @@ final class Assets
      */
     Assets(Resources resources, TextureStore textures)
     {
-        level = Level.load(resources, Level.MEADOW);
         final ImageCache cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
+        level = Level.load(resources, sheets);
+        tileSheet = level.getMap().getTileset().getSheet();
         final SheetGrid grid = new SheetGrid(CELL, CELL);
-        tileSheet = sheets.add(TILES, TILES_IMAGE, grid);
         foxSheet = sheets.add(FOX, FOX_IMAGE, grid);
         monsterSheet = sheets.add(MONSTERS, MONSTERS_IMAGE, grid);
         itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
         denSheet = sheets.add(DEN, DEN_IMAGE, new SheetGrid(DEN_WIDTH, DEN_HEIGHT));
-        cloudSheet = sheets.add(CLOUDS, CLOUDS_IMAGE, new SheetGrid(CLOUD_WIDTH, CLOUD_HEIGHT));
         iconSheet = sheets.add(ICONS, ICONS_IMAGE, new SheetGrid(ICON, ICON));
-        tileMap = new TileMap(sheets, TILES, level.getWidth(), level.getHeight());
-        Tiles.setCollisions(tileMap.getTileset());
         bitmapFont = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_WIDTH, FONT_HEIGHT)),
                                     FONT_CHARACTERS,
                                     FONT_ADVANCE);
         bitmapFont.setLayer(TEXT_LAYER);
         layers = new Image[]
         {
-            cache.load(SKY), cache.load(MOUNTAINS), cache.load(HILLS), cache.load(TREES)
+            cache.load(SKY), cache.load(MOUNTAINS), cache.load(CLOUDS), cache.load(HILLS), cache.load(TREES)
         };
         whiteImage = cache.load(WHITE);
     }
@@ -236,7 +222,7 @@ final class Assets
      */
     void release()
     {
-        tileMap.close();
+        level.getMap().close();
         sheets.release();
         for (final Image layer : layers)
         {
@@ -258,11 +244,11 @@ final class Assets
     /**
      * Returns the map of the level.
      *
-     * @return The tile map, filled for each life.
+     * @return The tile map, restored for each life.
      */
     TileMap getMap()
     {
-        return tileMap;
+        return level.getMap();
     }
 
     /**
@@ -318,16 +304,6 @@ final class Assets
     }
 
     /**
-     * Returns the clouds: three shapes.
-     *
-     * @return The sheet.
-     */
-    SpriteSheet getClouds()
-    {
-        return cloudSheet;
-    }
-
-    /**
      * Returns the display icons: full heart, empty heart, fox head, coin, clock.
      *
      * @return The sheet.
@@ -340,7 +316,8 @@ final class Assets
     /**
      * Returns a layer of the background.
      *
-     * @param index {@code 0} the sky, {@code 1} the mountains, {@code 2} the hills, {@code 3} the trees.
+     * @param index {@code 0} the sky, {@code 1} the mountains, {@code 2} the clouds, {@code 3} the hills, {@code 4} the
+     *            trees.
      * @return The image.
      */
     Image getLayer(int index)

@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -27,44 +27,37 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * Presentation only: its time advances with the frames ({@link #advance(double)}), not with the update steps, so the
- * clouds keep drifting while a game is paused, and it changes nothing of the game. Each scrolling layer is an image the
- * width of the frame, drawn twice side by side.
+ * clouds keep drifting while a game is paused, and it changes nothing of the game. Each layer is a
+ * {@link ParallaxLayer} of an image the width of the frame, repeated side by side (ADR-0136).
  * </p>
  */
 final class Backdrop
 {
-    /** Layer of the sky. */
+    /** Render layer of the sky. */
     private static final int SKY_LAYER = 0;
-    /** Layer of the clouds and the mountains. */
+    /** Render layer of the mountains and the clouds. */
     private static final int FAR_LAYER = 1;
-    /** Layer of the hills and the trees. */
+    /** Render layer of the hills and the trees. */
     private static final int NEAR_LAYER = 2;
-    /** Top of the mountains, of the hills and of the trees, in pixels. */
-    private static final int[] TOPS =
+    /** Render layer of each image, from the farthest: sky, mountains, clouds, hills, trees. */
+    private static final int[] RENDER_LAYERS =
     {
-        0, 150, 200, 250
+        SKY_LAYER, FAR_LAYER, FAR_LAYER, NEAR_LAYER, NEAR_LAYER
     };
-    /** Part of the scroll of the camera followed by the mountains, the hills and the trees. */
+    /** Top of each image, in pixels. */
+    private static final double[] TOPS =
+    {
+        0.0, 150.0, 20.0, 200.0, 250.0
+    };
+    /** Part of the scroll of the camera followed by each image. */
     private static final double[] PARALLAX =
     {
-        0.0, 0.1, 0.25, 0.5
+        0.0, 0.1, 0.05, 0.25, 0.5
     };
-    /** Horizontal places of the clouds, in pixels, over a loop of {@value #CLOUD_LOOP}. */
-    private static final int[] CLOUD_X =
-    {
-        20, 190, 330, 470, 610, 760
-    };
-    /** Heights of the clouds, in pixels. */
-    private static final int[] CLOUD_Y =
-    {
-        40, 90, 25, 70, 50, 105
-    };
-    /** Width of the loop of the clouds, in pixels. */
-    private static final int CLOUD_LOOP = 840;
-    /** Drift of the clouds, in pixels per second. */
-    private static final double CLOUD_DRIFT = 7.0;
-    /** Part of the scroll of the camera followed by the clouds. */
-    private static final double CLOUD_PARALLAX = 0.05;
+    /** Drift of the clouds, in pixels per second, to the left. */
+    private static final double CLOUD_DRIFT = -7.0;
+    /** Index of the clouds. */
+    private static final int CLOUDS = 2;
     /** Frames per second of the animations. */
     private static final double FRAMES = 10.0;
     /** Frames of an animation. */
@@ -84,6 +77,8 @@ final class Backdrop
     private final Assets assets;
     /** The render commands of the frame. */
     private final CommandBuffer commands;
+    /** The layers, from the farthest. */
+    private final ParallaxLayer[] layers = new ParallaxLayer[RENDER_LAYERS.length];
     /** Time, in seconds. */
     private double time;
 
@@ -97,6 +92,15 @@ final class Backdrop
     {
         this.assets = assets;
         this.commands = commands;
+        for (int i = 0; i < layers.length; i++)
+        {
+            layers[i] = new ParallaxLayer(assets.getLayer(i));
+            layers[i].setFactor(PARALLAX[i], 0.0);
+            layers[i].setOffset(0.0, TOPS[i]);
+            layers[i].setLayer(RENDER_LAYERS[i]);
+        }
+        layers[0].setRepeat(false, false);
+        layers[CLOUDS].setDrift(CLOUD_DRIFT, 0.0);
     }
 
     /**
@@ -107,6 +111,7 @@ final class Backdrop
     void advance(double seconds)
     {
         time += seconds;
+        layers[CLOUDS].advance(seconds);
     }
 
     /**
@@ -137,33 +142,9 @@ final class Backdrop
      */
     void render(double scroll)
     {
-        final Image sky = assets.getLayer(0);
-        commands.add(sky.getTexture(), 0, 0, sky.getWidth(), sky.getHeight()).layer(SKY_LAYER);
-        for (int i = 1; i < TOPS.length; i++)
+        for (final ParallaxLayer layer : layers)
         {
-            final Image layer = assets.getLayer(i);
-            final int offset = (int) Math.floor(scroll * PARALLAX[i]) % layer.getWidth();
-            for (int copy = 0; copy < 2; copy++)
-            {
-                final int x = copy * layer.getWidth() - offset;
-                commands.add(layer.getTexture(), 0, 0, layer.getWidth(), layer.getHeight())
-                        .position((float) x, (float) TOPS[i])
-                        .layer(i == 1 ? FAR_LAYER : NEAR_LAYER);
-            }
-        }
-        final SpriteSheet clouds = assets.getClouds();
-        final double shift = time * CLOUD_DRIFT + scroll * CLOUD_PARALLAX;
-        for (int i = 0; i < CLOUD_X.length; i++)
-        {
-            final int x = Math.floorMod((int) (CLOUD_X[i] - shift), CLOUD_LOOP) - clouds.getCellWidth();
-            final int cell = i % clouds.getCellCount();
-            commands.add(clouds.getImage().getTexture(),
-                         clouds.getCellX(cell),
-                         clouds.getCellY(cell),
-                         clouds.getCellWidth(),
-                         clouds.getCellHeight())
-                    .position((float) x, (float) CLOUD_Y[i])
-                    .layer(FAR_LAYER);
+            layer.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
         }
     }
 

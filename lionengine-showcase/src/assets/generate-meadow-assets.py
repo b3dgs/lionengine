@@ -7,9 +7,9 @@ Usage (from the repository root, Python 3 with Pillow, and ffmpeg with libvorbis
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/meadow/: images/*.png,
 sounds/*.wav and sounds/music.ogg. Everything is drawn or synthesized here, without third-party material and without
 AI model, so the assets share the license of the repository. The sheets have cells of 32 by 32 pixels (one meter of
-the game); the fox faces right, the monsters face left. The 5 by 7 glyphs of the font come from the Neon Rally script
+the game); the fox faces right, the monsters face left. The clouds are a strip that repeats side by side. The 5 by 7 glyphs of the font come from the Neon Rally script
 of the same folder, given a dark outline here; the tone shapes come from the Pearl Puff script. The level itself,
-levels/meadow.txt, is written by hand.
+levels/meadow.tmj with its tileset levels/meadow.tsj, is edited in Tiled.
 """
 import importlib.util
 import math
@@ -170,19 +170,23 @@ def trees():
 
 
 def clouds():
-    """Three puffy clouds of 96 by 48 pixels, white with a soft blue shade under them."""
-    image = sheet(3, 1, 96, 48)
+    """Puffy clouds, white with a soft blue shade under them, on a strip the width of the frame and 140 pixels high
+    that repeats side by side (the game scrolls and drifts it as a parallax layer)."""
+    image = Image.new("RGBA", (WIDTH, 140), (0, 0, 0, 0))
     shapes = [[(30, 28, 18), (50, 22, 20), (70, 28, 15)],
               [(24, 30, 14), (44, 24, 18), (62, 20, 16), (78, 30, 12)],
               [(36, 28, 16), (58, 26, 18)]]
-    for index, puffs in enumerate(shapes):
+    places = [(20, 20), (190, 70), (330, 5), (470, 50), (590, 85)]
+    for index, (left, top) in enumerate(places):
         cloud = Image.new("RGBA", (96, 48), (0, 0, 0, 0))
         draw = ImageDraw.Draw(cloud)
+        puffs = shapes[index % len(shapes)]
         for x, y, r in puffs:
             draw.ellipse([x - r, y - r + 3, x + r, y + r + 3], fill=(196, 222, 248, 255))
         for x, y, r in puffs:
             draw.ellipse([x - r, y - r, x + r, y + r - 2], fill=(255, 255, 255, 255))
-        paste(image, index, cloud, 3, 96, 48)
+        for shift in (0, -WIDTH):
+            image.paste(cloud, (left + shift, top), cloud)
     return image
 
 

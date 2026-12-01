@@ -63,7 +63,7 @@ final class StageTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getMap());
+        stage = new Stage(assets.getLevel());
         stage.start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
         assertEquals(StageState.READY, stage.getState());
         steps((int) (Tuning.READY_TIME * SECOND) + 1, 0, false);

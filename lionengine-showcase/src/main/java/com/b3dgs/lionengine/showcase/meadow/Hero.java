@@ -41,7 +41,6 @@ final class Hero
             trait.facing = 1;
             trait.knock = 0.0;
             trait.safe = 0.0;
-            trait.rising = false;
             trait.chain = 0;
         }
     };
@@ -56,8 +55,6 @@ final class Hero
     private double knock;
     /** Time left without damage, after a hit. */
     private double safe;
-    /** {@code true} if the fox was rising before the collision of this step. */
-    private boolean rising;
     /** Monsters stomped since the fox last stood on the ground. */
     private int chain;
 
@@ -162,26 +159,6 @@ final class Hero
     {
         knock = Math.max(0.0, knock - seconds);
         safe = Math.max(0.0, safe - seconds);
-    }
-
-    /**
-     * Tells whether the fox was rising before the collision of this step.
-     *
-     * @return {@code true} if rising.
-     */
-    boolean isRising()
-    {
-        return rising;
-    }
-
-    /**
-     * Sets whether the fox is rising before the collision of this step.
-     *
-     * @param rising {@code true} if rising.
-     */
-    void setRising(boolean rising)
-    {
-        this.rising = rising;
     }
 
     /**

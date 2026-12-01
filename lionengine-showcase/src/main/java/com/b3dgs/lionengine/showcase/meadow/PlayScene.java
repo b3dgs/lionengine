@@ -76,7 +76,7 @@ final class PlayScene implements Scene
     {
         this.game = game;
         final Assets assets = game.getAssets();
-        stage = new Stage(assets.getLevel(), assets.getMap());
+        stage = new Stage(assets.getLevel());
         view = new View(game);
         hud = new Hud(game);
         camera.setBounds(0.0, 0.0, assets.getLevel().getWidth(), assets.getLevel().getHeight());

@@ -122,7 +122,7 @@ final class MonsterSystem implements GameSystem
         final double ahead = transformable.getX() + monster.getDirection() * (transformable.getWidth() / 2.0 + LOOK);
         final int x = (int) Math.floor(ahead);
         final int y = (int) Math.floor(transformable.getY() - transformable.getHeight() / 2.0 - LOOK);
-        return level.isSolid(x, y) || level.get(x, y) == Level.PLANK;
+        return level.isGround(x, y);
     }
 
     /**

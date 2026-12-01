@@ -56,8 +56,6 @@ final class Actors implements FollowLookup
     static final int MONSTER_LAYER = 2;
     /** Collision layer of the items. */
     static final int ITEM_LAYER = 4;
-    /** Slot of the capture of the rise of the fox, after the movement and before the collision. */
-    private static final int RISE_SLOT = 3500;
     /** Width of the den, in meters. */
     private static final double DEN_WIDTH = 2.0;
     /** Height of the den, in meters. */
@@ -107,7 +105,6 @@ final class Actors implements FollowLookup
         world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
         world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(stepSeconds -> captureRise(), RISE_SLOT);
         collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, map);
         collision.setPlatformQuery(map::queryPlatforms);
         world.addSystem(collision, CollisionSystem.SLOT);
@@ -247,14 +244,6 @@ final class Actors implements FollowLookup
     void expire(long id, double seconds)
     {
         lifetimes.add(id).setDuration(seconds);
-    }
-
-    /**
-     * Notes whether the fox rises before the collision, to find the blocks it hits from below.
-     */
-    private void captureRise()
-    {
-        heroes.get(hero).setRising(movables.get(hero).getVelocityY() > 0.0);
     }
 
     @Override

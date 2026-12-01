@@ -22,34 +22,33 @@ package com.b3dgs.lionengine.showcase.meadow;
 enum Kind
 {
     /** A hedgehog: walks slowly and turns back at walls and at the edge of the ground. */
-    HEDGEHOG('h', true, Tuning.HEDGEHOG_SPEED),
+    HEDGEHOG(true, Tuning.HEDGEHOG_SPEED),
     /** A beetle: walks fast, turns back at walls and walks off ledges. */
-    BEETLE('k', true, Tuning.BEETLE_SPEED),
+    BEETLE(true, Tuning.BEETLE_SPEED),
     /** A bee: flies left and right around its spawn, bobbing. */
-    BEE('e', false, Tuning.BEE_SPEED),
+    BEE(false, Tuning.BEE_SPEED),
     /** A bat: flies up and down around its spawn. */
-    BAT('v', false, Tuning.BAT_SPEED);
+    BAT(false, Tuning.BAT_SPEED);
 
     /**
-     * Returns the kind of a level character.
+     * Returns the kind of a name of the level.
      *
-     * @param symbol The character.
-     * @return The kind, {@code null} if the character is no monster.
+     * @param name The name, lower case: {@code hedgehog}, {@code beetle}, {@code bee} or {@code bat}.
+     * @return The kind.
+     * @throws IllegalArgumentException If the name is no kind.
      */
-    static Kind of(char symbol)
+    static Kind of(String name)
     {
         for (final Kind kind : values())
         {
-            if (kind.symbol == symbol)
+            if (kind.name().equalsIgnoreCase(name))
             {
                 return kind;
             }
         }
-        return null;
+        throw new IllegalArgumentException("Unknown monster kind: " + name);
     }
 
-    /** Character of the kind in the level. */
-    private final char symbol;
     /** {@code true} for a walker under gravity, {@code false} for a flyer. */
     private final boolean walker;
     /** Speed. */
@@ -58,13 +57,11 @@ enum Kind
     /**
      * Creates a kind.
      *
-     * @param symbol The character in the level.
      * @param walker {@code true} for a walker under gravity.
      * @param speed The speed, in meters per second.
      */
-    Kind(char symbol, boolean walker, double speed)
+    Kind(boolean walker, double speed)
     {
-        this.symbol = symbol;
         this.walker = walker;
         this.speed = speed;
     }

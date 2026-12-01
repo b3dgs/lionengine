@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionListener;
 import com.b3dgs.lionengine.traits.CollisionSystem;
+import com.b3dgs.lionengine.traits.ContactSide;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
 import com.b3dgs.lionengine.traits.JumpSystem;
@@ -451,6 +452,61 @@ public final class PhysicsTest
             assertTrue(jumpables.get(id).isGrounded());
         }
         assertTrue(collision.getPlatformQuery() != null);
+    }
+
+    /**
+     * An object rising under two ceiling cells reports the cell nearest to its center on its top side, then lands and
+     * reports its floor cell; the side of a contact is told from the previous boxes (ADR-0136, TileContactTest,
+     * ContactSideTest).
+     */
+    @Test
+    public void testTileContactsAndSide()
+    {
+        final World world = new World();
+        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+        final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        final CollisionSystem collision = new CollisionSystem(world,
+                                                              transformables,
+                                                              collidables,
+                                                              movables,
+                                                              jumpables,
+                                                              boxes(new Box(8.0, 0.5, 16.0, 1.0),
+                                                                    new Box(4.5, 4.5, 1.0, 1.0),
+                                                                    new Box(5.5, 4.5, 1.0, 1.0)));
+        final List<String> contacts = new ArrayList<>();
+        collision.addTileContactListener((object, side, shape) -> contacts.add(side + " " + shape.getX()));
+        world.addSystem(collision, CollisionSystem.SLOT);
+        final long id = world.create();
+        final Transformable transformable = transformables.add(id);
+        transformable.setPosition(5.2, 1.25);
+        transformable.setPreviousPosition(5.2, 1.25);
+        movables.add(id).setVelocity(0.0, 8.0);
+        gravities.add(id).setAcceleration(-9.81);
+        collidables.add(id).setSize(0.5, 0.5);
+        jumpables.add(id);
+        world.flush();
+
+        for (int i = 0; i < 120; i++)
+        {
+            world.update(1.0 / 60.0);
+        }
+
+        assertEquals("CEILING 5.5", contacts.get(0));
+        assertEquals("FLOOR 8.0", contacts.get(1));
+
+        final Transformable other = new Transformable();
+        other.setPreviousPosition(5.2, 0.0);
+        assertEquals(ContactSide.ABOVE, ContactSide.of(transformable, collidables.get(id), other,
+                                                       collidables.get(id), 0.0));
+        other.setPreviousPosition(6.0, transformable.getPreviousY());
+        assertEquals(ContactSide.LEFT, ContactSide.of(transformable, collidables.get(id), other,
+                                                      collidables.get(id), 0.0));
     }
 
     /**

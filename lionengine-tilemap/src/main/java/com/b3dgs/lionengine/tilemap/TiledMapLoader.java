@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -161,11 +163,59 @@ public final class TiledMapLoader implements TileMapLoader
     @Override
     public TileMap load(SheetGroup group, ResourceKey key)
     {
+        checkArguments(group, key);
+        return load(group, key, new TiledMap(read(key)));
+    }
+
+    /**
+     * Loads a map with the objects of its object layers (REQ-MAP-010, ADR-0136): the tile map as
+     * {@link #load(SheetGroup, ResourceKey)} gives it, and the objects of every {@code objectgroup} layer at the top
+     * level, read by the rules of {@link TiledObject}; a map without object layer gives no object. The objects are
+     * read before the tileset enters the group, so an invalid object leaves the group unchanged.
+     *
+     * @param group The sheet group of the caller, receiving the tileset sheet.
+     * @param key The key of the map, a {@code .tmj} file.
+     * @return The map and its objects; the caller closes the map.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the group is released or used on another thread than its owner.
+     * @throws DefinitionException If the map, its tileset or an object is not valid (polygons, polylines, texts and
+     *             rotated objects are refused).
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the map, its tileset or its image is missing.
+     * @since 11.0.0
+     */
+    public TiledLevel loadLevel(SheetGroup group, ResourceKey key)
+    {
+        checkArguments(group, key);
+        final TiledMap map = new TiledMap(read(key));
+        final List<TiledObject> objects = TiledObjects.read(map.getObjectLayers(), map);
+        return TiledObjects.level(load(group, key, map), objects);
+    }
+
+    /**
+     * Checks the arguments of a load.
+     *
+     * @param group The sheet group.
+     * @param key The key of the map.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the group is released or used on another thread than its owner.
+     */
+    private static void checkArguments(SheetGroup group, ResourceKey key)
+    {
         checkNotNull(group, "Group");
         checkNotNull(key, "Key");
         checkUsable(group);
+    }
 
-        final TiledMap map = new TiledMap(read(key));
+    /**
+     * Loads the tile map of a read map.
+     *
+     * @param group The sheet group.
+     * @param key The key of the map.
+     * @param map The read map.
+     * @return The tile map.
+     */
+    private TileMap load(SheetGroup group, ResourceKey key, TiledMap map)
+    {
         final TiledTileset tileset = readTileset(key, map.getTileset());
         tileset.checkTileSize(map.getTileWidth(), map.getTileHeight());
         final int firstGid = TiledTileset.readPositive(map.getTileset(), TiledTileset.FIRST_GID);

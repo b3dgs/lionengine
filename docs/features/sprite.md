@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 2, see `roadmap.md` (batch order: sprite sheet, sprite, animated sprite)
 - Affected modules: `graphics`, `render-api`, `resources`, `test-support`, `examples`
-- Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-010`, `REQ-SPR-001`
+- Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-012`, `REQ-SPR-001`
 - Applicable ADRs: [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 5), [`ADR-0003`](../decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0056`](../decisions/0056-sprite-color-transforms-mask-grading-capability-and-bake.md), [`ADR-0057`](../decisions/0057-template-color-mapping-exact-argb-keys-first-in-the-transform.md)
 - Open questions involved: none
 
@@ -38,8 +38,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 3. Color transforms: capability query, per-frame tint and alpha, CPU bake (`REQ-SPRITE-004`).
 4. Template color variants (`REQ-SPRITE-005`). The sheet loader of [`sprite-sheet.md`](sprite-sheet.md) batch 4 already checks the `templates` of a definition and keeps nothing; this batch builds the color mappings from them.
 5. Bitmap font: text drawn from the cells of a sheet (`REQ-SPRITE-011`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games.
+6. Parallax layer: an image scrolled at a fraction of the view, repeated and drifting (`REQ-SPRITE-012`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
 
-## State (2026-11-30)
+## State (2026-12-01)
 
 Batch 1 (2026-11-26), source, instance, transform and pivot, command emission, with the example `SpriteExample` and its API-index row. Names and details chosen by the batch, within this page, ADR-0003, ADR-0014, ADR-0016, ADR-0026 and ADR-0033:
 - Source: no type of its own. The shared immutable source is an `Image` of the image cache, whose whole area is the only frame, or a `SpriteSheet`, whose cells are the frames (cell indexes, row by row from the top-left). `new Sprite(image)` and `new Sprite(sheet)` refuse `null` (`IllegalArgumentException`) and a released image (`IllegalStateException`). Loading a sprite is loading its image, so the errors of REQ-SPRITE-001 are those of the cache: `ResourceException` (`MISSING`) for a missing key, `ImageDecodingException` for invalid data.
@@ -73,6 +74,11 @@ Batch 5 (2026-11-30), bitmap font, with the example `BitmapFontExample` and its 
 
 - `BitmapFont(sheet, characters, advance)`: one glyph per cell, the characters in cell order, each once, at most one per cell; monospaced, the line as high as a cell. `getGlyph(char)`: its cell, else the cell of its upper-case form, else the one of `?`, else `NO_GLYPH`; a space never drawn. `getWidth(text, scale)`: characters times advance times scale. `draw(commands, text, x, y, align, scale, tint)`: one command per drawn character (sheet texture, cell, top-left position, whole-factor scale, tint, the layer of `setLayer`, `0` by default), the position the left edge, center or right edge by `TextAlign`; a `CharSequence` read without copy, nothing allocated; refusals with `IllegalArgumentException`, a released sheet with `IllegalStateException`.
 - Tests: `BitmapFontTest`, `BitmapFontExampleTest`; device test `GraphicsTest.testBitmapFont` on API 21.
+
+Batch 6 (2026-12-01), parallax layer, with the example `ParallaxExample` and its API-index row. The details follow [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md):
+
+- `ParallaxLayer(Image)`: `setFactor`, `setOffset`, `setDrift`, `setRepeat` (X only by default), `setLayer`, `advance(seconds)`, `render(commands, scrollX, scrollY, width, height)` with the scroll of the view in pixels, Y up; the image at `offsetX - scrollX * factorX + driftX`, `offsetY + scrollY * factorY - driftY`, rounded down, repeated to cover the frame; the drift wraps within one image; the layer does not own its image; no allocation (the remainder in project code, `Math.floorMod` needing API 24).
+- Tests: `ParallaxLayerTest`, `ParallaxExampleTest`; device test `GraphicsTest.testParallaxLayer`.
 
 ## Lifecycle and concurrency
 

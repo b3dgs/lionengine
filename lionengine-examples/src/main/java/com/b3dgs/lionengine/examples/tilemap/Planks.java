@@ -46,6 +46,8 @@ final class Planks
     private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
     /** The hero. */
     private final long hero = world.create();
+    /** The collision, with the solid tiles and the platforms of the map. */
+    private final CollisionSystem collision;
 
     /**
      * Creates the world and the hero, jumping.
@@ -61,12 +63,12 @@ final class Planks
         world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
         world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              map);
+        collision = new CollisionSystem(world,
+                                        transformables,
+                                        collidables,
+                                        movables,
+                                        jumpables,
+                                        map);
         collision.setPlatformQuery(map::queryPlatforms);
         world.addSystem(collision, CollisionSystem.SLOT);
 
@@ -79,6 +81,16 @@ final class Planks
         collidables.add(hero).setSize(OneWayPlatformExample.SIZE, OneWayPlatformExample.SIZE);
         jumpables.add(hero);
         world.flush();
+    }
+
+    /**
+     * Returns the collision system, for its listeners.
+     *
+     * @return The collision.
+     */
+    CollisionSystem getCollision()
+    {
+        return collision;
     }
 
     /**

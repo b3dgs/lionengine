@@ -16,164 +16,180 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.TileCollision;
+import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledLevel;
+import com.b3dgs.lionengine.tilemap.TiledMapLoader;
+import com.b3dgs.lionengine.tilemap.TiledObject;
 
 /**
- * The level as designed: a text file of rows of characters, the top row first, one character per tile, read once.
+ * The level as designed in Tiled: the tile map of {@code levels/meadow.tmj} with its tileset {@code meadow.tsj} (the
+ * collision of each tile: ground, stone and blocks {@code solid}, planks {@code one-way}, decorations empty), and the
+ * objects of its object layer (ADR-0136).
  *
  * <p>
- * Characters: {@code .} empty, {@code #} ground (grass on top, dirt under), {@code S} stone, {@code B} brick,
- * {@code C} a bonus block holding a coin, {@code H} a bonus block holding a heart, {@code =} a one-way plank,
- * {@code o} a coin, {@code @} the start of the fox, {@code G} the den (the goal), the monsters of {@link Kind}
- * ({@code h}, {@code k}, {@code e}, {@code v}), and the decorations, which block nothing: {@code f} flower, {@code w}
- * tall grass, {@code u} bush, {@code s} sign. The bottom row is row {@code 0}, like the world; outside the level,
- * nothing is solid: the fox falls into the pits under the bottom row.
+ * Objects, by type: {@code start} (a point, where the fox stands), {@code den} (the rectangle of the goal),
+ * {@code monster} (a point on the ground or in the air, its property {@code kind} the name of a {@link Kind}),
+ * {@code coin} (the cell of a coin) and {@code heart} (the cell of a bonus block holding a heart instead of a coin).
+ * The map is changed during a life by the blocks hit; {@link #restore()} puts the cells back as designed for the next
+ * life. One tile is one meter; outside the map nothing is solid, so the fox falls into the pits under the bottom row.
  * </p>
  */
 final class Level
 {
     /** The level of the game. */
-    static final ResourceKey MEADOW = new ResourceKey("levels/meadow.txt");
-    /** Empty. */
-    static final char EMPTY = '.';
-    /** Ground. */
-    static final char GROUND = '#';
-    /** Stone. */
-    static final char STONE = 'S';
-    /** Brick. */
-    static final char BRICK = 'B';
-    /** Bonus block with a coin. */
-    static final char COIN_BLOCK = 'C';
-    /** Bonus block with a heart. */
-    static final char HEART_BLOCK = 'H';
-    /** One-way plank. */
-    static final char PLANK = '=';
-    /** Coin. */
-    static final char COIN = 'o';
-    /** Start of the fox. */
-    static final char START = '@';
-    /** The den. */
-    static final char GOAL = 'G';
+    static final ResourceKey MEADOW = new ResourceKey("levels/meadow.tmj");
+    /** Its tileset. */
+    static final ResourceKey TILESET = new ResourceKey("levels/meadow.tsj");
 
-    /** Solid characters. */
-    private static final String SOLIDS = "#SBCH";
+    /** Type of the start. */
+    private static final String TYPE_START = "start";
+    /** Type of the den. */
+    private static final String TYPE_DEN = "den";
+    /** Type of a monster. */
+    private static final String TYPE_MONSTER = "monster";
+    /** Type of a coin. */
+    private static final String TYPE_COIN = "coin";
+    /** Type of a heart block. */
+    private static final String TYPE_HEART = "heart";
+    /** Property of the kind of a monster. */
+    private static final String KIND = "kind";
+
+    /**
+     * Loads the level of the game.
+     *
+     * @param resources The resources of the game.
+     * @param group The sheet group receiving the tileset.
+     * @return The level.
+     */
+    static Level load(Resources resources, SheetGroup group)
+    {
+        return new Level(new TiledMapLoader(resources).loadLevel(group, MEADOW));
+    }
+
+    /** The map. */
+    private final TileMap map;
+    /** Width, in tiles. */
+    private final int width;
+    /** Height, in tiles. */
+    private final int height;
+    /** The cells as designed, row by row from the bottom. */
+    private final int[] cells;
+    /** The coins, by cell. */
+    private final boolean[] coins;
+    /** The heart blocks, by cell. */
+    private final boolean[] hearts;
+    /** The monsters. */
+    private final List<Spawn> spawns = new ArrayList<>();
+    /** The start of the fox. */
+    private final TiledObject start;
+    /** The den. */
+    private final TiledObject den;
 
     /**
      * Reads a level.
      *
-     * @param resources The resources.
-     * @param key The key of the level file.
-     * @return The level.
-     * @throws UncheckedIOException If the file cannot be read.
-     * @throws IllegalArgumentException If the level is not valid.
+     * @param level The Tiled map and its objects.
+     * @throws IllegalArgumentException If the start or the den is missing or given twice, or a monster kind unknown.
      */
-    static Level load(Resources resources, ResourceKey key)
+    Level(TiledLevel level)
     {
-        final List<String> rows = new ArrayList<>();
-        try (InputStream input = resources.open(key);
-             BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8)))
+        map = level.map();
+        width = map.getWidth();
+        height = map.getHeight();
+        cells = new int[width * height];
+        coins = new boolean[cells.length];
+        hearts = new boolean[cells.length];
+        for (int y = 0; y < height; y++)
         {
-            String line = reader.readLine();
-            while (line != null)
-            {
-                if (!line.isEmpty())
-                {
-                    rows.add(line);
-                }
-                line = reader.readLine();
-            }
-        }
-        catch (final IOException exception)
-        {
-            throw new UncheckedIOException(exception);
-        }
-        return new Level(rows.toArray(new String[0]));
-    }
-
-    /** Rows, the bottom row first. */
-    private final char[][] cells;
-    /** Width, in tiles. */
-    private final int width;
-    /** Monster spawns, as tile indices {@code y * width + x}. */
-    private final int[] spawns;
-    /** Tile of the start. */
-    private final int startTile;
-    /** Tile of the den. */
-    private final int goalTile;
-
-    /**
-     * Creates a level.
-     *
-     * @param rows The rows, the top row first, all of the same width.
-     * @throws IllegalArgumentException If the rows differ in width, or the start or the den is missing or given twice.
-     */
-    Level(String... rows)
-    {
-        width = rows[0].length();
-        cells = new char[rows.length][];
-        final List<Integer> monsters = new ArrayList<>();
-        int foundStart = -1;
-        int foundGoal = -1;
-        for (int y = 0; y < rows.length; y++)
-        {
-            final String row = rows[rows.length - 1 - y];
-            if (row.length() != width)
-            {
-                throw new IllegalArgumentException("Row " + y + " is not " + width + " wide");
-            }
-            cells[y] = row.toCharArray();
             for (int x = 0; x < width; x++)
             {
-                final char symbol = cells[y][x];
-                if (symbol == START)
-                {
-                    foundStart = unique(foundStart, y * width + x, "start");
-                }
-                else if (symbol == GOAL)
-                {
-                    foundGoal = unique(foundGoal, y * width + x, "den");
-                }
-                else if (Kind.of(symbol) != null)
-                {
-                    monsters.add(Integer.valueOf(y * width + x));
-                }
+                cells[y * width + x] = map.get(x, y);
             }
         }
-        if (foundStart < 0 || foundGoal < 0)
+        start = single(level.getObjects(TYPE_START), TYPE_START);
+        den = single(level.getObjects(TYPE_DEN), TYPE_DEN);
+        for (final TiledObject monster : level.getObjects(TYPE_MONSTER))
         {
-            throw new IllegalArgumentException("No start or no den");
+            spawns.add(new Spawn(Kind.of(monster.getProperty(KIND, "")), monster.x(), monster.y()));
         }
-        startTile = foundStart;
-        goalTile = foundGoal;
-        spawns = monsters.stream().mapToInt(Integer::intValue).toArray();
+        mark(level.getObjects(TYPE_COIN), coins);
+        mark(level.getObjects(TYPE_HEART), hearts);
     }
 
     /**
-     * Checks that a tile is given once.
+     * Returns the only object of a list.
      *
-     * @param previous The tile found before, negative if none.
-     * @param tile The tile found.
-     * @param name The name of the tile, for the error.
-     * @return The tile.
-     * @throws IllegalArgumentException If a tile was found before.
+     * @param objects The objects.
+     * @param name The type, for the error.
+     * @return The object.
+     * @throws IllegalArgumentException If there is not exactly one object.
      */
-    private static int unique(int previous, int tile, String name)
+    private static TiledObject single(List<TiledObject> objects, String name)
     {
-        if (previous >= 0)
+        if (objects.size() != 1)
         {
-            throw new IllegalArgumentException("Two of: " + name);
+            throw new IllegalArgumentException("Not one " + name + ": " + objects.size());
         }
-        return tile;
+        return objects.get(0);
+    }
+
+    /**
+     * Marks the cells of objects.
+     *
+     * @param objects The objects, one cell each.
+     * @param grid The grid to mark.
+     */
+    private void mark(List<TiledObject> objects, boolean[] grid)
+    {
+        for (final TiledObject object : objects)
+        {
+            final int x = (int) Math.floor(object.getCenterX());
+            final int y = (int) Math.floor(object.getCenterY());
+            if (isInside(x, y))
+            {
+                grid[y * width + x] = true;
+            }
+        }
+    }
+
+    /**
+     * Puts the cells of the map back as designed.
+     */
+    void restore()
+    {
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                final int tile = cells[y * width + x];
+                if (tile == TileMap.EMPTY)
+                {
+                    map.clear(x, y);
+                }
+                else
+                {
+                    map.set(x, y, tile);
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the map.
+     *
+     * @return The tile map, changed during a life.
+     */
+    TileMap getMap()
+    {
+        return map;
     }
 
     /**
@@ -193,64 +209,133 @@ final class Level
      */
     int getHeight()
     {
-        return cells.length;
+        return height;
     }
 
     /**
-     * Returns the character of a tile.
+     * Returns the tile of a cell as designed.
      *
      * @param x The column, any value.
      * @param y The row from the bottom, any value.
-     * @return The character, {@link #EMPTY} outside the level.
+     * @return The tile, {@link TileMap#EMPTY} outside the level.
      */
-    char get(int x, int y)
+    int getTile(int x, int y)
     {
-        if (x < 0 || x >= width || y < 0 || y >= cells.length)
-        {
-            return EMPTY;
-        }
-        return cells[y][x];
+        return isInside(x, y) ? cells[y * width + x] : TileMap.EMPTY;
     }
 
     /**
-     * Tells whether a tile is solid as designed: ground, stone, brick and bonus blocks.
+     * Tells whether a cell is solid as designed.
      *
      * @param x The column, any value.
      * @param y The row from the bottom, any value.
-     * @return {@code true} if solid; {@code false} outside the level.
+     * @return {@code true} if its tile is {@code solid}; {@code false} outside the level.
      */
     boolean isSolid(int x, int y)
     {
-        return SOLIDS.indexOf(get(x, y)) >= 0;
+        return getCollision(x, y) == TileCollision.SOLID;
     }
 
     /**
-     * Returns the monster spawns.
+     * Tells whether a cell holds a walker as designed: solid, or a plank.
      *
-     * @return The tiles, {@code y * width + x}, row by row from the bottom; shared, not to be changed.
+     * @param x The column, any value.
+     * @param y The row from the bottom, any value.
+     * @return {@code true} if its tile is {@code solid} or {@code one-way}.
      */
-    int[] getSpawns()
+    boolean isGround(int x, int y)
     {
-        return spawns;
+        return getCollision(x, y) != TileCollision.EMPTY;
     }
 
     /**
-     * Returns the tile of the start of the fox.
+     * Returns the collision of a cell as designed.
      *
-     * @return The tile, {@code y * width + x}.
+     * @param x The column, any value.
+     * @param y The row from the bottom, any value.
+     * @return The collision, {@link TileCollision#EMPTY} outside the level or for an empty cell.
      */
-    int getStart()
+    private TileCollision getCollision(int x, int y)
     {
-        return startTile;
+        final int tile = getTile(x, y);
+        return tile == TileMap.EMPTY ? TileCollision.EMPTY : map.getTileset().getCollision(tile);
     }
 
     /**
-     * Returns the tile of the den.
+     * Tells whether a cell holds a coin as designed.
      *
-     * @return The tile, {@code y * width + x}.
+     * @param x The column, inside the level.
+     * @param y The row, inside the level.
+     * @return {@code true} for a coin.
      */
-    int getGoal()
+    boolean hasCoin(int x, int y)
     {
-        return goalTile;
+        return coins[y * width + x];
+    }
+
+    /**
+     * Tells whether a bonus block holds a heart.
+     *
+     * @param x The column, any value.
+     * @param y The row, any value.
+     * @return {@code true} for a heart, {@code false} for a coin or outside the level.
+     */
+    boolean isHeart(int x, int y)
+    {
+        return isInside(x, y) && hearts[y * width + x];
+    }
+
+    /**
+     * Tells whether a cell is inside the level.
+     *
+     * @param x The column, any value.
+     * @param y The row, any value.
+     * @return {@code true} if inside.
+     */
+    private boolean isInside(int x, int y)
+    {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
+    /**
+     * Returns the monsters.
+     *
+     * @return The spawns, in the order of the map; unmodifiable.
+     */
+    List<Spawn> getSpawns()
+    {
+        return Collections.unmodifiableList(spawns);
+    }
+
+    /**
+     * Returns the start of the fox.
+     *
+     * @return The point, in tiles.
+     */
+    TiledObject getStart()
+    {
+        return start;
+    }
+
+    /**
+     * Returns the den.
+     *
+     * @return The rectangle, in tiles.
+     */
+    TiledObject getDen()
+    {
+        return den;
+    }
+
+    /**
+     * A monster of the level.
+     *
+     * @param kind The kind.
+     * @param x The horizontal center, in meters.
+     * @param y The bottom, in meters.
+     */
+    record Spawn(Kind kind, double x, double y)
+    {
+        // Value type of the level.
     }
 }

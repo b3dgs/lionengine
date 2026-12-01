@@ -16,10 +16,13 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
+import com.b3dgs.lionengine.traits.ContactSide;
 import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.TileSide;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -66,10 +69,6 @@ final class Stage
     private static final double FALL_LIFT = 4.0;
     /** Center of a tile, from its corner, in meters. */
     private static final double CENTER = 0.5;
-    /** Distance from the center of the fox to the side of its head that hits a block, in meters. */
-    private static final double HEAD_SIDE = 0.3;
-    /** Height of the point of a head reaching a block, over the box of the fox. */
-    private static final double HEAD = 0.05;
 
     /** The level. */
     private final Level level;
@@ -113,13 +112,12 @@ final class Stage
     /**
      * Creates the stage of a level.
      *
-     * @param level The level.
-     * @param map The map, the size of the level.
+     * @param level The level, with its map.
      */
-    Stage(Level level, TileMap map)
+    Stage(Level level)
     {
         this.level = level;
-        this.map = map;
+        map = level.getMap();
         coinGrid = new boolean[level.getWidth() * level.getHeight()];
     }
 
@@ -144,24 +142,22 @@ final class Stage
      */
     private void restart()
     {
-        Tiles.fill(map, level);
+        level.restore();
         final int width = level.getWidth();
         for (int tile = 0; tile < coinGrid.length; tile++)
         {
-            coinGrid[tile] = level.get(tile % width, tile / width) == Level.COIN;
+            coinGrid[tile] = level.hasCoin(tile % width, tile / width);
         }
-        final int startRow = level.getStart() / width;
-        actors = new Actors(map, level.getStart() % width + CENTER, startRow);
+        actors = new Actors(map, level.getStart().x(), level.getStart().y());
         actors.addSystem(new HeroSystem(actors, width), HeroSystem.SLOT);
         actors.addSystem(new MonsterSystem(actors, level), MonsterSystem.SLOT);
         actors.addSystem(stepSeconds -> resolve(), CONTACT_SLOT);
-        for (final int spawn : level.getSpawns())
+        actors.getCollision().addTileContactListener(this::onTileContact);
+        for (final Level.Spawn spawn : level.getSpawns())
         {
-            final int row = spawn / width;
-            actors.addMonster(Kind.of(level.get(spawn % width, row)), spawn % width + CENTER, row);
+            actors.addMonster(spawn.kind(), spawn.x(), spawn.y());
         }
-        final int goalRow = level.getGoal() / width;
-        actors.addGoal(level.getGoal() % width + CENTER, goalRow);
+        actors.addGoal(level.getDen().getCenterX(), level.getDen().y());
         actors.getWorld().flush();
         health = maxHealth;
         bumpTile = -1;
@@ -218,7 +214,6 @@ final class Stage
             }
             fall = movable.getVelocityY();
             takeCoins();
-            bump();
             if (actors.getTransformables().get(id).getY() < Tuning.PIT_DEPTH)
             {
                 loseLife(false);
@@ -309,10 +304,13 @@ final class Stage
         final long id = actors.getHero();
         final Transformable fox = actors.getTransformables().get(id);
         final Transformable other = actors.getTransformables().get(monster);
-        final double bottom = fox.getPreviousY() - fox.getHeight() / 2.0;
-        final double top = other.getPreviousY() + other.getHeight() / 2.0;
+        final ContactSide side = ContactSide.of(fox,
+                                                actors.getCollidables().get(id),
+                                                other,
+                                                actors.getCollidables().get(monster),
+                                                Tuning.STOMP_MARGIN);
         final boolean falling = fox.getY() < fox.getPreviousY();
-        if (falling && bottom >= top - Tuning.STOMP_MARGIN)
+        if (falling && side == ContactSide.ABOVE)
         {
             stomp(monster, other);
         }
@@ -454,25 +452,28 @@ final class Stage
     }
 
     /**
-     * Hits the block over the head of the fox when a rise was stopped by it: a bonus block gives its coin or its heart
-     * and is used, a brick bumps.
+     * Receives the tile contacts of the collision: the cell the head of the fox hits from below is bumped (ADR-0136).
+     *
+     * @param object The object stopped.
+     * @param side The side of the object.
+     * @param shape The cell that stopped it.
      */
-    private void bump()
+    private void onTileContact(long object, TileSide side, Box shape)
     {
-        final long id = actors.getHero();
-        final boolean stopped = Double.compare(actors.getMovables().get(id).getVelocityY(), 0.0) == 0;
-        if (!actors.getHeroes().get(id).isRising() || !stopped || actors.getJumpables().get(id).isGrounded())
+        if (object == actors.getHero() && side == TileSide.CEILING && state == StageState.PLAYING)
         {
-            return;
+            bump((int) Math.floor(shape.getX()), (int) Math.floor(shape.getY()));
         }
-        final Transformable fox = actors.getTransformables().get(id);
-        final int y = (int) Math.floor(fox.getY() + fox.getHeight() / 2.0 + HEAD);
-        int x = (int) Math.floor(fox.getX());
-        if (!isBlock(x, y))
-        {
-            final double side = fox.getX() - Math.floor(fox.getX()) < CENTER ? -HEAD_SIDE : HEAD_SIDE;
-            x = (int) Math.floor(fox.getX() + side);
-        }
+    }
+
+    /**
+     * Hits a block from below: a bonus block gives its coin or its heart and is used, a brick bumps.
+     *
+     * @param x The column of the cell hit.
+     * @param y The row of the cell hit.
+     */
+    private void bump(int x, int y)
+    {
         if (isBlock(x, y) && bumpTile < 0)
         {
             final int tile = map.get(x, y);
@@ -513,7 +514,7 @@ final class Stage
      */
     private void give(int x, int y)
     {
-        if (level.get(x, y) == Level.HEART_BLOCK)
+        if (level.isHeart(x, y))
         {
             actors.addHeart(x + CENTER, y + 1.0);
         }
