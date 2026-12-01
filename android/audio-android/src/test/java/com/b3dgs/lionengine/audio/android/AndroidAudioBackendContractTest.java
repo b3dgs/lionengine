@@ -14,36 +14,33 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.audio.javasound;
+package com.b3dgs.lionengine.audio.android;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.AudioBackendContract;
 
 /**
- * Binding of the {@link AudioBackendContract} suite on the {@link SoftwareMixer} alone, headless: the test mixes the
- * buffers as the clock (ADR-0045, ADR-0070, REQ-AUDIO-002, REQ-AUDIO-009).
+ * Binding of the {@link AudioBackendContract} suite on the {@link AndroidAudioBackend} with its mixing thread, on a
+ * {@link FakeDevice} at the rate of the sounds of the suite instead of the track, on the JVM (ADR-0045, ADR-0126,
+ * REQ-AUDIO-002, REQ-AUDIO-009): the ends are posted from the mixing thread and the streams are pulled on it, the
+ * output pause goes through the focus rules of the backend.
  */
-final class SoftwareMixerContractTest extends AudioBackendContract
+final class AndroidAudioBackendContractTest extends AudioBackendContract
 {
+    /** The device of the backend of the running test. */
+    private FakeDevice device;
+
     @Override
     protected AudioBackend createBackend(InboxSpy inbox)
     {
-        return new SoftwareMixer(inbox,
-                                 JavaSoundBackend.DEFAULT_MAX_VOICES,
-                                 JavaSoundBackend.SAMPLE_RATE,
-                                 JavaSoundBackend.BUFFER_FRAMES);
+        device = new FakeDevice(FORMAT.sampleRate(), AndroidAudioBackend.BUFFER_FRAMES);
+        return new AndroidAudioBackend(inbox, AndroidAudioBackend.DEFAULT_MAX_VOICES, device);
     }
 
     @Override
     protected void advance(AudioBackend backend, int frames)
     {
-        final SoftwareMixer mixer = (SoftwareMixer) backend;
-        final byte[] bytes = new byte[mixer.getBufferBytes()];
-        final int buffers = (frames + JavaSoundBackend.BUFFER_FRAMES - 1) / JavaSoundBackend.BUFFER_FRAMES;
-        for (int i = 0; i < buffers; i++)
-        {
-            mixer.mix(bytes);
-        }
+        device.getOutput().advanceFrames(frames);
     }
 }

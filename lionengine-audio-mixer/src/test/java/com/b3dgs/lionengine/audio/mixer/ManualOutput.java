@@ -14,12 +14,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.audio.javasound;
+package com.b3dgs.lionengine.audio.mixer;
 
 import java.util.concurrent.TimeUnit;
 
 /**
- * Output of the tests, driven by the test as the clock of the mixing thread (ADR-0070).
+ * Output of the tests, driven by the test as the clock of the mixing thread (ADR-0070, ADR-0126); published in the
+ * test JAR for the backends that run a {@link MixLoop} (ADR-0045).
  *
  * <p>
  * Each {@link #write(byte[], int)} waits until the test grants a buffer with {@link #advance(int)}, which returns once
@@ -27,7 +28,7 @@ import java.util.concurrent.TimeUnit;
  * by then is in the inbox. In free-running mode the writes return at once. Thread-safe.
  * </p>
  */
-final class ManualOutput implements MixOutput
+public final class ManualOutput implements MixOutput
 {
     /** Longest wait of an advance, in nanoseconds. */
     private static final long TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(10L);
@@ -54,7 +55,7 @@ final class ManualOutput implements MixOutput
      *
      * @param bufferFrames The frames of one buffer.
      */
-    ManualOutput(int bufferFrames)
+    public ManualOutput(int bufferFrames)
     {
         this.bufferFrames = bufferFrames;
     }
@@ -65,7 +66,7 @@ final class ManualOutput implements MixOutput
      *
      * @param frames The frames.
      */
-    synchronized void advanceFrames(int frames)
+    public synchronized void advanceFrames(int frames)
     {
         advance((frames + bufferFrames - 1) / bufferFrames);
     }
@@ -76,7 +77,7 @@ final class ManualOutput implements MixOutput
      *
      * @param buffers The buffers.
      */
-    synchronized void advance(int buffers)
+    public synchronized void advance(int buffers)
     {
         final long target = written + buffers;
         granted = target;
@@ -97,7 +98,7 @@ final class ManualOutput implements MixOutput
      *
      * @param free {@code true} for free running.
      */
-    synchronized void setFreeRunning(boolean free)
+    public synchronized void setFreeRunning(boolean free)
     {
         freeRunning = free;
         granted = written;
@@ -109,7 +110,7 @@ final class ManualOutput implements MixOutput
      *
      * @return The writes completed.
      */
-    synchronized long getWritten()
+    public synchronized long getWritten()
     {
         return written;
     }
@@ -119,7 +120,7 @@ final class ManualOutput implements MixOutput
      *
      * @return The bytes.
      */
-    synchronized byte[] getLast()
+    public synchronized byte[] getLast()
     {
         return last.clone();
     }
@@ -129,13 +130,13 @@ final class ManualOutput implements MixOutput
      *
      * @return {@code true} once closed.
      */
-    synchronized boolean isClosed()
+    public synchronized boolean isClosed()
     {
         return closed;
     }
 
     @Override
-    public synchronized void write(byte[] data, int length)
+    public synchronized boolean write(byte[] data, int length)
     {
         entered++;
         notifyAll();
@@ -154,6 +155,7 @@ final class ManualOutput implements MixOutput
             granted = Math.max(granted, written);
         }
         notifyAll();
+        return !closed;
     }
 
     @Override

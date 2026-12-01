@@ -23,10 +23,14 @@ import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmStream;
 import com.b3dgs.lionengine.audio.VoiceListener;
+import com.b3dgs.lionengine.audio.mixer.MixLoop;
+import com.b3dgs.lionengine.audio.mixer.MixOutput;
+import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
 
 /**
- * Desktop audio backend on Java Sound: mixes its voices in software into one {@code SourceDataLine}, on its own thread
- * (ADR-0018, ADR-0027, ADR-0069, ADR-0070, ADR-0071, REQ-AUDIO-002, REQ-AUDIO-012).
+ * Desktop audio backend on Java Sound: mixes its voices in software into one {@code SourceDataLine}, on its own thread,
+ * with the {@link SoftwareMixer} shared with the Android backend (ADR-0018, ADR-0027, ADR-0069, ADR-0070, ADR-0071,
+ * ADR-0126, REQ-AUDIO-002, REQ-AUDIO-012).
  *
  * <p>
  * Output: {@link #FORMAT}, 44,100 Hz stereo, 16-bit signed little-endian. The mixing thread mixes

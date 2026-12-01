@@ -14,25 +14,31 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.audio.javasound;
+package com.b3dgs.lionengine.audio.mixer;
 
 /**
- * Destination of the mixed audio buffers: the Java Sound line, or a test double (ADR-0070).
+ * Destination of the mixed audio buffers of a {@link MixLoop}: the Java Sound line, the Android audio track, or a test
+ * double (ADR-0070, ADR-0126).
  *
  * <p>
- * Called by the mixing thread only, except {@link #close()}, called on the runtime thread while the mixing thread may
- * be blocked in {@link #write(byte[], int)}.
+ * Called by the mixing thread only, except {@link #getPlayedFrames()}, called by any thread, and {@link #close()},
+ * called on the runtime thread while the mixing thread may be blocked in {@link #write(byte[], int)}. The backend that
+ * opens the output owns it and closes it.
  * </p>
+ *
+ * @since 11.0.0
  */
-interface MixOutput
+public interface MixOutput
 {
     /**
-     * Writes a mixed buffer, blocking until the output accepted it.
+     * Writes a mixed buffer, blocking until the output accepted it, so that the output paces the mixing thread.
      *
-     * @param data The samples: 16-bit signed little-endian, interleaved stereo.
-     * @param length The number of bytes to write from the start of {@code data}.
+     * @param data The samples: 16-bit signed little-endian, interleaved stereo (never {@code null}).
+     * @param length The number of bytes to write from the start of {@code data}, a whole number of frames.
+     * @return {@code true} to go on mixing, {@code false} once the output is closed or has failed: the mixing loop
+     *         ends then.
      */
-    void write(byte[] data, int length);
+    boolean write(byte[] data, int length);
 
     /**
      * Returns the number of frames played by the output since it was opened.

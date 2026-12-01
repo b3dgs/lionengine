@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.audio.javasound;
+package com.b3dgs.lionengine.audio.mixer;
 
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmStream;
@@ -22,9 +22,9 @@ import com.b3dgs.lionengine.audio.PcmStream;
 /**
  * Stream of the tests: a ramp of samples (frame {@code i} has the value {@code i} on every channel, wrapping at
  * {@code 2^15}), of a given length or endless, counting its reads and checking that none happens once forbidden.
- * Thread-safe.
+ * Published in the test JAR for the backends that run a {@link SoftwareMixer} (ADR-0045, ADR-0126). Thread-safe.
  */
-final class RampStream implements PcmStream
+public final class RampStream implements PcmStream
 {
     /** Modulo of the ramp. */
     private static final int MODULO = 1 << 15;
@@ -48,7 +48,7 @@ final class RampStream implements PcmStream
      * @param format The format.
      * @param frames The frames, negative for an endless stream.
      */
-    RampStream(PcmFormat format, long frames)
+    public RampStream(PcmFormat format, long frames)
     {
         this.format = format;
         this.frames = frames;
@@ -59,7 +59,7 @@ final class RampStream implements PcmStream
      *
      * @return The frames given.
      */
-    synchronized long getRead()
+    public synchronized long getRead()
     {
         return read;
     }
@@ -69,7 +69,7 @@ final class RampStream implements PcmStream
      *
      * @return The calls of {@link #read(short[], int, int)}.
      */
-    synchronized int getCalls()
+    public synchronized int getCalls()
     {
         return calls;
     }
@@ -77,7 +77,7 @@ final class RampStream implements PcmStream
     /**
      * Forbids any further read; a read after it is recorded as a violation.
      */
-    synchronized void forbid()
+    public synchronized void forbid()
     {
         forbidden = true;
     }
@@ -87,7 +87,7 @@ final class RampStream implements PcmStream
      *
      * @return {@code true} if violated.
      */
-    synchronized boolean isViolated()
+    public synchronized boolean isViolated()
     {
         return violated;
     }

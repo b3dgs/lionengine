@@ -2,8 +2,8 @@
  * DEX verification application (ADR-0012, ADR-0044, REQ-TECH-006, REQ-TECH-007; docs/android-compatibility.md).
  *
  * It depends on the shared modules installed in the local Maven repository (settings.gradle.kts), like a game does,
- * and on the Android modules platform-android, resources-android, graphics-android and input-android, with core library
- * desugaring and minimum API 21:
+ * and on the Android modules platform-android, resources-android, graphics-android, input-android and
+ * audio-android, with core library desugaring and minimum API 21:
  * - the debug build runs D8 on them, the release build runs R8 with every engine class kept, and the tasks
  *   verifyDebugDex and verifyReleaseDex check that each class of each shared module is in the APK;
  * - the instrumentation tests (src/androidTest, AndroidX Test with JUnit 4, because JUnit 6 Jupiter runs on the JVM
@@ -75,6 +75,7 @@ dependencies {
     implementation(project(":resources-android"))
     implementation(project(":graphics-android"))
     implementation(project(":input-android"))
+    implementation(project(":audio-android"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.junit4)

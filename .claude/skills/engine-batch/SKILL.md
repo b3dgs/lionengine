@@ -87,14 +87,24 @@ Measured in a 4-processor cloud container (2026-11-28):
   `<scratchpad>/android-sdk/cmdline-tools/latest`, accept the licenses (`yes | sdkmanager --sdk_root=... --licenses`),
   install `"platforms;android-37.0" platform-tools` (the package is `android-37.0`; `android-37` is not found), then
   after `mvn -B -q install -DskipTests` run in `android/` `ANDROID_HOME=<sdk> ./gradlew --no-daemon :api-lint:lintDebug
-  :input-android:testDebugUnitTest :verification:verifyDebugDex :verification:verifyReleaseDex
-  :verification:assembleDebugAndroidTest :examples:assembleDebug` (lint, the JVM tests of the Android modules, D8, R8,
+  :input-android:testDebugUnitTest :audio-android:testDebugUnitTest :verification:verifyDebugDex
+  :verification:verifyReleaseDex :verification:assembleDebugAndroidTest :examples:assembleDebug` (lint, the JVM tests
+  of the Android modules, D8, R8,
   test APK, examples APK; a few minutes the first time, the Gradle plugin downloading the build tools itself), then
   `python3 -I scripts/check-api-index.py --android`. The proxy port changes when the worker restarts: write
   `~/.m2/settings.xml` again (section 1) before the next Maven run.
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).
+- A device test whose clock is an Android `AudioTrack` (Android batch 4, 2026-12-01): the track takes its frames in
+  periods of the platform mixer, so the mixed position jumps by a period; drive the time of such a test by a timeline
+  that does not follow the jumps (each target the previous one plus the frames), never by the current position plus
+  the frames, or the excess adds up and breaks the "not before" checks. Check the logic on the JVM against a fake device
+  consuming at the pace of a track in periods of 240 to 2,048 frames, then delete the copy.
+- `AudioTrack.pause()` and `stop()` interrupt a blocked `write`, which then returns a negative status on API 21 and 22
+  when it wrote nothing (`-EINTR`), and a resumed streaming track waits for a full buffer before it plays (Android
+  batch 4): a writer must treat a failed write during a pause as a wait, not as a dead track. A JVM fake cannot show it;
+  only the device test did.
 - SDL virtual gamepads (`VirtualGamepad` of the `input-sdl` test JAR) are sampled when SDL updates its gamepads, about
   every millisecond: a press and release set back to back are one unseen state, so a test waits for each change to
   reach the game before the next one (input batch 7).

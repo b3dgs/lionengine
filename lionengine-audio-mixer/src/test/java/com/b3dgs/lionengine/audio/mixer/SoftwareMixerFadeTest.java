@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.audio.javasound;
+package com.b3dgs.lionengine.audio.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,6 +45,8 @@ final class SoftwareMixerFadeTest
     private static final int RATE = 44_100;
     /** Frames of a buffer of the tests. */
     private static final int FRAMES = 64;
+    /** Frames of a buffer of the desktop backend, for the allocation tests. */
+    private static final int BUFFER_FRAMES = 512;
     /** Output stereo format. */
     private static final PcmFormat STEREO = new PcmFormat(RATE, PcmFormat.STEREO);
     /** A duration of a little less than four buffers, so a ramp of four buffers. */
@@ -271,7 +273,7 @@ final class SoftwareMixerFadeTest
     void testFadingMixAllocatesNothing()
     {
         final ArrayInbox spy = new ArrayInbox();
-        final SoftwareMixer busy = new SoftwareMixer(spy, 8, RATE, JavaSoundBackend.BUFFER_FRAMES);
+        final SoftwareMixer busy = new SoftwareMixer(spy, 8, RATE, BUFFER_FRAMES);
         final byte[] buffer = new byte[busy.getBufferBytes()];
         final int[] counted = new int[1];
         busy.setFadeListener(voice -> counted[0]++);
