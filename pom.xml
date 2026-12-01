@@ -35,6 +35,7 @@
         <module>lionengine-traits</module>
         <module>lionengine-composition</module>
         <module>lionengine-network</module>
+        <module>lionengine-multiplayer</module>
         <module>lionengine-test-support</module>
         <module>lionengine-platform-awt</module>
         <module>lionengine-render-awt</module>

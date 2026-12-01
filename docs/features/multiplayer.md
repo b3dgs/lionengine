@@ -8,7 +8,7 @@
 - Affected modules: `multiplayer`, `traits` (`REQ-STD-011`), `test-support`, `examples`
 - Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
 - Applicable ADRs: [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0036`](../decisions/0036-scene-flow-ids-triggers-conditions-transitions.md), [`ADR-0038`](../decisions/0038-network-model-server-authority-snapshots-prediction.md), [`ADR-0039`](../decisions/0039-network-protocol-transport-sessions-and-defaults.md)
-- Open questions involved: none
+- Open questions involved: `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram, batch 2)
 
 ## Objective
 
@@ -133,6 +133,22 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 5. Tick alignment (`REQ-MP-010`).
 6. Prediction, replay and snap (`REQ-MP-011`).
 7. Standard codecs, `Host`, world epochs, allocation check; examples: a headless two-player platformer over loopback with simulated latency and loss, and an RTS-style order example (`REQ-MP-013` to `REQ-MP-015`).
+
+## State (2026-12-01)
+
+Batch 1 is done; batches 2 to 7 remain.
+
+Batch 1 (2026-12-01), schema and content hash, `Replicated` and `NetProxy`, complete snapshots, client application with explicit flush, the client structural rule and the exclusion of the proxies, with the example `ReplicationExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0113`](../decisions/0113-multiplayer-schema-complete-snapshots-and-client-application.md) (owner answers and delegation of the batch):
+
+- Module: `lionengine-multiplayer`, on `network`, `ecs`, `traits`, `input-api` and `core`; its test JAR holds no contract suite yet (the codec suite comes with batch 7).
+- Schema: `ReplicationSchemaBuilder` with `addTrait(ReplicatedTrait<?>)`, `addObjectType(id, factory)`, `addPredictedObjectType(id, factory)` and `setActions(List<Action>)`, then `build()`; `ReplicatedTrait<T>` is a record of a registry id, the `TraitType<T>` and its `TraitCodec<T>`. `hash()` is the FNV-1a of the traits (kind byte `1`, UTF-8 id, `0`), then the object types (`2`, or `3` when predicted), then the actions (`4` digital or `5` analog, the id as one byte, the name, `0`); `configure(ServerConfig, ...)` and `configure(ClientConfig, ...)` set it as the extra content hash and register the snapshot type `lionengine:snapshot` before the game types. Two schemas of the same registrations have the same hash and equal snapshot types, so that a schema rebuilt with the factories of a new world serves the same sessions.
+- `TraitCodec<T>`: `write(T, NetWriter)`, `read(NetReader, T)` into the pooled instance, `interpolate(from, to, ratio, out)` returning `false` by default; stateless, exact bytes, `NetReader.fail()` for a refused value. `ReplicatedTypeFactory.create(objectId, ownerId)` on a pending object: on a client for each object a snapshot brings, on the server by `ServerWorld.create(typeId, ownerId)`; `replicate(objectId, typeId, ownerId)` marks an object the game built without it.
+- Storages: `ServerWorld.register(ReplicatedTrait<T>)` and `ClientWorld.register(ReplicatedTrait<T>)` register the trait type and return its typed storage; the first `update` registers those left. `Replicated` (network id, type id, owner) and the marker `NetProxy` are registered by the wrappers and read through `getReplicated()` and `getProxies()`.
+- Snapshots: every snapshot interval of the server configuration, one complete snapshot per player: kind, tick, count, then per object by ascending network id its id, type rank, owner and trait mask, and per trait its length and codec bytes. At most one datagram of the player's connection (1,173 bytes at the default datagram size), read through the new `NetworkServer.getMaxUnreliableSize(playerId)`; a larger one is not sent and is counted by `getOversizedSnapshots()`. Network ids start at `1` in each server world; the tick goes on from the session tick.
+- Client: the newest snapshot received is kept; at the next update the game's pending changes are flushed, the structure is checked (an invalid snapshot is an `IllegalStateException` before the world changes), absent objects are removed and new ones created with `Replicated`, `NetProxy` and their factory (one whose type changed is created again), a flush, then every replicated trait is read into its instance or added, the others removed, a flush; a codec reading back otherwise is an `IllegalStateException`. `getSnapshotTick()` and `findObject(networkId)` read the state.
+- Structural rule: outside the flushes of `multiplayer`, adding or removing `Replicated` or `NetProxy`, removing a replicated object or one of its replicated traits fails at the flush with `IllegalStateException`; client-only traits and objects are free. The client systems pass `getProxies()` to the excluded storages of the standard systems (`REQ-STD-011`).
+- Allocation: none in steady state for capture, sending, receiving and application, with objects created and removed each step (`ReplicationAllocationTest`).
+- Tests: `ReplicationTest`, `StructuralRuleTest`, `ReplicationAllocationTest`, `ReplicationSchemaTest`, `ServerWorldTest`, `ClientWorldTest`, `SnapshotPartsTest`, `ReplicationExampleTest`; device test `MultiplayerTest` on API 21.
 
 ## Lifecycle and concurrency
 

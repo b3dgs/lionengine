@@ -124,6 +124,11 @@
             <artifactId>lionengine-network</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-multiplayer</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045: the PNG writer of the graphics test JAR builds the images of the example tests in memory. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

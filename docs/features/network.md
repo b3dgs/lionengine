@@ -131,7 +131,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-12-01)
 
-Batches 1 to 7 are done: the module is complete.
+Batches 1 to 7 are done: the module is complete. `multiplayer` batch 1 added `NetworkServer.getMaxUnreliableSize(playerId)`, the largest unreliable game message a connected player receives (one datagram of its connection less 27 bytes), so that a sender leaves out a message too large for a player instead of meeting the exception of `send` ([`ADR-0113`](../decisions/0113-multiplayer-schema-complete-snapshots-and-client-application.md); test `GameMessageTest.testMaxUnreliableSize`).
 
 Batch 1 (2026-11-30), wire encoding, packet header, checksum, sequences and acks, with the example `MoveOrderExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0100`](../decisions/0100-network-wire-encoding-packet-header-and-acks.md) (owner answers and delegation of the batch):
 
