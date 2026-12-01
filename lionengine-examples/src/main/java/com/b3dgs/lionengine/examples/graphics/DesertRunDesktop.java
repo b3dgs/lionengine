@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  *
  * <p>
  * The images are packaged in the folder {@link DesertRun#FOLDER} next to the scene class; a class-path provider
- * serves each one under its key (ADR-0139). The image cache decodes the
+ * serves each one under its key (ADR-0140). The image cache decodes the
  * JPEG with the ImageIO decoder of {@code graphics-imageio}, registered for {@code jpg} with a pixel limit of the game,
  * and the PNG with the built-in decoder ({@code DesertFiles}). The Android example {@code DesertRunAndroid} runs the
  * same scene with the asset provider and the {@code BitmapFactory} decoder instead. Close the window to stop the game.

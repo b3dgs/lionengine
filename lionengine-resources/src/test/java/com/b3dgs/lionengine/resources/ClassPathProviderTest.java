@@ -44,7 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Test {@link ClassPathProvider} against the {@link ResourceProvider} contract, over a folder and over a JAR, and its
- * own rules: root, refused arguments, read-only (ADR-0139, REQ-RES-002).
+ * own rules: root, refused arguments, read-only (ADR-0140, REQ-RES-002).
  */
 final class ClassPathProviderTest extends ResourceProviderContract
 {

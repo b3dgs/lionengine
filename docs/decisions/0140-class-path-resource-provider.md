@@ -1,4 +1,4 @@
-# ADR-0139 — A class-path resource provider in `resources`
+# ADR-0140 — A class-path resource provider in `resources`
 
 - Status: ACCEPTED
 - Date: 2026-12-01
@@ -50,4 +50,4 @@ Rejected: it is the problem of the question.
 
 ## Validation
 
-Accepted by the owner on 2026-12-01 (answer "ADR-0138 to ADR-0141 ACCEPTED"). Implementation: one batch per ADR, signatures proposed in the batch and reviewed in its pull request.
+Accepted by the owner on 2026-12-01 (answer "ADR-0139 to ADR-0142 ACCEPTED"). Implementation: one batch per ADR, signatures proposed in the batch and reviewed in its pull request.

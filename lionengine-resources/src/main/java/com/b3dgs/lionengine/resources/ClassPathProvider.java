@@ -24,7 +24,7 @@ import java.net.URL;
 
 /**
  * Provider of the files packaged with the classes of the application, read through a {@link ClassLoader} under a root
- * folder of the class path (ADR-0139, REQ-RES-002).
+ * folder of the class path (ADR-0140, REQ-RES-002).
  *
  * <p>
  * A key {@code sprites/hero.png} of a provider rooted at {@code assets} reads the class-path resource

@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The resources of a game whose files are packaged with its classes (ADR-0104, ADR-0112, ADR-0139).
+ * The resources of a game whose files are packaged with its classes (ADR-0104, ADR-0112, ADR-0140).
  *
  * <p>
  * A {@link ClassPathProvider} rooted at the package of the class given serves every file under its resource key, the

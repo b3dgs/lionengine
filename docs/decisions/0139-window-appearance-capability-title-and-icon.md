@@ -1,4 +1,4 @@
-# ADR-0138 — Window appearance: a typed capability for the title and the icon of a desktop window
+# ADR-0139 — Window appearance: a typed capability for the title and the icon of a desktop window
 
 - Status: ACCEPTED
 - Date: 2026-12-01
@@ -51,4 +51,4 @@ Rejected: it would make `platform-awt` and `platform-lwjgl` depend on a decoder 
 
 ## Validation
 
-Accepted by the owner on 2026-12-01 (answer "ADR-0138 to ADR-0141 ACCEPTED"). Implementation: one batch per ADR, signatures proposed in the batch and reviewed in its pull request.
+Accepted by the owner on 2026-12-01 (answer "ADR-0139 to ADR-0142 ACCEPTED"). Implementation: one batch per ADR, signatures proposed in the batch and reviewed in its pull request.
