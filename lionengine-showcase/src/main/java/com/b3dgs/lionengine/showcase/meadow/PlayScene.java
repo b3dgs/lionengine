@@ -125,17 +125,15 @@ final class PlayScene implements Scene
         {
             final Controls controls = game.getControls();
             stage.update(controls.getMove(), controls.isJump(), stepSeconds);
-            react(stepSeconds);
+            react();
         }
         camera.update(stepSeconds);
     }
 
     /**
      * Plays the sounds of the events of the step, shakes and flashes on a hit, and follows the fox of a new life.
-     *
-     * @param stepSeconds The time of the step.
      */
-    private void react(double stepSeconds)
+    private void react()
     {
         final int events = stage.getEvents();
         game.getSounds().play(events);
