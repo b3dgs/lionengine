@@ -274,6 +274,39 @@ final class MessageTypeTest
     }
 
     /**
+     * The fragmented unreliable delivery hashes its position {@code 2} and takes an unreliable stream rank, so that the
+     * hashes of the other deliveries stay those of network batch 6 (ADR-0114).
+     */
+    @Test
+    void testHashFragmented()
+    {
+        final ByteArrayOutputStream expected = new ByteArrayOutputStream();
+        append(expected, "test:text", 0);
+        append(expected, "test:burst", 2);
+        append(expected, "test:ping", 1);
+        expected.write(0);
+        expected.write(0);
+        expected.write(0);
+        expected.write(0);
+        final MessageType<byte[]> plain = new MessageType<>("test:burst",
+                                                            Delivery.UNRELIABLE,
+                                                            TestMessages.BURST.codec());
+        final ServerConfig server = SessionRig.serverConfig()
+                                              .withMessageTypes(TestMessages.TEXT,
+                                                                TestMessages.BURST,
+                                                                TestMessages.PING);
+        final MessageTypes types = server.getMessageTypes();
+
+        assertEquals(fnv(expected.toByteArray()), server.getContentHash());
+        assertEquals(2, Delivery.UNRELIABLE_FRAGMENTED.ordinal());
+        assertEquals(2, types.getUnreliableCount());
+        assertEquals(0, types.getRank(1));
+        assertEquals(1, types.getRank(2));
+        assertEquals(1, types.getUnreliableIndex(0));
+        assertEquals(-1, types.indexOf(plain));
+    }
+
+    /**
      * Another order, another delivery, another id or a type missing changes the content hash; registering again
      * replaces the types.
      */

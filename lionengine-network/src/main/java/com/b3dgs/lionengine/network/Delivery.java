@@ -38,5 +38,13 @@ public enum Delivery
      * dropped; at most one datagram (the datagram size of the connection less 27 bytes: 1,173 bytes at the default
      * 1,200).
      */
-    UNRELIABLE;
+    UNRELIABLE,
+    /**
+     * Unreliable and sequenced like {@link #UNRELIABLE}, cut into fragments when larger than one datagram: at most
+     * {@value Protocol#MAX_FRAGMENTS} fragments of the target connection and 65,536 bytes written by the codec (the 64
+     * KiB bound comes first at every datagram size: 56 fragments at the default 1,200, 136 at the lowest 512). The
+     * message is lost whole when one of its fragments is lost; its type shares the stream ranks of the unreliable types
+     * (ADR-0114).
+     */
+    UNRELIABLE_FRAGMENTED;
 }

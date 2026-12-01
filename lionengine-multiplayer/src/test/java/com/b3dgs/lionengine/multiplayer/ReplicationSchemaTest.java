@@ -789,7 +789,7 @@ final class ReplicationSchemaTest
     }
 
     /**
-     * A server configuration holds the schema hash and the snapshot type before the game types.
+     * A server configuration holds the schema hash, the snapshot and acknowledgement types before the game types.
      */
     @Test
     void testConfigureServer()
@@ -799,12 +799,12 @@ final class ReplicationSchemaTest
         final ServerConfig config = schema.configure(serverConfig(), GAME_A, GAME_B);
 
         assertEquals(schema.hash(), config.getExtraContentHash());
-        assertEquals(3, config.getMessageTypeCount());
-        assertEquals(1, schema.configure(serverConfig()).getMessageTypeCount());
+        assertEquals(4, config.getMessageTypeCount());
+        assertEquals(2, schema.configure(serverConfig()).getMessageTypeCount());
     }
 
     /**
-     * A client configuration holds the schema hash and the snapshot type before the game types.
+     * A client configuration holds the schema hash, the snapshot and acknowledgement types before the game types.
      */
     @Test
     void testConfigureClient()
@@ -814,8 +814,8 @@ final class ReplicationSchemaTest
         final ClientConfig config = schema.configure(clientConfig(), GAME_A, GAME_B);
 
         assertEquals(schema.hash(), config.getExtraContentHash());
-        assertEquals(3, config.getMessageTypeCount());
-        assertEquals(1, schema.configure(clientConfig()).getMessageTypeCount());
+        assertEquals(4, config.getMessageTypeCount());
+        assertEquals(2, schema.configure(clientConfig()).getMessageTypeCount());
     }
 
     /**
@@ -897,14 +897,18 @@ final class ReplicationSchemaTest
     }
 
     /**
-     * Two schemas of the same registrations have equal snapshot message types.
+     * Two schemas of the same registrations have equal snapshot and acknowledgement message types: the snapshots cut
+     * into fragments, the acknowledgements in one datagram.
      */
     @Test
     void testSnapshotTypeEqual()
     {
         assertEquals(base().getSnapshotType(), new Spec().build().getSnapshotType());
         assertEquals(ReplicationSchema.SNAPSHOT_TYPE_ID, base().getSnapshotType().id());
-        assertEquals(Delivery.UNRELIABLE, base().getSnapshotType().delivery());
+        assertEquals(Delivery.UNRELIABLE_FRAGMENTED, base().getSnapshotType().delivery());
+        assertEquals(base().getAckType(), new Spec().build().getAckType());
+        assertEquals(ReplicationSchema.ACK_TYPE_ID, base().getAckType().id());
+        assertEquals(Delivery.UNRELIABLE, base().getAckType().delivery());
     }
 
     /**

@@ -26,10 +26,11 @@ import java.util.Arrays;
  * A reliable message starts with the unsigned varint of the rank of its type plus {@value Protocol#SESSION_KINDS},
  * then holds what the codec wrote, at most {@value Protocol#MAX_MESSAGE_SIZE} bytes; an unreliable message is what the
  * codec wrote, on the stream of the rank of its type, at most the largest message a packet of the connection holds
- * whole. A message read with a failure, with bytes left, of an unknown type or of a reliable type over the limit
- * breaks the protocol: the caller ends the connection of its sender. A type without listener is not read. The codec
- * reads the message once for each listener, from the same bytes, so that each listener receives the message of its
- * own type without cast.
+ * whole, or for {@link Delivery#UNRELIABLE_FRAGMENTED} at most {@value Protocol#MAX_FRAGMENTS} fragments and
+ * {@value Protocol#MAX_MESSAGE_SIZE} bytes. A message read with a failure, with bytes left, of an unknown type or of a
+ * reliable type over the limit breaks the protocol: the caller ends the connection of its sender. A type without
+ * listener is not read. The codec reads the message once for each listener, from the same bytes, so that each listener
+ * receives the message of its own type without cast.
  * </p>
  */
 final class GameMessages
@@ -67,6 +68,8 @@ final class GameMessages
     private final NetWriter writer = new NetWriter(Protocol.MAX_RELIABLE_SIZE);
     /** Stream of the message written, {@value #RELIABLE} for a reliable one. */
     private int stream = RELIABLE;
+    /** {@code true} if the message written may be cut into fragments. */
+    private boolean fragmented;
     /** {@code true} once the session closed. */
     private boolean stopped;
 
@@ -91,6 +94,30 @@ final class GameMessages
     static int maxUnreliableSize(Connection connection)
     {
         return Entries.maxWholeUnreliable(connection.getPayload());
+    }
+
+    /**
+     * Returns the largest message of {@link Delivery#UNRELIABLE_FRAGMENTED} a connection receives in a number of
+     * fragments.
+     *
+     * @param connection The connection.
+     * @param fragments The fragments, in {@code [1, }{@value Protocol#MAX_FRAGMENTS}{@code ]}.
+     * @return The bytes a codec may write: one datagram for one fragment, otherwise the fragments times the fragment
+     *         size of the connection, at most {@value Protocol#MAX_MESSAGE_SIZE}.
+     */
+    static int maxFragmentedSize(Connection connection, int fragments)
+    {
+        final int payload = connection.getPayload();
+        final long bytes;
+        if (fragments == 1)
+        {
+            bytes = Entries.maxWholeUnreliable(payload);
+        }
+        else
+        {
+            bytes = (long) fragments * Entries.unreliableFragmentSize(payload);
+        }
+        return (int) Math.min(bytes, Protocol.MAX_MESSAGE_SIZE);
     }
 
     /**
@@ -163,6 +190,7 @@ final class GameMessages
         {
             stream = types.getRank(index);
         }
+        fragmented = type.delivery() == Delivery.UNRELIABLE_FRAGMENTED;
         final int start = writer.getSize();
         type.codec().write(writer, message);
         if (writer.getSize() - start > Protocol.MAX_MESSAGE_SIZE)
@@ -173,18 +201,28 @@ final class GameMessages
     }
 
     /**
-     * Checks that the message written fits a connection: an unreliable message must fit one of its packets whole.
+     * Checks that the message written fits a connection: an unreliable message must fit one of its packets whole, a
+     * fragmented one its {@value Protocol#MAX_FRAGMENTS} fragments (at most {@value Protocol#MAX_MESSAGE_SIZE} bytes,
+     * checked by {@link #write(MessageType, Object)}).
      *
      * @param connection The connection of a target.
-     * @throws IllegalArgumentException If an unreliable message is larger than a packet of the connection holds.
+     * @throws IllegalArgumentException If an unreliable message is larger than the connection carries.
      */
     void checkRoom(Connection connection)
     {
-        final int room = Entries.maxWholeUnreliable(connection.getPayload());
+        final int room;
+        if (fragmented)
+        {
+            room = maxFragmentedSize(connection, Protocol.MAX_FRAGMENTS);
+        }
+        else
+        {
+            room = Entries.maxWholeUnreliable(connection.getPayload());
+        }
         if (stream != RELIABLE && writer.getSize() > room)
         {
             throw new IllegalArgumentException("Unreliable message of " + writer.getSize() + " bytes over the " + room
-                                               + " bytes of a datagram of player " + connection.getPlayerId());
+                                               + " bytes player " + connection.getPlayerId() + " receives");
         }
     }
 

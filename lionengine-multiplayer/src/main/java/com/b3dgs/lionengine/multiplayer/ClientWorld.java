@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.network.MessageListener;
 import com.b3dgs.lionengine.network.NetworkClient;
 
 /**
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, and mirrors the replicated
- * objects of the server as proxies (REQ-MP-004, REQ-MP-008, ADR-0030, ADR-0038, ADR-0113).
+ * objects of the server as proxies (REQ-MP-004, REQ-MP-006, REQ-MP-007, REQ-MP-008, ADR-0030, ADR-0038, ADR-0113,
+ * ADR-0114).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -38,18 +40,26 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * </p>
  * <ol>
  * <li>updates the session ({@link NetworkClient#update()}): the snapshots received are kept, the newest only;</li>
- * <li>if a snapshot newer than the last applied one was received, applies it between two world updates: the changes
- * game code recorded since the last update are flushed first; then the replicated objects absent from the snapshot are
- * removed and those it brings are created with {@link Replicated}, {@link NetProxy} and the traits of their factory,
- * and the world is flushed; then every replicated trait the snapshot holds is written (added if missing), those it no
- * longer holds are removed, and the world is flushed again (explicit flushes, ADR-0030 decision 2);</li>
+ * <li>if a snapshot newer than the last applied one was received, takes its complete form: the snapshot itself, or for
+ * a delta the snapshot rebuilt from its baseline, one of the last 64 snapshots applied (a delta whose baseline is not
+ * kept is dropped, counted by {@link #getDroppedSnapshots()}, and a reset is sent so that the server sends a complete
+ * snapshot next);</li>
+ * <li>applies that complete form between two world updates: the changes game code recorded since the last update are
+ * flushed first; then the replicated objects absent from the snapshot are removed and those it brings are created with
+ * {@link Replicated}, {@link NetProxy} and the traits of their factory, and the world is flushed; then every replicated
+ * trait the snapshot holds is written (added if missing), those it no longer holds are removed, and the world is
+ * flushed again (explicit flushes, ADR-0030 decision 2);</li>
+ * <li>while connected, acknowledges the snapshot applied to the server, which uses it as the baseline of its next
+ * deltas to this client (a reset at the first update);</li>
  * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush.</li>
  * </ol>
  *
  * <p>
- * After an applied snapshot of tick {@code T}, the replicated traits of the proxies hold the values of the server at
- * tick {@code T} exactly, as their codecs carry them. Interpolation, prediction and input frames come with later
- * batches.
+ * <b>Convergence.</b> After an applied snapshot of tick {@code T}, the replicated objects of the client are those the
+ * server sent for tick {@code T}, and the replicated traits of the proxies hold the values of the server at tick
+ * {@code T} exactly, as their codecs carry them, whatever was lost, duplicated, reordered or delayed before: every
+ * replicated trait of every proxy is written at each snapshot applied, deltas included. Interpolation, prediction and
+ * input frames come with later batches.
  * </p>
  *
  * <p>
@@ -61,10 +71,10 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * </p>
  *
  * <p>
- * A snapshot whose structure is invalid fails the update with {@link IllegalStateException} before the world changes;
- * a codec that reads back more or fewer bytes than it wrote, or fails its reader, fails it while the traits are
- * written. The steady state of the application allocates nothing. The session stays open after {@link #close()}, for
- * the next world. Not thread-safe: created and used on the runtime thread only (ADR-0018).
+ * A snapshot whose structure is invalid, delta included, fails the update with {@link IllegalStateException} before
+ * the world changes; a codec that reads back more or fewer bytes than it wrote, or fails its reader, fails it while
+ * the traits are written. The steady state of the application allocates nothing. The session stays open after
+ * {@link #close()}, for the next world. Not thread-safe: created and used on the runtime thread only (ADR-0018).
  * </p>
  *
  * @since 11.0.0
@@ -88,8 +98,8 @@ public final class ClientWorld
     private final WorldTraits traits;
     /** The structural rule. */
     private final StructuralGuard guard;
-    /** The newest snapshot received. */
-    private final SnapshotInbox inbox = new SnapshotInbox();
+    /** The snapshots received, applied and acknowledged. */
+    private final ClientSnapshots snapshots;
     /** The application of the snapshots. */
     private final SnapshotApplier applier;
     /** The server tick of the snapshot applied last. */
@@ -121,7 +131,14 @@ public final class ClientWorld
         {
             throw new IllegalArgumentException("Client configuration not made by the configure method of the schema");
         }
-        client.addMessageListener(schema.getSnapshotType(), inbox);
+        final MessageListener<SnapshotAck> probe = (senderId, message) ->
+        {
+            // Only checks the registration of the acknowledgements: added then removed at once.
+        };
+        client.addMessageListener(schema.getAckType(), probe);
+        client.removeMessageListener(schema.getAckType(), probe);
+        snapshots = new ClientSnapshots(schema);
+        client.addMessageListener(schema.getSnapshotType(), snapshots.getInbox());
         this.world = world;
         this.client = client;
         this.schema = schema;
@@ -169,16 +186,18 @@ public final class ClientWorld
             started = true;
         }
         client.update();
-        if (inbox.isInvalid())
+        if (snapshots.getInbox().isInvalid())
         {
             throw new IllegalStateException("Malformed snapshot from the server");
         }
-        if (inbox.hasPending())
+        final SnapshotMessage complete = snapshots.next();
+        if (complete != null)
         {
             world.flush();
-            snapshotTick = applier.apply(inbox.getPending());
-            inbox.applied();
+            snapshotTick = applier.apply(complete);
+            snapshots.applied(snapshotTick);
         }
+        snapshots.acknowledge(client, schema.getAckType());
         world.update(stepSeconds);
     }
 
@@ -193,7 +212,7 @@ public final class ClientWorld
         if (!closed)
         {
             closed = true;
-            client.removeMessageListener(schema.getSnapshotType(), inbox);
+            client.removeMessageListener(schema.getSnapshotType(), snapshots.getInbox());
             world.removeTraitListener(guard);
         }
     }
@@ -226,6 +245,17 @@ public final class ClientWorld
     public int getSnapshotTick()
     {
         return snapshotTick;
+    }
+
+    /**
+     * Returns the delta snapshots dropped because their baseline was not among the snapshots this client world applied
+     * (a delta meant for a previous client world on the same session, for example); a reset follows each.
+     *
+     * @return The count since the creation.
+     */
+    public int getDroppedSnapshots()
+    {
+        return snapshots.getDropped();
     }
 
     /**

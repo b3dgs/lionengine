@@ -29,15 +29,15 @@ final class SnapshotBytes
 {
     /** A server tick above those of the join steps. */
     static final int TICK = 1_000_000;
-    /** A kind byte that is not the complete kind. */
-    static final int OTHER_KIND = 1;
+    /** A kind byte that is neither the complete nor the delta kind. */
+    static final int OTHER_KIND = 2;
 
     /**
      * The invalid snapshots, for a schema of two object types and six replicated traits.
      */
     enum Invalid
     {
-        /** The kind byte is not the complete kind. */
+        /** The kind byte is unknown. */
         KIND(writer -> header(writer, OTHER_KIND, 0)),
         /** The header holds only the kind byte. */
         HEADER(writer -> writer.writeByte(SnapshotMessage.COMPLETE)),

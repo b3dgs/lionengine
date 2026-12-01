@@ -402,6 +402,21 @@ final class ClientWorldTest
     }
 
     /**
+     * A session with the schema hash but without the snapshot type, or without the acknowledgement type, is refused.
+     */
+    @Test
+    void testConstructorWithoutTypes()
+    {
+        final Side side = new Side();
+        final ClientConfig hashed = clientConfig().withExtraContentHash(side.schema.hash());
+        final NetworkClient none = newSession(hashed);
+        final NetworkClient snapshotOnly = newSession(hashed.withMessageTypes(side.schema.getSnapshotType()));
+
+        assertThrows(IllegalArgumentException.class, () -> new ClientWorld(side.world, none, side.schema));
+        assertThrows(IllegalArgumentException.class, () -> new ClientWorld(side.world, snapshotOnly, side.schema));
+    }
+
+    /**
      * Before any snapshot, the snapshot tick is {@link ClientWorld#NO_SNAPSHOT} and no object is found.
      */
     @Test
@@ -473,6 +488,48 @@ final class ClientWorldTest
         assertEquals(0, ann.query.getCount());
         assertEquals(World.NO_OBJECT, ann.replica.findObject(1));
         assertEquals(World.NO_OBJECT, ann.replica.findObject(2));
+    }
+
+    /**
+     * A delta whose baseline is kept but whose structure is invalid (it removes an object the baseline lacks) fails the
+     * update with an {@link IllegalStateException} and leaves the world unchanged.
+     */
+    @Test
+    void testInvalidDelta()
+    {
+        final ReplicationRig.ClientSide ann = rig.join("Ann");
+        rig.run(PUMP);
+        final int base = ann.replica.getSnapshotTick();
+        assertNotEquals(ClientWorld.NO_SNAPSHOT, base);
+        final SnapshotMessage delta = DeltaTest.header(new SnapshotMessage(),
+                                                       SnapshotBytes.TICK,
+                                                       SnapshotBytes.TICK - base);
+        delta.appendVarInt(1);
+        delta.appendVarInt(5);
+        delta.appendVarInt(0);
+
+        assertThrows(IllegalStateException.class, () -> sendAndPump(ann, delta));
+
+        assertEquals(base, ann.replica.getSnapshotTick());
+        assertEquals(0, ann.replica.getDroppedSnapshots());
+    }
+
+    /**
+     * A delta whose baseline is not among the snapshots applied is dropped and counted, without error.
+     */
+    @Test
+    void testDeltaWithoutBaseline()
+    {
+        final ReplicationRig.ClientSide ann = rig.join("Ann");
+        rig.run(PUMP);
+        final int base = ann.replica.getSnapshotTick();
+        final SnapshotMessage delta = DeltaTest.header(new SnapshotMessage(), SnapshotBytes.TICK, 1);
+        DeltaTest.empty(delta);
+
+        sendAndPump(ann, delta);
+
+        assertEquals(base, ann.replica.getSnapshotTick());
+        assertEquals(1, ann.replica.getDroppedSnapshots());
     }
 
     /**

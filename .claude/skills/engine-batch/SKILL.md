@@ -41,7 +41,8 @@ Android constraints, definition of done) and [`docs/testing.md`](../../../docs/t
   an anonymous class over 20 lines (move its body to a private method of the outer class), cyclomatic
   complexity over 10 (split into private helpers), more than 7 instantiated types in a class (data abstraction
   coupling: drop a convenience type such as a config object), more than 3 boolean operators in one expression
-  (a small private predicate).
+  (a small private predicate; a bitwise `&` or `|` inside the expression counts too, so name such a test in a local
+  `final boolean`).
 - Start each new Java file from the first 16 lines of an existing one: the license header has lines ending in
   `" * "` with a trailing space, which a generated file easily loses (checkstyle `HeaderCheck` then fails on line 3).
 - An allocation test measures with `AllocationMeasure.steadyState(round, tolerance)` of the `core` test JAR

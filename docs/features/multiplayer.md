@@ -8,7 +8,7 @@
 - Affected modules: `multiplayer`, `traits` (`REQ-STD-011`), `test-support`, `examples`
 - Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
 - Applicable ADRs: [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0036`](../decisions/0036-scene-flow-ids-triggers-conditions-transitions.md), [`ADR-0038`](../decisions/0038-network-model-server-authority-snapshots-prediction.md), [`ADR-0039`](../decisions/0039-network-protocol-transport-sessions-and-defaults.md)
-- Open questions involved: `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram, batch 2)
+- Open questions involved: none open; `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram) is resolved by [`ADR-0114`](../decisions/0114-multiplayer-deltas-fragments-relevance-and-convergence.md) (batch 2)
 
 ## Objective
 
@@ -136,7 +136,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-12-01)
 
-Batch 1 is done; batches 2 to 7 remain.
+Batches 1 and 2 are done; batches 3 to 7 remain.
 
 Batch 1 (2026-12-01), schema and content hash, `Replicated` and `NetProxy`, complete snapshots, client application with explicit flush, the client structural rule and the exclusion of the proxies, with the example `ReplicationExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0113`](../decisions/0113-multiplayer-schema-complete-snapshots-and-client-application.md) (owner answers and delegation of the batch):
 
@@ -149,6 +149,19 @@ Batch 1 (2026-12-01), schema and content hash, `Replicated` and `NetProxy`, comp
 - Structural rule: outside the flushes of `multiplayer`, adding or removing `Replicated` or `NetProxy`, removing a replicated object or one of its replicated traits fails at the flush with `IllegalStateException`; client-only traits and objects are free. The client systems pass `getProxies()` to the excluded storages of the standard systems (`REQ-STD-011`).
 - Allocation: none in steady state for capture, sending, receiving and application, with objects created and removed each step (`ReplicationAllocationTest`).
 - Tests: `ReplicationTest`, `StructuralRuleTest`, `ReplicationAllocationTest`, `ReplicationSchemaTest`, `ServerWorldTest`, `ClientWorldTest`, `SnapshotPartsTest`, `ReplicationExampleTest`; device test `MultiplayerTest` on API 21.
+
+Batch 2 (2026-12-01), deltas against the acknowledged baseline, fragmented snapshots with their limit and its listener, the relevance filter and the convergence suite, with the example `RelevanceExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0114`](../decisions/0114-multiplayer-deltas-fragments-relevance-and-convergence.md) (owner answers and delegation of the batch):
+
+- Transport (`OQ-183`): `network` gains `Delivery.UNRELIABLE_FRAGMENTED` (unreliable, newest wins on its stream, up to 255 fragments of the target connection and 65,536 bytes written by the codec, lost whole when a fragment is lost) and `NetworkServer.getMaxFragmentedSize(playerId, fragments)`; `configure` registers `lionengine:snapshot` with it, then `lionengine:snapshot-ack` (`UNRELIABLE`, client to server) before the game types, and both worlds refuse a session without them.
+- Acknowledgement: one varint, `0` for a reset or the tick plus one of the newest snapshot applied, sent once at each update that applied a snapshot, a reset at the first update of a client world and after a delta whose baseline it lacks, only while connected.
+- Server: the captures of the last 64 snapshot ticks, the current one included (per object its id, type rank, owner, mask, object ID and trait bytes), shared by the players; per player the slots it was sent and a bit set of the objects relevant to it. A baseline moves forward only, to a kept tick that player was sent; a baseline no longer kept gives a complete snapshot.
+- Delta wire layout: kind `1`, tick, distance to the baseline tick (at least `1`), the removed network ids ascending with their count, then the count of new or changed objects and for each by ascending network id its id, type rank, owner, trait mask, sent mask and the length and bytes of each sent trait; an object equal to its baseline is left out, a trait of the mask not sent keeps the bytes of the baseline. The complete layout of batch 1 is unchanged and limited to the relevant objects.
+- Client: the last 64 applied snapshots in complete form; a delta is rebuilt from its baseline, checked (an invalid one is an `IllegalStateException` before the world changes), and applied in complete form by the applier of batch 1, so that every replicated trait of every proxy is written at each snapshot; a delta whose baseline is not kept is dropped and counted by `ClientWorld.getDroppedSnapshots()`.
+- Relevance: `RelevanceFilter.isRelevant(playerId, objectId)` set with `ServerWorld.setRelevanceFilter` (`null`, the default, for every object), called at each snapshot for each connected player and replicated object after the world update; an object no longer relevant is removed from that client and created again, its factory included, when relevant again.
+- Size: `ServerWorld.setMaxSnapshotFragments(int)` in `[1, 255]`, `DEFAULT_SNAPSHOT_FRAGMENTS` 64; a snapshot larger than `getMaxFragmentedSize(playerId, limit)` is not sent, the player keeps its baseline, `getOversizedSnapshots()` counts it and `OversizedSnapshotListener.onOversizedSnapshot(playerId, tick, size, maxSize)` (set with `setOversizedListener`) is called once per player and snapshot not sent.
+- Convergence suite (`ConvergenceTest`): a server and two clients over `ConditionedTransport` (latency 0.1 s, jitter 0.03 s, loss 0.2, duplication 0.05, reordering 0.1), five fixed seeds, 3,000 ticks of objects created, moved, given and deprived of a trait and removed, with and without a regional relevance for one client: after every applied snapshot each client equals the server values of that tick among its relevant objects; each client applies about two thirds of the snapshots, nearly all of them deltas.
+- Allocation: none in steady state for capture, delta writing, sending, receiving, rebuilding, application and acknowledgement, with churn, with relevance changing every snapshot and under the conditions of the suite (`ReplicationAllocationTest`); memory about 64 captures on the server and 64 complete snapshots per client.
+- Tests: `DeltaTest`, `BaselineTest`, `DeltaReplicationTest`, `ConvergenceTest`, `ReplicationAllocationTest`, `ServerWorldTest`, `ClientWorldTest`, `RelevanceExampleTest`, and in `network` `FragmentedMessageTest` and `MessageTypeTest.testHashFragmented`; no new JDK API, so the device test `MultiplayerTest` is unchanged.
 
 ## Lifecycle and concurrency
 
