@@ -76,4 +76,4 @@ Android/DEX batch (2026-11-25, pull request #909): the `android/` Gradle build a
 - the first lint run found `CharSequence.isEmpty()` (API 35) in `DisplayState`, replaced by a separator field, with a JVM regression test and a device test;
 - the probes moved the unverified items of [`../implementation-guide.md`](../implementation-guide.md), section 6, to the verified or forbidden lists.
 
-Next batch: [`contract-skeleton.md`](contract-skeleton.md) declares the cross-module contracts in these modules (ADR-0049).
+The next batch, [`contract-skeleton.md`](contract-skeleton.md), declared the cross-module contracts in these modules (ADR-0049).

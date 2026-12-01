@@ -42,7 +42,7 @@
 | Flush | Single point at the end of each simulation step where the command buffer is applied and structural events are delivered (ADR-0011, ADR-0030). |
 | Frame boundary | Point between two presentations, outside any simulation update; a display or filter change requested while presentations are skipped applies at the next presentation (ADR-0002). |
 | Frameskipping | Dropping a presentation (render) when the machine cannot keep up, without dropping simulation computations. |
-| Frontend | Adapter to a runtime environment (AWT, OpenGL, Android...). On desktop, `platform-awt` implements `platform-api` (ADR-0008). |
+| Frontend | Adapter to a runtime environment (AWT, OpenGL, Android...). On desktop, `platform-awt` (ADR-0008) and `platform-lwjgl` (ADR-0124) implement `platform-api`; on Android, `platform-android` does (ADR-0114). |
 | Game loop | Mechanism that paces updates and rendering: fixed step, accumulator, catch-up, lag cap (ADR-0017). |
 | Grounded | The `Jumpable` flag telling that an object stands on solid ground: set by the tile push-out of `CollisionSystem` when a step pushed the object up out of a floor, cleared when it did not and by a jump of `JumpSystem`, which reads it at the next step; the game may set it too (ADR-0030, ADR-0083, ADR-0084). |
 | Headless | Execution without a window or real graphics device. |
@@ -67,7 +67,7 @@
 | Prediction | A client simulating its own player's objects immediately, before the server confirms; checked against the server's state and corrected by replay (ADR-0038). |
 | Presentation geometry | `PresentationGeometry` of `platform-api`: rectangle of the output surface, in device pixels, where the logical frame is presented, with the scale on each axis; computed by the platform from the effective scaling policy at a frame boundary, used by render backends and inverted by input adapters (ADR-0046). |
 | Push-out (tile) | The blocking response of objects to solid tiles: each step, `CollisionSystem` moves a non-trigger object with `Movable` out of the overlapping solid boxes of its `ShapeQuery`, X then Y, against its displacement, leaving it exactly touching (ADR-0030, ADR-0083). |
-| Provider | A resource source implementation (filesystem, archive, memory, Android assets, stream), searched in a configured order (ADR-0032). |
+| Provider | A resource source implementation (filesystem, archive, memory, Android assets, class path, stream), searched in a configured order (ADR-0032). |
 | Proxy | On a client, a replicated object whose state comes only from snapshots; carries `NetProxy` and is never simulated locally (ADR-0038). |
 | Query | Cached view of the objects having all of a set of trait types and none of an exclusion set (ADR-0011). |
 | Registry | Explicit instance mapping ids `namespace:name` to factories, used to create data-driven types without reflection (ADR-0020, ADR-0032). |

@@ -132,7 +132,7 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-002` on desktop: keyboard and mouse buttons through `input-awt` (batch 2).
 - [x] `REQ-IN-004`: analog values with the dead zone, pointer positions with the inverse scaling (batch 3).
 - [x] `REQ-IN-005`: focus loss releases with edges at the next step, hot-plug events keep device indices (batch 4).
-- [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views comes with `composition` (Phase 5 roadmap item).
+- [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views is a Phase 5 roadmap item and needs `composition` (Phase 3).
 - [x] `REQ-IN-002` on desktop: gamepads through `input-sdl`, `GamepadDesktop` (batch 7); physical gamepads on macOS beside AWT wait for `OQ-189`.
 - [x] `REQ-IN-002` on Android: keys, touch pointers and gamepads through `input-android` (batch 5).
 - [x] `REQ-IN-002`, `REQ-IN-004` and `REQ-IN-005` on the LWJGL platform: keyboard and mouse through `input-glfw` ([`platform-lwjgl.md`](platform-lwjgl.md) batch 3, `InputLwjgl`).
