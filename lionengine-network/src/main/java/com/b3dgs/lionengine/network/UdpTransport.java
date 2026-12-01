@@ -130,18 +130,18 @@ public final class UdpTransport implements Transport
 
     /**
      * Opens a transport allowed to send to broadcast addresses, such as {@code 255.255.255.255}, for a
-     * {@link Discovery}: bound to an ephemeral port of the IPv4 wildcard address {@code 0.0.0.0} (broadcast is IPv4
-     * only), with the default maximum payload ({@link #DEFAULT_MAX_PAYLOAD}). Sending to a broadcast address needs no
-     * permission beyond {@code android.permission.INTERNET} on Android; receiving broadcasts is the business of the
-     * server's device (the Wi-Fi multicast lock).
+     * {@link Discovery}: bound to an ephemeral port of every local interface, as {@link #open(int)} (the local address
+     * is the IPv4 wildcard {@code 0.0.0.0}, or {@code ::} on a system with a dual-stack socket, which sends to IPv4
+     * broadcast addresses too), with the default maximum payload ({@link #DEFAULT_MAX_PAYLOAD}). Sending to a
+     * broadcast address needs no permission beyond {@code android.permission.INTERNET} on Android; receiving
+     * broadcasts is the business of the server's device (the Wi-Fi multicast lock).
      *
      * @return The transport, open.
      * @throws NetworkException If the socket cannot be opened, bound or allowed to broadcast.
      */
     public static UdpTransport openBroadcast()
     {
-        final NetAddress local = NetAddress.IPV4_WILDCARD;
-        return bind(local.getSocketAddress(), local.toString(), DEFAULT_MAX_PAYLOAD, true);
+        return bind(new InetSocketAddress(EPHEMERAL_PORT), WILDCARD + EPHEMERAL_PORT, DEFAULT_MAX_PAYLOAD, true);
     }
 
     /**

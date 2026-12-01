@@ -47,8 +47,6 @@ public final class NetAddress
     {
         -1, -1, -1, -1
     }, 0);
-    /** The IPv4 wildcard address {@code 0.0.0.0}, port {@code 0}: an ephemeral port of every IPv4 interface. */
-    static final NetAddress IPV4_WILDCARD = create(new byte[IpLiterals.IPV4_BYTES], 0);
 
     /** Highest port. */
     private static final int PORT_MAX = 65_535;

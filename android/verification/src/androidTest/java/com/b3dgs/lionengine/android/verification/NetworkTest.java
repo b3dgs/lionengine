@@ -89,8 +89,8 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * <p>
  * Discovery (ADR-0110, network batch 7): a server answering the information requests of a {@code Discovery} over a
  * loopback network on a controlled time (broadcast and known address), over UDP on {@code 127.0.0.1}, and through a
- * real broadcast to {@code 255.255.255.255} from {@code UdpTransport.openBroadcast()} ({@code socket().setBroadcast},
- * the IPv4 wildcard address) to a server bound to the wildcard address, which receives the copy of the broadcast that
+ * real broadcast to {@code 255.255.255.255} from {@code UdpTransport.openBroadcast()} ({@code socket().setBroadcast} on
+ * the wildcard address) to a server bound to the wildcard address, which receives the copy of the broadcast that
  * the system delivers locally.
  * </p>
  */
@@ -712,7 +712,8 @@ public final class NetworkTest
         final NetworkTime time = System::nanoTime;
         final Transport transport = UdpTransport.open(UdpTransport.EPHEMERAL_PORT);
         final UdpTransport broadcast = UdpTransport.openBroadcast();
-        assertEquals("0.0.0.0", broadcast.getLocalAddress().getHost());
+        final String wildcard = broadcast.getLocalAddress().getHost();
+        assertTrue(wildcard, "0.0.0.0".equals(wildcard) || "::".equals(wildcard));
         try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1), transport, time);
              Discovery discovery = new Discovery(broadcast, time))
         {

@@ -125,8 +125,9 @@ final class DiscoveryUdpTest
     }
 
     /**
-     * The broadcast transport is bound to an ephemeral port of the IPv4 wildcard address; a transport opened otherwise
-     * refuses to send to the broadcast address, counted as a send failure.
+     * The broadcast transport is bound to an ephemeral port of the wildcard address ({@code 0.0.0.0}, or {@code ::} with
+     * a dual-stack socket); a transport opened otherwise refuses to send to the broadcast address, counted as a send
+     * failure.
      */
     @Test
     void testBroadcastTransport()
@@ -134,7 +135,8 @@ final class DiscoveryUdpTest
         try (UdpTransport broadcast = UdpTransport.openBroadcast();
              UdpTransport plain = UdpTransport.open(UdpTransport.EPHEMERAL_PORT))
         {
-            assertEquals("0.0.0.0", broadcast.getLocalAddress().getHost());
+            assertTrue(broadcast.getLocalAddress().getSocketAddress().getAddress().isAnyLocalAddress(),
+                       broadcast.getLocalAddress()::toString);
             assertNotEquals(0, broadcast.getLocalAddress().getPort());
             assertEquals(UdpTransport.DEFAULT_MAX_PAYLOAD, broadcast.getMaxPayload());
 
