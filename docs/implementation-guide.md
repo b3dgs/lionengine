@@ -35,6 +35,7 @@ JDK 25 and Maven 3.9 (the build refuses an older JDK). From the repository root:
 | One module and what it needs | `mvn -B -pl lionengine-<module> -am verify` |
 | With the platform tests (tag `platform`: real windows, need a display), as the Linux CI jobs run them | `mvn -B verify -Pplatform-tests`; on Linux without a display, `xvfb-run -a mvn -B verify -Pplatform-tests` |
 | With the tests that need a sound device too (tag `audio-device`, ADR-0070): a desktop with a display and a sound device, never CI | `mvn -B verify -Paudio-device-tests` |
+| With the tests that need a physical gamepad too (tag `gamepad-device`, ADR-0121): a desktop with a display and a gamepad plugged in, never CI | `mvn -B verify -Pgamepad-device-tests` |
 | The benchmarks only (tag `benchmark`) with their time budgets asserted, as the non-blocking trend job runs them (ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
 | Tests of one module | `mvn -B -pl lionengine-<module> -am test` |
 | Checkstyle only (fast) | `mvn -B validate` |
@@ -70,7 +71,7 @@ Runs at `validate` on `src/main/java` and fails on the first error. Tests are no
   - no raw types or unchecked casts;
   - constructors never call an overridable method and never leak `this` (`this-escape`): prefer `final` classes;
   - no deprecated API.
-- **Release level:** shared modules compile with `--release 21`, desktop-only modules (`platform-awt`, `render-awt`, `input-awt`, `audio-javasound`, `audio-codec-ogg`, `graphics-imageio`) with `--release 25` (ADR-0044).
+- **Release level:** shared modules compile with `--release 21`, desktop-only modules (`platform-awt`, `render-awt`, `input-awt`, `input-sdl`, `audio-javasound`, `audio-codec-ogg`, `graphics-imageio`) with `--release 25` (ADR-0044).
 - **Javadoc:** doclint `all`, failing on any warning, on public and protected members. Every public type, method, constructor, field, enum constant and record component (`@param` in the record comment) is documented; explicit record constructors too. `@since 11.0.0` goes on each public type.
 - **Package rule** (`radial-encapsulation-maven-plugin`, ADR-0015, ADR-0037): inside a module a package may use itself and its ancestors only. A type used by several sub-packages lives in their common ancestor, usually the module's root package. Package names must not be string prefixes of each other (`load` next to `loader`). No module creates a sub-package named like another module's root.
 - **Module rows:** `scripts/check-modules.py` enforces [`architecture/modules.md`](architecture/modules.md): main dependencies within the row; test scope only on the test JARs of modules already depended on, and on `test-support` when it does not depend on you (ADR-0045). The fakes and abstract contract suites of your module's contracts go in its `src/test/java`, published as its test JAR.
@@ -110,7 +111,7 @@ Rules that most often fire on engine code:
 
 ## 6. Android/DEX constraints (shared modules)
 
-Shared code is everything except the six desktop-only modules. It must dex and run on API 21 (ADR-0012, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
+Shared code is everything except the seven desktop-only modules. It must dex and run on API 21 (ADR-0012, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
 - **Forbidden** (failure observed on API 21; alternatives in [`android-compatibility.md`](android-compatibility.md)):
   - qualified enum constants in a pattern `switch` over a sealed interface, virtual threads, `VarHandle` (the build fails);
   - `String.lines()`, `HexFormat`, sequenced-collection methods (`getFirst`, `addFirst`, `reversed`, ... on a `List` or a `LinkedHashSet`), `CharSequence.isEmpty()` (also on a `StringBuilder`), `String.formatted`, `InputStream.readAllBytes`, `Collectors.teeing`;

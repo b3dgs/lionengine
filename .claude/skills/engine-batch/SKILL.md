@@ -90,13 +90,20 @@ Measured in a 4-processor cloud container (2026-11-28):
   :verification:verifyDebugDex :verification:verifyReleaseDex :verification:assembleDebugAndroidTest
   :examples:assembleDebug` (lint, D8, R8, test APK, examples APK; a few minutes the first time, the Gradle plugin
   downloading the build tools itself), then `python3 -I scripts/check-api-index.py --android`.
+- A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
+  it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
+  POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).
+- SDL virtual gamepads (`VirtualGamepad` of the `input-sdl` test JAR) are sampled when SDL updates its gamepads, about
+  every millisecond: a press and release set back to back are one unseen state, so a test waits for each change to
+  reach the game before the next one (input batch 7).
 - GL code of `render-opengl` cannot be trusted from `FakeGl` alone (Android batch 1, 2026-12-01): run it once on a real
   OpenGL ES driver, Mesa llvmpipe under `xvfb-run -a`, through a temporary `Gl` binding over LWJGL 3 (`lwjgl`,
   `lwjgl-glfw`, `lwjgl-opengles` and their `natives-linux`, fetched into the scratchpad with
   `mvn dependency:copy-dependencies`; a hidden GLFW window with `GLFW_OPENGL_ES_API` 2.0, the JVM option
   `-Dorg.lwjgl.opengles.explicitInit=true` and `GLES.create(GLFW::glfwGetProcAddress)`, since the container has no
   `libGLESv2`), and compare `glReadPixels` with the AWT renderer on the same commands. Keep the harness in the
-  scratchpad, never in the repository (no LWJGL dependency is recorded), and report the result in the pull request.
+  scratchpad, never in the repository (only `lwjgl` and `lwjgl-sdl` are recorded, for `input-sdl`, ADR-0121), and report the
+  result in the pull request.
 
 ## 4. Pre-push sequence
 
@@ -143,7 +150,7 @@ The next-batch prompts ([`docs/templates/BATCH-PROMPT-TEMPLATE.md`](../../../doc
 - Ask the open points in one round; record the answers and every detail left to the batch in the batch's new ADR. Without an answer: `open-questions.md`, the assumption in the report, the work reversible.
 - Merge: the auto-merge workflow merges branches `claude/*`, `packet/*` and `ccr-*` once `linux` and `android` pass; merge by hand only if it cannot, close only if the PR must not be merged. After the merge: the head branch deleted, the `rewrite/v11` build of the merge green with no cancelled job; a Maven Central 429 in a setup step gets one re-run.
 - Documents: the feature page "State" and acceptance boxes, the batch status row and the next batch, traceability, `api-index.md`, `engine-features.md` when a capability changes, `roadmap.md`, and the others only when a rule, seam, type list or measured value changes ([`docs/documentation.md`](../../../docs/documentation.md), "One place per fact"). Then `check-docs.py`.
-- Sonar rules met before: restricted names (`record`, `var`, `yield`), wildcard return types, fields differing only by case, `int` arithmetic widened to `long`, negated ternaries, floating-point equality (S1244), more than 7 constructor parameters (S107), more than one throwing call in an `assertThrows` lambda (S5778), impossible `throws` (S1130), `this` exposed from a constructor (S3366, register listeners in a static factory), POM lines over 120 characters.
+- Sonar rules met before: restricted names (`record`, `var`, `yield`), wildcard return types, fields differing only by case, `int` arithmetic widened to `long`, negated ternaries, floating-point equality (S1244), more than 7 constructor parameters (S107), more than one throwing call in an `assertThrows` lambda (S5778), impossible `throws` (S1130), `this` exposed from a constructor (S3366, register listeners in a static factory), POM lines over 120 characters, an `int` sum passed as a `float` render position (compute it in an `int` local and pass `(float) local`: casting the sum, float arithmetic and no cast each raise one of S1905, S2164, S2184, S9395), a private helper of the outer class used only by a nested record (S3398: make it package-private), `CopyOnWriteArrayList.add`/`remove` (S2250: an array replaced at each change).
 - End with the AGENTS.md section 7 report and the next prompt from the template, with its model and effort.
 
 ## 8. Token economy

@@ -46,8 +46,8 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Contract suite of {@link Platform} (ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0045, ADR-0046, REQ-FE-001,
- * REQ-FE-003, REQ-RT-008, REQ-PLATFORM-002, REQ-DISPLAY-007).
+ * Contract suite of {@link Platform} (ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0045, ADR-0046, ADR-0121, REQ-FE-001,
+ * REQ-FE-003, REQ-RT-008, REQ-PLATFORM-002, REQ-DISPLAY-007, REQ-IN-005).
  *
  * <p>
  * Published in the {@code platform-api} test JAR: every platform binds it by extending this class, creating a
@@ -243,6 +243,58 @@ public abstract class PlatformContract
         assertFalse(driver.manual.isPauseRequested());
         assertFalse(driver.manual.isStopRequested());
         assertTrue(driver.manual.isRunning());
+    }
+
+    /**
+     * Focus events are delivered to the focus listeners on the runtime thread, at the iteration that delivers them, in
+     * the order the listeners were added; a removed listener is not called, and a listener added during a delivery is
+     * called from the next one (ADR-0121, REQ-IN-005).
+     *
+     * <p>
+     * A real window also receives focus events from the window system at any time, so the test checks the calls of
+     * each delivery, not the whole sequence.
+     * </p>
+     */
+    @Test
+    void testFocusListener()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = start(driver);
+        final List<String> calls = new ArrayList<>();
+        final FocusListener removed = focused -> calls.add("removed");
+        final FocusListener late = focused -> calls.add("late " + focused);
+        final AtomicInteger added = new AtomicInteger();
+        platform.addFocusListener(focused ->
+        {
+            calls.add("first " + focused);
+            if (added.getAndIncrement() == 0)
+            {
+                platform.addFocusListener(late);
+            }
+        });
+        platform.addFocusListener(focused -> calls.add("second " + focused));
+        platform.addFocusListener(removed);
+        platform.removeFocusListener(removed);
+        platform.removeFocusListener(removed);
+
+        post(platform, PlatformEvent.Kind.FOCUS_LOST);
+        assertTrue(calls.isEmpty());
+        frame(platform);
+        final int lost = calls.indexOf("first false");
+        assertTrue(lost >= 0, calls::toString);
+        assertEquals("second false", calls.get(lost + 1));
+        assertFalse(calls.get(0).startsWith("late"), calls::toString);
+        assertEquals(List.of("first", "second"), List.of(calls.get(0).split(" ")[0], calls.get(1).split(" ")[0]));
+
+        post(platform, PlatformEvent.Kind.FOCUS_GAINED);
+        post(platform, PlatformEvent.Kind.CONTEXT_LOST);
+        frame(platform);
+        final int gained = calls.lastIndexOf("first true");
+        assertTrue(gained > lost + 1, calls::toString);
+        assertEquals(List.of("second true", "late true"), calls.subList(gained + 1, gained + 3));
+        assertFalse(calls.contains("removed"));
+        assertFalse(driver.manual.isPauseRequested());
+        assertThrows(IllegalArgumentException.class, () -> platform.addFocusListener(null));
     }
 
     /**

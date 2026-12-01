@@ -19,14 +19,15 @@ package com.b3dgs.lionengine.platform;
 import com.b3dgs.lionengine.InboxEvent;
 
 /**
- * Lifecycle event of the platform, posted from a platform thread to the inbox (ADR-0018, ADR-0031, ADR-0040,
+ * Lifecycle event of the platform, posted from a platform thread to the inbox (ADR-0018, ADR-0031, ADR-0040, ADR-0121,
  * REQ-PLATFORM-002).
  *
  * <p>
  * The platform implements the effect in {@link #deliver()}, on the runtime thread: going to the background pauses the
  * loop and coming to the foreground resumes it; a close request stops the loop unless a {@link CloseListener} vetoes
- * it; a resize never changes the logical frame, and the scaling and the presentation geometry are recomputed at the
- * next frame boundary; context loss is recovered by the render backend. Implementations reuse their instances.
+ * it; a focus change is told to the {@link FocusListener}s (ADR-0121); a resize never changes the logical frame, and
+ * the scaling and the presentation geometry are recomputed at the next frame boundary; context loss is recovered by the
+ * render backend. Implementations reuse their instances.
  * </p>
  *
  * @since 11.0.0
@@ -61,9 +62,12 @@ public interface PlatformEvent extends InboxEvent
     {
         /** The output surface changed size; the logical frame does not. */
         SURFACE_RESIZED,
-        /** The application gained the input focus. */
+        /** The application gained the input focus; the focus listeners are told. */
         FOCUS_GAINED,
-        /** The application lost the input focus; held inputs are released. */
+        /**
+         * The application lost the input focus; the focus listeners are told, and the input adapters release the
+         * inputs held.
+         */
         FOCUS_LOST,
         /** The application went to the background; the loop is paused. */
         BACKGROUND,

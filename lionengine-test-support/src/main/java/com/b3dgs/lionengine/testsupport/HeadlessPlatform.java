@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.platform.DisplayListener;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -52,18 +53,19 @@ import com.b3dgs.lionengine.render.RenderBackend;
  *
  * <p>
  * Behavior: going to the background pauses the loop and coming back resumes it; a close request stops it unless a close
- * listener vetoes it (listeners are asked in the order they were added, and the first veto ends the request); a resize
- * changes the surface, never the logical frame. The display mode of its imaginary monitor has the logical frame size.
- * Every screen mode is supported and the monitor offers that one display mode, until the test sets fake capabilities
- * with {@link #setScreenModeSupported(ScreenMode, boolean)} and {@link #setDisplayModes(List)}; an unsupported screen
- * mode falls back and a display mode that is not offered is replaced by the nearest one (ADR-0060, ADR-0061). A
- * {@code WINDOWED} request sizes the fake window to its window size, the logical frame size by default: the surface
- * starts at the window size of a {@code WINDOWED} initial request, and a later change of the effective window size is
- * posted as a resize at the frame boundary; the window size is not bounded until the test sets bounds with
- * {@link #setWindowBounds(int, int)} (ADR-0102). The output filters are those the attached render backend
- * implements, and the others are reported as skipped in the effective result. The worker pool is a
- * {@link FakeWorkerPool} of 2 workers that runs tasks only when the test asks it to. Not thread-safe: the test drives
- * it from one thread, its runtime thread.
+ * listener vetoes it (listeners are asked in the order they were added, and the first veto ends the request); a focus
+ * change posted with {@link #post(PlatformEvent.Kind)} is told to the focus listeners in the order they were added
+ * (ADR-0121); a resize changes the surface, never the logical frame. The display mode of its imaginary monitor has the
+ * logical frame size. Every screen mode is supported and the monitor offers that one display mode, until the test sets
+ * fake capabilities with {@link #setScreenModeSupported(ScreenMode, boolean)} and {@link #setDisplayModes(List)}; an
+ * unsupported screen mode falls back and a display mode that is not offered is replaced by the nearest one (ADR-0060,
+ * ADR-0061). A {@code WINDOWED} request sizes the fake window to its window size, the logical frame size by default:
+ * the surface starts at the window size of a {@code WINDOWED} initial request, and a later change of the effective
+ * window size is posted as a resize at the frame boundary; the window size is not bounded until the test sets bounds
+ * with {@link #setWindowBounds(int, int)} (ADR-0102). The output filters are those the attached render backend
+ * implements, and the others are reported as skipped in the effective result. The worker pool is a {@link
+ * FakeWorkerPool} of 2 workers that runs tasks only when the test asks it to. Not thread-safe: the test drives it from
+ * one thread, its runtime thread.
  * </p>
  *
  * @since 11.0.0
@@ -76,6 +78,8 @@ public final class HeadlessPlatform implements Platform
     private static final String ERROR_STARTED = "Headless platform already started";
     /** No listener. */
     private static final CloseListener[] NO_LISTENER = new CloseListener[0];
+    /** No focus listener. */
+    private static final FocusListener[] NO_FOCUS_LISTENER = new FocusListener[0];
 
     /** Capabilities by type. */
     private final Map<Class<?>, Object> capabilities = new HashMap<>();
@@ -91,6 +95,8 @@ public final class HeadlessPlatform implements Platform
     private final int logicalHeight;
     /** Close listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
     private CloseListener[] listeners = NO_LISTENER;
+    /** Focus listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
+    private FocusListener[] focusListeners = NO_FOCUS_LISTENER;
     /** Display state. */
     private final HeadlessDisplay display;
     /** Request applied at the next frame boundary, {@code null} if none. */
@@ -310,9 +316,29 @@ public final class HeadlessPlatform implements Platform
                     driver.stop();
                 }
                 break;
-            default:
-                // Focus and context events: no effect on a headless platform.
+            case FOCUS_GAINED:
+                focusChanged(true);
                 break;
+            case FOCUS_LOST:
+                focusChanged(false);
+                break;
+            default:
+                // Context events: no effect on a headless platform.
+                break;
+        }
+    }
+
+    /**
+     * Tells the focus listeners, in the order they were added, that the application gained or lost the focus.
+     *
+     * @param focused {@code true} if the application gained the focus.
+     */
+    private void focusChanged(boolean focused)
+    {
+        final FocusListener[] current = focusListeners;
+        for (final FocusListener listener : current)
+        {
+            listener.onFocusChanged(focused);
         }
     }
 
@@ -425,6 +451,35 @@ public final class HeadlessPlatform implements Platform
                 System.arraycopy(listeners, 0, removed, 0, i);
                 System.arraycopy(listeners, i + 1, removed, i, listeners.length - i - 1);
                 listeners = removed;
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void addFocusListener(FocusListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Focus listener must not be null");
+        }
+        final FocusListener[] added = new FocusListener[focusListeners.length + 1];
+        System.arraycopy(focusListeners, 0, added, 0, focusListeners.length);
+        added[focusListeners.length] = listener;
+        focusListeners = added;
+    }
+
+    @Override
+    public void removeFocusListener(FocusListener listener)
+    {
+        for (int i = 0; i < focusListeners.length; i++)
+        {
+            if (focusListeners[i] == listener)
+            {
+                final FocusListener[] removed = new FocusListener[focusListeners.length - 1];
+                System.arraycopy(focusListeners, 0, removed, 0, i);
+                System.arraycopy(focusListeners, i + 1, removed, i, focusListeners.length - i - 1);
+                focusListeners = removed;
                 return;
             }
         }

@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.platform.awt;
 
-import java.awt.Frame;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.platform.DisplayListener;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -59,7 +60,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * Events: closing the window is a close request, which stops the loop unless a close listener vetoes it (listeners are
  * asked in the order they were added, until the first veto); iconifying the window goes to the background, which
  * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; the
- * focus of the window gives the focus events; a resize of the canvas changes the surface, never the logical frame.
+ * focus of the window gives the focus events, told to the focus listeners in the order they were added (ADR-0121); a
+ * resize of the canvas changes the surface, never the logical frame.
  * </p>
  *
  * <p>
@@ -93,6 +95,8 @@ public final class AwtPlatform implements Platform
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
     /** Error message of a second start, or an attachment after the start. */
     private static final String ERROR_STARTED = "AWT platform already started";
+    /** No focus listener. */
+    private static final FocusListener[] NO_FOCUS_LISTENER = new FocusListener[0];
 
     /**
      * Computes the deadline of the next frame. A frame late by more than one period starts a new schedule instead of
@@ -131,6 +135,11 @@ public final class AwtPlatform implements Platform
 
     /** Close listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
     private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
+    /**
+     * Focus listeners; replaced, never modified, so that a change during a delivery takes effect after it. Changed and
+     * read on the runtime thread, or on the application thread before the start.
+     */
+    private FocusListener[] focusListeners = NO_FOCUS_LISTENER;
     /** Worker pool. */
     private final AwtWorkerPool workerPool = new AwtWorkerPool(WORKERS);
     /** Surface capability. */
@@ -253,10 +262,26 @@ public final class AwtPlatform implements Platform
                 driver.resume();
             }
             case CLOSE_REQUESTED -> requestClose();
+            case FOCUS_GAINED -> focusChanged(true);
+            case FOCUS_LOST -> focusChanged(false);
             default ->
             {
-                // Focus and context events: nothing to apply on the platform.
+                // Context events: nothing to apply on the platform.
             }
+        }
+    }
+
+    /**
+     * Tells the focus listeners, in the order they were added, that the window gained or lost the focus.
+     *
+     * @param focused {@code true} if the window gained the focus.
+     */
+    private void focusChanged(boolean focused)
+    {
+        final FocusListener[] current = focusListeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            current[i].onFocusChanged(focused);
         }
     }
 
@@ -286,13 +311,13 @@ public final class AwtPlatform implements Platform
     }
 
     /**
-     * Returns the window, for the platform tests.
+     * Returns the window and its canvas, for the platform tests.
      *
-     * @return The window, {@code null} before the start.
+     * @return The window and its canvas, whose frame is {@code null} before the start.
      */
-    Frame getWindow()
+    AwtWindow getWindow()
     {
-        return window.getFrame();
+        return window;
     }
 
     /**
@@ -519,6 +544,34 @@ public final class AwtPlatform implements Platform
     public void removeDisplayListener(DisplayListener listener)
     {
         display.removeListener(listener);
+    }
+
+    @Override
+    public void addFocusListener(FocusListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Focus listener must not be null");
+        }
+        final FocusListener[] added = Arrays.copyOf(focusListeners, focusListeners.length + 1);
+        added[focusListeners.length] = listener;
+        focusListeners = added;
+    }
+
+    @Override
+    public void removeFocusListener(FocusListener listener)
+    {
+        for (int i = 0; i < focusListeners.length; i++)
+        {
+            if (focusListeners[i] == listener)
+            {
+                final FocusListener[] removed = new FocusListener[focusListeners.length - 1];
+                System.arraycopy(focusListeners, 0, removed, 0, i);
+                System.arraycopy(focusListeners, i + 1, removed, i, focusListeners.length - i - 1);
+                focusListeners = removed;
+                return;
+            }
+        }
     }
 
     /**

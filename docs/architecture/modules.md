@@ -1,6 +1,6 @@
 # Conceptual module breakdown
 
-**Status: VALIDATED — module list, responsibilities and allowed dependencies (ADR-0002 to ADR-0049). Each module becomes one artifact `lionengine-<module>` (ADR-0012); its declaration and package tree are done at the build skeleton (ADR-0042) or, for a later module, by its first batch (`audio-codec-ogg`, ADR-0073; `network`, ADR-0100; `multiplayer`, ADR-0113), its cross-module contracts at the contract skeleton (ADR-0049, [`interfaces.md`](interfaces.md)).**
+**Status: VALIDATED — module list, responsibilities and allowed dependencies (ADR-0002 to ADR-0049). Each module becomes one artifact `lionengine-<module>` (ADR-0012); its declaration and package tree are done at the build skeleton (ADR-0042) or, for a later module, by its first batch (`audio-codec-ogg`, ADR-0073; `network`, ADR-0100; `multiplayer`, ADR-0113; `input-sdl`, ADR-0121), its cross-module contracts at the contract skeleton (ADR-0049, [`interfaces.md`](interfaces.md)).**
 
 | Domain | Responsibility | Allowed dependencies |
 |---|---|---|
@@ -21,7 +21,7 @@
 | `tilemap` | Tile maps: grid, tileset reference, loader contract and Tiled JSON loader, viewport rendering, auto-tiling, tile collision through the `physics` shape-query contract (ADR-0009, ADR-0028) | `core`, `resources`, `graphics`, `render-api`, `physics` |
 | `camera` | Camera: view rectangle, view transform, zoom, translation, follow through a `long`-keyed lookup, smoothing, bounds, dead zone, shake (ADR-0010, ADR-0029, ADR-0034) | `core` |
 | `input-api` | Devices, input codes, actions and bindings, per-step edges, players (ADR-0035) | `core` |
-| `input-*` | Input adapters: `input-awt` (keyboard, mouse), `input-android` (touch, keys, gamepads) (ADR-0033, ADR-0035) | `input-api`, `platform-api`; `input-awt` also `platform-awt` |
+| `input-*` | Input adapters: `input-awt` (keyboard, mouse), `input-sdl` (desktop gamepads), `input-android` (touch, keys, gamepads) (ADR-0033, ADR-0035). `input-sdl` reads the gamepads with SDL3 through the LWJGL bindings on a thread of its own, without a window, is desktop only, the only module using LWJGL, and depends on `input-api`, `platform-api` (its focus listener) and LWJGL alone (ADR-0121) | `input-api`, `platform-api`; `input-awt` also `platform-awt` |
 | `ecs` | The object model: `World`, object IDs, trait registry and storage, cached queries, command buffer and flush, events, system ordering (ADR-0011, ADR-0021, ADR-0030, ADR-0034) | `core` |
 | `physics` | Headless collision contracts: shapes (axis-aligned box first), overlap tests, shape-query contract, uniform-grid broad phase; no rigid bodies (ADR-0021, ADR-0028) | `core` |
 | `traits` | Standard traits and systems: `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime` (ADR-0011, ADR-0030, ADR-0034) | `ecs`, `physics`, `core` |
@@ -74,7 +74,7 @@ flowchart BT
   multiplayer --> iapi
 ```
 
-Implementation modules point to the API they implement: `platform-awt` and `platform-android` → `platform-api`; `render-awt` and `render-opengl` → `render-api` (and `render-awt` → `platform-awt`; `platform-android` → `render-opengl`, whose capability it implements); `audio-*` → `audio-api`; `resources-*` → `resources`; `input-*` → `input-api`; `graphics-*` → `graphics`. `network` → `core`; `multiplayer` → `network`, `ecs`, `traits`, `input-api`. `examples` may use every public API; `test-support` is test scope only.
+Implementation modules point to the API they implement: `platform-awt` and `platform-android` → `platform-api`; `render-awt` and `render-opengl` → `render-api` (and `render-awt` → `platform-awt`; `platform-android` → `render-opengl`, whose capability it implements); `audio-*` → `audio-api`; `resources-*` → `resources`; `input-*` → `input-api` and `platform-api` (and `input-awt` → `platform-awt`; `input-sdl` → LWJGL, ADR-0121); `graphics-*` → `graphics`. `network` → `core`; `multiplayer` → `network`, `ecs`, `traits`, `input-api`. `examples` may use every public API; `test-support` is test scope only.
 
 Test scope follows the same direction (ADR-0045): a module depends in test scope only on the test JARs of modules it already depends on, and on `test-support` when `test-support` does not depend on it.
 
