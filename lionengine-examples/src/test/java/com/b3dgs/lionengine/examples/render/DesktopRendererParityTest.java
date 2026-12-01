@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.AWTException;
@@ -51,6 +52,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -68,7 +70,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
  * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-001, REQ-FILTER-002,
- * REQ-FILTER-003, ADR-0114, ADR-0124, ADR-0127).
+ * REQ-FILTER-003, REQ-FILTER-005, ADR-0114, ADR-0124, ADR-0127, ADR-0131).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries for
@@ -77,7 +79,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * entry, a viewport and a source rectangle partly outside its texture, presented with {@code INTEGER} scaling at a
  * scale of 2 with black bars; then with bilinear filtering; then with a custom post filter that has a CPU version for
  * the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post filter, computed on the CPU
- * by the AWT renderer and by its shader on the OpenGL one. The AWT window is read with a screen capture of its
+ * by the AWT renderer and by its shader on the OpenGL one, first at its default parameters, then tuned by the game
+ * (stronger scanlines, curvature and vignette, the aperture grille on, ADR-0131). The AWT window is read with a screen capture of its
  * canvas, the OpenGL frame from its back buffer before it is shown.
  * </p>
  */
@@ -98,8 +101,13 @@ final class DesktopRendererParityTest
     private static final int PERIOD = 4;
     /** Largest number of frames of a run. */
     private static final int MAX_FRAMES = 600;
-    /** Number of captures: sharp, bilinear, custom filter. */
-    private static final int CAPTURES = 4;
+    /** Number of captures: sharp, bilinear, custom filter, CRT, tuned CRT. */
+    private static final int CAPTURES = 5;
+    /** Values of the tuned CRT: scanline, mask, curvature, vignette. */
+    private static final float[] TUNED =
+    {
+        0.6F, 0.5F, 0.12F, 0.4F
+    };
     /** Post filter darkening the odd rows of the presented frame. */
     private static final OutputFilter ROWS = new OutputFilter("test:rows", FilterKind.POST);
     /** Fragment shader of {@link #ROWS}: the color halved and floored on odd rows, as the CPU version. */
@@ -153,6 +161,20 @@ final class DesktopRendererParityTest
             return request(List.of(OutputFilter.NONE, ROWS));
         }
         return request(List.of(OutputFilter.NONE, OutputFilter.CRT));
+    }
+
+    /**
+     * Tunes the CRT of a backend with {@link #TUNED}.
+     *
+     * @param backend The backend.
+     */
+    private static void tune(RenderBackend backend)
+    {
+        final List<FilterParameter> parameters = backend.getParameters(OutputFilter.CRT);
+        for (int i = 0; i < TUNED.length; i++)
+        {
+            backend.setParameter(OutputFilter.CRT, parameters.get(i).name(), TUNED[i]);
+        }
     }
 
     /**
@@ -268,7 +290,7 @@ final class DesktopRendererParityTest
     {
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
         fill(backend.getTextureStore(), commands);
-        final Session session = new Session(platform, capture);
+        final Session session = new Session(platform, backend, capture);
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
         {
             // Nothing to update: the frame is fixed.
@@ -375,7 +397,7 @@ final class DesktopRendererParityTest
 
     /**
      * Every pixel of the window is the same on both renderers within the tolerance, for the sharp, bilinear and
-     * filtered presentations; the frame is not empty.
+     * filtered presentations; the frame is not empty; the tuned CRT differs from the default one.
      *
      * @throws IOException If the shader cannot be written.
      */
@@ -411,6 +433,8 @@ final class DesktopRendererParityTest
             assertEquals(0, different, "Capture " + capture + ": " + mismatches);
             assertTrue(colored > 1000, "Capture " + capture + " almost black: " + colored);
         }
+        assertFalse(Arrays.equals(awt.get(CAPTURES - 2), awt.get(CAPTURES - 1)), "Tuning not shown by render-awt");
+        assertFalse(Arrays.equals(gl.get(CAPTURES - 2), gl.get(CAPTURES - 1)), "Tuning not shown by render-opengl");
     }
 
     /**
@@ -440,6 +464,8 @@ final class DesktopRendererParityTest
     {
         /** Platform of the run. */
         private final Platform platform;
+        /** Renderer of the run. */
+        private final RenderBackend backend;
         /** Capture of the presented frame. */
         private final Capture capture;
         /** Captures kept. */
@@ -457,11 +483,13 @@ final class DesktopRendererParityTest
          * Creates the state.
          *
          * @param platform The platform of the run.
+         * @param backend The renderer of the run.
          * @param capture The capture of the presented frame.
          */
-        Session(Platform platform, Capture capture)
+        Session(Platform platform, RenderBackend backend, Capture capture)
         {
             this.platform = platform;
+            this.backend = backend;
             this.capture = capture;
         }
 
@@ -482,7 +510,11 @@ final class DesktopRendererParityTest
                     captures.add(image);
                     previous = null;
                     frames = 0;
-                    if (captures.size() < CAPTURES)
+                    if (captures.size() == CAPTURES - 1)
+                    {
+                        tune(backend);
+                    }
+                    else if (captures.size() < CAPTURES)
                     {
                         platform.apply(next(captures.size() - 1));
                     }

@@ -17,32 +17,34 @@
 package com.b3dgs.lionengine.render.awt;
 
 import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.FilterParameter;
 
 /**
- * Standard CRT post filter on the CPU (ADR-0033, ADR-0127, REQ-FILTER-001): the computation of the CRT shader of
- * {@code render-opengl}, pixel by pixel in double precision, so that both renderers give the same image within the
- * rounding of their arithmetic.
+ * Standard CRT post filter on the CPU (ADR-0033, ADR-0127, ADR-0131, REQ-FILTER-001, REQ-FILTER-005): the computation
+ * of the CRT shader of {@code render-opengl}, pixel by pixel in double precision, so that both renderers give the same
+ * image within the rounding of their arithmetic.
  *
  * <p>
  * The source is the frame scaled to the geometry size, the target has the same size. For each target pixel, the texture
  * coordinate of its center, from the bottom-left corner as on the GPU, is centered ({@code -1} to {@code 1}) and
- * curved: each axis multiplied by {@code 1} plus {@link #CURVATURE} times the square of the other axis. Outside the
- * source after the curvature the pixel is black; otherwise the source pixel under the curved coordinate is taken,
- * nearest-neighbor, and its channels multiplied by the scanline and the vignette, rounded. The scanline follows the
- * rows of the logical frame, counted from the top: at the position {@code p} in its row ({@code 0} at the top), the
- * light is {@code 1 - SCANLINE * (0.5 - 0.5 * sin(2 * pi * p))}, from a table of {@value #SCAN_STEPS} steps (half a
- * step of error at most). The vignette is {@code 1 - VIGNETTE * 0.5 * (x * x + y * y)} of the curved coordinate. The
- * result is opaque. Allocates nothing; stateless after its creation.
+ * curved: each axis multiplied by {@code 1} plus the curvature times the square of the other axis. Outside the source
+ * after the curvature the pixel is black; otherwise the source pixel under the curved coordinate is taken,
+ * nearest-neighbor, and its channels multiplied by the scanline, the vignette and the aperture grille, rounded. The
+ * scanline follows the rows of the logical frame, counted from the top: at the position {@code p} in its row ({@code 0}
+ * at the top), the light is {@code 1 - scanline * (0.5 - 0.5 * sin(2 * pi * p))}, the sine from a table of
+ * {@value #SCAN_STEPS} steps (half a step of error at most). The vignette is
+ * {@code 1 - vignette * 0.5 * (x * x + y * y)} of the curved coordinate. The grille keeps, in each group of three
+ * columns of the target from the left, the red of the first, the green of the second and the blue of the third, and
+ * multiplies the other channels by {@code 1 - mask}. The result is opaque.
+ * </p>
+ *
+ * <p>
+ * The parameters are those of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}, at their
+ * defaults until {@link #setParameter(String, float)} changes them. Allocates nothing.
  * </p>
  */
 final class AwtCrt implements CpuFilter
 {
-    /** Curvature: the corners are cut by this fraction of the half size (the value of the shader). */
-    static final double CURVATURE = 0.03;
-    /** Darkness of the scanlines: the darkest part of each logical row keeps {@code 1} less this value. */
-    static final double SCANLINE = 0.3;
-    /** Darkness of the vignette: the corners keep {@code 1} less this value. */
-    static final double VIGNETTE = 0.2;
     /** Steps of the scanline table over one logical row. */
     static final int SCAN_STEPS = 1024;
     /** Half. */
@@ -53,15 +55,17 @@ final class AwtCrt implements CpuFilter
     private static final int RED = 16;
     /** Shift of the green channel. */
     private static final int GREEN = 8;
-    /** Light of the scanline at the center of each step of a logical row. */
-    private static final double[] SCAN = new double[SCAN_STEPS];
+    /** Channels of a pixel, the width of a group of the grille. */
+    private static final int CHANNELS = 3;
+    /** Darkness of the scanline at the center of each step of a logical row, before its strength. */
+    private static final double[] DARK = new double[SCAN_STEPS];
 
     static
     {
         for (int i = 0; i < SCAN_STEPS; i++)
         {
             final double position = (i + HALF) / SCAN_STEPS;
-            SCAN[i] = 1.0 - SCANLINE * (HALF - HALF * Math.sin(2.0 * Math.PI * position));
+            DARK[i] = HALF - HALF * Math.sin(2.0 * Math.PI * position);
         }
     }
 
@@ -101,17 +105,42 @@ final class AwtCrt implements CpuFilter
         return coordinate >= 0.0 && coordinate <= 1.0;
     }
 
+    /** Factor of each channel (red, green, blue) in each column of a group of the grille, by column then channel. */
+    private final double[] grille = new double[CHANNELS * CHANNELS];
     /** Height of the logical frame, in rows. */
     private final double frameHeight;
+    /** Strength of the scanlines. */
+    private double scanline = FilterParameter.CRT_SCANLINE.defaultValue();
+    /** Curvature. */
+    private double curvature = FilterParameter.CRT_CURVATURE.defaultValue();
+    /** Darkness of the vignette. */
+    private double vignette = FilterParameter.CRT_VIGNETTE.defaultValue();
 
     /**
-     * Creates the filter of a logical frame.
+     * Creates the filter of a logical frame, its parameters at their defaults.
      *
      * @param frameHeight The logical frame height in pixels, whose rows the scanlines follow.
      */
     AwtCrt(int frameHeight)
     {
         this.frameHeight = frameHeight;
+        setMask(FilterParameter.CRT_MASK.defaultValue());
+    }
+
+    /**
+     * Sets the strength of the grille.
+     *
+     * @param mask The strength, from {@code 0} to {@code 1}.
+     */
+    private void setMask(double mask)
+    {
+        for (int column = 0; column < CHANNELS; column++)
+        {
+            for (int channel = 0; channel < CHANNELS; channel++)
+            {
+                grille[column * CHANNELS + channel] = column == channel ? 1.0 : 1.0 - mask;
+            }
+        }
     }
 
     /**
@@ -142,8 +171,31 @@ final class AwtCrt implements CpuFilter
             for (int x = 0; x < targetWidth; x++)
             {
                 final double centeredX = (x + HALF) / targetWidth * 2.0 - 1.0;
-                target[row + x] = pixel(source, sourceWidth, sourceHeight, centeredX, centeredY);
+                target[row + x] = pixel(source, sourceWidth, sourceHeight, centeredX, centeredY, x % CHANNELS);
             }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The names are those of {@link FilterParameter#CRT_SCANLINE}, {@link FilterParameter#CRT_MASK},
+     * {@link FilterParameter#CRT_CURVATURE} and {@link FilterParameter#CRT_VIGNETTE}; the backend checks the range.
+     * </p>
+     *
+     * @throws IllegalArgumentException If the name is not one of a CRT parameter.
+     */
+    @Override
+    public void setParameter(String name, float value)
+    {
+        switch (name)
+        {
+            case "scanline" -> scanline = value;
+            case "mask" -> setMask(value);
+            case "curvature" -> curvature = value;
+            case "vignette" -> vignette = value;
+            default -> throw new IllegalArgumentException("No CRT parameter " + name);
         }
     }
 
@@ -155,12 +207,13 @@ final class AwtCrt implements CpuFilter
      * @param height The source height.
      * @param centeredX The centered x of the target pixel, from {@code -1} (left) to {@code 1}.
      * @param centeredY The centered y of the target pixel, from {@code -1} (bottom) to {@code 1}.
+     * @param column The column of the target pixel in its group of the grille, from {@code 0} to {@code 2}.
      * @return The pixel, opaque.
      */
-    private int pixel(int[] source, int width, int height, double centeredX, double centeredY)
+    private int pixel(int[] source, int width, int height, double centeredX, double centeredY, int column)
     {
-        final double curvedX = centeredX * (1.0 + CURVATURE * centeredY * centeredY);
-        final double curvedY = centeredY * (1.0 + CURVATURE * centeredX * centeredX);
+        final double curvedX = centeredX * (1.0 + curvature * centeredY * centeredY);
+        final double curvedY = centeredY * (1.0 + curvature * centeredX * centeredX);
         final double u = curvedX * HALF + HALF;
         final double v = curvedY * HALF + HALF;
         if (!isInside(u) || !isInside(v))
@@ -169,10 +222,14 @@ final class AwtCrt implements CpuFilter
         }
         final double position = (1.0 - v) * frameHeight;
         final double fraction = position - Math.floor(position);
-        final double scan = SCAN[Math.min(SCAN_STEPS - 1, (int) (fraction * SCAN_STEPS))];
-        final double vignette = 1.0 - VIGNETTE * HALF * (curvedX * curvedX + curvedY * curvedY);
-        final double light = scan * vignette;
+        final double scan = 1.0 - scanline * DARK[Math.min(SCAN_STEPS - 1, (int) (fraction * SCAN_STEPS))];
+        final double shade = 1.0 - vignette * HALF * (curvedX * curvedX + curvedY * curvedY);
+        final double light = scan * shade;
         final int texel = source[(height - 1 - texel(v, height)) * width + texel(u, width)];
-        return OPAQUE | channel(texel, RED, light) | channel(texel, GREEN, light) | channel(texel, 0, light);
+        final int group = column * CHANNELS;
+        return OPAQUE
+               | channel(texel, RED, light * grille[group])
+               | channel(texel, GREEN, light * grille[group + 1])
+               | channel(texel, 0, light * grille[group + 2]);
     }
 }

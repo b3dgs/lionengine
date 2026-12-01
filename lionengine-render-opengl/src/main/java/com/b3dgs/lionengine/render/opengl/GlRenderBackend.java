@@ -16,10 +16,13 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -28,8 +31,8 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Render backend over OpenGL ES 2.0 or desktop OpenGL 2.1, for the platforms that give the {@link GlContext}
  * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
- * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, REQ-FE-002, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001,
- * REQ-FILTER-002, REQ-FILTER-003).
+ * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, REQ-FE-002, REQ-SPRITE-010, REQ-PLATFORM-002,
+ * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
  *
  * <p>
  * Created for a platform with a {@link GlContext}, then attached to it before its start. Each
@@ -46,20 +49,41 @@ import com.b3dgs.lionengine.resources.Resources;
  * Textures are uploaded at their first use or at {@code prepare}, and uploaded again from the pixel arrays they keep
  * after a context loss, as are the programs, buffers and render targets (ADR-0047). Output filters:
  * {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, the post filter {@link OutputFilter#CRT} (scanlines on the
- * rows of the logical frame, a slight curvature and a vignette, fixed in its shader, ADR-0127), and the registered
- * custom filters with a fragment shader, read at the registration from the given resources; the shader may declare
- * {@code uniform sampler2D u_source}, {@code uniform vec2 u_sourceSize}, {@code uniform vec2 u_outputSize},
- * {@code uniform float u_time} and {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the
- * source). Every shader is compiled with the header of the shading language version of the context
- * ({@link GlContext#getShadingLanguageVersion()}): {@code #version 100} and the highest fragment precision of the
- * device on OpenGL ES 2.0, {@code #version 120} on desktop OpenGL 2.1, so a filter shader is written in the subset both
- * accept (ADR-0033). Thread: the runtime thread of the platform, where the context is current.
+ * rows of the logical frame, an aperture grille, a curvature and a vignette, tuned by its parameters, ADR-0127,
+ * ADR-0131), and the registered custom filters with a fragment shader, and optionally a vertex shader, read at the
+ * registration from the given resources. The shaders of a filter may declare {@code uniform sampler2D u_source},
+ * {@code uniform vec2 u_sourceSize}, {@code uniform vec2 u_outputSize}, {@code uniform float u_time},
+ * {@code uniform int u_frameCount} (frames presented before, {@code 0} at the first) and one {@code uniform float} per
+ * parameter, named as the parameter; without its own vertex shader, the fragment shader reads
+ * {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the source), and its own vertex shader
+ * reads {@code attribute vec2 a_position} (clip coordinates of the corners of the output) and
+ * {@code attribute vec2 a_texCoord}. Every shader is compiled with the header of the shading language version of the
+ * context ({@link GlContext#getShadingLanguageVersion()}): {@code #version 100} and the highest fragment precision of
+ * the device for {@code float} and {@code int} on OpenGL ES 2.0, in both stages of a filter, {@code #version 120} on
+ * desktop OpenGL 2.1, so a filter shader is written in the subset both accept (ADR-0033). Thread: the runtime thread
+ * of the platform, where the context is current.
  * </p>
  *
  * @since 11.0.0
  */
 public final class GlRenderBackend implements RenderBackend
 {
+    /**
+     * Checks a filter argument.
+     *
+     * @param filter The filter.
+     * @return The filter.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
+     */
+    private static OutputFilter check(OutputFilter filter)
+    {
+        if (filter == null)
+        {
+            throw new IllegalArgumentException("Filter must not be null");
+        }
+        return filter;
+    }
+
     /** Platform, for its presentation geometry, its effective chain and its surface size. */
     private final Platform platform;
     /** Context of the platform. */
@@ -123,27 +147,48 @@ public final class GlRenderBackend implements RenderBackend
     @Override
     public boolean isSupported(OutputFilter filter)
     {
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
-        return filters.isSupported(filter);
+        return filters.isSupported(check(filter));
     }
 
     /**
      * {@inheritDoc}
      *
      * <p>
-     * A GPU backend (ADR-0064): a registered filter is supported when it has a fragment shader, read here from the
-     * resources of the backend; it is compiled at its first use.
+     * A GPU backend (ADR-0064, ADR-0131): a registered filter is supported when it has a fragment shader, read here
+     * from the resources of the backend with its vertex shader if it has one; they are compiled at its first use.
      * </p>
      *
-     * @throws com.b3dgs.lionengine.resources.ResourceException If the fragment shader is missing or cannot be read.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a shader is missing or cannot be read.
      */
     @Override
     public void register(CustomFilter filter)
     {
         filters.register(filter);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The values are given to the shaders at each pass of the filter, from the next presented frame.
+     * </p>
+     */
+    @Override
+    public List<FilterParameter> getParameters(OutputFilter filter)
+    {
+        return filters.getValues(check(filter)).getParameters();
+    }
+
+    @Override
+    public void setParameter(OutputFilter filter, String name, float value)
+    {
+        filters.getValues(check(filter)).setValue(name, value);
+    }
+
+    @Override
+    public float getParameter(OutputFilter filter, String name)
+    {
+        return filters.getValues(check(filter)).getValue(name);
     }
 
     /**

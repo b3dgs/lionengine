@@ -32,13 +32,14 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend of the AWT platform (ADR-0006, ADR-0022, ADR-0026, ADR-0033, ADR-0043, ADR-0046, ADR-0047, ADR-0127,
- * REQ-SPRITE-010, REQ-FE-003, REQ-PLATFORM-001, REQ-FILTER-001).
+ * ADR-0131, REQ-SPRITE-010, REQ-FE-003, REQ-PLATFORM-001, REQ-FILTER-001, REQ-FILTER-005).
  *
  * <p>
  * Created for a platform that has the {@link AwtSurface} capability ({@code platform-awt}), then attached to it before
@@ -55,7 +56,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * (ADR-0063): {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR} drawn by Java2D, {@link OutputFilter#HQ2X}
  * drawn by Scale2x at a presentation scale of 2 or more (as {@code NONE} below), and the post filter
  * {@link OutputFilter#CRT} and the registered custom filters with a CPU implementation, run on the CPU at the size of
- * the presentation geometry (ADR-0064, ADR-0127). Thread: the runtime thread of the platform.
+ * the presentation geometry (ADR-0064, ADR-0127), each given the values of its parameters (ADR-0131); the shaders of a
+ * custom filter are not used. Thread: the runtime thread of the platform.
  * </p>
  *
  * @since 11.0.0
@@ -66,6 +68,22 @@ public final class AwtRenderBackend implements RenderBackend
     private static final int BUFFERS = 2;
     /** Color of the surface outside the presented frame. */
     private static final Color BARS = new Color(AwtFrame.CLEAR, true);
+
+    /**
+     * Checks a filter argument.
+     *
+     * @param filter The filter.
+     * @return The filter.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
+     */
+    private static OutputFilter check(OutputFilter filter)
+    {
+        if (filter == null)
+        {
+            throw new IllegalArgumentException("Filter must not be null");
+        }
+        return filter;
+    }
 
     /** Platform, for its presentation geometry and its surface size. */
     private final Platform platform;
@@ -166,25 +184,48 @@ public final class AwtRenderBackend implements RenderBackend
     @Override
     public boolean isSupported(OutputFilter filter)
     {
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
-        return filters.isSupported(filter);
+        return filters.isSupported(check(filter));
     }
 
     /**
      * {@inheritDoc}
      *
      * <p>
-     * A CPU backend (ADR-0064): a registered filter is supported when it has a
-     * {@link com.b3dgs.lionengine.render.CpuFilter}.
+     * A CPU backend (ADR-0064, ADR-0131): a registered filter is supported when it has a
+     * {@link com.b3dgs.lionengine.render.CpuFilter}, whatever its shaders; it receives the default of each parameter
+     * at once.
      * </p>
      */
     @Override
     public void register(CustomFilter filter)
     {
         filters.register(filter);
+    }
+
+    @Override
+    public List<FilterParameter> getParameters(OutputFilter filter)
+    {
+        return filters.getValues(check(filter)).getParameters();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A CPU backend (ADR-0131): the value is given at once to the CPU implementation of the filter, the standard CRT
+     * or the {@link com.b3dgs.lionengine.render.CpuFilter} of a registered custom filter, used from the next frame.
+     * </p>
+     */
+    @Override
+    public void setParameter(OutputFilter filter, String name, float value)
+    {
+        filters.setParameter(check(filter), name, value);
+    }
+
+    @Override
+    public float getParameter(OutputFilter filter, String name)
+    {
+        return filters.getValues(check(filter)).getValue(name);
     }
 
     /**
