@@ -36,7 +36,7 @@ Canonical names (ADR-0037): `ResourceKey`, `ResourceProvider`, `Resources`, `Res
 1. `ResourceKey`, `ResourceException`, `ResourceProvider`, `Resources` with ordered lookup; `resources-memory`; provider contract suite (`REQ-RES-001`, `REQ-RES-003`, `REQ-RES-005`, `REQ-RES-006`).
 2. `resources-file`; application streams (`REQ-RES-002`).
 3. Cache convention contract suite for consuming modules (`REQ-RES-004`, `REQ-RT-003`, `REQ-RT-005`).
-4. `resources-archive`; `resources-android` with [`android-frontend.md`](android-frontend.md) batch 2 (done, 2026-12-01, ADR-0116: `AssetProvider`).
+4. `resources-archive`; `resources-android` with [`android-frontend.md`](android-frontend.md) batch 2 (done, 2026-12-01, ADR-0116: `AssetProvider`). Files to read for `resources-archive`: this page ("Expected behavior"), `lionengine-resources/src/main/java/com/b3dgs/lionengine/resources/StreamProvider.java` and `ClassPathProvider.java` (the newest provider, ADR-0140), `lionengine-resources-file/src/main/java/**/FileProvider.java` and its test (the shape to copy), the provider contract suite of the `resources` test JAR, `lionengine-resources-archive/pom.xml`, [`../local-agents.md`](../local-agents.md) (the batch is reserved for a local agent).
 5. `ClassPathProvider` in `resources` ([ADR-0140](../decisions/0140-class-path-resource-provider.md), `REQ-RES-007`), done 2026-12-01; the showcase games and `DesertRunDesktop` read their packaged files through it.
 
 ## Lifecycle and concurrency

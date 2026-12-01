@@ -1,0 +1,26 @@
+# Pitfalls: Android modules and device tests
+
+Read only for a batch that touches `android/`, a device test or the Android audio. Part of the engine-batch skill
+([`SKILL.md`](SKILL.md)); the commands of the Android verification are in
+[`docs/android-compatibility.md`](../../../docs/android-compatibility.md), section "Android verification job".
+
+- Device tests under `android/` need an emulator, which the container cannot start (no `/dev/kvm`). Check their logic
+  on the JVM with a temporary JUnit copy in the module's test sources, run it, delete it, and say so in the pull
+  request. The rest of the Android build runs locally (network batch 7, 2026-12-01): unzip the latest
+  `commandlinetools-linux-*_latest.zip` of `dl.google.com/android/repository` into
+  `<scratchpad>/android-sdk/cmdline-tools/latest`, accept the licenses (`yes | sdkmanager --sdk_root=... --licenses`),
+  install `"platforms;android-37.0" platform-tools` (the package is `android-37.0`; `android-37` is not found), then
+  after `mvn -B -q install -DskipTests` run in `android/` `ANDROID_HOME=<sdk> ./gradlew --no-daemon` with the tasks of
+  the "Commands" line of `docs/android-compatibility.md` (lint, the JVM tests of the Android modules, D8, R8, test APK,
+  examples APK; a few minutes the first time, the Gradle plugin downloading the build tools itself), then
+  `python3 -I scripts/check-api-index.py --android`. The proxy port changes when the worker restarts: write
+  `~/.m2/settings.xml` again (section 1) before the next Maven run.
+- A device test whose clock is an Android `AudioTrack` (Android batch 4, 2026-12-01): the track takes its frames in
+  periods of the platform mixer, so the mixed position jumps by a period; drive the time of such a test by a timeline
+  that does not follow the jumps (each target the previous one plus the frames), never by the current position plus
+  the frames, or the excess adds up and breaks the "not before" checks. Check the logic on the JVM against a fake device
+  consuming at the pace of a track in periods of 240 to 2,048 frames, then delete the copy.
+- `AudioTrack.pause()` and `stop()` interrupt a blocked `write`, which then returns a negative status on API 21 and 22
+  when it wrote nothing (`-EINTR`), and a resumed streaming track waits for a full buffer before it plays (Android
+  batch 4): a writer must treat a failed write during a pause as a wait, not as a dead track. A JVM fake cannot show it;
+  only the device test did.

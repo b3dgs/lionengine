@@ -26,7 +26,7 @@ Responsibilities and interactions; the canonical type names of ADR-0037 that app
 
 ## Batches (order)
 
-Numbered list of small batches, each with the requirements it covers.
+Numbered list of small batches, in order. Each batch states: its one goal and the requirements it covers; the batches it depends on; the files to read, exactly (sections of this page, ADRs with their decision numbers, the closest classes and tests, one example to copy), so that its prompt ([`BATCH-PROMPT-TEMPLATE.md`](BATCH-PROMPT-TEMPLATE.md)) only copies them; its acceptance results (a test, a measure, a check); the recommended model and effort ([`../agent-workflow.md`](../agent-workflow.md), "Cloud model routing").
 
 ## Lifecycle and concurrency
 

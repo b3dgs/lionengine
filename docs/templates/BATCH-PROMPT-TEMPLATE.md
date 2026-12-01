@@ -2,18 +2,25 @@
 
 **Status: VALIDATED — the format of the prompt that ends every batch report (AGENTS.md section 7). The standing rules (branch, merge, pre-push sequence, Sonar pitfalls, documents to update, token economy) are in `.claude/skills/engine-batch/SKILL.md`; the prompt never repeats them.**
 
-Copy the block, fill the angle brackets, delete the empty lines. Keep it short: every line costs tokens at each read.
+Copy the block, fill the angle brackets, delete the empty lines. Keep it short: every line costs tokens at each read. "Files to read" is exact (paths, and sections for a long document) and complete: the session reads those and the skill, not the documentation at large; write `none beyond the skill` rather than leaving a vague list. "Depends on" names the batches or pull requests that must be merged first, or `nothing`.
 
 ```text
 Model: <Haiku | Sonnet | Opus>. Effort: <low | medium | high | xhigh | max> (<one reason>, docs/agent-workflow.md "Cloud model routing").
 
 Implement <feature> batch <n> (<title>; <REQ-*>) of docs/features/<feature>.md and open a PR against rewrite/v11. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
 
+Depends on: <batch or pull request that must be merged first | nothing>.
+
+Files to read (exact; nothing else up front):
+• docs/features/<feature>.md: <sections>
+• docs/decisions/<NNNN-title>.md: <decision numbers>
+• <module>/src/main/java/<path of the closest classes>, <path of their tests>
+• <one example to copy>, <the pitfalls file of the skill, if the batch touches Android or OpenGL/window code>
+
 Context:
 • <state of the earlier batches, with their ADR and PR numbers>
 • <the types and modules the batch builds on, with their real names>
 • <gaps left by earlier batches that this batch closes>
-• Rules to read first: <feature page sections>, <REQ-*>, <ADR-NNNN with decision numbers>.
 
 Points to ask me first, in one round (each with the recommended option first):
 • <point the documents leave open>
@@ -24,6 +31,10 @@ Scope:
 
 Tests:
 • <the tests specific to this batch>
+
+Acceptance (checked before the report):
+• <observable result 1: a test name, a measured value, a check that prints OK>
+• <observable result 2>
 
 Docs beyond the skill's standard list:
 • <only the documents specific to this batch>
