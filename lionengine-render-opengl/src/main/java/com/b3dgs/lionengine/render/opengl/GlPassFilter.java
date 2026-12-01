@@ -64,6 +64,26 @@ final class GlPassFilter
     }
 
     /**
+     * Creates the implementation of a filter of one pass of the engine format, of a scale of its own, reading its
+     * source nearest-neighbor; its result is drawn to the output nearest-neighbor when its size is not the output
+     * size.
+     *
+     * @param program The program of the pass.
+     * @param scale The scale of the pass.
+     * @return The implementation.
+     */
+    static GlPassFilter scaled(GlFilterProgram program, PassScale scale)
+    {
+        return new GlPassFilter(new GlPassProgram[]
+        {
+            program
+        }, new PassScale[]
+        {
+            scale
+        }, new boolean[1], new int[1], false);
+    }
+
+    /**
      * Creates the implementation of a filter of passes.
      *
      * @param programs The programs, by pass, as many as the passes.

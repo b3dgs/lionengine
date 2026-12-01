@@ -95,7 +95,8 @@ Measured in a 4-processor cloud container (2026-11-28):
   `<scratchpad>/android-sdk/cmdline-tools/latest`, accept the licenses (`yes | sdkmanager --sdk_root=... --licenses`),
   install `"platforms;android-37.0" platform-tools` (the package is `android-37.0`; `android-37` is not found), then
   after `mvn -B -q install -DskipTests` run in `android/` `ANDROID_HOME=<sdk> ./gradlew --no-daemon :api-lint:lintDebug
-  :input-android:testDebugUnitTest :audio-android:testDebugUnitTest :verification:verifyDebugDex
+  :platform-android:testDebugUnitTest :input-android:testDebugUnitTest :audio-android:testDebugUnitTest
+  :verification:verifyDebugDex
   :verification:verifyReleaseDex :verification:assembleDebugAndroidTest :examples:assembleDebug` (lint, the JVM tests
   of the Android modules, D8, R8,
   test APK, examples APK; a few minutes the first time, the Gradle plugin downloading the build tools itself), then

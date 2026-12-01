@@ -502,6 +502,41 @@ final class DisplayStateTest
     }
 
     /**
+     * A fixed window size replaces every requested one, the logical frame size included; a different requested size is
+     * reported as not available; the bounds no longer apply; a new fixed size replaces the previous one (ADR-0144).
+     */
+    @Test
+    void testFixedWindowSize()
+    {
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        state.setWindowBounds(100, 100);
+        state.setFixedWindowSize(1080, 2205);
+        assertEquals(new WindowSize(1080, 2205), state.selectWindowSize(null));
+        assertEquals(new WindowSize(1080, 2205), state.selectWindowSize(new WindowSize(640, 480)));
+
+        final List<OutputFilter> none = List.of();
+        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, null, new WindowSize(640, 480), ScalingPolicy.FIT, none),
+                      null,
+                      "");
+        assertTrue(state.getResult().degraded());
+        assertEquals("Window size 640x480 not available, 1080x2205 used", state.getResult().reason());
+        assertEquals(new WindowSize(1080, 2205), state.getResult().effective().windowSize());
+
+        final WindowSize given = new WindowSize(1080, 2205);
+        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, null, given, ScalingPolicy.FIT, none), null, "");
+        assertFalse(state.getResult().degraded());
+        state.resolve(request(ScalingPolicy.FIT), null, "");
+        assertFalse(state.getResult().degraded());
+        assertEquals(new WindowSize(1080, 2205), state.getResult().effective().windowSize());
+
+        state.setFixedWindowSize(2205, 1080);
+        assertEquals(new WindowSize(2205, 1080), state.selectWindowSize(null));
+        assertThrows(IllegalArgumentException.class, () -> state.setFixedWindowSize(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> state.setFixedWindowSize(1, -1));
+        assertEquals(new WindowSize(2205, 1080), state.selectWindowSize(null));
+    }
+
+    /**
      * A window size must be positive.
      */
     @Test

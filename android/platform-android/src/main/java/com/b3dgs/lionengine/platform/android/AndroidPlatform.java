@@ -21,18 +21,12 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import android.app.Activity;
-import android.graphics.Point;
-import android.os.Build;
 import android.os.Looper;
-import android.view.Display;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
 import com.b3dgs.lionengine.Inbox;
@@ -50,21 +44,23 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 
 /**
  * Platform of an Android activity, rendering with OpenGL ES 2.0 (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040,
- * ADR-0043, ADR-0046, ADR-0052, ADR-0114, REQ-FE-001, REQ-FE-002, REQ-RT-008, REQ-PLATFORM-002).
+ * ADR-0043, ADR-0046, ADR-0052, ADR-0114, ADR-0144, REQ-FE-001, REQ-FE-002, REQ-RT-008, REQ-PLATFORM-002,
+ * REQ-DISPLAY-001 to REQ-DISPLAY-008).
  *
  * <p>
  * The game keeps its own activity, of any base class. In its {@code onCreate}, on the main thread, it creates the
  * platform with the logical frame size, the initial request and the log sink (for example an {@link AndroidLogSink}),
  * attaches a {@code GlRenderBackend} of {@code render-opengl}, and calls {@link #start(LoopDriver, Inbox)}, which
  * returns at once: the surface becomes the content of the activity (unless the game placed {@link #getView()} in its
- * own layout first), takes the focus, keeps the screen on, and hides the system bars. The loop runs on the GL thread
- * of the surface, one iteration per frame, paced by the display (vertical synchronization). The platform follows the
- * lifecycle of its activity itself: the game forwards nothing.
+ * own layout first), takes the focus, keeps the screen on, and realizes the screen mode of the request. The loop runs
+ * on the GL thread of the surface, one iteration per frame, paced by the display (vertical synchronization). The
+ * platform follows the lifecycle of its activity itself: the game forwards nothing.
  * </p>
  *
  * <p>
@@ -90,12 +86,21 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * </p>
  *
  * <p>
- * Display: {@link ScreenMode#FULL_WINDOW} only, with the system bars hidden; one display mode, the current mode of the
- * default display (real size in device pixels, refresh rate, bit depth unknown); the rest is reported in the effective
- * result. Capabilities: {@link GlContext} (the binding and the context of the GL thread) and, on a device with Wi-Fi,
- * {@link MulticastLock}. The worker pool has one worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)},
- * {@link #getView()} and {@link #addInputListener(AndroidInputListener)} on the main thread; the other methods on the
- * runtime thread, which is the GL thread.
+ * Display (ADR-0144): every screen mode is supported. {@link ScreenMode#WINDOWED} shows the system bars and keeps the
+ * surface inside them and the display cutout; its window size is the one the system gives (the screen less the bars and
+ * the cutout), a different requested size being reported. {@link ScreenMode#FULL_WINDOW} and
+ * {@link ScreenMode#FULL_SCREEN} hide the system bars (a swipe shows them for a while) and keep the surface clear of
+ * the display cutout. The window is laid out edge to edge, the surface kept inside its margins when its parent gives
+ * margins. The display modes are those of the default display: from API 23 the modes of the system (size in device
+ * pixels in the orientation of the display at the creation, refresh rate rounded to the hertz, bit depth unknown),
+ * below the real size at each supported refresh rate. In {@code FULL_SCREEN} the window asks the system for the listed
+ * mode nearest to the request ({@code preferredDisplayModeId} from API 23, {@code preferredRefreshRate} below); the
+ * system may keep another one (battery saver, heat): the result reports the mode in effect, read again at each change
+ * the system reports and posted to the display listeners, and tells while it is not the one asked for. The other screen
+ * modes ask for no mode. Capabilities: {@link GlContext} (the binding and the context of the GL thread) and, on a
+ * device with Wi-Fi, {@link MulticastLock}. The worker pool has one worker. Threads: the constructor,
+ * {@link #start(LoopDriver, Inbox)}, {@link #getView()} and {@link #addInputListener(AndroidInputListener)} on the main
+ * thread; the other methods on the runtime thread, which is the GL thread.
  * </p>
  *
  * @since 11.0.0
@@ -110,29 +115,6 @@ public final class AndroidPlatform implements Platform
     private static final String ERROR_STARTED = "Android platform already started";
     /** Message of a call from another thread than the main thread. */
     private static final String ERROR_THREAD = "Call the Android platform on the main thread";
-    /** Flags of the system bars hidden below API 30: immersive and sticky (API 19). */
-    @SuppressWarnings("deprecation")
-    private static final int IMMERSIVE = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                         | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                         | View.SYSTEM_UI_FLAG_FULLSCREEN
-                                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-
-    /**
-     * Reads the display mode of the default display.
-     *
-     * @param activity The activity.
-     * @return The real size in device pixels and the refresh rate, the bit depth unknown.
-     */
-    @SuppressWarnings("deprecation")
-    private static DisplayMode readDisplayMode(Activity activity)
-    {
-        final Display display = activity.getWindowManager().getDefaultDisplay();
-        final Point size = new Point();
-        display.getRealSize(size);
-        return new DisplayMode(size.x, size.y, Math.round(display.getRefreshRate()), DisplayMode.UNKNOWN);
-    }
 
     /**
      * Checks that the caller is the main thread.
@@ -169,6 +151,8 @@ public final class AndroidPlatform implements Platform
     private final AndroidDisplay display;
     /** Surface of the activity. */
     private final AndroidView view;
+    /** Screen: the modes, the system bars, the insets and the display mode asked for; main thread. */
+    private final AndroidScreen screen;
     /** Wi-Fi multicast lock, {@code null} on a device without Wi-Fi. */
     private final AndroidMulticastLock multicastLock;
     /** Observer of the lifecycle, {@code null} until the start. */
@@ -177,6 +161,18 @@ public final class AndroidPlatform implements Platform
     private Object backCallback;
     /** Pending display request, applied at the next frame boundary; runtime thread. */
     private DisplayRequest pending;
+    /** Display mode in effect last read on the main thread, applied at the next frame boundary. */
+    private volatile DisplayMode currentMode;
+    /** Window size of the windowed screen mode last measured on the main thread, applied at the next frame boundary. */
+    private volatile WindowSize windowSize;
+    /** Display mode in effect last applied; runtime thread. */
+    private DisplayMode appliedMode;
+    /** Window size last applied; runtime thread. */
+    private WindowSize appliedWindowSize;
+    /** Screen mode last realized by the window; runtime thread after the start. */
+    private ScreenMode realizedScreen;
+    /** Display mode last asked for, {@code null} for none; runtime thread after the start. */
+    private DisplayMode realizedTarget;
     /** Game loop, {@code null} until the start. */
     private volatile LoopDriver driver;
     /** Inbox of the loop, {@code null} until the start. */
@@ -215,8 +211,9 @@ public final class AndroidPlatform implements Platform
         this.logicalWidth = logicalWidth;
         this.logicalHeight = logicalHeight;
         this.logSink = logSink;
-        display = new AndroidDisplay(logicalWidth, logicalHeight, readDisplayMode(activity), request);
         view = new AndroidView(activity);
+        screen = new AndroidScreen(activity, view);
+        display = new AndroidDisplay(logicalWidth, logicalHeight, screen.getModes(), screen.readCurrent(), request);
         multicastLock = AndroidMulticastLock.create(activity);
     }
 
@@ -334,6 +331,33 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
+     * Gives the display mode in effect, read once the system reported a change of the display, on the main thread; it
+     * is applied at the next frame boundary.
+     *
+     * @param mode The display mode in effect.
+     */
+    void displayModeChanged(DisplayMode mode)
+    {
+        currentMode = mode;
+    }
+
+    /**
+     * Gives the window size of the windowed screen mode, measured at a change of the insets or of the layout, on the
+     * main thread; it is applied at the next frame boundary.
+     *
+     * @param width The width in device pixels.
+     * @param height The height in device pixels.
+     */
+    void windowSizeChanged(int width, int height)
+    {
+        final WindowSize last = windowSize;
+        if (last == null || last.width() != width || last.height() != height)
+        {
+            windowSize = new WindowSize(width, height);
+        }
+    }
+
+    /**
      * Runs one iteration of the loop on the GL thread, after the pending display request; finishes the activity once
      * the loop stopped or failed. A failure is rethrown on the GL thread.
      */
@@ -344,7 +368,7 @@ public final class AndroidPlatform implements Platform
             boolean running = false;
             try
             {
-                applyPending();
+                applyDisplay();
                 driver.iterate();
                 running = driver.isRunning();
             }
@@ -405,7 +429,7 @@ public final class AndroidPlatform implements Platform
     {
         driver.resume();
         view.onResume();
-        hideSystemBars();
+        screen.applyBars();
         post(PlatformEvent.Kind.FOREGROUND);
     }
 
@@ -425,6 +449,7 @@ public final class AndroidPlatform implements Platform
     void destroyed()
     {
         driver.stop();
+        screen.stop();
         endGlThread();
         workerPool.close();
         activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
@@ -458,7 +483,8 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
-     * Gives a focus change to the input listeners and posts it, and hides the system bars again with the focus.
+     * Gives a focus change to the input listeners and posts it, and shows or hides the system bars again with the
+     * focus.
      *
      * @param focused {@code true} if the window has the focus.
      */
@@ -471,7 +497,7 @@ public final class AndroidPlatform implements Platform
         post(focused ? PlatformEvent.Kind.FOCUS_GAINED : PlatformEvent.Kind.FOCUS_LOST);
         if (focused)
         {
-            hideSystemBars();
+            screen.applyBars();
         }
     }
 
@@ -484,39 +510,59 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
-     * Hides the system bars, on the main thread.
+     * Applies at the frame boundary the pending display request, then the display mode in effect and the window size
+     * the main thread measured, posts the result when a request was applied or the result changed, and has the window
+     * realize a new screen mode or display mode on the main thread.
      */
-    @SuppressWarnings("deprecation")
-    private void hideSystemBars()
+    private void applyDisplay()
     {
-        final Window window = activity.getWindow();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-        {
-            window.setDecorFitsSystemWindows(false);
-            final WindowInsetsController controller = window.getInsetsController();
-            if (controller != null)
-            {
-                controller.hide(WindowInsets.Type.systemBars());
-                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-        }
-        else
-        {
-            window.getDecorView().setSystemUiVisibility(IMMERSIVE);
-        }
-    }
-
-    /**
-     * Applies the pending display request at the frame boundary and posts its result.
-     */
-    private void applyPending()
-    {
+        boolean changed = false;
         if (pending != null)
         {
             final DisplayRequest request = pending;
             pending = null;
             display.apply(request);
+            changed = true;
+        }
+        final DisplayMode mode = currentMode;
+        boolean post = changed;
+        if (mode != null && mode != appliedMode)
+        {
+            appliedMode = mode;
+            post |= display.setCurrent(mode);
+            changed = true;
+        }
+        final WindowSize size = windowSize;
+        if (size != null && size != appliedWindowSize)
+        {
+            appliedWindowSize = size;
+            post |= display.setWindowSize(size.width(), size.height());
+            changed = true;
+        }
+        if (post)
+        {
             display.post(inbox);
+        }
+        if (changed)
+        {
+            realize();
+        }
+    }
+
+    /**
+     * Has the window realize the effective screen mode and ask for the target display mode, on the main thread, when
+     * one of them changed since the last realization.
+     */
+    private void realize()
+    {
+        final ScreenMode mode = display.getScreenMode();
+        final DisplayMode target = display.getTarget();
+        final boolean sameTarget = target == null ? realizedTarget == null : target.equals(realizedTarget);
+        if (mode != realizedScreen || !sameTarget)
+        {
+            realizedScreen = mode;
+            realizedTarget = target;
+            activity.runOnUiThread(() -> screen.realize(mode, target));
         }
     }
 
@@ -589,7 +635,10 @@ public final class AndroidPlatform implements Platform
         }
         view.requestFocus();
         activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        hideSystemBars();
+        realizedScreen = display.getScreenMode();
+        realizedTarget = display.getTarget();
+        screen.start(this);
+        screen.realize(realizedScreen, realizedTarget);
         lifecycle = new AndroidLifecycle(activity, this);
         activity.getApplication().registerActivityLifecycleCallbacks(lifecycle);
         backCallback = AndroidBack.register(activity, this);

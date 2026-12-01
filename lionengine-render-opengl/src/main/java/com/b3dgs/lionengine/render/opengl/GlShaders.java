@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.render.FilterParameter;
  * {@link #ORIGINAL_SIZE} and one {@code float} per parameter of the filter, named as the parameter (ADR-0131,
  * ADR-0135). The standard CRT post filter is such a
  * shader, {@link #CRT_FRAGMENT}, which also reads the logical frame size {@link #FRAME_SIZE} (ADR-0127) and the
- * parameters of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}.
+ * parameters of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}; so is the stand-in of the
+ * standard {@code HQ2X} scaling filter, {@link #SCALE2X_FRAGMENT} (ADR-0144).
  * </p>
  */
 final class GlShaders
@@ -175,6 +176,32 @@ final class GlShaders
                                        + "    float light = scan * shade * inside;\n"
                                        + "    gl_FragColor = vec4(texture2D(u_source, uv).rgb * light * grille, 1.0);\n"
                                        + END;
+    /**
+     * Body of the fragment shader of {@code Scale2x} (AdvMAME2x), the stand-in of {@code HQ2X} (ADR-0063, ADR-0144):
+     * the source doubled on each axis, each output pixel one quarter of a source pixel {@code E}; when the pixels above
+     * and below differ and the pixels left and right differ, a quarter takes the color of its two neighbors on its side
+     * if they are equal, otherwise it keeps {@code E}. The neighbors beyond an edge are the edge pixel, the texture
+     * being clamped to its edges; the colors are compared without their alpha, the frame being opaque. The same
+     * computation as {@code Scale2x} of {@code render-awt}. Opaque.
+     */
+    static final String SCALE2X_FRAGMENT = "uniform sampler2D u_source;\nuniform vec2 u_sourceSize;\n"
+                                           + VARYING_TEX_COORD
+                                           + MAIN
+                                           + "    vec2 texel = 1.0 / u_sourceSize;\n"
+                                           + "    vec2 side = step(0.5, fract(v_texCoord * u_sourceSize)) * 2.0"
+                                           + " - 1.0;\n"
+                                           + "    vec3 e = texture2D(u_source, v_texCoord).rgb;\n"
+                                           + "    vec3 b = texture2D(u_source, v_texCoord + vec2(0.0, texel.y)).rgb;\n"
+                                           + "    vec3 h = texture2D(u_source, v_texCoord - vec2(0.0, texel.y)).rgb;\n"
+                                           + "    vec3 d = texture2D(u_source, v_texCoord - vec2(texel.x, 0.0)).rgb;\n"
+                                           + "    vec3 f = texture2D(u_source, v_texCoord + vec2(texel.x, 0.0)).rgb;\n"
+                                           + "    vec3 across = texture2D(u_source, v_texCoord + vec2(side.x * texel.x,"
+                                           + " 0.0)).rgb;\n"
+                                           + "    vec3 along = texture2D(u_source, v_texCoord + vec2(0.0, side.y *"
+                                           + " texel.y)).rgb;\n"
+                                           + "    bool corner = b != h && d != f && across == along;\n"
+                                           + "    gl_FragColor = vec4(corner ? across : e, 1.0);\n"
+                                           + END;
     /** Body of the fragment shader of the present program: the presented frame is opaque. */
     static final String PRESENT_FRAGMENT = UNIFORM_TEXTURE
                                            + VARYING_TEX_COORD

@@ -24,44 +24,65 @@ import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
  * Presentation of the logical frame on the surface with the effective filter chain (ADR-0006, ADR-0043, ADR-0062,
- * ADR-0064, ADR-0114, ADR-0135, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-007, REQ-DISPLAY-007).
+ * ADR-0064, ADR-0114, ADR-0135, ADR-0144, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-007, REQ-DISPLAY-007).
  *
  * <p>
  * The surface is cleared to opaque black, then the logical frame is drawn into the presentation geometry, in device
  * pixels from the top-left corner. A chain of standard filters draws it scaled with nearest-neighbor sampling, or
- * bilinear filtering for {@link OutputFilter#BILINEAR}. A chain holding a custom filter or a post filter (the standard
- * CRT, ADR-0127) runs on the GPU as the CPU chain of the AWT renderer does (ADR-0064): the frame is scaled to the
- * geometry size into a render target, by the custom scaling filter or by the standard one; each post filter then runs
- * on the result, the output of one being the input of the next, in two render targets in turn; the result is drawn at
- * the geometry position without scaling. A custom filter or the CRT runs its passes ({@link GlPassFilter}, ADR-0135)
- * from its input to its output. The targets are made at the first frame of a geometry size and of a context. Each
- * filter pass gets the presentation time, in seconds since the first presentation, and the frame count, the number of
- * frames presented before, {@code 0} at the first, wrapping to {@code 0} after {@link Integer#MAX_VALUE} (ADR-0131),
- * reduced by the modulo of the pass. Thread: the thread of the context.
+ * bilinear filtering for {@link OutputFilter#BILINEAR}. {@link OutputFilter#HQ2X} at a presentation scale of at least 2
+ * on both axes is doubled by its stand-in {@code Scale2x} into a render target, then sampled nearest-neighbor to the
+ * geometry; below 2 it is drawn as {@link OutputFilter#NONE} (ADR-0063, ADR-0144). A chain holding a custom filter, a
+ * post filter (the standard CRT, ADR-0127) or such an {@code HQ2X} runs on the GPU as the CPU chain of the AWT renderer
+ * does (ADR-0064): the frame is scaled to the geometry size into a render target, by the custom scaling filter, by
+ * {@code Scale2x}, or by the standard one; each post filter then runs on the result, the output of one being the input
+ * of the next, in two render targets in turn; the result is drawn at the geometry position without scaling. A custom
+ * filter or the CRT runs its passes ({@link GlPassFilter}, ADR-0135) from its input to its output. The targets are made
+ * at the first frame of a geometry size and of a context. Each filter pass gets the presentation time, in seconds since
+ * the first presentation, and the frame count, the number of frames presented before, {@code 0} at the first, wrapping
+ * to {@code 0} after {@link Integer#MAX_VALUE} (ADR-0131), reduced by the modulo of the pass. Thread: the thread of the
+ * context.
  * </p>
  */
 final class GlChain
 {
     /** Nanoseconds in a second. */
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
+    /** Smallest presentation scale where {@code Scale2x} stands in for {@code HQ2X} (ADR-0063). */
+    private static final double SCALE2X_MIN = 2.0;
 
     /**
-     * Tells whether a chain needs the render targets: it holds a custom filter or a post filter.
+     * Tells whether the scaling filter at the head of a chain runs as passes: a custom scaling filter, or
+     * {@code HQ2X} at a presentation scale of at least 2 on both axes, which {@code Scale2x} doubles (ADR-0063,
+     * ADR-0144); below, {@code HQ2X} is drawn as {@code NONE}.
+     *
+     * @param head The first filter of the chain.
+     * @param geometry The presentation geometry.
+     * @return {@code true} if the head runs as passes.
+     */
+    private static boolean isScalingPass(OutputFilter head, PresentationGeometry geometry)
+    {
+        final boolean doubled = geometry.scaleX() >= SCALE2X_MIN && geometry.scaleY() >= SCALE2X_MIN;
+        final boolean scale2x = doubled && OutputFilter.HQ2X.equals(head);
+        return head.kind() == FilterKind.SCALING && (!head.isStandard() || scale2x);
+    }
+
+    /**
+     * Tells whether a chain needs the render targets: it holds a custom filter or a post filter, or {@code HQ2X} at a
+     * scale of at least 2.
      *
      * @param chain The chain.
-     * @return {@code true} if one of its filters is not standard or is a post filter.
+     * @param geometry The presentation geometry.
+     * @return {@code true} if one of its filters runs as passes.
      */
-    private static boolean hasPasses(List<OutputFilter> chain)
+    private static boolean hasPasses(List<OutputFilter> chain, PresentationGeometry geometry)
     {
-        for (int i = 0; i < chain.size(); i++)
+        boolean passes = !chain.isEmpty() && isScalingPass(chain.get(0), geometry);
+        for (int i = 0; i < chain.size() && !passes; i++)
         {
             final OutputFilter filter = chain.get(i);
-            if (!filter.isStandard() || filter.kind() == FilterKind.POST)
-            {
-                return true;
-            }
+            passes = !filter.isStandard() || filter.kind() == FilterKind.POST;
         }
-        return false;
+        return passes;
     }
 
     /**
@@ -145,7 +166,7 @@ final class GlChain
             presenter.prepare(gl, current);
             final int texture;
             final int filter;
-            if (hasPasses(chain))
+            if (hasPasses(chain, geometry))
             {
                 texture = run(gl, frame, geometry, chain, current);
                 gl.glBindFramebuffer(GlValues.FRAMEBUFFER, 0);
@@ -166,7 +187,8 @@ final class GlChain
     }
 
     /**
-     * Runs a chain holding a custom filter into the targets of the geometry size.
+     * Runs a chain holding a custom filter, a post filter or a doubled {@code HQ2X} into the targets of the geometry
+     * size.
      *
      * @param gl The binding.
      * @param frame The logical frame.
@@ -183,7 +205,7 @@ final class GlChain
         second.ensure(gl, width, height, current);
         final OutputFilter head = chain.get(0);
         final boolean scales = head.kind() == FilterKind.SCALING;
-        if (scales && !head.isStandard())
+        if (isScalingPass(head, geometry))
         {
             filters.getFilter(head).run(gl, presenter, frame, first, values);
         }

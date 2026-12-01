@@ -76,7 +76,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
  * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-001, REQ-FILTER-002,
- * REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135).
+ * REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135,
+ * ADR-0144).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
@@ -87,7 +88,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * filter, computed on the CPU by the AWT renderer and by its shader on the OpenGL one, first at its default parameters,
  * then tuned by the game (stronger scanlines, curvature and vignette, the aperture grille on, ADR-0131); then with a
  * custom post filter of two passes on the OpenGL renderer, the odd rows darkened then averaged with the original frame,
- * and its CPU version on the AWT renderer (ADR-0135).
+ * and its CPU version on the AWT renderer (ADR-0135); then with {@code HQ2X}, drawn by its stand-in {@code Scale2x} on
+ * the CPU by the AWT renderer and by its shader on the OpenGL one (ADR-0063, ADR-0144).
  * </p>
  *
  * <p>
@@ -116,8 +118,10 @@ final class DesktopRendererParityTest
     private static final int PERIOD = 4;
     /** Largest number of frames of a run. */
     private static final int MAX_FRAMES = 600;
-    /** Number of captures: sharp, bilinear, custom filter, CRT, tuned CRT, filter of two passes. */
-    private static final int CAPTURES = 6;
+    /** Number of captures: sharp, bilinear, custom filter, CRT, tuned CRT, filter of two passes, {@code HQ2X}. */
+    private static final int CAPTURES = 7;
+    /** Index of the capture of the filter of two passes. */
+    private static final int PASSES_CAPTURE = 5;
     /** Index of the capture of the tuned CRT. */
     private static final int TUNED_CAPTURE = 4;
     /** Values of the tuned CRT: scanline, mask, curvature, vignette. */
@@ -196,6 +200,10 @@ final class DesktopRendererParityTest
         if (capture == TUNED_CAPTURE)
         {
             return request(List.of(OutputFilter.NONE, PASSES));
+        }
+        if (capture == PASSES_CAPTURE)
+        {
+            return request(List.of(OutputFilter.HQ2X));
         }
         return request(List.of(OutputFilter.NONE, OutputFilter.CRT));
     }
@@ -571,7 +579,9 @@ final class DesktopRendererParityTest
                     "Tuning not shown by render-awt");
         assertFalse(Arrays.equals(gl.get(TUNED_CAPTURE - 1), gl.get(TUNED_CAPTURE)),
                     "Tuning not shown by render-opengl");
-        assertFalse(Arrays.equals(gl.get(2), gl.get(CAPTURES - 1)), "Second pass not shown by render-opengl");
+        assertFalse(Arrays.equals(gl.get(2), gl.get(PASSES_CAPTURE)), "Second pass not shown by render-opengl");
+        assertFalse(Arrays.equals(awt.get(0), awt.get(CAPTURES - 1)), "Scale2x not shown by render-awt");
+        assertFalse(Arrays.equals(gl.get(0), gl.get(CAPTURES - 1)), "Scale2x not shown by render-opengl");
     }
 
     /**
