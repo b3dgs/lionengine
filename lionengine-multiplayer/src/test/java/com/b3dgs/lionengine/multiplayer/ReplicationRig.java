@@ -144,6 +144,10 @@ final class ReplicationRig implements AutoCloseable
     private final NetworkConditions conditions;
     /** The game message types. */
     private final MessageType<?>[] gameTypes;
+    /** The transports with a delay that can change, empty without. */
+    private final List<DelayedTransport> delayed = new ArrayList<>();
+    /** The delay of the transports, in seconds, negative for none. */
+    private final double delay;
 
     /**
      * Creates a rig with the default snapshot interval.
@@ -173,11 +177,50 @@ final class ReplicationRig implements AutoCloseable
      */
     ReplicationRig(int interval, NetworkConditions conditions, MessageType<?>... gameTypes)
     {
+        this(interval, conditions, -1.0, gameTypes);
+    }
+
+    /**
+     * Creates a rig whose transports receive with a delay that can change ({@link #setDelay(double)}), without loss,
+     * jitter, duplication or reordering.
+     *
+     * @param interval The snapshot interval, in ticks.
+     * @param delay The delay of every transport, in seconds.
+     */
+    ReplicationRig(int interval, double delay)
+    {
+        this(interval, null, delay);
+    }
+
+    /**
+     * Creates a rig.
+     *
+     * @param interval The snapshot interval, in ticks.
+     * @param conditions The conditions, {@code null} for none.
+     * @param delay The delay of every transport, in seconds, negative for none.
+     * @param gameTypes The game message types of both sides.
+     */
+    private ReplicationRig(int interval, NetworkConditions conditions, double delay, MessageType<?>... gameTypes)
+    {
         this.conditions = conditions;
+        this.delay = delay;
         this.gameTypes = gameTypes.clone();
         final Transport transport = condition(network.open(UdpTransport.DEFAULT_PORT), 0);
         address = transport.getLocalAddress();
         server = new ServerSide(transport, time, interval, gameTypes);
+    }
+
+    /**
+     * Changes the delay of every transport of a rig created with a delay.
+     *
+     * @param seconds The delay, in seconds.
+     */
+    void setDelay(double seconds)
+    {
+        for (int i = 0; i < delayed.size(); i++)
+        {
+            delayed.get(i).setDelay(seconds);
+        }
     }
 
     /**
@@ -199,6 +242,12 @@ final class ReplicationRig implements AutoCloseable
                                                                 conditions.reordering(),
                                                                 conditions.seed() + offset);
             conditioned = new ConditionedTransport(transport, own, time);
+        }
+        if (delay >= 0.0)
+        {
+            final DelayedTransport late = new DelayedTransport(conditioned, time, delay);
+            delayed.add(late);
+            conditioned = late;
         }
         return conditioned;
     }

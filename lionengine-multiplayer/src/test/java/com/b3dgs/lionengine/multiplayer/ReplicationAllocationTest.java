@@ -262,9 +262,23 @@ final class ReplicationAllocationTest
     }
 
     /**
+     * Returns the updates of both clients that ran two ticks or none.
+     *
+     * @return The count.
+     */
+    private int adjustments()
+    {
+        return ann.replica.getDoubleUpdates()
+               + ann.replica.getSkippedUpdates()
+               + bob.replica.getDoubleUpdates()
+               + bob.replica.getSkippedUpdates();
+    }
+
+    /**
      * Both clients play scripted inputs under the conditions of the convergence suite and the server reads the input
      * of each player every step: sampling, quantizing, sending and acknowledging the frames, buffering them, applying
-     * them with the missing and late rules and driving the inputs allocate nothing.
+     * them with the missing and late rules, driving the inputs, measuring and reporting the input lead and pacing the
+     * client ticks (updates of two ticks or none) allocate nothing.
      */
     @Test
     void testInputFrames()
@@ -283,8 +297,10 @@ final class ReplicationAllocationTest
             rig.step();
         }
         final int jumps = walkers[0].getJumps();
+        final int adjustments = adjustments();
         measure();
         assertTrue(walkers[0].getJumps() > jumps + STEPS / 11);
+        assertTrue(adjustments() > adjustments);
         assertTrue(walkers[1].getFiring() > 0);
         assertEquals(0, server.replica.getDroppedFrames());
     }

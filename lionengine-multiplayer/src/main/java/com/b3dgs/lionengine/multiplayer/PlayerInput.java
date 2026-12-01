@@ -33,6 +33,13 @@ import com.b3dgs.lionengine.input.InputState;
  * {@code released} edges of the late frames are added to the next frame applied, so that a press is never lost, at most
  * delayed. A player that leaves gets one last frame releasing every action down. Allocates nothing after its creation.
  * </p>
+ *
+ * <p>
+ * The input lead of the player (REQ-MP-010, ADR-0038 section 7) is measured on the frames it takes: the margin of a
+ * frame is its tick less the tick about to run when it is taken ({@code 0} for a frame applied at once, negative for a
+ * late one), and the lead reported with a snapshot is the smallest margin among the frames taken since the previous
+ * snapshot captured for that player, {@link SnapshotMessage#NO_LEAD} if none was taken.
+ * </p>
  */
 final class PlayerInput
 {
@@ -68,6 +75,8 @@ final class PlayerInput
     private int lateCount;
     /** The frames dropped because too far ahead, repeats included. */
     private int dropped;
+    /** The smallest margin of the frames taken since the lead was taken, {@link SnapshotMessage#NO_LEAD} if none. */
+    private int lead = SnapshotMessage.NO_LEAD;
     /** {@code true} if {@link #late} holds edges. */
     private boolean hasLate;
     /** {@code true} once the player left and its release was applied. */
@@ -132,6 +141,19 @@ final class PlayerInput
     int getNewest()
     {
         return newest;
+    }
+
+    /**
+     * Takes the input lead measured since the previous call, and starts a new measure.
+     *
+     * @return The smallest margin of the frames taken since the previous call (frame tick less the tick about to run
+     *         when taken), or {@link SnapshotMessage#NO_LEAD} if none was taken.
+     */
+    int takeLead()
+    {
+        final int taken = lead;
+        lead = SnapshotMessage.NO_LEAD;
+        return taken;
     }
 
     /**
@@ -274,6 +296,11 @@ final class PlayerInput
             first = frameTick;
         }
         newest = frameTick;
+        final int margin = frameTick - tick;
+        if (lead == SnapshotMessage.NO_LEAD || margin < lead)
+        {
+            lead = margin;
+        }
     }
 
     /**

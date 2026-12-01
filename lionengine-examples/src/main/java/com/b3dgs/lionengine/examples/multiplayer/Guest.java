@@ -147,6 +147,56 @@ final class Guest
     }
 
     /**
+     * Sets the target input lead.
+     *
+     * @param ticks The lead, in {@code [0, 10]}.
+     */
+    void setTargetInputLead(int ticks)
+    {
+        replica.setTargetInputLead(ticks);
+    }
+
+    /**
+     * Returns the input lead the server reported last.
+     *
+     * @return The lead, in ticks.
+     */
+    int getInputLead()
+    {
+        return replica.getInputLead();
+    }
+
+    /**
+     * Returns the updates that ran two world ticks.
+     *
+     * @return The count.
+     */
+    int getDoubleUpdates()
+    {
+        return replica.getDoubleUpdates();
+    }
+
+    /**
+     * Returns the updates that ran no world tick.
+     *
+     * @return The count.
+     */
+    int getSkippedUpdates()
+    {
+        return replica.getSkippedUpdates();
+    }
+
+    /**
+     * Returns the jumps of the client tick.
+     *
+     * @return The count.
+     */
+    int getJumps()
+    {
+        return replica.getJumps();
+    }
+
+    /**
      * Returns the server tick at which the proxies are shown.
      *
      * @return The presentation tick, fractional.

@@ -249,6 +249,34 @@ final class PlayerInputTest
     }
 
     /**
+     * The input lead is the smallest margin of the frames taken since it was taken last (frame tick less the tick about
+     * to run when taken): repeats and frames dropped as too far ahead do not count, a late frame counts negative, and
+     * none is reported when no frame was taken (REQ-MP-010, ADR-0125).
+     */
+    @Test
+    void testLead()
+    {
+        assertEquals(SnapshotMessage.NO_LEAD, player.takeLead());
+        receive(10, 14, 9);
+        receive(15, 15, 10);
+        assertEquals(1, player.takeLead());
+        assertEquals(SnapshotMessage.NO_LEAD, player.takeLead());
+
+        receive(10, 15, 10);
+        assertEquals(SnapshotMessage.NO_LEAD, player.takeLead());
+        receive(16, 16, 20);
+        receive(17, 17 + InputMessage.MAX_FRAMES - 1, 17);
+        assertEquals(-4, player.takeLead());
+
+        receive(17 + InputMessage.MAX_FRAMES, 17 + InputMessage.MAX_FRAMES, 17 + InputMessage.MAX_FRAMES - 3);
+        assertEquals(3, player.takeLead());
+        final int ahead = 18 + InputMessage.MAX_FRAMES + PlayerInput.BUFFER;
+        receive(ahead, ahead, ahead - PlayerInput.BUFFER);
+        assertEquals(SnapshotMessage.NO_LEAD, player.takeLead());
+        assertEquals(1, player.getDropped());
+    }
+
+    /**
      * A player that leaves gets a last frame releasing every action down, with every value at {@code 0}.
      */
     @Test

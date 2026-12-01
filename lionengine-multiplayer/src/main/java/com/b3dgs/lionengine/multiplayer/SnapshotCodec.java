@@ -22,11 +22,12 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The codec of the message type of the snapshots: the acknowledgement of the input frames (varint, the tick plus one,
- * {@code 0} for none), then the encoded bytes, reading into one reused message so that receiving allocates nothing
- * (ADR-0113, ADR-0118).
+ * {@code 0} for none), the input lead (varint, {@code 0} for none, otherwise its zigzag form plus one), then the
+ * encoded bytes, reading into one reused message so that receiving allocates nothing (ADR-0113, ADR-0118, ADR-0125).
  *
  * <p>
- * An acknowledgement above an {@code int} fails the reader, so that {@code network} ends the connection.
+ * An acknowledgement above an {@code int} or a lead above {@link SnapshotMessage#MAX_LEAD} fails the reader, so that
+ * {@code network} ends the connection.
  * </p>
  *
  * <p>
@@ -51,6 +52,7 @@ final class SnapshotCodec implements MessageCodec<SnapshotMessage>
     public void write(NetWriter writer, SnapshotMessage message)
     {
         writer.writeVarInt(message.getFrameAck() + 1);
+        writer.writeVarInt(SnapshotMessage.encodeLead(message.getLead()));
         message.writeTo(writer);
     }
 
@@ -62,7 +64,13 @@ final class SnapshotCodec implements MessageCodec<SnapshotMessage>
         {
             reader.fail();
         }
+        final int lead = SnapshotMessage.decodeLead(reader.readVarInt());
+        if (lead > SnapshotMessage.MAX_LEAD)
+        {
+            reader.fail();
+        }
         received.setFrameAck(Math.max(frameAck, 0) - 1);
+        received.setLead(lead);
         received.copyFrom(reader);
         return received;
     }

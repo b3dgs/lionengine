@@ -161,6 +161,24 @@ final class ServerInputs implements MessageListener<InputMessage>
     }
 
     /**
+     * Takes the input lead of a player measured since its previous snapshot, and starts a new measure.
+     *
+     * @param playerId The player id.
+     * @return The smallest margin of the frames taken from the player since the previous call, or
+     *         {@link SnapshotMessage#NO_LEAD} if none.
+     */
+    int takeLead(int playerId)
+    {
+        final PlayerInput player = find(playerId);
+        int lead = SnapshotMessage.NO_LEAD;
+        if (player != null)
+        {
+            lead = player.takeLead();
+        }
+        return lead;
+    }
+
+    /**
      * Returns the frames dropped because too far ahead.
      *
      * @return The count since the creation, repeats included.

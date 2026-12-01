@@ -201,6 +201,55 @@ final class BaselineTest
     }
 
     /**
+     * The snapshot codec writes the input lead after the acknowledgement of the input frames, {@code 0} for none and
+     * its zigzag form plus one otherwise, reads every lead back, and fails a lead beyond the frame buffer (REQ-MP-010,
+     * ADR-0125).
+     */
+    @Test
+    void testSnapshotCodecLead()
+    {
+        final SnapshotCodec codec = new SnapshotCodec();
+        final SnapshotMessage message = new SnapshotMessage(4);
+        message.appendByte(SnapshotMessage.COMPLETE);
+        message.appendVarInt(3);
+        message.appendVarInt(0);
+        final NetReader reader = new NetReader(32);
+        final int[] leads =
+        {
+            SnapshotMessage.NO_LEAD, 0, 1, -1, 2, SnapshotMessage.MAX_LEAD, -64, -65, -1_000_000, Integer.MIN_VALUE + 1
+        };
+        for (final int lead : leads)
+        {
+            message.setLead(lead);
+            final NetWriter writer = new NetWriter(32);
+            codec.write(writer, message);
+            reader.load(writer);
+            final SnapshotMessage read = codec.read(reader);
+            assertFalse(reader.hasFailed());
+            assertEquals(lead, read.getLead());
+            assertEquals(3L, read.peekTick());
+            assertEquals(1 + SnapshotMessage.sizeOfVarInt(SnapshotMessage.encodeLead(lead)) + 3, writer.getSize());
+        }
+        assertEquals(0, SnapshotMessage.encodeLead(SnapshotMessage.NO_LEAD));
+        assertEquals(1, SnapshotMessage.encodeLead(0));
+        assertEquals(2, SnapshotMessage.encodeLead(-1));
+        assertEquals(3, SnapshotMessage.encodeLead(1));
+
+        final NetWriter beyond = new NetWriter(16);
+        beyond.writeVarInt(0);
+        beyond.writeVarInt(SnapshotMessage.encodeLead(SnapshotMessage.MAX_LEAD + 1));
+        beyond.writeByte(SnapshotMessage.COMPLETE);
+        reader.load(beyond);
+        codec.read(reader);
+        assertTrue(reader.hasFailed());
+
+        final SnapshotMessage copy = new SnapshotMessage(1);
+        message.setLead(-7);
+        copy.copyFrom(message);
+        assertEquals(-7, copy.getLead());
+    }
+
+    /**
      * The snapshot codec writes the acknowledgement of the input frames before the snapshot bytes, {@code 0} for none
      * and a tick plus one, reads them back, fails a value beyond an {@code int}, and every instance equals every other.
      */
@@ -219,8 +268,8 @@ final class BaselineTest
         codec.write(large, message);
         final NetReader reader = new NetReader(32);
 
-        assertEquals(1 + 3, writer.getSize());
-        assertEquals(5 + 3, large.getSize());
+        assertEquals(1 + 1 + 3, writer.getSize());
+        assertEquals(5 + 1 + 3, large.getSize());
         reader.load(writer);
         final SnapshotMessage none = codec.read(reader);
         assertEquals(PlayerBaseline.NONE, none.getFrameAck());

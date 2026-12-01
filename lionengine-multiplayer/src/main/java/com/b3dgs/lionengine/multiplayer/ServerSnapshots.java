@@ -32,7 +32,8 @@ import com.b3dgs.lionengine.network.PlayerList;
  * A snapshot larger than the limit is not sent to that player: it is counted, reported to the listener, and the player
  * keeps its baseline. The state of a player is created at its first snapshot (a warm-up cost) and given to the next
  * player once its player left; the steady state allocates nothing. Each snapshot starts with the acknowledgement of
- * the input frames of its player, the tick of the newest frame the server took from it (ADR-0118).
+ * the input frames of its player, the tick of the newest frame the server took from it (ADR-0118), then its input
+ * lead, the smallest margin of the frames taken from it since its previous snapshot (ADR-0125).
  * </p>
  */
 final class ServerSnapshots
@@ -128,7 +129,7 @@ final class ServerSnapshots
      * captured without player.
      *
      * @param tick The tick, a multiple of the snapshot interval.
-     * @param inputs The inputs of the players, giving the acknowledgement of their frames.
+     * @param inputs The inputs of the players, giving the acknowledgement of their frames and their input lead.
      * @throws IllegalArgumentException If a codec writes more than {@value SnapshotMessage#CAPACITY} bytes for one
      *             trait.
      */
@@ -143,7 +144,7 @@ final class ServerSnapshots
             for (int i = 0; i < count; i++)
             {
                 final int playerId = list.get(i).getId();
-                sendTo(list, playerId, capture, inputs.getFrameAck(playerId));
+                sendTo(list, playerId, capture, inputs.getFrameAck(playerId), inputs.takeLead(playerId));
             }
         }
     }
@@ -189,8 +190,9 @@ final class ServerSnapshots
      * @param playerId The player id.
      * @param capture The capture.
      * @param frameAck The tick of the newest frame taken from the player, or {@link PlayerBaseline#NONE}.
+     * @param lead The input lead of the player, or {@link SnapshotMessage#NO_LEAD}.
      */
-    private void sendTo(PlayerList list, int playerId, Capture capture, int frameAck)
+    private void sendTo(PlayerList list, int playerId, Capture capture, int frameAck, int lead)
     {
         final PlayerBaseline player = stateOf(list, playerId);
         final int tick = capture.getTick();
@@ -208,7 +210,10 @@ final class ServerSnapshots
             body = writer.writeDelta(capture, relevant, baseline, baseRelevant);
         }
         writer.getMessage().setFrameAck(frameAck);
-        final int size = body + SnapshotMessage.sizeOfVarInt(frameAck + 1);
+        writer.getMessage().setLead(lead);
+        final int size = body
+                         + SnapshotMessage.sizeOfVarInt(frameAck + 1)
+                         + SnapshotMessage.sizeOfVarInt(SnapshotMessage.encodeLead(lead));
         final int maxSize = server.getMaxFragmentedSize(playerId, maxFragments);
         if (size <= maxSize)
         {
