@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -59,8 +60,8 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The {@code render-opengl} renderer on the OpenGL 2.1 context of a real GLFW window, through the desktop binding: the
  * pixels of the presented frame are read back from the back buffer before it is shown (platform test, REQ-FE-002,
- * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-007, REQ-FILTER-008, ADR-0124, ADR-0127, ADR-0131,
- * ADR-0135).
+ * REQ-SPRITE-004, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-007, REQ-FILTER-008, ADR-0124, ADR-0127,
+ * ADR-0131, ADR-0135).
  */
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglRenderWindowTest
@@ -368,6 +369,94 @@ final class LwjglRenderWindowTest
             assertEquals(List.of(INVERT), platform.getEffectiveResult().effective().filters());
             assertColor(WHITE, pixels, 0, 0);
             assertColor(0xFF00FFFF, pixels, 20, 20);
+        }
+        finally
+        {
+            platform.close();
+        }
+    }
+
+    /**
+     * Bakes a tint and an alpha into a pixel, with the CPU formula of {@code graphics} (ADR-0056).
+     *
+     * @param argb The pixel.
+     * @param tint The tint.
+     * @param alpha The alpha.
+     * @return The baked pixel.
+     */
+    private static int baked(int argb, int tint, float alpha)
+    {
+        int result = 0;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            final int value = (int) (((argb >>> shift) & 0xFF) * ((tint >>> shift) & 0xFF) / 255.0 + 0.5);
+            result |= value << shift;
+        }
+        final int opacity = (int) ((argb >>> 24) * ((tint >>> 24) / 255.0) * alpha + 0.5);
+        return result | opacity << 24;
+    }
+
+    /**
+     * The tint and the alpha applied per frame by the GPU give the colors of the CPU bake of {@code graphics}, the
+     * fallback of a backend without these capabilities (REQ-SPRITE-004, ADR-0056): each color drawn tinted and faded
+     * matches the same color baked on the CPU and drawn plain, both blended over the black frame.
+     */
+    @Test
+    void testColorParity()
+    {
+        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
+                                                         HEIGHT,
+                                                         request(List.of()),
+                                                         LwjglFixtures.SINK,
+                                                         new LwjglGlfw(),
+                                                         true);
+        try
+        {
+            final GlRenderBackend backend = new GlRenderBackend(platform, resources());
+            platform.attach(backend);
+            final int[] colors =
+            {
+                0xFFC08040, 0xFF20E0A0, 0x80FFFFFF, 0xC0102030
+            };
+            final int tint = 0xC0FF8040;
+            final float alpha = 0.75F;
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 2 * colors.length);
+            for (int i = 0; i < colors.length; i++)
+            {
+                final int plain = backend.getTextureStore().create(1, 1, new int[]
+                {
+                    colors[i]
+                });
+                final int bake = backend.getTextureStore().create(1, 1, new int[]
+                {
+                    baked(colors[i], tint, alpha)
+                });
+                final float x = 8.0F * i;
+                commands.add(plain, 0, 0, 1, 1).position(x, 0.0F).scale(8.0F, 8.0F).tint(tint).alpha(alpha);
+                commands.add(bake, 0, 0, 1, 1).position(x, 8.0F).scale(8.0F, 8.0F);
+            }
+            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
+                                                .order(ByteOrder.nativeOrder());
+            final RenderDriver driver = new RenderDriver(() ->
+            {
+                backend.present(commands);
+                GL11C.glReadPixels(0,
+                                   0,
+                                   SURFACE_WIDTH,
+                                   SURFACE_HEIGHT,
+                                   GL11C.GL_RGBA,
+                                   GL11C.GL_UNSIGNED_BYTE,
+                                   pixels);
+            });
+            platform.start(driver, driver.inbox);
+            platform.iterate();
+
+            for (int i = 0; i < colors.length; i++)
+            {
+                final int x = 16 * i + 8;
+                assertColor(color(pixels, x, 24), pixels, x, 8);
+                assertNotEquals(BLACK, color(pixels, x, 24), () -> "Nothing drawn at " + x);
+            }
         }
         finally
         {

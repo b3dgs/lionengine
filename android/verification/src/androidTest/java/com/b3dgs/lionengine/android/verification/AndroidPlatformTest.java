@@ -140,7 +140,7 @@ public final class AndroidPlatformTest
             assertTrue(game.generation > 0);
             assertEquals(0, game.context.getGeneration());
             assertTrue(game.surfaceWidth > 0 && game.surfaceHeight > 0);
-            assertEquals(ScreenMode.FULL_WINDOW, game.screenMode);
+            assertEquals(ScreenMode.WINDOWED, game.screenMode);
             for (int i = 0; i < COLORS.length; i++)
             {
                 assertColor(COLORS[i], game.quarters[i]);
@@ -190,11 +190,13 @@ public final class AndroidPlatformTest
                 final AndroidPlatform platform = new AndroidPlatform(activity, WIDTH, HEIGHT, request, sink);
                 assertNotNull(platform.getCapability(GlContext.class));
                 assertEquals(1, platform.getWorkerPool().getWorkerCount());
-                assertEquals(1, platform.getDisplayModes().size());
+                assertFalse(platform.getDisplayModes().isEmpty());
+                assertTrue(platform.getDisplayModes().contains(platform.getEffectiveResult().effective().displayMode()));
                 assertTrue(platform.isSupported(ScreenMode.FULL_WINDOW));
-                assertFalse(platform.isSupported(ScreenMode.WINDOWED));
+                assertTrue(platform.isSupported(ScreenMode.WINDOWED));
+                assertTrue(platform.isSupported(ScreenMode.FULL_SCREEN));
                 assertEquals(0, platform.getSurfaceWidth());
-                assertTrue(platform.getEffectiveResult().degraded());
+                assertFalse(platform.getEffectiveResult().reason(), platform.getEffectiveResult().degraded());
             });
             final AtomicReference<GameActivity> launched = new AtomicReference<>();
             scenario.onActivity(launched::set);
@@ -223,7 +225,7 @@ public final class AndroidPlatformTest
     private static final class Game
     {
         /**
-         * Returns the request of the test: windowed, which falls back to the full window.
+         * Returns the request of the test: windowed, the system bars shown (ADR-0144).
          *
          * @return The request.
          */
