@@ -31,8 +31,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The LWJGL desktop of the showcase: a GLFW window drawn with OpenGL, with the keyboard and the mouse of GLFW, the
- * gamepads of SDL with their hot-plug, and the CRT of the settings (REQ-DOC-001, REQ-IN-002, REQ-IN-005,
- * REQ-FILTER-001, ADR-0124, ADR-0129, ADR-0121, ADR-0131, ADR-0138).
+ * gamepads of SDL with their hot-plug (REQ-DOC-001, REQ-IN-002, REQ-IN-005,
+ * ADR-0124, ADR-0129, ADR-0121, ADR-0131, ADR-0138).
  */
 final class LwjglDesktop
 {
@@ -57,7 +57,6 @@ final class LwjglDesktop
         final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());
         platform.attach(renderer);
         final Showcase game = factory.create(platform, renderer, log);
-        game.enableCrt();
         final GlfwInput input = new GlfwInput(platform, game.getInbox());
         input.attach(game.getInput());
         final SdlGamepads gamepads = openGamepads(platform, game.getInbox(), log);

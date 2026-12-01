@@ -38,8 +38,9 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * <p>
  * On the AWT platform ({@value #AWT_ARGUMENT}, the default) the window is drawn by Java 2D, with the keyboard and the
  * mouse of AWT. On the LWJGL platform the window is a GLFW window drawn with OpenGL, with the keyboard and the mouse of
- * GLFW, the gamepads of SDL ({@link Showcase#attachGamepads(java.util.List)}, hot-plug included) and the standard CRT
- * of the settings ({@link Showcase#enableCrt()}); a machine without the SDL natives plays without gamepads. The LWJGL
+ * GLFW and the gamepads of SDL ({@link Showcase#attachGamepads(java.util.List)}, hot-plug included); a machine
+ * without the SDL natives plays without gamepads. Both platforms offer the standard CRT in the settings of the games
+ * ({@link Showcase#enableCrt()}), on the GPU on LWJGL and on the CPU on AWT. The LWJGL
  * platform runs the loop on the thread that starts the game, the main thread: launch with the JVM options
  * {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS
  * {@code -XstartOnFirstThread}.
@@ -109,13 +110,15 @@ public final class DesktopLauncher
     }
 
     /**
-     * Opens the sound output, runs the game until it ends and closes the sound output.
+     * Offers the CRT in the settings of the game, opens the sound output, runs the game until it ends and closes the
+     * sound output.
      *
      * @param game The game, its input attached.
      * @param log The log of the game.
      */
     static void play(Showcase game, Log log)
     {
+        game.enableCrt();
         final JavaSoundBackend audio = openAudio(game.getInbox(), log);
         game.attach(audio);
         try

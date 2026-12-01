@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  * logical frame and fit the largest display mode, and the sizes of its display modes, largest first. The frame is
  * scaled by whole factors ({@link ScalingPolicy#INTEGER}) to keep the pixels sharp. A change is requested at once; the
  * platform applies it at the next frame boundary, and reduces or replaces what it cannot apply. The CRT is offered by
- * {@link #enableCrt(RenderBackend)} (the LWJGL platform, where it runs on the GPU), off at first and at the engine's
+ * {@link #enableCrt(RenderBackend)} (on the GPU with LWJGL, on the CPU with AWT), off at first and at the engine's
  * default look; switching it on adds {@link OutputFilter#CRT} to the display request, and a parameter goes to the
  * renderer at once. Shared by the games of the showcase; runtime thread only.
  * </p>
@@ -244,7 +244,7 @@ public final class DisplayOptions
     }
 
     /**
-     * Offers the standard CRT, on a platform whose renderer draws it with the GPU (ADR-0138): its choices are listed
+     * Offers the standard CRT (ADR-0138, ADR-0139): its choices are listed
      * by {@link #hasCrt()}, off and at the default values.
      *
      * @param renderer The renderer given the values of the parameters.

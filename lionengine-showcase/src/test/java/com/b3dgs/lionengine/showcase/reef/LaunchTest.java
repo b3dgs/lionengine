@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.showcase.DesktopLauncher;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
- * the launch argument chooses, the CRT and the gamepads offered on LWJGL only, a virtual gamepad starting a game
+ * the launch argument chooses, the CRT offered on both and the gamepads on LWJGL only, a virtual gamepad starting a game
  * (REQ-DOC-001, REQ-IN-005, REQ-FILTER-001, ADR-0138).
  *
  * <p>
@@ -55,6 +55,10 @@ final class LaunchTest
     private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(20L);
     /** Pause between two checks, in nanoseconds. */
     private static final long PAUSE_NANOS = TimeUnit.MILLISECONDS.toNanos(2L);
+    /** Longest wait for a press to start the game, in nanoseconds. */
+    private static final long SHORT = TimeUnit.SECONDS.toNanos(2L);
+    /** Number of tries to start the game with the gamepad. */
+    private static final int ATTEMPTS = 5;
     /** Longest walk down the menu, in steps. */
     private static final int MAX_STEPS = 30;
     /** Time for the gamepad thread to see a release, in nanoseconds. */
@@ -93,7 +97,19 @@ final class LaunchTest
      */
     private static boolean await(BooleanSupplier condition)
     {
-        final long end = System.nanoTime() + TIMEOUT;
+        return await(condition, TIMEOUT);
+    }
+
+    /**
+     * Waits for a condition.
+     *
+     * @param condition The condition.
+     * @param timeout The longest wait, in nanoseconds.
+     * @return {@code true} if it held before the timeout.
+     */
+    private static boolean await(BooleanSupplier condition, long timeout)
+    {
+        final long end = System.nanoTime() + timeout;
         boolean holds = condition.getAsBoolean();
         while (!holds && System.nanoTime() < end)
         {
@@ -147,7 +163,7 @@ final class LaunchTest
     }
 
     /**
-     * Without argument the AWT platform runs the game: no CRT setting and no gamepad seat.
+     * Without argument the AWT platform runs the game: the CRT setting (on the CPU) is offered, and there is no gamepad seat.
      *
      * @throws InterruptedException If interrupted.
      */
@@ -156,9 +172,9 @@ final class LaunchTest
     {
         final Thread watcher = watch(() ->
         {
-            if (game.get().getDisplay().hasCrt() || !game.get().getControls().getSeats().getLabel().isEmpty())
+            if (!game.get().getDisplay().hasCrt() || !game.get().getControls().getSeats().getLabel().isEmpty())
             {
-                failure.set("The AWT platform offers the CRT or gamepads");
+                failure.set("The AWT platform lacks the CRT or offers gamepads");
             }
         });
         try
@@ -227,19 +243,33 @@ final class LaunchTest
                 failure.set("The gamepad never connected: " + running.getControls().getSeats().getLabel());
                 return;
             }
-            if (!select(pad, running))
+            boolean started = false;
+            for (int attempt = 0; attempt < ATTEMPTS && !started; attempt++)
             {
-                failure.set("The choice never reached PLAY");
-                return;
+                started = select(pad, running) && press(pad, running);
             }
-            pad.press(GamepadButton.A);
-            final boolean started = await(() -> running.getScenes().getActive() instanceof MatchScene);
-            pad.release(GamepadButton.A);
             if (!started)
             {
                 failure.set("The gamepad did not start the game");
             }
         }
+    }
+
+    /**
+     * Presses {@code A} on a virtual gamepad and waits for the game to start: the pointer of the display server may
+     * move the choice off {@code PLAY} just before the press, which the caller then selects again.
+     *
+     * @param pad The virtual gamepad.
+     * @param running The game.
+     * @return {@code true} if the game started.
+     */
+    private static boolean press(VirtualGamepad pad, Game running)
+    {
+        pad.press(GamepadButton.A);
+        final boolean started = await(() -> running.getScenes().getActive() instanceof MatchScene, SHORT);
+        pad.release(GamepadButton.A);
+        LockSupport.parkNanos(RELEASE_NANOS);
+        return started;
     }
 
     /**
