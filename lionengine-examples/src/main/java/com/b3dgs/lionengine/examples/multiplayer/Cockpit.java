@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The client side of {@link NetworkInputExample}: the player's devices, given to the client world as its input
- * source, its car as a proxy, and the home orders it sends (REQ-MP-009, ADR-0116).
+ * source, its car as a proxy, and the home orders it sends (REQ-MP-009, ADR-0117).
  *
  * <p>
  * The device state stands for the player's keyboard and gamepad: an adapter would press and release its codes and set

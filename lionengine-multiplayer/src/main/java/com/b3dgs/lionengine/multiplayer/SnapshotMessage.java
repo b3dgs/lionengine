@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.network.NetWriter;
  *
  * <p>
  * Every snapshot is preceded on the wire by the acknowledgement of the input frames of its player (varint, the tick of
- * the newest frame the server took from that player plus one, {@code 0} for none, ADR-0116), held apart from the bytes
+ * the newest frame the server took from that player plus one, {@code 0} for none, ADR-0117), held apart from the bytes
  * by {@link #getFrameAck()}.
  * </p>
  *

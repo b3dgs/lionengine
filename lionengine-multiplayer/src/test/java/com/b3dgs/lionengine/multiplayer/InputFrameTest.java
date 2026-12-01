@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.input.ActionKind;
 /**
  * Test the input frames: the quantization of the analog values and its round trips, the bytes of the wire layout,
  * the round trip of the action states through a frame, the readers and their refusals, and the operations of the
- * missing, late and release rules (REQ-MP-009, ADR-0038 section 6, ADR-0116).
+ * missing, late and release rules (REQ-MP-009, ADR-0038 section 6, ADR-0117).
  */
 final class InputFrameTest
 {

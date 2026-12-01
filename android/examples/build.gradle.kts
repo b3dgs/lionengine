@@ -1,10 +1,12 @@
 /*
- * Android examples (ADR-0114, REQ-DOC-001): an application whose activities run the engine examples on an Android
- * device, with the Android platform (platform-android) and the OpenGL ES 2.0 renderer (render-opengl). The scene of an
- * example is the same source as on the desktop: the task sharedExamples copies it from lionengine-examples into the
- * generated sources of this application, so that one game code runs on both platforms. It depends on the engine
- * modules installed in the local Maven repository by `mvn -B install`, like a game. Its lint runs with NewApi as an
- * error, through :api-lint:lintDebug; the CI builds its debug APK.
+ * Android examples (ADR-0114, ADR-0116, REQ-DOC-001): an application whose activities run the engine examples on an
+ * Android device, with the Android platform (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the asset
+ * provider (resources-android) and the image decoder (graphics-android). The scene of an example is the same source as
+ * on the desktop: the task sharedExamples copies it from lionengine-examples into the generated sources of this
+ * application, and the task sharedAssets copies its files, packaged with the classes on the desktop, into the generated
+ * assets, so that one game code and one set of files run on both platforms. It depends on the engine modules installed
+ * in the local Maven repository by `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
+ * :api-lint:lintDebug; the CI builds its debug APK.
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -39,10 +41,54 @@ abstract class SharedExamples : DefaultTask() {
     }
 }
 
+/**
+ * Copies the files of the shared examples, packaged with the classes of lionengine-examples, into the generated assets:
+ * each folder becomes an asset folder, read by the asset provider of the example (ADR-0116).
+ */
+abstract class SharedAssets : DefaultTask() {
+    /** The resource root of lionengine-examples. */
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceRoot: DirectoryProperty
+
+    /** The shared folders: the name of the asset folder to the folder relative to the resource root. */
+    @get:Input
+    abstract val folders: MapProperty<String, String>
+
+    /** The generated asset root. */
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val target = output.get().asFile
+        target.deleteRecursively()
+        for ((name, path) in folders.get()) {
+            val files = sourceRoot.get().asFile.resolve(path).listFiles { file -> file.isFile }
+                ?: throw GradleException("No shared folder $path")
+            for (file in files) {
+                file.copyTo(target.resolve(name).resolve(file.name), overwrite = true)
+            }
+        }
+    }
+}
+
 val sharedExamples = tasks.register<SharedExamples>("sharedExamples") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-examples/src/main/java"))
-    sources.set(listOf("com/b3dgs/lionengine/examples/render/MovingRectangle.java"))
+    sources.set(
+        listOf(
+            "com/b3dgs/lionengine/examples/render/MovingRectangle.java",
+            "com/b3dgs/lionengine/examples/graphics/DesertRun.java",
+        ),
+    )
     output.set(layout.buildDirectory.dir("generated/sharedExamples"))
+}
+
+val sharedAssets = tasks.register<SharedAssets>("sharedAssets") {
+    sourceRoot.set(repositoryRoot.resolve("lionengine-examples/src/main/resources"))
+    // The folder DesertRun.FOLDER, with its provenance entry.
+    folders.put("desert", "com/b3dgs/lionengine/examples/graphics/desert")
+    output.set(layout.buildDirectory.dir("generated/sharedAssets"))
 }
 
 android {
@@ -77,11 +123,14 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.sources.java?.addGeneratedSourceDirectory(sharedExamples, SharedExamples::output)
+        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets, SharedAssets::output)
     }
 }
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":platform-android"))
+    implementation(project(":resources-android"))
+    implementation(project(":graphics-android"))
     implementation("com.b3dgs.lionengine:lionengine-runtime:$engineVersion")
 }

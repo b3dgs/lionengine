@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.network.NetworkConditions;
  * Test {@link NetworkInputExample}: the server counts the jumps the local game counts, its car ends where the local
  * car ends within the quantization of the stick, the client's proxy holds the server's position, frames arrive whole
  * and none is dropped, and the home order is applied once and brings the car home on the client (REQ-MP-009,
- * ADR-0116).
+ * ADR-0117).
  */
 final class NetworkInputExampleTest
 {

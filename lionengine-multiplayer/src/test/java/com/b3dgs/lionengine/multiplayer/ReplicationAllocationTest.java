@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.traits.MovementSystem;
  * sending it, the clients receiving it, rebuilding its complete form, applying and acknowledging it, with and without
  * objects created and removed each step, with objects leaving and entering the relevance of a client, under the
  * network conditions of the convergence suite, and with the input frames of scripted players (REQ-MP-004, REQ-MP-006,
- * REQ-MP-008, REQ-MP-009, REQ-MP-012, REQ-MP-015, ADR-0113, ADR-0115, ADR-0116).
+ * REQ-MP-008, REQ-MP-009, REQ-MP-012, REQ-MP-015, ADR-0113, ADR-0115, ADR-0117).
  *
  * <p>
  * Measured with the shared steady-state measure of the core test JAR ({@link AllocationMeasure}) over rounds of

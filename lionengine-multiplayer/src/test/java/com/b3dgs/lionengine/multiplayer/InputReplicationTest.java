@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.network.ServerConfig;
  * the server follows the frames of its client tick for tick, the same game code reads the input of a local game and of
  * a networked one, the lifetime of the input of a player, the start of the client tick, the acknowledgement of the
  * frames, the input source, and commands as reliable game messages applied in the tick they are received (REQ-MP-009,
- * ADR-0038 section 6, ADR-0116).
+ * ADR-0038 section 6, ADR-0117).
  */
 final class InputReplicationTest
 {

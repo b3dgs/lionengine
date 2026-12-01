@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 /**
  * The codec of the message type of the snapshots: the acknowledgement of the input frames (varint, the tick plus one,
  * {@code 0} for none), then the encoded bytes, reading into one reused message so that receiving allocates nothing
- * (ADR-0113, ADR-0116).
+ * (ADR-0113, ADR-0117).
  *
  * <p>
  * An acknowledgement above an {@code int} fails the reader, so that {@code network} ends the connection.

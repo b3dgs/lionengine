@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The codec of the message type {@value ReplicationSchema#INPUT_TYPE_ID}: the snapshot acknowledgement and the input
- * frames of a client, read into one reused message so that receiving allocates nothing (ADR-0116).
+ * frames of a client, read into one reused message so that receiving allocates nothing (ADR-0117).
  *
  * <p>
  * A message that breaks its layout fails the reader, so that {@code network} ends the connection of its sender with

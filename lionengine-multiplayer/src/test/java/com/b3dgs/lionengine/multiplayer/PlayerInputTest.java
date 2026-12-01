@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.input.InputState;
  * Test the rules of the server frame buffer of one player: the frame of each tick applied at its tick, a missing frame
  * repeating the held states without edges, the edges of a late frame added to the next frame applied, repeated frames
  * ignored, frames too far ahead dropped and counted, and the release of a player that leaves (REQ-MP-009, ADR-0038
- * section 6, ADR-0116).
+ * section 6, ADR-0117).
  */
 final class PlayerInputTest
 {

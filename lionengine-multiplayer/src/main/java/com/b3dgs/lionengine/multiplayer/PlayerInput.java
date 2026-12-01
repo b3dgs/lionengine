@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.input.InputState;
 
 /**
  * The input of one player on the server: the buffer of the frames it sent, the rules that give the frame of each tick,
- * and the {@link InputState} those frames drive (REQ-MP-009, ADR-0038 section 6, ADR-0116).
+ * and the {@link InputState} those frames drive (REQ-MP-009, ADR-0038 section 6, ADR-0117).
  *
  * <p>
  * The buffer holds {@value #BUFFER} ticks: a frame is taken when its tick is newer than every frame taken before;

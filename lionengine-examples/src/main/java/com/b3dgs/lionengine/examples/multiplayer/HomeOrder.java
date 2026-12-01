@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * A command of {@link NetworkInputExample}: the player orders its car back to a position. A {@code RELIABLE} game
- * message, applied by the server during the tick it is received (REQ-MP-009, ADR-0116).
+ * message, applied by the server during the tick it is received (REQ-MP-009, ADR-0117).
  *
  * @param x The horizontal position ordered, in meters.
  */

@@ -1,4 +1,4 @@
-# ADR-0116 — Multiplayer batch 3: input frames, the server frame buffer, the per-player input and commands
+# ADR-0117 — Multiplayer batch 3: input frames, the server frame buffer, the per-player input and commands
 
 - Status: ACCEPTED
 - Date: 2026-12-01

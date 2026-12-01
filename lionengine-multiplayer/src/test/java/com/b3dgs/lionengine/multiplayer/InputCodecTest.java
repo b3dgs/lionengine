@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * Test the message of the inputs of a client: its wire layout, its round trip, and the messages that fail the reader
- * (REQ-MP-009, ADR-0116).
+ * (REQ-MP-009, ADR-0117).
  */
 final class InputCodecTest
 {

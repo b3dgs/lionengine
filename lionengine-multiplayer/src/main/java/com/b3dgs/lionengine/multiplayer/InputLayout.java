@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.input.BindingsBuilder;
 
 /**
  * The layout of the input frames of a list of actions: where each action is in the bytes of a frame, and the masks of
- * the state bits (REQ-MP-009, ADR-0038 section 6, ADR-0116).
+ * the state bits (REQ-MP-009, ADR-0038 section 6, ADR-0117).
  *
  * <p>
  * Bytes of a frame: the digital actions in layout order, 3 bits each ({@code down}, {@code pressed}, {@code released}

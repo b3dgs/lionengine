@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The game code of {@link NetworkInputExample}: steers a car from an {@link InputState} and counts its jumps, the same
  * code in a local game and in a networked one; and the schema of the cars with their input actions (REQ-MP-005,
- * REQ-MP-009, ADR-0116).
+ * REQ-MP-009, ADR-0117).
  */
 final class Driver
 {
