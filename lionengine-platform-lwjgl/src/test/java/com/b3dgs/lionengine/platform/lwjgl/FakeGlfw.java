@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import java.util.Arrays;
+import java.util.List;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.opengl.FakeGl;
@@ -26,10 +27,12 @@ import com.b3dgs.lionengine.render.opengl.Gl;
  * Fake {@link Glfw} without natives, for the tests of the platform (ADR-0045, ADR-0124).
  *
  * <p>
- * A monitor of 1920 by 1080 at 60 Hz with a work area of 1920 by 1040 under a task bar of 40, unless set otherwise; a
- * window whose framebuffer is its size times the scale ({@code 1} by default); decorations of the frame size while
- * decorated. A test resizes the framebuffer and calls the receiver as GLFW would during a poll, requests a close,
- * makes the initialization or the window creation fail, and runs an action at each poll.
+ * A monitor of 1920 by 1080 at 60 Hz with a work area of 1920 by 1040 under a task bar of 40, unless set otherwise,
+ * listing that video mode only unless set otherwise; a window whose framebuffer is its size times the scale ({@code 1}
+ * by default); decorations of the frame size while decorated. Full screen sets the requested video mode on the monitor
+ * unless the change is refused, and the previous one comes back when the window leaves full screen or is destroyed, as
+ * GLFW does. A test resizes the framebuffer and calls the receiver as GLFW would during a poll, requests a close, makes
+ * the initialization or the window creation fail, and runs an action at each poll.
  * </p>
  */
 final class FakeGlfw implements Glfw
@@ -51,6 +54,16 @@ final class FakeGlfw implements Glfw
     private final FakeGl gl = new FakeGl();
     /** Video mode of the monitor. */
     private DisplayMode videoMode = new DisplayMode(MONITOR_WIDTH, MONITOR_HEIGHT, RATE, DEPTH);
+    /** Video modes listed, {@code null} for the current one only. */
+    private List<DisplayMode> videoModes;
+    /** {@code true} if the system refuses to change the video mode. */
+    private boolean modeRefused;
+    /** Video mode before full screen, {@code null} while not full screen. */
+    private DisplayMode previous;
+    /** Calls to {@link #setFullScreen(long, DisplayMode)}. */
+    private int fullScreens;
+    /** Calls to {@link #setWindowed(long, int, int, int, int)}. */
+    private int windowed;
     /** Monitor position and work area. */
     private int[] area =
     {
@@ -113,6 +126,56 @@ final class FakeGlfw implements Glfw
     void setVideoMode(DisplayMode mode)
     {
         videoMode = mode;
+    }
+
+    /**
+     * Sets the video modes listed.
+     *
+     * @param modes The video modes, in the order of GLFW.
+     */
+    void setVideoModes(List<DisplayMode> modes)
+    {
+        videoModes = List.copyOf(modes);
+    }
+
+    /**
+     * Makes the system refuse or accept a change of video mode.
+     *
+     * @param refused {@code true} to refuse.
+     */
+    void setModeRefused(boolean refused)
+    {
+        modeRefused = refused;
+    }
+
+    /**
+     * Tells whether the window is full screen.
+     *
+     * @return {@code true} if full screen.
+     */
+    boolean isFullScreen()
+    {
+        return previous != null;
+    }
+
+    /**
+     * Returns the number of calls to {@link #setFullScreen(long, DisplayMode)}.
+     *
+     * @return The number of calls.
+     */
+    int getFullScreens()
+    {
+        return fullScreens;
+    }
+
+    /**
+     * Returns the number of calls to {@link #setWindowed(long, int, int, int, int)}.
+     *
+     * @return The number of calls.
+     */
+    int getWindowed()
+    {
+        return windowed;
     }
 
     /**
@@ -352,6 +415,12 @@ final class FakeGlfw implements Glfw
     }
 
     @Override
+    public List<DisplayMode> getVideoModes()
+    {
+        return videoModes == null ? List.of(videoMode) : videoModes;
+    }
+
+    @Override
     public void getMonitorArea(int[] monitorArea)
     {
         System.arraycopy(area, 0, monitorArea, 0, LwjglWindow.AREA_LENGTH);
@@ -397,6 +466,44 @@ final class FakeGlfw implements Glfw
         y = windowY;
         width = windowWidth;
         height = windowHeight;
+    }
+
+    @Override
+    public void setFullScreen(long window, DisplayMode mode)
+    {
+        fullScreens++;
+        if (previous == null)
+        {
+            previous = videoMode;
+        }
+        if (!modeRefused)
+        {
+            videoMode = mode;
+        }
+        x = 0;
+        y = 0;
+        width = videoMode.width();
+        height = videoMode.height();
+    }
+
+    @Override
+    public void setWindowed(long window, int windowX, int windowY, int windowWidth, int windowHeight)
+    {
+        windowed++;
+        restore();
+        setWindowBounds(window, windowX, windowY, windowWidth, windowHeight);
+    }
+
+    /**
+     * Gives the monitor its video mode before full screen back, if the window is full screen.
+     */
+    private void restore()
+    {
+        if (previous != null)
+        {
+            videoMode = previous;
+            previous = null;
+        }
     }
 
     @Override
@@ -453,6 +560,7 @@ final class FakeGlfw implements Glfw
     @Override
     public void destroyWindow(long window)
     {
+        restore();
         open = false;
         shown = false;
         receiver = null;

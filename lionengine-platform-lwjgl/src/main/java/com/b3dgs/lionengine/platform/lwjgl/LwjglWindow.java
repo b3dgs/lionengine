@@ -22,16 +22,19 @@ import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 
 /**
- * Window of the LWJGL platform: a GLFW window and its OpenGL context, realizing the screen modes and the window size in
- * device pixels (ADR-0043, ADR-0060, ADR-0102, ADR-0124).
+ * Window of the LWJGL platform: a GLFW window and its OpenGL context, realizing the screen modes, the display mode and
+ * the window size in device pixels (ADR-0043, ADR-0060, ADR-0061, ADR-0102, ADR-0124, ADR-0127).
  *
  * <p>
  * GLFW places windows in screen coordinates and gives the framebuffer in device pixels; their ratio, measured when the
  * window opens, is the scale of each axis ({@code 2} on a Retina screen of macOS, {@code 1} elsewhere). A content size
  * in device pixels is divided by it, rounded. {@code WINDOWED}: a decorated window of the effective window size,
  * centered in the work area of the primary monitor. {@code FULL_WINDOW}: an undecorated window covering the primary
- * monitor. The largest content of a {@code WINDOWED} window is the work area less the decorations, in device pixels.
- * Runtime thread only.
+ * monitor. {@code FULL_SCREEN}: the window made full screen on the primary monitor at the target video mode, which GLFW
+ * sets on the monitor; leaving it, and closing the window while in it, takes the window back from the monitor, which
+ * GLFW gives its previous video mode back. The largest content of a {@code WINDOWED} window is the work area less the
+ * decorations, in device pixels. After each realization the video mode of the monitor is read back, so that the result
+ * reports the mode in effect. Runtime thread only.
  * </p>
  */
 final class LwjglWindow
@@ -108,7 +111,7 @@ final class LwjglWindow
     private final Glfw glfw;
     /** Monitor position and work area, in screen coordinates. */
     private final int[] area;
-    /** Video mode of the primary monitor, its size in screen coordinates. */
+    /** Video mode of the primary monitor when the platform was created, its size in screen coordinates. */
     private final DisplayMode monitor;
     /** Decorations of the window, in screen coordinates. */
     private final int[] frame = new int[FRAME_LENGTH];
@@ -126,9 +129,12 @@ final class LwjglWindow
     private ScreenMode screenMode = ScreenMode.WINDOWED;
     /** Content size of the {@code WINDOWED} window, in device pixels. */
     private WindowSize content;
+    /** Video mode set in {@code FULL_SCREEN}, {@code null} outside it. */
+    private DisplayMode fullScreen;
 
     /**
-     * Creates the window of a monitor; it is opened by {@link #open(ScreenMode, WindowSize, Glfw.Receiver)}.
+     * Creates the window of a monitor; it is opened by
+     * {@link #open(ScreenMode, DisplayMode, WindowSize, Glfw.Receiver)}.
      *
      * @param glfw GLFW.
      * @param area The monitor position and work area, in screen coordinates (see {@link #AREA_LENGTH}).
@@ -144,14 +150,16 @@ final class LwjglWindow
 
     /**
      * Opens the window, hidden, with its context current on the calling thread, measures its scale and decorations,
-     * and realizes a screen mode and a window size; {@link #show()} shows it.
+     * and realizes a screen mode, a video mode and a window size; {@link #show()} shows it.
      *
-     * @param mode The screen mode, {@code WINDOWED} or {@code FULL_WINDOW}.
+     * @param mode The screen mode.
+     * @param target The video mode of {@code FULL_SCREEN}, ignored in the other screen modes.
      * @param windowSize The content size of the {@code WINDOWED} window, in device pixels.
      * @param receiver The receiver of its events.
+     * @return The video mode of the primary monitor in effect.
      * @throws IllegalStateException If the window or its context cannot be created.
      */
-    void open(ScreenMode mode, WindowSize windowSize, Glfw.Receiver receiver)
+    DisplayMode open(ScreenMode mode, DisplayMode target, WindowSize windowSize, Glfw.Receiver receiver)
     {
         content = windowSize;
         handle = glfw.createWindow(windowSize.width(), windowSize.height(), receiver);
@@ -169,8 +177,9 @@ final class LwjglWindow
         }
         else
         {
-            change(mode);
+            change(mode, target);
         }
+        return glfw.getVideoMode();
     }
 
     /**
@@ -182,44 +191,68 @@ final class LwjglWindow
     }
 
     /**
-     * Realizes a screen mode and a window size: the decorations and bounds change with the screen mode, and the
-     * {@code WINDOWED} window is resized and centered again when its size changes.
+     * Realizes a screen mode, a video mode and a window size: the decorations and bounds change with the screen mode,
+     * the video mode of {@code FULL_SCREEN} when it differs from the one set, and the {@code WINDOWED} window is
+     * resized and centered again when its size changes.
      *
-     * @param mode The screen mode, {@code WINDOWED} or {@code FULL_WINDOW}.
+     * @param mode The screen mode.
+     * @param target The video mode of {@code FULL_SCREEN}, ignored in the other screen modes.
      * @param windowSize The content size of the {@code WINDOWED} window, in device pixels.
+     * @return The video mode of the primary monitor in effect.
      */
-    void realize(ScreenMode mode, WindowSize windowSize)
+    DisplayMode realize(ScreenMode mode, DisplayMode target, WindowSize windowSize)
     {
         final boolean resized = !windowSize.equals(content);
         content = windowSize;
         if (mode != screenMode)
         {
-            change(mode);
+            change(mode, target);
+        }
+        else if (mode == ScreenMode.FULL_SCREEN && !target.equals(fullScreen))
+        {
+            enter(target);
         }
         else if (resized && mode == ScreenMode.WINDOWED)
         {
             place();
         }
+        return glfw.getVideoMode();
     }
 
     /**
      * Changes the screen mode of the open window.
      *
      * @param mode The new screen mode.
+     * @param target The video mode of {@code FULL_SCREEN}.
      */
-    private void change(ScreenMode mode)
+    private void change(ScreenMode mode, DisplayMode target)
     {
-        if (mode == ScreenMode.FULL_WINDOW)
+        switch (mode)
         {
-            glfw.setDecorated(handle, false);
-            glfw.setWindowBounds(handle, area[MONITOR_X], area[MONITOR_Y], monitor.width(), monitor.height());
-        }
-        else
-        {
-            glfw.setDecorated(handle, true);
-            place();
+            case FULL_SCREEN -> enter(target);
+            case FULL_WINDOW ->
+            {
+                glfw.setDecorated(handle, false);
+                bounds(area[MONITOR_X], area[MONITOR_Y], monitor.width(), monitor.height());
+            }
+            default ->
+            {
+                glfw.setDecorated(handle, true);
+                place();
+            }
         }
         screenMode = mode;
+    }
+
+    /**
+     * Makes the window full screen on the primary monitor at a video mode.
+     *
+     * @param target The video mode.
+     */
+    private void enter(DisplayMode target)
+    {
+        glfw.setFullScreen(handle, target);
+        fullScreen = target;
     }
 
     /**
@@ -233,7 +266,28 @@ final class LwjglWindow
         final int outerHeight = height + frame[TOP] + frame[BOTTOM];
         final int x = area[WORK_X] + Math.max(0, (area[WORK_WIDTH] - outerWidth) / 2) + frame[LEFT];
         final int y = area[WORK_Y] + Math.max(0, (area[WORK_HEIGHT] - outerHeight) / 2) + frame[TOP];
-        glfw.setWindowBounds(handle, x, y, width, height);
+        bounds(x, y, width, height);
+    }
+
+    /**
+     * Places the window, taking it back from the monitor if it is full screen.
+     *
+     * @param x The content x in screen coordinates.
+     * @param y The content y in screen coordinates.
+     * @param width The content width in screen coordinates.
+     * @param height The content height in screen coordinates.
+     */
+    private void bounds(int x, int y, int width, int height)
+    {
+        if (fullScreen == null)
+        {
+            glfw.setWindowBounds(handle, x, y, width, height);
+        }
+        else
+        {
+            glfw.setWindowed(handle, x, y, width, height);
+            fullScreen = null;
+        }
     }
 
     /**
@@ -285,12 +339,18 @@ final class LwjglWindow
     }
 
     /**
-     * Destroys the window and its context; does nothing if it is not open.
+     * Destroys the window and its context, first taking it back from the monitor if it is full screen, so that the
+     * monitor gets its previous video mode back; does nothing if it is not open.
      */
     void close()
     {
         if (handle != NONE)
         {
+            if (fullScreen != null)
+            {
+                place();
+                screenMode = ScreenMode.WINDOWED;
+            }
             context.setThread(null);
             glfw.destroyWindow(handle);
             handle = NONE;

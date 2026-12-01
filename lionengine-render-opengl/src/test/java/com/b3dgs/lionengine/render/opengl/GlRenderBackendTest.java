@@ -165,7 +165,7 @@ final class GlRenderBackendTest
         }
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
         assertFalse(backend.isSupported(OutputFilter.HQ2X));
-        assertFalse(backend.isSupported(OutputFilter.CRT));
+        assertTrue(backend.isSupported(OutputFilter.CRT));
     }
 
     /**
@@ -386,6 +386,92 @@ final class GlRenderBackendTest
         assertEquals(GlValues.NEAREST, result.filter());
         assertNotEquals(scale.program(), glow.program());
         assertEquals(scale.program(), result.program());
+    }
+
+    /**
+     * The standard CRT runs as a post filter on the frame scaled to the geometry size, with its shader compiled with the
+     * header of the context, the standard uniforms and the logical frame size; the result is drawn without scaling
+     * (ADR-0127).
+     */
+    @Test
+    void testCrt()
+    {
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.NONE, OutputFilter.CRT));
+        assertEquals(List.of(OutputFilter.CRT), platform.getEffectiveResult().effective().filters());
+        assertFalse(platform.getEffectiveResult().degraded());
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+
+        present(platform, backend);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(3, draws.size());
+        final FakeGl.Draw scale = draws.get(0);
+        final FakeGl.Draw crt = draws.get(1);
+        final FakeGl.Draw result = draws.get(2);
+        assertNotEquals(0, scale.framebuffer());
+        assertEquals(GlValues.NEAREST, scale.filter());
+        assertNotEquals(0, crt.framebuffer());
+        assertNotEquals(scale.framebuffer(), crt.framebuffer());
+        assertEquals(GlValues.NEAREST, crt.filter());
+        assertEquals(GlShaders.fragmentHeader(GlShaders.ES_100) + GlShaders.CRT_FRAGMENT,
+                     gl.getFragmentSource(crt.program()));
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(crt.program(), GlShaders.FRAME_SIZE), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(crt.program(), GlShaders.OUTPUT_SIZE), EPSILON);
+        assertEquals(0, result.framebuffer());
+        assertEquals(scale.program(), result.program());
+    }
+
+    /**
+     * The CRT follows the chain order: after the scaling, before a custom post filter placed after it, each pass reading
+     * the output of the previous one; the custom programs get no frame size.
+     */
+    @Test
+    void testCrtChainOrder()
+    {
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.BILINEAR, OutputFilter.CRT, GLOW));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+
+        present(platform, backend);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(4, draws.size());
+        assertEquals(GlValues.LINEAR, draws.get(0).filter());
+        assertTrue(gl.getFragmentSource(draws.get(1).program()).endsWith(GlShaders.CRT_FRAGMENT));
+        assertTrue(gl.getFragmentSource(draws.get(2).program()).endsWith(GlFixtures.GLOW));
+        assertEquals(draws.get(0).framebuffer(), draws.get(2).framebuffer());
+        assertNotEquals(draws.get(1).framebuffer(), draws.get(2).framebuffer());
+        assertNull(gl.getUniform(draws.get(2).program(), GlShaders.FRAME_SIZE));
+        assertEquals(0, draws.get(3).framebuffer());
+    }
+
+    /**
+     * The CRT shader is in the subset of GLSL ES 1.00 that desktop GLSL 1.20 accepts: no version line, no precision
+     * qualifier, {@code texture2D} and {@code gl_FragColor}; on a desktop context it gets the {@code #version 120}
+     * header alone (ADR-0033, ADR-0127).
+     */
+    @Test
+    void testCrtShader()
+    {
+        assertFalse(GlShaders.CRT_FRAGMENT.contains("#version"));
+        assertFalse(GlShaders.CRT_FRAGMENT.contains("precision"));
+        assertTrue(GlShaders.CRT_FRAGMENT.contains("texture2D(u_source, uv)"));
+        assertTrue(GlShaders.CRT_FRAGMENT.contains("gl_FragColor"));
+        assertTrue(GlShaders.CRT_FRAGMENT.contains(" " + GlShaders.CRT_CURVATURE + " "));
+
+        final FakeGlContext desktop = new FakeGlContext(GlShaders.DESKTOP_120);
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, desktop, List.of(OutputFilter.CRT));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        present(platform, backend);
+        final FakeGl desktopGl = desktop.getFakeGl();
+        final int program = desktopGl.getDraws().get(1).program();
+        assertEquals("#version 120\n" + GlShaders.CRT_FRAGMENT, desktopGl.getFragmentSource(program));
     }
 
     /**

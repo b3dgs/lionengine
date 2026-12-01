@@ -37,8 +37,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Render backend of the AWT platform (ADR-0006, ADR-0022, ADR-0026, ADR-0033, ADR-0043, ADR-0046, ADR-0047,
- * REQ-SPRITE-010, REQ-FE-003, REQ-PLATFORM-001).
+ * Render backend of the AWT platform (ADR-0006, ADR-0022, ADR-0026, ADR-0033, ADR-0043, ADR-0046, ADR-0047, ADR-0127,
+ * REQ-SPRITE-010, REQ-FE-003, REQ-PLATFORM-001, REQ-FILTER-001).
  *
  * <p>
  * Created for a platform that has the {@link AwtSurface} capability ({@code platform-awt}), then attached to it before
@@ -53,9 +53,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * Textures are images created from the pixel arrays at their first use or at {@code prepare}. Output filters
  * (ADR-0063): {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR} drawn by Java2D, {@link OutputFilter#HQ2X}
- * drawn by Scale2x at a presentation scale of 2 or more (as {@code NONE} below), and the registered custom filters
- * with a CPU implementation, run on the CPU at the size of the presentation geometry (ADR-0064). Thread: the runtime
- * thread of the platform.
+ * drawn by Scale2x at a presentation scale of 2 or more (as {@code NONE} below), and the post filter
+ * {@link OutputFilter#CRT} and the registered custom filters with a CPU implementation, run on the CPU at the size of
+ * the presentation geometry (ADR-0064, ADR-0127). Thread: the runtime thread of the platform.
  * </p>
  *
  * @since 11.0.0
@@ -158,8 +158,9 @@ public final class AwtRenderBackend implements RenderBackend
      *
      * <p>
      * The scaling filters {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR} and {@link OutputFilter#HQ2X}, the
-     * last one drawn by Scale2x until the license record of {@code HQ2X} (ADR-0063), and the registered custom filters
-     * that have a CPU implementation (ADR-0064); CRT is skipped.
+     * last one drawn by Scale2x until the license record of {@code HQ2X} (ADR-0063), the post filter
+     * {@link OutputFilter#CRT} on the CPU (ADR-0127), and the registered custom filters that have a CPU implementation
+     * (ADR-0064).
      * </p>
      */
     @Override

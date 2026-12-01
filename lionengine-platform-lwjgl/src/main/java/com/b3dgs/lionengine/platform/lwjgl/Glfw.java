@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.opengl.Gl;
 
@@ -53,6 +55,15 @@ interface Glfw
      * @throws IllegalStateException If the system has no monitor.
      */
     DisplayMode getVideoMode();
+
+    /**
+     * Returns the video modes of the primary monitor.
+     *
+     * @return The video modes in the order of GLFW (ascending color depth, area, width, then refresh rate), converted
+     *         as {@link #getVideoMode()} does; empty if GLFW lists none.
+     * @throws IllegalStateException If the system has no monitor.
+     */
+    List<DisplayMode> getVideoModes();
 
     /**
      * Writes the position of the primary monitor and its work area, the part that the task bars and docks leave free.
@@ -107,6 +118,28 @@ interface Glfw
      * @param height The content height in screen coordinates (positive).
      */
     void setWindowBounds(long window, int x, int y, int width, int height);
+
+    /**
+     * Makes a window full screen on the primary monitor at a video mode, which GLFW sets on the monitor (the closest it
+     * has to the size and the refresh rate). GLFW gives the monitor its previous video mode back when the window leaves
+     * full screen, is iconified or is destroyed.
+     *
+     * @param window The window.
+     * @param mode The video mode, its size in screen coordinates, an unknown refresh rate leaving the choice to GLFW.
+     */
+    void setFullScreen(long window, DisplayMode mode);
+
+    /**
+     * Takes a full-screen window back to a window placed at a content position and size; GLFW gives the monitor its
+     * previous video mode back.
+     *
+     * @param window The window, full screen.
+     * @param x The content x in screen coordinates.
+     * @param y The content y in screen coordinates.
+     * @param width The content width in screen coordinates (positive).
+     * @param height The content height in screen coordinates (positive).
+     */
+    void setWindowed(long window, int x, int y, int width, int height);
 
     /**
      * Writes the content size of a window.

@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -45,6 +48,8 @@ final class LwjglGlfw implements Glfw
     private static final int CONTEXT_MINOR = 1;
     /** Title of the window: none. */
     private static final String TITLE = "";
+    /** Message of a system without monitor. */
+    private static final String ERROR_MONITOR = "No monitor: ";
 
     /** Binding of the OpenGL functions. */
     private final LwjglGl gl = new LwjglGl();
@@ -135,18 +140,46 @@ final class LwjglGlfw implements Glfw
         }
     }
 
+    /**
+     * Converts a video mode of GLFW.
+     *
+     * @param mode The video mode.
+     * @return The display mode: the size in screen coordinates, the refresh rate in Hz and the bit depth as the sum of
+     *         the red, green and blue bits, {@code 0} for a value the system does not report.
+     */
+    private static DisplayMode convert(GLFWVidMode mode)
+    {
+        return new DisplayMode(mode.width(),
+                               mode.height(),
+                               Math.max(DisplayMode.UNKNOWN, mode.refreshRate()),
+                               Math.max(DisplayMode.UNKNOWN, mode.redBits() + mode.greenBits() + mode.blueBits()));
+    }
+
     @Override
     public DisplayMode getVideoMode()
     {
         final GLFWVidMode mode = GLFW.glfwGetVideoMode(GLFW.glfwGetPrimaryMonitor());
         if (mode == null)
         {
-            throw new IllegalStateException("No monitor: " + error);
+            throw new IllegalStateException(ERROR_MONITOR + error);
         }
-        return new DisplayMode(mode.width(),
-                               mode.height(),
-                               Math.max(DisplayMode.UNKNOWN, mode.refreshRate()),
-                               Math.max(DisplayMode.UNKNOWN, mode.redBits() + mode.greenBits() + mode.blueBits()));
+        return convert(mode);
+    }
+
+    @Override
+    public List<DisplayMode> getVideoModes()
+    {
+        final GLFWVidMode.Buffer modes = GLFW.glfwGetVideoModes(GLFW.glfwGetPrimaryMonitor());
+        if (modes == null)
+        {
+            throw new IllegalStateException(ERROR_MONITOR + error);
+        }
+        final List<DisplayMode> converted = new ArrayList<>(modes.remaining());
+        for (int i = modes.position(); i < modes.limit(); i++)
+        {
+            converted.add(convert(modes.get(i)));
+        }
+        return converted;
     }
 
     @Override
@@ -215,6 +248,19 @@ final class LwjglGlfw implements Glfw
     {
         GLFW.glfwSetWindowPos(window, x, y);
         GLFW.glfwSetWindowSize(window, width, height);
+    }
+
+    @Override
+    public void setFullScreen(long window, DisplayMode mode)
+    {
+        final int rate = mode.isRefreshRateKnown() ? mode.refreshRate() : GLFW.GLFW_DONT_CARE;
+        GLFW.glfwSetWindowMonitor(window, GLFW.glfwGetPrimaryMonitor(), 0, 0, mode.width(), mode.height(), rate);
+    }
+
+    @Override
+    public void setWindowed(long window, int x, int y, int width, int height)
+    {
+        GLFW.glfwSetWindowMonitor(window, MemoryUtil.NULL, x, y, width, height, GLFW.GLFW_DONT_CARE);
     }
 
     @Override

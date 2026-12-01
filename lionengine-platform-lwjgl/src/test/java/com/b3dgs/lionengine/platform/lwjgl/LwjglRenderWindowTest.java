@@ -280,6 +280,60 @@ final class LwjglRenderWindowTest
     }
 
     /**
+     * The standard CRT compiled as GLSL 1.20 on the real context: on a white frame presented at a scale of 2, the upper
+     * device row of a logical row is bright and the lower one darker by the scanline, the corners are black (curvature)
+     * and darkened toward the edges (vignette) (ADR-0127).
+     */
+    @Test
+    void testCrt()
+    {
+        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
+                                                         HEIGHT,
+                                                         request(List.of(OutputFilter.CRT)),
+                                                         LwjglFixtures.SINK,
+                                                         new LwjglGlfw(),
+                                                         true);
+        try
+        {
+            final GlRenderBackend backend = new GlRenderBackend(platform, resources());
+            platform.attach(backend);
+            assertEquals(List.of(OutputFilter.CRT), platform.getEffectiveResult().effective().filters());
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+            final int white = backend.getTextureStore().create(1, 1, new int[]
+            {
+                WHITE
+            });
+            commands.add(white, 0, 0, 1, 1).scale(WIDTH, HEIGHT);
+            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
+                                                .order(ByteOrder.nativeOrder());
+            final RenderDriver driver = new RenderDriver(() ->
+            {
+                backend.present(commands);
+                GL11C.glReadPixels(0,
+                                   0,
+                                   SURFACE_WIDTH,
+                                   SURFACE_HEIGHT,
+                                   GL11C.GL_RGBA,
+                                   GL11C.GL_UNSIGNED_BYTE,
+                                   pixels);
+            });
+            platform.start(driver, driver.inbox);
+            platform.iterate();
+
+            assertColor(WHITE, pixels, SURFACE_WIDTH / 2, SURFACE_HEIGHT / 2);
+            assertColor(0xFFB2B2B2, pixels, SURFACE_WIDTH / 2, SURFACE_HEIGHT / 2 + 1);
+            assertColor(BLACK, pixels, 0, 0);
+            assertColor(BLACK, pixels, SURFACE_WIDTH - 1, SURFACE_HEIGHT - 1);
+            final int edge = color(pixels, 0, SURFACE_HEIGHT / 2) & 0xFF;
+            assertTrue(edge > 0xD0 && edge < 0xF8, () -> Integer.toHexString(edge));
+        }
+        finally
+        {
+            platform.close();
+        }
+    }
+
+    /**
      * The loop runs on the starting thread, paced, until the window is closed; the window, its context and GLFW are
      * closed when {@code start} returns, so a new platform can start.
      */

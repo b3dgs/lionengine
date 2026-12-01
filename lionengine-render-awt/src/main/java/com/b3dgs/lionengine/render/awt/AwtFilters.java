@@ -25,33 +25,35 @@ import java.util.Map;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
- * Output filters of the AWT renderer: the standard scaling filters, the registered custom filters, and the
- * presentation of the logical frame with the effective chain (ADR-0062, ADR-0063, ADR-0064, REQ-FILTER-002,
+ * Output filters of the AWT renderer: the standard filters, the registered custom filters, and the presentation of the
+ * logical frame with the effective chain (ADR-0062, ADR-0063, ADR-0064, ADR-0127, REQ-FILTER-001, REQ-FILTER-002,
  * REQ-FILTER-003, REQ-FILTER-004).
  *
  * <p>
  * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} (drawn by Scale2x),
- * and every registered custom filter that has a CPU implementation, read once at its registration; CRT is not. A
- * chain of standard filters is drawn by {@link AwtPresenter}, a chain holding a custom filter by {@link AwtCpuChain}.
- * Thread: the runtime thread.
+ * the post filter {@link OutputFilter#CRT} ({@link AwtCrt}), and every registered custom filter that has a CPU
+ * implementation, read once at its registration. A chain of standard scaling filters is drawn by {@link AwtPresenter},
+ * a chain holding a custom filter or a post filter by {@link AwtCpuChain}. Thread: the runtime thread.
  * </p>
  */
 final class AwtFilters
 {
     /**
-     * Tells whether a chain holds a custom filter.
+     * Tells whether a chain runs on the CPU: it holds a custom filter or a post filter.
      *
      * @param chain The chain.
-     * @return {@code true} if one of its filters is not standard.
+     * @return {@code true} if one of its filters is not standard or is a post filter.
      */
-    private static boolean hasCustom(List<OutputFilter> chain)
+    private static boolean hasPasses(List<OutputFilter> chain)
     {
         for (int i = 0; i < chain.size(); i++)
         {
-            if (!chain.get(i).isStandard())
+            final OutputFilter filter = chain.get(i);
+            if (!filter.isStandard() || filter.kind() == FilterKind.POST)
             {
                 return true;
             }
@@ -61,11 +63,11 @@ final class AwtFilters
 
     /** Registered custom filters by registry id. */
     private final Map<String, CustomFilter> custom = new HashMap<>();
-    /** CPU implementations of the registered custom filters by registry id, read once at registration. */
+    /** CPU implementations of the CRT and of the registered custom filters by registry id. */
     private final Map<String, CpuFilter> cpuFilters = new HashMap<>();
     /** Presenter of the standard scaling filters. */
     private final AwtPresenter presenter;
-    /** Chain run on the CPU when a custom filter is present. */
+    /** Chain run on the CPU when a custom filter or a post filter is present. */
     private final AwtCpuChain cpu;
 
     /**
@@ -78,6 +80,7 @@ final class AwtFilters
     {
         presenter = new AwtPresenter(width, height);
         cpu = new AwtCpuChain(presenter, width, height);
+        cpuFilters.put(OutputFilter.CRT.id(), new AwtCrt(height));
     }
 
     /**
@@ -115,7 +118,8 @@ final class AwtFilters
         {
             return OutputFilter.NONE.equals(filter)
                    || OutputFilter.BILINEAR.equals(filter)
-                   || OutputFilter.HQ2X.equals(filter);
+                   || OutputFilter.HQ2X.equals(filter)
+                   || OutputFilter.CRT.equals(filter);
         }
         final CustomFilter registered = custom.get(filter.id());
         return registered != null && filter.equals(registered.getFilter()) && cpuFilters.containsKey(filter.id());
@@ -133,7 +137,7 @@ final class AwtFilters
     {
         if (geometry.width() > 0 && geometry.height() > 0)
         {
-            if (hasCustom(chain))
+            if (hasPasses(chain))
             {
                 cpu.draw(graphics, frame, geometry, chain, cpuFilters);
             }
