@@ -16,7 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
-import java.util.Arrays;
+import com.b3dgs.lionengine.pathfinding.GridDistances;
+import com.b3dgs.lionengine.pathfinding.PathGrid;
 
 /**
  * The layout of a maze: its walls, its corridors, the house of the jellies and its door, the pearls and the sea stars
@@ -47,7 +48,7 @@ final class Maze
     /** No tile. */
     static final int NONE = -1;
     /** Distance of a tile that cannot be reached. */
-    static final int FAR = Integer.MAX_VALUE;
+    static final int FAR = GridDistances.UNREACHABLE;
     /** A wall. */
     static final char WALL = '#';
     /** A corridor with a pearl. */
@@ -251,6 +252,8 @@ final class Maze
     private final int[] toExit = new int[SIZE];
     /** Distance of each tile to the center of the house, through the door. */
     private final int[] toHome = new int[SIZE];
+    /** Breadth-first search of the distances. */
+    private final GridDistances search = new GridDistances(WIDTH, HEIGHT);
 
     /**
      * Reads a layout.
@@ -369,35 +372,14 @@ final class Maze
     }
 
     /**
-     * Computes the distance of every tile to a target, through the door, by a breadth-first search.
+     * Computes the distance of every tile to a target, through the door and the tunnels, by a breadth-first search.
      *
      * @param target The target.
      * @param out The distances, {@link #FAR} where the target cannot be reached.
      */
     private void distances(int target, int[] out)
     {
-        Arrays.fill(out, FAR);
-        final int[] queue = new int[SIZE];
-        int tail = 0;
-        out[target] = 0;
-        queue[0] = target;
-        tail++;
-        int head = 0;
-        while (head < tail)
-        {
-            final int tile = queue[head];
-            head++;
-            for (final Direction direction : Direction.MOVES)
-            {
-                final int next = step(tile, direction);
-                if (canEnter(next, true) && out[next] == FAR)
-                {
-                    out[next] = out[tile] + 1;
-                    queue[tail] = next;
-                    tail++;
-                }
-            }
-        }
+        search.compute(new HouseGrid(), getX(target), getY(target), true, false, out);
     }
 
     /**
@@ -562,5 +544,37 @@ final class Maze
     int getDistanceToHome(int tile)
     {
         return toHome[tile];
+    }
+
+    /**
+     * The maze as a grid for the search: a tile is passable when a jelly may enter it, the door and the house included.
+     */
+    private final class HouseGrid implements PathGrid
+    {
+        /**
+         * Creates the view of the maze.
+         */
+        HouseGrid()
+        {
+            super();
+        }
+
+        @Override
+        public int getWidth()
+        {
+            return WIDTH;
+        }
+
+        @Override
+        public int getHeight()
+        {
+            return HEIGHT;
+        }
+
+        @Override
+        public boolean isPassable(int x, int y)
+        {
+            return canEnter(tile(x, y), true);
+        }
     }
 }

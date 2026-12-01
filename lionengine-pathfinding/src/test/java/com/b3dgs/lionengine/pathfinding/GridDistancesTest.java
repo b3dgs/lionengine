@@ -1,0 +1,246 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.pathfinding;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.AllocationMeasure;
+
+/**
+ * Tests of {@link GridDistances}: the distances on open and walled grids, unreachable cells, the wrap-around on each
+ * axis, the order of the array, reuse, the refused arguments and no allocation (REQ-PATH-001, ADR-0141).
+ */
+final class GridDistancesTest
+{
+    /** Shortcut for the distance of a cell that cannot be reached. */
+    private static final int X = GridDistances.UNREACHABLE;
+
+    /**
+     * Creates the test.
+     */
+    GridDistancesTest()
+    {
+        super();
+    }
+
+    /**
+     * Computes the distances of a grid with its own size.
+     *
+     * @param grid The grid.
+     * @param targetX The column of the target.
+     * @param targetY The row of the target.
+     * @param wrapX {@code true} to wrap on X.
+     * @param wrapY {@code true} to wrap on Y.
+     * @return The distances.
+     */
+    private static int[] compute(PathGrid grid, int targetX, int targetY, boolean wrapX, boolean wrapY)
+    {
+        final int[] distances = new int[grid.getWidth() * grid.getHeight()];
+        new GridDistances(grid.getWidth(), grid.getHeight()).compute(grid,
+                                                                       targetX,
+                                                                       targetY,
+                                                                       wrapX,
+                                                                       wrapY,
+                                                                       distances);
+        return distances;
+    }
+
+    /**
+     * On an open grid the distance is the number of steps in rows and columns, in {@code y * width + x} order.
+     */
+    @Test
+    void testOpen()
+    {
+        final int[] distances = compute(new TextGrid(".....", ".....", "....."), 2, 1, false, false);
+
+        assertArrayEquals(new int[]
+        {
+            3, 2, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 2, 3
+        }, distances);
+    }
+
+    /**
+     * Rows are not flipped: the target in row {@code 0} is at the first values of the array.
+     */
+    @Test
+    void testRowOrder()
+    {
+        final int[] distances = compute(new TextGrid("...", "...", "..."), 0, 0, false, false);
+
+        assertEquals(0, distances[0]);
+        assertEquals(1, distances[1]);
+        assertEquals(1, distances[3]);
+        assertEquals(4, distances[8]);
+    }
+
+    /**
+     * Walls make the path go around, and walls themselves and a closed pocket are unreachable.
+     */
+    @Test
+    void testWalls()
+    {
+        final int[] distances = compute(new TextGrid("..#..", ".####", "....#", "###.."), 0, 0, false, false);
+
+        assertArrayEquals(new int[]
+        {
+            0, 1, X, X, X, 1, X, X, X, X, 2, 3, 4, 5, X, X, X, X, 6, 7
+        }, distances);
+    }
+
+    /**
+     * A move off an edge reaches the opposite edge only on an axis that wraps.
+     */
+    @Test
+    void testWrap()
+    {
+        final TextGrid row = new TextGrid(".....");
+        assertArrayEquals(new int[]
+        {
+            0, 1, 2, 3, 4
+        }, compute(row, 0, 0, false, false));
+        assertArrayEquals(new int[]
+        {
+            0, 1, 2, 2, 1
+        }, compute(row, 0, 0, true, false));
+        assertArrayEquals(new int[]
+        {
+            0, 1, 2, 3, 4
+        }, compute(row, 0, 0, false, true));
+
+        final TextGrid column = new TextGrid(".", ".", ".", ".", ".");
+        assertArrayEquals(new int[]
+        {
+            0, 1, 2, 3, 4
+        }, compute(column, 0, 0, true, false));
+        assertArrayEquals(new int[]
+        {
+            0, 1, 2, 2, 1
+        }, compute(column, 0, 0, false, true));
+    }
+
+    /**
+     * A tunnel is taken only through passable cells on both sides.
+     */
+    @Test
+    void testWrapBlocked()
+    {
+        assertArrayEquals(new int[]
+        {
+            0, 1, 2, 3, X
+        }, compute(new TextGrid("....#"), 0, 0, true, false));
+    }
+
+    /**
+     * A grid of one cell, and a target on a corner of a larger grid.
+     */
+    @Test
+    void testSmall()
+    {
+        assertArrayEquals(new int[]
+        {
+            0
+        }, compute(new TextGrid("."), 0, 0, true, true));
+        assertArrayEquals(new int[]
+        {
+            2, 1, 1, 0
+        }, compute(new TextGrid("..", ".."), 1, 1, false, false));
+    }
+
+    /**
+     * The same search is reused for several targets and wrap settings, and writes only the cells of the grid.
+     */
+    @Test
+    void testReuse()
+    {
+        final TextGrid grid = new TextGrid("...", "...");
+        final GridDistances search = new GridDistances(3, 2);
+        final int[] distances = new int[8];
+        Arrays.fill(distances, -7);
+
+        search.compute(grid, 0, 0, false, false, distances);
+        assertArrayEquals(new int[]
+        {
+            0, 1, 2, 1, 2, 3, -7, -7
+        }, distances);
+
+        search.compute(grid, 2, 1, true, false, distances);
+        assertArrayEquals(new int[]
+        {
+            2, 2, 1, 1, 1, 0, -7, -7
+        }, distances);
+    }
+
+    /**
+     * The arguments are refused and nothing is written.
+     */
+    @Test
+    void testRefusals()
+    {
+        assertThrows(IllegalArgumentException.class, () -> new GridDistances(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> new GridDistances(1, -1));
+        assertThrows(IllegalArgumentException.class, () -> new GridDistances(Integer.MAX_VALUE, 2));
+        final GridDistances search = new GridDistances(3, 1);
+        final TextGrid grid = new TextGrid(".#.");
+        final TextGrid other = new TextGrid("..", "..");
+        final int[] distances =
+        {
+            5, 5, 5
+        };
+
+        assertThrows(IllegalArgumentException.class, () -> search.compute(null, 0, 0, false, false, distances));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, 0, false, false, null));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(other, 0, 0, false, false, distances));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, 0, false, false, new int[2]));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 1, 0, false, false, distances));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 3, 0, false, false, distances));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, -1, 0, false, false, distances));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, 1, false, false, distances));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, -1, false, false, distances));
+        assertArrayEquals(new int[]
+        {
+            5, 5, 5
+        }, distances);
+    }
+
+    /**
+     * A search allocates nothing in steady state.
+     */
+    @Test
+    void testNoAllocation()
+    {
+        final TextGrid grid = new TextGrid("..#....", ".##.##.", "......#", "##.#...");
+        final GridDistances search = new GridDistances(7, 4);
+        final int[] distances = new int[28];
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < 1000; i++)
+            {
+                search.compute(grid, 0, 0, i % 2 == 0, i % 3 == 0, distances);
+            }
+        }, 1024L);
+
+        assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
+    }
+}
