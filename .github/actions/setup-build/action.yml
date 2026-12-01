@@ -1,0 +1,53 @@
+# Java and Maven of every build job (ADR-0042: JDK 25, Maven 3.9), in one place: build.yml and
+# auto-merge-agent-prs.yml used to repeat these steps in each job.
+# The Maven distribution is cached, so that a hit downloads nothing from Maven Central; a miss downloads it and
+# retries twice when Maven Central limits the rate (HTTP 429), after 60 s then 180 s.
+# Actions are pinned to the commits used by the master workflow ci-cd.yml.
+name: Set up the build tools
+description: JDK 25 (Temurin) and Maven 3.9.14, with the Maven distribution cached and its download retried
+
+runs:
+  using: composite
+  steps:
+    - name: Java
+      uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+      with:
+        distribution: temurin
+        java-version: 25
+
+    - name: Maven distribution cache (no download from Maven Central on a hit)
+      uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+      with:
+        path: ${{ runner.tool_cache }}/maven/3.9.14
+        key: maven-dist-3.9.14-${{ runner.os }}-${{ runner.arch }}
+
+    - name: Maven
+      id: maven
+      continue-on-error: true
+      uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
+      with:
+        maven-version: 3.9.14
+
+    - name: Wait before retrying the Maven download (rate limit of Maven Central)
+      if: steps.maven.outcome == 'failure'
+      shell: bash
+      run: sleep 60
+
+    - name: Maven (retry)
+      id: maven-retry
+      if: steps.maven.outcome == 'failure'
+      continue-on-error: true
+      uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
+      with:
+        maven-version: 3.9.14
+
+    - name: Wait longer before the last Maven download attempt
+      if: steps.maven-retry.outcome == 'failure'
+      shell: bash
+      run: sleep 180
+
+    - name: Maven (last retry)
+      if: steps.maven-retry.outcome == 'failure'
+      uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
+      with:
+        maven-version: 3.9.14
