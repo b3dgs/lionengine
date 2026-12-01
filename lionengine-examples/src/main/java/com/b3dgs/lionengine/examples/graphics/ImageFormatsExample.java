@@ -24,15 +24,17 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Loads a PNG image and a BMP image through one image cache, the BMP with the optional ImageIO decoder (REQ-SPRITE-009,
- * REQ-SPRITE-002, REQ-SPR-001).
+ * Loads a PNG image, a GIF image and a BMP image through one image cache, the BMP with the optional ImageIO decoder
+ * (REQ-SPRITE-009, REQ-SPRITE-002, REQ-SPR-001).
  *
  * <p>
- * The cache decodes PNG with the built-in decoder. For any other format, the game registers the desktop decoder of the
- * {@code graphics-imageio} module explicitly, one extension at a time, here {@code bmp} and {@code jpg}; nothing is
- * registered by itself (ADR-0020). The decoder takes the pixel limit of the game, here far below the default, so that
- * an oversized file from an untrusted source is refused with an {@code ImageDecodingException} before its pixels are
- * allocated (ADR-0054). The module is desktop only: an Android game registers its own decoder module instead.
+ * The cache decodes PNG and GIF with the built-in decoders, registered for {@code png} and {@code gif} by default
+ * (ADR-0120): the same pixels on every platform, the transparent color of a GIF included. For any other format, the
+ * game registers the desktop decoder of the {@code graphics-imageio} module explicitly, one extension at a time, here
+ * {@code bmp} and {@code jpg}; nothing else is registered by itself (ADR-0020). The decoder takes the pixel limit of
+ * the game, here far below the default, so that an oversized file from an untrusted source is refused with an
+ * {@code ImageDecodingException} before its pixels are allocated (ADR-0054). The module is desktop only: an Android
+ * game registers its own decoder module instead.
  * </p>
  *
  * @since 11.0.0
@@ -41,6 +43,8 @@ public final class ImageFormatsExample
 {
     /** Key of the PNG image, in the game data. */
     public static final ResourceKey SPRITE = new ResourceKey("sprites/hero.png");
+    /** Key of the GIF image, in the game data. */
+    public static final ResourceKey ICON = new ResourceKey("icons/coin.gif");
     /** Key of the BMP image, in the game data. */
     public static final ResourceKey BACKGROUND = new ResourceKey("backgrounds/sky.bmp");
     /** Largest pixel count of an image decoded by ImageIO: 4096 by 4096. */
@@ -55,11 +59,12 @@ public final class ImageFormatsExample
     }
 
     /**
-     * Loads {@link #SPRITE} and {@link #BACKGROUND}, then releases them.
+     * Loads {@link #SPRITE}, {@link #ICON} and {@link #BACKGROUND}, then releases them.
      *
-     * @param resources The resources holding both images.
+     * @param resources The resources holding the three images.
      * @param textures The texture store of the render backend.
-     * @return The size of the background and its top-left pixel, and the number of cached images while in use.
+     * @return The size of the background and its top-left pixel, the top-left pixel of the icon, and the number of
+     *         cached images while in use.
      */
     public static Result run(Resources resources, TextureStore textures)
     {
@@ -69,12 +74,15 @@ public final class ImageFormatsExample
         cache.setDecoder("jpg", decoder);
 
         final Image sprite = cache.load(SPRITE);
+        final Image icon = cache.load(ICON);
         final Image background = cache.load(BACKGROUND);
         final Result result = new Result(background.getWidth(),
                                          background.getHeight(),
                                          background.getPixel(0, 0),
+                                         icon.getPixel(0, 0),
                                          cache.size());
         sprite.release();
+        icon.release();
         background.release();
         return result;
     }
@@ -85,10 +93,11 @@ public final class ImageFormatsExample
      * @param width The width of the background in pixels.
      * @param height The height of the background in pixels.
      * @param topLeft The top-left pixel of the background, packed {@code 0xAARRGGBB}.
-     * @param cached The number of cached images while both were in use.
+     * @param iconTopLeft The top-left pixel of the icon, packed {@code 0xAARRGGBB}.
+     * @param cached The number of cached images while the three were in use.
      * @since 11.0.0
      */
-    public record Result(int width, int height, int topLeft, int cached)
+    public record Result(int width, int height, int topLeft, int iconTopLeft, int cached)
     {
         // Value type of the example.
     }

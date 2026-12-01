@@ -27,6 +27,7 @@ import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.graphics.GifWriter;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
@@ -38,7 +39,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 final class ImageFormatsExampleTest
 {
     /**
-     * The PNG image and the BMP image load through the one cache, and the BMP decodes to its pixels.
+     * The PNG, GIF and BMP images load through the one cache, the GIF with its transparent color, and the BMP decodes
+     * to its pixels.
      *
      * @throws IOException If an image cannot be written.
      */
@@ -57,6 +59,13 @@ final class ImageFormatsExampleTest
                 0xFFFFFFFF
             }).write());
         }
+        try (OutputStream output = memory.openWrite(ImageFormatsExample.ICON))
+        {
+            output.write(new GifWriter(2, 1).setGlobalTable(0xFFCC00, 0x000000)
+                                            .setTransparent(0)
+                                            .setIndexes(0, 1)
+                                            .write());
+        }
         try (OutputStream output = memory.openWrite(ImageFormatsExample.BACKGROUND))
         {
             output.write(encoded.toByteArray());
@@ -68,6 +77,7 @@ final class ImageFormatsExampleTest
         assertEquals(3, result.width());
         assertEquals(2, result.height());
         assertEquals(0xFF336699, result.topLeft());
-        assertEquals(2, result.cached());
+        assertEquals(0x00000000, result.iconTopLeft());
+        assertEquals(3, result.cached());
     }
 }

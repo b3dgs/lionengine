@@ -41,6 +41,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -60,8 +61,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * size and the effective screen mode, the frame presented upright into the presentation geometry (a 2 by 2 texture
  * scaled to the whole logical frame, each quarter read back from the surface), the loop stopped while the activity is
  * paused and running again once resumed, the focus lost to the activity shown over it told to the focus listener on the
- * GL thread, a close request vetoed then accepted with the back key, and the activity finished by the platform. The
- * pixels are those of the JVM checks of the renderer against the AWT renderer.
+ * GL thread, a close request vetoed then accepted with the back key, the activity finished by the platform, and its GL
+ * thread ended once the activity is destroyed, so that an object confined to the GL thread is handed to another thread
+ * (ADR-0119). The pixels are those of the JVM checks of the renderer against the AWT renderer.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidPlatformTest
@@ -122,8 +124,8 @@ public final class AndroidPlatformTest
     }
 
     /**
-     * The platform runs the game on its GL thread, presents it upright, pauses with the activity and stops on a close
-     * request accepted by the game.
+     * The platform runs the game on its GL thread, presents it upright, pauses with the activity, stops on a close
+     * request accepted by the game, and ends its GL thread once the activity is destroyed.
      */
     @Test
     public void testPlatform()
@@ -163,6 +165,8 @@ public final class AndroidPlatformTest
             assertTrue(waitFor(() -> scenario.getState() == Lifecycle.State.DESTROYED));
             assertEquals(2, game.closeRequests.get());
             assertFalse(game.loop.isRunning());
+            assertFalse(game.glThread.isAlive());
+            game.confinement.check();
         }
     }
 
@@ -234,6 +238,8 @@ public final class AndroidPlatformTest
         final AtomicInteger closeRequests = new AtomicInteger();
         /** Focus losses told to the focus listener. */
         final AtomicInteger focusLost = new AtomicInteger();
+        /** Object confined to the GL thread by the render callback, like a cache of the game. */
+        final ThreadConfinement confinement = new ThreadConfinement("Game");
         /** Colors read at the center of each quarter of the presented frame. */
         final int[] quarters = new int[COLORS.length];
         /** Pixel read back. */
@@ -252,6 +258,8 @@ public final class AndroidPlatformTest
         private int texture;
         /** Name of the thread of the render callback. */
         volatile String thread;
+        /** Thread of the render callback. */
+        volatile Thread glThread;
         /** Generation of the context seen by the render callback. */
         volatile int generation;
         /** Surface width seen by the render callback. */
@@ -311,7 +319,9 @@ public final class AndroidPlatformTest
             commands.clear();
             commands.add(texture, 0, 0, 2, 2).scale(WIDTH / 2.0F, HEIGHT / 2.0F);
             backend.present(commands);
-            thread = Thread.currentThread().getName();
+            confinement.check();
+            glThread = Thread.currentThread();
+            thread = glThread.getName();
             generation = context.getGeneration();
             surfaceWidth = platform.getSurfaceWidth();
             surfaceHeight = platform.getSurfaceHeight();

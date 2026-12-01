@@ -48,6 +48,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorMapping;
 import com.b3dgs.lionengine.graphics.ColorMatrix;
 import com.b3dgs.lionengine.graphics.ColorTransform;
+import com.b3dgs.lionengine.graphics.GifDecoder;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -68,13 +69,12 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@code graphics} on Android API 21 (ADR-0044): the pixel buffer, the PNG decoder with its size limits
- * (ADR-0054), whose {@code java.util.zip.Inflater} and {@code CRC32} are verified by the probes, the image cache over
- * the memory provider, the sheets, the animations, the sprites, the color transforms and the template color variants.
- * The images are
- * written here with the API 21 methods only, as the JVM fixture {@code PngWriter} writes them; expected values are the
- * ones of the JVM tests
- * (PixelBufferTest, PngDecoderTest, PngDecoderContractTest, ImageCacheTest, SpriteTest, ColorTransformTest,
- * ColorMappingTest, TemplateVariantTest, AnimationTest, AnimatorTest, AnimatedSpriteTest).
+ * (ADR-0054), whose {@code java.util.zip.Inflater} and {@code CRC32} are verified by the probes, the GIF decoder
+ * (ADR-0120), the image cache over the memory provider, the sheets, the animations, the sprites, the color transforms
+ * and the template color variants. The PNG images are written here with the API 21 methods only, as the JVM fixture
+ * {@code PngWriter} writes them, and the GIF image is a file written by Pillow; expected values are the ones of the JVM
+ * tests (PixelBufferTest, PngDecoderTest, PngDecoderContractTest, GifDecoderTest, ImageCacheTest, SpriteTest,
+ * ColorTransformTest, ColorMappingTest, TemplateVariantTest, AnimationTest, AnimatorTest, AnimatedSpriteTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class GraphicsTest
@@ -540,6 +540,44 @@ public final class GraphicsTest
         red.release();
         assertEquals(0, cache.size());
         assertTrue(textures.alive.isEmpty());
+    }
+
+    /**
+     * The built-in GIF decoder, registered for {@code gif} by default, decodes a GIF image written by another encoder
+     * (Pillow) with its transparent color, the same pixels as on the JVM, where the platform decoder of API 21 loses
+     * the transparency (ADR-0120).
+     *
+     * @throws IOException If the image cannot be written.
+     */
+    @Test
+    public void testGifDecoder() throws IOException
+    {
+        final byte[] gif =
+        {
+            71, 73, 70, 56, 57, 97, 4, 0, 3, 0, -127, 0, 0, -32, 48, 32, 48, -56, 64, 32, 64, -32, 0, 0, 0, 33, -7, 4,
+            1, 0, 0, 3, 0, 44, 0, 0, 0, 0, 4, 0, 3, 0, 0, 8, 14, 0, 1, 4, 16, 48, 96, -128, -128, 0, 2, 3, 24, 12, 8,
+            0, 59
+        };
+        final int red = 0xFFE03020;
+        final int green = 0xFF30C840;
+        final int blue = 0xFF2040E0;
+        final int[] expected =
+        {
+            red, green, blue, 0, 0, blue, green, red, green, green, 0, blue
+        };
+        final ResourceKey key = new ResourceKey("sprites/hero.gif");
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(key))
+        {
+            output.write(gif);
+        }
+        final ImageCache cache = new ImageCache(new Resources(memory), new Textures());
+
+        assertArrayEquals(expected, new GifDecoder().decode(new ByteArrayInputStream(gif)).copyPixels());
+        final Image image = cache.load(key);
+        assertArrayEquals(expected, image.copyToBuffer().copyPixels());
+        image.release();
+        assertThrows(ImageDecodingException.class, () -> new GifDecoder(11).decode(new ByteArrayInputStream(gif)));
     }
 
     /**

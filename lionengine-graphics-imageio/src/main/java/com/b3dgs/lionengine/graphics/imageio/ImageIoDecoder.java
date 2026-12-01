@@ -40,8 +40,9 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
  * on a standard JDK, plus the formats of any reader plug-in on the class path. The format is recognized from the
  * content of the stream, not from a file name. The application registers the decoder explicitly, for each extension
  * that it wants to load through it, for example {@code imageCache.setDecoder("jpg", new ImageIoDecoder())}; nothing is
- * registered or discovered by the engine (ADR-0020). PNG stays on {@link PngDecoder}, which gives the same pixels on
- * every platform; ImageIO may differ from it in color handling.
+ * registered or discovered by the engine (ADR-0020). PNG and GIF stay on {@link PngDecoder} and
+ * {@link com.b3dgs.lionengine.graphics.GifDecoder}, registered by default (ADR-0120), which give the same pixels on
+ * every platform; ImageIO may differ from them in color handling.
  * </p>
  *
  * <p>

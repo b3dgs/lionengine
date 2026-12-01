@@ -216,11 +216,12 @@ public final class ShortSoundCache
      * @param decoder The decoder (never {@code null}).
      * @throws IllegalArgumentException If the extension is {@code null}, empty or has a dot, or the decoder is
      *             {@code null}.
-     * @throws IllegalStateException If called on another thread than the owner of the cache.
+     * @throws IllegalStateException If called on another thread than the owner of the cache; before its first use, the
+     *             cache has no owner and any thread may register decoders, the thread that wires the game (ADR-0119).
      */
     public void setDecoder(String extension, AudioDecoder decoder)
     {
-        thread.check();
+        thread.checkConfiguration();
         checkNotNull(extension, "Extension");
         checkNotNull(decoder, "Decoder");
         if (extension.isEmpty() || extension.indexOf(DOT) >= 0)

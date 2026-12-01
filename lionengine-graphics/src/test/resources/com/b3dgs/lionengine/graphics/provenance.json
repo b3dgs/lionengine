@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0 (its own GIF LZW encoder), optimize off, interlaced or not",
+  "model": "none: deterministic noise computed by a formula, no AI model",
+  "date": "2026-12-01",
+  "comment": "Images of GifDecoderTest (ADR-0120): 64 by 48 pixels, 256 colors (index i is (i, 3i, 7i) modulo 256), the index of each pixel given by the 32-bit hash of GifDecoderTest.noise(x, y); written by an independent encoder, so that the decoder is checked on real compressed data that fills the LZW table."
+}
