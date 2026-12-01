@@ -94,6 +94,16 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
         return gl;
     }
 
+    /**
+     * Returns the GL thread.
+     *
+     * @return The thread of the GL callbacks, {@code null} before the first context.
+     */
+    Thread getThread()
+    {
+        return thread;
+    }
+
     @Override
     public int getGeneration()
     {

@@ -42,11 +42,10 @@ import com.b3dgs.lionengine.runtime.Scene;
  * </p>
  *
  * <p>
- * The images are acquired when the scene is created, while the game is wired, and released when it is disposed, once
- * the loop has stopped ({@code SceneManager.clear()}): both happen on the thread that wires the game, which owns the
- * image cache (ADR-0055); the runtime thread only animates and draws them. A scene that acquired them in
- * {@link #enter()}, on the runtime thread, could not release them after the loop stopped, on the desktop and on
- * Android alike ({@code OQ-187}).
+ * The images are acquired when the scene enters and released when it exits, on the runtime thread, which owns the
+ * image cache (ADR-0055). When the game ends, it clears its scenes once the loop has stopped, on the thread that
+ * started the platform: the platform has ended its runtime thread by then, so the cache accepts the release there
+ * (ADR-0119).
  * </p>
  *
  * @since 11.0.0
@@ -81,43 +80,36 @@ public final class DesertRun implements Scene
     /** Horizontal position of the center of the runner when the scene enters: just outside the frame on the left. */
     public static final double START = -CELL_WIDTH / 2.0;
 
+    /** Image cache of the game, with the JPEG decoder of the platform registered. */
+    private final ImageCache cache;
     /** Render commands of the frame. */
     private final CommandBuffer commands;
-    /** Backdrop image, acquired until the scene is disposed. */
-    private final Image backdropImage;
-    /** Sheets of the scene, acquired until the scene is disposed. */
-    private final SheetGroup sheets;
+    /** Backdrop image, acquired while the scene is active. */
+    private Image backdropImage;
+    /** Sheets of the scene, acquired while the scene is active. */
+    private SheetGroup sheets;
     /** Backdrop sprite. */
-    private final Sprite backdropSprite;
+    private Sprite backdropSprite;
     /** Runner sprite and its animation. */
-    private final AnimatedSprite runner;
+    private AnimatedSprite runner;
     /** Horizontal position of the runner at the last step, in pixels. */
     private double x;
     /** Horizontal position of the runner at the step before, in pixels. */
     private double previousX;
 
     /**
-     * Creates the scene and acquires its images, on the thread that wires the game.
+     * Creates the scene; its images are acquired when it enters.
      *
      * @param cache The image cache of the game, reading {@link #BACKDROP} and {@link #RUNNER_IMAGE}, with a decoder
      *            registered for {@code jpg}.
      * @param commands The render commands of the frame, cleared and presented by the render callback.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If an image is missing or unreadable.
-     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image is invalid.
      */
     public DesertRun(ImageCache cache, CommandBuffer commands)
     {
         super();
 
+        this.cache = cache;
         this.commands = commands;
-        backdropImage = cache.load(BACKDROP);
-        backdropSprite = new Sprite(backdropImage);
-        backdropSprite.setPivot(0.0, 0.0);
-        sheets = new SheetGroup(cache);
-        runner = new AnimatedSprite(new Sprite(sheets.add(RUNNER_SHEET,
-                                                          RUNNER_IMAGE,
-                                                          new SheetGrid(CELL_WIDTH, CELL_HEIGHT))));
-        runner.getSprite().setLayer(1);
     }
 
     /**
@@ -141,14 +133,25 @@ public final class DesertRun implements Scene
     }
 
     /**
-     * Starts the run from the left of the frame.
+     * Acquires the images and starts the run from the left of the frame.
+     *
+     * @throws com.b3dgs.lionengine.resources.ResourceException If an image is missing or unreadable.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image is invalid.
      */
     @Override
     public void enter()
     {
+        backdropImage = cache.load(BACKDROP);
+        backdropSprite = new Sprite(backdropImage);
+        backdropSprite.setPivot(0.0, 0.0);
+        sheets = new SheetGroup(cache);
+        runner = new AnimatedSprite(new Sprite(sheets.add(RUNNER_SHEET,
+                                                          RUNNER_IMAGE,
+                                                          new SheetGrid(CELL_WIDTH, CELL_HEIGHT))));
+        runner.getSprite().setLayer(1);
+        runner.play(RUN);
         x = START;
         previousX = START;
-        runner.play(RUN);
     }
 
     @Override
@@ -172,21 +175,18 @@ public final class DesertRun implements Scene
     }
 
     /**
-     * Stops the animation; the images stay acquired until the scene is disposed.
+     * Releases the images.
      */
     @Override
     public void exit()
     {
-        runner.stop();
+        sheets.release();
+        backdropImage.release();
     }
 
-    /**
-     * Releases the images, on the thread that created the scene, once the loop has stopped.
-     */
     @Override
     public void dispose()
     {
-        sheets.release();
-        backdropImage.release();
+        // The images were released on exit.
     }
 }

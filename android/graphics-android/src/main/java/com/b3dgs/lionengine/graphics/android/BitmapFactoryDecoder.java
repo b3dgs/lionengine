@@ -37,8 +37,10 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
  * from API 21, plus the formats of later Android versions (HEIF from API 28, for example). The format is recognized
  * from the content of the stream, not from a file name. The application registers the decoder explicitly, for each
  * extension that it wants to load through it, for example {@code imageCache.setDecoder("jpg", new
- * BitmapFactoryDecoder())}; nothing is registered or discovered by the engine (ADR-0020). PNG stays on
- * {@link PngDecoder}, which gives the same pixels on every platform.
+ * BitmapFactoryDecoder())}; nothing is registered or discovered by the engine (ADR-0020). PNG and GIF stay on
+ * {@link PngDecoder} and {@link com.b3dgs.lionengine.graphics.GifDecoder}, registered by default (ADR-0120), which
+ * give the same pixels on every platform; registering this decoder for {@code gif} gives the platform pixels instead,
+ * without transparency on API 21 and 22.
  * </p>
  *
  * <p>

@@ -43,7 +43,7 @@ Next batch: [`multiplayer.md`](multiplayer.md) batch 4 (interpolation of the pro
 | 1–2 | [`scenes.md`](scenes.md) | 4 | 1 (2026-11-24), 2 (2026-11-26, #935), 3 (2026-11-26, #936), 4 (2026-11-26, #937) | none |
 | 1 | [`resources.md`](resources.md) | 4 | 1 and 2 (2026-11-24), 3 (2026-11-25, with sprite sheet batch 2), 4 in part (2026-12-01, `resources-android` with [`android-frontend.md`](android-frontend.md) batch 2, ADR-0116) | 4 (`resources-archive`) |
 | 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 3 | 1 and 2 (2026-11-24), 3 (2026-11-25) | none |
-| 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105, `graphics-imageio`); `graphics-android` with [`android-frontend.md`](android-frontend.md) batch 2 (2026-12-01, ADR-0116) | none |
+| 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105, `graphics-imageio`); `graphics-android` with [`android-frontend.md`](android-frontend.md) batch 2 (2026-12-01, ADR-0116); built-in `GifDecoder` (2026-12-01, ADR-0120, `OQ-188`) | none |
 | 2 | [`sprite.md`](sprite.md) | 5 | 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111, `BitmapFont` and `TextAlign`, `BitmapFontExample`) | none; `REQ-SPRITE-004` parity waits for [`android-frontend.md`](android-frontend.md) batch 5 |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | 3 | 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934) | none |
 | 2 | [`display-modes.md`](display-modes.md) | 5 | 1 (2026-11-26, #938), 2 (2026-11-26, #939), 3 (2026-11-26, #940, delivered by earlier batches and recorded), 4 (2026-11-26, #941, review; `OQ-174` raised), 5 (2026-11-30, window size, ADR-0102) | none |

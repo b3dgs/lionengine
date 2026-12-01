@@ -100,11 +100,12 @@ public final class LongSoundLoader
      * @param decoder The decoder (never {@code null}).
      * @throws IllegalArgumentException If the extension is {@code null}, empty or has a dot, or the decoder is
      *             {@code null}.
-     * @throws IllegalStateException If called on another thread than the owner of the loader.
+     * @throws IllegalStateException If called on another thread than the owner of the loader; before its first use, the
+     *             loader has no owner and any thread may register decoders, the thread that wires the game (ADR-0119).
      */
     public void setDecoder(String extension, AudioStreamDecoder decoder)
     {
-        thread.check();
+        thread.checkConfiguration();
         ShortSoundCache.checkNotNull(extension, "Extension");
         ShortSoundCache.checkNotNull(decoder, "Decoder");
         if (extension.isEmpty() || extension.indexOf(DOT) >= 0)

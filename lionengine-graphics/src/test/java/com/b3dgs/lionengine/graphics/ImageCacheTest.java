@@ -28,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -254,6 +256,23 @@ final class ImageCacheTest
         assertTrue(exception.getMessage().endsWith(path), exception.getMessage());
         assertEquals(0, cache.size());
         assertEquals(0, provider.getOpened());
+    }
+
+    /**
+     * The built-in GIF decoder is registered for {@code gif} by default (ADR-0120).
+     */
+    @Test
+    void testGifDefault()
+    {
+        final ResourceKey gif = new ResourceKey("sprites/hero.gif");
+        provider.put(gif,
+                     new GifWriter(2, 1).setGlobalTable(0xFF0000, 0x00FF00).setTransparent(1).setIndexes(0, 1).write());
+
+        final Image image = cache.load(gif);
+        assertEquals(2, image.getWidth());
+        assertEquals(0xFFFF0000, image.getPixel(0, 0));
+        assertEquals(0x00000000, image.getPixel(1, 0));
+        image.release();
     }
 
     /**
@@ -642,6 +661,48 @@ final class ImageCacheTest
         assertThrows(IllegalArgumentException.class, () -> cache.loadAsync(HERO, null, inbox));
         assertThrows(IllegalArgumentException.class, () -> cache.loadAsync(HERO, workers, null));
         assertEquals(0, workers.getPendingCount());
+    }
+
+    /**
+     * Decoders registered while the game is wired, on another thread and before any use, do not bind the cache: the
+     * runtime thread then owns it at its first load (ADR-0119).
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testDecoderRegisteredWhileWiring() throws InterruptedException
+    {
+        final ResourceKey raw = new ResourceKey("sprites/hero.raw");
+        provider.put(raw, new byte[0]);
+        final CountDownLatch registered = new CountDownLatch(1);
+        final CountDownLatch end = new CountDownLatch(1);
+        final Thread wiring = new Thread(() ->
+        {
+            cache.setDecoder("raw", input -> new PixelBuffer(4, 4));
+            registered.countDown();
+            try
+            {
+                end.await();
+            }
+            catch (final InterruptedException exception)
+            {
+                Thread.currentThread().interrupt();
+            }
+        }, "wiring");
+        wiring.start();
+        try
+        {
+            assertTrue(registered.await(10L, TimeUnit.SECONDS));
+            final Image image = cache.load(raw);
+
+            assertEquals(4, image.getWidth());
+            image.release();
+        }
+        finally
+        {
+            end.countDown();
+            wiring.join();
+        }
     }
 
     /**

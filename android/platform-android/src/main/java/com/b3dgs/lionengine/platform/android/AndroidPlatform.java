@@ -25,6 +25,8 @@ import android.os.Build;
 import android.os.Looper;
 import android.view.Display;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -66,9 +68,10 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * background (no background frame rate, ADR-0052); when it resumes, the loop resumes without catching up the time
  * spent. Focus changes are posted as focus events. The back key (or the back callback from API 33) is a close
  * request: the loop stops unless a {@link CloseListener} vetoes it. When the loop stops, the platform finishes the
- * activity; when the activity is destroyed, the platform stops the loop and closes its worker pool, and the game
- * releases what it holds in its {@code onDestroy}, after calling {@code super.onDestroy()}: the GL thread no longer
- * runs then, and the GL objects went with the surface. The game declares the configuration changes it handles itself
+ * activity; when the activity is destroyed, the platform stops the loop, ends the GL thread (the surface is detached,
+ * which ends it, and the platform waits for it) and closes its worker pool, and the game releases what it holds in its
+ * {@code onDestroy}, after calling {@code super.onDestroy()}: the GL thread has ended then, so the caches it used accept
+ * their release on the main thread (ADR-0119), and the GL objects went with the surface. The game declares the configuration changes it handles itself
  * in its manifest ({@code android:configChanges}, at least {@code orientation|screenSize|screenLayout|keyboardHidden}),
  * so that a rotation resizes the surface instead of recreating the activity; an activity recreated by the system
  * starts a new game. Each new GL context after the first is posted as a context loss followed by a restoration; the
@@ -89,6 +92,8 @@ public final class AndroidPlatform implements Platform
 {
     /** Number of loading workers on Android (ADR-0031). */
     private static final int WORKERS = 1;
+    /** Longest wait for the end of the GL thread when the activity is destroyed, in milliseconds. */
+    private static final long END_MILLIS = 2000L;
     /** Message of a second start. */
     private static final String ERROR_STARTED = "Android platform already started";
     /** Message of a call from another thread than the main thread. */
@@ -305,14 +310,41 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
-     * Stops the loop and releases the platform, when the activity is destroyed.
+     * Stops the loop, ends the GL thread and releases the platform, when the activity is destroyed.
      */
     void destroyed()
     {
         driver.stop();
+        endGlThread();
         workerPool.close();
         activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
         AndroidBack.unregister(activity, backCallback);
+    }
+
+    /**
+     * Ends the GL thread, so that the objects confined to it may be released on the main thread (ADR-0119): detaching
+     * the surface from its window makes it end its GL thread and wait for it, then the platform waits until the thread
+     * has terminated.
+     */
+    private void endGlThread()
+    {
+        final ViewParent parent = view.getParent();
+        if (parent instanceof final ViewGroup group)
+        {
+            group.removeView(view);
+        }
+        final Thread thread = renderer.getThread();
+        if (thread != null)
+        {
+            try
+            {
+                thread.join(END_MILLIS);
+            }
+            catch (final InterruptedException exception)
+            {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     /**

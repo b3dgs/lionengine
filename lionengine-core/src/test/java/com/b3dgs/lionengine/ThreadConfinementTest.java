@@ -106,7 +106,8 @@ final class ThreadConfinementTest
 
     /**
      * The owner is the thread of the first check, not the thread that created the object: a cache created while
-     * wiring the game belongs to the runtime thread that uses it first.
+     * wiring the game belongs to the runtime thread that uses it first, and is refused elsewhere while that thread
+     * runs.
      *
      * @throws InterruptedException If interrupted.
      */
@@ -114,10 +115,106 @@ final class ThreadConfinementTest
     void testOwnerIsFirstUser() throws InterruptedException
     {
         final ThreadConfinement confinement = new ThreadConfinement("Cache");
+        final CountDownLatch checked = new CountDownLatch(1);
+        final CountDownLatch end = new CountDownLatch(1);
+        final Thread runtime = new Thread(() ->
+        {
+            confinement.check();
+            checked.countDown();
+            awaitQuietly(end);
+        }, "lionengine-runtime");
+        runtime.start();
+        try
+        {
+            assertTrue(checked.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            final IllegalStateException failure = assertThrows(IllegalStateException.class, confinement::check);
+            assertTrue(failure.getMessage().contains("belongs to the thread lionengine-runtime"));
+        }
+        finally
+        {
+            end.countDown();
+            runtime.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+        }
+    }
+
+    /**
+     * Once the owner thread has ended, the next thread that checks becomes the owner (ADR-0119): the game clears its
+     * scenes after the platform ended its runtime thread. The new owner then refuses the others.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testHandOffAfterOwnerEnded() throws InterruptedException
+    {
+        final ThreadConfinement confinement = new ThreadConfinement("Cache");
 
         assertNull(runOn("lionengine-runtime", confinement::check));
-        final IllegalStateException failure = assertThrows(IllegalStateException.class, confinement::check);
-        assertTrue(failure.getMessage().contains("belongs to the thread lionengine-runtime"));
+        assertDoesNotThrow(confinement::check);
+        assertDoesNotThrow(confinement::check);
+        final RuntimeException failure = runOn("worker", confinement::check);
+        assertInstanceOf(IllegalStateException.class, failure);
+        assertTrue(failure.getMessage().contains("belongs to the thread " + Thread.currentThread().getName()));
+    }
+
+    /**
+     * A configuration call passes on any thread while the object has no owner, without binding it: the game configures
+     * its caches while wiring it, and the runtime thread still becomes the owner at its first use; afterwards a
+     * configuration call is checked as any other (ADR-0119).
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testConfiguration() throws InterruptedException
+    {
+        final ThreadConfinement confinement = new ThreadConfinement("Cache");
+        final CountDownLatch configured = new CountDownLatch(1);
+        final CountDownLatch end = new CountDownLatch(1);
+        final AtomicReference<RuntimeException> failure = new AtomicReference<>();
+        final Thread wiring = new Thread(() ->
+        {
+            try
+            {
+                confinement.checkConfiguration();
+            }
+            catch (final IllegalStateException exception)
+            {
+                failure.set(exception);
+            }
+            configured.countDown();
+            awaitQuietly(end);
+        }, "main-wiring");
+        wiring.start();
+        try
+        {
+            assertTrue(configured.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            assertNull(failure.get());
+            assertDoesNotThrow(confinement::check);
+            assertDoesNotThrow(confinement::checkConfiguration);
+            final RuntimeException refused = runOn("worker", confinement::checkConfiguration);
+            assertInstanceOf(IllegalStateException.class, refused);
+        }
+        finally
+        {
+            end.countDown();
+            wiring.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+        }
+    }
+
+    /**
+     * Waits for a latch, keeping the interrupt flag if interrupted.
+     *
+     * @param latch The latch.
+     */
+    private static void awaitQuietly(CountDownLatch latch)
+    {
+        try
+        {
+            latch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        }
+        catch (final InterruptedException exception)
+        {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
@@ -131,11 +228,13 @@ final class ThreadConfinementTest
         final ThreadConfinement confinement = new ThreadConfinement("Cache");
         final CountDownLatch start = new CountDownLatch(1);
         final CountDownLatch done = new CountDownLatch(RACERS);
+        final CountDownLatch end = new CountDownLatch(1);
         final AtomicInteger accepted = new AtomicInteger();
         final AtomicInteger refused = new AtomicInteger();
+        final Thread[] racers = new Thread[RACERS];
         for (int i = 0; i < RACERS; i++)
         {
-            final Thread thread = new Thread(() ->
+            racers[i] = new Thread(() ->
             {
                 try
                 {
@@ -155,15 +254,27 @@ final class ThreadConfinementTest
                 {
                     done.countDown();
                 }
+                // Every racer stays alive until all have checked: the owner never ends during the race.
+                awaitQuietly(end);
             }, "racer-" + i);
-            thread.start();
+            racers[i].start();
         }
         start.countDown();
-
-        assertTrue(done.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
-        assertEquals(1, accepted.get());
-        assertEquals(RACERS - 1, refused.get());
-        assertThrows(IllegalStateException.class, confinement::check);
+        try
+        {
+            assertTrue(done.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            assertEquals(1, accepted.get());
+            assertEquals(RACERS - 1, refused.get());
+            assertThrows(IllegalStateException.class, confinement::check);
+        }
+        finally
+        {
+            end.countDown();
+            for (final Thread racer : racers)
+            {
+                racer.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+            }
+        }
     }
 
     /**
