@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.reef;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
@@ -40,6 +40,8 @@ final class MatchScene implements Scene
     private static final double CENTER_X = Maze.WIDTH / 2.0;
     /** Vertical center of the view: the maze at the bottom of the frame. */
     private static final double CENTER_Y = Game.HEIGHT / 2.0 / (Game.WIDTH / VIEW_WIDTH);
+    /** Color of the flash. */
+    private static final int WHITE = 0xFFFFFF;
     /** Layer of the flash, above everything. */
     private static final int FLASH_LAYER = 11;
 
@@ -59,8 +61,6 @@ final class MatchScene implements Scene
     private long seed;
     /** {@code true} while paused. */
     private boolean paused;
-    /** Time left of the flash, in seconds. */
-    private double flash;
 
     /**
      * Creates the scene.
@@ -83,7 +83,7 @@ final class MatchScene implements Scene
         round.start(game.getSettings(), seed);
         seed++;
         paused = false;
-        flash = 0.0;
+        game.getAssets().getFlash().clear();
         camera.setPosition(CENTER_X, CENTER_Y);
         camera.snap();
     }
@@ -109,11 +109,12 @@ final class MatchScene implements Scene
             round.setIntent(1, controls.getPressed(1, false));
             round.update(stepSeconds);
             game.getSounds().play(round.getEvents());
-            flash = Math.max(0.0, flash - stepSeconds);
             if ((round.getEvents() & Round.EVENT_HIT) != 0)
             {
                 camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
-                flash = Tuning.SHAKE_TIME;
+                game.getAssets()
+                    .getFlash()
+                    .start(WHITE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
             }
         }
         camera.update(stepSeconds);
@@ -127,15 +128,8 @@ final class MatchScene implements Scene
         backdrop.render();
         board.render(round, camera, alpha);
         hud.render(round, paused);
-        if (flash > 0.0)
-        {
-            final Image white = game.getAssets().getWhite();
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                    .scale((float) ((double) Game.WIDTH / white.getWidth()),
-                           (float) ((double) Game.HEIGHT / white.getHeight()))
-                    .alpha((float) (Tuning.FLASH_ALPHA * flash / Tuning.SHAKE_TIME))
-                    .layer(FLASH_LAYER);
-        }
+        game.getAssets().getFlash().update(unscaledDeltaSeconds);
+        game.getAssets().getFlash().render(commands, Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 
     @Override

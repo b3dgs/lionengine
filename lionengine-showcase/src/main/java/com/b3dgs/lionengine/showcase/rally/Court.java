@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Animator;
+import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -66,12 +67,12 @@ final class Court
     private static final double GLOW_FRAME = 0.11;
     /** Opacity of a flash at its start. */
     private static final double FLASH_ALPHA = 0.55;
+    /** Color bits of a tint. */
+    private static final int RGB = 0xFFFFFF;
     /** Layer of the background. */
     private static final int BACKGROUND_LAYER = -2;
     /** Layer of the flash, below the text. */
     private static final int FLASH_LAYER = Assets.TEXT_LAYER - 1;
-    /** No tint. */
-    private static final int NO_TINT = 0xFFFFFFFF;
 
     /**
      * Returns the frames {@code 0} to {@code count - 1}.
@@ -101,12 +102,6 @@ final class Court
     private final Animator glow = new Animator();
     /** Current view. */
     private Settings.View view = Settings.View.HORIZONTAL;
-    /** Time left of the flash, in seconds. */
-    private double flash;
-    /** Duration of the flash, in seconds. */
-    private double flashDuration = 1.0;
-    /** Color of the flash. */
-    private int flashColor = NO_TINT;
     /** Horizontal offset of the shake of this frame, in pixels. */
     private int shakeX;
     /** Vertical offset of the shake of this frame, in pixels. */
@@ -147,7 +142,7 @@ final class Court
     }
 
     /**
-     * Advances the animations, the shake and the flash by one update step.
+     * Advances the animations and the shake by one update step.
      *
      * @param seconds The step duration, in seconds.
      */
@@ -157,7 +152,6 @@ final class Court
         camera.update(seconds);
         grid.update(seconds);
         glow.update(seconds);
-        flash = Math.max(0.0, flash - seconds);
     }
 
     /**
@@ -165,14 +159,13 @@ final class Court
      *
      * @param amplitude The shake amplitude, in pixels.
      * @param duration The duration of the shake and the flash, in seconds.
-     * @param color The color of the flash, packed {@code 0xAARRGGBB}.
+     * @param color The color of the flash, packed {@code 0xAARRGGBB}; its alpha byte is ignored, the opacity of the
+     *            flash starts at 0.55.
      */
     void impact(double amplitude, double duration, int color)
     {
         camera.shake(amplitude, Tuning.SHAKE_FREQUENCY, duration);
-        flash = duration;
-        flashDuration = duration;
-        flashColor = color;
+        assets.getFlash().start(color & RGB, duration, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
     }
 
     /**
@@ -268,20 +261,15 @@ final class Court
     }
 
     /**
-     * Draws the flash, fading out, over the whole frame.
+     * Advances the flash by the frame time and draws it, fading out, over the whole frame. The unscaled time keeps it
+     * fading during a pause.
+     *
+     * @param unscaledSeconds The unscaled frame time, in seconds.
      */
-    void drawFlash()
+    void drawFlash(double unscaledSeconds)
     {
-        if (flash > 0.0)
-        {
-            final Image white = assets.getWhite();
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                    .scale((float) ((double) Game.WIDTH / white.getWidth()),
-                           (float) ((double) Game.HEIGHT / white.getHeight()))
-                    .tint(flashColor)
-                    .alpha((float) (FLASH_ALPHA * flash / flashDuration))
-                    .layer(FLASH_LAYER);
-        }
+        assets.getFlash().update(unscaledSeconds);
+        assets.getFlash().render(commands, Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 
     /**
