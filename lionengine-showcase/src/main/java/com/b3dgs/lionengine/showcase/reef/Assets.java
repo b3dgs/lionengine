@@ -118,26 +118,7 @@ final class Assets
      */
     static Resources createResources()
     {
-        return PackagedResources.create(Assets.class,
-                                        BACKGROUND,
-                                        FLOOR,
-                                        RAY,
-                                        WHITE,
-                                        WALLS_IMAGE,
-                                        PUFFS_IMAGE,
-                                        JELLIES_IMAGE,
-                                        ITEMS_IMAGE,
-                                        BUBBLES_IMAGE,
-                                        FONT_IMAGE,
-                                        PEARL,
-                                        PEARL2,
-                                        STAR,
-                                        GULP,
-                                        CAUGHT,
-                                        START,
-                                        CLEAR,
-                                        MENU,
-                                        MUSIC);
+        return PackagedResources.create(Assets.class);
     }
 
     /** Sheets of the game. */
