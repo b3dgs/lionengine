@@ -39,6 +39,33 @@ final class MazeTest
     private static final int STARS = 4;
 
     /**
+     * Checks that the distance of a tile to the exit is the one of a shortest way: one step more than a neighbour, and
+     * never more than one step from any neighbour, through the door and the tunnels.
+     *
+     * @param maze The maze.
+     * @param tile The tile.
+     */
+    private static void assertShortest(Maze maze, int tile)
+    {
+        final int distance = maze.getDistanceToExit(tile);
+        if (maze.canEnter(tile, true) && distance != Maze.FAR && distance > 0)
+        {
+            boolean closer = false;
+            for (final Direction direction : Direction.MOVES)
+            {
+                final int next = Maze.step(tile, direction);
+                if (maze.canEnter(next, true))
+                {
+                    final int other = maze.getDistanceToExit(next);
+                    assertTrue(other >= distance - 1, maze.getName() + " " + tile);
+                    closer |= other == distance - 1;
+                }
+            }
+            assertTrue(closer, maze.getName() + " " + tile);
+        }
+    }
+
+    /**
      * Checks that a maze is complete: every corridor reaches the exit of the house and its center, the walls and the
      * items are symmetric, there are four sea stars and many pearls, and the spawns are on corridors.
      *
@@ -56,6 +83,7 @@ final class MazeTest
             assertEquals(maze.isWall(x, y), maze.isWall(Maze.WIDTH - 1 - x, y), maze.getName() + " " + x + "," + y);
             assertEquals(maze.hasPearl(tile), maze.hasPearl(mirror));
             assertEquals(maze.hasStar(tile), maze.hasStar(mirror));
+            assertShortest(maze, tile);
             if (maze.canEnter(tile, false))
             {
                 assertTrue(maze.getDistanceToExit(tile) < Maze.FAR, maze.getName() + " exit from " + x + "," + y);
@@ -69,6 +97,8 @@ final class MazeTest
         assertTrue(maze.canEnter(maze.getSpawn(1, 0), false));
         assertTrue(maze.canEnter(maze.getSpawn(2, 0), false));
         assertTrue(maze.canEnter(maze.getSpawn(2, 1), false));
+        assertEquals(0, maze.getDistanceToExit(maze.getExit()));
+        assertEquals(0, maze.getDistanceToHome(maze.getHome()));
         assertTrue(maze.isDoor(maze.getExit() - Maze.WIDTH));
         assertTrue(maze.canEnter(maze.getHouse(0), true));
         assertFalse(maze.canEnter(maze.getHouse(0), false));

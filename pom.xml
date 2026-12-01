@@ -29,6 +29,7 @@
         <module>lionengine-audio-mixer</module>
         <module>lionengine-graphics</module>
         <module>lionengine-physics</module>
+        <module>lionengine-pathfinding</module>
         <module>lionengine-tilemap</module>
         <module>lionengine-camera</module>
         <module>lionengine-input-api</module>
