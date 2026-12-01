@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.network;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,7 +32,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Test {@link Discovery} over UDP: servers queried on the local address {@code 127.0.0.1}, the transport allowed to
- * broadcast and the refusal of the others, and, as a platform test (it needs a network interface whose system loops
+ * broadcast and the option off for the others, and, as a platform test (it needs a network interface whose system loops
  * back the broadcasts it sends), a real broadcast to {@code 255.255.255.255} (REQ-NET-013, ADR-0110).
  */
 final class DiscoveryUdpTest
@@ -126,8 +127,8 @@ final class DiscoveryUdpTest
 
     /**
      * The broadcast transport is bound to an ephemeral port of the wildcard address ({@code 0.0.0.0}, or {@code ::} with
-     * a dual-stack socket); a transport opened otherwise refuses to send to the broadcast address, counted as a send
-     * failure.
+     * a dual-stack socket) with {@code SO_BROADCAST} on; a transport opened otherwise has it off (whether the system
+     * then refuses a broadcast depends on the system: Linux and macOS do, Windows did not from a dual-stack socket).
      */
     @Test
     void testBroadcastTransport()
@@ -139,11 +140,8 @@ final class DiscoveryUdpTest
                        broadcast.getLocalAddress()::toString);
             assertNotEquals(0, broadcast.getLocalAddress().getPort());
             assertEquals(UdpTransport.DEFAULT_MAX_PAYLOAD, broadcast.getMaxPayload());
-
-            final NetWriter datagram = new NetWriter(Integer.BYTES);
-            datagram.writeInt(1);
-            plain.send(datagram, NetAddress.parse("255.255.255.255", UdpTransport.DEFAULT_PORT));
-            assertEquals(1, plain.getSendFailures());
+            assertTrue(broadcast.isBroadcast());
+            assertFalse(plain.isBroadcast());
         }
     }
 

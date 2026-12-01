@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.network;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.SocketException;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.channels.DatagramChannel;
@@ -49,9 +50,11 @@ import java.util.Map;
  *
  * <p>
  * Broadcast: only a transport opened with {@link #openBroadcast()}, the one of a {@link Discovery}, may send to a
- * broadcast address ({@code SO_BROADCAST}, {@code socket().setBroadcast(true)}, API 1); the others refuse it, the
- * datagram being counted in {@link #getSendFailures()}, so that a server never answers a spoofed broadcast address
- * (ADR-0110).
+ * broadcast address ({@code SO_BROADCAST}, {@code socket().setBroadcast(true)}, API 1); the others have the option
+ * off. Where the system enforces it (Linux, macOS, Android), a datagram they send to a broadcast address is refused
+ * and counted in {@link #getSendFailures()}, so that a server does not answer a spoofed broadcast source; Windows did
+ * not refuse it from a dual-stack socket, where the padding of the requests and the rate limit of the server still
+ * bound what such an answer sends (ADR-0110).
  * </p>
  *
  * <p>
@@ -93,6 +96,8 @@ public final class UdpTransport implements Transport
     private static final String ERROR_BIND = "Cannot bind a UDP socket to ";
     /** Error message of a socket failing while receiving. */
     private static final String ERROR_RECEIVE = "UDP socket failed while receiving on ";
+    /** Error message of a socket option that cannot be read. */
+    private static final String ERROR_OPTION = "Cannot read the broadcast option of the UDP socket of ";
     /** Error message of a socket that cannot be closed. */
     private static final String ERROR_CLOSE = "Cannot close the UDP socket of ";
     /** Description of the wildcard address. */
@@ -286,6 +291,24 @@ public final class UdpTransport implements Transport
     Exception getSendFailure()
     {
         return sendFailure;
+    }
+
+    /**
+     * Tells whether the socket may send to broadcast addresses, for the tests of the package.
+     *
+     * @return {@code true} if {@code SO_BROADCAST} is on.
+     * @throws NetworkException If the socket fails.
+     */
+    boolean isBroadcast()
+    {
+        try
+        {
+            return channel.socket().getBroadcast();
+        }
+        catch (final SocketException exception)
+        {
+            throw new NetworkException(ERROR_OPTION + local, exception);
+        }
     }
 
     /**
