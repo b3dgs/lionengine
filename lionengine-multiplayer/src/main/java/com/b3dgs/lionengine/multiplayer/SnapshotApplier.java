@@ -133,6 +133,16 @@ final class SnapshotApplier
     }
 
     /**
+     * Returns the replicated objects of the world, by ascending network id.
+     *
+     * @return The map, replaced at each snapshot applied.
+     */
+    ProxyMap getObjects()
+    {
+        return current;
+    }
+
+    /**
      * Phase 1: removes the objects absent from the snapshot, creates the new ones, and builds the map of the snapshot.
      */
     private void mergeObjects()

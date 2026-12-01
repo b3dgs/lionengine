@@ -135,6 +135,8 @@ final class ConvergenceTest
         applied = new int[clients.size()];
         for (int i = 0; i < clients.size(); i++)
         {
+            // Without delay the proxies present the newest snapshot applied: its values exactly (ADR-0123).
+            clients.get(i).replica.setInterpolationDelay(0.0);
             expected.add(new HashMap<>());
         }
         server.world.addSystem(new MovementSystem(server.world, server.transforms, server.moves), MovementSystem.SLOT);

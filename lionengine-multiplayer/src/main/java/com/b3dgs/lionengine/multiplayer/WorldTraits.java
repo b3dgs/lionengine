@@ -162,6 +162,42 @@ final class WorldTraits
     }
 
     /**
+     * Reads the older value of an interpolation of a trait.
+     *
+     * @param rank The trait rank.
+     * @param reader The reader, on the first byte of the trait.
+     */
+    void readFrom(int rank, NetReader reader)
+    {
+        bindings[rank].readFrom(reader);
+    }
+
+    /**
+     * Reads the newer value of an interpolation of a trait.
+     *
+     * @param rank The trait rank.
+     * @param reader The reader, on the first byte of the trait.
+     */
+    void readTo(int rank, NetReader reader)
+    {
+        bindings[rank].readTo(reader);
+    }
+
+    /**
+     * Interpolates a trait of an object between the values read last by {@link #readFrom(int, NetReader)} and
+     * {@link #readTo(int, NetReader)}.
+     *
+     * @param rank The trait rank.
+     * @param ratio The ratio, in {@code [0, 1]}.
+     * @param objectId The object, alive, with the trait holding the older value.
+     * @return {@code true} if the codec interpolated, {@code false} if it does not.
+     */
+    boolean interpolate(int rank, double ratio, long objectId)
+    {
+        return bindings[rank].interpolate(ratio, objectId);
+    }
+
+    /**
      * Tells whether a trait type of the world is a replicated trait of the schema.
      *
      * @param typeId The type ID in the world.

@@ -56,11 +56,24 @@ final class Guest
      */
     Guest(NetAddress server, Transport transport, NetworkTime time)
     {
+        this("Guest", server, transport, time);
+    }
+
+    /**
+     * Creates the guest: the session with the schema of the client, the world and its systems.
+     *
+     * @param name The player name.
+     * @param server The address of the server.
+     * @param transport The transport of the session.
+     * @param time The time of the session.
+     */
+    Guest(String name, NetAddress server, Transport transport, NetworkTime time)
+    {
         final int[] counter = new int[1];
         final ReplicationSchema schema = BallTraits.schema((objectId, ownerId) -> counter[0]++);
         created = counter;
         final ClientConfig config = new ClientConfig(server,
-                                                     "Guest",
+                                                     name,
                                                      ReplicationExample.GAME,
                                                      ReplicationExample.VERSION);
         client = new NetworkClient(schema.configure(config), transport, time);
@@ -111,6 +124,46 @@ final class Guest
             matches = arena.isAt(networkId, position.getX(), position.getY());
         }
         return matches;
+    }
+
+    /**
+     * Sets the interpolation delay of the proxies.
+     *
+     * @param seconds The delay, in seconds, in {@code [0, 1]}.
+     */
+    void setInterpolationDelay(double seconds)
+    {
+        replica.setInterpolationDelay(seconds);
+    }
+
+    /**
+     * Returns the interpolation delay of the proxies.
+     *
+     * @return The delay, in seconds.
+     */
+    double getInterpolationDelay()
+    {
+        return replica.getInterpolationDelay();
+    }
+
+    /**
+     * Returns the server tick at which the proxies are shown.
+     *
+     * @return The presentation tick, fractional.
+     */
+    double getPresentationTick()
+    {
+        return replica.getPresentationTick();
+    }
+
+    /**
+     * Returns the horizontal position shown for the first proxy.
+     *
+     * @return The position, in meters.
+     */
+    double getFirstX()
+    {
+        return positions.get(proxies.getId(0)).getX();
     }
 
     /**

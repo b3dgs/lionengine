@@ -112,6 +112,16 @@ final class ClientSnapshots
     }
 
     /**
+     * Returns the snapshots applied, the buffer of the interpolation.
+     *
+     * @return The snapshots applied, in complete form.
+     */
+    AppliedSnapshots getHistory()
+    {
+        return history;
+    }
+
+    /**
      * Returns the acknowledgement to send.
      *
      * @return The tick of the newest snapshot applied, or {@link PlayerBaseline#NONE} for a reset.

@@ -95,6 +95,8 @@ final class StructuralRuleTest
     {
         rig = new ReplicationRig();
         ann = rig.join("Ann");
+        // Without delay the proxies present the newest snapshot applied: its values exactly (ADR-0123).
+        ann.replica.setInterpolationDelay(0.0);
         ball = rig.getServer().ball(0, 1.0, 0.0);
         rig.run(SETTLE);
         proxy = ann.replica.findObject(1);

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
 /**
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, mirrors the replicated
  * objects of the server as proxies, and sends the input frames of the local player (REQ-MP-004, REQ-MP-006, REQ-MP-007,
- * REQ-MP-008, REQ-MP-009, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118).
+ * REQ-MP-008, REQ-MP-009, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0123).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -56,15 +56,33 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * <li>while connected, sends to the server the acknowledgement of the newest snapshot applied, the baseline of its next
  * deltas to this client (a reset until the first snapshot applied), and the input frames the server has not
  * acknowledged, up to the 32 newest;</li>
- * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush; then advances the client tick.</li>
+ * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush; then advances the client tick;</li>
+ * <li>sets the replicated traits of every proxy to their value at the presentation tick (see below).</li>
  * </ol>
  *
  * <p>
  * <b>Convergence.</b> After an applied snapshot of tick {@code T}, the replicated objects of the client are those the
  * server sent for tick {@code T}, and the replicated traits of the proxies hold the values of the server at tick
  * {@code T} exactly, as their codecs carry them, whatever was lost, duplicated, reordered or delayed before: every
- * replicated trait of every proxy is written at each snapshot applied, deltas included. Interpolation and prediction
- * come with later batches.
+ * replicated trait of every proxy is written at each snapshot applied, deltas included. The systems of the update that
+ * applies it see these values; the last step then replaces them with the presented values. With an interpolation delay
+ * of {@code 0}, the presented values are the values of the newest snapshot applied, exactly. Prediction comes with a
+ * later batch.
+ * </p>
+ *
+ * <p>
+ * <b>Interpolation.</b> A proxy is shown {@link #getInterpolationDelay()} behind the newest snapshot applied: at each
+ * update the presentation tick {@link #getPresentationTick()} is the tick of that snapshot, plus the updates since it
+ * was applied, minus the delay in ticks (fractional). It never decreases and stays between the oldest of the
+ * {@value #INTERPOLATION_BUFFER} newest snapshots applied and the newest: a larger delay is reached by holding, a
+ * smaller one by jumping forward, and without a newer snapshot the proxies hold the values of the newest one. For each
+ * proxy and each replicated trait it has, with {@code A} the newest of these snapshots at or before the presentation
+ * tick and {@code B} the one after it: a trait {@code A} holds takes its value, then, between {@code A} and
+ * {@code B} when {@code B} holds it too, the value {@link TraitCodec#interpolate(Object, Object, double, Object)} gives
+ * (a codec that does not interpolate leaves the value of {@code A}); a trait {@code A} lacks, for an object that
+ * appeared since, takes the value of the oldest of these snapshots after the presentation tick that holds it. The world
+ * follows the newest snapshot: an object it removed is gone at once, one it brought exists at once. Proxies are
+ * presented; predicted objects come with a later batch.
  * </p>
  *
  * <p>
@@ -100,6 +118,12 @@ public final class ClientWorld
 {
     /** The snapshot tick before any snapshot is applied. */
     public static final int NO_SNAPSHOT = -1;
+    /** The largest interpolation delay, in seconds. */
+    public static final double MAX_INTERPOLATION_DELAY = 1.0;
+    /** The default interpolation delay, in snapshot intervals of the session. */
+    public static final int DEFAULT_INTERPOLATION_INTERVALS = 2;
+    /** The number of newest snapshots applied that the interpolation uses. */
+    public static final int INTERPOLATION_BUFFER = ProxyInterpolator.BUFFER;
 
     /** The world. */
     private final World world;
@@ -121,6 +145,12 @@ public final class ClientWorld
     private final SnapshotApplier applier;
     /** The input of the local player. */
     private final ClientInput input;
+    /** The interpolation of the proxies. */
+    private final ProxyInterpolator interpolator;
+    /** The interpolation delay set, in seconds. */
+    private double interpolationDelay;
+    /** {@code true} once an interpolation delay is set, instead of the default. */
+    private boolean delaySet;
     /** The server tick of the snapshot applied last. */
     private int snapshotTick = NO_SNAPSHOT;
     /** {@code true} once the first update registered the replicated traits. */
@@ -168,6 +198,7 @@ public final class ClientWorld
         world.addTraitListener(guard);
         applier = new SnapshotApplier(world, schema, traits, replicated, proxies, guard);
         input = new ClientInput(schema.getLayout());
+        interpolator = new ProxyInterpolator(traits, schema.getTraitCount());
     }
 
     /**
@@ -217,6 +248,7 @@ public final class ClientWorld
             world.flush();
             snapshotTick = applier.apply(complete);
             snapshots.applied(snapshotTick);
+            interpolator.applied(snapshotTick);
             input.start(snapshotTick, client.getStats().getRoundTrip(), client.getStepRate());
         }
         input.sample();
@@ -226,6 +258,61 @@ public final class ClientWorld
         }
         world.update(stepSeconds);
         input.advance();
+        interpolator.present(snapshots.getHistory(), applier.getObjects(), getDelayTicks());
+    }
+
+    /**
+     * Sets the interpolation delay of the proxies: how far behind the newest snapshot applied they are shown. A larger
+     * delay hides more loss and jitter, a smaller one shows the server state sooner; {@code 0} shows the newest
+     * snapshot applied, without interpolation.
+     *
+     * @param seconds The delay, in seconds, in {@code [0, }{@link #MAX_INTERPOLATION_DELAY}{@code ]}; the default is
+     *            {@link #DEFAULT_INTERPOLATION_INTERVALS} snapshot intervals of the session (0.1 s at the defaults).
+     * @throws IllegalArgumentException If the delay is out of range or not a number.
+     */
+    public void setInterpolationDelay(double seconds)
+    {
+        if (!(seconds >= 0.0 && seconds <= MAX_INTERPOLATION_DELAY))
+        {
+            throw new IllegalArgumentException("Interpolation delay out of [0, 1] s: " + seconds);
+        }
+        interpolationDelay = seconds;
+        delaySet = true;
+    }
+
+    /**
+     * Returns the interpolation delay of the proxies.
+     *
+     * @return The delay set, in seconds, or else {@link #DEFAULT_INTERPOLATION_INTERVALS} snapshot intervals of the
+     *         session in seconds, {@code 0} before the session is accepted.
+     */
+    public double getInterpolationDelay()
+    {
+        final double delay;
+        if (delaySet)
+        {
+            delay = interpolationDelay;
+        }
+        else if (client.getStepRate() == 0)
+        {
+            delay = 0.0;
+        }
+        else
+        {
+            delay = getDelayTicks() / client.getStepRate();
+        }
+        return delay;
+    }
+
+    /**
+     * Returns the presentation tick of the proxies, set by the last update.
+     *
+     * @return The server tick at which the proxies are shown, fractional, or {@link #NO_SNAPSHOT} before the first
+     *         snapshot applied.
+     */
+    public double getPresentationTick()
+    {
+        return interpolator.getTick();
     }
 
     /**
@@ -322,6 +409,25 @@ public final class ClientWorld
     public int getDroppedSnapshots()
     {
         return snapshots.getDropped();
+    }
+
+    /**
+     * Returns the interpolation delay in ticks.
+     *
+     * @return The delay set times the step rate, or else the default number of snapshot intervals in ticks.
+     */
+    private double getDelayTicks()
+    {
+        final double ticks;
+        if (delaySet)
+        {
+            ticks = interpolationDelay * client.getStepRate();
+        }
+        else
+        {
+            ticks = (double) DEFAULT_INTERPOLATION_INTERVALS * client.getSnapshotInterval();
+        }
+        return ticks;
     }
 
     /**

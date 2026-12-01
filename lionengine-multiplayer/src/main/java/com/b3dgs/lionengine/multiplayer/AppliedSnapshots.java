@@ -71,6 +71,35 @@ final class AppliedSnapshots
     }
 
     /**
+     * Returns the tick of a snapshot applied, by age: applied ticks only increase in a client world, so the age orders
+     * the snapshots from the newest.
+     *
+     * @param age The age, in {@code [0, }{@value #SIZE}{@code )}, {@code 0} for the newest.
+     * @return The tick, or {@link PlayerBaseline#NONE} if no snapshot is kept at this age.
+     */
+    int getTick(int age)
+    {
+        return ticks[indexOf(age)];
+    }
+
+    /**
+     * Returns a snapshot applied, by age.
+     *
+     * @param age The age, in {@code [0, }{@value #SIZE}{@code )}, {@code 0} for the newest.
+     * @return The snapshot, in complete form, or {@code null} if none is kept at this age.
+     */
+    SnapshotMessage get(int age)
+    {
+        final int index = indexOf(age);
+        SnapshotMessage found = null;
+        if (ticks[index] != PlayerBaseline.NONE)
+        {
+            found = messages[index];
+        }
+        return found;
+    }
+
+    /**
      * Keeps a copy of a snapshot applied, replacing the oldest.
      *
      * @param tick The tick.
@@ -106,5 +135,16 @@ final class AppliedSnapshots
         ticks[next] = tick;
         next = (next + 1) % SIZE;
         return replaced;
+    }
+
+    /**
+     * Returns the index of a snapshot by age.
+     *
+     * @param age The age, {@code 0} for the newest.
+     * @return The index.
+     */
+    private int indexOf(int age)
+    {
+        return Math.floorMod(next - 1 - age, SIZE);
     }
 }

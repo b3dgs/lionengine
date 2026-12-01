@@ -312,6 +312,25 @@ final class SnapshotMessage
     }
 
     /**
+     * Loads a range of the bytes into a reader, or into a new reader when it exceeds its capacity (a warm-up cost).
+     *
+     * @param reader The reader.
+     * @param from The index of the first byte.
+     * @param count The number of bytes, the range inside the length.
+     * @return The reader loaded: {@code reader}, or a new one of at least twice its capacity.
+     */
+    NetReader load(NetReader reader, int from, int count)
+    {
+        NetReader loaded = reader;
+        if (count > reader.getCapacity())
+        {
+            loaded = new NetReader(Math.max(count, reader.getCapacity() * 2));
+        }
+        loaded.load(data, from, count);
+        return loaded;
+    }
+
+    /**
      * Tells whether the kind byte is the delta kind.
      *
      * @return {@code true} for a delta snapshot.
