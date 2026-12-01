@@ -428,6 +428,15 @@ public interface Gl
     void glUniform2f(int location, float vx, float vy);
 
     /**
+     * Sets one {@code mat4} uniform of the program in use, not transposed (OpenGL ES 2.0 refuses a transposed matrix):
+     * {@code glUniformMatrix4fv(location, 1, false, values)}.
+     *
+     * @param location The uniform location, {@code -1} to ignore the call.
+     * @param values The 16 values of the matrix, column after column, read from the index {@code 0}.
+     */
+    void glUniformMatrix4fv(int location, float[] values);
+
+    /**
      * Installs a program for the following draws.
      *
      * @param program The program object name, {@code 0} for none.

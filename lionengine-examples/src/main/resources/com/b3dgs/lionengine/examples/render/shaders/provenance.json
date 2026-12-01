@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-01",
+  "comment": "Shaders of the render examples, written for the project: the interlace filter of CrtExample (ADR-0131) and the glow preset of LibretroExample in the libretro GLSL format, glow.glslp with glow-blur.glsl and glow-mix.glsl (ADR-0135)."
+}

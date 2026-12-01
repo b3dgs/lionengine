@@ -57,6 +57,11 @@ Android constraints, definition of done) and [`docs/testing.md`](../../../docs/t
   written before then cites the number too: renumber it in the batch's own files only (`git status --short` lists
   them; the merged batch keeps its number), then fast-forward onto the new base before the full build (output-filtering
   batch 5, 2026-12-01).
+- A list a game returns may be immutable: `List.of(...).contains(null)` throws a `NullPointerException`, so check
+  its elements for `null` with an indexed loop (output-filtering batch 6). On a shared module, `Map.putIfAbsent`
+  (API 24) and `String.join` (API 26) fail the lint `NewApi` of API 21: use `get` then `put`, and a `StringBuilder`.
+- The Write tool turns a `\uXXXX` escape of a Java source into the character itself: write a special character as
+  `(char) 0xFEFF`, and check new files for non-ASCII characters before the build.
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 
@@ -126,6 +131,8 @@ Measured in a 4-processor cloud container (2026-11-28):
   images drawn before in the same JVM (the XRender scratch surface, fixed for `BILINEAR` on 2026-12-01): reproduce a
   CI failure with the test classes that ran before it in its log, in the same JVM (`-Dtest=<previous>,<failing>` with
   `-Dsurefire.runOrder=alphabetical` or `reversealphabetical`, whichever runs `<previous>` first).
+- A golden-image test proves something only if it fails on a wrong image: invert one expectation once (the orientation
+  of a pass, for example), see it fail under `xvfb-run -a`, then restore it (output-filtering batch 6).
 - A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`
   (`apt-get install -y glslang-tools`) and run `glslangValidator` on the shader with each header (`GlShaders.fragmentHeader(100)`
   or `(120)` plus the body, dumped by a scratch class in the package); it prints nothing and exits `0` when the

@@ -23,11 +23,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Output filter supplied by a game, registered explicitly on the render backend at startup (ADR-0025, ADR-0033,
- * ADR-0047, ADR-0131, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
+ * ADR-0047, ADR-0131, ADR-0135, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007).
  *
  * <p>
- * It provides a fragment shader, optionally with its vertex shader, a CPU implementation, or both. A backend lacking
- * the implementation it needs skips the filter and reports the skip in the effective result; it never throws. It may
+ * It provides a fragment shader, optionally with its vertex shader, or an ordered list of passes
+ * ({@link #getPasses()}), for GPU backends; a CPU implementation for CPU backends; or both. A backend lacking the
+ * implementation it needs skips the filter and reports the skip in the effective result; it never throws. It may
  * declare parameters, which the game changes through {@link RenderBackend#setParameter(OutputFilter, String, float)}.
  * The backend reads the methods of this interface once, at the registration.
  * </p>
@@ -79,6 +80,19 @@ public interface CustomFilter
      * @return The parameters, no two with the same name (never {@code null}, no {@code null} element); none by default.
      */
     default List<FilterParameter> getParameters()
+    {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Returns the passes of the filter for GPU backends (ADR-0135, REQ-FILTER-007), read once at the registration. A
+     * filter with passes has neither a fragment shader nor a vertex shader of its own, and all its passes have one
+     * format ({@link FilterPass#check(CustomFilter)}); its parameters are set in every pass. Without passes, the
+     * fragment shader is the only pass, of the output size, reading its source nearest-neighbor.
+     *
+     * @return The passes, in their order (never {@code null}, no {@code null} element); none by default.
+     */
+    default List<FilterPass> getPasses()
     {
         return Collections.emptyList();
     }
