@@ -113,6 +113,17 @@ public final class AndroidScreenTest
     }
 
     /**
+     * Describes the surface and the result of the game, for the message of a failed check.
+     *
+     * @param game The game.
+     * @return The surface size and the effective result.
+     */
+    private static String describe(SurfaceGame game)
+    {
+        return "Surface " + game.surfaceWidth + 'x' + game.surfaceHeight + ", " + game.result;
+    }
+
+    /**
      * Creates the test.
      */
     public AndroidScreenTest()
@@ -144,8 +155,10 @@ public final class AndroidScreenTest
             final int fullHeight = game.surfaceHeight;
 
             assertTrue(applyAndWait(game, request(ScreenMode.WINDOWED, null)));
-            assertTrue(SurfaceGame.waitFor(() -> game.surfaceWidth * game.surfaceHeight < fullWidth * fullHeight));
-            assertTrue(SurfaceGame.waitFor(() -> isWindowSize(game)));
+            final int fullArea = fullWidth * fullHeight;
+            final boolean smaller = SurfaceGame.waitFor(() -> game.surfaceWidth * game.surfaceHeight < fullArea);
+            assertTrue(describe(game) + " not smaller than " + fullWidth + 'x' + fullHeight, smaller);
+            assertTrue(describe(game), SurfaceGame.waitFor(() -> isWindowSize(game)));
             final EffectiveResult windowed = game.result;
             assertEquals(ScreenMode.WINDOWED, windowed.effective().screenMode());
             assertFalse(windowed.reason(), windowed.degraded());
@@ -159,7 +172,9 @@ public final class AndroidScreenTest
             assertTrue(game.result.reason(), game.result.reason().startsWith("Window size 64x48 not available, "));
 
             assertTrue(applyAndWait(game, request(ScreenMode.FULL_SCREEN, null)));
-            assertTrue(SurfaceGame.waitFor(() -> game.surfaceWidth == fullWidth && game.surfaceHeight == fullHeight));
+            final boolean full = SurfaceGame.waitFor(() -> game.surfaceWidth == fullWidth
+                                                           && game.surfaceHeight == fullHeight);
+            assertTrue(describe(game) + " not " + fullWidth + 'x' + fullHeight, full);
             assertEquals(ScreenMode.FULL_SCREEN, game.result.effective().screenMode());
             assertFalse(game.result.reason(), game.result.degraded());
         }

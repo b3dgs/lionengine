@@ -53,10 +53,13 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
                           View.OnApplyWindowInsetsListener,
                           View.OnLayoutChangeListener
 {
-    /** Flags of the window laid out edge to edge below API 30, the system bars shown (API 16). */
+    /**
+     * Flags of the window laid out edge to edge below API 30, the system bars shown (API 16). Without
+     * {@code SYSTEM_UI_FLAG_LAYOUT_STABLE}: with it, the system window insets would be those of the bars even while
+     * they are hidden, and a view of the window fitting them would keep the bars' place in the full-screen modes.
+     */
     @SuppressWarnings("deprecation")
-    private static final int EDGE_TO_EDGE = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    private static final int EDGE_TO_EDGE = View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                                             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
     /** Flags of the system bars hidden below API 30: edge to edge, immersive and sticky (API 19). */
     @SuppressWarnings("deprecation")
@@ -117,22 +120,35 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     }
 
     /**
-     * Reads the insets of the window.
+     * Reads the insets of the window. The bars are read as the system window insets the surface receives while they
+     * are shown ({@code WINDOWED}), so that a parent of the surface that already fits them (and consumes them) is not
+     * counted twice, and as the stable insets while they are hidden, for the window size of {@code WINDOWED}.
      *
      * @param insets The insets the window gives to the surface.
+     * @param windowed {@code true} if the bars are shown.
      * @return The insets of the system bars as shown and of the display cutout.
      */
     @SuppressWarnings("deprecation")
-    private static AndroidInsets readInsets(WindowInsets insets)
+    private static AndroidInsets readInsets(WindowInsets insets, boolean windowed)
     {
         final int[] bars = new int[AndroidInsets.SIDES];
         final int[] cutout = new int[AndroidInsets.SIDES];
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         {
-            final Insets shown = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars());
+            final int types = WindowInsets.Type.systemBars();
+            final Insets shown = windowed ? insets.getInsets(types) : insets.getInsetsIgnoringVisibility(types);
             final Insets safe = insets.getInsets(WindowInsets.Type.displayCutout());
             set(bars, shown.left, shown.top, shown.right, shown.bottom);
             set(cutout, safe.left, safe.top, safe.right, safe.bottom);
+        }
+        else if (windowed)
+        {
+            set(bars,
+                insets.getSystemWindowInsetLeft(),
+                insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(),
+                insets.getSystemWindowInsetBottom());
+            readCutout(insets, cutout);
         }
         else
         {
@@ -141,20 +157,31 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
                 insets.getStableInsetTop(),
                 insets.getStableInsetRight(),
                 insets.getStableInsetBottom());
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-            {
-                final DisplayCutout safe = insets.getDisplayCutout();
-                if (safe != null)
-                {
-                    set(cutout,
-                        safe.getSafeInsetLeft(),
-                        safe.getSafeInsetTop(),
-                        safe.getSafeInsetRight(),
-                        safe.getSafeInsetBottom());
-                }
-            }
+            readCutout(insets, cutout);
         }
         return new AndroidInsets(bars, cutout);
+    }
+
+    /**
+     * Reads the safe insets of the display cutout below API 30: from API 28, none before.
+     *
+     * @param insets The insets the window gives to the surface.
+     * @param cutout The sides to set.
+     */
+    private static void readCutout(WindowInsets insets, int[] cutout)
+    {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+        {
+            final DisplayCutout safe = insets.getDisplayCutout();
+            if (safe != null)
+            {
+                set(cutout,
+                    safe.getSafeInsetLeft(),
+                    safe.getSafeInsetTop(),
+                    safe.getSafeInsetRight(),
+                    safe.getSafeInsetBottom());
+            }
+        }
     }
 
     /**
@@ -370,7 +397,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     @Override
     public WindowInsets onApplyWindowInsets(View target, WindowInsets windowInsets)
     {
-        insets = readInsets(windowInsets);
+        insets = readInsets(windowInsets, screenMode == ScreenMode.WINDOWED);
         applyMargins();
         tellWindowSize();
         return target.onApplyWindowInsets(windowInsets);
