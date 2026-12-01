@@ -94,8 +94,8 @@ Questions whose deadline is "before a release" instead of a phase, collected so 
 
 | Release | Open item | What is needed |
 |---|---|---|
-| Any released desktop game | `OQ-179` window title and icon | the owner's decision on [ADR-0138](decisions/0138-window-appearance-capability-title-and-icon.md), then its batch |
-| Any released desktop game | `OQ-181` class-path provider | the owner's decision on [ADR-0139](decisions/0139-class-path-resource-provider.md), then its batch |
+| Any released desktop game | `OQ-179` window title and icon | the batch of [ADR-0138](decisions/0138-window-appearance-capability-title-and-icon.md) (accepted 2026-12-01, not yet merged) |
+| Any released desktop game | `OQ-181` class-path provider | the batch of [ADR-0139](decisions/0139-class-path-resource-provider.md) (accepted 2026-12-01, not yet merged) |
 | Any released Windows game | `OQ-182` Direct3D black window | the proper fix (replace the window when leaving exclusive full screen), or the owner keeps the `sun.java2d.d3d=false` fix |
 | Any released macOS game | `OQ-174` display-mode unit on Retina | a run on a Retina Mac |
 | A macOS game on the LWJGL platform | `OQ-190` | a run on a Mac of `platform-lwjgl` and `input-glfw` |

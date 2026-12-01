@@ -1,8 +1,8 @@
 # ADR-0138 — Window appearance: a typed capability for the title and the icon of a desktop window
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-01
-- Decision makers: to be filled in (owner validation required, `AGENTS.md` section 3.6)
+- Decision makers: the owner
 - Related requirements: `REQ-PLATFORM-001`, `REQ-PLATFORM-002`, `REQ-FE-001`; new `REQ-PLATFORM-NNN` to add when accepted (ids assigned then)
 - Open questions resolved: `OQ-179` (when accepted and implemented)
 - Supersedes / superseded by: none
@@ -51,4 +51,4 @@ Rejected: it would make `platform-awt` and `platform-lwjgl` depend on a decoder 
 
 ## Validation
 
-Not validated. Owner approval and date to be recorded here.
+Accepted by the owner on 2026-12-01 (answer "ADR-0138 to ADR-0141 ACCEPTED"). Implementation: one batch per ADR, signatures proposed in the batch and reviewed in its pull request.

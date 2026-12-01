@@ -1,8 +1,8 @@
 # ADR-0140 — Grid distance map (breadth-first search) in a new headless module `pathfinding`
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-01
-- Decision makers: to be filled in (owner validation required: new module, `change-process.md` Flow B)
+- Decision makers: the owner
 - Related requirements: new `REQ-PATH-NNN` to add when accepted (ids assigned then)
 - Open questions resolved: `OQ-185` (breadth-first part; the A* part is deferred, see below)
 - Supersedes / superseded by: none
@@ -50,4 +50,4 @@ Rejected: the game-side duplicate is already written twice (`Maze` and `EaterSys
 
 ## Validation
 
-Not validated. Owner approval and date to be recorded here.
+Accepted by the owner on 2026-12-01 (answer "ADR-0138 to ADR-0141 ACCEPTED"). Implementation: one batch per ADR, signatures proposed in the batch and reviewed in its pull request.
