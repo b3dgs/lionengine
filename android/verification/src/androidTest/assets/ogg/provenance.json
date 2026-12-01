@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "ffmpeg 6.1.1 with libvorbis 1.3.7: lavfi sine tones encoded at quality 0, and their libvorbisfile 1.3.7 decodings (*.reference.wav), by lionengine-audio-codec-ogg/src/test/generate-ogg.sh",
+  "model": "none: deterministic signal synthesis, no AI model",
+  "date": "2026-12-01",
+  "comment": "Copies of test files of OggVorbisDecoder (ADR-0073), for the device test OggVorbisTest (ADR-0126): mono at 22,050 Hz, stereo at 44,100 Hz with their reference decodings, three channels (refused)."
+}

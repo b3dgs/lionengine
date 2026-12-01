@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.audio.javasound;
+package com.b3dgs.lionengine.audio.mixer;
 
 import java.util.Arrays;
 
@@ -27,16 +27,23 @@ import com.b3dgs.lionengine.audio.PcmStream;
 import com.b3dgs.lionengine.audio.VoiceListener;
 
 /**
- * Software mixer of the Java Sound backend: the voices, their controls, and the mixing of one audio buffer at a time
- * into 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071).
+ * Software mixer of the audio backends: the voices, their controls, and the mixing of one audio buffer at a time into
+ * 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071, ADR-0126).
  *
  * <p>
- * It implements the backend SPI without thread or line, so that its mixing is tested headless: {@link #mix(byte[])} is
- * called by the mixing thread of {@link JavaSoundBackend}, or by a test as its clock. Every voice is mixed into a
- * double accumulator, times its gain read once per buffer, then the sum is clipped to 16 bits. A voice that ends during
- * a buffer, or whose stream throws an unchecked exception (ADR-0072), is freed at once and its end is posted to the
- * inbox from the mixing thread, with an event taken from a pool, so that mixing allocates nothing. The pool grows, if
- * ever, on the runtime thread at a play or a fade.
+ * It implements the backend SPI without thread or output, so that its mixing is tested headless: {@link #mix(byte[])}
+ * is called by a {@link MixLoop} on the mixing thread of a backend ({@code JavaSoundBackend} on the desktop,
+ * {@code AndroidAudioBackend} on Android), or by a test as its clock. Every voice is mixed into a double accumulator,
+ * times its gain read once per buffer, then the sum is clipped to 16 bits. A voice that ends during a buffer, or whose
+ * stream throws an unchecked exception (ADR-0072), is freed at once and its end is posted to the inbox from the mixing
+ * thread, with an event taken from a pool, so that mixing allocates nothing. The pool grows, if ever, on the runtime
+ * thread at a play or a fade.
+ * </p>
+ *
+ * <p>
+ * Conversion: every sound is converted to the output as it is mixed, never ahead: a mono sound is played on both
+ * channels, a sound of another sample rate is resampled by linear interpolation, and each voice reads its sound
+ * through a window of 1,024 frames, copied from the buffer or pulled from the stream (ADR-0070).
  * </p>
  *
  * <p>
@@ -49,17 +56,20 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * <p>
  * Threads: the controls are called on the runtime thread, {@link #mix(byte[])} on the mixing thread; both hold one
  * lock, so that once a control returns, the mixing sees it, and a stream is read only under the lock. The listeners
- * are set and called on the runtime thread only.
+ * are set and called on the runtime thread only. Lifecycle: the backend that creates the mixer closes it; once closed,
+ * {@link #mix(byte[])} returns {@code false} and a play throws.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class SoftwareMixer implements AudioBackend
+public final class SoftwareMixer implements AudioBackend
 {
     /** Bits of a byte, to split a sample into its two bytes. */
     private static final int BYTE_BITS = Byte.SIZE;
     /** Bytes of a stereo frame. */
-    private static final int FRAME_BYTES = PcmFormat.STEREO * Short.BYTES;
+    private static final int FRAME_BYTES = PcmFormat.STEREO * (Short.SIZE / Byte.SIZE);
     /** Message of a closed mixer. */
-    private static final String MESSAGE_CLOSED = "Java Sound backend closed";
+    private static final String MESSAGE_CLOSED = "Audio mixer closed";
 
     /**
      * Checks a gain.
@@ -107,17 +117,20 @@ final class SoftwareMixer implements AudioBackend
     private boolean outputPaused;
     /** {@code true} once closed. */
     private boolean closed;
+    /** The last unchecked failure of a stream, for the tests. */
+    private RuntimeException streamFailure;
 
     /**
-     * Creates a mixer.
+     * Creates a mixer, open, with every voice free.
      *
-     * @param inbox The inbox receiving the ends.
-     * @param maxVoices The voice limit (positive).
-     * @param outputRate The sample rate of the output, in Hz (positive).
-     * @param bufferFrames The frames of one buffer (positive).
-     * @throws IllegalArgumentException If the inbox is {@code null} or a value is not positive.
+     * @param inbox The inbox of the loop, receiving the ends of the voices and of their fades (never {@code null}).
+     * @param maxVoices The voice limit (positive); a backend keeps it above the short-voice limit of {@code Audio}, so
+     *            that the long sounds have voices (ADR-0070).
+     * @param outputRate The sample rate of the output, in Hz (positive); every sound is resampled to it.
+     * @param bufferFrames The frames of one mixed buffer (positive): the step of a gain change and of a fade.
+     * @throws IllegalArgumentException If {@code inbox} is {@code null} or a value is not positive.
      */
-    SoftwareMixer(Inbox inbox, int maxVoices, int outputRate, int bufferFrames)
+    public SoftwareMixer(Inbox inbox, int maxVoices, int outputRate, int bufferFrames)
     {
         if (inbox == null || maxVoices <= 0 || outputRate <= 0 || bufferFrames <= 0)
         {
@@ -141,21 +154,21 @@ final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Returns the size of a mixed buffer.
+     * Returns the size of a mixed buffer: its frames times 4 bytes (two channels of 16 bits).
      *
      * @return The bytes {@link #mix(byte[])} writes.
      */
-    int getBufferBytes()
+    public int getBufferBytes()
     {
         return bufferFrames * FRAME_BYTES;
     }
 
     /**
-     * Returns the frames mixed so far: the output frame at which a voice played now starts.
+     * Returns the frames mixed so far: the output frame at which a voice played now starts. Any thread.
      *
-     * @return The frames mixed since the creation.
+     * @return The frames mixed since the creation, silent buffers included.
      */
-    long getMixedFrames()
+    public long getMixedFrames()
     {
         synchronized (lock)
         {
@@ -164,13 +177,14 @@ final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Mixes the next buffer: every playing voice that is not paused, nothing while the output is paused; posts the
-     * ends of the voices that end during it. Allocates nothing.
+     * Mixes the next buffer, on the mixing thread: every playing voice that is not paused, silence while the output is
+     * paused; posts the ends of the voices and of the fades that end during it. Allocates nothing.
      *
-     * @param target The bytes of the buffer, at least {@link #getBufferBytes()} long.
+     * @param target The bytes of the buffer, 16-bit signed little-endian interleaved stereo, at least
+     *            {@link #getBufferBytes()} long (never {@code null}).
      * @return {@code true} if mixed, {@code false} once closed, and {@code target} is left as it is.
      */
-    boolean mix(byte[] target)
+    public boolean mix(byte[] target)
     {
         synchronized (lock)
         {
@@ -247,6 +261,19 @@ final class SoftwareMixer implements AudioBackend
         {
             final MixVoice found = find(voice);
             return found == null ? Double.NaN : found.getGain();
+        }
+    }
+
+    /**
+     * Returns the last unchecked failure of a stream, which ended its voice, for the tests.
+     *
+     * @return The failure, {@code null} if none.
+     */
+    RuntimeException getStreamFailure()
+    {
+        synchronized (lock)
+        {
+            return streamFailure;
         }
     }
 
@@ -564,9 +591,11 @@ final class SoftwareMixer implements AudioBackend
             ended = voice.mix(accumulator, bufferFrames);
         }
         // CHECKSTYLE IGNORE LINE: IllegalCatch
-        catch (RuntimeException _)
+        catch (final RuntimeException exception)
         {
-            // A failing stream must not end the mixing thread: its voice ends as if its stream had ended (ADR-0072).
+            // A failing stream must not end the mixing thread: its voice ends as if its stream had ended (ADR-0072),
+            // and the failure is kept for the tests only, since the engine reports its own stream failures.
+            streamFailure = exception;
             ended = true;
         }
         return ended;

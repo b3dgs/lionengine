@@ -23,10 +23,24 @@
             <artifactId>lionengine-audio-api</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0045: the AudioBackendContract suite and FakeAudioBackend, bound on the mixer and the backend. -->
+        <!-- ADR-0126: the software mixer shared with audio-android. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-mixer</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0045: the AudioBackendContract suite and FakeAudioBackend, bound on the backend. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0045, ADR-0126: the manual output and the ramp stream of the audio-mixer test JAR. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-mixer</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

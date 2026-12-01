@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 (math, wave): lionengine-examples/src/assets/generate-sound-assets.py, deterministic; the music encoded by ffmpeg 6.1.1 with libvorbis 1.3.7 at quality 2",
+  "model": "none: sine partials synthesized by the script, no AI model, no third-party material",
+  "date": "2026-12-01",
+  "comment": "Sounds of the example SoundCheck (ADR-0126): a 0.4 s chime as 22,050 Hz mono PCM WAV, and an 8 s looping arpeggio over a bass line as 22,050 Hz mono OGG Vorbis."
+}

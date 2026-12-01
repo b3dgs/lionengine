@@ -276,6 +276,7 @@ jobs:
           ./gradlew --no-daemon
           :api-lint:lintDebug
           :input-android:testDebugUnitTest
+          :audio-android:testDebugUnitTest
           :verification:verifyDebugDex
           :verification:verifyReleaseDex
           :verification:assembleDebugAndroidTest

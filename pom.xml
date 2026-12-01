@@ -26,6 +26,7 @@
         <module>lionengine-render-api</module>
         <module>lionengine-platform-api</module>
         <module>lionengine-audio-api</module>
+        <module>lionengine-audio-mixer</module>
         <module>lionengine-graphics</module>
         <module>lionengine-physics</module>
         <module>lionengine-tilemap</module>

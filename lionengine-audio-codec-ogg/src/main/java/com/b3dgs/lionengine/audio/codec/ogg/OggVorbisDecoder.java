@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
- * Decoder of OGG Vorbis files on desktop, entirely or by streaming, on JOrbis (ADR-0027, ADR-0033, ADR-0068,
- * ADR-0073, REQ-AUDIO-002, REQ-AUDIO-003, REQ-AUDIO-006).
+ * Decoder of OGG Vorbis files on the desktop and on Android, entirely or by streaming, on JOrbis (ADR-0027, ADR-0033,
+ * ADR-0068, ADR-0073, ADR-0126, REQ-AUDIO-002, REQ-AUDIO-003, REQ-AUDIO-006).
  *
  * <p>
  * Registered by the game for the {@code ogg} extension of both audio families, never discovered (ADR-0020):
@@ -101,12 +101,12 @@ public final class OggVorbisDecoder implements AudioStreamDecoder
      */
     public OggVorbisDecoder(int maxFrames)
     {
+        super();
+
         if (maxFrames <= 0)
         {
             throw new IllegalArgumentException("Frame limit not positive: " + maxFrames);
         }
-        super();
-
         this.maxFrames = maxFrames;
     }
 

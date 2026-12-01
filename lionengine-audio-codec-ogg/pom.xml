@@ -11,11 +11,10 @@
     <artifactId>lionengine-audio-codec-ogg</artifactId>
     <packaging>jar</packaging>
     <name>LionEngine Audio Codec OGG</name>
-    <description>Desktop OGG Vorbis decoder on JOrbis</description>
+    <description>OGG Vorbis decoder on JOrbis, desktop and Android</description>
     <properties>
-        <!-- Desktop-only module: Java 25 class files are allowed (ADR-0044); excluded from Android builds, where the
-             platform decodes OGG Vorbis (ADR-0033, ADR-0073). -->
-        <jdk.version>25</jdk.version>
+        <!-- Shared module (Java 21, dexed on Android, ADR-0044): the OGG Vorbis decoder of the desktop and of Android
+             (ADR-0073, ADR-0126). -->
         <radial.base-package>com.b3dgs.lionengine.audio.codec.ogg</radial.base-package>
     </properties>
     <dependencies>
@@ -24,8 +23,9 @@
             <artifactId>lionengine-audio-api</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0032, ADR-0033, ADR-0073: pure Java OGG Vorbis decoder, LGPL-2.0-or-later, no dependency of its own;
-             recorded in docs/dependencies.md. Only this module may use it. -->
+        <!-- ADR-0032, ADR-0033, ADR-0073, ADR-0126: pure Java OGG Vorbis decoder, LGPL-2.0-or-later, no dependency
+             of its own, shipped on the desktop and on Android; recorded in docs/dependencies.md. Only this module may
+             use it. -->
         <dependency>
             <groupId>org.jcraft</groupId>
             <artifactId>jorbis</artifactId>

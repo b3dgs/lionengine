@@ -19,7 +19,7 @@ flowchart TB
   end
   subgraph platform["Platform (one per target)"]
     desktop["Desktop: window, renderer, keyboard, mouse, gamepads, Java Sound"]
-    android["Android: surface, touch, gamepad, platform audio"]
+    android["Android: surface, touch, gamepad, AudioTrack"]
     headless["Headless: for tests, no window"]
   end
   game --> engine

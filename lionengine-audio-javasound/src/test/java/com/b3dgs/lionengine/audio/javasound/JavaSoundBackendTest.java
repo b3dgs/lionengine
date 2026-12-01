@@ -31,6 +31,8 @@ import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.mixer.ManualOutput;
+import com.b3dgs.lionengine.audio.mixer.RampStream;
 
 /**
  * Tests of the {@link JavaSoundBackend} with its mixing thread on a {@link ManualOutput}, headless (ADR-0018,

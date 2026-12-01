@@ -23,6 +23,7 @@ import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.SourceDataLine;
 
 import com.b3dgs.lionengine.audio.PcmFormat;
+import com.b3dgs.lionengine.audio.mixer.MixOutput;
 
 /**
  * Output on a Java Sound {@link SourceDataLine} (ADR-0070): 16-bit signed little-endian PCM, opened and started at its
@@ -92,10 +93,18 @@ final class LineOutput implements MixOutput
         this.line = line;
     }
 
+    /**
+     * Writes a mixed buffer to the line, blocking until the line accepted it.
+     *
+     * @param data The samples.
+     * @param length The number of bytes.
+     * @return {@code true}: once the output is closed, the mixer is closed too and ends the loop.
+     */
     @Override
-    public void write(byte[] data, int length)
+    public boolean write(byte[] data, int length)
     {
         line.write(data, 0, length);
+        return true;
     }
 
     @Override

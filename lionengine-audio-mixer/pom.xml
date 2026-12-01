@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.b3dgs.lionengine</groupId>
+        <artifactId>lionengine</artifactId>
+        <version>11.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>lionengine-audio-mixer</artifactId>
+    <packaging>jar</packaging>
+    <name>LionEngine Audio Mixer</name>
+    <description>Software mixer shared by the audio backends</description>
+    <properties>
+        <!-- Shared module (Java 21, dexed on Android, ADR-0044): the software mixer of audio-javasound and
+             audio-android (ADR-0070, ADR-0126). -->
+        <radial.base-package>com.b3dgs.lionengine.audio.mixer</radial.base-package>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0045: the AudioBackendContract suite, bound on the mixer. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0045: the inbox spy and the allocation measure of the core test JAR. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

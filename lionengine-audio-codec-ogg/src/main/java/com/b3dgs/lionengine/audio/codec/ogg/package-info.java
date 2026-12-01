@@ -15,14 +15,15 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Desktop OGG Vorbis decoding on JOrbis: {@link com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder} decodes
- * {@code .ogg} files entirely or by streaming, for the short sounds and the long sounds of {@code audio-api}
- * (ADR-0033, ADR-0068, ADR-0073, REQ-AUDIO-002).
+ * OGG Vorbis decoding on JOrbis, on the desktop and on Android:
+ * {@link com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder} decodes {@code .ogg} files entirely or by streaming,
+ * for the short sounds and the long sounds of {@code audio-api} (ADR-0033, ADR-0068, ADR-0073, ADR-0126,
+ * REQ-AUDIO-002).
  *
  * <p>
  * The only module allowed to use JOrbis ({@code com.jcraft.jogg}, {@code com.jcraft.jorbis}); no JOrbis type appears in
- * its public API. Desktop only, never in Android builds, where the platform decodes OGG Vorbis (ADR-0044). The game
- * registers the decoder explicitly (ADR-0020).
+ * its public API. Shared code (Java 21, dexed on Android, ADR-0044): the same decoder, and the same samples, on every
+ * platform (ADR-0126). The game registers the decoder explicitly (ADR-0020).
  * </p>
  */
 package com.b3dgs.lionengine.audio.codec.ogg;

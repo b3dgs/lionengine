@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.audio.javasound;
+package com.b3dgs.lionengine.audio.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
+import com.b3dgs.lionengine.audio.PcmStream;
 
 /**
  * Tests of the {@link SoftwareMixer}, headless, the test mixing the buffers (ADR-0069, ADR-0070, REQ-AUDIO-002):
@@ -43,6 +44,8 @@ final class SoftwareMixerTest
     private static final int RATE = 44_100;
     /** Frames of a buffer of the tests. */
     private static final int FRAMES = 64;
+    /** Frames of a buffer of the desktop backend, for the allocation tests. */
+    private static final int BUFFER_FRAMES = 512;
     /** Output stereo format. */
     private static final PcmFormat STEREO = new PcmFormat(RATE, PcmFormat.STEREO);
     /** Output-rate mono format. */
@@ -428,7 +431,7 @@ final class SoftwareMixerTest
     @Test
     void testMixAllocatesNothing()
     {
-        final SoftwareMixer busy = new SoftwareMixer(inbox, 8, RATE, JavaSoundBackend.BUFFER_FRAMES);
+        final SoftwareMixer busy = new SoftwareMixer(inbox, 8, RATE, BUFFER_FRAMES);
         final byte[] buffer = new byte[busy.getBufferBytes()];
         busy.play(ramp(STEREO, 1_000, 1), 0.5, true);
         busy.play(ramp(new PcmFormat(22_050, PcmFormat.MONO), 777, 1), 0.5, true);
@@ -500,5 +503,48 @@ final class SoftwareMixerTest
         assertFalse(mixer.isPlaying(voice));
         assertEquals(Double.NaN, mixer.getGain(voice));
         assertThrows(IllegalStateException.class, () -> mixer.play(sound, 1.0, false));
+    }
+
+    /**
+     * A stream throwing an unchecked exception ends its voice, whose end is posted, while the other voices play on;
+     * the failure is kept for the tests (ADR-0072).
+     */
+    @Test
+    void testStreamFailure()
+    {
+        final IllegalStateException failure = new IllegalStateException("Broken stream");
+        final List<Integer> ended = new ArrayList<>();
+        mixer.setVoiceListener(ended::add);
+        final int broken = mixer.play(new FailingStream(STEREO, failure), 1.0);
+        final int playing = mixer.play(constant(STEREO, 2 * FRAMES, 10), 1.0, false);
+
+        mix();
+        inbox.deliverAll();
+
+        assertEquals(List.of(Integer.valueOf(broken)), ended);
+        assertFalse(mixer.isPlaying(broken));
+        assertTrue(mixer.isPlaying(playing));
+        assertEquals(failure, mixer.getStreamFailure());
+    }
+
+    /**
+     * Stream of the tests that throws at its first read.
+     *
+     * @param format The format.
+     * @param failure The failure thrown.
+     */
+    private record FailingStream(PcmFormat format, IllegalStateException failure) implements PcmStream
+    {
+        @Override
+        public PcmFormat getFormat()
+        {
+            return format;
+        }
+
+        @Override
+        public int read(short[] target, int offset, int frames)
+        {
+            throw failure;
+        }
     }
 }

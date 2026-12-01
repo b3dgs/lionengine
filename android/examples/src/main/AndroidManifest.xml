@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android examples (ADR-0114, ADR-0116, ADR-0122): one activity per example, each a full-screen game surface. -->
+<!-- Android examples (ADR-0114, ADR-0116, ADR-0122, ADR-0126): one activity per example, each a full-screen game
+     surface. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -31,6 +32,17 @@
         <!-- The targets of the desktop example TouchTargetsDesktop, played by touch (ADR-0122). -->
         <activity
             android:name=".TouchTargetsAndroid"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The sound check of the desktop example SoundCheckDesktop: its sounds read from the assets (ADR-0126). -->
+        <activity
+            android:name=".SoundCheckAndroid"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true">
             <intent-filter>

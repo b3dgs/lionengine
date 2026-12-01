@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.audio.javasound;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.AudioBackendContract;
+import com.b3dgs.lionengine.audio.mixer.ManualOutput;
 
 /**
  * Binding of the {@link AudioBackendContract} suite on the {@link JavaSoundBackend} with its mixing thread, on a
