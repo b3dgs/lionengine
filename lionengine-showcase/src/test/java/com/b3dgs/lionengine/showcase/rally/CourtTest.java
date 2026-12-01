@@ -231,27 +231,25 @@ final class CourtTest
     @Test
     void testFlash()
     {
-        court.drawFlash();
+        court.drawFlash(0.0);
         assertEquals(0, commands.size());
 
         court.impact(Tuning.SHAKE, DURATION, FLASH);
-        court.drawFlash();
+        court.drawFlash(0.0);
         assertEquals(1, commands.size());
         final float start = commands.getAlpha(commands.getEntry(0));
         assertTrue(start > 0.0F);
         assertEquals(FLASH, commands.getTint(commands.getEntry(0)));
 
         commands.clear();
-        court.update(DURATION / 2.0);
-        court.drawFlash();
+        court.drawFlash(DURATION / 2.0);
         assertEquals(1, commands.size());
         final float half = commands.getAlpha(commands.getEntry(0));
         assertTrue(half > 0.0F);
         assertTrue(half < start);
 
         commands.clear();
-        court.update(DURATION);
-        court.drawFlash();
+        court.drawFlash(DURATION);
         assertEquals(0, commands.size());
     }
 

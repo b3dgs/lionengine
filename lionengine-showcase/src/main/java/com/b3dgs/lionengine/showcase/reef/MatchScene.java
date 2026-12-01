@@ -109,7 +109,6 @@ final class MatchScene implements Scene
             round.setIntent(1, controls.getPressed(1, false));
             round.update(stepSeconds);
             game.getSounds().play(round.getEvents());
-            game.getAssets().getFlash().update(stepSeconds);
             if ((round.getEvents() & Round.EVENT_HIT) != 0)
             {
                 camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
@@ -129,6 +128,7 @@ final class MatchScene implements Scene
         backdrop.render();
         board.render(round, camera, alpha);
         hud.render(round, paused);
+        game.getAssets().getFlash().update(unscaledDeltaSeconds);
         game.getAssets().getFlash().render(commands, Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 

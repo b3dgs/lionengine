@@ -140,7 +140,6 @@ final class PlayScene implements Scene
         final int events = stage.getEvents();
         game.getSounds().play(events);
         final ScreenFlash flash = game.getAssets().getFlash();
-        flash.update(stepSeconds);
         if ((events & Stage.EVENT_HURT) != 0)
         {
             camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
@@ -173,6 +172,7 @@ final class PlayScene implements Scene
         backdrop.render(camera.getPixelX(alpha));
         view.render(stage, camera, alpha);
         hud.render(stage, paused);
+        game.getAssets().getFlash().update(unscaledDeltaSeconds);
         game.getAssets().getFlash().render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 

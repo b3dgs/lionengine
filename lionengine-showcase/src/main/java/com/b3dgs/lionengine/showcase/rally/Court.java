@@ -142,7 +142,7 @@ final class Court
     }
 
     /**
-     * Advances the animations, the shake and the flash by one update step.
+     * Advances the animations and the shake by one update step.
      *
      * @param seconds The step duration, in seconds.
      */
@@ -152,7 +152,6 @@ final class Court
         camera.update(seconds);
         grid.update(seconds);
         glow.update(seconds);
-        assets.getFlash().update(seconds);
     }
 
     /**
@@ -160,7 +159,8 @@ final class Court
      *
      * @param amplitude The shake amplitude, in pixels.
      * @param duration The duration of the shake and the flash, in seconds.
-     * @param color The color of the flash, packed {@code 0xAARRGGBB}.
+     * @param color The color of the flash, packed {@code 0xAARRGGBB}; its alpha byte is ignored, the opacity of the
+     *            flash starts at 0.55.
      */
     void impact(double amplitude, double duration, int color)
     {
@@ -261,10 +261,14 @@ final class Court
     }
 
     /**
-     * Draws the flash, fading out, over the whole frame.
+     * Advances the flash by the frame time and draws it, fading out, over the whole frame. The unscaled time keeps it
+     * fading during a pause.
+     *
+     * @param unscaledSeconds The unscaled frame time, in seconds.
      */
-    void drawFlash()
+    void drawFlash(double unscaledSeconds)
     {
+        assets.getFlash().update(unscaledSeconds);
         assets.getFlash().render(commands, Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 

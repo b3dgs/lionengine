@@ -219,7 +219,7 @@ final class MatchScene implements Scene
         renderPaddle(match.getPaddle(Match.FIRST), Hud.CYAN, alpha);
         final Ball ball = match.getBall();
         court.drawNeon(assets.getBall(), ball.getX(alpha), ball.getY(alpha), 1.0, NO_TINT, BALL_LAYER);
-        court.drawFlash();
+        court.drawFlash(unscaledDeltaSeconds);
         hud.render(match, court.getView());
     }
 
