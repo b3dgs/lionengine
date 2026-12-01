@@ -412,7 +412,8 @@ public final class BitmapFactoryDecoderTest
     }
 
     /**
-     * An animated GIF gives its first frame, its transparent color as a transparent pixel.
+     * An animated GIF gives its first frame, its transparent color as a transparent pixel. On API 21 the palette
+     * decoder of GIF refuses unpremultiplied pixels: the decoder falls back to premultiplied ones, the same here.
      *
      * @throws IOException If reading fails.
      */

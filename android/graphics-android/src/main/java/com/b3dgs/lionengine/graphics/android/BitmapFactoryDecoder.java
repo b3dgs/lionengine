@@ -44,7 +44,10 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
  * <p>
  * Pixels: straight-alpha packed {@code 0xAARRGGBB}, as {@link PixelBuffer} defines them; the bitmap is decoded
  * unpremultiplied in {@code ARGB_8888}, unscaled, and read with {@code Bitmap.getPixels}, in the sRGB color space from
- * API 26 (an embedded color profile is ignored below). An image without transparency decodes with alpha {@code 255}.
+ * API 26 (an embedded color profile is ignored below). A platform decoder that cannot give unpremultiplied pixels (the
+ * palette decoder of the GIF images on API 21) decodes the image premultiplied instead, which {@code getPixels} turns
+ * back into the same straight pixels for its fully opaque and fully transparent colors, the only ones of a GIF image.
+ * An image without transparency decodes with alpha {@code 255}.
  * A lossy format such as JPEG gives the pixels of the platform decoder, which are not bit-identical across Android
  * versions and devices. For an animated image, only the first frame is decoded: always for GIF; an animated WebP gives
  * its first frame where the platform decodes it, and is a decoding error where it does not (older versions). A
@@ -144,6 +147,34 @@ public final class BitmapFactoryDecoder implements ImageDecoder
         return pixels;
     }
 
+    /**
+     * Decodes the pixels of an image whose bounds are known: unpremultiplied, or premultiplied when the platform
+     * decoder cannot give unpremultiplied pixels (the palette decoder of the GIF images on API 21 refuses them).
+     *
+     * @param bytes The encoded image.
+     * @param options The options of the bounds decoding, reused.
+     * @return The bitmap, in {@code ARGB_8888} unless the platform decoder chose another configuration.
+     * @throws ImageDecodingException If the platform does not decode the image.
+     */
+    private static Bitmap decodeBitmap(Bytes bytes, BitmapFactory.Options options)
+    {
+        options.inJustDecodeBounds = false;
+        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        options.inPremultiplied = false;
+        options.inScaled = false;
+        Bitmap bitmap = BitmapFactory.decodeByteArray(bytes.array(), 0, bytes.size(), options);
+        if (bitmap == null)
+        {
+            options.inPremultiplied = true;
+            bitmap = BitmapFactory.decodeByteArray(bytes.array(), 0, bytes.size(), options);
+        }
+        if (bitmap == null)
+        {
+            throw new ImageDecodingException(ERROR_INVALID);
+        }
+        return bitmap;
+    }
+
     /** Largest pixel count of a decoded image. */
     private final int maxPixels;
 
@@ -187,15 +218,7 @@ public final class BitmapFactoryDecoder implements ImageDecoder
         }
         checkSize(options.outWidth, options.outHeight);
 
-        options.inJustDecodeBounds = false;
-        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        options.inPremultiplied = false;
-        options.inScaled = false;
-        final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes.array(), 0, bytes.size(), options);
-        if (bitmap == null)
-        {
-            throw new ImageDecodingException(ERROR_INVALID);
-        }
+        final Bitmap bitmap = decodeBitmap(bytes, options);
         try
         {
             return toPixels(bitmap);
