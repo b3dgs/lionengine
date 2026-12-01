@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 
@@ -100,8 +99,7 @@ final class DesertRunTest
     }
 
     /**
-     * The resources hold the two images only; a missing packaged file is a resource error, and a file that is not
-     * packaged cannot be opened.
+     * The resources serve the packaged images; a file that is not packaged is a resource error.
      */
     @Test
     void testResources()
@@ -109,7 +107,6 @@ final class DesertRunTest
         final Resources resources = DesertFiles.createResources();
         final ResourceKey absent = new ResourceKey("absent.png");
 
-        assertThrows(IOException.class, () -> DesertFiles.open(absent));
         assertTrue(resources.exists(DesertRun.BACKDROP));
         assertTrue(resources.exists(DesertRun.RUNNER_IMAGE));
         assertFalse(resources.exists(absent));

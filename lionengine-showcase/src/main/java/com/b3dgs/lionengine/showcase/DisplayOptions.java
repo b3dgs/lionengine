@@ -244,7 +244,7 @@ public final class DisplayOptions
     }
 
     /**
-     * Offers the standard CRT (ADR-0138, ADR-0139): its choices are listed
+     * Offers the standard CRT (ADR-0138, ADR-0143): its choices are listed
      * by {@link #hasCrt()}, off and at the default values.
      *
      * @param renderer The renderer given the values of the parameters.

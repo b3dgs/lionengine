@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 
 /**
  * The AWT desktop of the showcase: an AWT window drawn by Java 2D, with the keyboard and the mouse of AWT (REQ-DOC-001,
- * ADR-0104, ADR-0138, ADR-0139). No gamepads; the CRT setting is offered, the CRT running on the CPU here
+ * ADR-0104, ADR-0138, ADR-0143). No gamepads; the CRT setting is offered, the CRT running on the CPU here
  * (ADR-0127).
  */
 final class AwtDesktop

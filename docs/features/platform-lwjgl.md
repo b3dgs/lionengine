@@ -106,7 +106,7 @@ Showcase (outside the three batches, [ADR-0138](../decisions/0138-showcase-on-th
 
 - Neon Rally and Pearl Puff (and Fox Hop, which shares the launcher) run on this platform with the launch argument `--lwjgl` (the AWT platform stays the default): `lionengine-showcase` depends on `platform-lwjgl`, `render-opengl`, `input-glfw` and `input-sdl`, the keyboard and mouse come from `GlfwInput`, the gamepads from `SdlGamepads` (slot `n` plays for player `n`, with hot-plug), and the settings menus offer the standard CRT with its four parameters (`CrtOptions`, `DisplayOptions.enableCrt`).
 - Checked in the cloud container: under Xvfb on Mesa llvmpipe, `LaunchTest` of each game launches the game once per platform through `DesktopLauncher`; on LWJGL an SDL virtual gamepad takes the first seat, moves the menu to `PLAY` and starts a game with its `A` button.
-- Since ADR-0139 the CRT setting is offered on the AWT platform too (the CPU CRT) and in Fox Hop.
+- Since ADR-0143 the CRT setting is offered on the AWT platform too (the CPU CRT) and in Fox Hop.
 - Gaps found: Fox Hop has no gamepads; a physical gamepad and macOS are not run (`OQ-189`, `OQ-190`).
 
 ## Acceptance criteria

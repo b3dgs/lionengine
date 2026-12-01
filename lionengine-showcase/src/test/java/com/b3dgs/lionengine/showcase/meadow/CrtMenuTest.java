@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Test the CRT page of the menu of Fox Hop, offered as the launcher does it, before the first frame: its row in the
  * options, the page, the display request and the values given to the renderer (REQ-FILTER-001, REQ-FILTER-005,
- * REQ-DOC-001, ADR-0139).
+ * REQ-DOC-001, ADR-0143).
  */
 final class CrtMenuTest
 {

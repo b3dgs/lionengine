@@ -1,4 +1,4 @@
-# ADR-0139 — The showcase CRT setting on the AWT platform too, and in Fox Hop
+# ADR-0143 — The showcase CRT setting on the AWT platform too, and in Fox Hop
 
 - Status: ACCEPTED
 - Date: 2026-12-01

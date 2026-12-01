@@ -70,7 +70,7 @@ public interface Showcase
     }
 
     /**
-     * Offers the standard CRT in the settings of the game, before the start (ADR-0138, ADR-0139): the renderer draws
+     * Offers the standard CRT in the settings of the game, before the start (ADR-0138, ADR-0143): the renderer draws
      * it on the GPU or on the CPU. Does nothing by default, for a game without a CRT setting.
      */
     default void enableCrt()

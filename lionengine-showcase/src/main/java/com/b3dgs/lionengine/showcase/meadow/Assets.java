@@ -135,34 +135,7 @@ final class Assets
      */
     static Resources createResources()
     {
-        return PackagedResources.create(Assets.class,
-                                        Level.MEADOW,
-                                        Level.TILESET,
-                                        SKY,
-                                        MOUNTAINS,
-                                        CLOUDS,
-                                        HILLS,
-                                        TREES,
-                                        WHITE,
-                                        TILES_IMAGE,
-                                        FOX_IMAGE,
-                                        MONSTERS_IMAGE,
-                                        ITEMS_IMAGE,
-                                        DEN_IMAGE,
-                                        ICONS_IMAGE,
-                                        FONT_IMAGE,
-                                        JUMP,
-                                        COIN,
-                                        STOMP,
-                                        HURT,
-                                        BUMP,
-                                        HEART,
-                                        LIFE,
-                                        DIE,
-                                        CLEAR,
-                                        OVER,
-                                        MENU,
-                                        MUSIC);
+        return PackagedResources.create(Assets.class);
     }
 
     /** The level. */
