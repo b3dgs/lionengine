@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.opengl.FakeGl;
 import com.b3dgs.lionengine.render.opengl.Gl;
 
@@ -89,6 +90,14 @@ final class FakeGlfw implements Glfw
     private Receiver receiver;
     /** Whether a window exists. */
     private boolean open;
+    /** Title of the window. */
+    private String title = "";
+    /** Times the title was set. */
+    private int titleCalls;
+    /** Icon of the window. */
+    private WindowIcon icon;
+    /** Times the icon was set. */
+    private int iconCalls;
     /** Whether the window is shown. */
     private boolean shown;
     /** Whether the window is decorated. */
@@ -320,6 +329,46 @@ final class FakeGlfw implements Glfw
     }
 
     /**
+     * Returns the title last set on the window.
+     *
+     * @return The title, empty until one is set.
+     */
+    String getTitle()
+    {
+        return title;
+    }
+
+    /**
+     * Returns how many times the title was set.
+     *
+     * @return The count.
+     */
+    int getTitleCalls()
+    {
+        return titleCalls;
+    }
+
+    /**
+     * Returns the icon last set on the window.
+     *
+     * @return The icon, {@code null} until one is set.
+     */
+    WindowIcon getIcon()
+    {
+        return icon;
+    }
+
+    /**
+     * Returns how many times the icon was set.
+     *
+     * @return The count.
+     */
+    int getIconCalls()
+    {
+        return iconCalls;
+    }
+
+    /**
      * Tells whether the window is shown.
      *
      * @return {@code true} if shown.
@@ -445,6 +494,20 @@ final class FakeGlfw implements Glfw
     public Gl getGl()
     {
         return gl;
+    }
+
+    @Override
+    public void setTitle(long window, String value)
+    {
+        title = value;
+        titleCalls++;
+    }
+
+    @Override
+    public void setIcon(long window, int iconWidth, int iconHeight, int[] argb)
+    {
+        icon = new WindowIcon(iconWidth, iconHeight, argb);
+        iconCalls++;
     }
 
     @Override

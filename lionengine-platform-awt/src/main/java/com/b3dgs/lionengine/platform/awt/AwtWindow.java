@@ -149,6 +149,8 @@ final class AwtWindow
     private volatile int maxContentWidth;
     /** Largest content height in device pixels, written on the AWT event thread. */
     private volatile int maxContentHeight;
+    /** Title and icon of the window. */
+    private final AwtAppearance appearance = new AwtAppearance();
     /** Listener of the window and canvas events, {@code null} until opened. */
     private AwtWindowEvents events;
     /** Window, {@code null} until opened. */
@@ -434,6 +436,7 @@ final class AwtWindow
     {
         desktop = getDevice().getDisplayMode();
         final Frame opened = new Frame();
+        appearance.attach(opened);
         events = new AwtWindowEvents(canvas, receiver);
         opened.addWindowListener(events);
         opened.addWindowFocusListener(events);
@@ -478,6 +481,16 @@ final class AwtWindow
     Canvas getCanvas()
     {
         return canvas;
+    }
+
+    /**
+     * Returns the title and the icon of the window.
+     *
+     * @return The appearance, usable before the window opens.
+     */
+    AwtAppearance getAppearance()
+    {
+        return appearance;
     }
 
     /**

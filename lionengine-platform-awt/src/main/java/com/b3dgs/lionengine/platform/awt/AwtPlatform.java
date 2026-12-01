@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
@@ -49,7 +50,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * </p>
  *
  * <p>
- * Window: a resizable window on the default monitor, without title; its canvas, given to the AWT modules by the
+ * Window: a resizable window on the default monitor, with no title and no icon until the game sets them through the
+ * {@link WindowAppearance} capability (ADR-0139); its canvas, given to the AWT modules by the
  * {@link AwtSurface} capability, starts at the logical frame size in device pixels. Sizes are reported in device
  * pixels: AWT sizes are multiplied by the scale of the canvas' graphics configuration (ADR-0043). Rendering is active
  * (repaint events are ignored), and the loop is paced at the refresh rate of the display mode in effect, or 60 Hz when
@@ -428,17 +430,26 @@ public final class AwtPlatform implements Platform
     @Override
     public <T> T getCapability(Class<T> type)
     {
+        final T capability;
         if (AwtSurface.class.equals(type))
         {
-            return type.cast(surface);
+            capability = type.cast(surface);
         }
-        return null;
+        else if (WindowAppearance.class.equals(type))
+        {
+            capability = type.cast(window.getAppearance());
+        }
+        else
+        {
+            capability = null;
+        }
+        return capability;
     }
 
     @Override
     public boolean hasCapability(Class<?> type)
     {
-        return AwtSurface.class.equals(type);
+        return AwtSurface.class.equals(type) || WindowAppearance.class.equals(type);
     }
 
     /**

@@ -16,12 +16,14 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
+import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
@@ -48,6 +50,12 @@ final class LwjglGlfw implements Glfw
     private static final int CONTEXT_MINOR = 1;
     /** Title of the window: none. */
     private static final String TITLE = "";
+    /** Shift of the red byte of a pixel. */
+    private static final int RED_SHIFT = 16;
+    /** Shift of the green byte of a pixel. */
+    private static final int GREEN_SHIFT = 8;
+    /** Shift of the alpha byte of a pixel. */
+    private static final int ALPHA_SHIFT = 24;
     /** Message of a system without monitor. */
     private static final String ERROR_MONITOR = "No monitor: ";
 
@@ -235,6 +243,36 @@ final class LwjglGlfw implements Glfw
     public Gl getGl()
     {
         return gl;
+    }
+
+    @Override
+    public void setTitle(long window, String title)
+    {
+        GLFW.glfwSetWindowTitle(window, title);
+    }
+
+    @Override
+    public void setIcon(long window, int width, int height, int[] argb)
+    {
+        final ByteBuffer rgba = MemoryUtil.memAlloc(width * height * Integer.BYTES);
+        try
+        {
+            for (final int pixel : argb)
+            {
+                rgba.put((byte) (pixel >> RED_SHIFT)).put((byte) (pixel >> GREEN_SHIFT)).put((byte) pixel);
+                rgba.put((byte) (pixel >>> ALPHA_SHIFT));
+            }
+            rgba.flip();
+            try (GLFWImage.Buffer images = GLFWImage.malloc(1))
+            {
+                images.get(0).set(width, height, rgba);
+                GLFW.glfwSetWindowIcon(window, images);
+            }
+        }
+        finally
+        {
+            MemoryUtil.memFree(rgba);
+        }
     }
 
     @Override

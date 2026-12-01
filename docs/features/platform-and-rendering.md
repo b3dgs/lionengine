@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 1 (platform object, lifecycle, headless frontend, minimal `platform-awt` and `render-awt`), Phase 2 (command buffer complete, viewport)
 - Affected modules: `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`, `examples`
-- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-TEST-001`, `REQ-CORE-006`
+- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001` to `REQ-PLATFORM-003`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-TEST-001`, `REQ-CORE-006`
 - Applicable ADRs: [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0045`](../decisions/0045-test-fixtures-with-their-contracts-and-test-support-kit.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0047`](../decisions/0047-render-api-texture-pixel-data-and-shader-resource-keys.md), [`ADR-0049`](../decisions/0049-interface-catalog-and-contract-skeleton.md)
 - Open questions involved: none (HiDPI settled by [`ADR-0043`](../decisions/0043-display-v11-scope-default-monitor-device-pixels.md): `platform-awt` reports device pixels)
 
@@ -56,6 +56,7 @@ Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-s
 1. `Platform` contract, capability lookup, lifecycle events; headless test platform in `test-support`; the scaling function of `render-api`, brought forward from [`display-modes.md`](display-modes.md) batch 3 because the headless platform and `render-awt` need it (`REQ-FE-001`, `REQ-FE-003`, `REQ-RT-008`, `REQ-PLATFORM-002`, `REQ-TEST-001`, `REQ-DISPLAY-007`).
 2. Render backend contract, `CommandBuffer`, `Viewport`, textures, backend attachment on `Platform`; recording backend in `test-support` (`REQ-SPRITE-010`).
 3. `platform-awt` window and loop thread; `render-awt` implementing the render backend contract, presenting the logical frame with the scaling function; desktop example (`REQ-PLATFORM-001`).
+4. `WindowAppearance` capability: the title and the icon of the desktop window (`REQ-PLATFORM-003`, [ADR-0139](../decisions/0139-window-appearance-capability-title-and-icon.md)), done 2026-12-01.
 
 Order changed by the owner on 2026-11-24: the render backend contract comes before the AWT frontend, because the recording backend of batch 1 and `render-awt` of batch 2, as first written, both needed it; nothing temporary is written.
 
@@ -75,6 +76,12 @@ As in [`../architecture/modules.md`](../architecture/modules.md): `platform-api`
 
 - Unit and contract tests with the headless platform: lifecycle events and their effect on the loop, close veto, capability presence and absence, command ordering, viewport clipping, buffer growth without steady-state allocation.
 - Platform tests (real display, kept apart): `platform-awt` opens, presents and closes a window; resize keeps the logical frame.
+
+Batch 4 (2026-12-01), the window title and icon of [ADR-0139](../decisions/0139-window-appearance-capability-title-and-icon.md), with the example windows of `MovingRectangleDesktop` and `MovingRectangleLwjgl`. Details left to the batch:
+
+- `WindowIcon(width, height, argb)` is an immutable class of `platform-api` (a size not positive, `null` or short pixels are `IllegalArgumentException`; the first `width * height` pixels are copied in, and `getPixels()` copies out). `WindowAppearance` has `setTitle`, `getTitle` (the empty string until one is set), `setIcon`, `getIcon` (`null` until one is set); a `null` argument is `IllegalArgumentException` and nothing changes. Looked up with `getCapability(WindowAppearance.class)`; `null` on `platform-android` and on a headless platform that registers none.
+- `platform-awt`: `AwtAppearance` keeps the values, gives them to the `Frame` when it opens and posts later changes to the AWT event thread (`setTitle`, `setIconImage` of a `TYPE_INT_ARGB` image). `platform-lwjgl`: `LwjglAppearance` keeps the values; `LwjglPlatform` applies what changed on the loop thread when the window opens and at each frame boundary (`glfwSetWindowTitle`, `glfwSetWindowIcon` with RGBA bytes), the icon being ignored by GLFW on macOS and Wayland.
+- Tests: the contract suite `WindowAppearanceContract` and the fake `FakeWindowAppearance` in the `platform-api` test JAR, bound by `FakeWindowAppearanceTest`, `AwtAppearanceTest` and `LwjglAppearanceTest`; `WindowIconTest`; `LwjglPlatformTest.testWindowAppearance` over the fake GLFW; the platform tests `AwtPlatformWindowTest.testWindowAppearance` and `LwjglAppearanceWindowTest` (real windows, Xvfb); `ExampleWindowTest`. Not run: macOS and Windows windows, Wayland (`OQ-190`); the icon is not read back from GLFW (it offers no read).
 
 ## State (2026-11-25)
 
@@ -100,7 +107,7 @@ Batches 1 to 3 are implemented. Names and details chosen by the batches, within 
 - `AwtRenderBackend` (`render-awt`): created with a platform that has an `AwtSurface`. It draws the entries on an image of the logical frame cleared to opaque black (the clear color chosen by this batch), with nearest-neighbor sampling, then scales that image to the canvas with the presentation geometry, in device pixels (the default transform reset), black outside it. Rotation is counter-clockwise on screen; a tint multiplies the colors (a copy of the source rectangle on the CPU) and, with the alpha, the opacity; an entry whose texture is not alive draws nothing. Textures are images created from the pixel arrays at the first use or at `prepare`; handles are never reused. Only `NONE` until [`output-filtering.md`](output-filtering.md).
 - Platform tests (tag `platform`, profile `platform-tests`, [`../testing.md`](../testing.md)): the `PlatformContract` suite bound on `AwtPlatform` with a real window (close, background and foreground dispatched as AWT window events, resize by resizing the window), the window and runtime-thread tests, a screen capture of a presented frame (`AwtRenderBackendWindowTest`), and the desktop example. The other tests of the two modules are headless.
 - Desktop example: `MovingRectangleDesktop` shows `MovingRectangle` in a window; closing the window stops the game. The examples module is compiled at the Java 25 level because the desktop modules are (ADR-0044); it is never part of an Android build.
-- Gaps found by the batch: no window title or icon in the configuration; no initial window size other than the logical frame (the window is resizable; closed by display-modes batch 5, ADR-0102); a desktop game needs nine objects to be wired by hand (`composition` will do it).
+- Gaps found by the batch: no window title or icon in the configuration (closed by ADR-0139, the `WindowAppearance` capability, 2026-12-01); no initial window size other than the logical frame (the window is resizable; closed by display-modes batch 5, ADR-0102); a desktop game needs nine objects to be wired by hand (`composition` will do it).
 
 ## Acceptance criteria
 

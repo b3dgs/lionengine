@@ -28,6 +28,7 @@ import java.awt.Canvas;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,6 +47,8 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowAppearance;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
@@ -122,6 +125,44 @@ final class AwtPlatformWindowTest
                      platform.getSurfaceHeight());
         assertEquals(WIDTH, platform.getLogicalWidth());
         assertEquals(HEIGHT, platform.getLogicalHeight());
+    }
+
+    /**
+     * The title and the icon set before the start are those of the window, and a later change reaches it (ADR-0139).
+     */
+    @Test
+    void testWindowAppearance()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK, true);
+        final WindowAppearance appearance = platform.getCapability(WindowAppearance.class);
+        assertTrue(platform.hasCapability(WindowAppearance.class));
+        appearance.setTitle("Before");
+        appearance.setIcon(new WindowIcon(2, 1, new int[]
+        {
+            0xFF102030, 0x80405060
+        }));
+        final InboxSpy inbox = new InboxSpy();
+
+        platform.start(new StoppingDriver(inbox, Integer.MAX_VALUE, null), inbox);
+        AwtFixtures.flush();
+        platform.iterate();
+
+        final Frame window = platform.getWindow().getFrame();
+        assertEquals("Before", window.getTitle());
+        final BufferedImage first = (BufferedImage) window.getIconImage();
+        assertEquals(2, first.getWidth());
+        assertEquals(0xFF102030, first.getRGB(0, 0));
+        assertEquals(0x80405060, first.getRGB(1, 0));
+
+        appearance.setTitle("After");
+        appearance.setIcon(new WindowIcon(1, 1, new int[]
+        {
+            0xFFABCDEF
+        }));
+        AwtFixtures.flush();
+
+        assertEquals("After", window.getTitle());
+        assertEquals(0xFFABCDEF, ((BufferedImage) window.getIconImage()).getRGB(0, 0));
     }
 
     /**

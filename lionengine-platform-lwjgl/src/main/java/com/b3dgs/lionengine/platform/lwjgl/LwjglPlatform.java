@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 
@@ -310,6 +311,7 @@ public final class LwjglPlatform implements Platform
             events.post(PlatformEvent.Kind.CLOSE_REQUESTED);
         }
         applyPending();
+        window.applyAppearance();
         driver.iterate();
         window.swap();
     }
@@ -397,17 +399,26 @@ public final class LwjglPlatform implements Platform
     @Override
     public <T> T getCapability(Class<T> type)
     {
+        final T capability;
         if (GlContext.class.equals(type))
         {
-            return type.cast(window.getContext());
+            capability = type.cast(window.getContext());
         }
-        return null;
+        else if (WindowAppearance.class.equals(type))
+        {
+            capability = type.cast(window.getAppearance());
+        }
+        else
+        {
+            capability = null;
+        }
+        return capability;
     }
 
     @Override
     public boolean hasCapability(Class<?> type)
     {
-        return GlContext.class.equals(type);
+        return GlContext.class.equals(type) || WindowAppearance.class.equals(type);
     }
 
     /**
@@ -469,6 +480,7 @@ public final class LwjglPlatform implements Platform
             {
                 realize();
             }
+            window.applyAppearance();
             window.show();
             window.getSurface(surface);
             events.post(PlatformEvent.Kind.SURFACE_RESIZED, surface[0], surface[1]);
