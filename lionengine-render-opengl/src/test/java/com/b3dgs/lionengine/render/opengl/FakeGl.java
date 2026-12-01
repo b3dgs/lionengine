@@ -32,9 +32,10 @@ import java.util.Map;
  * <p>
  * It keeps the state a test reads instead of drawing pixels: the objects by name (one counter for every kind, from
  * {@code 1}) and whether they were deleted or lost, the image of each texture as RGBA bytes with its filters, the data
- * of each buffer, the source of each shader, the uniform values of each program by name, the bindings, the enabled
- * capabilities, the viewport, the scissor box, the clear color, and each draw call with a copy of the vertices it read
- * (recording can be turned off for the allocation tests). It can refuse a compilation, a link or a framebuffer, cap
+ * of each buffer, the source of each shader, the uniform values of each program by name, the attribute indices bound
+ * to each program, the bindings (a texture per unit), the enabled capabilities, the viewport, the scissor box, the
+ * clear color, and each draw call with a copy of the vertices it read (recording can be turned off for the allocation
+ * tests). It can refuse a compilation, a link or a framebuffer, cap
  * the texture size, and lose every object as a context loss would. Shaders compile and programs link unless refused;
  * every name of a uniform is active. Single-threaded, as a context.
  * </p>
@@ -67,6 +68,8 @@ public final class FakeGl implements Gl
     private static final int QUAD_INDICES = 6;
     /** Vertices of a quad. */
     private static final int QUAD_VERTICES = 4;
+    /** Texture units tracked. */
+    private static final int UNITS = 2;
 
     /**
      * A recorded draw call.
@@ -76,17 +79,21 @@ public final class FakeGl implements Gl
      * @param program The program in use.
      * @param framebuffer The bound framebuffer, {@code 0} for the surface.
      * @param texture The texture bound to unit {@code 0}.
+     * @param texture1 The texture bound to unit {@code 1}, {@code 0} for none.
      * @param viewport The viewport: x, y, width, height.
      * @param scissor The scissor box, {@code null} when the scissor test is off.
      * @param blend {@code true} if blending is on.
      * @param filter The magnification filter of the texture.
-     * @param vertices The vertex values read: 8 per vertex for indexed draws (sprites), 4 per vertex otherwise.
+     * @param vertices The vertex values read: 8 per vertex for indexed draws (sprites), otherwise the values of each
+     *            vertex from the first one, as many per vertex as the stride of the attribute {@code 0} (4 for the
+     *            present quads, 8 for the libretro quads).
      */
     public record Draw(int mode,
                        int count,
                        int program,
                        int framebuffer,
                        int texture,
+                       int texture1,
                        int[] viewport,
                        int[] scissor,
                        boolean blend,
@@ -120,6 +127,10 @@ public final class FakeGl implements Gl
     private List<List<Integer>> attached = new ArrayList<>();
     /** Uniform locations by program and name. */
     private final Map<String, Integer> locations = new HashMap<>();
+    /** Attribute indices by program and name. */
+    private final Map<String, Integer> attributes = new HashMap<>();
+    /** Bound textures, by unit. */
+    private final int[] textures = new int[UNITS];
     /** Uniform names by location. */
     private final List<String> uniformNames = new ArrayList<>();
     /** Uniform values by location. */
@@ -138,8 +149,12 @@ public final class FakeGl implements Gl
     private int enabledCount;
     /** Last name given. */
     private int last;
-    /** Bound texture. */
+    /** Bound texture of the active unit. */
     private int texture;
+    /** Active texture unit, from {@code 0}. */
+    private int unit;
+    /** Stride of the attribute {@code 0} in values. */
+    private int stride = PRESENT_VERTEX;
     /** Bound array buffer. */
     private int arrayBuffer;
     /** Bound element array buffer. */
@@ -178,6 +193,7 @@ public final class FakeGl implements Gl
     {
         Arrays.fill(gone, 0, last + 1, true);
         texture = 0;
+        Arrays.fill(textures, 0);
         arrayBuffer = 0;
         elementBuffer = 0;
         framebuffer = 0;
@@ -385,6 +401,19 @@ public final class FakeGl implements Gl
     }
 
     /**
+     * Returns the index bound to an attribute of a program.
+     *
+     * @param name The program name.
+     * @param attribute The attribute name.
+     * @return The index, {@code -1} if none was bound.
+     */
+    public int getAttribute(int name, String attribute)
+    {
+        final Integer index = attributes.get(name + ":" + attribute);
+        return index == null ? -1 : index.intValue();
+    }
+
+    /**
      * Returns the clear color.
      *
      * @return The red, green, blue and alpha values.
@@ -503,8 +532,25 @@ public final class FakeGl implements Gl
      */
     private float[] vertices(int values)
     {
+        return vertices(0, values);
+    }
+
+    /**
+     * Copies the vertices of the bound array buffer from an index.
+     *
+     * @param from The index of the first value.
+     * @param values The number of values.
+     * @return The copy.
+     */
+    private float[] vertices(int from, int values)
+    {
         final float[] data = floats[arrayBuffer];
-        return data == null ? new float[0] : Arrays.copyOf(data, Math.min(values, data.length));
+        if (data == null)
+        {
+            return new float[0];
+        }
+        final int start = Math.min(from, data.length);
+        return Arrays.copyOfRange(data, start, Math.min(start + values, data.length));
     }
 
     /**
@@ -520,11 +566,12 @@ public final class FakeGl implements Gl
                            count,
                            program,
                            framebuffer,
-                           texture,
+                           textures[0],
+                           textures[1],
                            viewport.clone(),
                            isEnabled(GlValues.SCISSOR_TEST) ? scissor.clone() : null,
                            isEnabled(GlValues.BLEND),
-                           filters[texture],
+                           filters[textures[0]],
                            vertices));
     }
 
@@ -558,7 +605,8 @@ public final class FakeGl implements Gl
     @Override
     public void glActiveTexture(int unit)
     {
-        // One unit is used.
+        this.unit = unit - GlValues.TEXTURE0;
+        texture = textures[this.unit];
     }
 
     @Override
@@ -570,7 +618,7 @@ public final class FakeGl implements Gl
     @Override
     public void glBindAttribLocation(int name, int index, String attribute)
     {
-        // Every attribute is accepted.
+        attributes.put(name + ":" + attribute, Integer.valueOf(index));
     }
 
     @Override
@@ -596,6 +644,7 @@ public final class FakeGl implements Gl
     public void glBindTexture(int target, int name)
     {
         texture = name;
+        textures[unit] = name;
     }
 
     @Override
@@ -720,7 +769,7 @@ public final class FakeGl implements Gl
     {
         if (recording)
         {
-            addDraw(mode, vertices, vertices(vertices * PRESENT_VERTEX));
+            addDraw(mode, vertices, vertices(first * stride, vertices * stride));
         }
     }
 
@@ -899,6 +948,16 @@ public final class FakeGl implements Gl
     }
 
     @Override
+    public void glUniformMatrix4fv(int location, float[] values)
+    {
+        if (uniformValues.get(location).length != values.length)
+        {
+            uniformValues.set(location, new float[values.length]);
+        }
+        System.arraycopy(values, 0, uniformValues.get(location), 0, values.length);
+    }
+
+    @Override
     public void glUseProgram(int name)
     {
         program = name;
@@ -912,7 +971,10 @@ public final class FakeGl implements Gl
                                       int stride,
                                       int bufferOffset)
     {
-        // Attributes are not tracked.
+        if (index == 0)
+        {
+            this.stride = stride / Float.BYTES;
+        }
     }
 
     @Override

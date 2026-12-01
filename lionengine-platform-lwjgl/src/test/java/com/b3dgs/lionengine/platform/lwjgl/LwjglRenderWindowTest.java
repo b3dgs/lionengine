@@ -45,7 +45,9 @@ import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.PassScale;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -57,7 +59,8 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The {@code render-opengl} renderer on the OpenGL 2.1 context of a real GLFW window, through the desktop binding: the
  * pixels of the presented frame are read back from the back buffer before it is shown (platform test, REQ-FE-002,
- * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, ADR-0124, ADR-0127, ADR-0131).
+ * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-007, REQ-FILTER-008, ADR-0124, ADR-0127, ADR-0131,
+ * ADR-0135).
  */
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglRenderWindowTest
@@ -88,6 +91,94 @@ final class LwjglRenderWindowTest
     private static final OutputFilter INVERT = new OutputFilter("test:invert", FilterKind.POST);
     /** Shader of {@link #INVERT}, in the subset of GLSL ES 1.00 and GLSL 1.20. */
     private static final ResourceKey INVERT_SHADER = new ResourceKey("shaders/invert.frag");
+    /** Scaling filter of two engine passes. */
+    private static final OutputFilter ENGINE_PASSES = new OutputFilter("test:engine-passes", FilterKind.SCALING);
+    /** Scaling filter of two libretro passes. */
+    private static final OutputFilter LIBRETRO_PASSES = new OutputFilter("test:libretro-passes", FilterKind.SCALING);
+    /** First engine pass: red the texture coordinate from the bottom, green the blue of the source. */
+    private static final ResourceKey ENGINE_FIRST = new ResourceKey("shaders/first.frag");
+    /** Second engine pass: red and green of the first pass, blue half the blue of the original frame. */
+    private static final ResourceKey ENGINE_SECOND = new ResourceKey("shaders/second.frag");
+    /** First libretro pass: red and green the texture coordinate from the top-left, blue the blue of the source. */
+    private static final ResourceKey LIBRETRO_FIRST = new ResourceKey("shaders/first.glsl");
+    /** Second libretro pass: the first one by its alias, the original frame and the parameter. */
+    private static final ResourceKey LIBRETRO_SECOND = new ResourceKey("shaders/second.glsl");
+    /** Parameter of the second libretro pass. */
+    private static final FilterParameter STRENGTH = new FilterParameter("strength", 0.5F, 0.0F, 1.0F);
+    /** Value of {@link #STRENGTH} set by the test. */
+    private static final float STRENGTH_VALUE = 0.75F;
+    /** Source of {@link #ENGINE_FIRST}. */
+    private static final String ENGINE_FIRST_SOURCE = """
+        uniform sampler2D u_source;
+        varying vec2 v_texCoord;
+        void main()
+        {
+            gl_FragColor = vec4(v_texCoord.y, texture2D(u_source, v_texCoord).b, 0.0, 1.0);
+        }
+        """;
+    /** Source of {@link #ENGINE_SECOND}. */
+    private static final String ENGINE_SECOND_SOURCE = """
+        uniform sampler2D u_source;
+        uniform sampler2D u_original;
+        varying vec2 v_texCoord;
+        void main()
+        {
+            vec4 first = texture2D(u_source, v_texCoord);
+            gl_FragColor = vec4(first.rg, texture2D(u_original, v_texCoord).b * 0.5, 1.0);
+        }
+        """;
+    /** Vertex stage of the libretro passes, with a version line as libretro files have. */
+    private static final String LIBRETRO_VERTEX = """
+        #version 130
+        #if defined(VERTEX)
+        #if __VERSION__ >= 130
+        #define COMPAT_ATTRIBUTE in
+        #define COMPAT_VARYING out
+        #else
+        #define COMPAT_ATTRIBUTE attribute
+        #define COMPAT_VARYING varying
+        #endif
+        COMPAT_ATTRIBUTE vec4 VertexCoord;
+        COMPAT_ATTRIBUTE vec4 TexCoord;
+        COMPAT_VARYING vec4 TEX0;
+        uniform mat4 MVPMatrix;
+        void main()
+        {
+            gl_Position = MVPMatrix * VertexCoord;
+            TEX0 = TexCoord;
+        }
+        #elif defined(FRAGMENT)
+        #ifdef GL_ES
+        precision mediump float;
+        #endif
+        varying vec4 TEX0;
+        """;
+    /** Source of {@link #LIBRETRO_FIRST}. */
+    private static final String LIBRETRO_FIRST_SOURCE = LIBRETRO_VERTEX + """
+        uniform sampler2D Texture;
+        void main()
+        {
+            gl_FragColor = vec4(TEX0.y, TEX0.x, texture2D(Texture, TEX0.xy).b, 1.0);
+        }
+        #endif
+        """;
+    /** Source of {@link #LIBRETRO_SECOND}. */
+    private static final String LIBRETRO_SECOND_SOURCE = "#pragma parameter strength \"Strength\" 0.5 0.0 1.0 0.1\n"
+                                                         + LIBRETRO_VERTEX
+                                                         + """
+        uniform sampler2D ShadeTexture;
+        uniform sampler2D OrigTexture;
+        #ifdef PARAMETER_UNIFORM
+        uniform float strength;
+        #endif
+        void main()
+        {
+            vec4 shade = texture2D(ShadeTexture, TEX0.xy);
+            float blue = texture2D(OrigTexture, TEX0.xy).b * 0.5 + shade.b * 0.5;
+            gl_FragColor = vec4(shade.r, shade.g * strength, blue, 1.0);
+        }
+        #endif
+        """;
 
     /**
      * Skips the test where GLFW cannot start.
@@ -115,7 +206,7 @@ final class LwjglRenderWindowTest
     }
 
     /**
-     * Creates the resources holding the shader of {@link #INVERT}.
+     * Creates the resources holding the shader of {@link #INVERT} and the shaders of the passes.
      *
      * @return The resources.
      */
@@ -130,6 +221,10 @@ final class LwjglRenderWindowTest
                                         gl_FragColor = vec4(1.0 - texture2D(u_source, v_texCoord).rgb, 1.0);
                                     }
                                     """.getBytes(StandardCharsets.UTF_8));
+        provider.put(ENGINE_FIRST, ENGINE_FIRST_SOURCE.getBytes(StandardCharsets.UTF_8));
+        provider.put(ENGINE_SECOND, ENGINE_SECOND_SOURCE.getBytes(StandardCharsets.UTF_8));
+        provider.put(LIBRETRO_FIRST, LIBRETRO_FIRST_SOURCE.getBytes(StandardCharsets.UTF_8));
+        provider.put(LIBRETRO_SECOND, LIBRETRO_SECOND_SOURCE.getBytes(StandardCharsets.UTF_8));
         return new Resources(provider);
     }
 
@@ -450,6 +545,153 @@ final class LwjglRenderWindowTest
     }
 
     /**
+     * Presents a frame whose upper half is blue and lower half black through a filter, and reads it back.
+     *
+     * @param filter The filter of the chain, registered.
+     * @param setup The setup of the backend before the frame.
+     * @return The pixels, rows from the bottom.
+     */
+    private static ByteBuffer presentHalves(CustomFilter filter, BackendSetup setup)
+    {
+        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
+                                                         HEIGHT,
+                                                         request(List.of(filter.getFilter())),
+                                                         LwjglFixtures.SINK,
+                                                         new LwjglGlfw(),
+                                                         true);
+        try
+        {
+            final GlRenderBackend backend = new GlRenderBackend(platform, resources());
+            backend.register(filter);
+            setup.apply(backend);
+            platform.attach(backend);
+            assertEquals(List.of(filter.getFilter()), platform.getEffectiveResult().effective().filters());
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+            final int blue = backend.getTextureStore().create(1, 1, new int[]
+            {
+                BLUE
+            });
+            commands.add(blue, 0, 0, 1, 1).scale(WIDTH, HEIGHT / 2);
+            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
+                                                .order(ByteOrder.nativeOrder());
+            final RenderDriver driver = new RenderDriver(() ->
+            {
+                backend.present(commands);
+                GL11C.glReadPixels(0,
+                                   0,
+                                   SURFACE_WIDTH,
+                                   SURFACE_HEIGHT,
+                                   GL11C.GL_RGBA,
+                                   GL11C.GL_UNSIGNED_BYTE,
+                                   pixels);
+            });
+            platform.start(driver, driver.inbox);
+            platform.iterate();
+            return pixels;
+        }
+        finally
+        {
+            platform.close();
+        }
+    }
+
+    /**
+     * Returns a value of 8 bits of a fraction, as a render target stores it.
+     *
+     * @param fraction The fraction, from {@code 0} to {@code 1}.
+     * @return The value, from {@code 0} to {@code 255}.
+     */
+    private static int byteOf(double fraction)
+    {
+        return (int) Math.round(fraction * 255.0);
+    }
+
+    /**
+     * Two passes of the engine format on the real context: the first draws the logical frame at its size, red its
+     * texture coordinate from the bottom and green its blue; the second draws it at the output size with half the blue
+     * of the original frame. Every pixel read back is the golden image computed from the formulas (ADR-0135,
+     * REQ-FILTER-007).
+     */
+    @Test
+    void testEnginePasses()
+    {
+        final List<FilterPass> passes = List.of(new FilterPass(FilterPass.Format.ENGINE,
+                                                               ENGINE_FIRST,
+                                                               null,
+                                                               PassScale.SOURCE_SIZE,
+                                                               false,
+                                                               0,
+                                                               null),
+                                                new FilterPass(FilterPass.Format.ENGINE,
+                                                               ENGINE_SECOND,
+                                                               null,
+                                                               PassScale.OUTPUT_SIZE,
+                                                               false,
+                                                               0,
+                                                               null));
+        final ByteBuffer pixels = presentHalves(new PassFilter(ENGINE_PASSES, passes, List.of()), backend ->
+        {
+            // Nothing to set.
+        });
+
+        for (int y = 0; y < SURFACE_HEIGHT; y++)
+        {
+            for (int x = 0; x < SURFACE_WIDTH; x++)
+            {
+                final int row = y / 2;
+                final boolean upper = row < HEIGHT / 2;
+                final int red = byteOf((HEIGHT - row - 0.5) / HEIGHT);
+                final int golden = BLACK | red << 16 | (upper ? 0xFF00 : 0) | (upper ? 0x80 : 0);
+                assertColor(golden, pixels, x, y);
+            }
+        }
+    }
+
+    /**
+     * Two passes of the libretro format on the real context, with a version line and a precision statement in their
+     * files: the first draws the logical frame at its size, red and green its texture coordinate from the top-left and
+     * blue its blue; the second reads it by its alias with the original frame and the parameter the game set. Every
+     * pixel read back is the golden image computed from the formulas, which shows the images upright with
+     * {@code (0, 0)} at their top-left corner, as in libretro (ADR-0135, REQ-FILTER-007, REQ-FILTER-008).
+     */
+    @Test
+    void testLibretroPasses()
+    {
+        final List<FilterPass> passes = List.of(new FilterPass(FilterPass.Format.LIBRETRO,
+                                                               LIBRETRO_FIRST,
+                                                               null,
+                                                               PassScale.SOURCE_SIZE,
+                                                               false,
+                                                               0,
+                                                               "Shade"),
+                                                new FilterPass(FilterPass.Format.LIBRETRO,
+                                                               LIBRETRO_SECOND,
+                                                               null,
+                                                               PassScale.OUTPUT_SIZE,
+                                                               false,
+                                                               0,
+                                                               null));
+        final PassFilter filter = new PassFilter(LIBRETRO_PASSES, passes, List.of(STRENGTH));
+        final ByteBuffer pixels = presentHalves(filter,
+                                                backend -> backend.setParameter(LIBRETRO_PASSES,
+                                                                                STRENGTH.name(),
+                                                                                STRENGTH_VALUE));
+
+        for (int y = 0; y < SURFACE_HEIGHT; y++)
+        {
+            for (int x = 0; x < SURFACE_WIDTH; x++)
+            {
+                final int row = y / 2;
+                final int column = x / 2;
+                final int red = byteOf((row + 0.5) / HEIGHT);
+                final int green = (int) Math.round(byteOf((column + 0.5) / WIDTH) * (double) STRENGTH_VALUE);
+                final int golden = BLACK | red << 16 | green << 8 | (row < HEIGHT / 2 ? 0xFF : 0);
+                assertColor(golden, pixels, x, y);
+            }
+        }
+    }
+
+    /**
      * The loop runs on the starting thread, paced, until the window is closed; the window, its context and GLFW are
      * closed when {@code start} returns, so a new platform can start.
      */
@@ -515,6 +757,61 @@ final class LwjglRenderWindowTest
         finally
         {
             platform.close();
+        }
+    }
+
+    /**
+     * Setup of a backend before a frame.
+     */
+    @FunctionalInterface
+    private interface BackendSetup
+    {
+        /**
+         * Sets the backend up.
+         *
+         * @param backend The backend.
+         */
+        void apply(GlRenderBackend backend);
+    }
+
+    /**
+     * Filter of passes of the tests, without CPU implementation.
+     *
+     * @param filter The identifier.
+     * @param passes The passes.
+     * @param parameters The parameters.
+     */
+    private record PassFilter(OutputFilter filter, List<FilterPass> passes, List<FilterParameter> parameters)
+        implements CustomFilter
+    {
+        @Override
+        public OutputFilter getFilter()
+        {
+            return filter;
+        }
+
+        @Override
+        public ResourceKey getFragmentShader()
+        {
+            return null;
+        }
+
+        @Override
+        public List<FilterPass> getPasses()
+        {
+            return passes;
+        }
+
+        @Override
+        public List<FilterParameter> getParameters()
+        {
+            return parameters;
+        }
+
+        @Override
+        public CpuFilter getCpuFilter()
+        {
+            return null;
         }
     }
 

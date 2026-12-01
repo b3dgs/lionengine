@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
  * Presentation of the logical frame on the surface with the effective filter chain (ADR-0006, ADR-0043, ADR-0062,
- * ADR-0064, ADR-0114, REQ-FILTER-002, REQ-FILTER-003, REQ-DISPLAY-007).
+ * ADR-0064, ADR-0114, ADR-0135, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-007, REQ-DISPLAY-007).
  *
  * <p>
  * The surface is cleared to opaque black, then the logical frame is drawn into the presentation geometry, in device
@@ -33,10 +33,11 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * CRT, ADR-0127) runs on the GPU as the CPU chain of the AWT renderer does (ADR-0064): the frame is scaled to the
  * geometry size into a render target, by the custom scaling filter or by the standard one; each post filter then runs
  * on the result, the output of one being the input of the next, in two render targets in turn; the result is drawn at
- * the geometry position without scaling. The targets are made at the first frame of a geometry size and of a context.
- * Each filter pass gets the presentation time, in seconds since the first presentation, and the frame count, the
- * number of frames presented before, {@code 0} at the first, wrapping to {@code 0} after {@link Integer#MAX_VALUE}
- * (ADR-0131). Thread: the thread of the context.
+ * the geometry position without scaling. A custom filter or the CRT runs its passes ({@link GlPassFilter}, ADR-0135)
+ * from its input to its output. The targets are made at the first frame of a geometry size and of a context. Each
+ * filter pass gets the presentation time, in seconds since the first presentation, and the frame count, the number of
+ * frames presented before, {@code 0} at the first, wrapping to {@code 0} after {@link Integer#MAX_VALUE} (ADR-0131),
+ * reduced by the modulo of the pass. Thread: the thread of the context.
  * </p>
  */
 final class GlChain
@@ -82,14 +83,14 @@ final class GlChain
     private final GlTarget second = new GlTarget();
     /** Filters of the backend. */
     private final GlFilters filters;
+    /** Values of the passes: the clock of the frame and the sizes of each pass. */
+    private final GlPassValues values = new GlPassValues();
     /** Time of the first presentation, in nanoseconds of {@link System#nanoTime()}. */
     private long start;
     /** Whether {@link #start} is set. */
     private boolean started;
     /** Frames presented before the current one. */
     private int frames;
-    /** Presentation time of the current frame, in seconds. */
-    private float time;
 
     /**
      * Creates the presentation.
@@ -130,7 +131,9 @@ final class GlChain
             start = now;
             started = true;
         }
-        time = (float) ((now - start) / NANOS_PER_SECOND);
+        values.time = (float) ((now - start) / NANOS_PER_SECOND);
+        values.frames = frames;
+        values.current = current;
         gl.glBindFramebuffer(GlValues.FRAMEBUFFER, 0);
         gl.glViewport(0, 0, surfaceWidth, surfaceHeight);
         gl.glDisable(GlValues.SCISSOR_TEST);
@@ -178,29 +181,22 @@ final class GlChain
         final int height = geometry.height();
         first.ensure(gl, width, height, current);
         second.ensure(gl, width, height, current);
-        first.bind(gl);
         final OutputFilter head = chain.get(0);
         final boolean scales = head.kind() == FilterKind.SCALING;
         if (scales && !head.isStandard())
         {
-            final GlFilterProgram program = filters.getProgram(head);
-            program.use(gl, current, frame.getWidth(), frame.getHeight(), width, height);
-            program.setClock(gl, time, frames);
-            presenter.drawQuad(gl, frame.getTexture(), GlValues.NEAREST);
+            filters.getFilter(head).run(gl, presenter, frame, first, values);
         }
         else
         {
+            first.bind(gl);
             presenter.draw(gl, frame.getTexture(), sampling(scales ? head : null));
         }
         GlTarget source = first;
         GlTarget output = second;
         for (int i = scales ? 1 : 0; i < chain.size(); i++)
         {
-            output.bind(gl);
-            final GlFilterProgram program = filters.getProgram(chain.get(i));
-            program.use(gl, current, width, height, width, height);
-            program.setClock(gl, time, frames);
-            presenter.drawQuad(gl, source.getTexture(), GlValues.NEAREST);
+            filters.getFilter(chain.get(i)).run(gl, presenter, source, output, values);
             final GlTarget swap = source;
             source = output;
             output = swap;

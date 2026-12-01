@@ -106,7 +106,7 @@ public final class Jumpable
 
     /**
      * The factory of the registry id {@code lionengine:jumpable} for object definition files
-     * (REQ-RT-007, REQ-DEF-002, ADR-0135): register it with the storage of {@link #TYPE} in a
+     * (REQ-RT-007, REQ-DEF-002, ADR-0136): register it with the storage of {@link #TYPE} in a
      * {@link TraitFactoryRegistry}.
      *
      * <p>

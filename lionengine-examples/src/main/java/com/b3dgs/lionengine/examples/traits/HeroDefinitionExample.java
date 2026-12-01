@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.LogLevel;
 
 /**
  * Creates a platformer hero and a spark from {@code lionengine.object} files with the standard trait factories
- * (REQ-RT-007, REQ-DEF-002, REQ-STD-007, ADR-0032, ADR-0134, ADR-0135).
+ * (REQ-RT-007, REQ-DEF-002, REQ-STD-007, ADR-0032, ADR-0134, ADR-0136).
  *
  * <p>
  * {@link DefinedHero} registers {@code Transformable.FACTORY}, {@code Movable.FACTORY}, {@code Gravity.FACTORY},

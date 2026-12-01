@@ -21,13 +21,17 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
 /**
- * Draws a texture over a viewport of the bound framebuffer: the present program, its quad, and the programs of the
- * custom filters, which share its vertex shader and its quad (ADR-0062, ADR-0064, ADR-0114, REQ-FILTER-002).
+ * Draws a texture over a viewport of the bound framebuffer: the present program, its quads, and the quads of the
+ * passes of the filters (ADR-0062, ADR-0064, ADR-0114, ADR-0135, REQ-FILTER-002, REQ-FILTER-007).
  *
  * <p>
  * The quad covers the whole viewport; its texture coordinate {@code (0, 0)} is the bottom-left corner of the texture,
- * so a render target is drawn upright. The present program draws the texture opaque, sampled with nearest-neighbor or
- * bilinear filtering. Its objects are made at the first draw of each context. Thread: the thread of the context.
+ * so a render target is drawn upright; the flipped quad reads the texture upside down. The present program draws the
+ * texture opaque, sampled with nearest-neighbor or bilinear filtering. The passes of the engine format draw the quad
+ * with their program; the passes of the libretro format draw the libretro quad: {@code VertexCoord} and
+ * {@code TexCoord} from {@code (0, 0)} to {@code (1, 1)} and an opaque white {@code COLOR}, its vertical position
+ * flipped for the last pass. Its objects are made at the first draw of each context. Thread: the thread of the
+ * context.
  * </p>
  */
 final class GlPresenter
@@ -36,22 +40,59 @@ final class GlPresenter
     private static final int FLOAT_BYTES = 4;
     /** Components of a position or a texture coordinate. */
     private static final int PAIR = 2;
+    /** Components of a color. */
+    private static final int COLOR = 4;
     /** Bytes of a vertex of the quad: position and texture coordinate. */
     private static final int STRIDE = 2 * PAIR * FLOAT_BYTES;
+    /** Bytes of a vertex of the libretro quad: position, texture coordinate and color. */
+    private static final int LIBRETRO_STRIDE = (2 * PAIR + COLOR) * FLOAT_BYTES;
     /** Vertices of the quad, a triangle strip. */
     private static final int VERTICES = 4;
     /** Index of the color attribute of the sprite program, unused here. */
     private static final int COLOR_ATTRIBUTE = 2;
-    /** Quad over the whole viewport: clip position, then texture coordinate, by vertex. */
+    /**
+     * Quads over the whole viewport: clip position, then texture coordinate, by vertex; the quad, then the flipped
+     * quad.
+     */
     private static final float[] QUAD =
     {
-        -1.0F, -1.0F, 0.0F, 0.0F, 1.0F, -1.0F, 1.0F, 0.0F, -1.0F, 1.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F
+        -1.0F, -1.0F, 0.0F, 0.0F, 1.0F, -1.0F, 1.0F, 0.0F, -1.0F, 1.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F,
+        -1.0F, -1.0F, 0.0F, 1.0F, 1.0F, -1.0F, 1.0F, 1.0F, -1.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 0.0F
+    };
+    /**
+     * Libretro quads: {@code VertexCoord}, {@code TexCoord}, {@code COLOR}, by vertex; the quad, then the quad whose
+     * vertical position is flipped.
+     */
+    private static final float[] LIBRETRO_QUAD =
+    {
+        0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 1.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F,
+        0.0F, 1.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F,
+        0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F,
+        0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F
     };
 
-    /** Values of the quad. */
-    private final FloatBuffer quadValues = ByteBuffer.allocateDirect(QUAD.length * FLOAT_BYTES)
-                                               .order(ByteOrder.nativeOrder())
-                                               .asFloatBuffer();
+    /**
+     * Copies values into a direct buffer in native order.
+     *
+     * @param values The values.
+     * @return The buffer.
+     */
+    private static FloatBuffer values(float[] values)
+    {
+        final FloatBuffer buffer = ByteBuffer.allocateDirect(values.length * FLOAT_BYTES)
+                                             .order(ByteOrder.nativeOrder())
+                                             .asFloatBuffer();
+        for (int i = 0; i < values.length; i++)
+        {
+            buffer.put(i, values[i]);
+        }
+        return buffer;
+    }
+
+    /** Values of the quads. */
+    private final FloatBuffer quadValues = values(QUAD);
+    /** Values of the libretro quads. */
+    private final FloatBuffer libretroValues = values(LIBRETRO_QUAD);
     /** Scratch array of names. */
     private final int[] names = new int[1];
     /** Generation of the context the objects were made in, {@code 0} before. */
@@ -60,8 +101,10 @@ final class GlPresenter
     private int program;
     /** Location of the texture uniform of the present program. */
     private int textureLocation;
-    /** Vertex buffer of the quad. */
+    /** Vertex buffer of the quads. */
     private int quadBuffer;
+    /** Vertex buffer of the libretro quads. */
+    private int libretroBuffer;
 
     /** Source of the vertex shader, with its header. */
     private final String vertex;
@@ -78,10 +121,6 @@ final class GlPresenter
     {
         vertex = GlShaders.vertexHeader(version) + GlShaders.PRESENT_VERTEX;
         fragment = GlShaders.fragmentHeader(version) + GlShaders.PRESENT_FRAGMENT;
-        for (int i = 0; i < QUAD.length; i++)
-        {
-            quadValues.put(i, QUAD[i]);
-        }
     }
 
     /**
@@ -101,6 +140,13 @@ final class GlPresenter
             quadBuffer = names[0];
             gl.glBindBuffer(GlValues.ARRAY_BUFFER, quadBuffer);
             gl.glBufferData(GlValues.ARRAY_BUFFER, QUAD.length * FLOAT_BYTES, quadValues, GlValues.STATIC_DRAW);
+            gl.glGenBuffers(1, names, 0);
+            libretroBuffer = names[0];
+            gl.glBindBuffer(GlValues.ARRAY_BUFFER, libretroBuffer);
+            gl.glBufferData(GlValues.ARRAY_BUFFER,
+                            LIBRETRO_QUAD.length * FLOAT_BYTES,
+                            libretroValues,
+                            GlValues.STATIC_DRAW);
         }
     }
 
@@ -119,6 +165,41 @@ final class GlPresenter
     }
 
     /**
+     * Draws a texture opaque and upside down over a viewport of the bound framebuffer.
+     *
+     * @param gl The binding.
+     * @param texture The texture name.
+     * @param filter The sampling, {@link GlValues#NEAREST} or {@link GlValues#LINEAR}.
+     */
+    void drawFlipped(Gl gl, int texture, int filter)
+    {
+        gl.glUseProgram(program);
+        gl.glUniform1i(textureLocation, 0);
+        bind(gl, GlValues.TEXTURE0, texture, filter);
+        quad(gl, VERTICES);
+    }
+
+    /**
+     * Binds a texture to a unit and sets its sampling; the unit {@code 0} stays active.
+     *
+     * @param gl The binding.
+     * @param unit The unit, {@link GlValues#TEXTURE0} or {@link GlValues#TEXTURE1}.
+     * @param texture The texture name.
+     * @param filter The sampling, {@link GlValues#NEAREST} or {@link GlValues#LINEAR}.
+     */
+    static void bind(Gl gl, int unit, int texture, int filter)
+    {
+        gl.glActiveTexture(unit);
+        gl.glBindTexture(GlValues.TEXTURE_2D, texture);
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MIN_FILTER, filter);
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MAG_FILTER, filter);
+        if (unit != GlValues.TEXTURE0)
+        {
+            gl.glActiveTexture(GlValues.TEXTURE0);
+        }
+    }
+
+    /**
      * Draws the quad with the program in use, the texture bound to unit {@code 0}.
      *
      * @param gl The binding.
@@ -127,16 +208,75 @@ final class GlPresenter
      */
     void drawQuad(Gl gl, int texture, int filter)
     {
-        gl.glActiveTexture(GlValues.TEXTURE0);
-        gl.glBindTexture(GlValues.TEXTURE_2D, texture);
-        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MIN_FILTER, filter);
-        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MAG_FILTER, filter);
+        bind(gl, GlValues.TEXTURE0, texture, filter);
+        quad(gl, 0);
+    }
+
+    /**
+     * Draws the quad with the program of a pass of the engine format in use, its textures bound.
+     *
+     * @param gl The binding.
+     */
+    void drawPass(Gl gl)
+    {
+        quad(gl, 0);
+    }
+
+    /**
+     * Draws the libretro quad with the program of a pass of the libretro format in use, its textures bound; the
+     * attributes of the texture coordinates of the original frame and of the previous pass read the texture coordinate.
+     *
+     * @param gl The binding.
+     * @param flipped {@code true} to flip the vertical position, for the last pass drawing into the output.
+     */
+    void drawLibretro(Gl gl, boolean flipped)
+    {
+        final int texCoord = PAIR * FLOAT_BYTES;
+        gl.glBindBuffer(GlValues.ARRAY_BUFFER, libretroBuffer);
+        gl.glEnableVertexAttribArray(0);
+        gl.glVertexAttribPointer(0, PAIR, GlValues.FLOAT, false, LIBRETRO_STRIDE, 0);
+        gl.glEnableVertexAttribArray(1);
+        gl.glVertexAttribPointer(1, PAIR, GlValues.FLOAT, false, LIBRETRO_STRIDE, texCoord);
+        gl.glEnableVertexAttribArray(GlLibretroProgram.COLOR_INDEX);
+        gl.glVertexAttribPointer(GlLibretroProgram.COLOR_INDEX,
+                                 COLOR,
+                                 GlValues.FLOAT,
+                                 false,
+                                 LIBRETRO_STRIDE,
+                                 2 * texCoord);
+        gl.glEnableVertexAttribArray(GlLibretroProgram.ORIGINAL_INDEX);
+        gl.glVertexAttribPointer(GlLibretroProgram.ORIGINAL_INDEX,
+                                 PAIR,
+                                 GlValues.FLOAT,
+                                 false,
+                                 LIBRETRO_STRIDE,
+                                 texCoord);
+        gl.glEnableVertexAttribArray(GlLibretroProgram.PREVIOUS_INDEX);
+        gl.glVertexAttribPointer(GlLibretroProgram.PREVIOUS_INDEX,
+                                 PAIR,
+                                 GlValues.FLOAT,
+                                 false,
+                                 LIBRETRO_STRIDE,
+                                 texCoord);
+        gl.glDrawArrays(GlValues.TRIANGLE_STRIP, flipped ? VERTICES : 0, VERTICES);
+        gl.glDisableVertexAttribArray(GlLibretroProgram.ORIGINAL_INDEX);
+        gl.glDisableVertexAttribArray(GlLibretroProgram.PREVIOUS_INDEX);
+    }
+
+    /**
+     * Draws one of the quads with the program in use.
+     *
+     * @param gl The binding.
+     * @param first The first vertex of the quad: {@code 0} for the quad, {@link #VERTICES} for the flipped one.
+     */
+    private void quad(Gl gl, int first)
+    {
         gl.glBindBuffer(GlValues.ARRAY_BUFFER, quadBuffer);
         gl.glEnableVertexAttribArray(0);
         gl.glVertexAttribPointer(0, PAIR, GlValues.FLOAT, false, STRIDE, 0);
         gl.glEnableVertexAttribArray(1);
         gl.glVertexAttribPointer(1, PAIR, GlValues.FLOAT, false, STRIDE, PAIR * FLOAT_BYTES);
         gl.glDisableVertexAttribArray(COLOR_ATTRIBUTE);
-        gl.glDrawArrays(GlValues.TRIANGLE_STRIP, 0, VERTICES);
+        gl.glDrawArrays(GlValues.TRIANGLE_STRIP, first, VERTICES);
     }
 }

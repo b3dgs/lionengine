@@ -104,7 +104,7 @@ public record FilterParameter(String name, float defaultValue, float minimum, fl
      * @return {@code true} if it is a GLSL identifier of at most {@value #MAX_NAME} characters, outside the reserved
      *         prefixes and without {@code __}.
      */
-    private static boolean isValidName(String name)
+    static boolean isValidName(String name)
     {
         final boolean sized = name != null && !name.isEmpty() && name.length() <= MAX_NAME;
         boolean valid = sized && isLetter(name.charAt(0)) && !name.contains("__");

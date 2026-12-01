@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 
@@ -38,7 +39,8 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * <p>
  * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} (drawn by Scale2x),
  * the post filter {@link OutputFilter#CRT} ({@link AwtCrt}), and every registered custom filter that has a CPU
- * implementation, read once at its registration, whatever its shaders. A chain of standard scaling filters is drawn by
+ * implementation, read once at its registration, whatever its shaders and its passes (ADR-0135: a filter of passes
+ * without a CPU implementation is skipped and reported). A chain of standard scaling filters is drawn by
  * {@link AwtPresenter}, a chain holding a custom filter or a post filter by {@link AwtCpuChain}. The values of the
  * parameters of the CRT and of every registered custom filter are kept here and given to its CPU implementation: each
  * default at the registration, then each change at once, before the next frame. Thread: the runtime thread.
@@ -96,8 +98,8 @@ final class AwtFilters
      *
      * @param filter The custom filter.
      * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
-     *             standard one, a filter with the same identifier is already registered, or its parameters are
-     *             {@code null}, hold {@code null} or two of the same name.
+     *             standard one, a filter with the same identifier is already registered, its parameters are
+     *             {@code null}, hold {@code null} or two of the same name, or its passes are refused (ADR-0135).
      */
     void register(CustomFilter filter)
     {
@@ -107,6 +109,7 @@ final class AwtFilters
             throw new IllegalArgumentException("Invalid custom filter: " + id);
         }
         final FilterValues parameters = new FilterValues(filter.getParameters());
+        FilterPass.check(filter);
         custom.put(id.id(), filter);
         values.put(id, parameters);
         final CpuFilter implementation = filter.getCpuFilter();

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.ecs.TraitFactoryContract;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
- * Binds the {@link TraitFactoryContract} to {@link Gravity#FACTORY} (REQ-RT-007, REQ-DEF-002, ADR-0135).
+ * Binds the {@link TraitFactoryContract} to {@link Gravity#FACTORY} (REQ-RT-007, REQ-DEF-002, ADR-0136).
  */
 final class GravityFactoryContractTest extends TraitFactoryContract<Gravity>
 {

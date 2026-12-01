@@ -315,6 +315,12 @@ final class AndroidGl implements Gl
     }
 
     @Override
+    public void glUniformMatrix4fv(int location, float[] values)
+    {
+        GLES20.glUniformMatrix4fv(location, 1, false, values, 0);
+    }
+
+    @Override
     public void glUseProgram(int program)
     {
         GLES20.glUseProgram(program);

@@ -22,20 +22,22 @@ import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterValues;
 
 /**
- * Program of a filter: its fragment shader after the header of the renderer, with its own vertex shader or the one of
- * the present program, made at its first use in each context (ADR-0033, ADR-0064, ADR-0114, ADR-0127, ADR-0131,
- * REQ-FILTER-001, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
+ * Program of a pass of a filter in the engine format: its fragment shader after the header of the renderer, with its
+ * own vertex shader or the one of the present program, made at its first use in each context (ADR-0033, ADR-0064,
+ * ADR-0114, ADR-0127, ADR-0131, ADR-0135, REQ-FILTER-001, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006,
+ * REQ-FILTER-007).
  *
  * <p>
  * Before each pass it sets the standard uniforms the shaders declare: {@code u_source} (the source texture unit),
  * {@code u_sourceSize} and {@code u_outputSize} (sizes in pixels), {@code u_time} (the presentation time in seconds),
- * {@code u_frameCount} (the frames presented before), and the current value of each parameter of the filter, a
- * {@code float} uniform named as the parameter. The program of the standard CRT filter also gets the logical frame
- * size, {@code u_frameSize}; a custom filter does not. A uniform the shaders do not declare is skipped (its location is
- * {@code -1}, which OpenGL ignores). Thread: the thread of the context.
+ * {@code u_frameCount} (the frames presented before, reduced by the modulo of the pass), {@code u_original} and
+ * {@code u_originalSize} (the original frame, the input of the filter, on texture unit {@code 1}), and the current
+ * value of each parameter of the filter, a {@code float} uniform named as the parameter. The program of the standard
+ * CRT filter also gets the logical frame size, {@code u_frameSize}; a custom filter does not. A uniform the shaders do
+ * not declare is skipped (its location is {@code -1}, which OpenGL ignores). Thread: the thread of the context.
  * </p>
  */
-final class GlFilterProgram
+final class GlFilterProgram implements GlPassProgram
 {
     /** Source of the vertex shader, with its header. */
     private final String vertex;
@@ -65,6 +67,10 @@ final class GlFilterProgram
     private int frameCountLocation;
     /** Location of the frame size uniform of the CRT program. */
     private int frameSizeLocation;
+    /** Location of the original texture uniform. */
+    private int originalLocation;
+    /** Location of the original size uniform. */
+    private int originalSizeLocation;
 
     /**
      * Creates the program of a custom filter.
@@ -115,28 +121,20 @@ final class GlFilterProgram
         this.frameHeight = frameHeight;
     }
 
-    /**
-     * Installs the program, made first in a new context, and sets its sizes and parameters.
-     *
-     * @param gl The binding.
-     * @param current The generation of the current context.
-     * @param sourceWidth The source width in pixels.
-     * @param sourceHeight The source height in pixels.
-     * @param outputWidth The output width in pixels.
-     * @param outputHeight The output height in pixels.
-     * @throws IllegalStateException If a shader does not compile or the program does not link.
-     */
-    void use(Gl gl, int current, int sourceWidth, int sourceHeight, int outputWidth, int outputHeight)
+    @Override
+    public void use(Gl gl, GlPassValues pass)
     {
-        if (generation != current)
+        if (generation != pass.current)
         {
             link(gl);
-            generation = current;
+            generation = pass.current;
         }
         gl.glUseProgram(program);
         gl.glUniform1i(sourceLocation, 0);
-        gl.glUniform2f(sourceSizeLocation, (float) sourceWidth, (float) sourceHeight);
-        gl.glUniform2f(outputSizeLocation, (float) outputWidth, (float) outputHeight);
+        gl.glUniform2f(sourceSizeLocation, (float) pass.sourceWidth, (float) pass.sourceHeight);
+        gl.glUniform2f(outputSizeLocation, (float) pass.outputWidth, (float) pass.outputHeight);
+        gl.glUniform1i(originalLocation, 1);
+        gl.glUniform2f(originalSizeLocation, (float) pass.originalWidth, (float) pass.originalHeight);
         if (frameWidth > 0)
         {
             gl.glUniform2f(frameSizeLocation, (float) frameWidth, (float) frameHeight);
@@ -145,19 +143,8 @@ final class GlFilterProgram
         {
             gl.glUniform1f(parameterLocations[i], values.getValue(i));
         }
-    }
-
-    /**
-     * Sets the clock of the pass, after {@link #use(Gl, int, int, int, int, int)}.
-     *
-     * @param gl The binding.
-     * @param time The presentation time in seconds.
-     * @param frameCount The number of frames presented before this one.
-     */
-    void setClock(Gl gl, float time, int frameCount)
-    {
-        gl.glUniform1f(timeLocation, time);
-        gl.glUniform1i(frameCountLocation, frameCount);
+        gl.glUniform1f(timeLocation, pass.time);
+        gl.glUniform1i(frameCountLocation, pass.frameCount);
     }
 
     /**
@@ -174,6 +161,8 @@ final class GlFilterProgram
         outputSizeLocation = gl.glGetUniformLocation(program, GlShaders.OUTPUT_SIZE);
         timeLocation = gl.glGetUniformLocation(program, GlShaders.TIME);
         frameCountLocation = gl.glGetUniformLocation(program, GlShaders.FRAME_COUNT);
+        originalLocation = gl.glGetUniformLocation(program, GlShaders.ORIGINAL);
+        originalSizeLocation = gl.glGetUniformLocation(program, GlShaders.ORIGINAL_SIZE);
         if (frameWidth > 0)
         {
             frameSizeLocation = gl.glGetUniformLocation(program, GlShaders.FRAME_SIZE);

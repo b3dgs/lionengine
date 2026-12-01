@@ -24,7 +24,8 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
 
 /**
- * The shaders of {@link CrtExample}: packaged with the classes, next to them, served by a {@link StreamProvider}.
+ * The shaders of {@link CrtExample} and {@link LibretroExample}: packaged with the classes, next to them, served by a
+ * {@link StreamProvider}.
  */
 final class CrtFiles
 {

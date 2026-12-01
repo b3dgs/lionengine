@@ -62,6 +62,93 @@ final class GlFixtures
         varying vec2 v_texCoord;
         void main() { gl_FragColor = texture2D(u_source, v_texCoord) * 2.0; }
         """;
+    /** Libretro file of the contract suite and of the tests, holding both stages. */
+    static final ResourceKey CONTRACT_LIBRETRO = new ResourceKey("shaders/test.glsl");
+    /**
+     * Source of {@link #CONTRACT_LIBRETRO}: a libretro GLSL file as the libretro shaders write them, with a version
+     * line, a parameter, the compatibility macros and a precision block, mixing the source and the original frame.
+     */
+    static final String LIBRETRO = """
+        #version 130
+        // Test shader in the libretro GLSL format.
+        #pragma parameter strength "Strength" 0.5 0.0 1.0 0.05
+        #if defined(VERTEX)
+        #if __VERSION__ >= 130
+        #define COMPAT_VARYING out
+        #define COMPAT_ATTRIBUTE in
+        #else
+        #define COMPAT_VARYING varying
+        #define COMPAT_ATTRIBUTE attribute
+        #endif
+        #ifdef GL_ES
+        #define COMPAT_PRECISION mediump
+        #else
+        #define COMPAT_PRECISION
+        #endif
+        COMPAT_ATTRIBUTE vec4 VertexCoord;
+        COMPAT_ATTRIBUTE vec4 COLOR;
+        COMPAT_ATTRIBUTE vec4 TexCoord;
+        COMPAT_VARYING vec4 COL0;
+        COMPAT_VARYING vec4 TEX0;
+        uniform mat4 MVPMatrix;
+        uniform COMPAT_PRECISION int FrameCount;
+        uniform COMPAT_PRECISION vec2 OutputSize;
+        uniform COMPAT_PRECISION vec2 TextureSize;
+        uniform COMPAT_PRECISION vec2 InputSize;
+        void main()
+        {
+            gl_Position = MVPMatrix * VertexCoord;
+            COL0 = COLOR;
+            TEX0.xy = TexCoord.xy;
+        }
+        #elif defined(FRAGMENT)
+        #if __VERSION__ >= 130
+        #define COMPAT_VARYING in
+        #define COMPAT_TEXTURE texture
+        out vec4 FragColor;
+        #else
+        #define COMPAT_VARYING varying
+        #define FragColor gl_FragColor
+        #define COMPAT_TEXTURE texture2D
+        #endif
+        #ifdef GL_ES
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+        #define COMPAT_PRECISION mediump
+        #else
+        #define COMPAT_PRECISION
+        #endif
+        uniform COMPAT_PRECISION int FrameCount;
+        uniform COMPAT_PRECISION vec2 OutputSize;
+        uniform COMPAT_PRECISION vec2 TextureSize;
+        uniform COMPAT_PRECISION vec2 InputSize;
+        uniform sampler2D Texture;
+        uniform sampler2D OrigTexture;
+        COMPAT_VARYING vec4 TEX0;
+        #ifdef PARAMETER_UNIFORM
+        uniform COMPAT_PRECISION float strength;
+        #else
+        #define strength 0.5
+        #endif
+        void main()
+        {
+            FragColor = mix(COMPAT_TEXTURE(Texture, TEX0.xy), COMPAT_TEXTURE(OrigTexture, TEX0.xy), strength);
+        }
+        #endif
+        """;
+    /** Fragment shader of an engine pass of the tests, mixing the source and the original frame. */
+    static final ResourceKey ORIGINAL_SHADER = new ResourceKey("shaders/original.frag");
+    /** Source of {@link #ORIGINAL_SHADER}. */
+    static final String ORIGINAL = """
+        uniform sampler2D u_source;
+        uniform sampler2D u_original;
+        uniform vec2 u_originalSize;
+        varying vec2 v_texCoord;
+        void main() { gl_FragColor = mix(texture2D(u_source, v_texCoord), texture2D(u_original, v_texCoord), 0.5); }
+        """;
     /** Sink writing nothing. */
     static final LogSink SINK = (level, message, error) ->
     {
@@ -124,6 +211,8 @@ final class GlFixtures
                      void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
                      """.getBytes(StandardCharsets.UTF_8));
         provider.put(WAVE_VERTEX, WAVE.getBytes(StandardCharsets.UTF_8));
+        provider.put(CONTRACT_LIBRETRO, LIBRETRO.getBytes(StandardCharsets.UTF_8));
+        provider.put(ORIGINAL_SHADER, ORIGINAL.getBytes(StandardCharsets.UTF_8));
         return new Resources(provider);
     }
 

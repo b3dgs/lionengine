@@ -27,13 +27,14 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Test the defaults of {@link CustomFilter} and {@link CpuFilter} (REQ-FILTER-005, REQ-FILTER-006, ADR-0131).
+ * Test the defaults of {@link CustomFilter} and {@link CpuFilter} (REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007,
+ * ADR-0131, ADR-0135).
  */
 final class CustomFilterTest
 {
     /**
-     * A filter that does not override them has no vertex shader and no parameter, and its CPU implementation ignores
-     * a parameter value.
+     * A filter that does not override them has no vertex shader, no parameter and no pass, and its CPU implementation
+     * ignores a parameter value.
      */
     @Test
     void testDefaults()
@@ -69,6 +70,8 @@ final class CustomFilterTest
 
         assertNull(filter.getVertexShader());
         assertEquals(Collections.emptyList(), filter.getParameters());
+        assertEquals(Collections.emptyList(), filter.getPasses());
+        assertEquals(Collections.emptyList(), FilterPass.check(filter));
         assertArrayEquals(new int[]
         {
             0xFF102030

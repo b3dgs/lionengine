@@ -1,4 +1,4 @@
-# ADR-0135 — Standard traits batch 8: the factories of the standard trait ids
+# ADR-0136 — Standard traits batch 8: the factories of the standard trait ids
 
 - Status: ACCEPTED
 - Date: 2026-12-01

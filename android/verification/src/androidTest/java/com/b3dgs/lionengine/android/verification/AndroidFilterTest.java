@@ -52,6 +52,7 @@ import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.libretro.LibretroShaders;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -60,12 +61,13 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Shader filters of {@code render-opengl} on the OpenGL ES 2.0 context of a device (output-filtering batch 5,
- * REQ-FILTER-005, REQ-FILTER-006, ADR-0131): a custom post filter with its own vertex shader, compiled as
+ * Shader filters of {@code render-opengl} on the OpenGL ES 2.0 context of a device (output-filtering batches 5 and 6,
+ * REQ-FILTER-005 to REQ-FILTER-008, ADR-0131, ADR-0135): a custom post filter with its own vertex shader, compiled as
  * {@code #version 100} with the fragment precision in both stages, reading the frame count in the vertex stage and a
- * parameter the game changes while it runs; and the standard CRT tuned by its parameters, its aperture grille read back
- * column by column. The pixels are read from the surface on the GL thread right after each present. The same shaders
- * and checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written.
+ * parameter the game changes while it runs; the standard CRT tuned by its parameters, its aperture grille read back
+ * column by column; and a libretro preset of two passes loaded by {@code render-libretro}. The pixels are read from the
+ * surface on the GL thread right after each present. The same shaders and checks ran on desktop OpenGL 2.1 (Mesa
+ * llvmpipe) when each batch was written.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidFilterTest
@@ -90,6 +92,79 @@ public final class AndroidFilterTest
     private static final ResourceKey VERTEX = new ResourceKey("shaders/frames.vert");
     /** Fragment shader of {@link #FRAMES}. */
     private static final ResourceKey FRAGMENT = new ResourceKey("shaders/frames.frag");
+    /** Scaling filter of two libretro passes, loaded from {@link #PRESET}. */
+    private static final OutputFilter PASSES = new OutputFilter("test:passes", FilterKind.SCALING);
+    /** Preset of {@link #PASSES}. */
+    private static final ResourceKey PRESET = new ResourceKey("shaders/passes.glslp");
+    /** First pass of {@link #PRESET}. */
+    private static final ResourceKey FIRST = new ResourceKey("shaders/first.glsl");
+    /** Second pass of {@link #PRESET}. */
+    private static final ResourceKey SECOND = new ResourceKey("shaders/second.glsl");
+    /** Value the preset gives to the parameter of the second pass. */
+    private static final float PRESET_LEVEL = 0.25F;
+    /** Source of {@link #PRESET}: the first pass at the size of the frame, the second at the output size. */
+    private static final String PRESET_SOURCE = """
+                                                shaders = 2
+                                                shader0 = first.glsl
+                                                scale_type0 = source
+                                                alias0 = Shade
+                                                shader1 = second.glsl
+                                                scale_type1 = viewport
+                                                parameters = level
+                                                level = 0.25
+                                                """;
+    /** Vertex stage of the libretro passes, with the version line and precision block of libretro files. */
+    private static final String LIBRETRO_VERTEX = """
+                                                  #version 130
+                                                  #if defined(VERTEX)
+                                                  #if __VERSION__ >= 130
+                                                  #define COMPAT_ATTRIBUTE in
+                                                  #define COMPAT_VARYING out
+                                                  #else
+                                                  #define COMPAT_ATTRIBUTE attribute
+                                                  #define COMPAT_VARYING varying
+                                                  #endif
+                                                  COMPAT_ATTRIBUTE vec4 VertexCoord;
+                                                  COMPAT_ATTRIBUTE vec4 TexCoord;
+                                                  COMPAT_VARYING vec4 TEX0;
+                                                  uniform mat4 MVPMatrix;
+                                                  void main()
+                                                  {
+                                                      gl_Position = MVPMatrix * VertexCoord;
+                                                      TEX0 = TexCoord;
+                                                  }
+                                                  #elif defined(FRAGMENT)
+                                                  #ifdef GL_ES
+                                                  precision mediump float;
+                                                  #endif
+                                                  varying vec4 TEX0;
+                                                  """;
+    /** Source of {@link #FIRST}: red in the upper half of the image, from its top-left corner, blue the source. */
+    private static final String FIRST_SOURCE = LIBRETRO_VERTEX + """
+                                                                 uniform sampler2D Texture;
+                                                                 void main()
+                                                                 {
+                                                                     float upper = step(TEX0.y, 0.5);
+                                                                     float blue = texture2D(Texture, TEX0.xy).b;
+                                                                     gl_FragColor = vec4(upper, 0.0, blue, 1.0);
+                                                                 }
+                                                                 #endif
+                                                                 """;
+    /** Source of {@link #SECOND}: red of the first pass, green the level, blue half the blue of the original. */
+    private static final String SECOND_SOURCE = "#pragma parameter level \"Level\" 0.5 0.0 1.0 0.05\n"
+                                                + LIBRETRO_VERTEX
+                                                + """
+                                                  uniform sampler2D ShadeTexture;
+                                                  uniform sampler2D OrigTexture;
+                                                  uniform float level;
+                                                  void main()
+                                                  {
+                                                      float red = texture2D(ShadeTexture, TEX0.xy).r;
+                                                      float blue = texture2D(OrigTexture, TEX0.xy).b * 0.5;
+                                                      gl_FragColor = vec4(red, level, blue, 1.0);
+                                                  }
+                                                  #endif
+                                                  """;
     /** Source of {@link #VERTEX}: the parity of the frame count passed to the fragment stage. */
     private static final String VERTEX_SOURCE = """
                                                 attribute vec2 a_position;
@@ -162,6 +237,9 @@ public final class AndroidFilterTest
         final MemoryProvider provider = new MemoryProvider();
         write(provider, VERTEX, VERTEX_SOURCE);
         write(provider, FRAGMENT, FRAGMENT_SOURCE);
+        write(provider, PRESET, PRESET_SOURCE);
+        write(provider, FIRST, FIRST_SOURCE);
+        write(provider, SECOND, SECOND_SOURCE);
         return new Resources(provider);
     }
 
@@ -182,6 +260,16 @@ public final class AndroidFilterTest
         {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    /**
+     * Loads the preset of {@link #PASSES} and registers it.
+     *
+     * @param backend The backend, reading the shader files from the same resources.
+     */
+    private static void registerPasses(GlRenderBackend backend)
+    {
+        backend.register(LibretroShaders.loadPreset(resources(), PRESET, PASSES));
     }
 
     /**
@@ -244,6 +332,28 @@ public final class AndroidFilterTest
             assertTrue(Integer.toHexString(game.columns[1]), isColor(0xFF00FF00, game.columns[1]));
             assertTrue(Integer.toHexString(game.columns[2]), isColor(0xFF0000FF, game.columns[2]));
             assertTrue(Integer.toHexString(game.columns[3]), isColor(0xFFFF0000, game.columns[3]));
+        }
+    }
+
+    /**
+     * A preset of two libretro passes loaded by {@code render-libretro} and compiled as {@code #version 100}: the upper
+     * half of the presented frame is red and the lower half not, the first pass reading the image from its top-left
+     * corner; the green is the parameter value of the preset, the blue half the blue of the original frame (ADR-0135,
+     * REQ-FILTER-007, REQ-FILTER-008).
+     */
+    @Test
+    public void testLibretroPasses()
+    {
+        final Game game = new Game(List.of(PASSES));
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(activity -> game.start(activity, AndroidFilterTest::registerPasses));
+            assertTrue(waitFor(() -> game.frames.get() >= CHECKED));
+
+            assertEquals(List.of(PASSES), game.result.effective().filters());
+            final int green = Math.round(PRESET_LEVEL * 255.0F) << 8;
+            assertTrue(Integer.toHexString(game.columns[0]), isColor(0xFFFF0080 | green, game.columns[0]));
+            assertTrue(Integer.toHexString(game.columns[1]), isColor(0xFF000080 | green, game.columns[1]));
         }
     }
 
@@ -330,7 +440,10 @@ public final class AndroidFilterTest
         final AtomicInteger checked = new AtomicInteger();
         /** Frames whose pixel was not the expected one. */
         final AtomicInteger wrong = new AtomicInteger();
-        /** Colors of the first four device columns of the presented frame, on its middle row. */
+        /**
+         * Colors of the first four device columns of the presented frame, on its middle row; with {@link #PASSES}, the
+         * colors at the center of its upper and lower quarters.
+         */
         final int[] columns = new int[4];
         /** Requested chain. */
         private final List<OutputFilter> chain;
@@ -418,6 +531,12 @@ public final class AndroidFilterTest
                 wrong.addAndGet(same ? 0 : 1);
                 levelSeen |= same && Float.compare(wanted, 1.0F) == 0;
                 checked.incrementAndGet();
+            }
+            else if (chain.contains(PASSES))
+            {
+                final int center = geometry.x() + geometry.width() / 2;
+                columns[0] = read(center, geometry.y() + geometry.height() / 4);
+                columns[1] = read(center, geometry.y() + geometry.height() * 3 / 4);
             }
             else
             {

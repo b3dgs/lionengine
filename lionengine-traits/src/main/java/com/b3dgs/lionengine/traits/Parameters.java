@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.traits;
 import com.b3dgs.lionengine.Configuration;
 
 /**
- * Reads and checks the parameters of the standard trait factories (REQ-RT-007, REQ-DEF-002, ADR-0135).
+ * Reads and checks the parameters of the standard trait factories (REQ-RT-007, REQ-DEF-002, ADR-0136).
  *
  * <p>
  * Every check reports a range error with {@link Configuration#createError(String, String)}, so that the definition
