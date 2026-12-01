@@ -7,7 +7,7 @@
 - Affected modules: `audio-api`, `audio-javasound`, `audio-android`, `audio-codec-ogg`, `resources`, `test-support`, `examples`
 - Requirements: `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-RES-004`, `REQ-RES-005`
 - Applicable ADRs: [`ADR-0004`](../decisions/0004-audio-contracts-short-and-long-sounds.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0027`](../decisions/0027-audio-policies-formats-latency-and-first-scope.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0065`](../decisions/0065-audio-pcm-data-decoder-and-backend-contracts.md), [`ADR-0066`](../decisions/0066-short-sounds-wav-decoder-cache-and-voices.md), [`ADR-0067`](../decisions/0067-variant-sets-selection-references-and-composed-play.md), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md), [`ADR-0070`](../decisions/0070-audio-javasound-desktop-backend.md), [`ADR-0071`](../decisions/0071-mixer-groups-and-fades.md), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md)
-- Open questions involved: `OQ-176` (who calls the master pause on background: the `composition` wiring, Phase 3, owner answer of 2026-11-27); none other open (`OQ-175`, backend voices kept for the long sounds, raised by batch 4, is resolved by ADR-0070: the backend has more voices than the short-voice limit); Android latency measurement waits for the DEX job (ADR-0044)
+- Open questions involved: `OQ-176` resolved by ADR-0117 (the `composition` wiring calls the master pause on background, Phase 3); none other open (`OQ-175`, backend voices kept for the long sounds, raised by batch 4, is resolved by ADR-0070: the backend has more voices than the short-voice limit); Android latency measurement waits for the DEX job (ADR-0044)
 
 ## Objective
 
@@ -139,7 +139,7 @@ Batch 8 (2026-11-27), `audio-codec-ogg`, the desktop OGG Vorbis decoder, with th
 
 ## Lifecycle and concurrency
 
-Distinct handles and lifecycles per family. Backgrounding calls `Audio.setMasterPaused`; no platform calls it yet, the game does from its lifecycle listener until the `composition` wiring of Phase 3 (`OQ-176`). Decoded caches live in the audio modules, on the runtime thread only. Backend threads and streaming decoders never touch simulation state; they post completions to the inbox (ADR-0018). Backgrounding pauses output (ADR-0031).
+Distinct handles and lifecycles per family. Backgrounding calls `Audio.setMasterPaused`; no platform calls it yet, the game does from its lifecycle listener until the `composition` wiring of Phase 3 (ADR-0117). Decoded caches live in the audio modules, on the runtime thread only. Backend threads and streaming decoders never touch simulation state; they post completions to the inbox (ADR-0018). Backgrounding pauses output (ADR-0031).
 
 ## Units and Android/DEX compatibility
 

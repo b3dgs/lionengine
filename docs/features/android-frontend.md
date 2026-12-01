@@ -7,7 +7,7 @@
 - Affected modules: `render-opengl` (shared, Maven), `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (Android library modules of the Gradle build, ADR-0037), the Gradle applications `android/examples` and `android/verification`
 - Requirements: `REQ-FE-001`, `REQ-FE-002`, `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-RT-008`, `REQ-RT-010`, `REQ-SPRITE-004` (Android parity), `REQ-SPRITE-009`, `REQ-SPRITE-010`, `REQ-FILTER-002`, `REQ-FILTER-003`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-RES-002`, `REQ-IN-002`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-NET-013` (the multicast lock), `REQ-PERF-002`, `REQ-TECH-006`, `REQ-TECH-007`, `REQ-DOC-001`, `REQ-DOC-002`, `REQ-CORE-006`
 - Applicable ADRs: [`ADR-0012`](../decisions/0012-platform-and-build-baseline.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0043`](../decisions/0043-display-v11-scope-default-monitor-device-pixels.md), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0047`](../decisions/0047-render-api-texture-pixel-data-and-shader-resource-keys.md), [`ADR-0052`](../decisions/0052-background-frame-rate-and-disposal-after-a-failed-scene-call.md), [`ADR-0054`](../decisions/0054-decoded-image-size-limits.md), [`ADR-0064`](../decisions/0064-custom-filter-registration-and-cpu-chain-of-render-awt.md), [`ADR-0070`](../decisions/0070-audio-javasound-desktop-backend.md), [`ADR-0110`](../decisions/0110-network-server-information-lan-discovery-and-multicast-lock.md), [`ADR-0114`](../decisions/0114-android-platform-opengl-es-renderer-and-examples.md), [`ADR-0116`](../decisions/0116-android-asset-provider-and-bitmapfactory-decoder.md)
-- Open questions involved: `OQ-176` (the caller of the audio master pause on background, batch 6), `OQ-177` (the Android reference device of the benchmarks, batch 6), `OQ-181` (packaged resources; settled on Android by the asset provider of batch 2), `OQ-187` (releasing cache content after the loop stopped, found by batch 2), `OQ-188` (GIF transparency lost on API 21 and 22, found by batch 2), `OQ-184` (who holds the multicast lock, batch 6)
+- Open questions involved: `OQ-176`, `OQ-177` and `OQ-184` resolved by ADR-0117 (the `composition` wiring calls the audio master pause, a game calls it until then; the reference device is a physical mid-range phone of about 2015; `multiplayer`'s `Host` holds the multicast lock, a `network`-only game holds it itself), `OQ-181` (packaged resources; settled on Android by the asset provider of batch 2), `OQ-187` (releasing cache content after the loop stopped, found by batch 2), `OQ-188` (GIF transparency lost on API 21 and 22, found by batch 2)
 
 ## Objective
 
@@ -58,7 +58,7 @@ The desktop binding of `render-opengl` (with the GPU filters of [`output-filteri
 
 - `AndroidAudioBackend` implements `AudioBackend` over one `AudioTrack` in streaming mode (16-bit PCM, the output rate of the device), mixing its voices in software on its own thread as `audio-javasound` does (ADR-0070), with the gain, looping, pause, fades and voice end of the contract; the latency target of 100 ms best effort measured on a device outside CI (`REQ-AUDIO-003`).
 - OGG Vorbis decoded by the platform: an `AudioStreamDecoder` over `MediaExtractor` and `MediaCodec` (API 16, buffer methods of API 21), registered as `OggVorbisDecoder` is on the desktop.
-- Open points: sharing the software mixer of `audio-javasound` (moved to a shared place) or a copy; the voice count; the audio focus; the master pause on background (`OQ-176`).
+- Open points: sharing the software mixer of `audio-javasound` (moved to a shared place) or a copy; the voice count; the audio focus; the master pause on background (called by the game until `composition`, ADR-0117).
 
 ### Display and GPU filters (batch 5, proposed)
 
@@ -67,8 +67,8 @@ The desktop binding of `render-opengl` (with the GPU filters of [`output-filteri
 
 ### Showcase on Android (batch 6, proposed)
 
-- Neon Rally and Pearl Puff playable in an `android/showcase` application, with touch controls, their files in the application assets (batch 2), the audio paused on background (`OQ-176`), the multicast lock held by a hosting game (`OQ-184`).
-- The Android frame-time and allocation measurement of `REQ-PERF-002` and `REQ-ECS-009` on the reference device that `OQ-177` names.
+- Neon Rally and Pearl Puff playable in an `android/showcase` application, with touch controls, their files in the application assets (batch 2), the audio paused on background by the game until `composition` exists, the multicast lock held by `Host` or by a game using `network` alone (ADR-0117).
+- The Android frame-time and allocation measurement of `REQ-PERF-002` and `REQ-ECS-009` on the reference device that ADR-0117 names, run by the owner.
 
 ## Envisaged APIs / contracts
 
@@ -81,7 +81,7 @@ Canonical names (ADR-0037 and this page): `Gl`, `GlContext`, `GlRenderBackend` (
 3. `input-android` (`REQ-IN-002` on Android; [`input.md`](input.md) batch 5); with an example played by touch.
 4. `audio-android` (`REQ-AUDIO-001` to `REQ-AUDIO-003` on Android; [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) batch 9); with an example playing an effect and OGG music.
 5. Android display modes and the GPU filters (`REQ-DISPLAY-001` to `REQ-DISPLAY-008` on Android, `REQ-FILTER-*` on the GPU with [`output-filtering.md`](output-filtering.md) batch 4, `REQ-SPRITE-004` parity).
-6. The showcase games on Android and the Android measurements (`REQ-PERF-002`, `REQ-ECS-009` on Android; `OQ-176`, `OQ-177`, `OQ-184`).
+6. The showcase games on Android and the Android measurements (`REQ-PERF-002`, `REQ-ECS-009` on Android; ADR-0117).
 
 ## Lifecycle and concurrency
 

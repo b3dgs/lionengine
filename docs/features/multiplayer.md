@@ -132,7 +132,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Interpolation of proxies (`REQ-MP-008`).
 5. Tick alignment (`REQ-MP-010`).
 6. Prediction, replay and snap (`REQ-MP-011`).
-7. Standard codecs, `Host`, world epochs, allocation check; examples: a headless two-player platformer over loopback with simulated latency and loss, and an RTS-style order example (`REQ-MP-013` to `REQ-MP-015`).
+7. Standard codecs, `Host` (holding the platform's `MulticastLock` capability while it serves, which adds the dependency `multiplayer` → `platform-api`, ADR-0117), world epochs, allocation check; examples: a headless two-player platformer over loopback with simulated latency and loss, and an RTS-style order example (`REQ-MP-013` to `REQ-MP-015`).
 
 ## State (2026-12-01)
 
