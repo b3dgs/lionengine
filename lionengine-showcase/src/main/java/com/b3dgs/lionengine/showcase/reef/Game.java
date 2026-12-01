@@ -16,8 +16,11 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -64,7 +67,7 @@ public final class Game extends ShowcaseGame
     public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, long seed)
     {
         final Game game = new Game(platform, renderer.getTextureStore());
-        final Runnable input = game.controls.getInput()::advance;
+        final Runnable input = game.controls::advance;
         game.open(renderer, clock, log, input, new MenuScene(game), new MatchScene(game, seed));
         return game;
     }
@@ -100,6 +103,12 @@ public final class Game extends ShowcaseGame
     public InputState getInput()
     {
         return controls.getInput().getState();
+    }
+
+    @Override
+    public void attachGamepads(List<InputDevice> slots)
+    {
+        controls.getSeats().attach(slots);
     }
 
     @Override

@@ -39,10 +39,10 @@ public final class MenuList
     private static final String BEFORE = "<";
     /** Marker after the value of the chosen option. */
     private static final String AFTER = ">";
-    /** Distance from a value to its markers. */
-    private static final int MARKER_GAP = 10;
-    /** Scale of the text. */
-    private static final int SCALE = 2;
+    /** Distance from a value to its markers, per unit of text scale. */
+    private static final int MARKER_GAP = 5;
+    /** Scale of the text of a list that does not say otherwise. */
+    private static final int DEFAULT_SCALE = 2;
 
     /** Text drawer. */
     private final GameText text;
@@ -54,6 +54,8 @@ public final class MenuList
     private final int left;
     /** Right edge of the values. */
     private final int right;
+    /** Scale of the text. */
+    private final int scale;
     /** Color of the options not chosen. */
     private int normal = WHITE;
     /** Color of the options not active. */
@@ -74,11 +76,27 @@ public final class MenuList
      */
     public MenuList(GameText text, int top, int row, int left, int right)
     {
+        this(text, top, row, left, right, DEFAULT_SCALE);
+    }
+
+    /**
+     * Creates the list with a text scale, for a menu with more rows than the room holds at the usual scale.
+     *
+     * @param text The text drawer.
+     * @param top The top of the first row, in logical-frame pixels.
+     * @param row The height of a row.
+     * @param left The left edge of the labels.
+     * @param right The right edge of the values.
+     * @param scale The scale of the text, a whole factor.
+     */
+    public MenuList(GameText text, int top, int row, int left, int right, int scale)
+    {
         this.text = text;
         this.top = top;
         this.row = row;
         this.left = left;
         this.right = right;
+        this.scale = scale;
     }
 
     /**
@@ -182,19 +200,20 @@ public final class MenuList
      */
     public void render(Entries entries)
     {
+        final int gap = MARKER_GAP * scale;
         for (int index = 0; index < entries.size(); index++)
         {
             final boolean chosen = index == selected;
             final int color = getColor(entries.isActive(index), chosen);
             final int y = top + index * row;
             final String value = entries.getValue(index);
-            text.draw(entries.getLabel(index), left, y, SCALE, color);
-            text.drawRight(value, right, y, SCALE, color);
+            text.draw(entries.getLabel(index), left, y, scale, color);
+            text.drawRight(value, right, y, scale, color);
             if (chosen)
             {
-                final int before = right - text.width(value, SCALE) - MARKER_GAP - text.width(BEFORE, SCALE);
-                text.draw(BEFORE, before, y, SCALE, marker);
-                text.draw(AFTER, (double) right + MARKER_GAP, y, SCALE, marker);
+                final int before = right - text.width(value, scale) - gap - text.width(BEFORE, scale);
+                text.draw(BEFORE, before, y, scale, marker);
+                text.draw(AFTER, (double) right + gap, y, scale, marker);
             }
         }
     }

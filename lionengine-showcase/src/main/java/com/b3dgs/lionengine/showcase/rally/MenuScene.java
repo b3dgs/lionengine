@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuInput;
@@ -34,8 +36,6 @@ import com.b3dgs.lionengine.showcase.MenuList;
  */
 final class MenuScene implements Scene, MenuList.Entries
 {
-    /** Options, in their order on screen. */
-    private static final MenuOption[] OPTIONS = MenuOption.values();
     /** Title, first part. */
     private static final String TITLE_START = "NEON ";
     /** Title, second part. */
@@ -58,8 +58,20 @@ final class MenuScene implements Scene, MenuList.Entries
     private static final int SUBTITLE_Y = 60;
     /** Top of the first option. */
     private static final int FIRST_Y = 76;
-    /** Height of an option row. */
+    /** Height of an option row, at most. */
     private static final int ROW = 17;
+    /** Row height from which the options are drawn at the usual text scale. */
+    private static final int LARGE_ROW = 15;
+    /** Text scale of the options. */
+    private static final int LARGE = 2;
+    /** Text scale of the options when the CRT rows crowd the menu. */
+    private static final int SMALL = 1;
+    /** Height available to the option rows, from the first row to the help line. */
+    private static final int SPACE = 262;
+    /** Top of the gamepad label. */
+    private static final int PADS_Y = 2;
+    /** Margin of the gamepad label to the right edge. */
+    private static final int PADS_MARGIN = 6;
     /** Left edge of the labels. */
     private static final int LABEL_X = 136;
     /** Right edge of the values. */
@@ -77,8 +89,10 @@ final class MenuScene implements Scene, MenuList.Entries
 
     /** The game. */
     private final Game game;
+    /** Options offered by the platform, in their order on screen. */
+    private MenuOption[] options;
     /** Options on screen. */
-    private final MenuList list;
+    private MenuList list;
     /** Help line while a key is captured. */
     private String capturePrompt = HELP;
 
@@ -90,14 +104,42 @@ final class MenuScene implements Scene, MenuList.Entries
     MenuScene(Game game)
     {
         this.game = game;
-        list = new MenuList(game.getText(), FIRST_Y, ROW, LABEL_X, VALUE_X);
+        layout();
+    }
+
+    /**
+     * Lists the options the platform offers now: the CRT rows only once {@link Game#enableCrt()} was called, which the
+     * launcher does after the creation of the game.
+     *
+     * @return The options, in their order on screen.
+     */
+    private MenuOption[] offered()
+    {
+        return Arrays.stream(MenuOption.values()).filter(option -> option.isAvailable(game)).toArray(MenuOption[]::new);
+    }
+
+    /**
+     * Lists the options the platform offers and lays them out: the rows are as high as the room allows, up to
+     * {@link #ROW}, and the text is smaller when the rows are too low for the usual scale; the choice goes to
+     * {@code PLAY}.
+     */
+    private void layout()
+    {
+        options = offered();
+        final int row = Math.min(ROW, SPACE / options.length);
+        final int scale = row >= LARGE_ROW ? LARGE : SMALL;
+        list = new MenuList(game.getText(), FIRST_Y, row, LABEL_X, VALUE_X, scale);
         list.setColors(LAVENDER, DIM, CYAN);
-        list.setSelected(MenuOption.PLAY.ordinal());
+        list.setSelected(Arrays.asList(options).indexOf(MenuOption.PLAY));
     }
 
     @Override
     public void enter()
     {
+        if (offered().length != options.length)
+        {
+            layout();
+        }
         game.getCourt().setView(game.getSettings().getView());
     }
 
@@ -126,7 +168,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private void capture(MenuInput input)
     {
-        if (input.capture(game.getSettings().getKeys(), OPTIONS[list.getSelected()].getSlot()))
+        if (input.capture(game.getSettings().getKeys(), options[list.getSelected()].getSlot()))
         {
             game.getControls().apply(game.getSettings());
             game.getSounds().playMenu();
@@ -175,7 +217,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private void change(int step)
     {
-        OPTIONS[list.getSelected()].change(game, step);
+        options[list.getSelected()].change(game, step);
         game.getSounds().playMenu();
     }
 
@@ -184,7 +226,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private void activate()
     {
-        final MenuOption option = OPTIONS[list.getSelected()];
+        final MenuOption option = options[list.getSelected()];
         if (option == MenuOption.PLAY)
         {
             game.showMatch();
@@ -213,26 +255,37 @@ final class MenuScene implements Scene, MenuList.Entries
         text.drawTitle(TITLE_START, TITLE_END, Game.WIDTH / 2.0, TITLE_Y, TITLE_SCALE, CYAN, MAGENTA);
         text.drawCentered(SUBTITLE, Game.WIDTH / 2.0, SUBTITLE_Y, 1, LAVENDER);
         list.render(this);
+        text.drawRight(game.getControls().getSeats().getLabel(), (double) Game.WIDTH - PADS_MARGIN, PADS_Y, 1, DIM);
         final boolean capturing = game.getControls().getInput().isCapturing();
         text.drawCentered(capturing ? capturePrompt : HELP, Game.WIDTH / 2.0, HELP_Y, 1, capturing ? CYAN : LAVENDER);
+    }
+
+    /**
+     * Returns the option the choice is on.
+     *
+     * @return The option.
+     */
+    MenuOption getSelected()
+    {
+        return options[list.getSelected()];
     }
 
     @Override
     public int size()
     {
-        return OPTIONS.length;
+        return options.length;
     }
 
     @Override
     public String getLabel(int index)
     {
-        return OPTIONS[index].getLabel();
+        return options[index].getLabel();
     }
 
     @Override
     public String getValue(int index)
     {
-        final MenuOption option = OPTIONS[index];
+        final MenuOption option = options[index];
         final boolean capturing = game.getControls().getInput().isCapturing();
         final boolean waiting = option.isKey() && index == list.getSelected() && capturing;
         return waiting ? WAITING : option.getValue(game);
@@ -241,7 +294,7 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public boolean isActive(int index)
     {
-        return OPTIONS[index].isActive(game);
+        return options[index].isActive(game);
     }
 
     @Override

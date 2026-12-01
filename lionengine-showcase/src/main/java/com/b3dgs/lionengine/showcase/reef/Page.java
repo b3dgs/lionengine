@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
+import java.util.Arrays;
+
 /**
  * The pages of the menu and their options, in their order on screen.
  */
@@ -38,8 +40,17 @@ enum Page
             Option.RESOLUTION,
             Option.MUSIC,
             Option.EFFECTS,
+            Option.CRT,
             Option.KEYS,
             Option.BACK),
+    /** The standard CRT: on or off, and its four parameters. */
+    CRT("CRT",
+        Option.CRT_ON,
+        Option.SCANLINE,
+        Option.MASK,
+        Option.CURVATURE,
+        Option.VIGNETTE,
+        Option.BACK),
     /** The keys of the players. */
     KEYS("KEYS",
          Option.P1_UP,
@@ -80,43 +91,14 @@ enum Page
     }
 
     /**
-     * Returns the number of options.
+     * Returns the options the platform offers, in their order on screen.
      *
-     * @return The number.
+     * @param game The game.
+     * @return The options, without the CRT where it is not offered.
      */
-    int size()
+    Option[] getOptions(Game game)
     {
-        return options.length;
-    }
-
-    /**
-     * Returns an option.
-     *
-     * @param index The index, in their order on screen.
-     * @return The option.
-     */
-    Option get(int index)
-    {
-        return options[index];
-    }
-
-    /**
-     * Returns the index of an option.
-     *
-     * @param option The option.
-     * @return The index, {@code 0} if the option is not on the page.
-     */
-    int indexOf(Option option)
-    {
-        int index = 0;
-        for (int i = 0; i < options.length; i++)
-        {
-            if (options[i] == option)
-            {
-                index = i;
-            }
-        }
-        return index;
+        return Arrays.stream(options).filter(option -> option.isAvailable(game)).toArray(Option[]::new);
     }
 
     /**
@@ -126,6 +108,6 @@ enum Page
      */
     Page getParent()
     {
-        return this == KEYS ? OPTIONS : MAIN;
+        return this == KEYS || this == CRT ? OPTIONS : MAIN;
     }
 }

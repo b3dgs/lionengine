@@ -50,6 +50,8 @@ public abstract class ShowcaseGame implements Showcase
     private final CommandBuffer commands;
     /** Display options. */
     private final DisplayOptions display;
+    /** The render backend, once open. */
+    private RenderBackend renderer;
     /** Scenes of the game. */
     private final SceneManager scenes = new SceneManager();
     /** Text drawer, once the font is set. */
@@ -88,6 +90,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     protected final void open(RenderBackend renderer, Clock clock, Log log, Runnable input, Scene menu, Scene match)
     {
+        this.renderer = renderer;
         loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
         {
             input.run();
@@ -186,6 +189,12 @@ public abstract class ShowcaseGame implements Showcase
     public final Inbox getInbox()
     {
         return loop.getInbox();
+    }
+
+    @Override
+    public final void enableCrt()
+    {
+        display.enableCrt(renderer);
     }
 
     @Override

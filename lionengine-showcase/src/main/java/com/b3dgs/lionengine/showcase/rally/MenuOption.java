@@ -20,6 +20,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+
 /**
  * The options of the menu, in their order on screen: the value of each one, what changing it does, and when it
  * applies. The label of an option is its name, with spaces for the underscores.
@@ -50,6 +52,31 @@ enum MenuOption
     RESOLUTION(c -> c.getDisplay().getResolutionLabel(),
                (c, s) -> c.getDisplay().cycleResolution(s),
                c -> c.getDisplay().hasResolution()),
+    /** The standard CRT, offered on the LWJGL platform only. */
+    CRT(c -> c.getDisplay().getCrtLabel(),
+        (c, s) -> c.getDisplay().toggleCrt(),
+        c -> true,
+        c -> c.getDisplay().hasCrt()),
+    /** Strength of the scanlines of the CRT. */
+    CRT_SCANLINE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE),
+                 (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, s),
+                 c -> c.getDisplay().isCrtOn(),
+                 c -> c.getDisplay().hasCrt()),
+    /** Strength of the aperture grille of the CRT. */
+    CRT_MASK(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_MASK),
+             (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_MASK, s),
+             c -> c.getDisplay().isCrtOn(),
+             c -> c.getDisplay().hasCrt()),
+    /** Curvature of the CRT. */
+    CRT_CURVATURE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_CURVATURE),
+                  (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_CURVATURE, s),
+                  c -> c.getDisplay().isCrtOn(),
+                  c -> c.getDisplay().hasCrt()),
+    /** Darkness of the corners of the CRT. */
+    CRT_VIGNETTE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_VIGNETTE),
+                 (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_VIGNETTE, s),
+                 c -> c.getDisplay().isCrtOn(),
+                 c -> c.getDisplay().hasCrt()),
     /** Key moving the paddle up, in the horizontal view. */
     KEY_UP(Settings.KEY_UP),
     /** Key moving the paddle down, in the horizontal view. */
@@ -76,6 +103,8 @@ enum MenuOption
     private final BiConsumer<Game, Integer> change;
     /** Whether the option applies with the current settings. */
     private final Predicate<Game> active;
+    /** Whether the option is offered by the platform. */
+    private final Predicate<Game> available;
     /** Key slot, {@link #NO_SLOT} if the option is not a key. */
     private final int slot;
 
@@ -99,9 +128,26 @@ enum MenuOption
      */
     MenuOption(Function<Game, String> value, BiConsumer<Game, Integer> change, Predicate<Game> active)
     {
+        this(value, change, active, c -> true);
+    }
+
+    /**
+     * Creates an option with a value, offered on some platforms only.
+     *
+     * @param value The value shown in the menu.
+     * @param change The change of the value by a step.
+     * @param active Whether the option applies with the current settings.
+     * @param available Whether the platform offers the option.
+     */
+    MenuOption(Function<Game, String> value,
+               BiConsumer<Game, Integer> change,
+               Predicate<Game> active,
+               Predicate<Game> available)
+    {
         this.value = value;
         this.change = change;
         this.active = active;
+        this.available = available;
         slot = NO_SLOT;
     }
 
@@ -118,7 +164,19 @@ enum MenuOption
             // An option without value acts when activated instead.
         };
         active = c -> true;
+        available = c -> true;
         this.slot = slot;
+    }
+
+    /**
+     * Tells whether the platform offers the option.
+     *
+     * @param game The game.
+     * @return {@code false} for a CRT setting when the CRT is not offered.
+     */
+    boolean isAvailable(Game game)
+    {
+        return available.test(game);
     }
 
     /**
