@@ -36,8 +36,9 @@ import com.b3dgs.lionengine.network.NetWriter;
  * <li>{@link #read(NetReader, Object)} reads exactly the bytes {@link #write(Object, NetWriter)} wrote, in the same
  * order: a client fails with {@link IllegalStateException} when a codec reads more or fewer bytes than were written for
  * its trait.</li>
- * <li>The same values give the same bytes, so that later batches compare bytes to skip unchanged traits and to check
- * predictions.</li>
+ * <li>The same values give the same bytes, so that the server skips unchanged traits in its deltas and a client checks
+ * its predictions byte for byte (ADR-0115, ADR-0128): a codec that quantizes makes a prediction differ whenever the
+ * quantization does.</li>
  * <li>A {@code double} is written exactly ({@link NetWriter#writeDouble(double)}) unless the game chooses to quantize
  * it.</li>
  * <li>A value the codec refuses (out of range, not finite) is reported with {@link NetReader#fail()}, never by an

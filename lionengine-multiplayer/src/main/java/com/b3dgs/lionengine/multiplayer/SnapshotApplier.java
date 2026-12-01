@@ -28,11 +28,14 @@ import com.b3dgs.lionengine.network.NetReader;
  * <li>Structure: the snapshot is checked before the world changes; an invalid one fails with
  * {@link IllegalStateException}.</li>
  * <li>Phase 1: each replicated object absent from the snapshot is removed; each object the snapshot brings is created
- * with {@link Replicated} and {@link NetProxy}, then its factory runs; the owner of the others follows the snapshot,
- * and one whose type differs is removed and created again. The world is flushed if something was recorded.</li>
+ * with {@link Replicated}, and {@link NetProxy} unless it is predicted, then its factory runs; the owner of the others
+ * follows the snapshot, and one whose type differs is removed and created again. An object is predicted when its type
+ * is predicted and its owner is the local player: {@link NetProxy} is removed from an object that becomes predicted and
+ * added to one that no longer is. The world is flushed if something was recorded.</li>
  * <li>Phase 2: for each object of the snapshot, each replicated trait it holds is read into the attached instance, or
  * added and read into the new one (so a trait added by the factory is kept); each replicated trait it no longer holds
- * is removed. The world is flushed if something was recorded.</li>
+ * is removed. The predicted objects are left as they are when their prediction was right (ADR-0128). The world is
+ * flushed if something was recorded.</li>
  * </ol>
  *
  * <p>
@@ -60,10 +63,14 @@ final class SnapshotApplier
     private final StructuralGuard guard;
     /** The decoder of the snapshots. */
     private final SnapshotDecoder decoder;
+    /** The player id of the local player, {@code 0} for none. */
+    private int localPlayer;
     /** The replicated objects of the world. */
     private ProxyMap current = new ProxyMap();
     /** The replicated objects being built by a merge. */
     private ProxyMap next = new ProxyMap();
+    /** The predicted objects of the world, by ascending network id. */
+    private final ProxyMap predicted = new ProxyMap();
     /** {@code true} if a structural change was recorded since the last flush. */
     private boolean recorded;
 
@@ -75,50 +82,94 @@ final class SnapshotApplier
      * @param traits The replicated traits.
      * @param replicated The replication traits.
      * @param proxies The proxy markers.
-     * @param guard The structural guard.
      */
     SnapshotApplier(World world,
                     ReplicationSchema schema,
                     WorldTraits traits,
                     TraitStorage<Replicated> replicated,
-                    TraitStorage<NetProxy> proxies,
-                    StructuralGuard guard)
+                    TraitStorage<NetProxy> proxies)
     {
         this.world = world;
         this.schema = schema;
         this.traits = traits;
         this.replicated = replicated;
         this.proxies = proxies;
-        this.guard = guard;
+        guard = new StructuralGuard(replicated, proxies, traits);
         decoder = new SnapshotDecoder(schema);
     }
 
     /**
-     * Applies a snapshot.
+     * Returns the structural guard, to listen to the structural changes of the world.
+     *
+     * @return The guard, open only while a snapshot is applied.
+     */
+    StructuralGuard getGuard()
+    {
+        return guard;
+    }
+
+    /**
+     * Checks a snapshot before the world changes and keeps its headers for {@link #apply(SnapshotMessage, boolean)}.
      *
      * @param message The snapshot.
+     * @param local The player id of the local player, {@code 0} for none.
      * @return The server tick of the snapshot.
-     * @throws IllegalStateException If the snapshot is invalid, or a codec reads it back wrongly.
+     * @throws IllegalStateException If the snapshot is invalid.
      */
-    int apply(SnapshotMessage message)
+    int check(SnapshotMessage message, int local)
     {
         if (!decoder.decode(message))
         {
             throw new IllegalStateException("Invalid snapshot from the server: " + message.getLength() + " bytes");
         }
+        localPlayer = local;
+        return decoder.getTick();
+    }
+
+    /**
+     * Returns the decoder of the snapshot checked last, to read its headers and trait bounds.
+     *
+     * @return The decoder.
+     */
+    SnapshotDecoder getDecoder()
+    {
+        return decoder;
+    }
+
+    /**
+     * Tells whether an object of the snapshot checked last is predicted: of a predicted type, owned by the local
+     * player.
+     *
+     * @param index The index in the snapshot.
+     * @return {@code true} if predicted.
+     */
+    boolean isPredicted(int index)
+    {
+        return isPredicted(decoder.getTypeRank(index), decoder.getOwner(index));
+    }
+
+    /**
+     * Applies the snapshot checked last.
+     *
+     * @param message The snapshot checked last by {@link #check(SnapshotMessage, int)}.
+     * @param keepPredicted {@code true} to leave the replicated traits of the predicted objects as they are,
+     *            {@code false} to write them as for the proxies.
+     * @throws IllegalStateException If a codec reads the snapshot back wrongly.
+     */
+    void apply(SnapshotMessage message, boolean keepPredicted)
+    {
         guard.setOpen(true);
         try
         {
             mergeObjects();
             flushIfRecorded();
-            readTraits(decoder.rewind(message));
+            readTraits(decoder.rewind(message), keepPredicted);
             flushIfRecorded();
         }
         finally
         {
             guard.setOpen(false);
         }
-        return decoder.getTick();
     }
 
     /**
@@ -143,11 +194,23 @@ final class SnapshotApplier
     }
 
     /**
-     * Phase 1: removes the objects absent from the snapshot, creates the new ones, and builds the map of the snapshot.
+     * Returns the predicted objects of the world.
+     *
+     * @return The map, by ascending network id, replaced at each snapshot applied.
+     */
+    ProxyMap getPredicted()
+    {
+        return predicted;
+    }
+
+    /**
+     * Phase 1: removes the objects absent from the snapshot, creates the new ones, and builds the map of the snapshot
+     * and the map of its predicted objects.
      */
     private void mergeObjects()
     {
         next.clear();
+        predicted.clear();
         int known = 0;
         int received = 0;
         while (known < current.size() || received < decoder.getCount())
@@ -162,12 +225,12 @@ final class SnapshotApplier
             }
             else if (receivedId < knownId)
             {
-                next.append(receivedId, create(received));
+                append(receivedId, create(received), received);
                 received++;
             }
             else
             {
-                next.append(receivedId, keep(current.getObject(known), received));
+                append(receivedId, keep(current.getObject(known), received), received);
                 known++;
                 received++;
             }
@@ -175,6 +238,22 @@ final class SnapshotApplier
         final ProxyMap built = next;
         next = current;
         current = built;
+    }
+
+    /**
+     * Appends an object of the snapshot to the map being built, and to the predicted objects if predicted.
+     *
+     * @param networkId The network id.
+     * @param objectId The object.
+     * @param index The index in the snapshot.
+     */
+    private void append(int networkId, long objectId, int index)
+    {
+        next.append(networkId, objectId);
+        if (isPredicted(index))
+        {
+            predicted.append(networkId, objectId);
+        }
     }
 
     /**
@@ -192,6 +271,7 @@ final class SnapshotApplier
         if (mark.getTypeRank() == decoder.getTypeRank(index))
         {
             mark.setOwner(decoder.getOwner(index));
+            markProxy(objectId, !isPredicted(index));
             kept = objectId;
         }
         else
@@ -214,36 +294,106 @@ final class SnapshotApplier
         final int owner = decoder.getOwner(index);
         final long objectId = world.create();
         replicated.add(objectId).set(decoder.getNetworkId(index), typeRank, schema.getTypeId(typeRank), owner);
-        proxies.add(objectId);
+        if (!isPredicted(typeRank, owner))
+        {
+            proxies.add(objectId);
+        }
         schema.getFactory(typeRank).create(objectId, owner);
         recorded = true;
         return objectId;
     }
 
     /**
+     * Adds or removes the proxy marker of a known object.
+     *
+     * @param objectId The object, alive.
+     * @param proxy {@code true} if the object is a proxy, {@code false} if predicted.
+     */
+    private void markProxy(long objectId, boolean proxy)
+    {
+        final boolean marked = proxies.has(objectId);
+        if (proxy && !marked)
+        {
+            proxies.add(objectId);
+            recorded = true;
+        }
+        else if (!proxy && marked)
+        {
+            proxies.remove(objectId);
+            recorded = true;
+        }
+    }
+
+    /**
+     * Tells whether an object of a type and an owner is predicted.
+     *
+     * @param typeRank The object type rank.
+     * @param owner The owner player id.
+     * @return {@code true} if the type is predicted and the owner is the local player.
+     */
+    private boolean isPredicted(int typeRank, int owner)
+    {
+        return localPlayer != 0 && owner == localPlayer && schema.isPredicted(typeRank);
+    }
+
+    /**
      * Phase 2: reads the replicated traits of each object, adding those it lacks and removing those it no longer has.
      *
      * @param reader The reader, positioned on the first object.
+     * @param keepPredicted {@code true} to skip the predicted objects.
      * @throws IllegalStateException If a codec reads a trait back wrongly.
      */
-    private void readTraits(NetReader reader)
+    private void readTraits(NetReader reader, boolean keepPredicted)
     {
         for (int i = 0; i < decoder.getCount(); i++)
         {
             decoder.readObjectHeader();
-            final long objectId = current.getObject(i);
-            final long mask = decoder.getMask(i);
-            for (int rank = 0; rank < traits.size(); rank++)
+            if (keepPredicted && isPredicted(i))
             {
-                if ((mask & 1L << rank) != 0L)
-                {
-                    readTrait(reader, rank, objectId);
-                }
-                else if (traits.remove(rank, objectId))
-                {
-                    recorded = true;
-                }
+                skip(reader, decoder.getTraitEnd(i));
             }
+            else
+            {
+                readObject(reader, i);
+            }
+        }
+    }
+
+    /**
+     * Reads the replicated traits of one object, adding those it lacks and removing those it no longer has.
+     *
+     * @param reader The reader, on the first trait of the object.
+     * @param index The index of the object in the snapshot.
+     * @throws IllegalStateException If a codec reads a trait back wrongly.
+     */
+    private void readObject(NetReader reader, int index)
+    {
+        final long objectId = current.getObject(index);
+        final long mask = decoder.getMask(index);
+        for (int rank = 0; rank < traits.size(); rank++)
+        {
+            if ((mask & 1L << rank) != 0L)
+            {
+                readTrait(reader, rank, objectId);
+            }
+            else if (traits.remove(rank, objectId))
+            {
+                recorded = true;
+            }
+        }
+    }
+
+    /**
+     * Skips the traits of an object.
+     *
+     * @param reader The reader, on the first trait of the object.
+     * @param end The index after its last trait byte.
+     */
+    private static void skip(NetReader reader, int end)
+    {
+        while (reader.getPosition() < end)
+        {
+            reader.readByte();
         }
     }
 

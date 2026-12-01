@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.network.NetReader;
 
 /**
@@ -44,7 +45,8 @@ import com.b3dgs.lionengine.network.NetReader;
  *
  * <p>
  * A value is read from the bytes of the snapshot: at {@code P} equal to a snapshot tick, the proxies hold exactly the
- * values of that snapshot. Allocates nothing once its arrays and its cursors fit the proxies and the snapshots.
+ * values of that snapshot. A predicted object, without {@link NetProxy}, is not presented: it shows its predicted state
+ * (ADR-0128). Allocates nothing once its arrays and its cursors fit the proxies and the snapshots.
  * </p>
  */
 final class ProxyInterpolator
@@ -59,6 +61,8 @@ final class ProxyInterpolator
 
     /** The replicated traits. */
     private final WorldTraits traits;
+    /** The proxy markers. */
+    private final TraitStorage<NetProxy> proxyMarks;
     /** The cursor on the older snapshot. */
     private final SnapshotCursor older;
     /** The cursor on the newer snapshot. */
@@ -82,11 +86,13 @@ final class ProxyInterpolator
      * Creates an interpolator.
      *
      * @param traits The replicated traits of the world.
+     * @param proxyMarks The proxy markers of the world.
      * @param traitCount The number of replicated traits of the schema.
      */
-    ProxyInterpolator(WorldTraits traits, int traitCount)
+    ProxyInterpolator(WorldTraits traits, TraitStorage<NetProxy> proxyMarks, int traitCount)
     {
         this.traits = traits;
+        this.proxyMarks = proxyMarks;
         older = new SnapshotCursor(traitCount);
         newer = new SnapshotCursor(traitCount);
         later = new SnapshotCursor(traitCount);
@@ -108,7 +114,7 @@ final class ProxyInterpolator
      * it; nothing before the first snapshot applied.
      *
      * @param history The snapshots applied, the newest recorded by {@link #applied(int)}.
-     * @param proxies The proxies of the world, by ascending network id.
+     * @param proxies The replicated objects of the world, by ascending network id; the predicted ones are skipped.
      * @param delayTicks The interpolation delay, in ticks, not negative.
      * @throws IllegalStateException If a codec reads a trait back wrongly.
      */
@@ -142,7 +148,10 @@ final class ProxyInterpolator
             pending = 0;
             for (int i = 0; i < proxies.size(); i++)
             {
-                presentProxy(proxies, i, between, ratio);
+                if (proxyMarks.has(proxies.getObject(i)))
+                {
+                    presentProxy(proxies, i, between, ratio);
+                }
             }
             for (int laterAge = after; pending > 0 && laterAge >= 0; laterAge--)
             {

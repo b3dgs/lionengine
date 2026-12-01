@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.network.NetworkClient;
 /**
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, mirrors the replicated
  * objects of the server as proxies, and sends the input frames of the local player (REQ-MP-004, REQ-MP-006, REQ-MP-007,
- * REQ-MP-008, REQ-MP-009, REQ-MP-010, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0123, ADR-0125).
+ * REQ-MP-008, REQ-MP-009, REQ-MP-010, REQ-MP-011, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0123, ADR-0125,
+ * ADR-0128).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -34,7 +35,8 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * {@link #register(ReplicatedTrait)} registers a replicated trait type and returns its storage, for the systems of the
  * game; the replicated traits the game did not register are registered by the first {@link #update(double)}.
  * Client-only trait types are registered on the world as usual. Every simulation system of the client world excludes
- * {@link #getProxies()}, so that a proxy is never simulated (REQ-STD-011).
+ * {@link #getProxies()}, so that a proxy is never simulated (REQ-STD-011); the predicted objects do not carry
+ * {@link NetProxy}, so that the same systems simulate them (see below).
  * </p>
  *
  * <p>
@@ -48,13 +50,15 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * snapshot next);</li>
  * <li>applies that complete form between two world updates: the changes game code recorded since the last update are
  * flushed first; then the replicated objects absent from the snapshot are removed and those it brings are created with
- * {@link Replicated}, {@link NetProxy} and the traits of their factory, and the world is flushed; then every replicated
- * trait the snapshot holds is written (added if missing), those it no longer holds are removed, and the world is
- * flushed again (explicit flushes, ADR-0030 decision 2);</li>
+ * {@link Replicated}, {@link NetProxy} (unless predicted) and the traits of their factory, and the world is flushed;
+ * then every replicated trait the snapshot holds is written (added if missing), those it no longer holds are removed,
+ * and the world is flushed again (explicit flushes, ADR-0030 decision 2); the predicted objects are reconciled with
+ * their prediction (see below);</li>
  * <li>runs one world tick, or two or none when the tick alignment adjusts (see below); each tick samples the input
  * frame of the client tick from the input source ({@link #setInputSource(InputState)}), quantizes it, advances the
  * local input ({@link #getInput()}) with the decoded frame, runs {@code world.update(stepSeconds)} (the systems, then
- * the flush) and advances the client tick;</li>
+ * the flush), records the frame and the state of the predicted objects in the prediction history, and advances the
+ * client tick;</li>
  * <li>while connected, sends to the server once per update (before the world update of its last tick, or alone in an
  * update without tick) the acknowledgement of the newest snapshot applied, the baseline of its next deltas to this
  * client (a reset until the first snapshot applied), and the input frames the server has not acknowledged, up to the
@@ -68,8 +72,9 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * {@code T} exactly, as their codecs carry them, whatever was lost, duplicated, reordered or delayed before: every
  * replicated trait of every proxy is written at each snapshot applied, deltas included. The systems of the update that
  * applies it see these values; the last step then replaces them with the presented values. With an interpolation delay
- * of {@code 0}, the presented values are the values of the newest snapshot applied, exactly. Prediction comes with a
- * later batch.
+ * of {@code 0}, the presented values are the values of the newest snapshot applied, exactly. The predicted objects
+ * hold the server values of tick {@code T} only when their prediction was wrong, and then until the replay (see
+ * below).
  * </p>
  *
  * <p>
@@ -83,8 +88,35 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * {@code B} when {@code B} holds it too, the value {@link TraitCodec#interpolate(Object, Object, double, Object)} gives
  * (a codec that does not interpolate leaves the value of {@code A}); a trait {@code A} lacks, for an object that
  * appeared since, takes the value of the oldest of these snapshots after the presentation tick that holds it. The world
- * follows the newest snapshot: an object it removed is gone at once, one it brought exists at once. Proxies are
- * presented; predicted objects come with a later batch.
+ * follows the newest snapshot: an object it removed is gone at once, one it brought exists at once. Only the proxies
+ * are presented: a predicted object shows its predicted state.
+ * </p>
+ *
+ * <p>
+ * <b>Prediction.</b> A replicated object is predicted when its type is declared predicted
+ * ({@link ReplicationSchemaBuilder#addPredictedObjectType(String, ReplicatedTypeFactory)}) and its owner is the local
+ * player ({@link NetworkClient#getPlayerId()}): it does not carry {@link NetProxy}, so the client systems simulate it
+ * at once with the local input, ahead of the server, and the marker follows a change of owner. Once the client tick
+ * started, each world tick records its frame and the encoded replicated state of the predicted objects after its world
+ * update; the last {@value #PREDICTION_HISTORY} ticks are kept, an update without tick records nothing, and a start or
+ * a jump of the client tick clears the history. When a snapshot of tick {@code T} is applied, the predicted objects it
+ * holds (by type and owner), with their trait masks and the bytes of their traits, are compared with the state
+ * recorded at {@code T}:
+ * </p>
+ * <ul>
+ * <li>equal: the prediction was right; the predicted objects keep their predicted state;</li>
+ * <li>different (bytes, masks, or which objects are predicted): the server values of tick {@code T} are written into
+ * every predicted object, then the world is updated again for the ticks {@code T + 1} to the last tick run, each with
+ * its recorded frame driving {@link #getInput()} and shown by {@link #getFrame()}, while {@link #isReplaying()} is
+ * {@code true}, and the state of these ticks is recorded again ({@link #getCorrections()});</li>
+ * <li>{@code T} not in the history (older, not reached, or cleared): the server values of tick {@code T} are written
+ * without replay ({@link #getSnaps()}, counted when the snapshot holds a predicted object).</li>
+ * </ul>
+ *
+ * <p>
+ * A replay runs every system of the client world again: a game system playing sounds or spawning effects skips them
+ * while {@link #isReplaying()} is {@code true}. During a replay the proxies hold the values of the snapshot applied,
+ * nothing is sent and the input source is not read.
  * </p>
  *
  * <p>
@@ -110,10 +142,10 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * two-tick update runs first, its frame repeating the held states of the previous frame without edges; an update
  * without tick sends its message all the same, and the edges of the input source it captured go into the next frame,
  * so that no press is lost. At each update that applies a snapshot, a client tick more than {@code 60} ticks away from
- * the destination jumps there ({@link #getJumps()}): the frames kept are no longer sent, and the leads that arrive
- * during one round trip plus two snapshot intervals are ignored, since they measure frames sent before the jump. The
- * interpolation counts updates, not world ticks: a two-tick update, an update without tick and a jump each advance
- * the presentation tick by one update.
+ * the destination jumps there ({@link #getJumps()}): the frames kept are no longer sent, the prediction history is
+ * cleared, and the leads that arrive during one round trip plus two snapshot intervals are ignored, since they measure
+ * frames sent before the jump. The interpolation counts updates, not world ticks: a two-tick update, an update without
+ * tick and a jump each advance the presentation tick by one update.
  * </p>
  *
  * <p>
@@ -149,6 +181,8 @@ public final class ClientWorld
     public static final int MAX_TARGET_INPUT_LEAD = TickPacer.MAX_TARGET;
     /** The input lead before the server reported one. */
     public static final int NO_LEAD = SnapshotMessage.NO_LEAD;
+    /** The number of client ticks the prediction history keeps. */
+    public static final int PREDICTION_HISTORY = PredictionHistory.SIZE;
 
     /** The world. */
     private final World world;
@@ -174,6 +208,8 @@ public final class ClientWorld
     private final ProxyInterpolator interpolator;
     /** The tick alignment. */
     private final TickPacer pacer = new TickPacer();
+    /** The prediction history. */
+    private final PredictionHistory history;
     /** The interpolation delay set, in seconds. */
     private double interpolationDelay;
     /** {@code true} once an interpolation delay is set, instead of the default. */
@@ -182,6 +218,12 @@ public final class ClientWorld
     private int snapshotTick = NO_SNAPSHOT;
     /** {@code true} once the first update registered the replicated traits. */
     private boolean started;
+    /** {@code true} while the predicted ticks are run again. */
+    private boolean replaying;
+    /** The snapshots whose prediction was wrong. */
+    private int corrections;
+    /** The snapshots taken without replay. */
+    private int snaps;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -221,11 +263,12 @@ public final class ClientWorld
         replicated = world.register(Replicated.TYPE);
         proxies = world.register(NetProxy.TYPE);
         traits = new WorldTraits(world, schema);
-        guard = new StructuralGuard(replicated, proxies, traits);
+        applier = new SnapshotApplier(world, schema, traits, replicated, proxies);
+        guard = applier.getGuard();
         world.addTraitListener(guard);
-        applier = new SnapshotApplier(world, schema, traits, replicated, proxies, guard);
         input = new ClientInput(schema.getLayout());
-        interpolator = new ProxyInterpolator(traits, schema.getTraitCount());
+        interpolator = new ProxyInterpolator(traits, proxies, schema.getTraitCount());
+        history = new PredictionHistory(traits, schema.getLayout());
     }
 
     /**
@@ -274,10 +317,7 @@ public final class ClientWorld
         if (complete != null)
         {
             world.flush();
-            snapshotTick = applier.apply(complete);
-            snapshots.applied(snapshotTick);
-            interpolator.applied(snapshotTick);
-            aligned = align();
+            aligned = apply(complete, stepSeconds);
         }
         final int lead = snapshots.takeLead();
         int ticks = 1;
@@ -296,14 +336,49 @@ public final class ClientWorld
             {
                 input.sampleExtra();
                 world.update(stepSeconds);
-                input.advance();
+                storeTick();
             }
             input.sample();
             send();
             world.update(stepSeconds);
-            input.advance();
+            storeTick();
         }
         interpolator.present(snapshots.getHistory(), applier.getObjects(), getDelayTicks());
+    }
+
+    /**
+     * Tells whether the world update running is a replay of a predicted tick, after a snapshot that corrected the
+     * prediction. A game system that plays sounds, spawns effects or does anything else that must happen once per
+     * predicted tick skips it while this is {@code true}.
+     *
+     * @return {@code true} during the world updates of a replay, {@code false} otherwise.
+     */
+    public boolean isReplaying()
+    {
+        return replaying;
+    }
+
+    /**
+     * Returns the corrections of the prediction: the snapshots whose predicted objects differed from the state recorded
+     * at their tick, each followed by a replay.
+     *
+     * @return The count since the creation.
+     */
+    public int getCorrections()
+    {
+        return corrections;
+    }
+
+    /**
+     * Returns the snaps of the prediction: the snapshots holding a predicted object whose tick was not in the
+     * prediction history, taken without replay (the first snapshot after a start or a jump of the client tick, a client
+     * tick behind the snapshot, or a snapshot older than the history).
+     *
+     * @return The count since the creation.
+     */
+    public int getSnaps()
+    {
+        return snaps;
     }
 
     /**
@@ -523,7 +598,76 @@ public final class ClientWorld
     }
 
     /**
-     * Starts the client tick or makes it jump, at an update that applied a snapshot, once a round trip is measured.
+     * Applies a snapshot and reconciles the prediction: the client tick starts or jumps first, then the predicted
+     * objects are kept, corrected and replayed, or snapped.
+     *
+     * @param complete The complete form of the snapshot.
+     * @param stepSeconds The step duration, in seconds.
+     * @return {@code true} if the client tick started or jumped at this update.
+     * @throws IllegalStateException If the snapshot is invalid or read back wrongly, or the world fails.
+     */
+    private boolean apply(SnapshotMessage complete, double stepSeconds)
+    {
+        snapshotTick = applier.check(complete, client.getPlayerId());
+        final boolean aligned = align();
+        final boolean kept = history.contains(snapshotTick);
+        final boolean right = kept && history.matches(snapshotTick, applier, complete);
+        applier.apply(complete, right);
+        snapshots.applied(snapshotTick);
+        interpolator.applied(snapshotTick);
+        if (kept && !right)
+        {
+            corrections++;
+            replay(stepSeconds);
+        }
+        else if (!kept && applier.getPredicted().size() > 0)
+        {
+            snaps++;
+        }
+        return aligned;
+    }
+
+    /**
+     * Runs the world again for the ticks after the snapshot applied up to the last tick run, with their recorded
+     * frames, and records their state again.
+     *
+     * @param stepSeconds The step duration, in seconds.
+     * @throws IllegalStateException If the world fails.
+     */
+    private void replay(double stepSeconds)
+    {
+        final int now = input.getTick();
+        replaying = true;
+        try
+        {
+            for (int tick = snapshotTick + 1; tick < now; tick++)
+            {
+                input.replay(history.getFrame(tick));
+                world.update(stepSeconds);
+                history.storeState(tick, applier.getPredicted());
+            }
+        }
+        finally
+        {
+            replaying = false;
+        }
+    }
+
+    /**
+     * Records the tick run in the prediction history once the client tick started, then advances the client tick.
+     */
+    private void storeTick()
+    {
+        if (input.isStarted())
+        {
+            history.store(input.getTick(), input.getFrame(), applier.getPredicted());
+        }
+        input.advance();
+    }
+
+    /**
+     * Starts the client tick or makes it jump, at an update that applies a snapshot, once a round trip is measured;
+     * either clears the prediction history.
      *
      * @return {@code true} if the client tick started or jumped at this update.
      */
@@ -539,6 +683,7 @@ public final class ClientWorld
                 || pacer.jump(input.getTick(), destination, roundTripTicks, client.getSnapshotInterval()))
             {
                 input.restart(destination);
+                history.clear();
                 aligned = true;
             }
         }

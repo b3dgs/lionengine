@@ -198,6 +198,17 @@ public final class ReplicationSchema
     }
 
     /**
+     * Tells whether the object type of a rank is predicted.
+     *
+     * @param typeRank The object type rank, in {@code [0, getObjectTypeCount())}.
+     * @return {@code true} if registered with {@link ReplicationSchemaBuilder#addPredictedObjectType}.
+     */
+    boolean isPredicted(int typeRank)
+    {
+        return predicted[typeRank];
+    }
+
+    /**
      * Returns the input action layout.
      *
      * @return The actions, in registration order, unmodifiable.

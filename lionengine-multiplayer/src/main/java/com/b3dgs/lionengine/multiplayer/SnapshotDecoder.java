@@ -56,6 +56,10 @@ final class SnapshotDecoder
     private int[] owners = new int[INITIAL_OBJECTS];
     /** The trait masks. */
     private long[] masks = new long[INITIAL_OBJECTS];
+    /** The index of the first trait byte of each object, its first trait length. */
+    private int[] traitStarts = new int[INITIAL_OBJECTS];
+    /** The index after the last trait byte of each object. */
+    private int[] traitEnds = new int[INITIAL_OBJECTS];
 
     /**
      * Creates a decoder for a schema.
@@ -88,7 +92,10 @@ final class SnapshotDecoder
         int previous = 0;
         for (int i = 0; valid && i < count; i++)
         {
-            valid = readHeader(i, previous) && skipTraits(masks[i]);
+            valid = readHeader(i, previous);
+            traitStarts[i] = reader.getPosition();
+            valid = valid && skipTraits(masks[i]);
+            traitEnds[i] = reader.getPosition();
             previous = networkIds[i];
         }
         return valid && !reader.hasFailed() && reader.getRemaining() == 0;
@@ -187,6 +194,28 @@ final class SnapshotDecoder
     }
 
     /**
+     * Returns the index in the snapshot bytes of the first trait byte of an object: the length of its first trait.
+     *
+     * @param index The index, in {@code [0, getCount())}.
+     * @return The index of the byte.
+     */
+    int getTraitStart(int index)
+    {
+        return traitStarts[index];
+    }
+
+    /**
+     * Returns the index in the snapshot bytes after the last trait byte of an object.
+     *
+     * @param index The index, in {@code [0, getCount())}.
+     * @return The index of the byte after its traits.
+     */
+    int getTraitEnd(int index)
+    {
+        return traitEnds[index];
+    }
+
+    /**
      * Reads and checks the header of an object.
      *
      * @param index The index of the object.
@@ -278,6 +307,8 @@ final class SnapshotDecoder
             typeRanks = new int[capacity];
             owners = new int[capacity];
             masks = new long[capacity];
+            traitStarts = new int[capacity];
+            traitEnds = new int[capacity];
         }
     }
 }

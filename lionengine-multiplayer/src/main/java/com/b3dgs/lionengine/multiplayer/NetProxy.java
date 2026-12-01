@@ -23,10 +23,11 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * (REQ-MP-008, REQ-STD-011, ADR-0038, ADR-0113).
  *
  * <p>
- * No data. {@link ClientWorld} adds it, with {@link Replicated}, to each object a snapshot brings, and game code may
- * not add or remove it. A client never simulates a proxy: every simulation system of the client world excludes it, the
- * standard systems through the excluded storages of their constructor (REQ-STD-011), the game systems through the
- * exclude set of their query, for example
+ * No data. {@link ClientWorld} adds it, with {@link Replicated}, to each object a snapshot brings, except the objects
+ * it predicts (a predicted type owned by the local player, ADR-0128), which the client systems simulate; game code
+ * may not add or remove it. A client never simulates a proxy: every simulation system of the client world excludes
+ * it, the standard systems through the excluded storages of their constructor (REQ-STD-011), the game systems through
+ * the exclude set of their query, for example
  * </p>
  *
  * <pre>
