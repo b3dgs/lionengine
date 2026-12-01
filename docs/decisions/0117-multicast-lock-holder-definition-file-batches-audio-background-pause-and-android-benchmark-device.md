@@ -1,4 +1,4 @@
-# ADR-0116 — Multicast lock holder, definition-file batches, audio background pause and Android benchmark device
+# ADR-0117 — Multicast lock holder, definition-file batches, audio background pause and Android benchmark device
 
 - Status: ACCEPTED
 - Date: 2026-12-01

@@ -306,6 +306,8 @@ jobs:
           path: |
             android/api-lint/build/reports/
             android/platform-android/build/reports/
+            android/resources-android/build/reports/
+            android/graphics-android/build/reports/
             android/examples/build/reports/
             android/verification/build/reports/
             android/verification/build/outputs/androidTest-results/

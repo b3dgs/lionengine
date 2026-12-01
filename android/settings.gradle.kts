@@ -7,7 +7,9 @@
  * - api-lint: compiles the shared modules' sources against android.jar and runs the lint check NewApi as an error;
  * - platform-android: the Android library module of the Android frontend (ADR-0037): the platform object with its
  *   OpenGL ES 2.0 surface (ADR-0114) and the Wi-Fi multicast lock capability (ADR-0110);
- * - verification: an application that depends on the installed shared modules and on platform-android, so that D8
+ * - resources-android and graphics-android: the Android library modules of the asset provider and of the image decoder
+ *   over BitmapFactory (ADR-0116);
+ * - verification: an application that depends on the installed shared modules and on the Android modules, so that D8
  *   (debug) and R8 (release) process them; its instrumentation tests run on an API 21 emulator;
  * - examples: an application running the engine examples on a device with the Android platform (ADR-0114).
  *
@@ -84,4 +86,4 @@ gradle.extra["lionengine.version"] = engineVersion
 gradle.extra["lionengine.sharedModules"] = sharedModules
 
 rootProject.name = "lionengine-android"
-include(":api-lint", ":platform-android", ":verification", ":examples")
+include(":api-lint", ":platform-android", ":resources-android", ":graphics-android", ":verification", ":examples")
