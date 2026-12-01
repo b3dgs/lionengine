@@ -1,0 +1,42 @@
+# Pitfalls: OpenGL, LWJGL, SDL and AWT window tests
+
+Read only for a batch that touches `render-opengl`, `platform-lwjgl`, `input-glfw`, `input-sdl`, a shader, a golden image or
+a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.md)); the rules on the platform tests are in
+[`docs/testing.md`](../../../docs/testing.md).
+
+- GL code of `render-opengl` cannot be trusted from `FakeGl` alone (Android batch 1, 2026-12-01): since LWJGL platform
+  batch 1 (ADR-0124) it runs on a real driver in the repository, Mesa llvmpipe under `xvfb-run -a` (an OpenGL 4.5
+  compatibility context compiling the `#version 120` shaders): `LwjglRenderWindowTest` of `platform-lwjgl` reads the
+  pixels back, and `DesktopRendererParityTest` of `examples` compares every pixel with `render-awt` (tag `platform`,
+  `xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pplatform-tests -Dtest=DesktopRendererParityTest
+  -Dsurefire.failIfNoSpecifiedTests=false`). Extend them for new GL code; a pixel center exactly on a texel boundary
+  of a rotated entry may take either texel in each renderer, so keep test pivots off the boundaries. Read a frame
+  where its renderer draws it, never from the screen: under Xvfb without a window manager, AWT may report a window at
+  the origin of the screen (every `Robot` capture then black) and `Robot.waitForIdle()` may block for seconds; a test
+  that needs the screen (robot input, the on-screen check of `render-awt`) follows the rule of `docs/testing.md`. The
+  parity test hands `render-awt` a canvas whose buffer strategy draws into a `VolatileImage` of the window's graphics
+  configuration (the same Java2D pipeline, XRender) and keeps each frame shown. A Java2D result can depend on the
+  images drawn before in the same JVM (the XRender scratch surface, fixed for `BILINEAR` on 2026-12-01): reproduce a
+  CI failure with the test classes that ran before it in its log, in the same JVM (`-Dtest=<previous>,<failing>` with
+  `-Dsurefire.runOrder=alphabetical` or `reversealphabetical`, whichever runs `<previous>` first).
+- A golden-image test proves something only if it fails on a wrong image: invert one expectation once (the orientation
+  of a pass, for example), see it fail under `xvfb-run -a`, then restore it (output-filtering batch 6).
+- A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`
+  (`apt-get install -y glslang-tools`) and run `glslangValidator` on the shader with each header (`GlShaders.fragmentHeader(100)`
+  or `(120)` plus the body, dumped by a scratch class in the package); it prints nothing and exits `0` when the
+  shader compiles (LWJGL platform batch 2, 2026-12-01).
+- In the tests of `platform-lwjgl`, the package-private constructor `LwjglPlatform(..., glfw, true)` runs the frames by
+  hand (`iterate()`); the public one runs the loop inside `start` and blocks. A probe built on the public one never
+  returns. Under Xvfb, GLFW lists one video mode (the screen of the server, unknown refresh rate).
+- An AWT `Robot` reaches a GLFW window under Xvfb through XTest (LWJGL platform batch 3, 2026-12-01): keys (the left
+  modifiers only: the robot has no key location), buttons 1 to 3, moves in screen coordinates (`glfwGetWindowPos` gives
+  the content origin), and the window is focused once shown, without window manager. To take the focus away, create a
+  second GLFW window on the loop thread (`glfwDefaultWindowHints`, `glfwCreateWindow`, `glfwFocusWindow`; GLFW destroys
+  it at its termination). Create the robot after the platform, so that GLFW initializes Xlib first.
+- The LWJGL platform runs the loop on the thread that starts it: a test of a game on it runs `start` on the test
+  thread and stops the loop from another thread through `LoopControl.stop()`, or sets the GLFW close flag from the
+  loop thread (`GLFW.glfwSetWindowShouldClose`). Only one LWJGL platform may exist at a time: close each one
+  (`LwjglPlatform.close()` in the package tests) before the next.
+- SDL virtual gamepads (`VirtualGamepad` of the `input-sdl` test JAR) are sampled when SDL updates its gamepads, about
+  every millisecond: a press and release set back to back are one unseen state, so a test waits for each change to
+  reach the game before the next one (input batch 7).

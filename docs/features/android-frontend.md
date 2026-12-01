@@ -91,7 +91,7 @@ Canonical names (ADR-0037 and this page): `Gl`, `GlContext`, `GlRenderBackend` (
 3. `input-android` (`REQ-IN-002` on Android; [`input.md`](input.md) batch 5); with an example played by touch.
 4. `audio-android` (`REQ-AUDIO-001` to `REQ-AUDIO-003` on Android; [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) batch 9); with an example playing an effect and OGG music.
 5. Android display modes and the GPU filters (`REQ-DISPLAY-001` to `REQ-DISPLAY-008` on Android, `REQ-FILTER-*` on the GPU with [`output-filtering.md`](output-filtering.md) batch 4, `REQ-SPRITE-004` parity); with an example in full screen at the fastest refresh rate through `HQ2X` and the CRT.
-6. The showcase games on Android and the Android measurements (`REQ-PERF-002`, `REQ-ECS-009` on Android; ADR-0117).
+6. The showcase games on Android and the Android measurements (`REQ-PERF-002`, `REQ-ECS-009` on Android; ADR-0117). Files to read: this page ("Expected behavior", "State" of batches 1 to 5), ADR-0117, ADR-0138 and ADR-0143 (the showcase launcher and its settings), ADR-0144 (the Android screen modes), `lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/DesktopLauncher.java`, `AwtDesktop.java` and `LwjglDesktop.java` (what a platform launcher of the games does), `android/examples/build.gradle.kts` (the tasks `sharedExamples` and `sharedAssets`) and `android/examples/src/main/java/com/b3dgs/lionengine/examples/android/DisplayModesAndroid.java` (the newest Android example), [`../testing.md`](../testing.md) ("Measured budgets", the Android row), `.claude/skills/engine-batch/pitfalls-android.md`.
 
 ## Lifecycle and concurrency
 

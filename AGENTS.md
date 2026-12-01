@@ -7,13 +7,11 @@
 - Never mix languages in one file, one sentence or one label, and never leave a French label in a template or a workflow prompt.
 - Before committing documentation, run `python3 -I scripts/check-docs.py`: it rejects French accented characters in the Markdown files it checks. It does not catch unaccented French, so review the diff too.
 
-All repository content (documentation, Javadoc, identifiers, commit messages) is written in English.
-
 ## 1. Source of truth
 
 Before any task:
 1. read this file;
-2. read [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md) and [`docs/engine-features.md`](docs/engine-features.md), then the documents listed in `README.md` that concern the task;
+2. read [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md) and, in [`docs/engine-features.md`](docs/engine-features.md), the state table and the section of the area concerned, then the documents listed in `README.md` that concern the task (a batch prompt lists them exactly: read those);
 3. check the decisions in `docs/decisions/` and the items in `docs/open-questions.md`;
 4. inspect the existing code before proposing a change.
 
@@ -89,7 +87,19 @@ At the end, provide:
 
 When documentation was changed, run `python3 -I scripts/check-docs.py` and report its result. A change coming from a decision packet ([`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md)) is applied only as far as the packet states decisions as taken.
 
-Never claim a test was run if it was not. Build and test commands (ADR-0042, JDK 25 and Maven 3.9): `mvn -B verify` builds and tests everything except the platform tests, `mvn -B verify -Pplatform-tests` runs them too (they need a display: `xvfb-run -a` on Linux), `mvn -B verify -Paudio-device-tests` also runs the tests that need a sound device (tag `audio-device`, a desktop only, never CI, ADR-0070), `mvn -B verify -Pgamepad-device-tests` also runs the tests that need a physical gamepad plugged in (tag `gamepad-device`, a desktop only, never CI, ADR-0121), `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` runs only the benchmarks and asserts their time budgets (tag `benchmark`, the non-blocking trend job, ADR-0079), `mvn -B -pl lionengine-<module> -am verify` one module; the structural checks are `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py` and `python3 -I scripts/check-docs.py`; the Sonar check before the first push of a pull request is `python3 -I scripts/check-sonar.py` (a SonarCloud branch analysis compared with the open issues of `rewrite/v11`, needs a token, [`docs/implementation-guide.md`](docs/implementation-guide.md) section 5); the Android/DEX verification (ADR-0044, Android SDK needed) is `mvn -B install`, then in `android/` `./gradlew :api-lint:lintDebug :platform-android:testDebugUnitTest :input-android:testDebugUnitTest :audio-android:testDebugUnitTest :verification:verifyDebugDex :verification:verifyReleaseDex :examples:assembleDebug` followed by `python3 -I scripts/check-api-index.py --android` from the repository root (ADR-0114), and `./gradlew :verification:connectedDebugAndroidTest` on an API 21 emulator ([`docs/android-compatibility.md`](docs/android-compatibility.md)). Report each command run and its result; never use a skip flag to make a change pass, and never invent another command.
+Never claim a test was run if it was not. Report each command run and its result; never use a skip flag to make a change pass, and never invent another command. Build and test commands (ADR-0042, JDK 25 and Maven 3.9):
+
+| Goal | Command |
+|---|---|
+| Build and test everything but the tests tagged `platform`, `audio-device`, `gamepad-device` and `benchmark` | `mvn -B verify` |
+| One module | `mvn -B -pl lionengine-<module> -am verify` |
+| With the platform tests (they need a display: `xvfb-run -a` on Linux) | `mvn -B verify -Pplatform-tests` |
+| With the tests that need a sound device (a desktop only, never CI, ADR-0070) | `mvn -B verify -Paudio-device-tests` |
+| With the tests that need a physical gamepad (a desktop only, never CI, ADR-0121) | `mvn -B verify -Pgamepad-device-tests` |
+| Only the benchmarks, with their time budgets (the non-blocking trend job, ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
+| Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
+| Sonar check before the first push of a pull request (needs a token, [`docs/implementation-guide.md`](docs/implementation-guide.md) section 5) | `python3 -I scripts/check-sonar.py` |
+| Android/DEX verification (ADR-0044, ADR-0114, Android SDK needed) | `mvn -B install`, then the Gradle tasks, the API index check `--android` and the emulator run of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", line "Commands": the one place that lists them |
 
 ## 8. Building a game with the engine
 
