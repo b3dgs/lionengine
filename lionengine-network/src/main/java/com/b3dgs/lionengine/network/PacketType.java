@@ -26,7 +26,7 @@ package com.b3dgs.lionengine.network;
  */
 enum PacketType
 {
-    /** Asks a server for its information, padded to the maximum datagram size. */
+    /** Asks a server for its information, padded to 512 bytes (ADR-0110). */
     INFO_REQUEST,
     /** Information of a server. */
     INFO_RESPONSE,

@@ -69,7 +69,7 @@ final class NetworkChecksTest
             peer.send(server, PacketType.DATA, token, 0);
             peer.send(server, PacketType.DATA, token, 100);
             peer.send(server, PacketType.DATA, token, 50);
-            peer.send(server, PacketType.INFO_REQUEST, token, 101);
+            peer.send(server, PacketType.INFO_RESPONSE, token, 101);
             peer.send(server, PacketType.CONNECT_ACCEPT, 0L, 0);
             sendCorrupted(peer, server, token);
             sendTruncated(peer, server);

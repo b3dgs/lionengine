@@ -117,6 +117,28 @@ final class LoopbackNetworkTest
     }
 
     /**
+     * A datagram to the IPv4 broadcast address reaches the transport bound to its port, and is lost when none is
+     * (ADR-0110).
+     */
+    @Test
+    void testBroadcast()
+    {
+        final LoopbackNetwork network = new LoopbackNetwork();
+        final Transport server = network.open(UdpTransport.DEFAULT_PORT);
+        final Transport other = network.open(UdpTransport.DEFAULT_PORT + 1);
+        final Transport sender = network.open(UdpTransport.EPHEMERAL_PORT);
+
+        sender.send(datagram(1), NetAddress.parse("255.255.255.255", UdpTransport.DEFAULT_PORT));
+        sender.send(datagram(2), NetAddress.parse("255.255.255.255", UdpTransport.DEFAULT_PORT + 2));
+
+        final NetReader reader = new NetReader(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        assertEquals(sender.getLocalAddress(), server.poll(reader));
+        assertEquals(1, reader.readInt());
+        assertNull(server.poll(reader));
+        assertNull(other.poll(reader));
+    }
+
+    /**
      * A datagram to an address outside the network, such as a UDP peer, is lost without error.
      */
     @Test

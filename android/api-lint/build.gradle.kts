@@ -48,3 +48,9 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 }
+
+// The Android modules (platform-android, ADR-0110) have their own lint, with NewApi as an error too: it runs with this
+// one, so that the documented and CI command :api-lint:lintDebug checks every engine source.
+tasks.matching { it.name == "lintDebug" }.configureEach {
+    dependsOn(":platform-android:lintDebug")
+}

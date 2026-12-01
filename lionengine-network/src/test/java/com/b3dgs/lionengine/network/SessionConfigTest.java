@@ -124,6 +124,22 @@ final class SessionConfigTest
     }
 
     /**
+     * A game id has at most 64 characters, on both sides (ADR-0110).
+     */
+    @Test
+    void testGameIdLength()
+    {
+        final String longest = "a:" + "b".repeat(ServerConfig.MAX_GAME_ID_LENGTH - 2);
+        final String longer = longest + "c";
+        final NetAddress server = NetAddress.parse("192.0.2.1", UdpTransport.DEFAULT_PORT);
+
+        assertEquals(longest, new ServerConfig("A", longest, 1).getGameId());
+        assertEquals(longest, new ClientConfig(server, "B", longest, 1).getGameId());
+        assertThrows(IllegalArgumentException.class, () -> new ServerConfig("A", longer, 1));
+        assertThrows(IllegalArgumentException.class, () -> new ClientConfig(server, "B", longer, 1));
+    }
+
+    /**
      * The client configuration holds its values and copies the authentication data both ways.
      */
     @Test

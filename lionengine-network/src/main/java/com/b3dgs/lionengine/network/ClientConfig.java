@@ -77,10 +77,11 @@ public final class ClientConfig
      *
      * @param server The address of the server, its port not {@code 0}.
      * @param playerName The name of the player, checked by the server.
-     * @param gameId The game id, a registry id {@code namespace:name}.
+     * @param gameId The game id, a registry id {@code namespace:name} of at most
+     *            {@value ServerConfig#MAX_GAME_ID_LENGTH} characters.
      * @param gameVersion The game version.
      * @throws IllegalArgumentException If an argument is {@code null}, the port is {@code 0} or the game id is not a
-     *             registry id.
+     *             registry id of at most {@value ServerConfig#MAX_GAME_ID_LENGTH} characters.
      */
     public ClientConfig(NetAddress server, String playerName, String gameId, int gameVersion)
     {

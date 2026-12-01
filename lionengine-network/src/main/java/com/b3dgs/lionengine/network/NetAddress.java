@@ -42,6 +42,14 @@ import java.net.UnknownHostException;
  */
 public final class NetAddress
 {
+    /** The IPv4 limited broadcast address {@code 255.255.255.255} (RFC 919), port {@code 0} (ADR-0110). */
+    static final NetAddress BROADCAST = create(new byte[]
+    {
+        -1, -1, -1, -1
+    }, 0);
+    /** The IPv4 wildcard address {@code 0.0.0.0}, port {@code 0}: an ephemeral port of every IPv4 interface. */
+    static final NetAddress IPV4_WILDCARD = create(new byte[IpLiterals.IPV4_BYTES], 0);
+
     /** Highest port. */
     private static final int PORT_MAX = 65_535;
     /** Error message of an invalid literal. */
@@ -169,6 +177,16 @@ public final class NetAddress
     NetAddress withPort(int port)
     {
         return new NetAddress(new InetSocketAddress(socket.getAddress(), port));
+    }
+
+    /**
+     * Tells whether the IP address is the IPv4 limited broadcast address {@code 255.255.255.255}.
+     *
+     * @return {@code true} if so, whatever the port.
+     */
+    boolean isBroadcast()
+    {
+        return socket.getAddress().equals(BROADCAST.socket.getAddress());
     }
 
     /**

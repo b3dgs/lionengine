@@ -27,7 +27,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Transport over one non-blocking UDP socket (REQ-NET-002, REQ-NET-016, ADR-0039 section 1, ADR-0101).
+ * Transport over one non-blocking UDP socket (REQ-NET-002, REQ-NET-013, REQ-NET-016, ADR-0039 sections 1 and 11,
+ * ADR-0101, ADR-0110).
  *
  * <p>
  * A {@code java.nio.channels.DatagramChannel} opened with the calls of Android API 21 only: {@code open()},
@@ -44,6 +45,13 @@ import java.util.Map;
  * and counted. A datagram the system refuses to send (an unreachable network, an address family the socket cannot
  * reach, a full send buffer) is counted ({@link #getSendFailures()}). Port forwarding for internet play is the
  * host's business; host names are not resolved (IP literals only, {@link NetAddress}).
+ * </p>
+ *
+ * <p>
+ * Broadcast: only a transport opened with {@link #openBroadcast()}, the one of a {@link Discovery}, may send to a
+ * broadcast address ({@code SO_BROADCAST}, {@code socket().setBroadcast(true)}, API 1); the others refuse it, the
+ * datagram being counted in {@link #getSendFailures()}, so that a server never answers a spoofed broadcast address
+ * (ADR-0110).
  * </p>
  *
  * <p>
@@ -117,7 +125,23 @@ public final class UdpTransport implements Transport
     {
         TransportChecks.checkPort(port);
         TransportChecks.checkMaxPayload(maxPayload);
-        return bind(new InetSocketAddress(port), WILDCARD + port, maxPayload);
+        return bind(new InetSocketAddress(port), WILDCARD + port, maxPayload, false);
+    }
+
+    /**
+     * Opens a transport allowed to send to broadcast addresses, such as {@code 255.255.255.255}, for a
+     * {@link Discovery}: bound to an ephemeral port of the IPv4 wildcard address {@code 0.0.0.0} (broadcast is IPv4
+     * only), with the default maximum payload ({@link #DEFAULT_MAX_PAYLOAD}). Sending to a broadcast address needs no
+     * permission beyond {@code android.permission.INTERNET} on Android; receiving broadcasts is the business of the
+     * server's device (the Wi-Fi multicast lock).
+     *
+     * @return The transport, open.
+     * @throws NetworkException If the socket cannot be opened, bound or allowed to broadcast.
+     */
+    public static UdpTransport openBroadcast()
+    {
+        final NetAddress local = NetAddress.IPV4_WILDCARD;
+        return bind(local.getSocketAddress(), local.toString(), DEFAULT_MAX_PAYLOAD, true);
     }
 
     /**
@@ -140,7 +164,7 @@ public final class UdpTransport implements Transport
         }
         TransportChecks.checkPort(local.getPort());
         TransportChecks.checkMaxPayload(maxPayload);
-        return bind(local.getSocketAddress(), local.toString(), maxPayload);
+        return bind(local.getSocketAddress(), local.toString(), maxPayload, false);
     }
 
     /**
@@ -149,10 +173,11 @@ public final class UdpTransport implements Transport
      * @param local The local socket address.
      * @param description The local address, for the error message.
      * @param maxPayload The maximum payload, in bytes.
+     * @param broadcast {@code true} to allow sending to broadcast addresses.
      * @return The transport.
-     * @throws NetworkException If the socket cannot be opened or bound.
+     * @throws NetworkException If the socket cannot be opened, bound or allowed to broadcast.
      */
-    private static UdpTransport bind(InetSocketAddress local, String description, int maxPayload)
+    private static UdpTransport bind(InetSocketAddress local, String description, int maxPayload, boolean broadcast)
     {
         final DatagramChannel channel;
         try
@@ -167,6 +192,7 @@ public final class UdpTransport implements Transport
         try
         {
             channel.socket().bind(local);
+            channel.socket().setBroadcast(broadcast);
             channel.configureBlocking(false);
             bound = channel.socket().getLocalSocketAddress();
         }

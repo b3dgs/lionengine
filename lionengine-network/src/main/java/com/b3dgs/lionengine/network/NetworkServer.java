@@ -25,9 +25,10 @@ import java.util.Set;
 
 /**
  * Server session: accepts or refuses the clients that join it, keeps their connections alive, keeps the player list
- * of every client identical to its own, relays their chat, exchanges game messages with them and ends them
- * (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-008, REQ-NET-009,
- * REQ-NET-010, REQ-NET-011, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0109).
+ * of every client identical to its own, relays their chat, exchanges game messages with them, ends them, and tells its
+ * information to whoever asks (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007,
+ * REQ-NET-008, REQ-NET-009, REQ-NET-010, REQ-NET-011, REQ-NET-012, REQ-NET-013, REQ-NET-014, ADR-0039, ADR-0103,
+ * ADR-0106, ADR-0108, ADR-0109, ADR-0110).
  *
  * <p>
  * The server owns its transports: the one given at construction (usually a {@link UdpTransport} on
@@ -70,6 +71,13 @@ import java.util.Set;
  * delivered of its type being dropped. A client that sends an invalid message (a reader failed or bytes left after the
  * codec, an unknown type), or breaks the order of the reliable fragments, is ended with
  * {@link DisconnectReason#PROTOCOL_ERROR}.</li>
+ * <li>Information ({@link ServerInfo}): an information request of a {@link Discovery}, padded to 512 bytes, from any
+ * address and through any transport of the server, is answered through that transport with the server name, the game
+ * id and version, the content hash, the protocol version, the number of players, the maximum and the joinable state,
+ * in at most 512 bytes; a request of another protocol version is answered too, sealed with its version. At most one
+ * answer per address every 0.1 s, a request over this limit being dropped ({@link DropCause#LIMIT}). On Android, a
+ * hosting device receives the broadcast requests only while it holds the Wi-Fi multicast lock, a capability of the
+ * platform that the game acquires while the server runs ({@code com.b3dgs.lionengine.platform.MulticastLock}).</li>
  * <li>Checks: a packet whose sender has no connection ({@link DropCause#ADDRESS}), whose token is not the one of the
  * connection ({@link DropCause#TOKEN}), or otherwise invalid is dropped and counted, per connection in
  * {@link #getStats(int)}, or in {@link #getDrops(DropCause)} for a sender without a connection.</li>
@@ -588,7 +596,7 @@ public final class NetworkServer implements AutoCloseable
         if (!closed)
         {
             maintain(now);
-            joins.getAdmission().expire(now);
+            joins.expire(now);
         }
         if (!closed)
         {
@@ -689,10 +697,9 @@ public final class NetworkServer implements AutoCloseable
         {
             cause = process(index, sender, connection, now);
         }
-        else if (cause == DropCause.CHECKSUM && buffers.isForeignRequest())
+        else if (cause == DropCause.CHECKSUM)
         {
-            transports.get(index).send(SessionPacket.writeForeignReject(buffers), sender);
-            cause = null;
+            cause = joins.foreign(transports.get(index), sender, now);
         }
         if (cause != null)
         {
@@ -714,6 +721,7 @@ public final class NetworkServer implements AutoCloseable
         final DropCause cause;
         switch (buffers.getHeader().getType())
         {
+            case INFO_REQUEST -> cause = joins.info(transports.get(index), sender, now);
             case CONNECT_REQUEST -> cause = request(index, sender, connection, now);
             case DATA -> cause = data(connection, now);
             case DISCONNECT -> cause = disconnect(connection, now);
