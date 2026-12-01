@@ -44,6 +44,7 @@
         <module>lionengine-render-awt</module>
         <module>lionengine-input-awt</module>
         <module>lionengine-input-sdl</module>
+        <module>lionengine-input-glfw</module>
         <module>lionengine-audio-javasound</module>
         <module>lionengine-audio-codec-ogg</module>
         <module>lionengine-graphics-imageio</module>

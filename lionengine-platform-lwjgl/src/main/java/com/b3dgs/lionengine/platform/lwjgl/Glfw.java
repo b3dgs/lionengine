@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.render.opengl.Gl;
  * tests drive the platform without natives (ADR-0124).
  *
  * <p>
- * Sizes and positions are in the screen coordinates of GLFW, except the framebuffer size, in device pixels. Every
+ * Sizes and positions are in the screen coordinates of GLFW, except the framebuffer size, in device pixels; key,
+ * mouse button and action codes are the values of GLFW. Every
  * method is called on the thread that initialized GLFW, the main thread (the first thread of the process on macOS);
  * the receiver of a window is called during {@link #pollEvents()}, on that thread.
  * </p>
@@ -221,5 +222,37 @@ interface Glfw
          * @param iconified {@code true} if it was iconified.
          */
         void onIconify(boolean iconified);
+
+        /**
+         * Called when a key was pressed, repeated or released while the window has the focus.
+         *
+         * @param key The GLFW key token ({@code GLFW_KEY_*}), {@code GLFW_KEY_UNKNOWN} ({@code -1}) for a key without
+         *            one.
+         * @param action The GLFW action: {@code GLFW_PRESS}, {@code GLFW_REPEAT} or {@code GLFW_RELEASE}.
+         */
+        void onKey(int key, int action);
+
+        /**
+         * Called when a mouse button was pressed or released.
+         *
+         * @param button The GLFW mouse button number, from {@code 0} ({@code GLFW_MOUSE_BUTTON_1}).
+         * @param action The GLFW action: {@code GLFW_PRESS} or {@code GLFW_RELEASE}.
+         */
+        void onMouseButton(int button, int action);
+
+        /**
+         * Called when the mouse cursor moved over the window content, or outside it while a button is held.
+         *
+         * @param x The horizontal position in screen coordinates from the left edge of the content.
+         * @param y The vertical position in screen coordinates from the top edge of the content, Y down.
+         */
+        void onCursorPosition(double x, double y);
+
+        /**
+         * Called when the mouse cursor entered or left the window content.
+         *
+         * @param entered {@code true} if it entered.
+         */
+        void onCursorEnter(boolean entered);
     }
 }

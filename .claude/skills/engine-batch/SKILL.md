@@ -124,6 +124,16 @@ Measured in a 4-processor cloud container (2026-11-28):
 - In the tests of `platform-lwjgl`, the package-private constructor `LwjglPlatform(..., glfw, true)` runs the frames by
   hand (`iterate()`); the public one runs the loop inside `start` and blocks. A probe built on the public one never
   returns. Under Xvfb, GLFW lists one video mode (the screen of the server, unknown refresh rate).
+- An AWT `Robot` reaches a GLFW window under Xvfb through XTest (LWJGL platform batch 3, 2026-12-01): keys (the left
+  modifiers only: the robot has no key location), buttons 1 to 3, moves in screen coordinates (`glfwGetWindowPos` gives
+  the content origin), and the window is focused once shown, without window manager. To take the focus away, create a
+  second GLFW window on the loop thread (`glfwDefaultWindowHints`, `glfwCreateWindow`, `glfwFocusWindow`; GLFW destroys
+  it at its termination). Create the robot after the platform, so that GLFW initializes Xlib first.
+- After merging a newer `origin/rewrite/v11`, install the reactor again (`mvn -B -q -o -T 1C install -DskipTests`):
+  a `-pl` build otherwise compiles a module against the stale JARs of the siblings another pull request changed.
+- After a Maven Central 429, `-o` may refuse a POM first downloaded as a plugin dependency ("present, but
+  unavailable": its `_remote.repositories` names `central-plugins` only); append the line `<file>>central=` to that file
+  (the same file of Maven Central) instead of waiting.
 - The LWJGL platform runs the loop on the thread that starts it: a test of a game on it runs `start` on the test
   thread and stops the loop from another thread through `LoopControl.stop()`, or sets the GLFW close flag from the
   loop thread (`GLFW.glfwSetWindowShouldClose`). Only one LWJGL platform may exist at a time: close each one

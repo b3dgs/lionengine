@@ -1,0 +1,251 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.platform.lwjgl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.lwjgl.glfw.GLFW;
+
+import com.b3dgs.lionengine.InboxEvent;
+import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.ManualLoopDriver;
+import com.b3dgs.lionengine.platform.PlatformEvent;
+
+/**
+ * Tests of the input hook of the LWJGL platform over a fake GLFW, without natives nor display (ADR-0129, REQ-IN-002):
+ * the keys without their repeats, the mouse buttons, the cursor in device pixels at a scale of 2, its exit, the focus,
+ * the order of the listeners and the thread of the calls.
+ */
+final class LwjglInputTest
+{
+    /** Logical frame width. */
+    private static final int WIDTH = 320;
+    /** Logical frame height. */
+    private static final int HEIGHT = 240;
+
+    /** Fake GLFW. */
+    private final FakeGlfw glfw = new FakeGlfw();
+    /** Inbox of the platform. */
+    private final InboxSpy inbox = new InboxSpy();
+
+    /**
+     * Creates a platform over the fake, its frames run by the test.
+     *
+     * @return The platform, not started.
+     */
+    private LwjglPlatform create()
+    {
+        return new LwjglPlatform(WIDTH, HEIGHT, LwjglFixtures.WINDOWED, LwjglFixtures.SINK, glfw, true);
+    }
+
+    /**
+     * Starts a platform.
+     *
+     * @param platform The platform.
+     * @return The receiver of its window events.
+     */
+    private Glfw.Receiver start(LwjglPlatform platform)
+    {
+        platform.start(new ManualLoopDriver(), inbox);
+        return platform.getReceiver();
+    }
+
+    /**
+     * A listener is required.
+     */
+    @Test
+    void testArguments()
+    {
+        final LwjglPlatform platform = create();
+        assertThrows(IllegalArgumentException.class, () -> platform.addInputListener(null));
+    }
+
+    /**
+     * Keys and mouse buttons reach every listener in the order they were added, the key repeats and the keys without
+     * a token excepted, during the poll of the window events on the loop thread.
+     */
+    @Test
+    void testKeysAndButtons()
+    {
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new Recorder("first", calls));
+        platform.addInputListener(new Recorder("second", calls));
+        final Glfw.Receiver receiver = start(platform);
+        final Thread[] thread = new Thread[1];
+        glfw.setOnPoll(() ->
+        {
+            thread[0] = Thread.currentThread();
+            receiver.onKey(GLFW.GLFW_KEY_SPACE, GLFW.GLFW_PRESS);
+            receiver.onKey(GLFW.GLFW_KEY_SPACE, GLFW.GLFW_REPEAT);
+            receiver.onKey(GLFW.GLFW_KEY_UNKNOWN, GLFW.GLFW_PRESS);
+            receiver.onMouseButton(GLFW.GLFW_MOUSE_BUTTON_RIGHT, GLFW.GLFW_PRESS);
+            receiver.onMouseButton(GLFW.GLFW_MOUSE_BUTTON_RIGHT, GLFW.GLFW_RELEASE);
+            receiver.onKey(GLFW.GLFW_KEY_SPACE, GLFW.GLFW_RELEASE);
+        });
+        platform.iterate();
+
+        assertSame(Thread.currentThread(), thread[0]);
+        assertEquals(List.of("first key 32 true",
+                             "second key 32 true",
+                             "first button 1 true",
+                             "second button 1 true",
+                             "first button 1 false",
+                             "second button 1 false",
+                             "first key 32 false",
+                             "second key 32 false"),
+                     calls);
+        platform.close();
+    }
+
+    /**
+     * Cursor positions in screen coordinates reach the listeners in device pixels, here at a scale of 2; the entry is
+     * given by its position only, the exit as such.
+     */
+    @Test
+    void testCursorAtScale()
+    {
+        glfw.setScale(2);
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new Recorder("mouse", calls));
+        final Glfw.Receiver receiver = start(platform);
+
+        receiver.onCursorEnter(true);
+        receiver.onCursorPosition(10.25, 20.0);
+        receiver.onCursorPosition(-3.0, 500.0);
+        receiver.onCursorEnter(false);
+
+        assertEquals(List.of("mouse cursor 20.5 40.0", "mouse cursor -6.0 1000.0", "mouse exit"), calls);
+        platform.close();
+    }
+
+    /**
+     * The focus reaches the listeners at once and is posted as a platform event too.
+     */
+    @Test
+    void testFocus()
+    {
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new Recorder("focus", calls));
+        final Glfw.Receiver receiver = start(platform);
+        final int posted = inbox.getPosted().size();
+
+        receiver.onFocus(false);
+        receiver.onFocus(true);
+
+        assertEquals(List.of("focus focus false", "focus focus true"), calls);
+        final List<PlatformEvent.Kind> kinds = new ArrayList<>();
+        for (final InboxEvent event : inbox.getPosted().subList(posted, inbox.getPosted().size()))
+        {
+            kinds.add(((LwjglEvent) event).getKind());
+        }
+        assertEquals(List.of(PlatformEvent.Kind.FOCUS_LOST, PlatformEvent.Kind.FOCUS_GAINED), kinds);
+        platform.close();
+    }
+
+    /**
+     * A listener added during a call receives the next events, not the current one; one added after the start
+     * receives the events too.
+     */
+    @Test
+    void testAddDuringCall()
+    {
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        final Recorder late = new Recorder("late", calls);
+        platform.addInputListener(new Recorder("first", calls)
+        {
+            @Override
+            public void onKey(int key, boolean pressed)
+            {
+                super.onKey(key, pressed);
+                if (pressed)
+                {
+                    platform.addInputListener(late);
+                }
+            }
+        });
+        final Glfw.Receiver receiver = start(platform);
+
+        receiver.onKey(GLFW.GLFW_KEY_A, GLFW.GLFW_PRESS);
+        receiver.onKey(GLFW.GLFW_KEY_A, GLFW.GLFW_RELEASE);
+
+        assertEquals(List.of("first key 65 true", "first key 65 false", "late key 65 false"), calls);
+        platform.close();
+    }
+
+    /**
+     * Listener recording its calls as text.
+     */
+    private static class Recorder implements LwjglInputListener
+    {
+        /** Name of the listener, at the head of each call. */
+        private final String name;
+        /** Calls of every listener. */
+        private final List<String> calls;
+
+        /**
+         * Creates the listener.
+         *
+         * @param name The name of the listener.
+         * @param calls The calls of every listener.
+         */
+        Recorder(String name, List<String> calls)
+        {
+            this.name = name;
+            this.calls = calls;
+        }
+
+        @Override
+        public void onKey(int key, boolean pressed)
+        {
+            calls.add(name + " key " + key + ' ' + pressed);
+        }
+
+        @Override
+        public void onMouseButton(int button, boolean pressed)
+        {
+            calls.add(name + " button " + button + ' ' + pressed);
+        }
+
+        @Override
+        public void onCursorMoved(double x, double y)
+        {
+            calls.add(name + " cursor " + x + ' ' + y);
+        }
+
+        @Override
+        public void onCursorExited()
+        {
+            calls.add(name + " exit");
+        }
+
+        @Override
+        public void onFocusChanged(boolean focused)
+        {
+            calls.add(name + " focus " + focused);
+        }
+    }
+}

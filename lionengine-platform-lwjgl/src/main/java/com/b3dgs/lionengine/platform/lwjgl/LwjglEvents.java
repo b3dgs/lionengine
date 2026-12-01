@@ -23,7 +23,8 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
  * Converter of the window events of GLFW into platform events posted to the inbox of the loop (ADR-0018, ADR-0124): a
  * framebuffer resize is a surface resize, the focus gives the focus events, and iconifying and restoring the window go
  * to the background and come back to the foreground. The platform posts its close requests and its first surface size
- * through it too.
+ * through it too. The key, mouse button, cursor and focus events go to the input listeners of the platform at once,
+ * during the poll (ADR-0129).
  */
 final class LwjglEvents implements Glfw.Receiver
 {
@@ -31,17 +32,21 @@ final class LwjglEvents implements Glfw.Receiver
     private final LwjglPlatform platform;
     /** Inbox of the loop. */
     private final Inbox inbox;
+    /** Input of the window. */
+    private final LwjglInput input;
 
     /**
      * Creates the converter of a started platform.
      *
      * @param platform The platform that applies the events.
      * @param inbox The inbox of the loop.
+     * @param input The input of the window.
      */
-    LwjglEvents(LwjglPlatform platform, Inbox inbox)
+    LwjglEvents(LwjglPlatform platform, Inbox inbox, LwjglInput input)
     {
         this.platform = platform;
         this.inbox = inbox;
+        this.input = input;
     }
 
     /**
@@ -76,11 +81,36 @@ final class LwjglEvents implements Glfw.Receiver
     public void onFocus(boolean focused)
     {
         post(focused ? PlatformEvent.Kind.FOCUS_GAINED : PlatformEvent.Kind.FOCUS_LOST);
+        input.focus(focused);
     }
 
     @Override
     public void onIconify(boolean iconified)
     {
         post(iconified ? PlatformEvent.Kind.BACKGROUND : PlatformEvent.Kind.FOREGROUND);
+    }
+
+    @Override
+    public void onKey(int key, int action)
+    {
+        input.key(key, action);
+    }
+
+    @Override
+    public void onMouseButton(int button, int action)
+    {
+        input.button(button, action);
+    }
+
+    @Override
+    public void onCursorPosition(double x, double y)
+    {
+        input.cursor(x, y);
+    }
+
+    @Override
+    public void onCursorEnter(boolean entered)
+    {
+        input.enter(entered);
     }
 }
