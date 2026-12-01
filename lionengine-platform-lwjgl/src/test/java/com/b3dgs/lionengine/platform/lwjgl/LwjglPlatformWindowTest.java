@@ -1,0 +1,139 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.platform.lwjgl;
+
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.lwjgl.glfw.GLFW;
+
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.PlatformContract;
+import com.b3dgs.lionengine.platform.PlatformEvent;
+
+/**
+ * Binding of the {@link PlatformContract} suite on the LWJGL platform with a real GLFW window and its OpenGL 2.1
+ * context (platform test, REQ-PLATFORM-001, ADR-0124).
+ *
+ * <p>
+ * A close request sets the close flag of the window through GLFW, as the window system does when the player closes it;
+ * a resize resizes the window through GLFW and waits for its framebuffer, whose callback posts the resize; the focus
+ * and iconify events go through the receiver that GLFW calls during a poll, since a virtual display without window
+ * manager sends neither; the context events, which GLFW never sends, are posted directly. The frames run on the test
+ * thread, which created the platform.
+ * </p>
+ */
+@Tag(LwjglFixtures.PLATFORM)
+final class LwjglPlatformWindowTest extends PlatformContract
+{
+    /** Time given to the window system to apply a size, in nanoseconds. */
+    private static final long RESIZE_TIMEOUT_NANOS = 5_000_000_000L;
+
+    /**
+     * Skips the suite where GLFW cannot start.
+     */
+    @BeforeAll
+    static void requireDisplay()
+    {
+        final String failure = LwjglFixtures.getDisplayFailure();
+        assumeTrue(failure.isEmpty(), failure);
+    }
+
+    /** Platforms created by the test. */
+    private final List<LwjglPlatform> platforms = new ArrayList<>();
+
+    /**
+     * Closes the platforms created by the test, their windows and GLFW.
+     */
+    @AfterEach
+    void closePlatforms()
+    {
+        for (final LwjglPlatform platform : platforms)
+        {
+            platform.close();
+        }
+    }
+
+    @Override
+    protected Platform createPlatform(int logicalWidth, int logicalHeight, DisplayRequest request)
+    {
+        final LwjglPlatform platform = new LwjglPlatform(logicalWidth,
+                                                         logicalHeight,
+                                                         request,
+                                                         LwjglFixtures.SINK,
+                                                         new LwjglGlfw(),
+                                                         true);
+        platforms.add(platform);
+        return platform;
+    }
+
+    @Override
+    protected void post(Platform platform, PlatformEvent.Kind kind)
+    {
+        final LwjglPlatform lwjgl = (LwjglPlatform) platform;
+        final Glfw.Receiver receiver = lwjgl.getReceiver();
+        switch (kind)
+        {
+            case CLOSE_REQUESTED -> GLFW.glfwSetWindowShouldClose(lwjgl.getWindow().getHandle(), true);
+            case FOCUS_GAINED -> receiver.onFocus(true);
+            case FOCUS_LOST -> receiver.onFocus(false);
+            case BACKGROUND -> receiver.onIconify(true);
+            case FOREGROUND -> receiver.onIconify(false);
+            default -> ((LwjglEvents) receiver).post(kind);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The window system applies a size asynchronously: the events are handled until the framebuffer has the size, so
+     * that the last resize posted to the platform carries it.
+     * </p>
+     */
+    @Override
+    protected void resize(Platform platform, int surfaceWidth, int surfaceHeight)
+    {
+        final long window = ((LwjglPlatform) platform).getWindow().getHandle();
+        final int[] width = new int[1];
+        final int[] height = new int[1];
+        final long deadline = System.nanoTime() + RESIZE_TIMEOUT_NANOS;
+        GLFW.glfwSetWindowSize(window, surfaceWidth, surfaceHeight);
+        do
+        {
+            if (System.nanoTime() > deadline)
+            {
+                throw new AssertionError("The window did not take the size " + surfaceWidth + 'x' + surfaceHeight);
+            }
+            GLFW.glfwWaitEventsTimeout(0.01);
+            GLFW.glfwGetFramebufferSize(window, width, height);
+        }
+        while (width[0] != surfaceWidth || height[0] != surfaceHeight);
+    }
+
+    @Override
+    protected void frame(Platform platform)
+    {
+        ((LwjglPlatform) platform).iterate();
+    }
+}

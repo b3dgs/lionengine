@@ -25,10 +25,11 @@ Layered architecture with dependency inversion: the core defines the contracts; 
        +-------------------+-------------------+
        |                   |                   |
   AWT frontend        OpenGL renderer     Android frontend
-  platform-awt,       render-opengl       platform-android,
-  render-awt,                             audio-android,
-  input-awt,                              input-android
-  input-sdl (SDL3 gamepads)
+  platform-awt,       render-opengl;      platform-android,
+  render-awt,         LWJGL frontend      audio-android,
+  input-awt           platform-lwjgl      input-android
+                      (GLFW, OpenGL 2.1)
+  input-sdl (SDL3 gamepads, beside either desktop frontend)
        |                   |                   |
        +------------ Backends -----------------+
                            |
@@ -67,7 +68,7 @@ An abstraction does not imply a universal implementation. For example:
 - a real-time loop for an interactive application;
 - a manually driven loop for tests;
 - an AWT rendering backend;
-- an OpenGL backend;
+- an OpenGL backend, on Android (OpenGL ES 2.0) and on the desktop (OpenGL 2.1 through the LWJGL platform, ADR-0124);
 - an Android adapter.
 
 Each implementation respects the same contract and passes the same contract suite, published in the test JAR of the module that defines the contract (ADR-0045), or explicitly declares its capabilities and limits.

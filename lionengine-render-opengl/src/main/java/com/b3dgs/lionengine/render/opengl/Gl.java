@@ -20,15 +20,17 @@ import java.nio.Buffer;
 
 /**
  * Binding of the OpenGL ES 2.0 functions the renderer calls, given by the platform through {@link GlContext}
- * (ADR-0114, REQ-FE-002).
+ * (ADR-0114, ADR-0124, REQ-FE-002).
  *
  * <p>
  * Each method calls the OpenGL ES 2.0 function of the same name with the same arguments (Khronos OpenGL ES 2.0
- * reference pages), except where its description says otherwise; the binding adds no check and no state. Arrays are
+ * reference pages), except where its description says otherwise; the binding adds no check and no state. A desktop
+ * binding calls the OpenGL 2.1 functions of the same names, the framebuffer functions coming from OpenGL 3.0 or the
+ * {@code ARB_framebuffer_object} extension, which take the same arguments. Arrays are
  * read or written from the given offset; buffers are direct, in native byte order, and read from their position. The
  * renderer passes the values of the GL constants, which the binding passes through unchanged. Implementations:
- * {@code AndroidGl} of {@code platform-android} over {@code android.opengl.GLES20}; a fake binding in the test JAR of
- * {@code render-opengl}.
+ * {@code AndroidGl} of {@code platform-android} over {@code android.opengl.GLES20}, {@code LwjglGl} of
+ * {@code platform-lwjgl} over the OpenGL bindings of LWJGL; a fake binding in the test JAR of {@code render-opengl}.
  * </p>
  *
  * <p>

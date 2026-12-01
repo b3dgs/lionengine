@@ -47,6 +47,8 @@ final class GlFilters
 
     /** Resources holding the shaders. */
     private final Resources resources;
+    /** Shading language version of the contexts. */
+    private final int version;
     /** Registered custom filters by registry id. */
     private final Map<String, CustomFilter> custom = new HashMap<>();
     /** Programs of the registered custom filters with a fragment shader, by registry id. */
@@ -56,10 +58,13 @@ final class GlFilters
      * Creates the filters.
      *
      * @param resources The resources holding the shaders of the custom filters.
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
      */
-    GlFilters(Resources resources)
+    GlFilters(Resources resources, int version)
     {
         this.resources = resources;
+        this.version = version;
     }
 
     /**
@@ -80,7 +85,7 @@ final class GlFilters
         final ResourceKey shader = filter.getFragmentShader();
         if (shader != null)
         {
-            programs.put(id.id(), new GlFilterProgram(read(shader)));
+            programs.put(id.id(), new GlFilterProgram(read(shader), version));
         }
         custom.put(id.id(), filter);
     }

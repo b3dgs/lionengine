@@ -1,0 +1,610 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.platform.lwjgl;
+
+import java.util.List;
+
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.LogSink;
+import com.b3dgs.lionengine.LoopDriver;
+import com.b3dgs.lionengine.WorkerPool;
+import com.b3dgs.lionengine.platform.CloseListener;
+import com.b3dgs.lionengine.platform.DisplayListener;
+import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.FocusListener;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.opengl.GlContext;
+
+/**
+ * Desktop platform with GLFW and OpenGL 2.1 through LWJGL: a window on the primary monitor with an OpenGL context, the
+ * loop on the thread that starts it, GLFW events converted into platform events, and the {@code GlContext} capability
+ * for the {@code render-opengl} renderer (ADR-0018, ADR-0040, ADR-0043, ADR-0046, ADR-0114, ADR-0124, REQ-FE-001,
+ * REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008).
+ *
+ * <p>
+ * The application creates it on the main thread with the logical frame size, the initial display request and the log
+ * sink, attaches the renderer ({@code new GlRenderBackend(platform, resources)}), then calls
+ * {@link #start(LoopDriver, Inbox)} on the same thread: the window opens, the loop runs on that thread, and the method
+ * returns when the loop stops, after closing the window. GLFW needs the main thread; on macOS, the first thread of the
+ * process, which the JVM gives to {@code main} with the option {@code -XstartOnFirstThread} (without it the
+ * constructor fails with the reason).
+ * </p>
+ *
+ * <p>
+ * Window: a resizable window without title, its content starting at the effective window size (the logical frame size
+ * unless the request gives one, ADR-0102); sizes are reported in device pixels, the framebuffer of GLFW (ADR-0043). The
+ * context is OpenGL 2.1 (GLSL 1.20), with framebuffer objects, current on the loop thread, which the {@link GlContext}
+ * capability gives to the renderer; it is never lost while the window lives. Each frame handles the window events,
+ * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization;
+ * a frame lasts at least one refresh period of the monitor (60 Hz when unknown), so the loop is paced where the system
+ * has no vertical synchronization too.
+ * </p>
+ *
+ * <p>
+ * Events: closing the window is a close request, which stops the loop unless a close listener vetoes it (listeners are
+ * asked in the order they were added, until the first veto); iconifying the window goes to the background, which
+ * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; the
+ * focus of the window gives the focus events, told to the focus listeners in the order they were added (ADR-0121); a
+ * resize of the framebuffer changes the surface, never the logical frame. The first surface size is posted as a resize
+ * at the start.
+ * </p>
+ *
+ * <p>
+ * Display (ADR-0060, ADR-0061, ADR-0102): {@code WINDOWED} and {@code FULL_WINDOW} are supported; {@code FULL_SCREEN}
+ * falls back to {@code FULL_WINDOW}. The only display mode is the current video mode of the primary monitor, read at
+ * the creation. Requests are applied at the next frame boundary; what could not be applied is reported in the effective
+ * result. The worker pool has 2 daemon workers and is closed with the loop.
+ * </p>
+ *
+ * <p>
+ * Threads: the constructor, {@link #start(LoopDriver, Inbox)} and every other method are called on the thread that
+ * creates the platform, which runs the loop; one LWJGL platform exists at a time in a process, because GLFW is a
+ * library of the process.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class LwjglPlatform implements Platform
+{
+    /** Number of loading workers, the desktop default (ADR-0031). */
+    private static final int WORKERS = 2;
+    /** Error message of a second start, or an attachment after the start. */
+    private static final String ERROR_STARTED = "LWJGL platform already started";
+    /** No close listener. */
+    private static final CloseListener[] NO_CLOSE_LISTENER = new CloseListener[0];
+    /** No focus listener. */
+    private static final FocusListener[] NO_FOCUS_LISTENER = new FocusListener[0];
+
+    /** Close listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
+    private CloseListener[] closeListeners = NO_CLOSE_LISTENER;
+    /** Focus listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
+    private FocusListener[] focusListeners = NO_FOCUS_LISTENER;
+    /** Worker pool. */
+    private final LwjglWorkerPool workerPool = new LwjglWorkerPool(WORKERS);
+    /** Scratch surface size. */
+    private final int[] surface = new int[2];
+    /** GLFW. */
+    private final Glfw glfw;
+    /** Log sink. */
+    private final LogSink logSink;
+    /** Logical frame width in pixels. */
+    private final int logicalWidth;
+    /** Logical frame height in pixels. */
+    private final int logicalHeight;
+    /** Thread that created the platform, the only one that may start it. */
+    private final Thread owner;
+    /** Display state. */
+    private final LwjglDisplay display;
+    /** Window and its context. */
+    private final LwjglWindow window;
+    /** {@code true} if the start only opens the window and the frames are run by {@link #iterate()}. */
+    private final boolean manual;
+    /** {@code true} while the window is in the background: the loop is paused and paced slowly. */
+    private boolean background;
+    /** Request applied at the next frame boundary, {@code null} if none. */
+    private DisplayRequest pending;
+    /** Loop driver, {@code null} until started. */
+    private LoopDriver driver;
+    /** Inbox of the loop, {@code null} until started. */
+    private Inbox inbox;
+    /** Converter of the window events, {@code null} until started. */
+    private LwjglEvents events;
+
+    /**
+     * Creates a desktop platform on the main thread; the window is opened by {@link #start(LoopDriver, Inbox)}. GLFW is
+     * initialized to read the primary monitor, then terminated until the start.
+     *
+     * @param logicalWidth The logical frame width in pixels (positive).
+     * @param logicalHeight The logical frame height in pixels (positive).
+     * @param request The initial display request, applied at once (never {@code null}).
+     * @param logSink The log sink of the platform (never {@code null}).
+     * @throws IllegalArgumentException If a size is not positive, or {@code request} or {@code logSink} is
+     *             {@code null}.
+     * @throws IllegalStateException If GLFW cannot start (no display, natives missing for the system, on macOS a
+     *             thread other than the first one, another LWJGL platform alive), with the reason.
+     */
+    public LwjglPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+    {
+        this(logicalWidth, logicalHeight, request, logSink, new LwjglGlfw(), false);
+    }
+
+    /**
+     * Creates a desktop platform over GLFW.
+     *
+     * @param logicalWidth The logical frame width in pixels (positive).
+     * @param logicalHeight The logical frame height in pixels (positive).
+     * @param request The initial display request, applied at once (never {@code null}).
+     * @param logSink The log sink of the platform (never {@code null}).
+     * @param glfw GLFW, a fake one in the tests.
+     * @param manual {@code true} if the start only opens the window and the frames are run by {@link #iterate()}, for
+     *            the tests.
+     * @throws IllegalArgumentException If a size is not positive, or {@code request} or {@code logSink} is
+     *             {@code null}.
+     * @throws IllegalStateException If GLFW cannot start, with the reason.
+     */
+    LwjglPlatform(int logicalWidth,
+                  int logicalHeight,
+                  DisplayRequest request,
+                  LogSink logSink,
+                  Glfw glfw,
+                  boolean manual)
+    {
+        if (logicalWidth <= 0 || logicalHeight <= 0 || request == null || logSink == null)
+        {
+            throw new IllegalArgumentException("Invalid LWJGL platform: " + logicalWidth + 'x' + logicalHeight);
+        }
+        this.logicalWidth = logicalWidth;
+        this.logicalHeight = logicalHeight;
+        this.logSink = logSink;
+        this.glfw = glfw;
+        this.manual = manual;
+        owner = Thread.currentThread();
+        final int[] area = new int[LwjglWindow.AREA_LENGTH];
+        final DisplayMode monitor;
+        glfw.init();
+        try
+        {
+            monitor = glfw.getVideoMode();
+            glfw.getMonitorArea(area);
+        }
+        finally
+        {
+            glfw.terminate();
+        }
+        display = new LwjglDisplay(logicalWidth, logicalHeight, monitor, request);
+        window = new LwjglWindow(glfw, area, monitor);
+    }
+
+    /**
+     * Applies a delivered event, on the runtime thread.
+     *
+     * @param kind The kind of event.
+     * @param surfaceWidth The surface width after the event, in device pixels.
+     * @param surfaceHeight The surface height after the event, in device pixels.
+     */
+    void deliver(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
+    {
+        switch (kind)
+        {
+            case SURFACE_RESIZED -> resize(surfaceWidth, surfaceHeight);
+            case BACKGROUND ->
+            {
+                background = true;
+                driver.pause();
+            }
+            case FOREGROUND ->
+            {
+                background = false;
+                driver.resume();
+            }
+            case CLOSE_REQUESTED -> requestClose();
+            case FOCUS_GAINED -> focusChanged(true);
+            case FOCUS_LOST -> focusChanged(false);
+            default ->
+            {
+                // Context events: a GLFW context is never lost, nothing to apply.
+            }
+        }
+    }
+
+    /**
+     * Applies a new surface size, and announces the result to the display listeners if it changed.
+     *
+     * @param width The surface width in device pixels.
+     * @param height The surface height in device pixels.
+     */
+    private void resize(int width, int height)
+    {
+        if (display.resize(width, height))
+        {
+            display.post(inbox);
+        }
+    }
+
+    /**
+     * Tells the focus listeners, in the order they were added, that the window gained or lost the focus.
+     *
+     * @param focused {@code true} if the window gained the focus.
+     */
+    private void focusChanged(boolean focused)
+    {
+        final FocusListener[] current = focusListeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            current[i].onFocusChanged(focused);
+        }
+    }
+
+    /**
+     * Asks the close listeners, in the order they were added, until the first veto; stops the loop without veto.
+     */
+    private void requestClose()
+    {
+        final CloseListener[] current = closeListeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            if (!current[i].onCloseRequested())
+            {
+                return;
+            }
+        }
+        driver.stop();
+    }
+
+    /**
+     * Runs one frame on the calling thread, for the tests: the frame of the loop, without its pacing.
+     *
+     * @throws IllegalStateException If the platform is not started, or the loop is stopped or failed.
+     */
+    void iterate()
+    {
+        if (driver == null)
+        {
+            throw new IllegalStateException("LWJGL platform not started");
+        }
+        frame();
+    }
+
+    /**
+     * Runs one frame: the window events, a close request, the pending display request, one iteration of the loop,
+     * then the frame shown.
+     */
+    private void frame()
+    {
+        glfw.pollEvents();
+        if (window.takeCloseRequest())
+        {
+            events.post(PlatformEvent.Kind.CLOSE_REQUESTED);
+        }
+        applyPending();
+        driver.iterate();
+        window.swap();
+    }
+
+    /**
+     * Applies the pending request, at the frame boundary.
+     */
+    private void applyPending()
+    {
+        if (pending != null)
+        {
+            final DisplayRequest request = pending;
+            pending = null;
+            display.apply(request);
+            window.realize(display.getScreenMode(), display.getWindowSize());
+            display.post(inbox);
+        }
+    }
+
+    /**
+     * Runs the frames until the loop stops or fails, each lasting at least its period; an interrupted thread asks the
+     * loop to stop. The window, GLFW and the worker pool are closed at the end, a failure included.
+     */
+    private void run()
+    {
+        try
+        {
+            do
+            {
+                final long begin = System.nanoTime();
+                frame();
+                if (Thread.currentThread().isInterrupted())
+                {
+                    driver.stop();
+                }
+                LwjglDisplay.waitUntil(begin + display.getFramePeriod(background));
+            }
+            while (driver.isRunning());
+        }
+        finally
+        {
+            close();
+        }
+    }
+
+    /**
+     * Closes the window, GLFW and the worker pool; does nothing for what is already closed.
+     */
+    void close()
+    {
+        workerPool.close();
+        window.close();
+        glfw.terminate();
+    }
+
+    /**
+     * Returns the window, for the tests.
+     *
+     * @return The window.
+     */
+    LwjglWindow getWindow()
+    {
+        return window;
+    }
+
+    /**
+     * Returns the receiver of the window events, for the tests.
+     *
+     * @return The receiver, {@code null} before the start.
+     */
+    Glfw.Receiver getReceiver()
+    {
+        return events;
+    }
+
+    @Override
+    public <T> T getCapability(Class<T> type)
+    {
+        if (GlContext.class.equals(type))
+        {
+            return type.cast(window.getContext());
+        }
+        return null;
+    }
+
+    @Override
+    public boolean hasCapability(Class<?> type)
+    {
+        return GlContext.class.equals(type);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Opens the window with its context current on the calling thread, runs the loop on that thread, and returns when
+     * the loop stops, after closing the window, GLFW and the worker pool. If the thread is interrupted, the loop is
+     * asked to stop and this method returns after its last frame, with the interrupt flag set.
+     * </p>
+     *
+     * @throws IllegalStateException If the platform is already started, this method is called on another thread than
+     *             the one that created the platform, or the window cannot be opened (another LWJGL platform alive, no
+     *             OpenGL 2.1 context with framebuffer objects), with the reason.
+     * @throws RuntimeException The failure of the loop (ADR-0017), rethrown as it was thrown.
+     */
+    @Override
+    public void start(LoopDriver driver, Inbox inbox)
+    {
+        if (driver == null || inbox == null)
+        {
+            throw new IllegalArgumentException("Driver and inbox must not be null");
+        }
+        if (this.driver != null)
+        {
+            throw new IllegalStateException(ERROR_STARTED);
+        }
+        if (Thread.currentThread() != owner)
+        {
+            throw new IllegalStateException("The LWJGL platform is started on the thread that created it");
+        }
+        this.driver = driver;
+        this.inbox = inbox;
+        events = new LwjglEvents(this, inbox);
+        open();
+        if (!manual)
+        {
+            run();
+        }
+    }
+
+    /**
+     * Initializes GLFW, opens the window with the effective screen mode and window size, bounds the window size by the
+     * work area, shows it and posts its surface size; on failure, closes what was opened.
+     *
+     * @throws IllegalStateException If GLFW or the window cannot start.
+     */
+    private void open()
+    {
+        boolean opened = false;
+        glfw.init();
+        try
+        {
+            window.open(display.getScreenMode(), display.getWindowSize(), events);
+            if (display.setWindowBounds(window.getMaxContentWidth(), window.getMaxContentHeight()))
+            {
+                window.realize(display.getScreenMode(), display.getWindowSize());
+            }
+            window.show();
+            window.getSurface(surface);
+            events.post(PlatformEvent.Kind.SURFACE_RESIZED, surface[0], surface[1]);
+            opened = true;
+        }
+        finally
+        {
+            if (!opened)
+            {
+                close();
+            }
+        }
+    }
+
+    @Override
+    public void attach(RenderBackend backend)
+    {
+        if (backend == null)
+        {
+            throw new IllegalArgumentException("Render backend must not be null");
+        }
+        if (driver != null)
+        {
+            throw new IllegalStateException(ERROR_STARTED);
+        }
+        display.attach(backend);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The pool has 2 daemon workers, started at the first submissions, and is closed when the loop ends.
+     * </p>
+     */
+    @Override
+    public WorkerPool getWorkerPool()
+    {
+        return workerPool;
+    }
+
+    @Override
+    public LogSink getLogSink()
+    {
+        return logSink;
+    }
+
+    @Override
+    public void addCloseListener(CloseListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Close listener must not be null");
+        }
+        closeListeners = LwjglListeners.add(closeListeners, listener);
+    }
+
+    @Override
+    public void removeCloseListener(CloseListener listener)
+    {
+        closeListeners = LwjglListeners.remove(closeListeners, listener);
+    }
+
+    @Override
+    public void addDisplayListener(DisplayListener listener)
+    {
+        display.addListener(listener);
+    }
+
+    @Override
+    public void removeDisplayListener(DisplayListener listener)
+    {
+        display.removeListener(listener);
+    }
+
+    @Override
+    public void addFocusListener(FocusListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Focus listener must not be null");
+        }
+        focusListeners = LwjglListeners.add(focusListeners, listener);
+    }
+
+    @Override
+    public void removeFocusListener(FocusListener listener)
+    {
+        focusListeners = LwjglListeners.remove(focusListeners, listener);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The current video mode of the primary monitor, read at the creation (ADR-0124).
+     * </p>
+     */
+    @Override
+    public List<DisplayMode> getDisplayModes()
+    {
+        return display.getDisplayModes();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * {@code WINDOWED} and {@code FULL_WINDOW}; {@code FULL_SCREEN} falls back to {@code FULL_WINDOW} (ADR-0124).
+     * </p>
+     */
+    @Override
+    public boolean isSupported(ScreenMode mode)
+    {
+        return display.isSupported(mode);
+    }
+
+    @Override
+    public DisplayRequest apply(DisplayRequest request)
+    {
+        if (request == null)
+        {
+            throw new IllegalArgumentException("Display request must not be null");
+        }
+        pending = request;
+        return request;
+    }
+
+    @Override
+    public EffectiveResult getEffectiveResult()
+    {
+        return display.getResult();
+    }
+
+    @Override
+    public PresentationGeometry getPresentationGeometry()
+    {
+        return display.getGeometry();
+    }
+
+    @Override
+    public int getLogicalWidth()
+    {
+        return logicalWidth;
+    }
+
+    @Override
+    public int getLogicalHeight()
+    {
+        return logicalHeight;
+    }
+
+    @Override
+    public int getSurfaceWidth()
+    {
+        return display.getSurfaceWidth();
+    }
+
+    @Override
+    public int getSurfaceHeight()
+    {
+        return display.getSurfaceHeight();
+    }
+}

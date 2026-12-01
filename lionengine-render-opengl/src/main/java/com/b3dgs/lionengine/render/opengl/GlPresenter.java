@@ -63,11 +63,21 @@ final class GlPresenter
     /** Vertex buffer of the quad. */
     private int quadBuffer;
 
+    /** Source of the vertex shader, with its header. */
+    private final String vertex;
+    /** Source of the fragment shader, with its header. */
+    private final String fragment;
+
     /**
      * Creates the presenter; its objects are made at the first draw.
+     *
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
      */
-    GlPresenter()
+    GlPresenter(int version)
     {
+        vertex = GlShaders.vertexHeader(version) + GlShaders.PRESENT_VERTEX;
+        fragment = GlShaders.fragmentHeader(version) + GlShaders.PRESENT_FRAGMENT;
         for (int i = 0; i < QUAD.length; i++)
         {
             quadValues.put(i, QUAD[i]);
@@ -84,10 +94,7 @@ final class GlPresenter
     {
         if (generation != current)
         {
-            program = GlPrograms.link(gl,
-                                      GlShaders.PRESENT_VERTEX,
-                                      GlShaders.PRESENT_FRAGMENT,
-                                      GlShaders.PRESENT_ATTRIBUTES);
+            program = GlPrograms.link(gl, vertex, fragment, GlShaders.PRESENT_ATTRIBUTES);
             generation = current;
             textureLocation = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
             gl.glGenBuffers(1, names, 0);

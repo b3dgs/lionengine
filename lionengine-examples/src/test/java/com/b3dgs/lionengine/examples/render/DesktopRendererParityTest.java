@@ -1,0 +1,510 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.examples.render;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.AWTException;
+import java.awt.GraphicsEnvironment;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.Robot;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.opengl.GL11C;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
+import com.b3dgs.lionengine.platform.awt.AwtPlatform;
+import com.b3dgs.lionengine.platform.awt.AwtSurface;
+import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
+import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.runtime.GameLoop;
+import com.b3dgs.lionengine.runtime.LoopConfig;
+
+/**
+ * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
+ * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
+ * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-003,
+ * ADR-0114, ADR-0124).
+ *
+ * <p>
+ * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries for
+ * 45 degrees: a pixel center exactly on a boundary may take either texel, a tie each renderer breaks its own way),
+ * tint, opacity over another
+ * entry, a viewport and a source rectangle partly outside its texture, presented with {@code INTEGER} scaling at a
+ * scale of 2 with black bars; then with bilinear filtering; then with a custom post filter that has a CPU version for
+ * the AWT renderer and a fragment shader for the OpenGL one. The AWT window is read with a screen capture of its
+ * canvas, the OpenGL frame from its back buffer before it is shown.
+ * </p>
+ */
+@Tag("platform")
+final class DesktopRendererParityTest
+{
+    /** Logical frame width. */
+    private static final int WIDTH = 96;
+    /** Logical frame height. */
+    private static final int HEIGHT = 64;
+    /** Surface width: the frame at a scale of 2 with bars of 4 pixels. */
+    private static final int SURFACE_WIDTH = 200;
+    /** Surface height: the frame at a scale of 2 with bars of 6 pixels. */
+    private static final int SURFACE_HEIGHT = 140;
+    /** Largest difference allowed per channel. */
+    private static final int TOLERANCE = 2;
+    /** Frames presented after a request before its capture is tried. */
+    private static final int PERIOD = 4;
+    /** Largest number of frames of a run. */
+    private static final int MAX_FRAMES = 600;
+    /** Number of captures: sharp, bilinear, custom filter. */
+    private static final int CAPTURES = 3;
+    /** Post filter darkening the odd rows of the presented frame. */
+    private static final OutputFilter ROWS = new OutputFilter("test:rows", FilterKind.POST);
+    /** Fragment shader of {@link #ROWS}: the color halved and floored on odd rows, as the CPU version. */
+    private static final ResourceKey ROWS_SHADER = new ResourceKey("shaders/rows.frag");
+    /** Source of {@link #ROWS_SHADER}, in the subset of GLSL ES 1.00 and GLSL 1.20. */
+    private static final String ROWS_SOURCE = """
+                                              uniform sampler2D u_source;
+                                              uniform vec2 u_outputSize;
+                                              varying vec2 v_texCoord;
+                                              void main()
+                                              {
+                                                  vec3 color = texture2D(u_source, v_texCoord).rgb;
+                                                  float row = floor((1.0 - v_texCoord.y) * u_outputSize.y);
+                                                  if (mod(row, 2.0) > 0.5)
+                                                  {
+                                                      color = floor(color * 127.5 + 0.01) / 255.0;
+                                                  }
+                                                  gl_FragColor = vec4(color, 1.0);
+                                              }
+                                              """;
+
+    /**
+     * Creates a windowed request of the surface size, scaled by whole multiples.
+     *
+     * @param filters The filters.
+     * @return The request.
+     */
+    private static DisplayRequest request(List<OutputFilter> filters)
+    {
+        return new DisplayRequest(ScreenMode.WINDOWED,
+                                  null,
+                                  new WindowSize(SURFACE_WIDTH, SURFACE_HEIGHT),
+                                  ScalingPolicy.INTEGER,
+                                  filters);
+    }
+
+    /**
+     * Returns the request applied after a capture.
+     *
+     * @param capture The index of the capture just made.
+     * @return The next request.
+     */
+    private static DisplayRequest next(int capture)
+    {
+        if (capture == 0)
+        {
+            return request(List.of(OutputFilter.BILINEAR));
+        }
+        return request(List.of(OutputFilter.NONE, ROWS));
+    }
+
+    /**
+     * Creates the filter darkening the odd rows, with its CPU version and its fragment shader.
+     *
+     * @return The filter.
+     */
+    private static CustomFilter rows()
+    {
+        return new CustomFilter()
+        {
+            @Override
+            public OutputFilter getFilter()
+            {
+                return ROWS;
+            }
+
+            @Override
+            public ResourceKey getFragmentShader()
+            {
+                return ROWS_SHADER;
+            }
+
+            @Override
+            public CpuFilter getCpuFilter()
+            {
+                return DesktopRendererParityTest::darken;
+            }
+        };
+    }
+
+    /**
+     * CPU version of {@link #ROWS}: the odd rows of the presented frame halved, as {@code ScanlinesExample} does.
+     *
+     * @param source The presented frame.
+     * @param sourceWidth The source width, the target one.
+     * @param sourceHeight The source height, the target one.
+     * @param target The filtered frame.
+     * @param targetWidth The target width.
+     * @param targetHeight The target height.
+     */
+    private static void darken(int[] source,
+                               int sourceWidth,
+                               int sourceHeight,
+                               int[] target,
+                               int targetWidth,
+                               int targetHeight)
+    {
+        ScanlinesExample.darkenOddRows(source, targetWidth, targetHeight, target);
+    }
+
+    /**
+     * Creates the resources holding the shader of the filter.
+     *
+     * @return The resources.
+     * @throws IOException If the shader cannot be written.
+     */
+    private static Resources resources() throws IOException
+    {
+        final MemoryProvider provider = new MemoryProvider();
+        try (OutputStream output = provider.openWrite(ROWS_SHADER))
+        {
+            output.write(ROWS_SOURCE.getBytes(StandardCharsets.UTF_8));
+        }
+        return new Resources(provider);
+    }
+
+    /**
+     * Fills the commands of the compared frame.
+     *
+     * @param textures The texture store of the renderer.
+     * @param commands The commands.
+     */
+    private static void fill(TextureStore textures, CommandBuffer commands)
+    {
+        final int quad = textures.create(2, 2, new int[]
+        {
+            0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF
+        });
+        final int[] pixels = new int[16];
+        for (int i = 0; i < pixels.length; i++)
+        {
+            pixels[i] = 0xFF000000 | i * 0x0F << 16 | (15 - i) * 0x0F << 8 | (i * 5 & 0xFF);
+        }
+        final int grid = textures.create(4, 4, pixels);
+        final int white = textures.create(1, 1, new int[]
+        {
+            0xFFFFFFFF
+        });
+        commands.add(quad, 0, 0, 2, 2).position(4.0F, 4.0F);
+        commands.add(quad, 0, 0, 2, 2).position(10.0F, 4.0F).scale(3.0F, 2.0F);
+        commands.add(quad, 0, 0, 2, 2).position(26.0F, 4.0F).scale(-2.0F, 2.0F);
+        commands.add(grid, 0, 0, 4, 4).position(36.0F, 8.0F).pivot(2.0F, 2.0F).rotation(90.0F).scale(2.0F, 2.0F);
+        commands.add(grid, 0, 0, 4, 4).position(52.0F, 12.0F).pivot(1.5F, 1.5F).rotation(45.0F).scale(3.0F, 3.0F);
+        commands.add(white, 0, 0, 1, 1).position(64.0F, 4.0F).scale(6.0F, 6.0F).tint(0xFFFF8000).alpha(0.75F);
+        commands.add(quad, 0, 0, 1, 1).position(72.0F, 4.0F).scale(8.0F, 8.0F);
+        commands.add(white, 0, 0, 1, 1).position(76.0F, 8.0F).scale(8.0F, 8.0F).tint(0xFF00FF00).alpha(0.5F);
+        commands.add(grid, 1, 1, 6, 6).position(8.0F, 40.0F).scale(2.0F, 2.0F);
+        commands.setViewport(new Viewport(30, 30, 20, 20));
+        commands.add(white, 0, 0, 1, 1).position(15.0F, 15.0F).scale(10.0F, 10.0F).tint(0xFF8080FF);
+        commands.resetViewport();
+    }
+
+    /**
+     * Runs a platform on the calling thread until the captures are made, or {@value #MAX_FRAMES} frames.
+     *
+     * @param platform The platform with the renderer attached.
+     * @param backend The renderer.
+     * @param capture The capture of the presented frame, called after each present.
+     * @return The captures, ARGB from the top-left corner.
+     */
+    private static List<int[]> run(Platform platform, RenderBackend backend, Capture capture)
+    {
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
+        fill(backend.getTextureStore(), commands);
+        final Session session = new Session(platform, capture);
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        {
+            // Nothing to update: the frame is fixed.
+        }, (alpha, delta) ->
+        {
+            backend.present(commands);
+            session.onFrame();
+        });
+        session.loop = loop;
+        platform.start(loop, loop.getInbox());
+        return session.captures;
+    }
+
+    /**
+     * Presents with {@code render-awt} in an AWT window and reads the canvas from the screen.
+     *
+     * @return The captures.
+     */
+    private static List<int[]> runAwt()
+    {
+        final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request(List.of()), new Log().getSink());
+        final AwtRenderBackend backend = new AwtRenderBackend(platform);
+        backend.register(rows());
+        platform.attach(backend);
+        final AwtSurface surface = platform.getCapability(AwtSurface.class);
+        final Robot robot;
+        try
+        {
+            robot = new Robot();
+        }
+        catch (final AWTException exception)
+        {
+            return Assumptions.abort("No screen capture here: " + exception.getMessage());
+        }
+        return run(platform, backend, () ->
+        {
+            robot.waitForIdle();
+            final Point location = surface.getCanvas().getLocationOnScreen();
+            final BufferedImage image = robot.createScreenCapture(new Rectangle(location.x,
+                                                                                location.y,
+                                                                                SURFACE_WIDTH,
+                                                                                SURFACE_HEIGHT));
+            return image.getRGB(0, 0, SURFACE_WIDTH, SURFACE_HEIGHT, null, 0, SURFACE_WIDTH);
+        });
+    }
+
+    /**
+     * Presents with {@code render-opengl} on the LWJGL platform and reads the back buffer before it is shown.
+     *
+     * @return The captures.
+     * @throws IOException If the shader cannot be written.
+     */
+    private static List<int[]> runOpenGl() throws IOException
+    {
+        final LwjglPlatform platform;
+        try
+        {
+            platform = new LwjglPlatform(WIDTH, HEIGHT, request(List.of()), new Log().getSink());
+        }
+        catch (final IllegalStateException exception)
+        {
+            return Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
+        }
+        final GlRenderBackend backend = new GlRenderBackend(platform, resources());
+        backend.register(rows());
+        platform.attach(backend);
+        final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * 4)
+                                            .order(ByteOrder.nativeOrder());
+        return run(platform, backend, () ->
+        {
+            GL11C.glReadPixels(0, 0, SURFACE_WIDTH, SURFACE_HEIGHT, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
+            final int[] argb = new int[SURFACE_WIDTH * SURFACE_HEIGHT];
+            for (int y = 0; y < SURFACE_HEIGHT; y++)
+            {
+                for (int x = 0; x < SURFACE_WIDTH; x++)
+                {
+                    final int index = ((SURFACE_HEIGHT - 1 - y) * SURFACE_WIDTH + x) * 4;
+                    argb[y * SURFACE_WIDTH + x] = 0xFF000000
+                                                  | (pixels.get(index) & 0xFF) << 16
+                                                  | (pixels.get(index + 1) & 0xFF) << 8
+                                                  | pixels.get(index + 2) & 0xFF;
+                }
+            }
+            return argb;
+        });
+    }
+
+    /**
+     * Returns the largest difference of a channel between two colors.
+     *
+     * @param first The first color.
+     * @param second The second color.
+     * @return The largest difference.
+     */
+    private static int difference(int first, int second)
+    {
+        int largest = 0;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            largest = Math.max(largest, Math.abs((first >> shift & 0xFF) - (second >> shift & 0xFF)));
+        }
+        return largest;
+    }
+
+    /**
+     * Every pixel of the window is the same on both renderers within the tolerance, for the sharp, bilinear and
+     * filtered presentations; the frame is not empty.
+     *
+     * @throws IOException If the shader cannot be written.
+     */
+    @Test
+    void testSamePixels() throws IOException
+    {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless());
+        final List<int[]> awt = runAwt();
+        final List<int[]> gl = runOpenGl();
+
+        assertEquals(CAPTURES, awt.size());
+        assertEquals(CAPTURES, gl.size());
+        for (int capture = 0; capture < CAPTURES; capture++)
+        {
+            int colored = 0;
+            int different = 0;
+            final List<String> mismatches = new ArrayList<>();
+            for (int i = 0; i < awt.get(capture).length; i++)
+            {
+                final int expected = awt.get(capture)[i];
+                final int actual = gl.get(capture)[i];
+                colored += expected == 0xFF000000 ? 0 : 1;
+                if (difference(expected, actual) > TOLERANCE)
+                {
+                    different++;
+                    if (mismatches.size() < 10)
+                    {
+                        mismatches.add(i % SURFACE_WIDTH + "," + i / SURFACE_WIDTH + ": awt "
+                                       + Integer.toHexString(expected) + " gl " + Integer.toHexString(actual));
+                    }
+                }
+            }
+            assertEquals(0, different, "Capture " + capture + ": " + mismatches);
+            assertTrue(colored > 1000, "Capture " + capture + " almost black: " + colored);
+        }
+    }
+
+    /**
+     * Tells whether every pixel of a capture is opaque black: a window not shown yet.
+     *
+     * @param image The capture.
+     * @return {@code true} if black.
+     */
+    private static boolean isBlack(int[] image)
+    {
+        for (int i = 0; i < image.length; i++)
+        {
+            if (image[i] != 0xFF000000)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * State of a run: a capture is kept once the surface has its size, {@value #PERIOD} frames after the request, and
+     * when two consecutive captures are the same and not black (a window system shows a window and a frame later than
+     * they are presented).
+     */
+    private static final class Session
+    {
+        /** Platform of the run. */
+        private final Platform platform;
+        /** Capture of the presented frame. */
+        private final Capture capture;
+        /** Captures kept. */
+        private final List<int[]> captures = new ArrayList<>();
+        /** Loop of the run, stopped at the end. */
+        private GameLoop loop;
+        /** Previous capture of the current request, {@code null} if none. */
+        private int[] previous;
+        /** Frames since the current request. */
+        private int frames;
+        /** Frames of the run. */
+        private int total;
+
+        /**
+         * Creates the state.
+         *
+         * @param platform The platform of the run.
+         * @param capture The capture of the presented frame.
+         */
+        Session(Platform platform, Capture capture)
+        {
+            this.platform = platform;
+            this.capture = capture;
+        }
+
+        /**
+         * Called after each present, on the runtime thread.
+         */
+        void onFrame()
+        {
+            frames++;
+            total++;
+            final boolean sized = platform.getSurfaceWidth() == SURFACE_WIDTH
+                                  && platform.getSurfaceHeight() == SURFACE_HEIGHT;
+            if (sized && frames >= PERIOD)
+            {
+                final int[] image = capture.read();
+                if (Arrays.equals(image, previous) && !isBlack(image))
+                {
+                    captures.add(image);
+                    previous = null;
+                    frames = 0;
+                    if (captures.size() < CAPTURES)
+                    {
+                        platform.apply(next(captures.size() - 1));
+                    }
+                }
+                else
+                {
+                    previous = image;
+                }
+            }
+            if (captures.size() == CAPTURES || total >= MAX_FRAMES)
+            {
+                loop.stop();
+            }
+        }
+    }
+
+    /**
+     * Capture of the presented frame.
+     */
+    @FunctionalInterface
+    private interface Capture
+    {
+        /**
+         * Reads the frame.
+         *
+         * @return The pixels, ARGB from the top-left corner, rows of the surface width.
+         */
+        int[] read();
+    }
+}

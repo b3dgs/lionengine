@@ -37,6 +37,9 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  */
 final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
 {
+    /** Shading language version of OpenGL ES 2.0 (GLSL ES 1.00). */
+    private static final int SHADING_LANGUAGE = 100;
+
     /** Binding of the GL functions. */
     private final AndroidGl gl = new AndroidGl();
     /** GL thread, {@code null} until the first context. */
@@ -108,5 +111,18 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
     public int getGeneration()
     {
         return Thread.currentThread() == thread ? generation : 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The surface has an OpenGL ES 2.0 context: GLSL ES 1.00.
+     * </p>
+     */
+    @Override
+    public int getShadingLanguageVersion()
+    {
+        return SHADING_LANGUAGE;
     }
 }

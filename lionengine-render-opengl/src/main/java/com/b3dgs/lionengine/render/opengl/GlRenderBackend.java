@@ -26,9 +26,10 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Render backend over OpenGL ES 2.0, for the platforms that give the {@link GlContext} capability ({@code
- * platform-android}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046, ADR-0047, ADR-0064, ADR-0114, REQ-FE-002,
- * REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-002, REQ-FILTER-003).
+ * Render backend over OpenGL ES 2.0 or desktop OpenGL 2.1, for the platforms that give the {@link GlContext}
+ * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
+ * ADR-0047, ADR-0064, ADR-0114, ADR-0124, REQ-FE-002, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-002,
+ * REQ-FILTER-003).
  *
  * <p>
  * Created for a platform with a {@link GlContext}, then attached to it before its start. Each
@@ -47,7 +48,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, and the registered custom filters with a fragment shader,
  * read at the registration from the given resources; the shader may declare {@code uniform sampler2D u_source},
  * {@code uniform vec2 u_sourceSize}, {@code uniform vec2 u_outputSize}, {@code uniform float u_time} and
- * {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the source). Thread: the runtime thread
+ * {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the source). Every shader is compiled
+ * with the header of the shading language version of the context ({@link GlContext#getShadingLanguageVersion()}):
+ * {@code #version 100} and the highest fragment precision of the device on OpenGL ES 2.0, {@code #version 120} on
+ * desktop OpenGL 2.1, so a filter shader is written in the subset both accept (ADR-0033). Thread: the runtime thread
  * of the platform, where the context is current.
  * </p>
  *
@@ -73,7 +77,8 @@ public final class GlRenderBackend implements RenderBackend
      *
      * @param platform The platform it presents on, with the {@link GlContext} capability (never {@code null}).
      * @param resources The resources holding the fragment shaders of the custom filters (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null} or the platform has no {@link GlContext}.
+     * @throws IllegalArgumentException If an argument is {@code null}, the platform has no {@link GlContext}, or its
+     *             shading language version is neither {@code 100} nor {@code 120}.
      */
     public GlRenderBackend(Platform platform, Resources resources)
     {
@@ -86,12 +91,17 @@ public final class GlRenderBackend implements RenderBackend
         {
             throw new IllegalArgumentException("Platform without GL context: " + platform);
         }
+        final int version = glContext.getShadingLanguageVersion();
+        if (!GlShaders.isSupported(version))
+        {
+            throw new IllegalArgumentException("Unsupported shading language version: " + version);
+        }
         this.platform = platform;
         context = glContext;
         textures = new GlTextures(glContext);
-        sprites = new GlSprites(platform.getLogicalWidth(), platform.getLogicalHeight());
-        filters = new GlFilters(resources);
-        chain = new GlChain(filters);
+        sprites = new GlSprites(platform.getLogicalWidth(), platform.getLogicalHeight(), version);
+        filters = new GlFilters(resources, version);
+        chain = new GlChain(filters, version);
     }
 
     @Override

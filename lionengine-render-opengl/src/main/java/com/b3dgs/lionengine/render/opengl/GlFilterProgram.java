@@ -28,7 +28,9 @@ package com.b3dgs.lionengine.render.opengl;
  */
 final class GlFilterProgram
 {
-    /** Source of the fragment shader, with the header of the renderer. */
+    /** Source of the vertex shader, with its header. */
+    private final String vertex;
+    /** Source of the fragment shader, with its header. */
     private final String fragment;
     /** Generation of the context the program was made in, {@code 0} before. */
     private int generation;
@@ -47,10 +49,13 @@ final class GlFilterProgram
      * Creates the program of a fragment shader.
      *
      * @param shader The source of the fragment shader, without version line or precision qualifier.
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
      */
-    GlFilterProgram(String shader)
+    GlFilterProgram(String shader, int version)
     {
-        fragment = GlShaders.FRAGMENT_HEADER + shader;
+        vertex = GlShaders.vertexHeader(version) + GlShaders.PRESENT_VERTEX;
+        fragment = GlShaders.fragmentHeader(version) + shader;
     }
 
     /**
@@ -69,7 +74,7 @@ final class GlFilterProgram
     {
         if (generation != current)
         {
-            program = GlPrograms.link(gl, GlShaders.PRESENT_VERTEX, fragment, GlShaders.PRESENT_ATTRIBUTES);
+            program = GlPrograms.link(gl, vertex, fragment, GlShaders.PRESENT_ATTRIBUTES);
             generation = current;
             sourceLocation = gl.glGetUniformLocation(program, GlShaders.SOURCE);
             sourceSizeLocation = gl.glGetUniformLocation(program, GlShaders.SOURCE_SIZE);

@@ -105,6 +105,10 @@ final class GlSprites
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
+    /** Source of the vertex shader, with its header. */
+    private final String vertex;
+    /** Source of the fragment shader, with its header. */
+    private final String fragment;
     /** Generation of the context the objects were made in, {@code 0} before. */
     private int generation;
     /** Sprite program. */
@@ -135,11 +139,15 @@ final class GlSprites
      *
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
      */
-    GlSprites(int width, int height)
+    GlSprites(int width, int height, int version)
     {
         this.width = width;
         this.height = height;
+        vertex = GlShaders.vertexHeader(version) + GlShaders.SPRITE_VERTEX;
+        fragment = GlShaders.fragmentHeader(version) + GlShaders.SPRITE_FRAGMENT;
     }
 
     /**
@@ -299,10 +307,7 @@ final class GlSprites
         frame.ensure(gl, width, height, current);
         if (generation != current)
         {
-            program = GlPrograms.link(gl,
-                                      GlShaders.SPRITE_VERTEX,
-                                      GlShaders.SPRITE_FRAGMENT,
-                                      GlShaders.SPRITE_ATTRIBUTES);
+            program = GlPrograms.link(gl, vertex, fragment, GlShaders.SPRITE_ATTRIBUTES);
             generation = current;
             frameLocation = gl.glGetUniformLocation(program, GlShaders.FRAME);
             textureLocation = gl.glGetUniformLocation(program, GlShaders.TEXTURE);

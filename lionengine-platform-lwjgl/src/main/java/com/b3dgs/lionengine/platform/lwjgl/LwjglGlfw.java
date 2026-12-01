@@ -1,0 +1,277 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.platform.lwjgl;
+
+import org.lwjgl.glfw.Callbacks;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWErrorCallback;
+import org.lwjgl.glfw.GLFWVidMode;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.system.MemoryUtil;
+
+import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.render.opengl.Gl;
+
+/**
+ * GLFW through the LWJGL bindings (ADR-0124).
+ *
+ * <p>
+ * The window has an OpenGL 2.1 context (a legacy context on macOS, a compatibility one elsewhere), with framebuffer
+ * objects from OpenGL 3.0 or {@code ARB_framebuffer_object}, and a swap interval of {@code 1}. The last error reported
+ * by GLFW is kept to explain a failure. Not thread-safe: the thread that initialized GLFW only.
+ * </p>
+ */
+final class LwjglGlfw implements Glfw
+{
+    /** Major version of the OpenGL context. */
+    private static final int CONTEXT_MAJOR = 2;
+    /** Minor version of the OpenGL context. */
+    private static final int CONTEXT_MINOR = 1;
+    /** Title of the window: none. */
+    private static final String TITLE = "";
+
+    /** Binding of the OpenGL functions. */
+    private final LwjglGl gl = new LwjglGl();
+    /** First scratch value. */
+    private final int[] first = new int[1];
+    /** Second scratch value. */
+    private final int[] second = new int[1];
+    /** Third scratch value. */
+    private final int[] third = new int[1];
+    /** Fourth scratch value. */
+    private final int[] fourth = new int[1];
+    /** Error callback, {@code null} while GLFW is not initialized by this instance. */
+    private GLFWErrorCallback errors;
+    /** Description of the last error reported by GLFW, empty if none. */
+    private String error = "";
+
+    /**
+     * Creates the access to GLFW; nothing is initialized.
+     */
+    LwjglGlfw()
+    {
+        super();
+    }
+
+    /**
+     * Tells whether GLFW is already initialized in the process; GLFW reports the query as an error when it is not,
+     * which is cleared.
+     *
+     * @return {@code true} if initialized.
+     * @throws IllegalStateException If the natives of GLFW are missing for this system.
+     */
+    private static boolean isInitialized()
+    {
+        try
+        {
+            final boolean initialized = GLFW.glfwGetPlatform() != 0;
+            GLFW.glfwGetError(null);
+            return initialized;
+        }
+        catch (final LinkageError exception)
+        {
+            throw new IllegalStateException("GLFW natives missing for this system", exception);
+        }
+    }
+
+    @Override
+    public void init()
+    {
+        if (isInitialized())
+        {
+            throw new IllegalStateException("GLFW already in use: one LWJGL platform at a time");
+        }
+        // The error code is not kept: the description names the error.
+        final GLFWErrorCallback callback = GLFWErrorCallback.create((code, description) ->
+        {
+            error = GLFWErrorCallback.getDescription(description);
+        });
+        boolean initialized = false;
+        try
+        {
+            GLFW.glfwSetErrorCallback(callback);
+            initialized = GLFW.glfwInit();
+        }
+        finally
+        {
+            if (!initialized)
+            {
+                GLFW.glfwSetErrorCallback(null);
+                callback.free();
+            }
+        }
+        if (!initialized)
+        {
+            throw new IllegalStateException("GLFW not initialized: " + error);
+        }
+        errors = callback;
+    }
+
+    @Override
+    public void terminate()
+    {
+        if (errors != null)
+        {
+            GLFW.glfwTerminate();
+            GLFW.glfwSetErrorCallback(null);
+            errors.free();
+            errors = null;
+        }
+    }
+
+    @Override
+    public DisplayMode getVideoMode()
+    {
+        final GLFWVidMode mode = GLFW.glfwGetVideoMode(GLFW.glfwGetPrimaryMonitor());
+        if (mode == null)
+        {
+            throw new IllegalStateException("No monitor: " + error);
+        }
+        return new DisplayMode(mode.width(),
+                               mode.height(),
+                               Math.max(DisplayMode.UNKNOWN, mode.refreshRate()),
+                               Math.max(DisplayMode.UNKNOWN, mode.redBits() + mode.greenBits() + mode.blueBits()));
+    }
+
+    @Override
+    public void getMonitorArea(int[] area)
+    {
+        final long monitor = GLFW.glfwGetPrimaryMonitor();
+        GLFW.glfwGetMonitorPos(monitor, first, second);
+        area[LwjglWindow.MONITOR_X] = first[0];
+        area[LwjglWindow.MONITOR_Y] = second[0];
+        GLFW.glfwGetMonitorWorkarea(monitor, first, second, third, fourth);
+        area[LwjglWindow.WORK_X] = first[0];
+        area[LwjglWindow.WORK_Y] = second[0];
+        area[LwjglWindow.WORK_WIDTH] = third[0];
+        area[LwjglWindow.WORK_HEIGHT] = fourth[0];
+    }
+
+    @Override
+    public long createWindow(int width, int height, Receiver receiver)
+    {
+        GLFW.glfwDefaultWindowHints();
+        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+        GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_TRUE);
+        GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_API);
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, CONTEXT_MAJOR);
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, CONTEXT_MINOR);
+        final long window = GLFW.glfwCreateWindow(width, height, TITLE, MemoryUtil.NULL, MemoryUtil.NULL);
+        if (window == MemoryUtil.NULL)
+        {
+            throw new IllegalStateException("No window with an OpenGL 2.1 context: " + error);
+        }
+        GLFW.glfwMakeContextCurrent(window);
+        final GLCapabilities capabilities = GL.createCapabilities();
+        if (!capabilities.OpenGL21 || capabilities.glGenFramebuffers == MemoryUtil.NULL)
+        {
+            final String version = GL11C.glGetString(GL11C.GL_VERSION);
+            destroyWindow(window);
+            throw new IllegalStateException("OpenGL 2.1 with framebuffer objects needed, the context is " + version);
+        }
+        GLFW.glfwSwapInterval(1);
+        GLFW.glfwSetFramebufferSizeCallback(window, (handle, w, h) -> receiver.onResize(w, h));
+        GLFW.glfwSetWindowFocusCallback(window, (handle, focused) -> receiver.onFocus(focused));
+        GLFW.glfwSetWindowIconifyCallback(window, (handle, iconified) -> receiver.onIconify(iconified));
+        return window;
+    }
+
+    @Override
+    public Gl getGl()
+    {
+        return gl;
+    }
+
+    @Override
+    public void showWindow(long window)
+    {
+        GLFW.glfwShowWindow(window);
+    }
+
+    @Override
+    public void setDecorated(long window, boolean decorated)
+    {
+        GLFW.glfwSetWindowAttrib(window, GLFW.GLFW_DECORATED, decorated ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
+    }
+
+    @Override
+    public void setWindowBounds(long window, int x, int y, int width, int height)
+    {
+        GLFW.glfwSetWindowPos(window, x, y);
+        GLFW.glfwSetWindowSize(window, width, height);
+    }
+
+    @Override
+    public void getWindowSize(long window, int[] size)
+    {
+        GLFW.glfwGetWindowSize(window, first, second);
+        size[0] = first[0];
+        size[1] = second[0];
+    }
+
+    @Override
+    public void getFramebufferSize(long window, int[] size)
+    {
+        GLFW.glfwGetFramebufferSize(window, first, second);
+        size[0] = first[0];
+        size[1] = second[0];
+    }
+
+    @Override
+    public void getFrameSize(long window, int[] frame)
+    {
+        GLFW.glfwGetWindowFrameSize(window, first, second, third, fourth);
+        frame[LwjglWindow.LEFT] = first[0];
+        frame[LwjglWindow.TOP] = second[0];
+        frame[LwjglWindow.RIGHT] = third[0];
+        frame[LwjglWindow.BOTTOM] = fourth[0];
+    }
+
+    @Override
+    public void pollEvents()
+    {
+        GLFW.glfwPollEvents();
+    }
+
+    @Override
+    public boolean takeCloseRequest(long window)
+    {
+        final boolean requested = GLFW.glfwWindowShouldClose(window);
+        if (requested)
+        {
+            GLFW.glfwSetWindowShouldClose(window, false);
+        }
+        return requested;
+    }
+
+    @Override
+    public void swapBuffers(long window)
+    {
+        GLFW.glfwSwapBuffers(window);
+    }
+
+    @Override
+    public void destroyWindow(long window)
+    {
+        Callbacks.glfwFreeCallbacks(window);
+        GLFW.glfwMakeContextCurrent(MemoryUtil.NULL);
+        GL.setCapabilities(null);
+        GLFW.glfwDestroyWindow(window);
+    }
+}
