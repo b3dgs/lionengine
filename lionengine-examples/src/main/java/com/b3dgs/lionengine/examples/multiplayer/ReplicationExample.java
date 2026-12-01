@@ -49,7 +49,8 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * <p>
  * Over a real network the server uses {@code UdpTransport.open(UdpTransport.DEFAULT_PORT)}, the guest
  * {@code UdpTransport.open(UdpTransport.EPHEMERAL_PORT)} and the server's IP literal, and both read
- * {@code System::nanoTime}. Interpolation, input frames and prediction come with later batches of {@code multiplayer}.
+ * {@code System::nanoTime}. The proxies are shown 0.1 s behind the newest snapshot, interpolated
+ * ({@link InterpolationExample}); input frames are shown by {@link NetworkInputExample}.
  * </p>
  *
  * @since 11.0.0

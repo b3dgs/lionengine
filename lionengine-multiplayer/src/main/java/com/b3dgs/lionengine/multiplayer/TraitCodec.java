@@ -72,12 +72,15 @@ public interface TraitCodec<T>
     void read(NetReader reader, T trait);
 
     /**
-     * Interpolates between two values of a trait, for the presentation of proxies between two snapshots (applied by a
-     * later batch, ADR-0038 section 5).
+     * Interpolates between two values of a trait, for the presentation of proxies between two snapshots (ADR-0038
+     * section 5, ADR-0123).
      *
      * <p>
-     * By default nothing is interpolated: the method returns {@code false} and the older value is shown until the next
-     * snapshot.
+     * A client world calls it at each update for each proxy whose presentation tick lies strictly between two buffered
+     * snapshots holding the trait, after reading the older value into {@code out}: the codec writes the fields it
+     * interpolates, the others keep the older value. {@code from} and {@code to} are read from their reset state and
+     * owned by the client world. By default nothing is interpolated: the method returns {@code false} and the older
+     * value is shown until the presentation tick reaches the newer snapshot.
      * </p>
      *
      * @param from The older value (never {@code null}), only read.

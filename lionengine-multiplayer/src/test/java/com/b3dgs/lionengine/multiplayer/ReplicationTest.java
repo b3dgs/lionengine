@@ -77,6 +77,9 @@ final class ReplicationTest
         server = rig.getServer();
         ann = rig.join("Ann");
         bob = rig.join("Bob");
+        // Without delay the proxies present the newest snapshot applied: its values exactly (ADR-0123).
+        ann.replica.setInterpolationDelay(0.0);
+        bob.replica.setInterpolationDelay(0.0);
     }
 
     /**

@@ -188,6 +188,7 @@ final class ReplicationAllocationTest
         assertTrue(ann.kinds.getDelta() - deltas > STEPS / ServerConfig.DEFAULT_SNAPSHOT_INTERVAL);
         assertEquals(0, server.replica.getOversizedSnapshots());
         assertEquals(0, ann.replica.getDroppedSnapshots());
+        assertTrue(ann.replica.getPresentationTick() < ann.replica.getSnapshotTick());
     }
 
     /**
@@ -231,6 +232,20 @@ final class ReplicationAllocationTest
         rig.run(SETTLE);
         measure();
         assertTrue(ann.state().size() < BALLS);
+    }
+
+    /**
+     * The proxies shown 1 s behind, a ball removed and one created each step: the interpolation over the whole buffer
+     * and the values of the objects appearing, taken from later snapshots, allocate nothing.
+     */
+    @Test
+    void testLongDelay()
+    {
+        ann.replica.setInterpolationDelay(ClientWorld.MAX_INTERPOLATION_DELAY);
+        bob.replica.setInterpolationDelay(ClientWorld.MAX_INTERPOLATION_DELAY);
+        churn = true;
+        rig.run(ClientWorld.INTERPOLATION_BUFFER * ServerConfig.DEFAULT_SNAPSHOT_INTERVAL);
+        measureSame();
     }
 
     /**

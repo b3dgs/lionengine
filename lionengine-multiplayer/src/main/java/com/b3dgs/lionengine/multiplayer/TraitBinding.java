@@ -22,14 +22,63 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * A replicated trait bound to its storage in one world: the codec and the storage share their trait class, so that
- * traits are written and read without cast (ADR-0113).
+ * traits are written and read without cast (ADR-0113). Two instances outside the world hold the older and the newer
+ * value of an interpolation (ADR-0123).
  *
  * @param <T> The trait class.
  * @param trait The replicated trait.
  * @param storage Its storage, registered from {@code trait.type()}.
+ * @param from The older value of an interpolation, created by {@code trait.type()}, owned by this binding.
+ * @param to The newer value of an interpolation, created by {@code trait.type()}, owned by this binding.
  */
-record TraitBinding<T>(ReplicatedTrait<T> trait, TraitStorage<T> storage)
+record TraitBinding<T>(ReplicatedTrait<T> trait, TraitStorage<T> storage, T from, T to)
 {
+    /**
+     * Binds a replicated trait to its storage, and creates the two values of an interpolation.
+     *
+     * @param trait The replicated trait.
+     * @param storage Its storage, registered from {@code trait.type()}.
+     */
+    TraitBinding(ReplicatedTrait<T> trait, TraitStorage<T> storage)
+    {
+        this(trait, storage, trait.type().create(), trait.type().create());
+    }
+
+    /**
+     * Reads the older value of an interpolation, from its reset state.
+     *
+     * @param reader The reader, on the first byte of the trait.
+     */
+    void readFrom(NetReader reader)
+    {
+        trait.type().reset(from);
+        trait.codec().read(reader, from);
+    }
+
+    /**
+     * Reads the newer value of an interpolation, from its reset state.
+     *
+     * @param reader The reader, on the first byte of the trait.
+     */
+    void readTo(NetReader reader)
+    {
+        trait.type().reset(to);
+        trait.codec().read(reader, to);
+    }
+
+    /**
+     * Interpolates between the older and the newer value read last into the trait of an object, which holds the older
+     * value.
+     *
+     * @param ratio The ratio, in {@code [0, 1]}.
+     * @param objectId The object, alive, with the trait.
+     * @return {@code true} if the codec interpolated, {@code false} if it does not.
+     */
+    boolean interpolate(double ratio, long objectId)
+    {
+        return trait.codec().interpolate(from, to, ratio, storage.get(objectId));
+    }
+
     /**
      * Tells whether an alive object has the trait.
      *
