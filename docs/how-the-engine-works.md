@@ -18,7 +18,7 @@ flowchart TB
     core["Core: units, data files, logging"]
   end
   subgraph platform["Platform (one per target)"]
-    desktop["Desktop: window, renderer, keyboard, mouse, Java Sound"]
+    desktop["Desktop: window, renderer, keyboard, mouse, gamepads, Java Sound"]
     android["Android: surface, touch, gamepad, platform audio"]
     headless["Headless: for tests, no window"]
   end
@@ -144,7 +144,7 @@ flowchart LR
 
 ## 8. Input
 
-The game reads actions such as "jump" or "move left", not keys. A table binds keys, buttons, sticks or touch to actions, so players can rebind them and the same code works with a keyboard or a gamepad. A quick tap is always seen by exactly one step.
+The game reads actions such as "jump" or "move left", not keys. A table binds keys, buttons, sticks or touch to actions, so players can rebind them and the same code works with a keyboard or a gamepad (on desktop, gamepads are read through SDL3). A quick tap is always seen by exactly one step, and losing the window focus releases everything held.
 
 ## 9. Playing over the network
 

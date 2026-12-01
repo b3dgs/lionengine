@@ -27,7 +27,8 @@ Layered architecture with dependency inversion: the core defines the contracts; 
   AWT frontend        OpenGL renderer     Android frontend
   platform-awt,       render-opengl       platform-android,
   render-awt,                             audio-android,
-  input-awt                               input-android
+  input-awt,                              input-android
+  input-sdl (SDL3 gamepads)
        |                   |                   |
        +------------ Backends -----------------+
                            |

@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
- * The platform object: window or surface, loop thread, lifecycle events, capabilities and display state (ADR-0008,
- * ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, REQ-FE-001, REQ-RT-008, REQ-PLATFORM-002).
+ * The platform object: window or surface, loop thread, lifecycle and focus events, capabilities and display state
+ * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0119, REQ-FE-001, REQ-RT-008, REQ-PLATFORM-002).
  *
  * <p>
  * The application creates the platform with its configuration (logical frame size, initial display request, log
@@ -134,6 +134,24 @@ public interface Platform
      * @param listener The listener.
      */
     void removeDisplayListener(DisplayListener listener);
+
+    /**
+     * Adds a focus listener, called on the runtime thread at the inbox delivery of each
+     * {@link PlatformEvent.Kind#FOCUS_GAINED} and {@link PlatformEvent.Kind#FOCUS_LOST} event of this platform
+     * (ADR-0119). Listeners are called in the order they were added; a listener added or removed during a delivery
+     * takes effect after it. Nothing is delivered before the start.
+     *
+     * @param listener The listener (never {@code null}).
+     * @throws IllegalArgumentException If {@code listener} is {@code null}.
+     */
+    void addFocusListener(FocusListener listener);
+
+    /**
+     * Removes a focus listener; no effect if it was not added.
+     *
+     * @param listener The listener.
+     */
+    void removeFocusListener(FocusListener listener);
 
     /**
      * Tells whether the platform can apply a screen mode (ADR-0060). The answer does not change while the platform

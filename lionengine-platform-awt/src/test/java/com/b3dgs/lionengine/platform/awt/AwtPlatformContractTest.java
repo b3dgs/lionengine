@@ -132,7 +132,7 @@ final class AwtPlatformContractTest extends PlatformContract
         }
         else
         {
-            final Frame window = awt.getWindow();
+            final Frame window = awt.getWindow().getFrame();
             AwtFixtures.onEventThread(() -> window.dispatchEvent(new WindowEvent(window, id)));
         }
     }
@@ -150,7 +150,7 @@ final class AwtPlatformContractTest extends PlatformContract
     @Override
     protected void resize(Platform platform, int surfaceWidth, int surfaceHeight)
     {
-        final Frame window = ((AwtPlatform) platform).getWindow();
+        final Frame window = ((AwtPlatform) platform).getWindow().getFrame();
         final Canvas canvas = findCanvas(window);
         final long deadline = System.nanoTime() + RESIZE_TIMEOUT_NANOS;
         int stable = 0;

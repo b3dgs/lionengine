@@ -3,11 +3,11 @@
 **Status: VALIDATED**
 
 - Owner: project owner
-- Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads)
-- Affected modules: `input-api`, `input-awt`, `input-android`, `test-support`, `examples`
+- Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads `input-sdl`)
+- Affected modules: `input-api`, `input-awt`, `input-sdl`, `input-android`, `platform-api` (focus listener, batch 7), `test-support`, `examples`
 - Requirements: `REQ-IN-001` to `REQ-IN-005`, `REQ-MP-001`, `REQ-DET-001`
-- Applicable ADRs: [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
-- Open questions involved: none
+- Applicable ADRs: [`ADR-0119`](../decisions/0119-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (batch 7), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
+- Open questions involved: `OQ-189` (physical gamepads on macOS beside AWT, batch 7)
 
 ## Objective
 
@@ -15,7 +15,7 @@ Let game logic read actions ("jump", "move") instead of devices, with every pres
 
 ## Out of scope
 
-Text entry (a later character stream); desktop gamepads (need a recorded dependency, ADR-0035); gestures beyond pointer press, move and release.
+Text entry (a later character stream); gestures beyond pointer press, move and release; gamepad rumble, motion sensors, touchpads and custom mapping strings (ADR-0119).
 
 ## Expected behavior
 
@@ -25,12 +25,13 @@ Text entry (a later character stream); desktop gamepads (need a recorded depende
 - **Analog:** sticks in `[-1, 1]` per axis with a radial dead zone, default 0.15: magnitudes below it are 0, above it are rescaled to `[0, 1]`; triggers in `[0, 1]`.
 - **Pointer:** positions in logical-frame pixels after the inverse of the scaling policy: adapters post device-pixel positions, and their inbox events convert them at delivery, on the runtime thread, with the platform's presentation geometry (ADR-0046); outside the presented frame the position is flagged outside. World positions come from the camera (`REQ-CAM-007`).
 - **Focus loss** releases every held input (edges emitted at the next step). **Hot-plug:** gamepad connected and disconnected events; a device keeps its index while connected. Key repeat is ignored.
+- **Desktop gamepads** (batch 7, ADR-0119): SDL3 through LWJGL, without a window, in `input-sdl`; the game sets the number of gamepad slots (4 by default, device indices 1 to n, index 0 staying the keyboard and mouse); a gamepad takes the lowest free slot and keeps it while connected, extra gamepads wait; the platform tells its focus changes to `FocusListener`s, and the adapter releases its gamepads on focus loss.
 - **Players:** a `Player` is a set of devices plus a `Bindings`; each player has its own `InputState`.
 - **Recording:** the action states of each step are plain values that can be recorded and replayed (ADR-0024); an `InputState` can be driven from such recorded values instead of devices, which `multiplayer` uses for remote players and for replay (ADR-0038).
 
 ## Envisaged APIs / contracts
 
-Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapters in `input-awt` (through `AwtSurface`) and `input-android`.
+Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapters in `input-awt` (through `AwtSurface`), `input-sdl` (`SdlGamepads`, ADR-0119) and `input-android`.
 
 ## Batches (order)
 
@@ -40,10 +41,11 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 4. Focus loss, hot-plug, players (`REQ-IN-005`, `REQ-MP-001`).
 5. `input-android` (Phase 4), planned as [`android-frontend.md`](android-frontend.md) batch 3, whose page holds its expected behavior and open points.
 6. Key capture: the first button pressed in a step (`REQ-IN-006`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games, before batch 5.
+7. Desktop gamepads: `input-sdl` on SDL3 through LWJGL, with the platform focus listener (`REQ-IN-002`, `REQ-IN-005`, ADR-0119), added at the owner's request of 2026-12-01 (Phase 4), beside the Android track.
 
-## State (2026-11-30)
+## State (2026-12-01)
 
-Batches 1 to 4 and 6 are done; batch 5 (`input-android`, Phase 4, [`android-frontend.md`](android-frontend.md) batch 3) remains.
+Batches 1 to 4, 6 and 7 are done; batch 5 (`input-android`, Phase 4, [`android-frontend.md`](android-frontend.md) batch 3) remains.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -85,21 +87,32 @@ Batch 6 (2026-11-30), key capture, with the example `KeyCaptureExample` and its 
 - `InputState.getPressedCode()`: the code of the first button pressed in the current step, in delivery order, bound to an action or not (a key, a pointer button or a gamepad button, never an axis), `InputState.NO_CODE` when none; seen by exactly one step like an edge, so the press that starts a capture is not captured; key repeat ignored; taken from the devices by `advance(ActionFrame)` too. Nothing allocated.
 - Tests: `InputStatePressedCodeTest`, `KeyCaptureExampleTest`; device test `InputTest.testPressedCode` on API 21.
 
+Batch 7 (2026-12-01), desktop gamepads through SDL3 and the platform focus listener, with the example `GamepadDesktop` and its API-index row. The details follow [ADR-0119](../decisions/0119-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (owner answers and delegation of the batch):
+
+- Module `input-sdl` (desktop only, Java 25): `SdlGamepads(platform, inbox)` with `DEFAULT_SLOTS` (4) slots or `SdlGamepads(platform, inbox, slots)` with 1 to `MAX_SLOTS` (15); `getSlot(index)` for the device indices 1 to `getSlotCount()`, each an `InputDevice` created disconnected; `getDroppedCount()`; `close()` (`AutoCloseable`). LWJGL 3.4.3 (`lwjgl`, `lwjgl-sdl` with SDL3 3.4.14) and their natives of Linux, macOS and Windows, x64 and arm64, at runtime; the aggregator property `lwjgl.version`.
+- Thread: the daemon thread `lionengine-gamepad` initializes `SDL_INIT_GAMEPAD` alone (no video, no window), waits at most 10 ms per SDL event (SDL queues them, no tap is lost) and posts through the `DeviceEvents` of the slots; the constructor returns once SDL is initialized and throws `IllegalStateException` when it cannot be (SDL failure, natives missing, another adapter open: one per process). No allocation per event on that thread once warmed up (measured).
+- Slots: a gamepad added, or present at the start, takes the lowest free slot and keeps it while connected (`wasConnected`, `wasDisconnected` at the next step; unplugging releases what it held); when all are taken, up to 16 more wait in the order they came and take the next slot freed.
+- Mapping: south, east, west and north to `A`, `B`, `X`, `Y`, the shoulders, the stick clicks, the D-pad, `START`, `BACK`; sticks `[-32768, 32767]` scaled to `[-1, 1]` with Y down, triggers `[0, 32767]` to `[0, 1]`; the guide button, the paddles, the touchpad and the joysticks without a gamepad mapping are dropped.
+- Focus: `platform-api` gains `FocusListener` and `Platform.addFocusListener`, `removeFocusListener`, called on the runtime thread at the delivery of `FOCUS_GAINED` and `FOCUS_LOST` by `AwtPlatform`, `HeadlessPlatform` and `AndroidPlatform` (`PlatformContract.testFocusListener`). The adapter listens to it: a focus loss releases what the slots hold at the next step, even when the focus came back before its thread saw it, and buttons and axes are dropped until the focus is back.
+- Close: the slots with a gamepad are disconnected (their release delivered), the gamepads closed and SDL quit.
+- JVM options of a game using it: `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` (warnings only).
+- Tests: `SdlCodesTest`, `GamepadSlotsTest` (allocation included), `SdlGamepadsTest`, `SdlGamepadsContractTest` (`InputDeviceContract` with hot-plug and axes; the suite gains `getAxisTolerance()`), all on a fake SDL; `SdlGamepadsNativeTest` on the real natives with SDL virtual gamepads (`VirtualGamepad` of the test JAR), in the normal build of every desktop system; `SdlGamepadsDeviceTest` with a physical gamepad (tag `gamepad-device`, profile `gamepad-device-tests`, never CI); `PlatformContract.testFocusListener`; `GamepadDesktopTest` headless and in a real window (tag `platform`); device test `AndroidPlatformTest` extended to the focus listener. Physical gamepads on macOS beside AWT: `OQ-189`.
+
 ## Lifecycle and concurrency
 
 Adapters post from platform threads to the inbox; everything else runs on the runtime thread.
 
 ## Units and Android/DEX compatibility
 
-Pixels for pointers, dimensionless axes. `input-awt` desktop only; `input-android` uses platform APIs.
+Pixels for pointers, dimensionless axes. `input-awt` and `input-sdl` desktop only (`input-sdl` ships the LWJGL and SDL3 natives of Linux, macOS and Windows, x64 and arm64); `input-android` uses platform APIs.
 
 ## Dependencies
 
-`input-api` on `core`; `input-awt` on `input-api`, `platform-api`, `platform-awt`; `input-android` on `input-api`, `platform-api`.
+`input-api` on `core`; `input-awt` on `input-api`, `platform-api`, `platform-awt`; `input-sdl` on `input-api`, `platform-api` and LWJGL (`lwjgl`, `lwjgl-sdl`, ADR-0119); `input-android` on `input-api`, `platform-api`.
 
 ## Tests
 
-Controllable-clock tests with zero, one and several steps per iteration; a tap within one step; several bindings per action; analog largest-magnitude rule; dead zone and rescale; inverse scaling for `FIT`, `INTEGER`, `STRETCH`; focus loss; hot-plug; two players; record and replay give identical states.
+Controllable-clock tests with zero, one and several steps per iteration; a tap within one step; several bindings per action; analog largest-magnitude rule; dead zone and rescale; inverse scaling for `FIT`, `INTEGER`, `STRETCH`; focus loss; hot-plug; two players; record and replay give identical states; desktop gamepads on the real SDL natives with virtual gamepads, physical ones under the tag `gamepad-device`.
 
 ## Acceptance criteria
 
@@ -108,6 +121,7 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-004`: analog values with the dead zone, pointer positions with the inverse scaling (batch 3).
 - [x] `REQ-IN-005`: focus loss releases with edges at the next step, hot-plug events keep device indices (batch 4).
 - [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views comes with `composition` (Phase 5 roadmap item).
+- [x] `REQ-IN-002` on desktop: gamepads through `input-sdl`, `GamepadDesktop` (batch 7); physical gamepads on macOS beside AWT wait for `OQ-189`.
 - [ ] `REQ-IN-002` on Android (batch 5).
 - [x] `REQ-IN-006`: key capture, `KeyCaptureExample` (batch 6).
 - [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.

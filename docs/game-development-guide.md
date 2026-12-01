@@ -12,14 +12,14 @@ Audience: a developer or an AI agent writing a game on top of the engine, who ha
 
 ## Outline
 
-1. **Prerequisites** — Java/Maven versions (ADR-0001), how to depend on the engine: pinned Maven version with sources and Javadoc JARs (ADR-0023).
+1. **Prerequisites** — Java/Maven versions (ADR-0001), how to depend on the engine: pinned Maven version with sources and Javadoc JARs (ADR-0023). A desktop game with gamepads (`input-sdl`, which ships the LWJGL and SDL3 natives) runs its JVM with `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`, which only silence the JDK warnings about native access and LWJGL's memory access (ADR-0119).
 2. **Hello engine** — the smallest headless application: start, update, stop. *Example: `GameLoopExample` (runtime), `HeadlessGameTest` (a game without a window); see [`api-index.md`](api-index.md).*
 3. **Concepts, in order of use** — start with [`how-the-engine-works.md`](how-the-engine-works.md); then runtime and game loop, scenes, resources and definition files, graphics (sprite, animation), world and objects (ECS, ADR-0021), tilemap, camera, input, audio.
 4. **Recipes** — one short, tested recipe per common task:
    - load images once and share them between scenes (example `ImageCacheExample`); cut an image into a sprite sheet and group sheets (example `SpriteSheetExample`); load a sheet from its definition file (example `SheetLoaderExample`); load in the background behind a loading screen (example `LoadingScreenExample`);
    - display a sprite, an image or a frame of a sheet, moved, scaled and rotated about its pivot (example `SpriteExample`); share one image between many sprites and scenes, and draw a modified copy (example `SpriteSharingExample`); tint, fade, flash or gray a sprite (example `ColorTransformExample`); show color variants of one sprite, such as team colors, from the templates of its sheet definition (example `TeamColorExample`); define its animations in code or in the sheet definition (example `AnimationDefinitionExample`), then play them with an animator from the update step (example `AnimatorExample`), or draw an animated sprite in the game loop (example `AnimatedSpriteExample`) (ADR-0003);
    - load a map and scroll the camera (camera contract: [`features/camera.md`](features/camera.md), ADR-0010);
-   - read player input;
+   - read player input; play with gamepads on desktop (example `GamepadDesktop`, ADR-0119): before `platform.start`, create `new SdlGamepads(platform, loop.getInbox())` beside the `AwtInput`, attach its slots (`getSlot(1)` to `getSlot(getSlotCount())`) to the player states, read the plug and unplug edges with `wasConnected(index)` and `wasDisconnected(index)`, and `close()` it once the loop stopped; test with the `VirtualGamepad` of the `input-sdl` test JAR;
    - detect a collision;
    - play a sound: short sound (example `ShortSoundExample`), variant set (example `VariantSetExample`), long sound and playlist (example `LongSoundExample`), volume, looping and pause (example `AudioControlsExample`) (ADR-0004, ADR-0069);
    - run the game headless in a test;

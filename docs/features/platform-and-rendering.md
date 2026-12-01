@@ -23,7 +23,7 @@ Display modes and filters (see [`display-modes.md`](display-modes.md), [`output-
 
 - Created by the application with its configuration (logical frame width and height in pixels, initial display request with screen mode, scaling policy and filter chain, logger sink); the application attaches the render backend (ADR-0046); then started with the game loop to run as a `core` `LoopDriver` (ADR-0040). The platform runs the loop on its required thread and returns or blocks as documented per platform.
 - `getCapability(Class<T>)` returns the capability or `null`; `hasCapability(Class<?>)`. Modules (renderer, input, audio) are attached explicitly by the application, never discovered.
-- Lifecycle events posted to the `core` `Inbox` handed over by the application, as `PlatformEvent`s (each an `InboxEvent`): surface resized (new size in pixels), focus gained or lost, background, foreground, close requested, context lost, context restored. Background pauses the loop, foreground resumes it, through `LoopControl`. A close request stops the loop unless a `CloseListener` vetoes it.
+- Lifecycle events posted to the `core` `Inbox` handed over by the application, as `PlatformEvent`s (each an `InboxEvent`): surface resized (new size in pixels), focus gained or lost, background, foreground, close requested, context lost, context restored. Background pauses the loop, foreground resumes it, through `LoopControl`. A close request stops the loop unless a `CloseListener` vetoes it. Focus gained or lost is told to the `FocusListener`s on the runtime thread (added by [`input.md`](input.md) batch 7, ADR-0119).
 - The platform owns the display state and publishes the presentation geometry (the surface rectangle, in device pixels, where the logical frame is presented, and the scale on each axis), recomputed at the frame boundary of each change; render backends present with it, input adapters invert it (ADR-0046).
 - The platform provides the loading worker pool as an implementation of the `core` `WorkerPool` (2 workers on desktop, 1 on Android by default) and the logging sink.
 
@@ -47,7 +47,7 @@ Display modes and filters (see [`display-modes.md`](display-modes.md), [`output-
 
 ## Envisaged APIs / contracts
 
-Canonical names (ADR-0037): `Platform`, `PlatformEvent`, `CommandBuffer`, `Viewport`, `TextureHandle`, `ScalingPolicy`; `AwtSurface` in `platform-awt`; `CloseListener`.
+Canonical names (ADR-0037): `Platform`, `PlatformEvent`, `CommandBuffer`, `Viewport`, `TextureHandle`, `ScalingPolicy`; `AwtSurface` in `platform-awt`; `CloseListener`; `FocusListener` (ADR-0119).
 
 Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)): `Platform`, `PlatformEvent`, `CloseListener`, the presentation geometry, `Viewport` and the texture contract; the batches below implement them. Batch 2 adds the render backend contract with `CommandBuffer`, and the backend attachment on `Platform`.
 
