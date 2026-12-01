@@ -104,8 +104,8 @@ import com.b3dgs.lionengine.RandomSource;
  *
  * <p>
  * No singleton: several worlds coexist, each independent of the others; an ID is meaningful in the world that created
- * it only. A world has no dependency on rendering, resources, audio, camera or tile maps. The object definitions are
- * added to the world by a later batch of the feature page.
+ * it only. A world has no dependency on rendering, resources, audio, camera or tile maps. An object described by a
+ * definition file is created through {@link ObjectDefinition}.
  * </p>
  *
  * <p>

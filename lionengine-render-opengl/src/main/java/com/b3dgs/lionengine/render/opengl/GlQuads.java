@@ -138,16 +138,26 @@ final class GlQuads
     }
 
     /**
-     * Reads the rotation and the pivot position of an entry.
+     * Reads the rotation and the pivot position of an entry. An entry with no rotation takes the cosine 1 and the
+     * sine 0 without any trigonometric call.
      *
      * @param commands The render commands.
      * @param entry The entry index.
      */
     private void place(CommandBuffer commands, int entry)
     {
-        final double radians = Math.toRadians(commands.getRotation(entry));
-        cos = Math.cos(radians);
-        sin = Math.sin(radians);
+        final float rotation = commands.getRotation(entry);
+        if (Float.compare(rotation, 0.0F) == 0)
+        {
+            cos = 1.0;
+            sin = 0.0;
+        }
+        else
+        {
+            final double radians = Math.toRadians(rotation);
+            cos = Math.cos(radians);
+            sin = Math.sin(radians);
+        }
         originX = commands.getViewportX(entry) + (double) commands.getX(entry);
         originY = commands.getViewportY(entry) + (double) commands.getY(entry);
     }

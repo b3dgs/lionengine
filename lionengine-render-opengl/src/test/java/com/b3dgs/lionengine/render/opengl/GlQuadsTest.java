@@ -165,6 +165,41 @@ final class GlQuadsTest
     }
 
     /**
+     * An entry with no rotation gives exactly the vertices of the trigonometric path (cosine 1, sine 0): the values
+     * are compared with no tolerance.
+     */
+    @Test
+    void testNoRotationExact()
+    {
+        commands.add(1, 0, 0, 4, 2).position(10.5F, 20.25F).pivot(1.0F, 1.0F).scale(2.0F, 3.0F).rotation(0.0F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+
+        assertArrayEquals(new float[]
+        {
+            8.5F, 17.25F, 16.5F, 17.25F, 16.5F, 23.25F, 8.5F, 23.25F
+        }, positions(quads, 0), 0.0F);
+    }
+
+    /**
+     * A rotation of 90 degrees is still rotated after the shortcut of the null rotation: a vertex moves off its
+     * unrotated place.
+     */
+    @Test
+    void testRotationNotShortcut()
+    {
+        commands.add(1, 0, 0, 4, 2).position(10.0F, 10.0F);
+        commands.add(1, 0, 0, 4, 2).position(10.0F, 10.0F).rotation(90.0F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(commands, commands.getEntry(1), 4, 2));
+
+        assertEquals(14.0F, positions(quads, 0)[2], 0.0F);
+        assertEquals(10.0F, positions(quads, 1)[2], EPSILON);
+        assertEquals(6.0F, positions(quads, 1)[3], EPSILON);
+    }
+
+    /**
      * The position is relative to the viewport of the entry.
      */
     @Test

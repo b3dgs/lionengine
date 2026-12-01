@@ -7,7 +7,7 @@ Usage (from the repository root):
 Standard library only. Exit code 0 when every asset has a valid provenance entry, 1 otherwise.
 
 Asset folders: src/main/resources and src/test/resources of every lionengine-* module, and every folder
-named "assets" outside target directories. Asset files: images, sounds, maps, tilesets and definition files
+named "assets" outside target directories. Asset files: images, sounds, maps, tilesets, definition files and shader sources
 (see ASSET_EXTENSIONS; a batch adding another asset kind extends the list).
 
 A "provenance.json" in a folder applies to every file of that folder (not of its sub-folders); a
@@ -32,6 +32,8 @@ ASSET_EXTENSIONS = {
     ".json",
     # libretro shader files and presets, often third-party (ADR-0135)
     ".glsl", ".glslp",
+    # shader sources of a custom filter, e.g. the interlace filter of the examples
+    ".vert", ".frag",
 }
 FOLDER_FILE = "provenance.json"
 SUFFIX = ".provenance.json"

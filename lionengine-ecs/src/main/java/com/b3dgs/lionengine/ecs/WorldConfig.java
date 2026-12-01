@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.RandomSource;
  * raises it for one type. The random seed starts the world's {@link RandomSource}: every value
  * is valid, {@code 0} included, and two worlds with the same seed and the same operations draw the same numbers
  * (ADR-0078). {@link #DEFAULT} holds the documented defaults; the two-capacity constructor uses
- * {@link #DEFAULT_RANDOM_SEED}. The collision grid cell size of the feature page is added by the batch that uses it
- * (collision).
+ * {@link #DEFAULT_RANDOM_SEED}. The collision grid cell size is not a world setting: it belongs to the collision
+ * system of {@code traits} ({@code BroadPhase.DEFAULT_CELL_SIZE} of {@code physics} by default).
  * </p>
  *
  * <p>
