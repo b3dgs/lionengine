@@ -169,7 +169,9 @@ public final class MultiplayerTest
         assertTrue(clientWorld.isAlive(proxy));
         assertTrue(proxies.getProxies().has(proxy));
         assertEquals(0, proxies.getSnapshotTick() % ServerConfig.DEFAULT_SNAPSHOT_INTERVAL);
-        assertEquals(1.0 + proxies.getSnapshotTick(), proxyPositions.get(proxy).getX(), 1e-9);
+        // The proxy is shown interpolated behind the newest snapshot, on the line the ball follows (ADR-0123).
+        assertTrue(proxies.getPresentationTick() < proxies.getSnapshotTick());
+        assertEquals(1.0 + proxies.getPresentationTick(), proxyPositions.get(proxy).getX(), 1e-9);
 
         serverWorld.remove(ball);
         run(now, replica, proxies);
@@ -202,7 +204,7 @@ public final class MultiplayerTest
     }
 
     /**
-     * Codec of the position: two exact {@code double} values.
+     * Codec of the position: two exact {@code double} values, interpolated linearly.
      */
     private static final class PositionCodec implements TraitCodec<Transformable>
     {
@@ -217,6 +219,14 @@ public final class MultiplayerTest
         public void read(NetReader reader, Transformable trait)
         {
             trait.setPosition(reader.readDouble(), reader.readDouble());
+        }
+
+        @Override
+        public boolean interpolate(Transformable from, Transformable to, double ratio, Transformable out)
+        {
+            out.setPosition(from.getX() + (to.getX() - from.getX()) * ratio,
+                            from.getY() + (to.getY() - from.getY()) * ratio);
+            return true;
         }
     }
 
