@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.network.NetReader;
  * <p>
  * A snapshot is valid when its kind is complete, its count fits its bytes, its network ids ascend from {@code 1} below
  * {@link Integer#MAX_VALUE}, its type ranks and owners are in range, its masks name only traits of the schema, its
- * trait lengths fit its bytes and nothing follows the last trait. Allocates nothing once its arrays fit the objects
- * received (they grow at a larger snapshot, a warm-up cost).
+ * trait lengths fit its bytes and nothing follows the last trait. Allocates nothing once its arrays and its reader fit
+ * the objects received (they grow at a larger snapshot, a warm-up cost).
  * </p>
  */
 final class SnapshotDecoder
@@ -38,8 +38,8 @@ final class SnapshotDecoder
     /** Number of bits of a mask. */
     private static final int MASK_BITS = 64;
 
-    /** The reader of the snapshot. */
-    private final NetReader reader = new NetReader(SnapshotMessage.CAPACITY);
+    /** The reader of the snapshot, replaced by a larger one for a larger snapshot. */
+    private NetReader reader = new NetReader(SnapshotMessage.CAPACITY);
     /** The number of object types of the schema. */
     private final int typeCount;
     /** The number of replicated traits of the schema. */
@@ -76,7 +76,7 @@ final class SnapshotDecoder
      */
     boolean decode(SnapshotMessage message)
     {
-        message.loadInto(reader);
+        reader = message.load(reader);
         final boolean kind = reader.readByte() == SnapshotMessage.COMPLETE;
         tick = reader.readVarInt();
         count = reader.readVarInt();
@@ -103,7 +103,7 @@ final class SnapshotDecoder
      */
     NetReader rewind(SnapshotMessage message)
     {
-        message.loadInto(reader);
+        reader = message.load(reader);
         reader.readByte();
         reader.readVarInt();
         reader.readVarInt();

@@ -20,19 +20,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.ControllableNetworkTime;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
+import com.b3dgs.lionengine.network.NetworkConditions;
 import com.b3dgs.lionengine.network.NetworkServer;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
- * A server world and its client worlds over one {@link LoopbackNetwork}, on a controllable time: the fixture of the
- * replication tests (ADR-0113).
+ * A server world and its client worlds over one {@link LoopbackNetwork}, on a controllable time, optionally under
+ * simulated network conditions: the fixture of the replication tests (ADR-0113, ADR-0115).
  */
 final class ReplicationRig implements AutoCloseable
 {
@@ -45,7 +47,7 @@ final class ReplicationRig implements AutoCloseable
     /** Game version of the tests. */
     static final int VERSION = 1;
     /** Most steps a join takes. */
-    private static final int JOIN_STEPS = 10;
+    private static final int JOIN_STEPS = 600;
 
     /**
      * The server side: its session and its server world.
@@ -99,6 +101,8 @@ final class ReplicationRig implements AutoCloseable
         final NetworkClient session;
         /** The client world. */
         final ClientWorld replica;
+        /** The kinds and sizes of the snapshots received. */
+        final SnapshotKinds kinds = new SnapshotKinds();
 
         /**
          * Creates a client side.
@@ -115,6 +119,7 @@ final class ReplicationRig implements AutoCloseable
             session = new NetworkClient(schema.configure(config), transport, time);
             replica = new ClientWorld(world, session, schema);
             bind(replica::register, replica.getReplicated());
+            session.addMessageListener(schema.getSnapshotType(), kinds);
         }
     }
 
@@ -128,6 +133,8 @@ final class ReplicationRig implements AutoCloseable
     private final NetAddress address;
     /** The server. */
     private final ServerSide server;
+    /** The conditions of every transport, {@code null} for none. */
+    private final NetworkConditions conditions;
 
     /**
      * Creates a rig with the default snapshot interval.
@@ -144,9 +151,45 @@ final class ReplicationRig implements AutoCloseable
      */
     ReplicationRig(int interval)
     {
-        final Transport transport = network.open(UdpTransport.DEFAULT_PORT);
+        this(interval, null);
+    }
+
+    /**
+     * Creates a rig whose transports receive under network conditions: the server transport draws from the seed of the
+     * conditions, the transport of the client joined {@code n}-th from that seed plus {@code n}.
+     *
+     * @param interval The snapshot interval, in ticks.
+     * @param conditions The conditions, {@code null} for none.
+     */
+    ReplicationRig(int interval, NetworkConditions conditions)
+    {
+        this.conditions = conditions;
+        final Transport transport = condition(network.open(UdpTransport.DEFAULT_PORT), 0);
         address = transport.getLocalAddress();
         server = new ServerSide(transport, time, interval);
+    }
+
+    /**
+     * Applies the conditions to a transport, if any.
+     *
+     * @param transport The transport.
+     * @param offset The offset of its seed.
+     * @return The conditioned transport, or {@code transport} without conditions.
+     */
+    private Transport condition(Transport transport, long offset)
+    {
+        Transport conditioned = transport;
+        if (conditions != null)
+        {
+            final NetworkConditions own = new NetworkConditions(conditions.latency(),
+                                                                conditions.jitter(),
+                                                                conditions.loss(),
+                                                                conditions.duplication(),
+                                                                conditions.reordering(),
+                                                                conditions.seed() + offset);
+            conditioned = new ConditionedTransport(transport, own, time);
+        }
+        return conditioned;
     }
 
     /**
@@ -209,10 +252,9 @@ final class ReplicationRig implements AutoCloseable
      */
     ClientSide join(String name, int maxPayload)
     {
-        final ClientSide client = new ClientSide(name,
-                                                 address,
-                                                 network.open(UdpTransport.EPHEMERAL_PORT, maxPayload),
-                                                 time);
+        final Transport transport = condition(network.open(UdpTransport.EPHEMERAL_PORT, maxPayload),
+                                              clients.size() + 1L);
+        final ClientSide client = new ClientSide(name, address, transport, time);
         clients.add(client);
         client.session.connect();
         for (int i = 0; i < JOIN_STEPS && client.session.getState() != ConnectionState.CONNECTED; i++)

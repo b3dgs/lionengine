@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
- * The bytes of one encoded snapshot, reused: the value of the message type of the snapshots (ADR-0113).
+ * The bytes of one encoded snapshot, reused: the value of the message type of the snapshots (ADR-0113, ADR-0115).
  *
  * <p>
  * Wire layout of a complete snapshot: the kind byte {@value #COMPLETE}, the server tick (varint), the object count
@@ -28,13 +28,30 @@ import com.b3dgs.lionengine.network.NetWriter;
  * (varints), the mask of its replicated traits (varlong, bit {@code r} for the trait of rank {@code r}), then for each
  * trait of the mask by ascending rank, the number of bytes its codec wrote (varint) and those bytes.
  * </p>
+ *
+ * <p>
+ * Wire layout of a delta snapshot: the kind byte {@value #DELTA}, the server tick, the distance from its baseline tick
+ * (varint, at least {@code 1}), the count of removed objects and their network ids ascending, the count of new or
+ * changed objects, then for each of them by ascending network id: the network id, the type rank, the owner, the trait
+ * mask (every replicated trait the object holds), the sent mask (the traits whose bytes differ from the baseline, every
+ * trait for a new object), and for each trait of the sent mask by ascending rank its length and bytes. An object equal
+ * to its baseline is left out; a trait of the mask not sent keeps the bytes of the baseline; a trait out of the mask is
+ * removed.
+ * </p>
+ *
+ * <p>
+ * The bytes grow at a larger snapshot (a warm-up cost): a snapshot received holds at most {@value #CAPACITY} bytes,
+ * the largest game message of {@code network}; a complete snapshot rebuilt by a client from a delta may hold more.
+ * </p>
  */
 final class SnapshotMessage
 {
-    /** Largest snapshot, in bytes: the largest game message of {@code network}. */
+    /** Largest snapshot sent, in bytes: the largest game message of {@code network}. */
     static final int CAPACITY = 65_536;
     /** Kind of a complete snapshot. */
     static final byte COMPLETE = 0;
+    /** Kind of a delta snapshot. */
+    static final byte DELTA = 1;
     /** Tick of a message whose header is malformed. */
     static final long INVALID = -1L;
 
@@ -46,18 +63,34 @@ final class SnapshotMessage
     private static final int GROUP_MORE = 0x80;
     /** Largest bytes of an {@code int} varint. */
     private static final int MAX_VARINT_BYTES = 5;
+    /** Largest bytes of a {@code long} varint. */
+    private static final int MAX_VARLONG_BYTES = 10;
 
     /** The bytes. */
-    private final byte[] data = new byte[CAPACITY];
+    private byte[] data;
     /** The number of bytes used. */
     private int length;
+    /** The value of the last varint peeked. */
+    private long peeked;
+    /** The index after the last varint peeked, {@code -1} if malformed. */
+    private int peekedEnd;
 
     /**
-     * Creates an empty message.
+     * Creates an empty message of {@value #CAPACITY} bytes.
      */
     SnapshotMessage()
     {
-        super();
+        this(CAPACITY);
+    }
+
+    /**
+     * Creates an empty message.
+     *
+     * @param capacity The initial capacity, in bytes, at least {@code 1}; it grows when needed.
+     */
+    SnapshotMessage(int capacity)
+    {
+        data = new byte[capacity];
     }
 
     /**
@@ -71,6 +104,101 @@ final class SnapshotMessage
     }
 
     /**
+     * Returns a byte.
+     *
+     * @param index The index, in {@code [0, getLength())}.
+     * @return The byte.
+     */
+    byte get(int index)
+    {
+        return data[index];
+    }
+
+    /**
+     * Empties the message, keeping its capacity.
+     */
+    void clear()
+    {
+        length = 0;
+    }
+
+    /**
+     * Appends a byte.
+     *
+     * @param value The byte, its 8 low bits.
+     */
+    void appendByte(int value)
+    {
+        ensure(1);
+        data[length] = (byte) value;
+        length++;
+    }
+
+    /**
+     * Appends an unsigned varint, as {@link NetWriter#writeVarInt(int)} writes it.
+     *
+     * @param value The value, its 32 bits unsigned.
+     */
+    void appendVarInt(int value)
+    {
+        ensure(MAX_VARINT_BYTES);
+        int rest = value;
+        while ((rest & ~GROUP_MASK) != 0)
+        {
+            data[length] = (byte) (rest & GROUP_MASK | GROUP_MORE);
+            length++;
+            rest >>>= GROUP_BITS;
+        }
+        data[length] = (byte) rest;
+        length++;
+    }
+
+    /**
+     * Appends an unsigned varint of a {@code long}, as {@link NetWriter#writeVarLong(long)} writes it.
+     *
+     * @param value The value, its 64 bits unsigned.
+     */
+    void appendVarLong(long value)
+    {
+        ensure(MAX_VARLONG_BYTES);
+        long rest = value;
+        while ((rest & ~GROUP_MASK) != 0L)
+        {
+            data[length] = (byte) (rest & GROUP_MASK | GROUP_MORE);
+            length++;
+            rest >>>= GROUP_BITS;
+        }
+        data[length] = (byte) rest;
+        length++;
+    }
+
+    /**
+     * Appends bytes of an array.
+     *
+     * @param source The array.
+     * @param from The index of the first byte.
+     * @param count The number of bytes.
+     */
+    void append(byte[] source, int from, int count)
+    {
+        ensure(count);
+        System.arraycopy(source, from, data, length, count);
+        length += count;
+    }
+
+    /**
+     * Appends bytes of another message.
+     *
+     * @param source The message.
+     * @param from The index of the first byte.
+     * @param count The number of bytes.
+     */
+    void append(SnapshotMessage source, int from, int count)
+    {
+        append(source.data, from, count);
+    }
+
+    /**
      * Takes the remaining bytes of a reader; a reader holding more than {@value #CAPACITY} bytes fails and leaves an
      * empty message.
      *
@@ -79,13 +207,14 @@ final class SnapshotMessage
     void copyFrom(NetReader reader)
     {
         final int remaining = reader.getRemaining();
+        length = 0;
         if (remaining > CAPACITY)
         {
             reader.fail();
-            length = 0;
         }
         else
         {
+            ensure(remaining);
             for (int i = 0; i < remaining; i++)
             {
                 data[i] = reader.readByte();
@@ -101,8 +230,8 @@ final class SnapshotMessage
      */
     void copyFrom(SnapshotMessage other)
     {
-        System.arraycopy(other.data, 0, data, 0, other.length);
-        length = other.length;
+        length = 0;
+        append(other.data, 0, other.length);
     }
 
     /**
@@ -119,41 +248,131 @@ final class SnapshotMessage
     }
 
     /**
-     * Loads the bytes into a reader.
+     * Loads the bytes into a reader, or into a new reader when they exceed its capacity (a warm-up cost).
      *
-     * @param reader The reader, at least {@value #CAPACITY} bytes.
+     * @param reader The reader.
+     * @return The reader loaded: {@code reader}, or a new one of at least twice its capacity.
      */
-    void loadInto(NetReader reader)
+    NetReader load(NetReader reader)
     {
-        reader.load(data, 0, length);
+        NetReader loaded = reader;
+        if (length > reader.getCapacity())
+        {
+            loaded = new NetReader(Math.max(length, reader.getCapacity() * 2));
+        }
+        loaded.load(data, 0, length);
+        return loaded;
     }
 
     /**
-     * Reads the tick of the header without a reader.
+     * Tells whether the kind byte is the delta kind.
      *
-     * @return The tick, in {@code [0, Integer.MAX_VALUE]}, or {@value #INVALID} if the kind is not {@value #COMPLETE}
-     *         or the tick is malformed or negative.
+     * @return {@code true} for a delta snapshot.
+     */
+    boolean isDelta()
+    {
+        return length > 0 && data[0] == DELTA;
+    }
+
+    /**
+     * Reads the tick of the header without a reader: for a complete snapshot its tick, for a delta its tick once its
+     * distance is valid too.
+     *
+     * @return The tick, in {@code [0, Integer.MAX_VALUE]}, or {@value #INVALID} if the kind is unknown or the header is
+     *         malformed.
      */
     long peekTick()
     {
         long tick = INVALID;
-        if (length > 1 && data[0] == COMPLETE)
+        if (length > 1 && (data[0] == COMPLETE || data[0] == DELTA))
         {
-            long value = 0L;
-            int index = 1;
-            boolean more = true;
-            while (more && index < length && index <= MAX_VARINT_BYTES)
-            {
-                final int group = data[index];
-                value |= (long) (group & GROUP_MASK) << (GROUP_BITS * (index - 1));
-                more = (group & GROUP_MORE) != 0;
-                index++;
-            }
-            if (!more && value <= Integer.MAX_VALUE)
+            peekVarInt(1);
+            final long value = peeked;
+            if (peekedEnd > 0 && (data[0] == COMPLETE || peekBaseline(value) != INVALID))
             {
                 tick = value;
             }
         }
         return tick;
+    }
+
+    /**
+     * Reads the baseline tick of a delta snapshot without a reader.
+     *
+     * @return The tick of its baseline (the tick less the distance), or {@value #INVALID} if not a delta or malformed.
+     */
+    long peekBaselineTick()
+    {
+        long baseline = INVALID;
+        if (length > 1 && data[0] == DELTA)
+        {
+            peekVarInt(1);
+            if (peekedEnd > 0)
+            {
+                baseline = peekBaseline(peeked);
+            }
+        }
+        return baseline;
+    }
+
+    /**
+     * Reads the distance that follows the tick just peeked.
+     *
+     * @param tick The tick peeked.
+     * @return The baseline tick, or {@value #INVALID} if the distance is malformed, below {@code 1} or above the tick.
+     */
+    private long peekBaseline(long tick)
+    {
+        long baseline = INVALID;
+        peekVarInt(peekedEnd);
+        if (peekedEnd > 0 && peeked >= 1L && peeked <= tick)
+        {
+            baseline = tick - peeked;
+        }
+        return baseline;
+    }
+
+    /**
+     * Reads an unsigned varint of at most 5 bytes whose value fits a positive {@code int}, into {@link #peeked} and
+     * {@link #peekedEnd}.
+     *
+     * @param start The index of its first byte.
+     */
+    private void peekVarInt(int start)
+    {
+        long value = 0L;
+        int index = start;
+        boolean more = true;
+        while (more && index < length && index - start < MAX_VARINT_BYTES)
+        {
+            final int group = data[index];
+            value |= (long) (group & GROUP_MASK) << (GROUP_BITS * (index - start));
+            more = (group & GROUP_MORE) != 0;
+            index++;
+        }
+        peeked = value;
+        if (more || value > Integer.MAX_VALUE)
+        {
+            peekedEnd = -1;
+        }
+        else
+        {
+            peekedEnd = index;
+        }
+    }
+
+    /**
+     * Grows the bytes to hold more.
+     *
+     * @param more The number of bytes to append.
+     */
+    private void ensure(int more)
+    {
+        if (length + more > data.length)
+        {
+            final byte[] grown = new byte[Math.max(length + more, data.length * 2)];
+            System.arraycopy(data, 0, grown, 0, length);
+            data = grown;
+        }
     }
 }

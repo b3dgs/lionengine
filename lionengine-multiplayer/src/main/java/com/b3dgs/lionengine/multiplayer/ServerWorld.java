@@ -19,12 +19,13 @@ package com.b3dgs.lionengine.multiplayer;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.network.MessageListener;
+import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.PlayerList;
 
 /**
  * The server side of a replicated world: wraps a {@link World} and a {@link NetworkServer}, marks the replicated
- * objects and sends complete snapshots of them to every client (REQ-MP-004, REQ-MP-005, ADR-0038, ADR-0113).
+ * objects and sends snapshots of them to every client, each a delta against the last snapshot that client acknowledged
+ * (REQ-MP-004, REQ-MP-005, REQ-MP-006, REQ-MP-012, ADR-0038, ADR-0113, ADR-0115).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -48,17 +49,30 @@ import com.b3dgs.lionengine.network.PlayerList;
  * <ol>
  * <li>updates the session ({@link NetworkServer#update()}: joins, messages, chat; its listeners run);</li>
  * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush;</li>
- * <li>if the tick is a multiple of the snapshot interval of the configuration (3 by default), captures the complete
- * snapshot of every object carrying {@link Replicated} and sends it to each connected player, unreliably, newest
- * wins;</li>
+ * <li>if the tick is a multiple of the snapshot interval of the configuration (3 by default), captures the replicated
+ * state of every object carrying {@link Replicated}, then sends to each connected player the snapshot of the objects
+ * relevant to it: a delta against its baseline, or a complete snapshot without one; unreliably, newest wins;</li>
  * <li>advances the tick and gives it to the session ({@link NetworkServer#setTick(int)}).</li>
  * </ol>
  *
  * <p>
- * The tick starts at the tick of the session at construction. A snapshot larger than one datagram of a player's
- * connection ({@link NetworkServer#getMaxUnreliableSize(int)}, 1,173 bytes at the default datagram size) is not
- * sent to that player and is counted by {@link #getOversizedSnapshots()}; fragmented snapshots come with a later
- * batch. The steady state of the capture allocates nothing.
+ * <b>Deltas.</b> The captures of the last 64 snapshot ticks are kept, the current one included. Each client
+ * acknowledges the newest snapshot it applied; that snapshot becomes its baseline when this world still keeps it and
+ * sent it to that client. An object or trait whose bytes equal the baseline is left out, an object of the baseline no
+ * longer relevant or replicated is sent as removed; a client without baseline, or whose baseline is older than the
+ * kept captures, receives a complete snapshot.
+ * </p>
+ *
+ * <p>
+ * <b>Relevance and size.</b> A {@link RelevanceFilter} decides which objects each player receives (every object by
+ * default). A snapshot is cut into fragments of the player's connection; one larger than the snapshot limit
+ * ({@value #DEFAULT_SNAPSHOT_FRAGMENTS} fragments by default, and 65,536 bytes at most) is not sent to that player,
+ * is counted by {@link #getOversizedSnapshots()} and is reported to the {@link OversizedSnapshotListener}.
+ * </p>
+ *
+ * <p>
+ * The tick starts at the tick of the session at construction. The steady state of the capture and of the snapshots
+ * allocates nothing.
  * </p>
  *
  * <p>
@@ -70,6 +84,11 @@ import com.b3dgs.lionengine.network.PlayerList;
  */
 public final class ServerWorld
 {
+    /** Default snapshot limit, in fragments of a player's connection. */
+    public static final int DEFAULT_SNAPSHOT_FRAGMENTS = 64;
+    /** Largest snapshot limit, in fragments. */
+    public static final int MAX_SNAPSHOT_FRAGMENTS = 255;
+
     /** The world. */
     private final World world;
     /** The session. */
@@ -80,16 +99,14 @@ public final class ServerWorld
     private final TraitStorage<Replicated> replicated;
     /** The replicated traits of the schema. */
     private final WorldTraits traits;
-    /** The encoder of the snapshots. */
-    private final SnapshotEncoder encoder;
+    /** The snapshots. */
+    private final ServerSnapshots snapshots;
     /** The snapshot interval, in ticks. */
     private final int snapshotInterval;
     /** The current tick. */
     private int tick;
     /** The next network id. */
     private int nextNetworkId = 1;
-    /** The snapshots not sent to a player because they were too large. */
-    private int oversized;
     /** {@code true} once the first update registered the replicated traits. */
     private boolean started;
     /** {@code true} once closed. */
@@ -113,15 +130,19 @@ public final class ServerWorld
         {
             throw new IllegalArgumentException("Server configuration not made by the configure method of the schema");
         }
-        checkRegistered(server, schema);
+        checkRegistered(server, schema.getSnapshotType());
+        checkRegistered(server, schema.getAckType());
         this.world = world;
         this.server = server;
         this.schema = schema;
         replicated = world.register(Replicated.TYPE);
         traits = new WorldTraits(world, schema);
-        encoder = new SnapshotEncoder(traits, replicated, world.createQuery(replicated));
+        snapshots = new ServerSnapshots(server,
+                                        schema,
+                                        new SnapshotEncoder(traits, replicated, world.createQuery(replicated)));
         snapshotInterval = server.getConfig().getSnapshotInterval();
         tick = server.getTick();
+        server.addMessageListener(schema.getAckType(), snapshots);
     }
 
     /**
@@ -199,19 +220,77 @@ public final class ServerWorld
         world.update(stepSeconds);
         if (Math.floorMod(tick, snapshotInterval) == 0)
         {
-            sendSnapshots();
+            snapshots.send(tick);
         }
         tick++;
         server.setTick(tick);
     }
 
     /**
-     * Closes this server world: later updates and changes fail. The world and the session stay as they are, owned by
-     * the game. Idempotent.
+     * Sets the relevance filter: which replicated objects each player receives, from the next snapshot.
+     *
+     * @param filter The filter, {@code null} for every object (the default).
+     * @throws IllegalStateException If closed.
+     */
+    public void setRelevanceFilter(RelevanceFilter filter)
+    {
+        checkOpen();
+        snapshots.setFilter(filter);
+    }
+
+    /**
+     * Sets the listener of the snapshots not sent because they exceed the snapshot limit.
+     *
+     * @param listener The listener, {@code null} for none (the default).
+     * @throws IllegalStateException If closed.
+     */
+    public void setOversizedListener(OversizedSnapshotListener listener)
+    {
+        checkOpen();
+        snapshots.setListener(listener);
+    }
+
+    /**
+     * Sets the snapshot limit: a snapshot larger than this number of fragments of a player's connection (and than
+     * 65,536 bytes) is not sent to that player, from the next snapshot.
+     *
+     * @param fragments The fragments, in [{@code 1}, {@value #MAX_SNAPSHOT_FRAGMENTS}]; {@code 1} keeps the snapshots
+     *            within one datagram.
+     * @throws IllegalArgumentException If out of range.
+     * @throws IllegalStateException If closed.
+     */
+    public void setMaxSnapshotFragments(int fragments)
+    {
+        checkOpen();
+        if (fragments < 1 || fragments > MAX_SNAPSHOT_FRAGMENTS)
+        {
+            throw new IllegalArgumentException("Snapshot fragments out of [1, " + MAX_SNAPSHOT_FRAGMENTS + "]: "
+                                               + fragments);
+        }
+        snapshots.setMaxFragments(fragments);
+    }
+
+    /**
+     * Returns the snapshot limit.
+     *
+     * @return The fragments, {@value #DEFAULT_SNAPSHOT_FRAGMENTS} by default.
+     */
+    public int getMaxSnapshotFragments()
+    {
+        return snapshots.getMaxFragments();
+    }
+
+    /**
+     * Closes this server world: later updates and changes fail, and the acknowledgements of the clients are no longer
+     * listened to. The world and the session stay as they are, owned by the game. Idempotent.
      */
     public void close()
     {
-        closed = true;
+        if (!closed)
+        {
+            closed = true;
+            server.removeMessageListener(schema.getAckType(), snapshots);
+        }
     }
 
     /**
@@ -235,39 +314,30 @@ public final class ServerWorld
     }
 
     /**
-     * Returns the snapshots not sent to a player because they were larger than one datagram of its connection.
+     * Returns the snapshots not sent to a player because they exceeded the snapshot limit.
      *
      * @return The count since the creation, one per player and snapshot.
      */
     public int getOversizedSnapshots()
     {
-        return oversized;
+        return snapshots.getOversized();
     }
 
     /**
-     * Captures the snapshot of the current tick and sends it to each connected player it fits.
+     * Returns the tick of the baseline of a player: the last snapshot it acknowledged, kept and sent to it.
+     *
+     * @param playerId The player id.
+     * @return The tick, or {@code -1} if none (its next snapshot is complete).
      */
-    private void sendSnapshots()
+    int getBaseline(int playerId)
     {
-        final PlayerList players = server.getPlayers();
-        final int count = players.size();
-        if (count > 0)
+        final PlayerBaseline player = snapshots.find(playerId);
+        int baseline = PlayerBaseline.NONE;
+        if (player != null)
         {
-            final boolean captured = encoder.capture(tick);
-            final SnapshotMessage message = encoder.getMessage();
-            for (int i = 0; i < count; i++)
-            {
-                final int playerId = players.get(i).getId();
-                if (captured && message.getLength() <= server.getMaxUnreliableSize(playerId))
-                {
-                    server.send(playerId, schema.getSnapshotType(), message);
-                }
-                else
-                {
-                    oversized++;
-                }
-            }
+            baseline = player.getBaseline();
         }
+        return baseline;
     }
 
     /**
@@ -338,19 +408,20 @@ public final class ServerWorld
     }
 
     /**
-     * Checks that the session registered the message type of the snapshots of a schema.
+     * Checks that the session registered a message type of a schema.
      *
+     * @param <T> The message type.
      * @param server The session.
-     * @param schema The schema.
+     * @param type The type.
      * @throws IllegalArgumentException If the type is not registered.
      */
-    private static void checkRegistered(NetworkServer server, ReplicationSchema schema)
+    private static <T> void checkRegistered(NetworkServer server, MessageType<T> type)
     {
-        final MessageListener<SnapshotMessage> probe = (senderId, message) ->
+        final MessageListener<T> probe = (senderId, message) ->
         {
             // Only checks the registration: added then removed at once.
         };
-        server.addMessageListener(schema.getSnapshotType(), probe);
-        server.removeMessageListener(schema.getSnapshotType(), probe);
+        server.addMessageListener(type, probe);
+        server.removeMessageListener(type, probe);
     }
 }

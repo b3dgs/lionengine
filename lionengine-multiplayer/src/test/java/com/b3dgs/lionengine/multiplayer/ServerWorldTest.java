@@ -406,6 +406,21 @@ final class ServerWorldTest
     }
 
     /**
+     * A session with the schema hash and the snapshot type but without the acknowledgement type is refused.
+     */
+    @Test
+    void testConstructorWithoutAckType()
+    {
+        final ReplicationSchema schema = new Side().schema;
+        final ServerConfig config = new ServerConfig("Test", ReplicationRig.GAME, 1);
+        final NetworkServer session = newSession(config.withExtraContentHash(schema.hash())
+                                                       .withMessageTypes(schema.getSnapshotType()));
+        final World world = new World();
+
+        assertThrows(IllegalArgumentException.class, () -> new ServerWorld(world, session, schema));
+    }
+
+    /**
      * A world that already holds the replication trait is refused.
      */
     @Test
@@ -660,14 +675,15 @@ final class ServerWorldTest
     }
 
     /**
-     * A snapshot larger than the datagram of a client is not sent to it and counted once per snapshot, while a client
-     * with the default datagram size applies it.
+     * With a limit of one fragment, a snapshot larger than the datagram of a client is not sent to it and counted once
+     * per snapshot, while a client with the default datagram size applies it.
      */
     @Test
     void testOversizedForSmallDatagram()
     {
         try (ReplicationRig rig = new ReplicationRig())
         {
+            rig.getServer().replica.setMaxSnapshotFragments(1);
             for (int i = 0; i < OBJECTS; i++)
             {
                 rig.getServer().ball(0, i, 1.0);

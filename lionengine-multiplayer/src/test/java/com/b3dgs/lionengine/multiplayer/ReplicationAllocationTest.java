@@ -25,13 +25,17 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.TraitStorage;
+import com.b3dgs.lionengine.network.NetworkConditions;
+import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.traits.MovementSystem;
 
 /**
  * Test that the steady state of the replication allocates nothing: a server world and two client worlds over a
- * loopback network, the server moving its balls every step, capturing and sending complete snapshots, the clients
- * receiving and applying them, with and without objects created and removed each step (REQ-MP-004, REQ-MP-008,
- * ADR-0113).
+ * loopback network, the server moving its balls every step, capturing its state, writing the delta of each client and
+ * sending it, the clients receiving it, rebuilding its complete form, applying and acknowledging it, with and without
+ * objects created and removed each step, with objects leaving and entering the relevance of a client, and under the
+ * network conditions of the convergence suite (REQ-MP-004, REQ-MP-006, REQ-MP-008, REQ-MP-012, REQ-MP-015, ADR-0113,
+ * ADR-0115).
  *
  * <p>
  * Measured with the shared steady-state measure of the core test JAR ({@link AllocationMeasure}) over rounds of
@@ -48,6 +52,8 @@ final class ReplicationAllocationTest
     private static final int BALLS = 8;
     /** Steps that deliver a snapshot over the loopback network. */
     private static final int SETTLE = 6;
+    /** The conditions of the convergence suite. */
+    private static final NetworkConditions CONDITIONS = new NetworkConditions(0.1, 0.03, 0.2, 0.05, 0.1, 17L);
 
     /** Rig. */
     private ReplicationRig rig;
@@ -61,14 +67,30 @@ final class ReplicationAllocationTest
     private long churned;
     /** {@code true} to remove and create a ball each step. */
     private boolean churn;
+    /** The phase of the relevance, advanced each step. */
+    private int phase;
 
     /**
-     * Joins two clients, creates the balls and the movement systems of each side.
+     * Joins two clients over a loopback network, creates the balls and the movement systems of each side.
      */
     @BeforeEach
     void before()
     {
-        rig = new ReplicationRig();
+        start(null);
+    }
+
+    /**
+     * Joins two clients, creates the balls and the movement systems of each side.
+     *
+     * @param conditions The network conditions, {@code null} for none.
+     */
+    private void start(NetworkConditions conditions)
+    {
+        if (rig != null)
+        {
+            rig.close();
+        }
+        rig = new ReplicationRig(ServerConfig.DEFAULT_SNAPSHOT_INTERVAL, conditions);
         server = rig.getServer();
         ann = rig.join("Ann");
         bob = rig.join("Bob");
@@ -118,23 +140,47 @@ final class ReplicationAllocationTest
                 server.world.remove(churned);
                 churned = server.ball(1, 0.0, 1.0);
             }
+            phase++;
             rig.step();
         }
     }
 
     /**
-     * Measures the steady state.
+     * Tells whether a ball is relevant to a player: a third of the balls, changing every snapshot, are not relevant.
+     *
+     * @param playerId The player.
+     * @param objectId The ball.
+     * @return {@code true} if relevant.
+     */
+    private boolean isRelevant(int playerId, long objectId)
+    {
+        return (objectId + phase / ServerConfig.DEFAULT_SNAPSHOT_INTERVAL + playerId) % 3 != 0;
+    }
+
+    /**
+     * Measures the steady state, the clients receiving mostly deltas.
      */
     private void measure()
     {
         final int before = ann.replica.getSnapshotTick();
+        final int deltas = ann.kinds.getDelta();
         final long allocated = AllocationMeasure.steadyState(this::round, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(ann.replica.getSnapshotTick() > before + STEPS);
+        assertTrue(ann.kinds.getDelta() - deltas > STEPS / ServerConfig.DEFAULT_SNAPSHOT_INTERVAL);
+        assertEquals(0, server.replica.getOversizedSnapshots());
+        assertEquals(0, ann.replica.getDroppedSnapshots());
+    }
+
+    /**
+     * Measures the steady state over a loopback network, where both clients apply the same snapshots.
+     */
+    private void measureSame()
+    {
+        measure();
         assertEquals(BALLS, ann.state().size());
         assertEquals(ann.state(), bob.state());
-        assertEquals(0, server.replica.getOversizedSnapshots());
     }
 
     /**
@@ -143,7 +189,7 @@ final class ReplicationAllocationTest
     @Test
     void testMoving()
     {
-        measure();
+        measureSame();
     }
 
     /**
@@ -154,6 +200,32 @@ final class ReplicationAllocationTest
     void testChurn()
     {
         churn = true;
+        measureSame();
+    }
+
+    /**
+     * A third of the balls leave the relevance of each client and others enter it every snapshot: the removals and
+     * creations of the proxies through the deltas allocate nothing.
+     */
+    @Test
+    void testRelevance()
+    {
+        server.replica.setRelevanceFilter(this::isRelevant);
+        rig.run(SETTLE);
+        measure();
+        assertTrue(ann.state().size() < BALLS);
+    }
+
+    /**
+     * Under loss, duplication, reordering and latency, with balls created and removed: the snapshots lost, the
+     * baselines kept longer and the fragments allocate nothing.
+     */
+    @Test
+    void testConditions()
+    {
+        start(CONDITIONS);
+        churn = true;
+        rig.run(SETTLE * 10);
         measure();
     }
 }

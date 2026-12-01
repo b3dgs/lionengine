@@ -27,6 +27,7 @@ import java.util.List;
  * <li>{@link #POSITION}: unreliable position read into one reused instance, so that receiving allocates nothing.</li>
  * <li>{@link #BLOB}: reliable bytes written one by one, for the size limits.</li>
  * <li>{@link #PING}: unreliable bytes written one by one, for the size limits.</li>
+ * <li>{@link #BURST}: unreliable bytes cut into fragments, registered by the tests that use it.</li>
  * <li>{@link #COUNT}: reliable counter whose codec refuses a negative value with {@link NetReader#fail()}.</li>
  * </ul>
  */
@@ -44,6 +45,10 @@ final class TestMessages
     static final MessageType<byte[]> BLOB = new MessageType<>("test:blob", Delivery.RELIABLE, new BytesCodec());
     /** Unreliable bytes. */
     static final MessageType<byte[]> PING = new MessageType<>("test:ping", Delivery.UNRELIABLE, new BytesCodec());
+    /** Unreliable bytes cut into fragments, not in {@link #all()}. */
+    static final MessageType<byte[]> BURST = new MessageType<>("test:burst",
+                                                               Delivery.UNRELIABLE_FRAGMENTED,
+                                                               new BytesCodec());
     /** Reliable counter, negative refused. */
     static final MessageType<Integer> COUNT = new MessageType<>("test:count", Delivery.RELIABLE, new CountCodec());
 
