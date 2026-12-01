@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Render backend over OpenGL ES 2.0 or desktop OpenGL 2.1, for the platforms that give the {@link GlContext}
  * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
- * ADR-0047, ADR-0064, ADR-0114, ADR-0124, REQ-FE-002, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-002,
- * REQ-FILTER-003).
+ * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, REQ-FE-002, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001,
+ * REQ-FILTER-002, REQ-FILTER-003).
  *
  * <p>
  * Created for a platform with a {@link GlContext}, then attached to it before its start. Each
@@ -45,14 +45,15 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * Textures are uploaded at their first use or at {@code prepare}, and uploaded again from the pixel arrays they keep
  * after a context loss, as are the programs, buffers and render targets (ADR-0047). Output filters:
- * {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, and the registered custom filters with a fragment shader,
- * read at the registration from the given resources; the shader may declare {@code uniform sampler2D u_source},
- * {@code uniform vec2 u_sourceSize}, {@code uniform vec2 u_outputSize}, {@code uniform float u_time} and
- * {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the source). Every shader is compiled
- * with the header of the shading language version of the context ({@link GlContext#getShadingLanguageVersion()}):
- * {@code #version 100} and the highest fragment precision of the device on OpenGL ES 2.0, {@code #version 120} on
- * desktop OpenGL 2.1, so a filter shader is written in the subset both accept (ADR-0033). Thread: the runtime thread
- * of the platform, where the context is current.
+ * {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, the post filter {@link OutputFilter#CRT} (scanlines on the
+ * rows of the logical frame, a slight curvature and a vignette, fixed in its shader, ADR-0127), and the registered
+ * custom filters with a fragment shader, read at the registration from the given resources; the shader may declare
+ * {@code uniform sampler2D u_source}, {@code uniform vec2 u_sourceSize}, {@code uniform vec2 u_outputSize},
+ * {@code uniform float u_time} and {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the
+ * source). Every shader is compiled with the header of the shading language version of the context
+ * ({@link GlContext#getShadingLanguageVersion()}): {@code #version 100} and the highest fragment precision of the
+ * device on OpenGL ES 2.0, {@code #version 120} on desktop OpenGL 2.1, so a filter shader is written in the subset both
+ * accept (ADR-0033). Thread: the runtime thread of the platform, where the context is current.
  * </p>
  *
  * @since 11.0.0
@@ -100,7 +101,7 @@ public final class GlRenderBackend implements RenderBackend
         context = glContext;
         textures = new GlTextures(glContext);
         sprites = new GlSprites(platform.getLogicalWidth(), platform.getLogicalHeight(), version);
-        filters = new GlFilters(resources, version);
+        filters = new GlFilters(resources, version, platform.getLogicalWidth(), platform.getLogicalHeight());
         chain = new GlChain(filters, version);
     }
 
@@ -114,8 +115,9 @@ public final class GlRenderBackend implements RenderBackend
      * {@inheritDoc}
      *
      * <p>
-     * The scaling filters {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR}, and the registered custom
-     * filters that have a fragment shader (ADR-0064); {@code HQ2X} and CRT are not implemented yet.
+     * The scaling filters {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR}, the post filter
+     * {@link OutputFilter#CRT}, and the registered custom filters that have a fragment shader (ADR-0064, ADR-0127);
+     * {@code HQ2X} is not implemented yet.
      * </p>
      */
     @Override

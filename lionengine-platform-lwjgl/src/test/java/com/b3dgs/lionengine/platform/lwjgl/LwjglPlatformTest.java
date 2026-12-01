@@ -86,6 +86,17 @@ final class LwjglPlatformTest
     }
 
     /**
+     * Creates the display state of a monitor listing its video mode only.
+     *
+     * @param mode The video mode of the monitor.
+     * @return The display state, windowed.
+     */
+    private static LwjglDisplay display(DisplayMode mode)
+    {
+        return new LwjglDisplay(WIDTH, HEIGHT, List.of(mode), mode, LwjglFixtures.WINDOWED);
+    }
+
+    /**
      * Arguments are checked, and a failure of GLFW is reported by the constructor with its reason.
      */
     @Test
@@ -388,8 +399,8 @@ final class LwjglPlatformTest
     }
 
     /**
-     * {@code FULL_WINDOW} removes the decorations and covers the monitor; {@code FULL_SCREEN} falls back to it, with
-     * the reason; {@code WINDOWED} brings the decorated window back, centered.
+     * {@code FULL_WINDOW} removes the decorations and covers the monitor; {@code FULL_SCREEN} puts the window on the
+     * monitor at its mode; {@code WINDOWED} takes it back, decorated and centered.
      */
     @Test
     void testScreenModes()
@@ -406,12 +417,14 @@ final class LwjglPlatformTest
         platform.apply(LwjglFixtures.request(ScreenMode.FULL_SCREEN));
         platform.iterate();
         final EffectiveResult result = platform.getEffectiveResult();
-        assertEquals(ScreenMode.FULL_WINDOW, result.effective().screenMode());
-        assertEquals("FULL_SCREEN not supported, FULL_WINDOW used", result.reason());
-        assertFalse(platform.isSupported(ScreenMode.FULL_SCREEN));
+        assertEquals(ScreenMode.FULL_SCREEN, result.effective().screenMode());
+        assertFalse(result.degraded());
+        assertTrue(platform.isSupported(ScreenMode.FULL_SCREEN));
+        assertTrue(glfw.isFullScreen());
 
         platform.apply(LwjglFixtures.WINDOWED);
         platform.iterate();
+        assertFalse(glfw.isFullScreen());
         assertTrue(glfw.isDecorated());
         assertArrayEquals(new int[]
         {
@@ -453,21 +466,12 @@ final class LwjglPlatformTest
     @Test
     void testPacing()
     {
-        final LwjglDisplay display = new LwjglDisplay(WIDTH,
-                                                      HEIGHT,
-                                                      new DisplayMode(WIDTH, HEIGHT, 144, 0),
-                                                      LwjglFixtures.WINDOWED);
+        final LwjglDisplay display = display(new DisplayMode(WIDTH, HEIGHT, 144, 0));
         assertEquals(1_000_000_000L / 144, display.getFramePeriod(false));
         assertEquals(1_000_000_000L / LwjglDisplay.BACKGROUND_RATE, display.getFramePeriod(true));
-        final LwjglDisplay unknown = new LwjglDisplay(WIDTH,
-                                                      HEIGHT,
-                                                      new DisplayMode(WIDTH, HEIGHT, 0, 0),
-                                                      LwjglFixtures.WINDOWED);
+        final LwjglDisplay unknown = display(new DisplayMode(WIDTH, HEIGHT, 0, 0));
         assertEquals(1_000_000_000L / LwjglDisplay.DEFAULT_REFRESH_RATE, unknown.getFramePeriod(false));
-        final LwjglDisplay slow = new LwjglDisplay(WIDTH,
-                                                   HEIGHT,
-                                                   new DisplayMode(WIDTH, HEIGHT, 5, 0),
-                                                   LwjglFixtures.WINDOWED);
+        final LwjglDisplay slow = display(new DisplayMode(WIDTH, HEIGHT, 5, 0));
         assertEquals(1_000_000_000L / 5, slow.getFramePeriod(true));
 
         final long start = System.nanoTime();

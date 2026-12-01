@@ -29,11 +29,12 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * <p>
  * The surface is cleared to opaque black, then the logical frame is drawn into the presentation geometry, in device
  * pixels from the top-left corner. A chain of standard filters draws it scaled with nearest-neighbor sampling, or
- * bilinear filtering for {@link OutputFilter#BILINEAR}. A chain holding a custom filter runs on the GPU as the CPU
- * chain of the AWT renderer does (ADR-0064): the frame is scaled to the geometry size into a render target, by the
- * custom scaling filter or by the standard one; each post filter then runs on the result, the output of one being the
- * input of the next, in two render targets in turn; the result is drawn at the geometry position without scaling. The
- * targets are made at the first frame of a geometry size and of a context. Thread: the thread of the context.
+ * bilinear filtering for {@link OutputFilter#BILINEAR}. A chain holding a custom filter or a post filter (the standard
+ * CRT, ADR-0127) runs on the GPU as the CPU chain of the AWT renderer does (ADR-0064): the frame is scaled to the
+ * geometry size into a render target, by the custom scaling filter or by the standard one; each post filter then runs
+ * on the result, the output of one being the input of the next, in two render targets in turn; the result is drawn at
+ * the geometry position without scaling. The targets are made at the first frame of a geometry size and of a context.
+ * Thread: the thread of the context.
  * </p>
  */
 final class GlChain
@@ -42,16 +43,17 @@ final class GlChain
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
     /**
-     * Tells whether a chain holds a custom filter.
+     * Tells whether a chain needs the render targets: it holds a custom filter or a post filter.
      *
      * @param chain The chain.
-     * @return {@code true} if one of its filters is not standard.
+     * @return {@code true} if one of its filters is not standard or is a post filter.
      */
-    private static boolean hasCustom(List<OutputFilter> chain)
+    private static boolean hasPasses(List<OutputFilter> chain)
     {
         for (int i = 0; i < chain.size(); i++)
         {
-            if (!chain.get(i).isStandard())
+            final OutputFilter filter = chain.get(i);
+            if (!filter.isStandard() || filter.kind() == FilterKind.POST)
             {
                 return true;
             }
@@ -133,7 +135,7 @@ final class GlChain
             presenter.prepare(gl, current);
             final int texture;
             final int filter;
-            if (hasCustom(chain))
+            if (hasPasses(chain))
             {
                 texture = run(gl, frame, geometry, chain, current, (float) ((now - start) / NANOS_PER_SECOND));
                 gl.glBindFramebuffer(GlValues.FRAMEBUFFER, 0);

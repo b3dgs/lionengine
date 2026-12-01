@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: Phase 2 (after the first rendering backend), see `roadmap.md`
-- Affected modules: `platform-api`, `platform-awt`, `render-api`, `render-awt`, `render-opengl`, `platform-android`, `test-support`, `examples`
+- Affected modules: `platform-api`, `platform-awt`, `platform-lwjgl`, `render-api`, `render-awt`, `render-opengl`, `platform-android`, `test-support`, `examples`
 - Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
 - Applicable ADRs: [`ADR-0002`](../decisions/0002-display-modes-resolution-and-output-filtering.md), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0049`](../decisions/0049-interface-catalog-and-contract-skeleton.md), [`ADR-0060`](../decisions/0060-screen-mode-capability-fallback-display-listener-awt-modes.md), [`ADR-0061`](../decisions/0061-display-mode-list-nearest-selection-awt-full-screen-only.md)
 - Open questions involved: none (multi-monitor and HiDPI scope of version 11: [`ADR-0043`](../decisions/0043-display-v11-scope-default-monitor-device-pixels.md))
@@ -40,7 +40,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Review of the settings and HiDPI constraints (`REQ-DISPLAY-009`).
 5. Window size of the windowed screen mode (`REQ-DISPLAY-011`, [ADR-0102](../decisions/0102-window-size-of-the-windowed-screen-mode.md)), asked by the owner before the first showcase game.
 
-## State (2026-11-26)
+## State (2026-12-01)
 
 Batch 1 (2026-11-26), screen modes and the display event, with the example `ScreenModeExample` and its API-index row. The details this page leaves open follow ADR-0060 (owner delegation), within this page, ADR-0006 and ADR-0046:
 - Capability query: `Platform.isSupported(ScreenMode)`, fixed while the platform lives, at least one mode supported, `null` refused.
@@ -76,6 +76,8 @@ Batch 5 (2026-11-30), window size of the windowed screen mode, with the example 
 - `platform-awt`: the canvas gets the size as its preferred size, the window is packed and centered; bounds are the usable area of the default monitor less the decorations, measured when the window opens.
 - Headless platform: the surface starts at the window size of a `WINDOWED` initial request; a change is posted as a resize at the frame boundary; `HeadlessPlatform.setWindowBounds(width, height)` sets fake bounds.
 - Tests: `DisplayStateTest` (`testWindowSize`, `testInvalidWindowSize`), `HeadlessPlatformTest.testWindowSize`, `AwtDisplayTest` (`testWindowSize`, `testMaxContent`), platform test `AwtPlatformWindowTest.testWindowSize`, `WindowSizeExampleTest`.
+
+LWJGL platform (2026-12-01, [`platform-lwjgl.md`](platform-lwjgl.md) batches 1 and 2, ADR-0124 and ADR-0127): every screen mode is supported; `FULL_SCREEN` is exclusive, through `glfwSetWindowMonitor` on the primary monitor at the selected mode, GLFW giving the desktop mode back when the window leaves full screen, is iconified or closes; the display modes are the video modes GLFW lists for the primary monitor, in its order (sizes in the screen coordinates of GLFW, `OQ-174` on a scaled macOS screen); the mode changes only in `FULL_SCREEN`, is read back after each realization and is reported with the reasons of ADR-0061, as on `platform-awt`. `ScreenModeExample`, `DisplayModeExample` and `WindowSizeExample` run on it unchanged (`DisplayExamplesLwjglTest`).
 
 ## Lifecycle and concurrency
 

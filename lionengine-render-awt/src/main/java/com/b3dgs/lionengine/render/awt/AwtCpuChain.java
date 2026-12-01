@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
- * Chain of output filters run on the CPU when the effective chain holds a custom filter (ADR-0064, REQ-FILTER-003).
+ * Chain of output filters run on the CPU when the effective chain holds a custom filter or a post filter, such as the
+ * standard CRT (ADR-0064, ADR-0127, REQ-FILTER-002, REQ-FILTER-003).
  *
  * <p>
  * The logical frame is scaled to the size of the presentation geometry, by the custom scaling filter or by the

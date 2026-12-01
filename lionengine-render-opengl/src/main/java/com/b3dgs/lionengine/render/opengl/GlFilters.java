@@ -31,13 +31,14 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Output filters of the OpenGL renderer: the standard filters it implements and the registered custom filters with a
- * fragment shader (ADR-0062, ADR-0064, ADR-0114, REQ-FILTER-002, REQ-FILTER-003).
+ * fragment shader (ADR-0062, ADR-0064, ADR-0114, ADR-0127, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003).
  *
  * <p>
- * Implemented: {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR}, and every registered custom filter that has
- * a fragment shader, of the kind it was registered with. The shader text is read once, at the registration, from the
- * resources of the backend. {@link OutputFilter#HQ2X} and {@link OutputFilter#CRT} are not implemented yet: the
- * platform replaces or skips them and reports it (ADR-0006). Thread: the runtime thread.
+ * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#CRT} (the program of
+ * {@link GlShaders#CRT_FRAGMENT}, given the logical frame size), and every registered custom filter that has a fragment
+ * shader, of the kind it was registered with. The shader text is read once, at the registration, from the resources of
+ * the backend. {@link OutputFilter#HQ2X} is not implemented yet: the platform replaces it with bilinear and reports it
+ * (ADR-0006). Thread: the runtime thread.
  * </p>
  */
 final class GlFilters
@@ -51,7 +52,7 @@ final class GlFilters
     private final int version;
     /** Registered custom filters by registry id. */
     private final Map<String, CustomFilter> custom = new HashMap<>();
-    /** Programs of the registered custom filters with a fragment shader, by registry id. */
+    /** Programs of the CRT filter and of the registered custom filters with a fragment shader, by registry id. */
     private final Map<String, GlFilterProgram> programs = new HashMap<>();
 
     /**
@@ -60,11 +61,15 @@ final class GlFilters
      * @param resources The resources holding the shaders of the custom filters.
      * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
      *            {@value GlShaders#DESKTOP_120}.
+     * @param frameWidth The logical frame width in pixels, whose columns the CRT filter knows.
+     * @param frameHeight The logical frame height in pixels, whose rows the CRT scanlines follow.
      */
-    GlFilters(Resources resources, int version)
+    GlFilters(Resources resources, int version, int frameWidth, int frameHeight)
     {
         this.resources = resources;
         this.version = version;
+        programs.put(OutputFilter.CRT.id(),
+                     new GlFilterProgram(GlShaders.CRT_FRAGMENT, version, frameWidth, frameHeight));
     }
 
     /**
@@ -128,14 +133,16 @@ final class GlFilters
     {
         if (filter.isStandard())
         {
-            return OutputFilter.NONE.equals(filter) || OutputFilter.BILINEAR.equals(filter);
+            return OutputFilter.NONE.equals(filter)
+                   || OutputFilter.BILINEAR.equals(filter)
+                   || OutputFilter.CRT.equals(filter);
         }
         final CustomFilter registered = custom.get(filter.id());
         return registered != null && filter.equals(registered.getFilter()) && programs.containsKey(filter.id());
     }
 
     /**
-     * Returns the program of a custom filter.
+     * Returns the program of the CRT filter or of a custom filter.
      *
      * @param filter The filter, supported.
      * @return The program.

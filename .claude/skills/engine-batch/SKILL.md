@@ -117,6 +117,13 @@ Measured in a 4-processor cloud container (2026-11-28):
   of a rotated entry may take either texel in each renderer, so keep test pivots off the boundaries. The AWT screen
   capture shows a window and a frame later than they are presented: keep a capture once two consecutive ones are
   equal and not all black.
+- A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`
+  (`apt-get install -y glslang-tools`) and run `glslangValidator` on the shader with each header (`GlShaders.fragmentHeader(100)`
+  or `(120)` plus the body, dumped by a scratch class in the package); it prints nothing and exits `0` when the
+  shader compiles (LWJGL platform batch 2, 2026-12-01).
+- In the tests of `platform-lwjgl`, the package-private constructor `LwjglPlatform(..., glfw, true)` runs the frames by
+  hand (`iterate()`); the public one runs the loop inside `start` and blocks. A probe built on the public one never
+  returns. Under Xvfb, GLFW lists one video mode (the screen of the server, unknown refresh rate).
 - The LWJGL platform runs the loop on the thread that starts it: a test of a game on it runs `start` on the test
   thread and stops the loop from another thread through `LoopControl.stop()`, or sets the GLFW close flag from the
   loop thread (`GLFW.glfwSetWindowShouldClose`). Only one LWJGL platform may exist at a time: close each one
