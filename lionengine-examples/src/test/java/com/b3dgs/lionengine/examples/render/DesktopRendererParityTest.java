@@ -20,14 +20,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.AWTException;
+import java.awt.BufferCapabilities;
+import java.awt.Canvas;
+import java.awt.Graphics;
+import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsEnvironment;
-import java.awt.Point;
-import java.awt.Rectangle;
-import java.awt.Robot;
+import java.awt.image.BufferStrategy;
 import java.awt.image.BufferedImage;
+import java.awt.image.VolatileImage;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -80,8 +84,16 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * scale of 2 with black bars; then with bilinear filtering; then with a custom post filter that has a CPU version for
  * the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post filter, computed on the CPU
  * by the AWT renderer and by its shader on the OpenGL one, first at its default parameters, then tuned by the game
- * (stronger scanlines, curvature and vignette, the aperture grille on, ADR-0131). The AWT window is read with a screen capture of its
- * canvas, the OpenGL frame from its back buffer before it is shown.
+ * (stronger scanlines, curvature and vignette, the aperture grille on, ADR-0131).
+ * </p>
+ *
+ * <p>
+ * Neither frame is read from the screen. {@code render-awt} presents on a {@link RecordingCanvas}, whose buffer
+ * strategy, a {@link FrameRecorder}, draws into an accelerated image of the graphics configuration of the AWT window,
+ * with the Java2D pipeline of the screen (XRender under Xvfb), and keeps each frame shown; the OpenGL frame is read
+ * from its back buffer before it is shown. A screen capture depended on the window system: under Xvfb without a window
+ * manager, AWT could report the canvas at the origin of the screen, every capture was then black, and each
+ * {@code Robot.waitForIdle} took up to seconds, so a run made no capture, or ran for minutes.
  * </p>
  */
 @Tag("platform")
@@ -305,35 +317,48 @@ final class DesktopRendererParityTest
     }
 
     /**
-     * Presents with {@code render-awt} in an AWT window and reads the canvas from the screen.
+     * Presents with {@code render-awt} on the platform of an AWT window and reads each frame where the renderer draws it.
      *
      * @return The captures.
      */
     private static List<int[]> runAwt()
     {
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request(List.of()), new Log().getSink());
-        final AwtRenderBackend backend = new AwtRenderBackend(platform);
+        final FrameRecorder recorder = new FrameRecorder(platform);
+        final AwtRenderBackend backend = new AwtRenderBackend(withCanvas(platform, new RecordingCanvas(recorder)));
         backend.register(rows());
         platform.attach(backend);
-        final AwtSurface surface = platform.getCapability(AwtSurface.class);
-        final Robot robot;
-        try
+        return run(platform, backend, recorder::read);
+    }
+
+    /**
+     * Returns a view of a platform whose {@link AwtSurface} capability gives another canvas; every other call goes to
+     * the platform.
+     *
+     * @param platform The platform.
+     * @param canvas The canvas of the surface.
+     * @return The view.
+     */
+    private static Platform withCanvas(Platform platform, Canvas canvas)
+    {
+        final AwtSurface surface = () -> canvas;
+        return (Platform) Proxy.newProxyInstance(Platform.class.getClassLoader(), new Class<?>[]
         {
-            robot = new Robot();
-        }
-        catch (final AWTException exception)
+            Platform.class
+        }, (proxy, method, arguments) ->
         {
-            return Assumptions.abort("No screen capture here: " + exception.getMessage());
-        }
-        return run(platform, backend, () ->
-        {
-            robot.waitForIdle();
-            final Point location = surface.getCanvas().getLocationOnScreen();
-            final BufferedImage image = robot.createScreenCapture(new Rectangle(location.x,
-                                                                                location.y,
-                                                                                SURFACE_WIDTH,
-                                                                                SURFACE_HEIGHT));
-            return image.getRGB(0, 0, SURFACE_WIDTH, SURFACE_HEIGHT, null, 0, SURFACE_WIDTH);
+            if ("getCapability".equals(method.getName()) && AwtSurface.class.equals(arguments[0]))
+            {
+                return surface;
+            }
+            try
+            {
+                return method.invoke(platform, arguments);
+            }
+            catch (final InvocationTargetException exception)
+            {
+                throw exception.getCause();
+            }
         });
     }
 
@@ -457,8 +482,8 @@ final class DesktopRendererParityTest
 
     /**
      * State of a run: a capture is kept once the surface has its size, {@value #PERIOD} frames after the request, and
-     * when two consecutive captures are the same and not black (a window system shows a window and a frame later than
-     * they are presented).
+     * when two consecutive captures are the same and not black (a request is applied at a frame boundary, and the
+     * surface takes its size from the window once the window system reports it).
      */
     private static final class Session
     {
@@ -528,6 +553,120 @@ final class DesktopRendererParityTest
             {
                 loop.stop();
             }
+        }
+    }
+
+    /**
+     * Buffer strategy given to {@code render-awt} instead of the one of the AWT window: it draws into an accelerated
+     * image of the graphics configuration of the window, of the surface size, the kind of image the buffer strategy of
+     * the window draws into, and keeps a copy of each frame shown. Thread: the runtime thread, once the window is open.
+     */
+    private static final class FrameRecorder extends BufferStrategy
+    {
+        /** Platform of the window, for its canvas and its surface size. */
+        private final Platform platform;
+        /** Image drawn into, {@code null} before the first frame. */
+        private VolatileImage buffer;
+        /** Copy of the last frame shown, {@code null} before the first one. */
+        private BufferedImage shown;
+
+        /**
+         * Creates the recorder.
+         *
+         * @param platform The platform of the window, with the {@link AwtSurface} capability.
+         */
+        FrameRecorder(Platform platform)
+        {
+            super();
+            this.platform = platform;
+        }
+
+        /**
+         * Reads the last frame shown.
+         *
+         * @return The pixels of the surface, ARGB from the top-left corner.
+         */
+        int[] read()
+        {
+            return shown.getRGB(0, 0, SURFACE_WIDTH, SURFACE_HEIGHT, null, 0, SURFACE_WIDTH);
+        }
+
+        /**
+         * Returns the graphics configuration of the window canvas.
+         *
+         * @return The configuration the window is drawn with.
+         */
+        private GraphicsConfiguration getConfiguration()
+        {
+            return platform.getCapability(AwtSurface.class).getCanvas().getGraphicsConfiguration();
+        }
+
+        @Override
+        public BufferCapabilities getCapabilities()
+        {
+            return getConfiguration().getBufferCapabilities();
+        }
+
+        @Override
+        public Graphics getDrawGraphics()
+        {
+            final GraphicsConfiguration configuration = getConfiguration();
+            final int width = platform.getSurfaceWidth();
+            final int height = platform.getSurfaceHeight();
+            if (buffer == null
+                || buffer.getWidth() != width
+                || buffer.getHeight() != height
+                || buffer.validate(configuration) == VolatileImage.IMAGE_INCOMPATIBLE)
+            {
+                buffer = configuration.createCompatibleVolatileImage(width, height);
+            }
+            return buffer.createGraphics();
+        }
+
+        @Override
+        public boolean contentsLost()
+        {
+            return buffer.contentsLost();
+        }
+
+        @Override
+        public boolean contentsRestored()
+        {
+            return false;
+        }
+
+        @Override
+        public void show()
+        {
+            shown = buffer.getSnapshot();
+        }
+    }
+
+    /**
+     * Canvas handed to {@code render-awt}, never shown: its buffer strategy is a {@link FrameRecorder}. Not meant to be
+     * serialized: no {@code serialVersionUID} is declared (Sonar S4926).
+     */
+    @SuppressWarnings("serial")
+    private static final class RecordingCanvas extends Canvas
+    {
+        /** Buffer strategy of the canvas. */
+        private final transient BufferStrategy strategy;
+
+        /**
+         * Creates the canvas.
+         *
+         * @param strategy The buffer strategy of the canvas.
+         */
+        RecordingCanvas(BufferStrategy strategy)
+        {
+            super();
+            this.strategy = strategy;
+        }
+
+        @Override
+        public BufferStrategy getBufferStrategy()
+        {
+            return strategy;
         }
     }
 
