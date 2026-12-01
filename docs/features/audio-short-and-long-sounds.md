@@ -43,7 +43,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 6. `audio-javasound` (`REQ-AUDIO-002`).
 7. Mixer groups and fades (`REQ-AUDIO-012`).
 8. `audio-codec-ogg` (desktop OGG Vorbis with JOrbis, approved by the owner on 2026-11-27; its register entry is completed by the batch, ADR-0032, ADR-0073).
-9. `audio-android` in Phase 4.
+9. `audio-android` in Phase 4, planned as [`android-frontend.md`](android-frontend.md) batch 4, whose page holds its expected behavior and open points.
 
 ## State (2026-11-27)
 

@@ -82,10 +82,18 @@ Measured in a 4-processor cloud container (2026-11-28):
   request. The rest of the Android build runs locally (network batch 7, 2026-12-01): unzip the latest
   `commandlinetools-linux-*_latest.zip` of `dl.google.com/android/repository` into
   `<scratchpad>/android-sdk/cmdline-tools/latest`, accept the licenses (`yes | sdkmanager --sdk_root=... --licenses`),
-  install `"platforms;android-37" platform-tools`, then after `mvn -B -q install -DskipTests` run in `android/`
-  `ANDROID_HOME=<sdk> ./gradlew --no-daemon :api-lint:lintDebug :verification:verifyDebugDex
-  :verification:verifyReleaseDex :verification:assembleDebugAndroidTest` (lint, D8, R8, test APK; a few minutes the
-  first time, the Gradle plugin downloading the build tools itself).
+  install `"platforms;android-37.0" platform-tools` (the package is `android-37.0`; `android-37` is not found), then
+  after `mvn -B -q install -DskipTests` run in `android/` `ANDROID_HOME=<sdk> ./gradlew --no-daemon :api-lint:lintDebug
+  :verification:verifyDebugDex :verification:verifyReleaseDex :verification:assembleDebugAndroidTest
+  :examples:assembleDebug` (lint, D8, R8, test APK, examples APK; a few minutes the first time, the Gradle plugin
+  downloading the build tools itself), then `python3 -I scripts/check-api-index.py --android`.
+- GL code of `render-opengl` cannot be trusted from `FakeGl` alone (Android batch 1, 2026-12-01): run it once on a real
+  OpenGL ES driver, Mesa llvmpipe under `xvfb-run -a`, through a temporary `Gl` binding over LWJGL 3 (`lwjgl`,
+  `lwjgl-glfw`, `lwjgl-opengles` and their `natives-linux`, fetched into the scratchpad with
+  `mvn dependency:copy-dependencies`; a hidden GLFW window with `GLFW_OPENGL_ES_API` 2.0, the JVM option
+  `-Dorg.lwjgl.opengles.explicitInit=true` and `GLES.create(GLFW::glfwGetProcAddress)`, since the container has no
+  `libGLESv2`), and compare `glReadPixels` with the AWT renderer on the same commands. Keep the harness in the
+  scratchpad, never in the repository (no LWJGL dependency is recorded), and report the result in the pull request.
 
 ## 4. Pre-push sequence
 

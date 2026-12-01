@@ -29,9 +29,9 @@ import com.b3dgs.lionengine.platform.MulticastLock;
  * <p>
  * Wraps a {@code WifiManager.MulticastLock} (API 4) of the application context, created not reference-counted, so that
  * {@link #acquire()} on a held lock and {@link #release()} on a released one change nothing. The manifest of this
- * module declares {@code android.permission.CHANGE_WIFI_MULTICAST_STATE}, merged into the game's manifest. The Android
- * platform object returns it from {@code getCapability(MulticastLock.class)}; until that object exists (Android
- * frontend, roadmap Phase 4), {@link #create(Context)} gives it. Threads: the runtime thread.
+ * module declares {@code android.permission.CHANGE_WIFI_MULTICAST_STATE}, merged into the game's manifest.
+ * {@link AndroidPlatform} returns it from {@code getCapability(MulticastLock.class)} (ADR-0114); {@link #create(Context)}
+ * gives it without a platform. Threads: the runtime thread.
  * </p>
  *
  * @since 11.0.0

@@ -63,8 +63,8 @@ State (2026-11-25): done are the `core` foundation, the loop, the controllable c
 
 ## Phase 4 — platforms
 
-- Android frontend: `platform-android`, `audio-android`, `input-android`, `graphics-android`, on top of the already verified Android/DEX pipeline;
-- `render-opengl` with the GPU filters (CRT);
+- Android frontend ([`features/android-frontend.md`](features/android-frontend.md), started at the owner's request of 2026-12-01 beside Phase 5): batch 1, `render-opengl` over the GL binding of the platform, `AndroidPlatform` with the loop on its GL thread and the `android/examples` application, done on 2026-12-01, ADR-0114; then `resources-android` and `graphics-android`, `input-android`, `audio-android`, the Android display modes with the GPU filters, the showcase games on Android with the Android measurements;
+- `render-opengl` with the GPU filters (CRT) and its desktop binding, with [`features/output-filtering.md`](features/output-filtering.md) batch 4;
 - desktop gamepad adapter, with its dependency recorded (ADR-0035);
 - monitor selection, if a game needs it (a new ADR; version 11 uses the default monitor and device pixels, ADR-0043).
 

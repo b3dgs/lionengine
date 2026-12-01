@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android examples (ADR-0114): one activity per example, each a full-screen game surface. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:label="LionEngine examples"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+
+        <!-- The platform handles rotation and resizing itself: the activity is not recreated (AndroidPlatform). -->
+        <activity
+            android:name=".MovingRectangleAndroid"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>

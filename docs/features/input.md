@@ -38,12 +38,12 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 2. `input-awt`: keyboard and mouse (`REQ-IN-002`).
 3. Analog values, dead zone, pointer inverse scaling (`REQ-IN-004`).
 4. Focus loss, hot-plug, players (`REQ-IN-005`, `REQ-MP-001`).
-5. `input-android` (Phase 4).
+5. `input-android` (Phase 4), planned as [`android-frontend.md`](android-frontend.md) batch 3, whose page holds its expected behavior and open points.
 6. Key capture: the first button pressed in a step (`REQ-IN-006`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games, before batch 5.
 
 ## State (2026-11-30)
 
-Batches 1 to 4 and 6 are done; batch 5 (`input-android`, Phase 4) remains.
+Batches 1 to 4 and 6 are done; batch 5 (`input-android`, Phase 4, [`android-frontend.md`](android-frontend.md) batch 3) remains.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 

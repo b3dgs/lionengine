@@ -1,0 +1,564 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.platform.android;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import android.app.Activity;
+import android.graphics.Point;
+import android.os.Build;
+import android.os.Looper;
+import android.view.Display;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.LogSink;
+import com.b3dgs.lionengine.LoopDriver;
+import com.b3dgs.lionengine.WorkerPool;
+import com.b3dgs.lionengine.platform.CloseListener;
+import com.b3dgs.lionengine.platform.DisplayListener;
+import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.MulticastLock;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.opengl.GlContext;
+
+/**
+ * Platform of an Android activity, rendering with OpenGL ES 2.0 (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040,
+ * ADR-0043, ADR-0046, ADR-0052, ADR-0114, REQ-FE-001, REQ-FE-002, REQ-RT-008, REQ-PLATFORM-002).
+ *
+ * <p>
+ * The game keeps its own activity, of any base class. In its {@code onCreate}, on the main thread, it creates the
+ * platform with the logical frame size, the initial request and the log sink (for example an {@link AndroidLogSink}),
+ * attaches a {@code GlRenderBackend} of {@code render-opengl}, and calls {@link #start(LoopDriver, Inbox)}, which
+ * returns at once: the surface becomes the content of the activity (unless the game placed {@link #getView()} in its
+ * own layout first), takes the focus, keeps the screen on, and hides the system bars. The loop runs on the GL thread
+ * of the surface, one iteration per frame, paced by the display (vertical synchronization). The platform follows the
+ * lifecycle of its activity itself: the game forwards nothing.
+ * </p>
+ *
+ * <p>
+ * Lifecycle: when the activity is paused the loop is paused and the GL thread stops, so the loop does not run in the
+ * background (no background frame rate, ADR-0052); when it resumes, the loop resumes without catching up the time
+ * spent. Focus changes are posted as focus events. The back key (or the back callback from API 33) is a close
+ * request: the loop stops unless a {@link CloseListener} vetoes it. When the loop stops, the platform finishes the
+ * activity; when the activity is destroyed, the platform stops the loop and closes its worker pool, and the game
+ * releases what it holds in its {@code onDestroy}, after calling {@code super.onDestroy()}: the GL thread no longer
+ * runs then, and the GL objects went with the surface. The game declares the configuration changes it handles itself
+ * in its manifest ({@code android:configChanges}, at least {@code orientation|screenSize|screenLayout|keyboardHidden}),
+ * so that a rotation resizes the surface instead of recreating the activity; an activity recreated by the system
+ * starts a new game. Each new GL context after the first is posted as a context loss followed by a restoration; the
+ * renderer makes its objects again.
+ * </p>
+ *
+ * <p>
+ * Display: {@link ScreenMode#FULL_WINDOW} only, with the system bars hidden; one display mode, the current mode of the
+ * default display (real size in device pixels, refresh rate, bit depth unknown); the rest is reported in the effective
+ * result. Capabilities: {@link GlContext} (the binding and the context of the GL thread) and, on a device with Wi-Fi,
+ * {@link MulticastLock}. The worker pool has one worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)}
+ * and {@link #getView()} on the main thread; the other methods on the runtime thread, which is the GL thread.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class AndroidPlatform implements Platform
+{
+    /** Number of loading workers on Android (ADR-0031). */
+    private static final int WORKERS = 1;
+    /** Message of a second start. */
+    private static final String ERROR_STARTED = "Android platform already started";
+    /** Message of a call from another thread than the main thread. */
+    private static final String ERROR_THREAD = "Call the Android platform on the main thread";
+    /** Flags of the system bars hidden below API 30: immersive and sticky (API 19). */
+    @SuppressWarnings("deprecation")
+    private static final int IMMERSIVE = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                         | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                         | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+
+    /**
+     * Reads the display mode of the default display.
+     *
+     * @param activity The activity.
+     * @return The real size in device pixels and the refresh rate, the bit depth unknown.
+     */
+    @SuppressWarnings("deprecation")
+    private static DisplayMode readDisplayMode(Activity activity)
+    {
+        final Display display = activity.getWindowManager().getDefaultDisplay();
+        final Point size = new Point();
+        display.getRealSize(size);
+        return new DisplayMode(size.x, size.y, Math.round(display.getRefreshRate()), DisplayMode.UNKNOWN);
+    }
+
+    /**
+     * Checks that the caller is the main thread.
+     *
+     * @throws IllegalStateException If it is another thread.
+     */
+    private static void checkMainThread()
+    {
+        if (Looper.getMainLooper().getThread() != Thread.currentThread())
+        {
+            throw new IllegalStateException(ERROR_THREAD);
+        }
+    }
+
+    /** Close listeners. */
+    private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
+    /** Loading workers. */
+    private final AndroidWorkerPool workerPool = new AndroidWorkerPool(WORKERS);
+    /** Renderer of the surface and GL context capability. */
+    private final AndroidRenderer renderer = new AndroidRenderer();
+    /** Activity of the platform. */
+    private final Activity activity;
+    /** Log sink. */
+    private final LogSink logSink;
+    /** Logical frame width in pixels. */
+    private final int logicalWidth;
+    /** Logical frame height in pixels. */
+    private final int logicalHeight;
+    /** Display state. */
+    private final AndroidDisplay display;
+    /** Surface of the activity. */
+    private final AndroidView view;
+    /** Wi-Fi multicast lock, {@code null} on a device without Wi-Fi. */
+    private final AndroidMulticastLock multicastLock;
+    /** Observer of the lifecycle, {@code null} until the start. */
+    private AndroidLifecycle lifecycle;
+    /** Back callback from API 33, {@code null} if none. */
+    private Object backCallback;
+    /** Pending display request, applied at the next frame boundary; runtime thread. */
+    private DisplayRequest pending;
+    /** Game loop, {@code null} until the start. */
+    private volatile LoopDriver driver;
+    /** Inbox of the loop, {@code null} until the start. */
+    private volatile Inbox inbox;
+    /** Whether the loop stopped; written on the GL thread. */
+    private volatile boolean stopped;
+    /** Last surface width reported by the GL thread. */
+    private volatile int surfaceWidth;
+    /** Last surface height reported by the GL thread. */
+    private volatile int surfaceHeight;
+
+    /**
+     * Creates the platform of an activity, on the main thread, in its {@code onCreate}. The initial request is applied
+     * at once; the surface is created, not shown before the start.
+     *
+     * @param activity The activity of the game (never {@code null}).
+     * @param logicalWidth The logical frame width in pixels (positive).
+     * @param logicalHeight The logical frame height in pixels (positive).
+     * @param request The initial display request (never {@code null}).
+     * @param logSink The log sink of the platform (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null} or a size is not positive.
+     * @throws IllegalStateException If not called on the main thread.
+     */
+    public AndroidPlatform(Activity activity,
+                           int logicalWidth,
+                           int logicalHeight,
+                           DisplayRequest request,
+                           LogSink logSink)
+    {
+        if (activity == null || logicalWidth <= 0 || logicalHeight <= 0 || request == null || logSink == null)
+        {
+            throw new IllegalArgumentException("Invalid Android platform: " + logicalWidth + 'x' + logicalHeight);
+        }
+        checkMainThread();
+        this.activity = activity;
+        this.logicalWidth = logicalWidth;
+        this.logicalHeight = logicalHeight;
+        this.logSink = logSink;
+        display = new AndroidDisplay(logicalWidth, logicalHeight, readDisplayMode(activity), request);
+        view = new AndroidView(activity);
+        multicastLock = AndroidMulticastLock.create(activity);
+    }
+
+    /**
+     * Returns the surface, a view of the activity. The game may place it in its own layout before the start; otherwise
+     * the start makes it the content of the activity.
+     *
+     * @return The surface (never {@code null}).
+     */
+    public View getView()
+    {
+        return view;
+    }
+
+    /**
+     * Posts an event with the last surface size.
+     *
+     * @param kind The kind of event.
+     */
+    void post(PlatformEvent.Kind kind)
+    {
+        inbox.post(new AndroidEvent(this, kind, surfaceWidth, surfaceHeight));
+    }
+
+    /**
+     * Posts a resize of the surface, on the GL thread.
+     *
+     * @param width The surface width in device pixels.
+     * @param height The surface height in device pixels.
+     */
+    void resized(int width, int height)
+    {
+        surfaceWidth = width;
+        surfaceHeight = height;
+        post(PlatformEvent.Kind.SURFACE_RESIZED);
+    }
+
+    /**
+     * Runs one iteration of the loop on the GL thread, after the pending display request; finishes the activity once
+     * the loop stopped or failed. A failure is rethrown on the GL thread.
+     */
+    void frame()
+    {
+        if (!stopped)
+        {
+            boolean running = false;
+            try
+            {
+                applyPending();
+                driver.iterate();
+                running = driver.isRunning();
+            }
+            finally
+            {
+                if (!running)
+                {
+                    stopped = true;
+                    activity.runOnUiThread(activity::finish);
+                }
+            }
+        }
+    }
+
+    /**
+     * Applies an event on the runtime thread.
+     *
+     * @param event The event.
+     */
+    void deliver(AndroidEvent event)
+    {
+        switch (event.getKind())
+        {
+            case SURFACE_RESIZED ->
+            {
+                if (display.resize(event.getSurfaceWidth(), event.getSurfaceHeight()))
+                {
+                    display.post(inbox);
+                }
+            }
+            case CLOSE_REQUESTED -> close();
+            default ->
+            {
+                // Background and foreground are applied on the main thread; focus and context are informative.
+            }
+        }
+    }
+
+    /**
+     * Resumes the loop and the GL thread, when the activity is resumed.
+     */
+    void resumed()
+    {
+        driver.resume();
+        view.onResume();
+        hideSystemBars();
+        post(PlatformEvent.Kind.FOREGROUND);
+    }
+
+    /**
+     * Pauses the loop and the GL thread, when the activity is paused.
+     */
+    void paused()
+    {
+        driver.pause();
+        view.onPause();
+        post(PlatformEvent.Kind.BACKGROUND);
+    }
+
+    /**
+     * Stops the loop and releases the platform, when the activity is destroyed.
+     */
+    void destroyed()
+    {
+        driver.stop();
+        workerPool.close();
+        activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
+        AndroidBack.unregister(activity, backCallback);
+    }
+
+    /**
+     * Posts a focus change, and hides the system bars again with the focus.
+     *
+     * @param focused {@code true} if the window has the focus.
+     */
+    void focusChanged(boolean focused)
+    {
+        post(focused ? PlatformEvent.Kind.FOCUS_GAINED : PlatformEvent.Kind.FOCUS_LOST);
+        if (focused)
+        {
+            hideSystemBars();
+        }
+    }
+
+    /**
+     * Posts a close request, from the back key or the back callback.
+     */
+    void requestClose()
+    {
+        post(PlatformEvent.Kind.CLOSE_REQUESTED);
+    }
+
+    /**
+     * Hides the system bars, on the main thread.
+     */
+    @SuppressWarnings("deprecation")
+    private void hideSystemBars()
+    {
+        final Window window = activity.getWindow();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+        {
+            window.setDecorFitsSystemWindows(false);
+            final WindowInsetsController controller = window.getInsetsController();
+            if (controller != null)
+            {
+                controller.hide(WindowInsets.Type.systemBars());
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        }
+        else
+        {
+            window.getDecorView().setSystemUiVisibility(IMMERSIVE);
+        }
+    }
+
+    /**
+     * Applies the pending display request at the frame boundary and posts its result.
+     */
+    private void applyPending()
+    {
+        if (pending != null)
+        {
+            final DisplayRequest request = pending;
+            pending = null;
+            display.apply(request);
+            display.post(inbox);
+        }
+    }
+
+    /**
+     * Stops the loop unless a close listener vetoes it.
+     */
+    private void close()
+    {
+        for (final CloseListener listener : listeners)
+        {
+            if (!listener.onCloseRequested())
+            {
+                return;
+            }
+        }
+        driver.stop();
+    }
+
+    @Override
+    public <T> T getCapability(Class<T> type)
+    {
+        Object capability = null;
+        if (GlContext.class.equals(type))
+        {
+            capability = renderer;
+        }
+        else if (MulticastLock.class.equals(type))
+        {
+            capability = multicastLock;
+        }
+        return capability == null ? null : type.cast(capability);
+    }
+
+    @Override
+    public boolean hasCapability(Class<?> type)
+    {
+        return getCapability(type) != null;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Called on the main thread, in the {@code onCreate} of the activity; returns at once. The loop runs on the GL
+     * thread once the surface exists.
+     * </p>
+     *
+     * @throws IllegalStateException If the platform is already started or not called on the main thread.
+     */
+    @Override
+    public void start(LoopDriver driver, Inbox inbox)
+    {
+        if (driver == null || inbox == null)
+        {
+            throw new IllegalArgumentException("Driver and inbox must not be null");
+        }
+        checkMainThread();
+        if (this.driver != null)
+        {
+            throw new IllegalStateException(ERROR_STARTED);
+        }
+        this.driver = driver;
+        this.inbox = inbox;
+        renderer.setPlatform(this);
+        view.setPlatform(this);
+        view.setRenderer(renderer);
+        if (view.getParent() == null)
+        {
+            activity.setContentView(view);
+        }
+        view.requestFocus();
+        activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        hideSystemBars();
+        lifecycle = new AndroidLifecycle(activity, this);
+        activity.getApplication().registerActivityLifecycleCallbacks(lifecycle);
+        backCallback = AndroidBack.register(activity, this);
+    }
+
+    @Override
+    public void attach(RenderBackend backend)
+    {
+        if (backend == null)
+        {
+            throw new IllegalArgumentException("Render backend must not be null");
+        }
+        if (driver != null)
+        {
+            throw new IllegalStateException(ERROR_STARTED);
+        }
+        display.attach(backend);
+    }
+
+    @Override
+    public WorkerPool getWorkerPool()
+    {
+        return workerPool;
+    }
+
+    @Override
+    public LogSink getLogSink()
+    {
+        return logSink;
+    }
+
+    @Override
+    public void addCloseListener(CloseListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Close listener must not be null");
+        }
+        listeners.add(listener);
+    }
+
+    @Override
+    public void removeCloseListener(CloseListener listener)
+    {
+        listeners.remove(listener);
+    }
+
+    @Override
+    public void addDisplayListener(DisplayListener listener)
+    {
+        display.addListener(listener);
+    }
+
+    @Override
+    public void removeDisplayListener(DisplayListener listener)
+    {
+        display.removeListener(listener);
+    }
+
+    @Override
+    public boolean isSupported(ScreenMode mode)
+    {
+        return display.isSupported(mode);
+    }
+
+    @Override
+    public List<DisplayMode> getDisplayModes()
+    {
+        return display.getDisplayModes();
+    }
+
+    @Override
+    public DisplayRequest apply(DisplayRequest request)
+    {
+        if (request == null)
+        {
+            throw new IllegalArgumentException("Display request must not be null");
+        }
+        pending = request;
+        return request;
+    }
+
+    @Override
+    public EffectiveResult getEffectiveResult()
+    {
+        return display.getResult();
+    }
+
+    @Override
+    public PresentationGeometry getPresentationGeometry()
+    {
+        return display.getGeometry();
+    }
+
+    @Override
+    public int getLogicalWidth()
+    {
+        return logicalWidth;
+    }
+
+    @Override
+    public int getLogicalHeight()
+    {
+        return logicalHeight;
+    }
+
+    @Override
+    public int getSurfaceWidth()
+    {
+        return display.getSurfaceWidth();
+    }
+
+    @Override
+    public int getSurfaceHeight()
+    {
+        return display.getSurfaceHeight();
+    }
+}
