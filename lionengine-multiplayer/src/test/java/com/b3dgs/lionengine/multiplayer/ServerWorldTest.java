@@ -406,10 +406,10 @@ final class ServerWorldTest
     }
 
     /**
-     * A session with the schema hash and the snapshot type but without the acknowledgement type is refused.
+     * A session with the schema hash and the snapshot type but without the input type is refused.
      */
     @Test
-    void testConstructorWithoutAckType()
+    void testConstructorWithoutInputType()
     {
         final ReplicationSchema schema = new Side().schema;
         final ServerConfig config = new ServerConfig("Test", ReplicationRig.GAME, 1);

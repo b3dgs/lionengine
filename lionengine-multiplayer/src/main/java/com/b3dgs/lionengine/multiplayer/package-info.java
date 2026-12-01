@@ -26,6 +26,8 @@
  * {@link com.b3dgs.lionengine.multiplayer.Replicated} and sends complete snapshots of them; a
  * {@link com.b3dgs.lionengine.multiplayer.ClientWorld} mirrors them as proxies carrying
  * {@link com.b3dgs.lionengine.multiplayer.NetProxy}, applied with an explicit flush between two world updates, and
- * refuses the structural changes game code makes to them. Everything runs on the runtime thread; no thread is started.
+ * refuses the structural changes game code makes to them. Each client sends the input of its player every tick as
+ * {@link com.b3dgs.lionengine.multiplayer.InputFrame}s, and the server world drives the {@code InputState} of each
+ * player from them (ADR-0118). Everything runs on the runtime thread; no thread is started.
  */
 package com.b3dgs.lionengine.multiplayer;

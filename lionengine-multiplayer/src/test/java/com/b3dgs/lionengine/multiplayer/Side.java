@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The world of one side of the tests: its schema with two object types ({@link TestTraits#BALL}, and
- * {@link TestTraits#CRATE} predicted) whose factories add a {@link Tag}, the storages of the six test traits, and the
- * encoded state of its replicated objects for comparisons.
+ * {@link TestTraits#CRATE} predicted) whose factories add a {@link Tag} and the actions of {@link TestInputs}, the
+ * storages of the six test traits, and the encoded state of its replicated objects for comparisons.
  */
 class Side
 {
@@ -93,6 +93,7 @@ class Side
         schema = TestTraits.traits()
                            .addObjectType(TestTraits.BALL, balls)
                            .addPredictedObjectType(TestTraits.CRATE, crates)
+                           .setActions(TestInputs.ACTIONS)
                            .build();
         tags = world.register(Tag.TYPE);
         balls.setTags(tags);

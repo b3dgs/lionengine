@@ -23,6 +23,12 @@ import com.b3dgs.lionengine.network.NetWriter;
  * The bytes of one encoded snapshot, reused: the value of the message type of the snapshots (ADR-0113, ADR-0115).
  *
  * <p>
+ * Every snapshot is preceded on the wire by the acknowledgement of the input frames of its player (varint, the tick of
+ * the newest frame the server took from that player plus one, {@code 0} for none, ADR-0118), held apart from the bytes
+ * by {@link #getFrameAck()}.
+ * </p>
+ *
+ * <p>
  * Wire layout of a complete snapshot: the kind byte {@value #COMPLETE}, the server tick (varint), the object count
  * (varint), then for each object by ascending network id: the network id, the rank of its object type and its owner
  * (varints), the mask of its replicated traits (varlong, bit {@code r} for the trait of rank {@code r}), then for each
@@ -70,10 +76,30 @@ final class SnapshotMessage
     private byte[] data;
     /** The number of bytes used. */
     private int length;
+    /** The tick of the newest input frame acknowledged, {@link PlayerBaseline#NONE} for none. */
+    private int frameAck = PlayerBaseline.NONE;
     /** The value of the last varint peeked. */
     private long peeked;
     /** The index after the last varint peeked, {@code -1} if malformed. */
     private int peekedEnd;
+
+    /**
+     * Returns the size of an unsigned varint.
+     *
+     * @param value The value, its 32 bits unsigned.
+     * @return The bytes {@link NetWriter#writeVarInt(int)} writes for it.
+     */
+    static int sizeOfVarInt(int value)
+    {
+        int size = 1;
+        int rest = value >>> GROUP_BITS;
+        while (rest != 0)
+        {
+            size++;
+            rest >>>= GROUP_BITS;
+        }
+        return size;
+    }
 
     /**
      * Creates an empty message of {@value #CAPACITY} bytes.
@@ -91,6 +117,26 @@ final class SnapshotMessage
     SnapshotMessage(int capacity)
     {
         data = new byte[capacity];
+    }
+
+    /**
+     * Sets the acknowledgement of the input frames.
+     *
+     * @param tick The tick of the newest input frame taken, or {@link PlayerBaseline#NONE} for none.
+     */
+    void setFrameAck(int tick)
+    {
+        frameAck = tick;
+    }
+
+    /**
+     * Returns the acknowledgement of the input frames.
+     *
+     * @return The tick of the newest input frame taken, or {@link PlayerBaseline#NONE} for none.
+     */
+    int getFrameAck()
+    {
+        return frameAck;
     }
 
     /**
@@ -224,12 +270,13 @@ final class SnapshotMessage
     }
 
     /**
-     * Takes the bytes of another message.
+     * Takes the bytes and the acknowledgement of the input frames of another message.
      *
      * @param other The message.
      */
     void copyFrom(SnapshotMessage other)
     {
+        frameAck = other.frameAck;
         length = 0;
         append(other.data, 0, other.length);
     }

@@ -18,13 +18,15 @@ package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.MessageListener;
 import com.b3dgs.lionengine.network.NetworkClient;
 
 /**
- * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, and mirrors the replicated
- * objects of the server as proxies (REQ-MP-004, REQ-MP-006, REQ-MP-007, REQ-MP-008, ADR-0030, ADR-0038, ADR-0113,
- * ADR-0115).
+ * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, mirrors the replicated
+ * objects of the server as proxies, and sends the input frames of the local player (REQ-MP-004, REQ-MP-006, REQ-MP-007,
+ * REQ-MP-008, REQ-MP-009, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -49,17 +51,32 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * {@link Replicated}, {@link NetProxy} and the traits of their factory, and the world is flushed; then every replicated
  * trait the snapshot holds is written (added if missing), those it no longer holds are removed, and the world is
  * flushed again (explicit flushes, ADR-0030 decision 2);</li>
- * <li>while connected, acknowledges the snapshot applied to the server, which uses it as the baseline of its next
- * deltas to this client (a reset at the first update);</li>
- * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush.</li>
+ * <li>samples the input frame of the client tick from the input source ({@link #setInputSource(InputState)}),
+ * quantizes it, and advances the local input ({@link #getInput()}) with the decoded frame;</li>
+ * <li>while connected, sends to the server the acknowledgement of the newest snapshot applied, the baseline of its next
+ * deltas to this client (a reset until the first snapshot applied), and the input frames the server has not
+ * acknowledged, up to the 32 newest;</li>
+ * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush; then advances the client tick.</li>
  * </ol>
  *
  * <p>
  * <b>Convergence.</b> After an applied snapshot of tick {@code T}, the replicated objects of the client are those the
  * server sent for tick {@code T}, and the replicated traits of the proxies hold the values of the server at tick
  * {@code T} exactly, as their codecs carry them, whatever was lost, duplicated, reordered or delayed before: every
- * replicated trait of every proxy is written at each snapshot applied, deltas included. Interpolation, prediction and
- * input frames come with later batches.
+ * replicated trait of every proxy is written at each snapshot applied, deltas included. Interpolation and prediction
+ * come with later batches.
+ * </p>
+ *
+ * <p>
+ * <b>Input.</b> The game advances the {@link InputState} of the local player from its devices as in a local game and
+ * gives it as the input source; the systems of the client world read {@link #getInput()} instead, a state driven by
+ * the decoded input frames, so that the client simulates with the input the server receives, never with the raw device
+ * values, and a local game and a networked game read input with the same code. The client tick starts at the first
+ * update that applies a snapshot once the session measured a round trip: the tick of that snapshot, plus one, plus the
+ * round trip in ticks rounded up, plus a lead of 2 ticks; it advances by one at each update. Before
+ * it, frames drive {@link #getInput()} and are not sent. Commands (RTS orders, build
+ * requests) are game messages of the session sent with {@code RELIABLE} delivery; the server applies them during the
+ * tick in which it receives them.
  * </p>
  *
  * <p>
@@ -102,6 +119,8 @@ public final class ClientWorld
     private final ClientSnapshots snapshots;
     /** The application of the snapshots. */
     private final SnapshotApplier applier;
+    /** The input of the local player. */
+    private final ClientInput input;
     /** The server tick of the snapshot applied last. */
     private int snapshotTick = NO_SNAPSHOT;
     /** {@code true} once the first update registered the replicated traits. */
@@ -131,12 +150,12 @@ public final class ClientWorld
         {
             throw new IllegalArgumentException("Client configuration not made by the configure method of the schema");
         }
-        final MessageListener<SnapshotAck> probe = (senderId, message) ->
+        final MessageListener<InputMessage> probe = (senderId, message) ->
         {
-            // Only checks the registration of the acknowledgements: added then removed at once.
+            // Only checks the registration of the inputs: added then removed at once.
         };
-        client.addMessageListener(schema.getAckType(), probe);
-        client.removeMessageListener(schema.getAckType(), probe);
+        client.addMessageListener(schema.getInputType(), probe);
+        client.removeMessageListener(schema.getInputType(), probe);
         snapshots = new ClientSnapshots(schema);
         client.addMessageListener(schema.getSnapshotType(), snapshots.getInbox());
         this.world = world;
@@ -148,6 +167,7 @@ public final class ClientWorld
         guard = new StructuralGuard(replicated, proxies, traits);
         world.addTraitListener(guard);
         applier = new SnapshotApplier(world, schema, traits, replicated, proxies, guard);
+        input = new ClientInput(schema.getLayout());
     }
 
     /**
@@ -167,11 +187,12 @@ public final class ClientWorld
     }
 
     /**
-     * Runs one step: the session, the newest snapshot, the world (see the class description).
+     * Runs one step: the session, the newest snapshot, the input, the world (see the class description).
      *
      * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it.
      * @throws IllegalStateException If closed, if the session is closed, if a snapshot is invalid or read back wrongly
-     *             by a codec, if game code broke the structural rule, or if the world fails.
+     *             by a codec, if game code broke the structural rule, if the input source was rebound to bindings
+     *             lacking an action of the schema, or if the world fails.
      * @throws IllegalArgumentException If the step duration is refused by the world.
      */
     public void update(double stepSeconds)
@@ -196,14 +217,59 @@ public final class ClientWorld
             world.flush();
             snapshotTick = applier.apply(complete);
             snapshots.applied(snapshotTick);
+            input.start(snapshotTick, client.getStats().getRoundTrip(), client.getStepRate());
         }
-        snapshots.acknowledge(client, schema.getAckType());
+        input.sample();
+        if (client.getState() == ConnectionState.CONNECTED)
+        {
+            client.send(schema.getInputType(), input.getMessage(snapshots.getAck(), snapshots.getFrameAck()));
+        }
         world.update(stepSeconds);
+        input.advance();
     }
 
     /**
-     * Closes this client world: it stops listening to the snapshots and to the structural changes, and later updates
-     * fail. The world and the session stay as they are, owned by the game. Idempotent.
+     * Sets the input source: the {@link InputState} of the local player, advanced by the game from its devices once per
+     * step before this world's update, as in a local game. At each update its action states are captured, quantized
+     * into the frame of the client tick and decoded into {@link #getInput()}. A rebinding of the source is followed.
+     *
+     * @param source The state, whose bindings declare every action of the schema (they may declare more), or
+     *            {@code null} for none (the default): at the next update every action down is released, then every
+     *            action stays up and every value {@code 0}.
+     * @throws IllegalArgumentException If the bindings of the state lack an action of the schema.
+     */
+    public void setInputSource(InputState source)
+    {
+        input.setSource(source);
+    }
+
+    /**
+     * Returns the input of the local player as the simulation sees it: an {@link InputState} driven by the decoded
+     * input frames, over bindings of the actions of the schema without codes, advanced by each update. Its pointers
+     * stay outside and it sees no device edge: read those from the source.
+     *
+     * @return The state, the same instance for the life of this client world; the game reads it, it does not advance or
+     *         rebind it.
+     */
+    public InputState getInput()
+    {
+        return input.getState();
+    }
+
+    /**
+     * Returns the input frame of the current client tick, as quantized and sent.
+     *
+     * @return The frame, owned by this client world and overwritten at each update: read it, do not change it; its tick
+     *         is {@link InputFrame#NO_TICK} before the client tick starts.
+     */
+    public InputFrame getFrame()
+    {
+        return input.getFrame();
+    }
+
+    /**
+     * Closes this client world: it stops listening to the snapshots and to the structural changes, stops sending input
+     * frames, and later updates fail. The world and the session stay as they are, owned by the game. Idempotent.
      *
      * @throws IllegalStateException If the world is flushing.
      */

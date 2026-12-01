@@ -16,19 +16,16 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
-import com.b3dgs.lionengine.network.ConnectionState;
-import com.b3dgs.lionengine.network.MessageType;
-import com.b3dgs.lionengine.network.NetworkClient;
-
 /**
  * The snapshots of a client world: the newest one received, the complete form of a delta rebuilt from its baseline,
- * the snapshots applied kept as baselines, and the acknowledgements sent to the server (REQ-MP-006, REQ-MP-008,
- * ADR-0115).
+ * the snapshots applied kept as baselines, and the acknowledgement the client sends to the server (REQ-MP-006,
+ * REQ-MP-008, ADR-0115, ADR-0118).
  *
  * <p>
- * After each snapshot applied, the next update sends its tick to the server; a client world sends a reset at its first
- * update and after a delta whose baseline it does not keep, which is dropped and counted, so that the server sends a
- * complete snapshot next. Both are sent only while the client is connected. Allocates nothing in steady state.
+ * The acknowledgement is the tick of the newest snapshot applied; it is a reset before the first snapshot applied and
+ * after a delta whose baseline is not kept, which is dropped and counted, until the next snapshot applied, so that the
+ * server sends a complete snapshot next. The client world sends it at every update, with its input frames. Allocates
+ * nothing in steady state.
  * </p>
  */
 final class ClientSnapshots
@@ -37,8 +34,6 @@ final class ClientSnapshots
     private final SnapshotInbox inbox = new SnapshotInbox();
     /** The snapshots applied, in complete form. */
     private final AppliedSnapshots history = new AppliedSnapshots();
-    /** The acknowledgement sent. */
-    private final SnapshotAck ack = new SnapshotAck();
     /** The rebuilder of the deltas. */
     private final DeltaRebuilder rebuilder;
     /** The complete form of the last delta rebuilt. */
@@ -47,10 +42,8 @@ final class ClientSnapshots
     private SnapshotMessage taken;
     /** The deltas dropped because their baseline is not kept. */
     private int dropped;
-    /** {@code true} if the acknowledgement of a snapshot applied is to be sent. */
-    private boolean acknowledged;
-    /** {@code true} if a reset is to be sent. */
-    private boolean reset = true;
+    /** The tick acknowledged, {@link PlayerBaseline#NONE} for a reset. */
+    private int ack = PlayerBaseline.NONE;
 
     /**
      * Creates the snapshots of a client world.
@@ -99,7 +92,7 @@ final class ClientSnapshots
     }
 
     /**
-     * Records the snapshot given by {@link #next()} as applied: kept as a baseline, its acknowledgement due.
+     * Records the snapshot given by {@link #next()} as applied: kept as a baseline, and acknowledged.
      *
      * @param tick The tick of the snapshot.
      */
@@ -115,29 +108,27 @@ final class ClientSnapshots
             history.copy(tick, taken);
         }
         taken = null;
-        ack.set(tick);
-        acknowledged = true;
-        reset = false;
+        ack = tick;
     }
 
     /**
-     * Sends the acknowledgement due, or the reset due, if the client is connected.
+     * Returns the acknowledgement to send.
      *
-     * @param client The session.
-     * @param type The message type of the acknowledgements.
+     * @return The tick of the newest snapshot applied, or {@link PlayerBaseline#NONE} for a reset.
      */
-    void acknowledge(NetworkClient client, MessageType<SnapshotAck> type)
+    int getAck()
     {
-        if (client.getState() == ConnectionState.CONNECTED && (acknowledged || reset))
-        {
-            if (!acknowledged)
-            {
-                ack.set(SnapshotAck.RESET);
-            }
-            client.send(type, ack);
-            acknowledged = false;
-            reset = false;
-        }
+        return ack;
+    }
+
+    /**
+     * Returns the acknowledgement of the input frames carried by the snapshots received.
+     *
+     * @return The tick of the newest input frame the server took, or {@link PlayerBaseline#NONE} for none.
+     */
+    int getFrameAck()
+    {
+        return inbox.getFrameAck();
     }
 
     /**
@@ -164,7 +155,7 @@ final class ClientSnapshots
         if (baseline == null)
         {
             dropped++;
-            reset = true;
+            ack = PlayerBaseline.NONE;
             inbox.dropped();
         }
         else if (rebuilder.rebuild(pending, baseline, rebuilt))

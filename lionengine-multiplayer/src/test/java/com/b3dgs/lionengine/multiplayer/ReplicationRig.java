@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.ControllableNetworkTime;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
+import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
@@ -65,12 +66,13 @@ final class ReplicationRig implements AutoCloseable
          * @param transport The transport.
          * @param time The time.
          * @param interval The snapshot interval.
+         * @param gameTypes The game message types.
          */
-        ServerSide(Transport transport, ControllableNetworkTime time, int interval)
+        ServerSide(Transport transport, ControllableNetworkTime time, int interval, MessageType<?>... gameTypes)
         {
             super();
             final ServerConfig config = new ServerConfig("Test", GAME, VERSION).withSnapshotInterval(interval);
-            session = new NetworkServer(schema.configure(config), transport, time);
+            session = new NetworkServer(schema.configure(config, gameTypes), transport, time);
             replica = new ServerWorld(world, session, schema);
             bind(replica::register, replica.getReplicated());
         }
@@ -111,12 +113,17 @@ final class ReplicationRig implements AutoCloseable
          * @param server The server address.
          * @param transport The transport.
          * @param time The time.
+         * @param gameTypes The game message types.
          */
-        ClientSide(String name, NetAddress server, Transport transport, ControllableNetworkTime time)
+        ClientSide(String name,
+                   NetAddress server,
+                   Transport transport,
+                   ControllableNetworkTime time,
+                   MessageType<?>... gameTypes)
         {
             super();
             final ClientConfig config = new ClientConfig(server, name, GAME, VERSION);
-            session = new NetworkClient(schema.configure(config), transport, time);
+            session = new NetworkClient(schema.configure(config, gameTypes), transport, time);
             replica = new ClientWorld(world, session, schema);
             bind(replica::register, replica.getReplicated());
             session.addMessageListener(schema.getSnapshotType(), kinds);
@@ -135,6 +142,8 @@ final class ReplicationRig implements AutoCloseable
     private final ServerSide server;
     /** The conditions of every transport, {@code null} for none. */
     private final NetworkConditions conditions;
+    /** The game message types. */
+    private final MessageType<?>[] gameTypes;
 
     /**
      * Creates a rig with the default snapshot interval.
@@ -160,13 +169,15 @@ final class ReplicationRig implements AutoCloseable
      *
      * @param interval The snapshot interval, in ticks.
      * @param conditions The conditions, {@code null} for none.
+     * @param gameTypes The game message types of both sides.
      */
-    ReplicationRig(int interval, NetworkConditions conditions)
+    ReplicationRig(int interval, NetworkConditions conditions, MessageType<?>... gameTypes)
     {
         this.conditions = conditions;
+        this.gameTypes = gameTypes.clone();
         final Transport transport = condition(network.open(UdpTransport.DEFAULT_PORT), 0);
         address = transport.getLocalAddress();
-        server = new ServerSide(transport, time, interval);
+        server = new ServerSide(transport, time, interval, gameTypes);
     }
 
     /**
@@ -254,7 +265,7 @@ final class ReplicationRig implements AutoCloseable
     {
         final Transport transport = condition(network.open(UdpTransport.EPHEMERAL_PORT, maxPayload),
                                               clients.size() + 1L);
-        final ClientSide client = new ClientSide(name, address, transport, time);
+        final ClientSide client = new ClientSide(name, address, transport, time, gameTypes);
         clients.add(client);
         client.session.connect();
         for (int i = 0; i < JOIN_STEPS && client.session.getState() != ConnectionState.CONNECTED; i++)

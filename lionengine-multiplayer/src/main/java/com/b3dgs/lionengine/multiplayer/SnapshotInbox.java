@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.network.MessageListener;
  * <p>
  * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated
  * snapshot never replaces a newer one. A snapshot whose header is malformed is remembered, so that the client world
- * fails at its next update rather than inside the session. Receiving allocates nothing.
+ * fails at its next update rather than inside the session. The acknowledgement of the input frames of every snapshot
+ * received is kept, the newest only (ADR-0118). Receiving allocates nothing.
  * </p>
  */
 final class SnapshotInbox implements MessageListener<SnapshotMessage>
@@ -39,6 +40,8 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     private long pendingTick = NONE;
     /** The tick of the snapshot applied last, {@link #NONE} if none. */
     private long appliedTick = NONE;
+    /** The tick of the newest input frame acknowledged, {@link PlayerBaseline#NONE} for none. */
+    private int frameAck = PlayerBaseline.NONE;
     /** {@code true} once a malformed snapshot arrived. */
     private boolean invalid;
 
@@ -54,6 +57,7 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     public void onMessage(int senderId, SnapshotMessage message)
     {
         final long tick = message.peekTick();
+        frameAck = Math.max(frameAck, message.getFrameAck());
         if (tick == SnapshotMessage.INVALID)
         {
             invalid = true;
@@ -63,6 +67,16 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
             pending.copyFrom(message);
             pendingTick = tick;
         }
+    }
+
+    /**
+     * Returns the acknowledgement of the input frames: the newest a snapshot received carried.
+     *
+     * @return The tick of the newest input frame the server took, or {@link PlayerBaseline#NONE} for none.
+     */
+    int getFrameAck()
+    {
+        return frameAck;
     }
 
     /**

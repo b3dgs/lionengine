@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.network.NetReader;
@@ -103,7 +105,7 @@ final class BaselineTest
         assertEquals(9, player.getBaseline());
         player.acknowledge(300, history);
         assertEquals(9, player.getBaseline());
-        player.acknowledge(SnapshotAck.RESET, history);
+        player.acknowledge(PlayerBaseline.NONE, history);
         assertEquals(PlayerBaseline.NONE, player.getBaseline());
         player.acknowledge(3, history);
         assertEquals(3, player.getBaseline());
@@ -199,33 +201,50 @@ final class BaselineTest
     }
 
     /**
-     * The acknowledgement codec writes a reset as {@code 0} and a tick plus one, reads them back, fails a value beyond
-     * an {@code int}, and every instance equals every other.
+     * The snapshot codec writes the acknowledgement of the input frames before the snapshot bytes, {@code 0} for none
+     * and a tick plus one, reads them back, fails a value beyond an {@code int}, and every instance equals every other.
      */
     @Test
-    void testAckCodec()
+    void testSnapshotCodecFrameAck()
     {
-        final SnapshotAckCodec codec = new SnapshotAckCodec();
-        final NetWriter writer = new NetWriter(16);
-        codec.write(writer, new SnapshotAck());
-        codec.write(writer, new SnapshotAck().set(Integer.MAX_VALUE - 1));
-        final NetReader reader = new NetReader(16);
+        final SnapshotCodec codec = new SnapshotCodec();
+        final SnapshotMessage message = new SnapshotMessage(4);
+        message.appendByte(SnapshotMessage.COMPLETE);
+        message.appendVarInt(3);
+        message.appendVarInt(0);
+        final NetWriter writer = new NetWriter(32);
+        codec.write(writer, message);
+        message.setFrameAck(Integer.MAX_VALUE - 1);
+        final NetWriter large = new NetWriter(32);
+        codec.write(large, message);
+        final NetReader reader = new NetReader(32);
+
+        assertEquals(1 + 3, writer.getSize());
+        assertEquals(5 + 3, large.getSize());
         reader.load(writer);
-
-        assertEquals(1 + 5, writer.getSize());
-        assertEquals(SnapshotAck.RESET, codec.read(reader).getTick());
-        assertEquals(Integer.MAX_VALUE - 1, codec.read(reader).getTick());
-        assertFalse(reader.hasFailed());
-
-        final NetWriter large = new NetWriter(16);
-        large.writeVarInt(-1);
+        final SnapshotMessage none = codec.read(reader);
+        assertEquals(PlayerBaseline.NONE, none.getFrameAck());
+        assertEquals(3, none.getLength());
+        assertEquals(3L, none.peekTick());
         reader.load(large);
+        assertEquals(Integer.MAX_VALUE - 1, codec.read(reader).getFrameAck());
+        assertFalse(reader.hasFailed());
+        assertEquals(1, SnapshotMessage.sizeOfVarInt(0));
+        assertEquals(5, SnapshotMessage.sizeOfVarInt(Integer.MAX_VALUE));
+        assertEquals(2, SnapshotMessage.sizeOfVarInt(128));
+
+        final NetWriter beyond = new NetWriter(16);
+        beyond.writeVarInt(-1);
+        reader.load(beyond);
         codec.read(reader);
         assertTrue(reader.hasFailed());
 
-        assertEquals(codec, new SnapshotAckCodec());
-        assertEquals(codec.hashCode(), new SnapshotAckCodec().hashCode());
-        final Object other = new SnapshotCodec();
+        final SnapshotMessage copy = new SnapshotMessage(1);
+        copy.copyFrom(message);
+        assertEquals(Integer.MAX_VALUE - 1, copy.getFrameAck());
+        assertEquals(codec, new SnapshotCodec());
+        assertEquals(codec.hashCode(), new SnapshotCodec().hashCode());
+        final Object other = new InputCodec(new InputLayout(List.of()));
         assertNotEquals(codec, other);
     }
 
