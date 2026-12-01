@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.GamepadSeats;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
  * The input of the game: its actions and their bindings, over the {@link MenuInput} of the showcase (pointer motion and
@@ -44,6 +45,14 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * the D-pad, read as two analog actions, {@link #PAD_X} and {@link #PAD_Y}: the dominant axis past half of its range
  * gives a direction, which counts as a press when it changes, as a key does. Menu: the D-pad moves, {@code A}
  * confirms, {@code B} or {@code BACK} goes back, {@code START} pauses.
+ * </p>
+ *
+ * <p>
+ * Touch (ADR-0145): a tap chooses and activates a menu option, as a click, and the back key of Android goes back.
+ * Once {@link #enableTouch()} is called, a swipe of the first finger turns player 1 as the first gamepad does
+ * ({@link Swipe}), a virtual button
+ * in the right margin pauses ({@link TouchButtons}), and a tap goes back to the menu after a game, as {@code ENTER};
+ * the button is hidden while the first gamepad is connected.
  * </p>
  */
 final class Controls
@@ -71,6 +80,12 @@ final class Controls
 
     /** Share of the range of an axis from which it gives a direction. */
     private static final double THRESHOLD = 0.5;
+    /** Side of the pause button, in pixels: it fits the margin right of the maze. */
+    private static final int PAUSE_BUTTON = 32;
+    /** Left of the pause button, in pixels. */
+    private static final int PAUSE_LEFT = Game.WIDTH - 4 - PAUSE_BUTTON;
+    /** Top of the pause button, under the band of the display, in pixels. */
+    private static final int PAUSE_TOP = 32;
 
     /** Move actions, by key slot. */
     private static final Action[] MOVES = new Action[Settings.KEY_COUNT];
@@ -102,6 +117,7 @@ final class Controls
                .bind(RIGHT, Key.RIGHT)
                .bind(CONFIRM, Key.ENTER)
                .bind(BACK, Key.ESCAPE)
+               .bind(BACK, Key.BACK)
                .bind(PAUSE, Key.P)
                .bind(CLICK, PointerButton.LEFT)
                .bind(UP, GamepadButton.DPAD_UP)
@@ -175,6 +191,12 @@ final class Controls
     private final Direction[] padHeld = {Direction.NONE, Direction.NONE};
     /** Direction each gamepad pressed at this step, {@link Direction#NONE} if none. */
     private final Direction[] padPressed = {Direction.NONE, Direction.NONE};
+    /** The pause button, enabled when played by touch. */
+    private final TouchButtons touch = new TouchButtons(1);
+    /** The swipes of player 1. */
+    private final Swipe swipe = new Swipe();
+    /** Index of the pause button. */
+    private final int touchPause;
 
     /**
      * Creates the input of the game.
@@ -185,6 +207,15 @@ final class Controls
     {
         input = new MenuInput(bindings(settings));
         seats = new GamepadSeats(input.getState(), secondBindings());
+        touchPause = touch.add("II", PAUSE_LEFT, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
+    }
+
+    /**
+     * Plays by touch: enables the swipes and the pause button.
+     */
+    void enableTouch()
+    {
+        touch.enable();
     }
 
     /**
@@ -210,6 +241,42 @@ final class Controls
             padPressed[seat] = direction == padHeld[seat] ? Direction.NONE : direction;
             padHeld[seat] = direction;
         }
+        touch.update(input.getState());
+        swipe.update(input.getState(), touch.isEnabled());
+        if (swipe.getPressed() != Direction.NONE)
+        {
+            padPressed[0] = swipe.getPressed();
+        }
+    }
+
+    /**
+     * Tells whether the pause key or button was pressed at this step.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasPause()
+    {
+        return input.wasPressed(PAUSE) || touch.wasPressed(touchPause);
+    }
+
+    /**
+     * Tells whether the confirmation was pressed at this step: {@code ENTER}, or a tap when played by touch.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasConfirm()
+    {
+        return input.wasPressed(CONFIRM) || touch.isEnabled() && input.wasPressed(CLICK);
+    }
+
+    /**
+     * Returns the pause button.
+     *
+     * @return The button, drawn by the match scene while no gamepad plays.
+     */
+    TouchButtons getTouch()
+    {
+        return touch;
     }
 
     /**

@@ -52,8 +52,9 @@ dependencies {
 }
 
 // The Android modules (platform-android, ADR-0110; resources-android and graphics-android, ADR-0116; input-android,
-// ADR-0122; audio-android, ADR-0126) and the Android examples (ADR-0114) have their own lint, with NewApi as an error
-// too: it runs with this one, so that the documented and CI command :api-lint:lintDebug checks every engine source.
+// ADR-0122; audio-android, ADR-0126), the Android examples (ADR-0114) and the Android showcase, with the shared game
+// code of lionengine-showcase (ADR-0145), have their own lint, with NewApi as an error too: it runs with this one, so
+// that the documented and CI command :api-lint:lintDebug checks every engine source.
 tasks.matching { it.name == "lintDebug" }.configureEach {
     dependsOn(
         ":platform-android:lintDebug",
@@ -62,5 +63,6 @@ tasks.matching { it.name == "lintDebug" }.configureEach {
         ":input-android:lintDebug",
         ":audio-android:lintDebug",
         ":examples:lintDebug",
+        ":showcase:lintDebug",
     )
 }

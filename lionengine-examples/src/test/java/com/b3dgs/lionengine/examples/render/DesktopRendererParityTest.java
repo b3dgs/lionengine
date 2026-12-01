@@ -411,9 +411,13 @@ final class DesktopRendererParityTest
      * @param platform The platform with the renderer attached.
      * @param backend The renderer.
      * @param capture The capture of the presented frame, called after each present.
+     * @param diagnosis Receives the frames run and the last surface size seen, for the message of a failed assertion.
      * @return The captures, ARGB from the top-left corner.
      */
-    private static List<int[]> run(Platform platform, RenderBackend backend, Capture capture)
+    private static List<int[]> run(Platform platform,
+                                   RenderBackend backend,
+                                   Capture capture,
+                                   StringBuilder diagnosis)
     {
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
         fill(backend.getTextureStore(), commands);
@@ -428,15 +432,23 @@ final class DesktopRendererParityTest
         });
         session.loop = loop;
         platform.start(loop, loop.getInbox());
+        diagnosis.append(session.captures.size())
+                 .append(" captures after ")
+                 .append(session.total)
+                 .append(" frames, last surface size ")
+                 .append(session.lastWidth)
+                 .append('x')
+                 .append(session.lastHeight);
         return session.captures;
     }
 
     /**
      * Presents with {@code render-awt} on the platform of an AWT window and reads each frame where the renderer draws it.
      *
+     * @param diagnosis Receives the diagnosis of the run.
      * @return The captures.
      */
-    private static List<int[]> runAwt()
+    private static List<int[]> runAwt(StringBuilder diagnosis)
     {
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request(List.of()), new Log().getSink());
         final FrameRecorder recorder = new FrameRecorder(platform);
@@ -444,7 +456,7 @@ final class DesktopRendererParityTest
         backend.register(rows());
         backend.register(passes());
         platform.attach(backend);
-        return run(platform, backend, recorder::read);
+        return run(platform, backend, recorder::read, diagnosis);
     }
 
     /**
@@ -481,10 +493,11 @@ final class DesktopRendererParityTest
     /**
      * Presents with {@code render-opengl} on the LWJGL platform and reads the back buffer before it is shown.
      *
+     * @param diagnosis Receives the diagnosis of the run.
      * @return The captures.
      * @throws IOException If the shader cannot be written.
      */
-    private static List<int[]> runOpenGl() throws IOException
+    private static List<int[]> runOpenGl(StringBuilder diagnosis) throws IOException
     {
         final LwjglPlatform platform;
         try
@@ -517,7 +530,7 @@ final class DesktopRendererParityTest
                 }
             }
             return argb;
-        });
+        }, diagnosis);
     }
 
     /**
@@ -547,11 +560,13 @@ final class DesktopRendererParityTest
     void testSamePixels() throws IOException
     {
         Assumptions.assumeFalse(GraphicsEnvironment.isHeadless());
-        final List<int[]> awt = runAwt();
-        final List<int[]> gl = runOpenGl();
+        final StringBuilder awtRun = new StringBuilder();
+        final StringBuilder glRun = new StringBuilder();
+        final List<int[]> awt = runAwt(awtRun);
+        final List<int[]> gl = runOpenGl(glRun);
 
-        assertEquals(CAPTURES, awt.size());
-        assertEquals(CAPTURES, gl.size());
+        assertEquals(CAPTURES, awt.size(), () -> "render-awt: " + awtRun);
+        assertEquals(CAPTURES, gl.size(), () -> "render-opengl: " + glRun);
         for (int capture = 0; capture < CAPTURES; capture++)
         {
             int colored = 0;
@@ -625,6 +640,10 @@ final class DesktopRendererParityTest
         private int frames;
         /** Frames of the run. */
         private int total;
+        /** Last surface width seen. */
+        private int lastWidth;
+        /** Last surface height seen. */
+        private int lastHeight;
 
         /**
          * Creates the state.
@@ -647,8 +666,9 @@ final class DesktopRendererParityTest
         {
             frames++;
             total++;
-            final boolean sized = platform.getSurfaceWidth() == SURFACE_WIDTH
-                                  && platform.getSurfaceHeight() == SURFACE_HEIGHT;
+            lastWidth = platform.getSurfaceWidth();
+            lastHeight = platform.getSurfaceHeight();
+            final boolean sized = lastWidth == SURFACE_WIDTH && lastHeight == SURFACE_HEIGHT;
             if (sized && frames >= PERIOD)
             {
                 final int[] image = capture.read();

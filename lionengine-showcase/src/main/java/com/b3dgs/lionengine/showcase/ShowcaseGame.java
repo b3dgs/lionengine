@@ -62,6 +62,8 @@ public abstract class ShowcaseGame implements Showcase
     private Scene menu;
     /** The game scene, once open. */
     private Scene match;
+    /** The time of the last frames, once open. */
+    private FrameTimes frames;
 
     /**
      * Creates the frame of a game.
@@ -91,15 +93,20 @@ public abstract class ShowcaseGame implements Showcase
     protected final void open(RenderBackend renderer, Clock clock, Log log, Runnable input, Scene menu, Scene match)
     {
         this.renderer = renderer;
+        final FrameTimes times = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
+        frames = times;
         loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
         {
+            times.begin();
             input.run();
             scenes.update(step);
         }, (alpha, delta) ->
         {
+            times.begin();
             commands.clear();
             scenes.render(alpha, delta);
             renderer.present(commands);
+            times.end();
         });
         this.menu = menu;
         this.match = match;
@@ -189,6 +196,12 @@ public abstract class ShowcaseGame implements Showcase
     public final Inbox getInbox()
     {
         return loop.getInbox();
+    }
+
+    @Override
+    public final FrameTimes getFrameTimes()
+    {
+        return frames;
     }
 
     @Override

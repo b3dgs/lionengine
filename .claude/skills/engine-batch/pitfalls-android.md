@@ -24,3 +24,12 @@ Read only for a batch that touches `android/`, a device test or the Android audi
   when it wrote nothing (`-EINTR`), and a resumed streaming track waits for a full buffer before it plays (Android
   batch 4): a writer must treat a failed write during a pause as a wait, not as a dead track. A JVM fake cannot show it;
   only the device test did.
+- A Gradle application that compiles sources of a Maven module copies them in a task whose output is added with
+  `variant.sources.java?.addGeneratedSourceDirectory` (main) or, for the device tests, through
+  `(variant as? HasDeviceTests)?.deviceTests?.values` (Android batch 6, 2026-12-01); declare the copied files as
+  `@InputFiles`, never the repository root as an `@InputDirectory`: it overlaps the outputs of every other task and
+  Gradle refuses the build. A Maven Central 429 while lint resolves the JUnit test classpath shows as "Configuration
+  cache state could not be cached": retry a few minutes later, nothing is wrong with the build.
+- Measuring on a device (Android batch 6): the per-thread allocation counters of `android.os.Debug` are deprecated
+  and may return nothing on a runtime that does not count: check them with a probe allocation first; while measuring a
+  running game, let the test thread sleep instead of polling the inbox, or its own events land in the global count.

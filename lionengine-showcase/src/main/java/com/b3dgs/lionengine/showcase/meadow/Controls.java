@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
  * The input of the game: its actions and their bindings, over the {@link MenuInput} of the showcase.
@@ -30,7 +31,14 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * <p>
  * The fox reads three actions, bound to the keys of the settings: run left, run right and jump, held or pressed;
  * {@link #apply(Settings)} builds the bindings again when a key changes. The menu keys are fixed: arrows,
- * {@code ENTER}, {@code ESCAPE}; {@code P} pauses a game; the mouse chooses and clicks in the menu.
+ * {@code ENTER}, {@code ESCAPE} and the back key of Android; {@code P} pauses a game; the mouse chooses and clicks in
+ * the menu.
+ * </p>
+ *
+ * <p>
+ * Touch (ADR-0145): a tap chooses and activates a menu option, as a click. Once {@link #enableTouch()} is called, the
+ * fox is played with four virtual buttons ({@link TouchButtons}): run left and run right at the bottom left, jump at
+ * the bottom right, pause at the top right; a tap goes back to the menu after a game, as {@code ENTER}.
  * </p>
  */
 final class Controls
@@ -58,6 +66,17 @@ final class Controls
     /** Left mouse button: choice in the menu. */
     static final Action CLICK = new Action(Settings.KEY_COUNT + 7, "click", ActionKind.DIGITAL);
 
+    /** Side of a move or jump button, in pixels. */
+    private static final int BUTTON = 64;
+    /** Side of the pause button, in pixels. */
+    private static final int PAUSE_BUTTON = 32;
+    /** Margin of the buttons to the edges of the frame, in pixels. */
+    private static final int MARGIN = 12;
+    /** Top of the pause button, under the band of the display, in pixels. */
+    private static final int PAUSE_TOP = 32;
+    /** Number of virtual buttons. */
+    private static final int BUTTONS = 4;
+
     /**
      * Builds the bindings of the game for the current keys.
      *
@@ -75,6 +94,7 @@ final class Controls
                                     .bind(RIGHT, Key.RIGHT)
                                     .bind(CONFIRM, Key.ENTER)
                                     .bind(BACK, Key.ESCAPE)
+                                    .bind(BACK, Key.BACK)
                                     .bind(PAUSE, Key.P)
                                     .bind(CLICK, PointerButton.LEFT)
                                     .build();
@@ -82,6 +102,16 @@ final class Controls
 
     /** Input of the keyboard and the mouse. */
     private final MenuInput input;
+    /** Virtual buttons, enabled when played by touch. */
+    private final TouchButtons touch = new TouchButtons(BUTTONS);
+    /** Button running left. */
+    private final int touchLeft;
+    /** Button running right. */
+    private final int touchRight;
+    /** Button jumping. */
+    private final int touchJump;
+    /** Button pausing. */
+    private final int touchPause;
 
     /**
      * Creates the input of the game.
@@ -91,6 +121,29 @@ final class Controls
     Controls(Settings settings)
     {
         input = new MenuInput(bindings(settings));
+        final int bottom = Game.HEIGHT - MARGIN - BUTTON;
+        touchLeft = touch.add("<", MARGIN, bottom, BUTTON, BUTTON);
+        touchRight = touch.add(">", 2.0 * MARGIN + BUTTON, bottom, BUTTON, BUTTON);
+        touchJump = touch.add("JUMP", (double) Game.WIDTH - MARGIN - BUTTON, bottom, BUTTON, BUTTON);
+        final double pauseLeft = (double) Game.WIDTH - MARGIN - PAUSE_BUTTON;
+        touchPause = touch.add("II", pauseLeft, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
+    }
+
+    /**
+     * Plays by touch: enables the virtual buttons.
+     */
+    void enableTouch()
+    {
+        touch.enable();
+    }
+
+    /**
+     * Advances the input state and reads the virtual buttons, once per update step.
+     */
+    void advance()
+    {
+        input.advance();
+        touch.update(input.getState());
     }
 
     /**
@@ -110,8 +163,8 @@ final class Controls
      */
     int getMove()
     {
-        final boolean left = input.getState().isDown(RUN_LEFT);
-        final boolean right = input.getState().isDown(RUN_RIGHT);
+        final boolean left = input.getState().isDown(RUN_LEFT) || touch.isDown(touchLeft);
+        final boolean right = input.getState().isDown(RUN_RIGHT) || touch.isDown(touchRight);
         if (left == right)
         {
             return 0;
@@ -120,13 +173,43 @@ final class Controls
     }
 
     /**
-     * Tells whether the jump key is held.
+     * Tells whether the jump key or button is held.
      *
      * @return {@code true} while held.
      */
     boolean isJump()
     {
-        return input.getState().isDown(JUMP);
+        return input.getState().isDown(JUMP) || touch.isDown(touchJump);
+    }
+
+    /**
+     * Tells whether the pause key or button was pressed at this step.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasPause()
+    {
+        return input.wasPressed(PAUSE) || touch.wasPressed(touchPause);
+    }
+
+    /**
+     * Tells whether the confirmation was pressed at this step: {@code ENTER}, or a tap when played by touch.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasConfirm()
+    {
+        return input.wasPressed(CONFIRM) || touch.isEnabled() && input.wasPressed(CLICK);
+    }
+
+    /**
+     * Returns the virtual buttons.
+     *
+     * @return The buttons, drawn by the play scene.
+     */
+    TouchButtons getTouch()
+    {
+        return touch;
     }
 
     /**

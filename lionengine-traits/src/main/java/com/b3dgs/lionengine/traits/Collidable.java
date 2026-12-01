@@ -57,9 +57,9 @@ import com.b3dgs.lionengine.physics.Box;
  * Interactions: {@link CollisionSystem} (slot {@value CollisionSystem#SLOT}) finds the overlapping pairs of the objects
  * having a {@link Collidable} and a {@link Transformable}, after {@link MovementSystem} has moved them, and reports
  * the pairs that start and stop overlapping to its {@link CollisionListener}s. Object versus object is detection only:
- * neither object is moved, trigger or not. The trigger flag matters to the tile push-out of a later batch, which never
- * blocks a trigger. Registered in a world with {@link #TYPE}; instances are pooled by the world and must not be kept
- * after their removal. Runtime thread only.
+ * neither object is moved, trigger or not. The trigger flag matters to the tile push-out ({@link TilePushOut}), which
+ * never blocks a trigger. Registered in a world with {@link #TYPE}; instances are pooled by the world and must not be
+ * kept after their removal. Runtime thread only.
  * </p>
  *
  * <p>

@@ -20,13 +20,15 @@ package com.b3dgs.lionengine.audio;
  * Failure to decode audio data: invalid, truncated or unsupported bytes, or a sound above the limit of the decoder
  * (ADR-0007, ADR-0037, ADR-0065).
  *
+ * <p>
+ * Not meant to be serialized: no {@code serialVersionUID} is declared (Sonar S4926).
+ * </p>
+ *
  * @since 11.0.0
  */
+@SuppressWarnings("serial")
 public final class AudioDecodingException extends RuntimeException
 {
-    /** Serial version. */
-    private static final long serialVersionUID = 1L;
-
     /**
      * Creates the exception.
      *

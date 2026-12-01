@@ -27,9 +27,9 @@ import java.io.InputStream;
  * {@link #open(InputStream)} reads the header of the sound and returns a {@link PcmSource} that decodes the frames on
  * demand, so a long sound never needs its whole samples in memory and has no length limit. A streaming decoder also
  * decodes a sound entirely with {@link #decode(InputStream)}, within the frame limit of the {@link AudioDecoder}
- * contract, for a long sound fully decoded on request. {@link WavDecoder} implements both; the OGG Vorbis decoder of
- * {@code audio-codec-ogg} comes later and registers the same way. Decoders are registered explicitly, never discovered
- * (ADR-0020).
+ * contract, for a long sound fully decoded on request. {@link WavDecoder} implements both; {@code OggVorbisDecoder} of
+ * {@code audio-codec-ogg} implements both and registers the same way. Decoders are registered explicitly, never
+ * discovered (ADR-0020).
  * </p>
  *
  * <p>

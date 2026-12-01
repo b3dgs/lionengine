@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.input.sdl;
 
 import java.util.Collections;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import com.b3dgs.lionengine.Inbox;
@@ -180,9 +181,10 @@ final class GamepadRig
      */
     boolean await(BooleanSupplier condition)
     {
-        final long end = System.currentTimeMillis() + TIMEOUT_MILLIS;
+        final long start = System.nanoTime();
+        final long timeout = TimeUnit.MILLISECONDS.toNanos(TIMEOUT_MILLIS);
         boolean holds = false;
-        while (!holds && System.currentTimeMillis() < end)
+        while (!holds && System.nanoTime() - start < timeout)
         {
             frame();
             holds = condition.getAsBoolean();
