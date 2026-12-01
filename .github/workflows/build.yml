@@ -2,10 +2,14 @@
 # The linux job also runs the platform tests (tag "platform", profile platform-tests, docs/testing.md) on the virtual
 # display of xvfb-run, with OpenGL through Mesa llvmpipe for the LWJGL platform (ADR-0124), and the SonarCloud analysis
 # in the same build when the token is available; the desktop jobs run the default build without them.
-# The documentation check runs in docs-check.yml; a change of documentation only (docs/ and root Markdown files)
-# starts no build. The android job runs the Android/DEX verification of the
+# The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
+# and agent instructions only (docs/, .claude/, local-agents/ and root Markdown files, the list of the paths-ignore
+# below and of the detection in auto-merge-agent-prs.yml: keep both the same) starts no build.
+# The android job runs the Android/DEX verification of the
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmark job is the non-blocking trend
 # job of the benchmarks (tag "benchmark", profile benchmark, ADR-0030, ADR-0034, ADR-0079).
+# The merge job squash-merges the pull request of an agent once linux and android pass (docs/change-process.md).
+# Java and Maven are set up by the local action .github/actions/setup-build.
 # Actions are pinned to the commits used by the master workflow ci-cd.yml.
 name: build
 
@@ -15,14 +19,18 @@ on:
       - rewrite/v11
     paths-ignore:
       - 'docs/**'
+      - '.claude/**'
+      - 'local-agents/**'
       - '*.md'
   pull_request:
     branches:
       - rewrite/v11
     paths-ignore:
       - 'docs/**'
+      - '.claude/**'
+      - 'local-agents/**'
       - '*.md'
-  # Started by auto-merge-agent-prs.yml after each merge that changes more than documentation (a merge made with the
+  # Started by merge-agent-pr.yml after each merge that changes more than documentation (a merge made with the
   # workflow token starts no push build), with after_merge true; by hand on any branch, every job.
   workflow_dispatch:
     inputs:
@@ -68,46 +76,8 @@ jobs:
             maven-${{ github.job }}-
             maven-
 
-      - name: Java
-        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
-        with:
-          distribution: temurin
-          java-version: 25
-
-      - name: Maven distribution cache (no download from Maven Central on a hit)
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
-        with:
-          path: ${{ runner.tool_cache }}/maven/3.9.14
-          key: maven-dist-3.9.14-${{ runner.os }}-${{ runner.arch }}
-
-      - name: Maven
-        id: maven
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait before retrying the Maven download (rate limit of Maven Central)
-        if: steps.maven.outcome == 'failure'
-        run: sleep 60
-
-      - name: Maven (retry)
-        id: maven-retry
-        if: steps.maven.outcome == 'failure'
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait longer before the last Maven download attempt
-        if: steps.maven-retry.outcome == 'failure'
-        run: sleep 180
-
-      - name: Maven (last retry)
-        if: steps.maven-retry.outcome == 'failure'
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
 
       - name: OpenGL driver for the platform tests of platform-lwjgl (Mesa llvmpipe under Xvfb, ADR-0124)
         run: |
@@ -124,6 +94,11 @@ jobs:
                    -Dsonar.projectKey=b3dgs_lionengine -Dsonar.qualitygate.wait=true -Dsonar.token="$SONAR_TOKEN")
           fi
           xvfb-run -a mvn -B -ntp verify -P"$profiles" "${sonar[@]}"
+
+      # Also run by docs-check.yml; here so that the merge job, which needs this job, never merges a pull request
+      # whose documentation check fails.
+      - name: Documentation consistency
+        run: python3 -I scripts/check-docs.py
 
       - name: Module dependencies (REQ-CORE-005, ADR-0045)
         run: python3 -I scripts/check-modules.py
@@ -158,46 +133,8 @@ jobs:
           key: maven-${{ matrix.os }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-${{ matrix.os }}-
 
-      - name: Java
-        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
-        with:
-          distribution: temurin
-          java-version: 25
-
-      - name: Maven distribution cache (no download from Maven Central on a hit)
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
-        with:
-          path: ${{ runner.tool_cache }}/maven/3.9.14
-          key: maven-dist-3.9.14-${{ runner.os }}-${{ runner.arch }}
-
-      - name: Maven
-        id: maven
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait before retrying the Maven download (rate limit of Maven Central)
-        if: steps.maven.outcome == 'failure'
-        run: sleep 60
-
-      - name: Maven (retry)
-        id: maven-retry
-        if: steps.maven.outcome == 'failure'
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait longer before the last Maven download attempt
-        if: steps.maven-retry.outcome == 'failure'
-        run: sleep 180
-
-      - name: Maven (last retry)
-        if: steps.maven-retry.outcome == 'failure'
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
 
       - name: Build and tests
         run: mvn -B -ntp verify
@@ -225,50 +162,13 @@ jobs:
           key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}
           restore-keys: android-
 
-      - name: Java
-        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
-        with:
-          distribution: temurin
-          java-version: 25
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
 
-      - name: Maven distribution cache (no download from Maven Central on a hit)
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
-        with:
-          path: ${{ runner.tool_cache }}/maven/3.9.14
-          key: maven-dist-3.9.14-${{ runner.os }}-${{ runner.arch }}
-
-      - name: Maven
-        id: maven
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait before retrying the Maven download (rate limit of Maven Central)
-        if: steps.maven.outcome == 'failure'
-        run: sleep 60
-
-      - name: Maven (retry)
-        id: maven-retry
-        if: steps.maven.outcome == 'failure'
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait longer before the last Maven download attempt
-        if: steps.maven-retry.outcome == 'failure'
-        run: sleep 180
-
-      - name: Maven (last retry)
-        if: steps.maven-retry.outcome == 'failure'
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      # The tests run in the linux job: this build only installs the modules (main and test JARs) for Gradle.
+      # The tests, checkstyle and the Javadoc run in the linux job: this build only installs the modules (main and
+      # test JARs) for Gradle, the modules in parallel (it runs no test, so nothing depends on their order).
       - name: Install the engine modules in the local Maven repository
-        run: mvn -B -ntp install -DskipTests
+        run: mvn -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
 
       - name: Lint NewApi on the shared sources, JVM tests of the Android modules, D8 and R8 builds, DEX content, test APK, Android examples
         working-directory: android
@@ -319,6 +219,8 @@ jobs:
             android/graphics-android/build/reports/
             android/input-android/build/reports/
             android/input-android/build/test-results/
+            android/audio-android/build/reports/
+            android/audio-android/build/test-results/
             android/examples/build/reports/
             android/verification/build/reports/
             android/verification/build/outputs/androidTest-results/
@@ -346,46 +248,8 @@ jobs:
             maven-${{ github.job }}-
             maven-
 
-      - name: Java
-        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
-        with:
-          distribution: temurin
-          java-version: 25
-
-      - name: Maven distribution cache (no download from Maven Central on a hit)
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
-        with:
-          path: ${{ runner.tool_cache }}/maven/3.9.14
-          key: maven-dist-3.9.14-${{ runner.os }}-${{ runner.arch }}
-
-      - name: Maven
-        id: maven
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait before retrying the Maven download (rate limit of Maven Central)
-        if: steps.maven.outcome == 'failure'
-        run: sleep 60
-
-      - name: Maven (retry)
-        id: maven-retry
-        if: steps.maven.outcome == 'failure'
-        continue-on-error: true
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
-
-      - name: Wait longer before the last Maven download attempt
-        if: steps.maven-retry.outcome == 'failure'
-        run: sleep 180
-
-      - name: Maven (last retry)
-        if: steps.maven-retry.outcome == 'failure'
-        uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0
-        with:
-          maven-version: 3.9.14
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
 
       - name: Benchmarks with their time budgets
         run: mvn -B -ntp -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark
@@ -403,3 +267,25 @@ jobs:
             lionengine-traits/target/benchmark-reports/
             lionengine-tilemap/target/benchmark-reports/
           if-no-files-found: ignore
+
+  merge:
+    # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
+    # the linux job (build, tests, Sonar quality gate, documentation and structural checks) and the android job
+    # passed on its merge result; the desktop and benchmark jobs are not waited for. A pull request of documentation
+    # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
+    # and a draft made ready. Keep the allow-list the same as in auto-merge-agent-prs.yml.
+    needs: [linux, android]
+    if: >
+      github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
+      (startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
+       startsWith(github.head_ref, 'ccr-'))
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/merge-agent-pr.yml
+    with:
+      build: true

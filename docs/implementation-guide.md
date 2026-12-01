@@ -46,7 +46,7 @@ JDK 25 and Maven 3.9 (the build refuses an older JDK). From the repository root:
 | Coverage of a module as HTML and CSV, after its tests ran (`mvn -B verify` writes `target/site/jacoco/jacoco.xml` only) | `mvn -B org.jacoco:jacoco-maven-plugin:report -pl lionengine-<module>`: `lionengine-<module>/target/site/jacoco/index.html` and `jacoco.csv` |
 | Sonar results of a pull request (no token) | `curl -s "https://sonarcloud.io/api/issues/search?componentKeys=b3dgs_lionengine&pullRequest=<number>&resolved=false"`; quality gate: `api/qualitygates/project_status?projectKey=b3dgs_lionengine&pullRequest=<number>` |
 
-Never pass `-Dcheckstyle.skip`, `-DskipTests`, `-Dmaven.javadoc.skip` or `-o` to make a change pass. (The `android` job of the CI installs the modules with `-DskipTests` only because the `linux` job runs the same tests.) The only allowed `maven.javadoc.skip` is the property of a module that has no public type yet; the batch that adds its first public type removes it.
+Never pass `-Dcheckstyle.skip`, `-DskipTests`, `-Dmaven.javadoc.skip` or `-o` to make a change pass. (The `android` job of the CI installs the modules with `-DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true` only because the `linux` job of the same run runs the tests, checkstyle and the Javadoc on the same commit.) The only allowed `maven.javadoc.skip` is the property of a module that has no public type yet; the batch that adds its first public type removes it.
 
 ## 3. Checkstyle (b3dgs-buildtools 3.0.0-SNAPSHOT, checkstyle 14.1.0)
 
