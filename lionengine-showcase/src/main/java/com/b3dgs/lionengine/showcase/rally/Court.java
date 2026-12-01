@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Animator;
+import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -66,12 +67,12 @@ final class Court
     private static final double GLOW_FRAME = 0.11;
     /** Opacity of a flash at its start. */
     private static final double FLASH_ALPHA = 0.55;
+    /** Color bits of a tint. */
+    private static final int RGB = 0xFFFFFF;
     /** Layer of the background. */
     private static final int BACKGROUND_LAYER = -2;
     /** Layer of the flash, below the text. */
     private static final int FLASH_LAYER = Assets.TEXT_LAYER - 1;
-    /** No tint. */
-    private static final int NO_TINT = 0xFFFFFFFF;
 
     /**
      * Returns the frames {@code 0} to {@code count - 1}.
@@ -101,12 +102,6 @@ final class Court
     private final Animator glow = new Animator();
     /** Current view. */
     private Settings.View view = Settings.View.HORIZONTAL;
-    /** Time left of the flash, in seconds. */
-    private double flash;
-    /** Duration of the flash, in seconds. */
-    private double flashDuration = 1.0;
-    /** Color of the flash. */
-    private int flashColor = NO_TINT;
     /** Horizontal offset of the shake of this frame, in pixels. */
     private int shakeX;
     /** Vertical offset of the shake of this frame, in pixels. */
@@ -157,7 +152,7 @@ final class Court
         camera.update(seconds);
         grid.update(seconds);
         glow.update(seconds);
-        flash = Math.max(0.0, flash - seconds);
+        assets.getFlash().update(seconds);
     }
 
     /**
@@ -170,9 +165,7 @@ final class Court
     void impact(double amplitude, double duration, int color)
     {
         camera.shake(amplitude, Tuning.SHAKE_FREQUENCY, duration);
-        flash = duration;
-        flashDuration = duration;
-        flashColor = color;
+        assets.getFlash().start(color & RGB, duration, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
     }
 
     /**
@@ -272,16 +265,7 @@ final class Court
      */
     void drawFlash()
     {
-        if (flash > 0.0)
-        {
-            final Image white = assets.getWhite();
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                    .scale((float) ((double) Game.WIDTH / white.getWidth()),
-                           (float) ((double) Game.HEIGHT / white.getHeight()))
-                    .tint(flashColor)
-                    .alpha((float) (FLASH_ALPHA * flash / flashDuration))
-                    .layer(FLASH_LAYER);
-        }
+        assets.getFlash().render(commands, Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 
     /**

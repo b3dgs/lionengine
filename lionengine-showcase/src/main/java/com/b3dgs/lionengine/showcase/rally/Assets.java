@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.rally;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -54,8 +55,6 @@ final class Assets
     static final ResourceKey GRID_IMAGE = new ResourceKey("images/grid.png");
     /** Grid sheet. */
     static final ResourceKey GRID = new ResourceKey("sheets/grid");
-    /** White image, tinted for the flashes. */
-    static final ResourceKey WHITE = new ResourceKey("images/white.png");
     /** Music, an Ogg Vorbis loop. */
     static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
     /** Font image. */
@@ -99,14 +98,14 @@ final class Assets
         return PackagedResources.create(Assets.class);
     }
 
+    /** Flash of the screen. */
+    private final ScreenFlash flash;
     /** Sheets of the game. */
     private final SheetGroup sheets;
     /** Background. */
     private final Image backgroundImage;
     /** Court. */
     private final Image courtImage;
-    /** White image of the flashes. */
-    private final Image whiteImage;
     /** Font. */
     private final BitmapFont bitmapFont;
     /** Paddle frames. */
@@ -135,7 +134,7 @@ final class Assets
         gridSheet = sheets.add(GRID, GRID_IMAGE, new SheetGrid(Game.WIDTH, GRID_HEIGHT));
         backgroundImage = cache.load(BACKGROUND);
         courtImage = cache.load(COURT);
-        whiteImage = cache.load(WHITE);
+        flash = new ScreenFlash(textures);
     }
 
     /**
@@ -146,7 +145,7 @@ final class Assets
         sheets.release();
         backgroundImage.release();
         courtImage.release();
-        whiteImage.release();
+        flash.close();
     }
 
     /**
@@ -170,13 +169,13 @@ final class Assets
     }
 
     /**
-     * Returns the white image of the flashes.
+     * Returns the flash of the screen.
      *
-     * @return The image.
+     * @return The flash, closed with the assets.
      */
-    Image getWhite()
+    ScreenFlash getFlash()
     {
-        return whiteImage;
+        return flash;
     }
 
     /**

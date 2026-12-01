@@ -307,7 +307,6 @@ def main():
     write_wav("goal.wav", tone(660, 160, 0.45, False, 2.5) )
     write_wav("menu.wav", tone(1200, 1200, 0.03, False, 4.0))
     grid().save(os.path.join(IMAGES, "grid.png"))
-    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(IMAGES, "white.png"))
     music()
     return 0
 

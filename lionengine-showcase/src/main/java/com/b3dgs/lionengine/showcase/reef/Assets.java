@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.reef;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -129,6 +130,8 @@ final class Assets
     private final Image floorImage;
     /** Light beam. */
     private final Image rayImage;
+    /** Flash of the screen. */
+    private final ScreenFlash flash;
     /** White. */
     private final Image whiteImage;
     /** Font. */
@@ -169,6 +172,7 @@ final class Assets
         floorImage = cache.load(FLOOR);
         rayImage = cache.load(RAY);
         whiteImage = cache.load(WHITE);
+        flash = new ScreenFlash(textures);
     }
 
     /**
@@ -182,6 +186,7 @@ final class Assets
         floorImage.release();
         rayImage.release();
         whiteImage.release();
+        flash.close();
     }
 
     /**
@@ -272,6 +277,16 @@ final class Assets
     Image getWhite()
     {
         return whiteImage;
+    }
+
+    /**
+     * Returns the flash of the screen.
+     *
+     * @return The flash, closed with the assets.
+     */
+    ScreenFlash getFlash()
+    {
+        return flash;
     }
 
     /**

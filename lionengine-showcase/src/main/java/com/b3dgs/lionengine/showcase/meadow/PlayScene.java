@@ -18,7 +18,8 @@ package com.b3dgs.lionengine.showcase.meadow;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
-import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.FlashCurve;
+import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
@@ -37,6 +38,8 @@ final class PlayScene implements Scene
 {
     /** Width of the view, in meters. */
     static final double VIEW_WIDTH = 20.0;
+    /** Color of the flash. */
+    private static final int WHITE = 0xFFFFFF;
     /** Layer of the flash, above everything. */
     private static final int FLASH_LAYER = 13;
     /** Look ahead of the camera, in meters. */
@@ -60,10 +63,6 @@ final class PlayScene implements Scene
     private final Hud hud;
     /** {@code true} while paused. */
     private boolean paused;
-    /** Time left of the short flash, in seconds. */
-    private double flash;
-    /** Time left of the long flash, in seconds. */
-    private double longFlash;
     /** The objects the camera follows. */
     private Actors followed;
 
@@ -90,8 +89,7 @@ final class PlayScene implements Scene
     {
         stage.start(game.getSettings().getLives(), game.getSettings().getHealth());
         paused = false;
-        flash = 0.0;
-        longFlash = 0.0;
+        game.getAssets().getFlash().clear();
         follow();
     }
 
@@ -141,12 +139,12 @@ final class PlayScene implements Scene
     {
         final int events = stage.getEvents();
         game.getSounds().play(events);
-        flash = Math.max(0.0, flash - stepSeconds);
-        longFlash = Math.max(0.0, longFlash - stepSeconds);
+        final ScreenFlash flash = game.getAssets().getFlash();
+        flash.update(stepSeconds);
         if ((events & Stage.EVENT_HURT) != 0)
         {
             camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
-            flash = Tuning.SHAKE_TIME;
+            flash.start(WHITE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
         }
         if ((events & Stage.EVENT_DIE) != 0)
         {
@@ -154,7 +152,7 @@ final class PlayScene implements Scene
         }
         if ((events & Stage.EVENT_OVER) != 0)
         {
-            longFlash = Tuning.GAME_OVER_FLASH;
+            flash.start(WHITE, Tuning.GAME_OVER_FLASH, 1.0, 0.0, FlashCurve.LINEAR);
         }
         if (stage.getActors() == followed)
         {
@@ -175,18 +173,7 @@ final class PlayScene implements Scene
         backdrop.render(camera.getPixelX(alpha));
         view.render(stage, camera, alpha);
         hud.render(stage, paused);
-        final double opacity = Math.max(Tuning.FLASH_ALPHA * flash / Tuning.SHAKE_TIME,
-                                        longFlash / Tuning.GAME_OVER_FLASH);
-        if (opacity > 0.0)
-        {
-            final Image white = game.getAssets().getWhite();
-            game.getCommands()
-                .add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                .scale((float) ((double) Game.WIDTH / white.getWidth()),
-                       (float) ((double) Game.HEIGHT / white.getHeight()))
-                .alpha((float) opacity)
-                .layer(FLASH_LAYER);
-        }
+        game.getAssets().getFlash().render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 
     @Override

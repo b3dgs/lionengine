@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 2, see `roadmap.md` (batch order: sprite sheet, sprite, animated sprite)
 - Affected modules: `graphics`, `render-api`, `resources`, `test-support`, `examples`
-- Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-012`, `REQ-SPR-001`
+- Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-013`, `REQ-SPR-001`
 - Applicable ADRs: [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 5), [`ADR-0003`](../decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0056`](../decisions/0056-sprite-color-transforms-mask-grading-capability-and-bake.md), [`ADR-0057`](../decisions/0057-template-color-mapping-exact-argb-keys-first-in-the-transform.md)
 - Open questions involved: none
 
@@ -39,6 +39,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Template color variants (`REQ-SPRITE-005`). The sheet loader of [`sprite-sheet.md`](sprite-sheet.md) batch 4 already checks the `templates` of a definition and keeps nothing; this batch builds the color mappings from them.
 5. Bitmap font: text drawn from the cells of a sheet (`REQ-SPRITE-011`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games.
 6. Parallax layer: an image scrolled at a fraction of the view, repeated and drifting (`REQ-SPRITE-012`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
+7. Screen flash: a color over the whole frame with a changing opacity (`REQ-SPRITE-013`, ADR-0142), from the engine change request `OQ-186`.
 
 ## State (2026-12-01)
 
@@ -79,6 +80,12 @@ Batch 6 (2026-12-01), parallax layer, with the example `ParallaxExample` and its
 
 - `ParallaxLayer(Image)`: `setFactor`, `setOffset`, `setDrift`, `setRepeat` (X only by default), `setLayer`, `advance(seconds)`, `render(commands, scrollX, scrollY, width, height)` with the scroll of the view in pixels, Y up; the image at `offsetX - scrollX * factorX + driftX`, `offsetY + scrollY * factorY - driftY`, rounded down, repeated to cover the frame; the drift wraps within one image; the layer does not own its image; no allocation (the remainder in project code, `Math.floorMod` needing API 24).
 - Tests: `ParallaxLayerTest`, `ParallaxExampleTest`; device test `GraphicsTest.testParallaxLayer`.
+
+Batch 7 (2026-12-01), the screen flash of [ADR-0142](../decisions/0142-screen-flash-and-fade-in-graphics.md), with the example `ScreenFlashExample` and its API-index row. Details left to the batch:
+
+- `ScreenFlash(TextureStore)` creates a texture of one opaque white pixel and implements `AutoCloseable` (`close()` releases it, idempotent; every other call then throws `IllegalStateException`). `start(rgb, seconds, fromOpacity, toOpacity, curve)` replaces the running effect (duration finite and positive, opacities in `[0, 1]`, curve not null, otherwise `IllegalArgumentException` and nothing changes); the alpha byte of the color is ignored. `update(seconds)` (finite, at least `0`) advances it: the opacity is `from + (to - from) * curve(elapsed / duration)`, and at the end it stays at `to` while `isActive()` turns `false`. `clear()` removes the effect. `render(commands, width, height, layer)` adds one entry scaled to the frame, tinted, with the opacity as its alpha, and nothing at an opacity of `0`; no allocation (checked). `FlashCurve` is `LINEAR`, `EASE_IN` (`t * t`) and `EASE_OUT` (`1 - (1 - t) * (1 - t)`), a type of `graphics`, not shared with the `camera` zoom curves.
+- The three showcase games draw their flashes with it (`Assets.getFlash()`, closed with the assets); Neon Rally no longer loads a white image and its asset script no longer writes one, the other two keep theirs for their bands. The flash of Fox Hop's game over (2 s) replaces a hit flash still running instead of being combined with it.
+- Tests: `ScreenFlashTest` (opacity per curve, end and hold, tint, entry, refusals, close, no allocation), `ScreenFlashExampleTest`, and the showcase tests. Not run: the device test on API 21 (no emulator in the cloud container); the class uses only `CommandBuffer`, `TextureStore` and `Math`.
 
 ## Lifecycle and concurrency
 
