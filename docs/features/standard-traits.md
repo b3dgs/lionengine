@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Flow: B of [`change-process.md`](../change-process.md) (new modules `traits` and `physics`); ADRs written and accepted
 - Affected modules: `traits`, `physics`, `ecs`, `core`, `test-support`, `examples`
-- Requirements: `REQ-STD-001` to `REQ-STD-011`, `REQ-PHYS-001`, `REQ-TRAIT-001`, `REQ-TRAIT-002`
+- Requirements: `REQ-STD-001` to `REQ-STD-013`, `REQ-PHYS-001`, `REQ-TRAIT-001`, `REQ-TRAIT-002`
 - Applicable ADRs: [`ADR-0085`](../decisions/0085-standard-traits-pipeline-test-dependency-check-and-extension-model.md) (batch 6), [`ADR-0084`](../decisions/0084-standard-traits-jump-system-press-edges-coyote-buffer-and-cut.md) (batch 5), [`ADR-0080`](../decisions/0080-standard-traits-transformable-movable-capture-and-movement.md) (batch 1), [`ADR-0081`](../decisions/0081-standard-traits-gravity-lifetime-and-benchmark-on-standard-traits.md) (batch 2), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (batch 3), [`ADR-0083`](../decisions/0083-standard-traits-tile-push-out-grounded-and-shape-query-suite.md) (batch 4), [`ADR-0011`](../decisions/0011-ecs-dynamic-objects-traits-and-standard-traits.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0038`](../decisions/0038-network-model-server-authority-snapshots-prediction.md)
 - Open questions involved: none (`OQ-178` is resolved by ADR-0117: `ecs.md` batch 7, then batch 8 of this page)
 
@@ -49,6 +49,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 6. Pipeline documentation, example and extension guide (`REQ-STD-007`, `REQ-STD-008`); done on 2026-11-28 with the pipeline integration test driven by the game loop, the dependency check and the game-defined `Patrol` example, closing `REQ-TRAIT-001` and `REQ-TRAIT-002` (ADR-0085).
 7. Extra excluded trait types at system creation (`REQ-STD-011`); may be done with any earlier batch (done for `TransformCaptureSystem` and `MovementSystem` by batch 1, for `GravitySystem` and `LifetimeSystem` by batch 2, for `CollisionSystem` by batch 3, for its tile push-out by batch 4 and for `JumpSystem` by batch 5: done for every standard system).
 8. Factories of the standard ids `lionengine:transformable` to `lionengine:lifetime` registered in the trait factory registry of `ecs.md` batch 7 (a `TraitFactory` per standard trait for `TraitFactoryRegistry`, each bound to the contract suite `TraitFactoryContract` of the `ecs` test JAR, ADR-0134), each reading the parameter object of its trait with the defaults of this page (`REQ-RT-007`, `REQ-DEF-002`, ADR-0032, ADR-0117); after `ecs.md` batch 7.
+9. Tile contacts of the push-out and the side of an object contact (`REQ-STD-012`, `REQ-STD-013`, ADR-0135), added at the owner's request of 2026-12-01 for the platform game of the showcase.
 
 ## State (2026-11-28)
 
@@ -120,6 +121,12 @@ Batch 6 (2026-11-28), the pipeline documentation, example and extension guide, w
 - `REQ-TRAIT-001` and `REQ-TRAIT-002` are verified (traceability).
 - Tests: `PipelineExampleTest`, `PatrolExampleTest` (with the bytes per instance and the allocation test, 1 KiB over 1,000 steps of 1,000 guards), `TraitDependencyTest`.
 
+Batch 9 (2026-12-01), tile contacts and contact side, with the examples `BlockHitExample` and `StompExample` and their API-index rows, in the pull request that answered the requests of Fox Hop. The details follow [ADR-0135](../decisions/0135-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (owner answers of 2026-12-01, details under the owner's delegation):
+
+- `TileSide` (`LEFT`, `RIGHT`, `FLOOR`, `CEILING`) and `TileContactListener.onTileContact(object, side, shape)`, registered by `CollisionSystem.addTileContactListener` and removed by `removeTileContactListener` on a system with the tile storages: each pass of the push-out that stopped an object reports its side and the shape at the bound, the nearest to the object center when several share it, valid during the call; a landing on a platform is a `FLOOR` contact; nothing without listener, no allocation.
+- `ContactSide` (`ABOVE`, `BELOW`, `LEFT`, `RIGHT`, `INSIDE`) and `ContactSide.of(first, firstBox, second, secondBox, tolerance)`: the side from the previous boxes, above and below first.
+- Tests: `TileContactTest`, `ContactSideTest`, `BlockHitExampleTest`, `StompExampleTest`; device test `PhysicsTest.testTileContactsAndSide`, checked on the JVM with a temporary JUnit 5 copy.
+
 ## Lifecycle and concurrency
 
 Same as `ecs`: runtime thread only, structural changes at the flush, no singleton.
@@ -141,6 +148,6 @@ Meters, m/s, m/s², seconds, constant step (REQ-TECH-003 to REQ-TECH-005); `doub
 
 ## Acceptance criteria
 
-- [x] Requirements `REQ-STD-001` to `REQ-STD-010` verified (`REQ-STD-001` and `REQ-STD-002` by batch 1, `REQ-STD-003` and `REQ-STD-006` by batch 2, `REQ-STD-005` and `REQ-PHYS-001` by batch 3, `REQ-STD-010` by batches 3 and 4, `REQ-STD-004` by batches 4 and 5, `REQ-STD-011` for every standard system by batches 1 to 5; `REQ-STD-007` and `REQ-STD-008` by batch 6).
+- [x] Requirements `REQ-STD-001` to `REQ-STD-010` verified (`REQ-STD-001` and `REQ-STD-002` by batch 1, `REQ-STD-003` and `REQ-STD-006` by batch 2, `REQ-STD-005` and `REQ-PHYS-001` by batch 3, `REQ-STD-010` by batches 3 and 4, `REQ-STD-004` by batches 4 and 5, `REQ-STD-011` for every standard system by batches 1 to 5; `REQ-STD-007` and `REQ-STD-008` by batch 6; `REQ-STD-012` and `REQ-STD-013` by batch 9).
 - [x] Automated tests added and passing; complete Javadoc for every trait and system, with units, slot and bytes per instance (done for `Transformable`, `Movable`, `Gravity`, `Lifetime`, `Collidable`, `TransformCaptureSystem`, `MovementSystem`, `GravitySystem`, `CollisionSystem` and `LifetimeSystem`, and for `Box`, `BroadPhase` and `ShapeQuery` in `physics`; `Jumpable` and the tile push-out of `CollisionSystem` by batch 4; `JumpSystem` and the runtime fields of `Jumpable` by batch 5; the pipeline test, the dependency check and the Javadoc pass by batch 6).
 - [x] Example and `api-index.md` entry; no forbidden coupling; Android/DEX compatibility verified (batch 1: `MovementExample`, its row, device test `TraitsTest`; batch 2: `FallExample`, its row, `TraitsTest` extended; batch 3: `CollisionExample`, its row, device test `PhysicsTest`; batch 4: `LandingExample`, its row, `PhysicsTest` extended; batch 5: `JumpExample`, its row, `PhysicsTest` extended; batch 6: `PipelineExample` and `PatrolExample`, their rows, no engine code to verify on Android).

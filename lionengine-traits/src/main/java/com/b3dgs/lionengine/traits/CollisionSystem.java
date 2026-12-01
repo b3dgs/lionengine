@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 /**
  * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose boxes
  * overlap and reports the pairs that start and stop overlapping (REQ-STD-005, REQ-STD-008, REQ-STD-010, REQ-STD-011,
- * REQ-MAP-008, REQ-MAP-009, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132).
+ * REQ-MAP-008, REQ-MAP-009, REQ-STD-012, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083,
+ * ADR-0132, ADR-0135).
  *
  * <p>
  * Tiles (ADR-0083): a system created with the storages of {@link Movable} and {@link Jumpable} pushes objects out of
@@ -48,7 +49,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <li>an axis without displacement has no pass; a velocity component pointing into a shape that stopped the object is
  * set to {@code 0};</li>
  * <li>the {@link Jumpable} of the object, if it has one, is grounded if and only if the Y pass pushed it up (a contact
- * below); with no shape query and no platform query, the flags are not written.</li>
+ * below); with no shape query and no platform query, the flags are not written;</li>
+ * <li>each pass that stopped the object reports the side and the shape to the {@link TileContactListener}s
+ * ({@link #addTileContactListener(TileContactListener)}, ADR-0135), synchronously.</li>
  * </ol>
  *
  * <p>
@@ -65,9 +68,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * resting object is grounded at each step only while something moves it down into the floor, such as a {@link Gravity};
  * an object resting without displacement is not grounded. The X pass at the previous Y keeps an object walking on a
  * floor of several tiles from catching on their seams, and a falling object reaching the corner of a wall lands on it.
- * No event reports a tile contact. No swept detection: the displacement per step must stay under half of the smallest
- * box, the object's and the tile's (for a tile of 1 m, 0.5 m per step, 30 m/s at a step of 1/60 s), or the object can
- * pass through a tile or be pushed out on the wrong side.
+ * The tile contacts go to the {@link TileContactListener}s (ADR-0135). No swept detection: the displacement per step
+ * must stay under half of the smallest box, the object's and the tile's (for a tile of 1 m, 0.5 m per step, 30 m/s at
+ * a step of 1/60 s), or the object can pass through a tile or be pushed out on the wrong side.
  * </p>
  *
  * <p>
@@ -390,6 +393,33 @@ public final class CollisionSystem implements GameSystem
     public void setPlatformQuery(ShapeQuery platforms)
     {
         checkTiles().setPlatformQuery(platforms);
+    }
+
+    /**
+     * Adds a tile contact listener at the end of the list, told of each side of an object a solid shape or a platform
+     * stopped in the push-out (REQ-STD-012, ADR-0135); it receives the contacts from the next step.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void addTileContactListener(TileContactListener listener)
+    {
+        checkTiles().addListener(listener);
+    }
+
+    /**
+     * Removes a tile contact listener; it receives no contact from the next one.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void removeTileContactListener(TileContactListener listener)
+    {
+        checkTiles().removeListener(listener);
     }
 
     /**

@@ -52,6 +52,7 @@ import com.b3dgs.lionengine.graphics.GifDecoder;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
+import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -724,6 +725,43 @@ public final class GraphicsTest
         assertEquals(2.0F, commands.getScaleX(0), 0.0F);
         assertEquals(4, commands.getLayer(1));
         group.release();
+    }
+
+    /**
+     * A parallax layer repeats its image to cover the frame at a fraction of the scroll, and drifts (REQ-SPRITE-012,
+     * ADR-0135, ParallaxLayerTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testParallaxLayer() throws IOException
+    {
+        final ResourceKey key = new ResourceKey("images/hills.png");
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(key))
+        {
+            output.write(png(5, 2, 8, GRAY, 0, null, null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        }
+        final ImageCache cache = new ImageCache(new Resources(memory), new Textures());
+        final Image image = cache.load(key);
+        final ParallaxLayer layer = new ParallaxLayer(image);
+        layer.setFactor(0.5, 0.0);
+        layer.setLayer(2);
+        final CommandBuffer commands = new CommandBuffer(16, 16, 1);
+
+        layer.render(commands, 7.0, 0.0, 16, 16);
+
+        assertEquals(4, commands.size());
+        assertEquals(-4.0F, commands.getX(0), 0.0F);
+        assertEquals(11.0F, commands.getX(3), 0.0F);
+        assertEquals(2, commands.getLayer(0));
+
+        commands.clear();
+        layer.setDrift(2.0, 0.0);
+        layer.advance(1.5);
+        layer.render(commands, 7.0, 0.0, 16, 16);
+        assertEquals(-1.0F, commands.getX(0), 0.0F);
+        image.release();
     }
 
     /**

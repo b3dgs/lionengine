@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -27,8 +30,9 @@ import com.b3dgs.lionengine.JsonValue;
  * <p>
  * Fields read: {@code orientation} ({@code orthogonal} only), {@code infinite} ({@code false} by default, {@code true}
  * refused), {@code width} and {@code height} in tiles and {@code tilewidth} and {@code tileheight} in pixels
- * (positive), {@code layers} (exactly one {@code tilelayer} at the top level; {@code objectgroup}, {@code imagelayer}
- * and {@code group} layers ignored with their content; any other type refused) and {@code tilesets} (exactly one).
+ * (positive), {@code layers} (exactly one {@code tilelayer} at the top level; the {@code objectgroup} layers at the top
+ * level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} only (ADR-0135); {@code imagelayer} and
+ * {@code group} layers ignored with their content; any other type refused) and {@code tilesets} (exactly one).
  * Other fields, properties included, are ignored.
  * </p>
  */
@@ -69,6 +73,8 @@ final class TiledMap
     private final Configuration layer;
     /** The tileset entry: an embedded tileset or a {@code source} and a {@code firstgid}. */
     private final Configuration tileset;
+    /** The object layers at the top level, in their order. */
+    private final List<Configuration> objectLayers = new ArrayList<>();
 
     /**
      * Reads and checks the root of a map.
@@ -108,7 +114,7 @@ final class TiledMap
      * @return The tile layer.
      * @throws DefinitionException If there is not exactly one tile layer, or a layer type is unknown.
      */
-    private static Configuration readLayer(Configuration root)
+    private Configuration readLayer(Configuration root)
     {
         final JsonArray layers = root.getArray(LAYERS);
         Configuration found = null;
@@ -123,6 +129,10 @@ final class TiledMap
                     throw current.createError(TYPE, "Several tile layers are not supported");
                 }
                 found = current;
+            }
+            else if (OBJECT_LAYER.equals(type))
+            {
+                objectLayers.add(current);
             }
             else if (!isIgnored(type))
             {
@@ -140,11 +150,11 @@ final class TiledMap
      * Tells whether a layer type is ignored.
      *
      * @param type The type.
-     * @return {@code true} for an object, image or group layer.
+     * @return {@code true} for an image or group layer.
      */
     private static boolean isIgnored(String type)
     {
-        return OBJECT_LAYER.equals(type) || IMAGE_LAYER.equals(type) || GROUP_LAYER.equals(type);
+        return IMAGE_LAYER.equals(type) || GROUP_LAYER.equals(type);
     }
 
     /**
@@ -217,6 +227,16 @@ final class TiledMap
     Configuration getLayer()
     {
         return layer;
+    }
+
+    /**
+     * Returns the object layers at the top level.
+     *
+     * @return The layers, in their order.
+     */
+    List<Configuration> getObjectLayers()
+    {
+        return objectLayers;
     }
 
     /**

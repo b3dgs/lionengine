@@ -45,7 +45,9 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledLevel;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
+import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
@@ -61,7 +63,8 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * receives each change in order, the next rendering drawing the hole (ADR-0089); the shape query finds one box per
  * solid cell in the world placement, row by row from the bottom-left, nothing outside the map, and follows set,
  * clear and destroy, the collision coming from the code or from the Tiled tile property {@code collision}
- * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
+ * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132), and the objects of the object
+ * layers (ADR-0135). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
  * TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest). The
  * tileset image
  * comes from a stand-in decoder, so that the test needs no image encoder.
@@ -598,6 +601,45 @@ public final class TileMapTest
         final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
         assertTrue(exception.getMessage(),
                    exception.getMessage().startsWith("Collision neither empty, solid nor one-way: one_way"));
+        group.release();
+    }
+
+    /**
+     * A Tiled map with an object layer loads its objects in tiles from the bottom-left, Y up, with their types and
+     * properties as text; a polygon is refused (REQ-MAP-010, ADR-0135, TiledLevelTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testLoadLevel() throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        final String objects = ", {\"type\": \"objectgroup\", \"objects\": [{\"type\": \"player\", \"x\": 8, "
+                               + "\"y\": 24, \"point\": true}, {\"type\": \"enemy\", \"x\": 16, \"y\": 0, "
+                               + "\"width\": 32, \"height\": 16, \"properties\": [{\"name\": \"speed\", "
+                               + "\"type\": \"float\", \"value\": 2.5}]}]}]";
+        write(memory, LEVEL, TILED.replace("DATA}]", "\"data\": [1, 2, 0, 0, 3, 6]}" + objects));
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+        final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
+
+        final TiledLevel level = loader.loadLevel(group, LEVEL);
+
+        assertEquals(2, level.objects().size());
+        final TiledObject player = level.getObjects("player").get(0);
+        assertEquals(0.5, player.x(), 0.0);
+        assertEquals(0.5, player.y(), 0.0);
+        final TiledObject enemy = level.getObjects("enemy").get(0);
+        assertEquals(1.0, enemy.x(), 0.0);
+        assertEquals(1.0, enemy.y(), 0.0);
+        assertEquals(2.0, enemy.width(), 0.0);
+        assertEquals("2.5", enemy.getProperty("speed", null));
+        level.map().close();
+
+        write(memory, LEVEL, TILED.replace("DATA}]", "\"data\": [1, 2, 0, 0, 3, 6]}, {\"type\": \"objectgroup\", "
+                                                     + "\"objects\": [{\"x\": 0, \"y\": 0, \"polygon\": []}]}]"));
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> loader.loadLevel(group, LEVEL));
+        assertTrue(exception.getMessage(), exception.getMessage().startsWith("Object shape not supported: polygon"));
         group.release();
     }
 
