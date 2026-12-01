@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DEX verification application: no activity; it hosts the shared modules for the instrumentation tests. -->
+<!-- DEX verification application: it hosts the shared modules for the instrumentation tests. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- NetworkTest opens UDP sockets on the loopback address (network batch 2, ADR-0101). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <application android:label="LionEngine verification" />
+    <application android:label="LionEngine verification">
+
+        <!-- AndroidPlatformTest (ADR-0114): the activity of the Android platform under test. -->
+        <activity
+            android:name=".GameActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+
+    </application>
 
 </manifest>

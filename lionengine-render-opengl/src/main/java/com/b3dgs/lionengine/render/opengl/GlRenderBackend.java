@@ -1,0 +1,172 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render.opengl;
+
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.ColorEffect;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
+
+/**
+ * Render backend over OpenGL ES 2.0, for the platforms that give the {@link GlContext} capability ({@code
+ * platform-android}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046, ADR-0047, ADR-0064, ADR-0114, REQ-FE-002,
+ * REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-002, REQ-FILTER-003).
+ *
+ * <p>
+ * Created for a platform with a {@link GlContext}, then attached to it before its start. Each
+ * {@link #present(CommandBuffer)} draws the entries on a render target of the logical frame, cleared to opaque black,
+ * with nearest-neighbor sampling, as the AWT renderer does: by ascending layer then submission order, each entry
+ * clipped to its viewport and offset by it, its pivot at its position, rotated counter-clockwise on screen, scaled, its
+ * colors multiplied by the tint, and its opacity by the alpha of the tint and its alpha; an entry whose texture is not
+ * alive draws nothing. Then it clears the surface to black and draws the frame into the presentation geometry of the
+ * platform, in device pixels, through the effective filter chain. Without a context current on the calling thread,
+ * nothing is drawn.
+ * </p>
+ *
+ * <p>
+ * Textures are uploaded at their first use or at {@code prepare}, and uploaded again from the pixel arrays they keep
+ * after a context loss, as are the programs, buffers and render targets (ADR-0047). Output filters:
+ * {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, and the registered custom filters with a fragment shader,
+ * read at the registration from the given resources; the shader may declare {@code uniform sampler2D u_source},
+ * {@code uniform vec2 u_sourceSize}, {@code uniform vec2 u_outputSize}, {@code uniform float u_time} and
+ * {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the source). Thread: the runtime thread
+ * of the platform, where the context is current.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class GlRenderBackend implements RenderBackend
+{
+    /** Platform, for its presentation geometry, its effective chain and its surface size. */
+    private final Platform platform;
+    /** Context of the platform. */
+    private final GlContext context;
+    /** Textures. */
+    private final GlTextures textures;
+    /** Sprite pass, on the logical frame. */
+    private final GlSprites sprites;
+    /** Output filters. */
+    private final GlFilters filters;
+    /** Presentation with the filter chain. */
+    private final GlChain chain;
+
+    /**
+     * Creates the backend of a platform.
+     *
+     * @param platform The platform it presents on, with the {@link GlContext} capability (never {@code null}).
+     * @param resources The resources holding the fragment shaders of the custom filters (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null} or the platform has no {@link GlContext}.
+     */
+    public GlRenderBackend(Platform platform, Resources resources)
+    {
+        if (platform == null || resources == null)
+        {
+            throw new IllegalArgumentException("Platform and resources must not be null");
+        }
+        final GlContext glContext = platform.getCapability(GlContext.class);
+        if (glContext == null)
+        {
+            throw new IllegalArgumentException("Platform without GL context: " + platform);
+        }
+        this.platform = platform;
+        context = glContext;
+        textures = new GlTextures(glContext);
+        sprites = new GlSprites(platform.getLogicalWidth(), platform.getLogicalHeight());
+        filters = new GlFilters(resources);
+        chain = new GlChain(filters);
+    }
+
+    @Override
+    public TextureStore getTextureStore()
+    {
+        return textures;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The scaling filters {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR}, and the registered custom
+     * filters that have a fragment shader (ADR-0064); {@code HQ2X} and CRT are not implemented yet.
+     * </p>
+     */
+    @Override
+    public boolean isSupported(OutputFilter filter)
+    {
+        if (filter == null)
+        {
+            throw new IllegalArgumentException("Filter must not be null");
+        }
+        return filters.isSupported(filter);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A GPU backend (ADR-0064): a registered filter is supported when it has a fragment shader, read here from the
+     * resources of the backend; it is compiled at its first use.
+     * </p>
+     *
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the fragment shader is missing or cannot be read.
+     */
+    @Override
+    public void register(CustomFilter filter)
+    {
+        filters.register(filter);
+    }
+
+    /**
+     * Both effects are applied per frame by the sprite program: the tint multiplies the colors of the texels, the
+     * alpha their opacity (ADR-0056).
+     */
+    @Override
+    public boolean isSupported(ColorEffect effect)
+    {
+        if (effect == null)
+        {
+            throw new IllegalArgumentException("Effect must not be null");
+        }
+        return true;
+    }
+
+    @Override
+    public void present(CommandBuffer commands)
+    {
+        if (commands == null)
+        {
+            throw new IllegalArgumentException("Commands must not be null");
+        }
+        final int current = context.getGeneration();
+        if (current > 0)
+        {
+            final Gl gl = context.getGl();
+            sprites.draw(gl, commands, textures, current);
+            chain.present(gl,
+                          sprites.getFrame(),
+                          platform.getPresentationGeometry(),
+                          platform.getEffectiveResult().effective().filters(),
+                          platform.getSurfaceWidth(),
+                          platform.getSurfaceHeight(),
+                          current);
+        }
+    }
+}

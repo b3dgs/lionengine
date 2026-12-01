@@ -1,0 +1,254 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render.opengl;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Viewport;
+
+/**
+ * Tests of {@link GlQuads}: the vertices of an entry follow the transform of the AWT renderer (ADR-0026, ADR-0114).
+ */
+final class GlQuadsTest
+{
+    /** Tolerance of a vertex value. */
+    private static final float EPSILON = 1.0E-4F;
+    /** Logical frame width. */
+    private static final int WIDTH = 320;
+    /** Logical frame height. */
+    private static final int HEIGHT = 240;
+
+    /**
+     * Returns the positions of the four vertices of a quad.
+     *
+     * @param quads The quads.
+     * @param quad The quad rank.
+     * @return The positions: x and y of top-left, top-right, bottom-right, bottom-left.
+     */
+    private static float[] positions(GlQuads quads, int quad)
+    {
+        final float[] vertices = quads.getVertices();
+        final float[] positions = new float[2 * GlQuads.VERTICES_PER_QUAD];
+        for (int i = 0; i < GlQuads.VERTICES_PER_QUAD; i++)
+        {
+            final int offset = quad * GlQuads.FLOATS_PER_QUAD + i * GlQuads.FLOATS_PER_VERTEX;
+            positions[2 * i] = vertices[offset];
+            positions[2 * i + 1] = vertices[offset + 1];
+        }
+        return positions;
+    }
+
+    /**
+     * Returns a value of each vertex of a quad.
+     *
+     * @param quads The quads.
+     * @param quad The quad rank.
+     * @param offset The offset of the value in a vertex.
+     * @return The value of each of the four vertices.
+     */
+    private static float[] values(GlQuads quads, int quad, int offset)
+    {
+        final float[] values = new float[GlQuads.VERTICES_PER_QUAD];
+        for (int i = 0; i < values.length; i++)
+        {
+            values[i] = quads.getVertices()[quad * GlQuads.FLOATS_PER_QUAD + i * GlQuads.FLOATS_PER_VERTEX + offset];
+        }
+        return values;
+    }
+
+    /** Commands of the test. */
+    private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+    /** Quads of the test. */
+    private final GlQuads quads = new GlQuads(2);
+
+    /**
+     * The source rectangle is drawn at the position, with the texture coordinates of the rectangle and the default
+     * color.
+     */
+    @Test
+    void testPosition()
+    {
+        commands.add(1, 1, 0, 2, 2).position(10.0F, 20.0F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+
+        assertEquals(1, quads.size());
+        assertArrayEquals(new float[]
+        {
+            10.0F, 20.0F, 12.0F, 20.0F, 12.0F, 22.0F, 10.0F, 22.0F
+        }, positions(quads, 0), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            0.25F, 0.75F, 0.75F, 0.25F
+        }, values(quads, 0, 2), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            0.0F, 0.0F, 1.0F, 1.0F
+        }, values(quads, 0, 3), EPSILON);
+        for (int channel = 4; channel < GlQuads.FLOATS_PER_VERTEX; channel++)
+        {
+            assertArrayEquals(new float[]
+            {
+                1.0F, 1.0F, 1.0F, 1.0F
+            }, values(quads, 0, channel), EPSILON);
+        }
+    }
+
+    /**
+     * The pivot is at the position and the quad is scaled around it.
+     */
+    @Test
+    void testPivotAndScale()
+    {
+        commands.add(1, 0, 0, 4, 2).position(50.0F, 60.0F).pivot(2.0F, 1.0F).scale(2.0F, 3.0F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+
+        assertArrayEquals(new float[]
+        {
+            46.0F, 57.0F, 54.0F, 57.0F, 54.0F, 63.0F, 46.0F, 63.0F
+        }, positions(quads, 0), EPSILON);
+    }
+
+    /**
+     * A negative scale mirrors the quad around the pivot.
+     */
+    @Test
+    void testMirror()
+    {
+        commands.add(1, 0, 0, 4, 2).position(50.0F, 60.0F).scale(-1.0F, 1.0F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+
+        assertArrayEquals(new float[]
+        {
+            50.0F, 60.0F, 46.0F, 60.0F, 46.0F, 62.0F, 50.0F, 62.0F
+        }, positions(quads, 0), EPSILON);
+    }
+
+    /**
+     * A rotation of 90 degrees turns the quad counter-clockwise on screen: its right edge goes up.
+     */
+    @Test
+    void testRotation()
+    {
+        commands.add(1, 0, 0, 4, 2).position(10.0F, 10.0F).rotation(90.0F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+
+        assertArrayEquals(new float[]
+        {
+            10.0F, 10.0F, 10.0F, 6.0F, 12.0F, 6.0F, 12.0F, 10.0F
+        }, positions(quads, 0), EPSILON);
+    }
+
+    /**
+     * The position is relative to the viewport of the entry.
+     */
+    @Test
+    void testViewport()
+    {
+        commands.setViewport(new Viewport(5, 7, 100, 100));
+        commands.add(1, 0, 0, 1, 1).position(1.0F, 2.0F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+
+        assertArrayEquals(new float[]
+        {
+            6.0F, 9.0F, 7.0F, 9.0F, 7.0F, 10.0F, 6.0F, 10.0F
+        }, positions(quads, 0), EPSILON);
+    }
+
+    /**
+     * Only the part of the source rectangle inside the texture is drawn, at its place; a rectangle outside draws
+     * nothing.
+     */
+    @Test
+    void testOutsideTexture()
+    {
+        commands.add(1, -1, -1, 4, 2);
+        commands.add(1, 4, 0, 2, 2);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertFalse(quads.add(commands, commands.getEntry(1), 4, 2));
+
+        assertEquals(1, quads.size());
+        assertArrayEquals(new float[]
+        {
+            1.0F, 1.0F, 4.0F, 1.0F, 4.0F, 2.0F, 1.0F, 2.0F
+        }, positions(quads, 0), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            0.0F, 0.75F, 0.75F, 0.0F
+        }, values(quads, 0, 2), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            0.0F, 0.0F, 0.5F, 0.5F
+        }, values(quads, 0, 3), EPSILON);
+    }
+
+    /**
+     * The tint gives the color and, with the alpha, the opacity.
+     */
+    @Test
+    void testColor()
+    {
+        commands.add(1, 0, 0, 1, 1).tint(0x80FF4000).alpha(0.5F);
+
+        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+
+        final float[] expected = new float[GlQuads.VERTICES_PER_QUAD];
+        Arrays.fill(expected, 1.0F);
+        assertArrayEquals(expected, values(quads, 0, 4), EPSILON);
+        Arrays.fill(expected, 0x40 / 255.0F);
+        assertArrayEquals(expected, values(quads, 0, 5), EPSILON);
+        Arrays.fill(expected, 0.0F);
+        assertArrayEquals(expected, values(quads, 0, 6), EPSILON);
+        Arrays.fill(expected, 0x80 / 255.0F * 0.5F);
+        assertArrayEquals(expected, values(quads, 0, 7), EPSILON);
+    }
+
+    /**
+     * The quads are full at their capacity and empty after a clear.
+     */
+    @Test
+    void testCapacity()
+    {
+        commands.add(1, 0, 0, 1, 1);
+        commands.add(1, 0, 0, 1, 1).position(1.0F, 0.0F);
+        assertFalse(quads.isFull());
+
+        quads.add(commands, commands.getEntry(0), 4, 2);
+        quads.add(commands, commands.getEntry(1), 4, 2);
+
+        assertTrue(quads.isFull());
+        assertEquals(1.0F, positions(quads, 1)[0], EPSILON);
+
+        quads.clear();
+
+        assertEquals(0, quads.size());
+        assertFalse(quads.isFull());
+    }
+}

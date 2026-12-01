@@ -15,7 +15,7 @@ Represent an image as a grid of cells and group sheets by unique id; foundation 
 
 ## Out of scope
 
-Sprite rendering and animation playback (see [`sprite.md`](sprite.md), [`animated-sprite.md`](animated-sprite.md)); optional decoder modules: `graphics-imageio` is batch 5 (ADR-0105), `graphics-android` is added in its own batch (Phase 4).
+Sprite rendering and animation playback (see [`sprite.md`](sprite.md), [`animated-sprite.md`](animated-sprite.md)); optional decoder modules: `graphics-imageio` is batch 5 (ADR-0105), `graphics-android` is added by [`android-frontend.md`](android-frontend.md) batch 2 (Phase 4).
 
 ## Expected behavior
 

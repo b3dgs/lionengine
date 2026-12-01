@@ -1,0 +1,457 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render.opengl;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Collections;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.ManualLoopDriver;
+import com.b3dgs.lionengine.render.ColorEffect;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+
+/**
+ * Tests of {@link GlRenderBackend} over a fake binding: the sprite pass, the presentation, the filters, the context
+ * loss and the failures (ADR-0006, ADR-0047, ADR-0064, ADR-0114, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-002,
+ * REQ-FILTER-003).
+ */
+final class GlRenderBackendTest
+{
+    /** Logical frame width. */
+    private static final int WIDTH = 320;
+    /** Logical frame height. */
+    private static final int HEIGHT = 240;
+    /** Custom post filter of the tests. */
+    private static final OutputFilter GLOW = new OutputFilter("game:glow", FilterKind.POST);
+    /** Custom scaling filter of the tests. */
+    private static final OutputFilter SHARP = new OutputFilter("game:sharp", FilterKind.SCALING);
+    /** Tolerance of a float value. */
+    private static final float EPSILON = 1.0E-6F;
+    /** Allocation tolerance of a steady-state round, in bytes. */
+    private static final long ALLOCATION_TOLERANCE = 1024L;
+
+    /**
+     * Creates a custom filter with a fragment shader.
+     *
+     * @param filter The identifier.
+     * @param shader The fragment shader.
+     * @return The custom filter.
+     */
+    private static CustomFilter custom(OutputFilter filter, ResourceKey shader)
+    {
+        return new CustomFilter()
+        {
+            @Override
+            public OutputFilter getFilter()
+            {
+                return filter;
+            }
+
+            @Override
+            public ResourceKey getFragmentShader()
+            {
+                return shader;
+            }
+
+            @Override
+            public CpuFilter getCpuFilter()
+            {
+                return null;
+            }
+        };
+    }
+
+    /**
+     * Returns the draws of a framebuffer.
+     *
+     * @param draws The draws.
+     * @param framebuffer The framebuffer, {@code 0} for the surface.
+     * @return The draws on it, in order.
+     */
+    private static List<FakeGl.Draw> on(List<FakeGl.Draw> draws, int framebuffer)
+    {
+        return draws.stream().filter(draw -> draw.framebuffer() == framebuffer).toList();
+    }
+
+    /** Context of the test. */
+    private final FakeGlContext context = new FakeGlContext();
+    /** Binding of the test. */
+    private final FakeGl gl = context.getFakeGl();
+    /** Commands of the test. */
+    private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 8);
+
+    /**
+     * Creates a backend attached to a platform requesting a filter chain.
+     *
+     * @param filters The requested chain.
+     * @return The platform.
+     */
+    private HeadlessPlatform attach(List<OutputFilter> filters)
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context, filters);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+        backend.register(custom(SHARP, GlFixtures.GLOW_SHADER));
+        platform.attach(backend);
+        return platform;
+    }
+
+    /**
+     * Presents the commands with the backend of a platform.
+     *
+     * @param platform The platform with the backend.
+     * @param backend The backend.
+     */
+    private void present(HeadlessPlatform platform, GlRenderBackend backend)
+    {
+        platform.attach(backend);
+        backend.present(commands);
+    }
+
+    /**
+     * Arguments are checked: a platform, resources and a GL context are required.
+     */
+    @Test
+    void testArguments()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final HeadlessPlatform withoutContext = new HeadlessPlatform(WIDTH,
+                                                                     HEIGHT,
+                                                                     GlFixtures.request(Collections.emptyList()),
+                                                                     GlFixtures.SINK);
+
+        final Resources resources = GlFixtures.resources();
+        assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(null, resources));
+        assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(platform, null));
+        assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(withoutContext, resources));
+        final GlRenderBackend backend = new GlRenderBackend(platform, resources);
+        for (final ColorEffect effect : ColorEffect.values())
+        {
+            assertTrue(backend.isSupported(effect));
+        }
+        assertTrue(backend.isSupported(OutputFilter.BILINEAR));
+        assertFalse(backend.isSupported(OutputFilter.HQ2X));
+        assertFalse(backend.isSupported(OutputFilter.CRT));
+    }
+
+    /**
+     * Without a current context nothing is drawn.
+     */
+    @Test
+    void testWithoutContext()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        commands.add(backend.getTextureStore().create(1, 1, new int[1]), 0, 0, 1, 1);
+        context.setCurrent(false);
+
+        present(platform, backend);
+
+        assertTrue(gl.getDraws().isEmpty());
+        assertEquals(0, gl.getClears());
+    }
+
+    /**
+     * The entries are drawn on the logical frame in batches sharing a texture, with the uniforms of the frame; the
+     * frame is then drawn opaque over the whole surface with nearest-neighbor sampling.
+     */
+    @Test
+    void testFrame()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        final int first = backend.getTextureStore().create(2, 2, new int[4]);
+        final int second = backend.getTextureStore().create(1, 1, new int[1]);
+        commands.add(first, 0, 0, 2, 2);
+        commands.add(first, 0, 0, 2, 2).position(4.0F, 0.0F);
+        commands.add(second, 0, 0, 1, 1).layer(1);
+        commands.add(first, 0, 0, 2, 2).layer(2);
+        commands.add(backend.getTextureStore().create(1, 1, new int[1]), 5, 5, 1, 1);
+
+        present(platform, backend);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(4, draws.size());
+        final FakeGl.Draw batch = draws.get(0);
+        assertNotEquals(0, batch.framebuffer());
+        assertEquals(12, batch.count());
+        assertEquals(GlValues.TRIANGLES, batch.mode());
+        assertTrue(batch.blend());
+        assertArrayEquals(new int[]
+        {
+            0, 0, WIDTH, HEIGHT
+        }, batch.viewport());
+        assertEquals(6, draws.get(1).count());
+        assertNotEquals(batch.texture(), draws.get(1).texture());
+        assertEquals(batch.texture(), draws.get(2).texture());
+        assertArrayEquals(new float[]
+        {
+            2.0F / WIDTH, 2.0F / HEIGHT
+        }, gl.getUniform(batch.program(), GlShaders.FRAME), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            0.0F, 0.0F, 0.0F, 1.0F
+        }, gl.getClearColor(), EPSILON);
+
+        final FakeGl.Draw frame = draws.get(3);
+        assertEquals(0, frame.framebuffer());
+        assertEquals(GlValues.TRIANGLE_STRIP, frame.mode());
+        assertFalse(frame.blend());
+        assertNull(frame.scissor());
+        assertEquals(GlValues.NEAREST, frame.filter());
+        assertArrayEquals(new int[]
+        {
+            0, 0, WIDTH, HEIGHT
+        }, frame.viewport());
+        assertEquals(2, gl.getClears());
+    }
+
+    /**
+     * Each viewport clips its entries with the scissor box, in rows from the bottom, limited to the frame.
+     */
+    @Test
+    void testViewport()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        final int texture = backend.getTextureStore().create(1, 1, new int[1]);
+        commands.add(texture, 0, 0, 1, 1);
+        commands.setViewport(new Viewport(10, 20, 100, 50));
+        commands.add(texture, 0, 0, 1, 1);
+        commands.setViewport(new Viewport(-8, -8, WIDTH, HEIGHT));
+        commands.add(texture, 0, 0, 1, 1);
+
+        present(platform, backend);
+
+        final List<FakeGl.Draw> sprites = on(gl.getDraws(), gl.getDraws().get(0).framebuffer());
+        assertEquals(3, sprites.size());
+        assertArrayEquals(new int[]
+        {
+            0, 0, WIDTH, HEIGHT
+        }, sprites.get(0).scissor());
+        assertArrayEquals(new int[]
+        {
+            10, HEIGHT - 70, 100, 50
+        }, sprites.get(1).scissor());
+        assertArrayEquals(new int[]
+        {
+            0, 8, WIDTH - 8, HEIGHT - 8
+        }, sprites.get(2).scissor());
+    }
+
+    /**
+     * The frame is drawn into the presentation geometry of the platform, in rows from the bottom of the surface.
+     */
+    @Test
+    void testGeometry()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        platform.attach(backend);
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new ManualLoopDriver(), inbox);
+        platform.resize(640, 601);
+        inbox.deliverAll();
+
+        backend.present(commands);
+
+        final FakeGl.Draw frame = gl.getDraws().get(0);
+        assertEquals(0, frame.framebuffer());
+        assertArrayEquals(new int[]
+        {
+            0, 61, 640, 480
+        }, frame.viewport());
+    }
+
+    /**
+     * {@code BILINEAR} draws the frame with bilinear filtering; {@code HQ2X} falls back to it.
+     */
+    @Test
+    void testBilinear()
+    {
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.HQ2X));
+        assertEquals(List.of(OutputFilter.BILINEAR), platform.getEffectiveResult().effective().filters());
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        present(platform, backend);
+
+        assertEquals(GlValues.LINEAR, gl.getDraws().get(0).filter());
+    }
+
+    /**
+     * A chain with a custom post filter scales the frame into a target of the geometry size, runs the filter into the
+     * other target with its uniforms, and draws the result without scaling.
+     */
+    @Test
+    void testPostFilter()
+    {
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.BILINEAR, GLOW));
+        assertEquals(List.of(OutputFilter.BILINEAR, GLOW), platform.getEffectiveResult().effective().filters());
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+
+        present(platform, backend);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(3, draws.size());
+        final FakeGl.Draw scale = draws.get(0);
+        final FakeGl.Draw glow = draws.get(1);
+        final FakeGl.Draw result = draws.get(2);
+        assertNotEquals(0, scale.framebuffer());
+        assertEquals(GlValues.LINEAR, scale.filter());
+        assertNotEquals(scale.framebuffer(), glow.framebuffer());
+        assertNotEquals(0, glow.framebuffer());
+        assertTrue(gl.getFragmentSource(glow.program()).startsWith(GlShaders.FRAGMENT_HEADER));
+        assertTrue(gl.getFragmentSource(glow.program()).endsWith(GlFixtures.GLOW));
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(glow.program(), GlShaders.SOURCE_SIZE), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(glow.program(), GlShaders.OUTPUT_SIZE), EPSILON);
+        assertTrue(gl.getUniform(glow.program(), GlShaders.TIME)[0] >= 0.0F);
+        assertEquals(0, result.framebuffer());
+        assertEquals(GlValues.NEAREST, result.filter());
+        assertNotEquals(scale.program(), glow.program());
+        assertEquals(scale.program(), result.program());
+    }
+
+    /**
+     * A custom scaling filter runs first, from the logical frame to the geometry size.
+     */
+    @Test
+    void testScalingFilter()
+    {
+        final HeadlessPlatform platform = attach(List.of(SHARP, GLOW));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(SHARP, GlFixtures.GLOW_SHADER));
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+
+        present(platform, backend);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(3, draws.size());
+        final int sharp = draws.get(0).program();
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(sharp, GlShaders.SOURCE_SIZE), EPSILON);
+        assertNotEquals(sharp, draws.get(1).program());
+        assertEquals(0, draws.get(2).framebuffer());
+    }
+
+    /**
+     * After a context loss the programs, buffers, targets and textures are made again in the new context.
+     */
+    @Test
+    void testContextLoss()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        commands.add(backend.getTextureStore().create(1, 1, new int[1]), 0, 0, 1, 1);
+        present(platform, backend);
+        final FakeGl.Draw before = gl.getDraws().get(0);
+        context.lose();
+        gl.clearDraws();
+
+        backend.present(commands);
+
+        final FakeGl.Draw after = gl.getDraws().get(0);
+        assertEquals(2, gl.getUploads());
+        assertNotEquals(before.program(), after.program());
+        assertNotEquals(before.framebuffer(), after.framebuffer());
+        assertNotEquals(before.texture(), after.texture());
+        assertFalse(gl.isGone(after.program()));
+        assertTrue(gl.isGone(before.program()));
+    }
+
+    /**
+     * A shader that does not compile, a program that does not link and an incomplete framebuffer fail the
+     * presentation with the log of the driver; a missing shader fails the registration.
+     */
+    @Test
+    void testFailures()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+
+        gl.setCompileError("bad shader");
+        assertEquals("Shader not compiled: bad shader",
+                     assertThrows(IllegalStateException.class, () -> backend.present(commands)).getMessage());
+        gl.setCompileError(null);
+        gl.setLinkError("bad link");
+        assertEquals("Program not linked: bad link",
+                     assertThrows(IllegalStateException.class, () -> backend.present(commands)).getMessage());
+
+        final GlRenderBackend incomplete = new GlRenderBackend(platform, GlFixtures.resources());
+        gl.setLinkError(null);
+        gl.setFramebufferStatus(0);
+        assertThrows(IllegalStateException.class, () -> incomplete.present(commands));
+
+        final CustomFilter missing = custom(GLOW, new ResourceKey("shaders/missing.frag"));
+        assertThrows(ResourceException.class, () -> backend.register(missing));
+    }
+
+    /**
+     * A steady frame allocates nothing (ADR-0030).
+     */
+    @Test
+    void testAllocation()
+    {
+        final HeadlessPlatform platform = attach(List.of(GLOW));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+        platform.attach(backend);
+        final int texture = backend.getTextureStore().create(4, 4, new int[16]);
+        for (int i = 0; i < 8; i++)
+        {
+            commands.add(texture, 0, 0, 4, 4).position((float) i, (float) i).layer(i % 2);
+        }
+        gl.setRecording(false);
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                backend.present(commands);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated <= ALLOCATION_TOLERANCE, "Allocated " + allocated);
+    }
+}
