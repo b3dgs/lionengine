@@ -329,6 +329,56 @@ final class PacketCodecTest
     }
 
     /**
+     * A connect or information request of another protocol version, at least 512 bytes, is recognized by its frozen
+     * prefix; another type, a short request, the same version or a wrong checksum are not (ADR-0103, ADR-0110).
+     */
+    @Test
+    void testForeignRequest()
+    {
+        final PacketCodec ours = new PacketCodec();
+        final PacketCodec foreign = new PacketCodec(PacketCodec.PROTOCOL_ID, 2);
+        for (final PacketType type : PacketType.values())
+        {
+            final NetReader reader = new NetReader(UdpTransport.HIGHEST_MAX_PAYLOAD);
+            reader.load(request(foreign, type, 2, Protocol.MIN_REQUEST));
+            final boolean request = type == PacketType.CONNECT_REQUEST || type == PacketType.INFO_REQUEST;
+            assertEquals(request ? type : null, ours.getForeignRequest(reader));
+
+            reader.load(request(foreign, type, 2, Protocol.MIN_REQUEST - 1));
+            assertNull(ours.getForeignRequest(reader));
+            reader.load(request(ours, type, PacketCodec.PROTOCOL_VERSION, Protocol.MIN_REQUEST));
+            assertNull(ours.getForeignRequest(reader));
+            reader.load(request(foreign, type, 3, Protocol.MIN_REQUEST));
+            assertNull(ours.getForeignRequest(reader));
+        }
+    }
+
+    /**
+     * Writes a request with the frozen prefix, padded, sealed by a codec.
+     *
+     * @param codec The codec.
+     * @param type The type.
+     * @param version The protocol version of the prefix.
+     * @param size The size.
+     * @return The writer.
+     */
+    private static NetWriter request(PacketCodec codec, PacketType type, int version, int size)
+    {
+        final NetWriter writer = new NetWriter(UdpTransport.HIGHEST_MAX_PAYLOAD);
+        final PacketHeader header = new PacketHeader();
+        header.set(type, 0L, 0, AckWindow.INITIAL_ACK, 0);
+        PacketCodec.begin(writer, header);
+        writer.writeInt(version);
+        writer.writeLong(1L);
+        while (writer.getSize() < size)
+        {
+            writer.writeByte((byte) 0);
+        }
+        codec.seal(writer);
+        return writer;
+    }
+
+    /**
      * A packet shorter than the header is truncated; one cut after the header fails its checksum.
      */
     @Test

@@ -19,17 +19,18 @@ package com.b3dgs.lionengine.network;
 import java.util.zip.CRC32;
 
 /**
- * Writes and checks packet headers and their salted checksum (REQ-NET-003, REQ-NET-005, ADR-0039 section 2,
- * ADR-0100, ADR-0103).
+ * Writes and checks packet headers and their salted checksum (REQ-NET-003, REQ-NET-005, REQ-NET-013, ADR-0039
+ * section 2, ADR-0100, ADR-0103, ADR-0110).
  *
  * <p>
  * The checksum is the CRC32 ({@link CRC32}) of the protocol id {@value #PROTOCOL_ID} and the protocol version
  * {@value #PROTOCOL_VERSION}, each as 4 big-endian bytes that are not sent, followed by the bytes of the packet after
  * the checksum: a packet of another game, of another protocol version or corrupted fails it. A received packet shorter
  * than the header, failing its checksum or of an unknown type is refused with its {@link DropCause}, counted by the
- * session; nothing is thrown. A connect request of another protocol version can still be recognized by its frozen
- * prefix (the header, then the protocol version and the nonce), so that the server answers it
- * {@link RejectReason#PROTOCOL_MISMATCH} sealed with that version. No allocation. Runtime thread; not thread-safe.
+ * session; nothing is thrown. A connect or information request of another protocol version can still be recognized
+ * by its frozen prefix (the header, then the protocol version and the nonce), so that the server answers it, with
+ * {@link RejectReason#PROTOCOL_MISMATCH} or its information, sealed with that version. No allocation. Runtime thread;
+ * not thread-safe.
  * </p>
  */
 final class PacketCodec
@@ -234,25 +235,36 @@ final class PacketCodec
     }
 
     /**
-     * Checks whether a received packet that failed the checksum is a connect request of another protocol version: at
-     * least {@value Protocol#MIN_REQUEST} bytes, the type of a connect request, another version in its frozen prefix,
-     * and a checksum right when salted with that version. Reads nothing.
+     * Checks whether a received packet that failed the checksum is a connect or information request of another
+     * protocol version: at least {@value Protocol#MIN_REQUEST} bytes, the type of a connect or information request,
+     * another version in its frozen prefix, and a checksum right when salted with that version. Reads nothing.
      *
      * @param reader The reader, loaded with one received packet (never {@code null}).
-     * @return {@code true} if it is a connect request of another protocol version.
+     * @return {@link PacketType#CONNECT_REQUEST} or {@link PacketType#INFO_REQUEST} if it is such a request of another
+     *         protocol version, {@code null} otherwise.
      */
-    boolean isForeignRequest(NetReader reader)
+    PacketType getForeignRequest(NetReader reader)
     {
         final byte[] packet = reader.getBuffer();
         final int size = reader.getSize();
-        boolean foreign = size >= Protocol.MIN_REQUEST
-                          && packet[PacketHeader.CHECKSUM_BYTES] == PacketType.CONNECT_REQUEST.getCode();
-        if (foreign)
+        PacketType type = null;
+        if (size >= Protocol.MIN_REQUEST)
+        {
+            type = PacketType.fromCode(packet[PacketHeader.CHECKSUM_BYTES] & NetWriter.BYTE_MASK);
+        }
+        if (type == PacketType.CONNECT_REQUEST || type == PacketType.INFO_REQUEST)
         {
             final int version = getInt(packet, Protocol.VERSION_OFFSET);
-            foreign = version != protocolVersion && getInt(packet, 0) == checksum(saltOf(version), packet, size);
+            if (version == protocolVersion || getInt(packet, 0) != checksum(saltOf(version), packet, size))
+            {
+                type = null;
+            }
         }
-        return foreign;
+        else
+        {
+            type = null;
+        }
+        return type;
     }
 
     /**

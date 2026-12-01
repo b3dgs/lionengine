@@ -20,8 +20,9 @@ import java.util.Map;
 
 /**
  * Joins and leaves of a server: the connect requests checked by {@link Admission}, the acceptances with their player
- * ids and session tokens, the answers to repeated requests, and the {@code DISCONNECT} packets of the clients
- * (REQ-NET-005, REQ-NET-006, REQ-NET-014, ADR-0039 sections 4 and 5, ADR-0103, ADR-0108).
+ * ids and session tokens, the answers to repeated requests, the {@code DISCONNECT} packets of the clients, the requests
+ * of another protocol version, and the information requests answered by {@link ServerInfos} (REQ-NET-005,
+ * REQ-NET-006, REQ-NET-013, REQ-NET-014, ADR-0039 sections 4, 5 and 11, ADR-0103, ADR-0108, ADR-0110).
  *
  * <p>
  * A request from an address without connection is answered by the kept refusal of its nonce or checked; an accepted
@@ -44,6 +45,8 @@ final class ServerJoins
     private TokenSource tokens;
     /** Join decisions. */
     private final Admission admission;
+    /** Information answers. */
+    private final ServerInfos infos;
     /** Holder of a received {@code DISCONNECT}. */
     private final SessionPacket packet = new SessionPacket();
     /** Id of the next accepted player. */
@@ -72,6 +75,7 @@ final class ServerJoins
         this.players = players;
         this.tokens = tokens;
         admission = new Admission(config);
+        infos = new ServerInfos(config, buffers, connections, players, admission);
     }
 
     /**
@@ -92,6 +96,56 @@ final class ServerJoins
     Admission getAdmission()
     {
         return admission;
+    }
+
+    /**
+     * Forgets the refusals older than the timeout and the information answer times older than their rate limit.
+     *
+     * @param now The current time, in nanoseconds.
+     */
+    void expire(long now)
+    {
+        admission.expire(now);
+        infos.expire(now);
+    }
+
+    /**
+     * Processes an information request, opened in the buffers.
+     *
+     * @param transport The transport it came from.
+     * @param sender Its sender.
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if answered, otherwise the cause of its drop.
+     */
+    DropCause info(Transport transport, NetAddress sender, long now)
+    {
+        return infos.request(transport, sender, now);
+    }
+
+    /**
+     * Answers a packet refused for its checksum when it is a connect or information request of another protocol
+     * version: a {@code CONNECT_REJECT} with {@link RejectReason#PROTOCOL_MISMATCH} or the information of the server,
+     * sealed with its version.
+     *
+     * @param transport The transport it came from.
+     * @param sender Its sender.
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if answered, otherwise the cause of its drop.
+     */
+    DropCause foreign(Transport transport, NetAddress sender, long now)
+    {
+        final PacketType type = buffers.getForeignRequest();
+        DropCause cause = DropCause.CHECKSUM;
+        if (type == PacketType.CONNECT_REQUEST)
+        {
+            transport.send(SessionPacket.writeForeignReject(buffers), sender);
+            cause = null;
+        }
+        else if (type == PacketType.INFO_REQUEST)
+        {
+            cause = infos.foreignRequest(transport, sender, now);
+        }
+        return cause;
     }
 
     /**
