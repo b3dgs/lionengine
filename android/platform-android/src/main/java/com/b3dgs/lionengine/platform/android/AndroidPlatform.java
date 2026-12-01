@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.platform.DisplayListener;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.MulticastLock;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -69,16 +70,17 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * <p>
  * Lifecycle: when the activity is paused the loop is paused and the GL thread stops, so the loop does not run in the
  * background (no background frame rate, ADR-0052); when it resumes, the loop resumes without catching up the time
- * spent. Focus changes are posted as focus events. The back key (or the back callback from API 33) is a close
- * request: the loop stops unless a {@link CloseListener} vetoes it. When the loop stops, the platform finishes the
- * activity; when the activity is destroyed, the platform stops the loop, ends the GL thread (the surface is detached,
- * which ends it, and the platform waits for it) and closes its worker pool, and the game releases what it holds in its
- * {@code onDestroy}, after calling {@code super.onDestroy()}: the GL thread has ended then, so the caches it used accept
- * their release on the main thread (ADR-0119), and the GL objects went with the surface. The game declares the configuration changes it handles itself
- * in its manifest ({@code android:configChanges}, at least {@code orientation|screenSize|screenLayout|keyboardHidden}),
- * so that a rotation resizes the surface instead of recreating the activity; an activity recreated by the system
- * starts a new game. Each new GL context after the first is posted as a context loss followed by a restoration; the
- * renderer makes its objects again.
+ * spent. Focus changes are posted as focus events, told to the {@link FocusListener}s on the GL thread (ADR-0121). The
+ * back key (or the back callback from API 33) is a close request: the loop stops unless a {@link CloseListener} vetoes
+ * it. When the loop stops, the platform finishes the activity; when the activity is destroyed, the platform stops the
+ * loop, ends the GL thread (the surface is detached, which ends it, and the platform waits for it) and closes its
+ * worker pool, and the game releases what it holds in its {@code onDestroy}, after calling {@code super.onDestroy()}:
+ * the GL thread has ended then, so the caches it used accept their release on the main thread (ADR-0119), and the GL
+ * objects went with the surface. The game declares the configuration changes it handles itself in its manifest ({@code
+ * android:configChanges}, at least {@code orientation|screenSize|screenLayout|keyboardHidden}), so that a rotation
+ * resizes the surface instead of recreating the activity; an activity recreated by the system starts a new game. Each
+ * new GL context after the first is posted as a context loss followed by a restoration; the renderer makes its objects
+ * again.
  * </p>
  *
  * <p>
@@ -149,6 +151,8 @@ public final class AndroidPlatform implements Platform
     private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
     /** Input listeners, in the order they were added; main thread. */
     private final List<AndroidInputListener> inputListeners = new ArrayList<>();
+    /** Focus listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
+    private final List<FocusListener> focusListeners = new CopyOnWriteArrayList<>();
     /** Loading workers. */
     private final AndroidWorkerPool workerPool = new AndroidWorkerPool(WORKERS);
     /** Renderer of the surface and GL context capability. */
@@ -372,10 +376,25 @@ public final class AndroidPlatform implements Platform
                 }
             }
             case CLOSE_REQUESTED -> close();
+            case FOCUS_GAINED -> deliverFocus(true);
+            case FOCUS_LOST -> deliverFocus(false);
             default ->
             {
-                // Background and foreground are applied on the main thread; focus and context are informative.
+                // Background and foreground are applied on the main thread; context events are informative.
             }
+        }
+    }
+
+    /**
+     * Tells the focus listeners, in the order they were added, that the window gained or lost the focus.
+     *
+     * @param focused {@code true} if the window gained the focus.
+     */
+    private void deliverFocus(boolean focused)
+    {
+        for (final FocusListener listener : focusListeners)
+        {
+            listener.onFocusChanged(focused);
         }
     }
 
@@ -616,6 +635,22 @@ public final class AndroidPlatform implements Platform
     public void removeCloseListener(CloseListener listener)
     {
         listeners.remove(listener);
+    }
+
+    @Override
+    public void addFocusListener(FocusListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Focus listener must not be null");
+        }
+        focusListeners.add(listener);
+    }
+
+    @Override
+    public void removeFocusListener(FocusListener listener)
+    {
+        focusListeners.remove(listener);
     }
 
     @Override

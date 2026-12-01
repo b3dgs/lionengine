@@ -110,7 +110,7 @@ final class AwtPlatformWindowTest
         AwtFixtures.flush();
         platform.iterate();
 
-        final Frame window = platform.getWindow();
+        final Frame window = platform.getWindow().getFrame();
         assertTrue(window.isShowing());
         assertSame(window, canvas.getParent());
         assertEquals("", window.getTitle());
@@ -210,7 +210,7 @@ final class AwtPlatformWindowTest
         AwtFixtures.flush();
         platform.iterate();
 
-        final Frame window = platform.getWindow();
+        final Frame window = platform.getWindow().getFrame();
         assertTrue(window.isUndecorated());
         assertTrue(window.isShowing());
         assertEquals(bounds, window.getBounds());
@@ -329,7 +329,7 @@ final class AwtPlatformWindowTest
         assertEquals("lionengine-runtime", driver.getThreadName());
         assertTrue(elapsed >= 6 * NANOS_PER_SECOND / rate, String.valueOf(elapsed));
         AwtFixtures.flush();
-        assertFalse(platform.getWindow().isDisplayable());
+        assertFalse(platform.getWindow().getFrame().isDisplayable());
         final WorkerPool pool = platform.getWorkerPool();
         assertThrows(IllegalStateException.class, () -> pool.submit(driver::stop));
         assertThrows(IllegalStateException.class, () -> platform.start(driver, inbox));
@@ -351,7 +351,7 @@ final class AwtPlatformWindowTest
 
         assertSame(failure, thrown);
         AwtFixtures.flush();
-        assertFalse(platform.getWindow().isDisplayable());
+        assertFalse(platform.getWindow().getFrame().isDisplayable());
     }
 
     /**

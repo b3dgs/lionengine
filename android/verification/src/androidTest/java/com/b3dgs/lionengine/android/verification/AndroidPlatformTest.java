@@ -56,14 +56,14 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Runs the Android platform and the OpenGL ES 2.0 renderer on Android API 21 (ADR-0114, REQ-FE-002, REQ-RT-008,
- * REQ-PLATFORM-002): the loop on the GL thread with the context current there only, the surface size and the
- * effective screen mode, the frame presented upright into the presentation geometry (a 2 by 2 texture scaled to the
- * whole logical frame, each quarter read back from the surface), the loop stopped while the activity is paused and
- * running again once resumed, a close request vetoed then accepted with the back key, the activity finished by the
- * platform, and its GL thread ended once the activity is destroyed, so that an object confined to the GL thread is
- * handed to another thread (ADR-0119). The pixels are those of the JVM checks of the renderer against the AWT
- * renderer.
+ * Runs the Android platform and the OpenGL ES 2.0 renderer on Android API 21 (ADR-0114, ADR-0121, REQ-FE-002,
+ * REQ-RT-008, REQ-PLATFORM-002, REQ-IN-005): the loop on the GL thread with the context current there only, the surface
+ * size and the effective screen mode, the frame presented upright into the presentation geometry (a 2 by 2 texture
+ * scaled to the whole logical frame, each quarter read back from the surface), the loop stopped while the activity is
+ * paused and running again once resumed, the focus lost to the activity shown over it told to the focus listener on the
+ * GL thread, a close request vetoed then accepted with the back key, the activity finished by the platform, and its GL
+ * thread ended once the activity is destroyed, so that an object confined to the GL thread is handed to another thread
+ * (ADR-0119). The pixels are those of the JVM checks of the renderer against the AWT renderer.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidPlatformTest
@@ -152,6 +152,8 @@ public final class AndroidPlatformTest
             assertEquals(paused, game.frames.get());
             scenario.moveToState(Lifecycle.State.RESUMED);
             assertTrue(waitFor(() -> game.frames.get() > paused + 2));
+            assertTrue(waitFor(() -> game.focusLost.get() >= 1));
+            assertTrue(game.focusThread, game.focusThread.startsWith("GLThread"));
 
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             assertTrue(waitFor(() -> game.closeRequests.get() == 1));
@@ -234,6 +236,8 @@ public final class AndroidPlatformTest
         final AtomicInteger frames = new AtomicInteger();
         /** Close requests received. */
         final AtomicInteger closeRequests = new AtomicInteger();
+        /** Focus losses told to the focus listener. */
+        final AtomicInteger focusLost = new AtomicInteger();
         /** Object confined to the GL thread by the render callback, like a cache of the game. */
         final ThreadConfinement confinement = new ThreadConfinement("Game");
         /** Colors read at the center of each quarter of the presented frame. */
@@ -264,6 +268,8 @@ public final class AndroidPlatformTest
         volatile int surfaceHeight;
         /** Effective screen mode seen by the render callback. */
         volatile ScreenMode screenMode;
+        /** Name of the thread of the last focus change. */
+        volatile String focusThread;
 
         /**
          * Creates the game.
@@ -290,6 +296,14 @@ public final class AndroidPlatformTest
                 COLORS[0], COLORS[1], COLORS[2], COLORS[3]
             });
             platform.addCloseListener(() -> closeRequests.incrementAndGet() > 1);
+            platform.addFocusListener(focused ->
+            {
+                focusThread = Thread.currentThread().getName();
+                if (!focused)
+                {
+                    focusLost.incrementAndGet();
+                }
+            });
             loop = new GameLoop(LoopConfig.DEFAULT, new Log(sink), step ->
             {
                 // Nothing moves.

@@ -94,7 +94,8 @@ public abstract class InputDeviceContract
     private static final int INSIDE = 4;
 
     /**
-     * Creates a device, detached, posting to an inbox.
+     * Creates a device, detached, posting to an inbox. A device with hot-plug is created connected, and may post its
+     * connection.
      *
      * @param inbox The inbox.
      * @return The device.
@@ -194,6 +195,18 @@ public abstract class InputDeviceContract
     protected void axis(InputDevice device, int axis, double value)
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Returns the largest difference between an axis value emitted by {@link #axis(InputDevice, int, double)} and the
+     * value the state reads: {@code 0} by default, the step of its integer values for a platform that reads axes as
+     * integers (SDL reads 16-bit values).
+     *
+     * @return The tolerance, zero or positive.
+     */
+    protected double getAxisTolerance()
+    {
+        return 0.0;
     }
 
     /**
@@ -374,18 +387,19 @@ public abstract class InputDeviceContract
         final InputState state = state();
         device.attach(state);
         final int code = getCodes()[1];
+        final int created = inbox.getPosted().size();
 
         press(device, code);
         press(device, code);
         press(device, code);
-        assertEquals(1, inbox.getPosted().size());
+        assertEquals(created + 1, inbox.getPosted().size());
         step(inbox, state);
         assertEquals("D P -", edges(state, SECOND));
 
         press(device, code);
         step(inbox, state);
         assertEquals("D - -", edges(state, SECOND));
-        assertEquals(1, inbox.getPosted().size());
+        assertEquals(created + 1, inbox.getPosted().size());
     }
 
     /**
@@ -781,7 +795,7 @@ public abstract class InputDeviceContract
         {
             axis(device, GamepadAxis.RIGHT_TRIGGER, 0.5);
             step(inbox, state);
-            assertEquals(0.5, state.getValue(THROTTLE));
+            assertEquals(0.5, state.getValue(THROTTLE), getAxisTolerance());
         }
     }
 
@@ -800,11 +814,11 @@ public abstract class InputDeviceContract
         axis(device, GamepadAxis.RIGHT_TRIGGER, 0.5);
         assertEquals(0.0, state.getValue(THROTTLE));
         step(inbox, state);
-        assertEquals(0.5, state.getValue(THROTTLE));
+        assertEquals(0.5, state.getValue(THROTTLE), getAxisTolerance());
 
         axis(device, GamepadAxis.RIGHT_TRIGGER, 0.5);
         step(inbox, state);
-        assertEquals(0.5, state.getValue(THROTTLE));
+        assertEquals(0.5, state.getValue(THROTTLE), getAxisTolerance());
 
         device.detach();
         state.advance();
