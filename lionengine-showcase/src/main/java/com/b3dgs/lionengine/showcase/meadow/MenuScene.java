@@ -16,7 +16,12 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.MenuList;
@@ -27,7 +32,8 @@ import com.b3dgs.lionengine.showcase.MenuList;
  *
  * <p>
  * Pages: the main page (play, options, quit), the options (lives, health, display, resolution, music and effects
- * volumes, keys) and the keys (run left, run right, jump). The arrows choose an option and change its value,
+ * volumes, the CRT where the platform offers it, keys), the CRT (on or off and its four parameters) and the keys (run
+ * left, run right, jump). The arrows choose an option and change its value,
  * {@code ENTER} activates it, {@code ESCAPE} goes back to the previous page or quits from the main page; the mouse
  * chooses the option under the pointer and a click activates it. A key option waits for the next key pressed
  * ({@code ESCAPE} cancels). The resolution is dimmed and skipped in a full window ({@link MenuList}). Display and
@@ -51,14 +57,20 @@ final class MenuScene implements Scene, MenuList.Entries
     private static final int OPTIONS = 1;
     /** Keys page. */
     private static final int KEYS = 2;
+    /** CRT page, offered with the CRT. */
+    private static final int CRT = 3;
+    /** Number of parameters of the CRT. */
+    private static final int CRT_PARAMETERS = 4;
     /** Label and heading of the options. */
     private static final String OPTIONS_LABEL = "OPTIONS";
     /** Label and heading of the keys. */
     private static final String KEYS_LABEL = "KEYS";
+    /** Label and heading of the CRT. */
+    private static final String CRT_LABEL = "CRT";
     /** Headings of the pages. */
     private static final String[] HEADINGS =
     {
-        "A LIONENGINE SHOWCASE", OPTIONS_LABEL, KEYS_LABEL
+        "A LIONENGINE SHOWCASE", OPTIONS_LABEL, KEYS_LABEL, CRT_LABEL
     };
     /** Title, first part. */
     private static final String TITLE_START = "FOX ";
@@ -97,10 +109,14 @@ final class MenuScene implements Scene, MenuList.Entries
     private final Game game;
     /** Options on screen. */
     private final MenuList list;
-    /** Options of each page. */
-    private final Option[][] pages;
     /** The resolution option, not active in a full window. */
     private final Option resolution;
+    /** The parameters of the CRT, not active while it is off. */
+    private final Option[] parameters = new Option[CRT_PARAMETERS];
+    /** Options of each page. */
+    private Option[][] pages;
+    /** Whether the pages were built with the CRT, which the launcher offers after the creation of the game. */
+    private boolean withCrt;
     /** Page shown. */
     private int page = MAIN;
 
@@ -114,9 +130,43 @@ final class MenuScene implements Scene, MenuList.Entries
         this.game = game;
         list = new MenuList(game.getText(), FIRST_Y, ROW, LABEL_X, VALUE_X);
         list.setColors(CREAM, DIM, GREEN);
-        final Option back = Option.action("BACK", MenuScene::back);
         resolution = Option.value("RESOLUTION", g -> g.getDisplay().getResolutionLabel(),
                                   (g, step) -> g.getDisplay().cycleResolution(step));
+        buildPages();
+    }
+
+    /**
+     * Builds the options of every page: the options page lists the CRT, and the CRT page exists, only when the
+     * platform offers the CRT.
+     */
+    private void buildPages()
+    {
+        withCrt = game.getDisplay().hasCrt();
+        final Option back = Option.action("BACK", MenuScene::back);
+        final List<Option> options = new ArrayList<>(List.of(
+            Option.value("LIVES", g -> Settings.number(g.getSettings().getLives()),
+                         (g, step) -> g.getSettings().cycleLives(step)),
+            Option.value("HEALTH", g -> Settings.number(g.getSettings().getHealth()),
+                         (g, step) -> g.getSettings().cycleHealth(step)),
+            Option.value("DISPLAY", g -> g.getDisplay().getScreenLabel(),
+                         (g, step) -> g.getDisplay().cycleScreen(step)),
+            resolution,
+            Option.value("MUSIC", g -> Settings.number(g.getSettings().getMusic()), (g, step) ->
+            {
+                g.getSettings().cycleMusic(step);
+                g.applyVolumes();
+            }),
+            Option.value("EFFECTS", g -> Settings.number(g.getSettings().getEffects()), (g, step) ->
+            {
+                g.getSettings().cycleEffects(step);
+                g.applyVolumes();
+            })));
+        if (withCrt)
+        {
+            options.add(Option.action(CRT_LABEL, menu -> menu.open(CRT)));
+        }
+        options.add(Option.action(KEYS_LABEL, menu -> menu.open(KEYS)));
+        options.add(back);
         pages = new Option[][]
         {
             {
@@ -124,34 +174,51 @@ final class MenuScene implements Scene, MenuList.Entries
                 Option.action(OPTIONS_LABEL, menu -> menu.open(OPTIONS)),
                 Option.action("QUIT", menu -> game.quit())
             },
-            {
-                Option.value("LIVES", g -> Settings.number(g.getSettings().getLives()),
-                             (g, step) -> g.getSettings().cycleLives(step)),
-                Option.value("HEALTH", g -> Settings.number(g.getSettings().getHealth()),
-                             (g, step) -> g.getSettings().cycleHealth(step)),
-                Option.value("DISPLAY", g -> g.getDisplay().getScreenLabel(),
-                             (g, step) -> g.getDisplay().cycleScreen(step)),
-                resolution,
-                Option.value("MUSIC", g -> Settings.number(g.getSettings().getMusic()), (g, step) ->
-                {
-                    g.getSettings().cycleMusic(step);
-                    g.applyVolumes();
-                }),
-                Option.value("EFFECTS", g -> Settings.number(g.getSettings().getEffects()), (g, step) ->
-                {
-                    g.getSettings().cycleEffects(step);
-                    g.applyVolumes();
-                }),
-                Option.action(KEYS_LABEL, menu -> menu.open(KEYS)),
-                back
-            },
+            options.toArray(new Option[0]),
             {
                 Option.key("RUN LEFT", Settings.LEFT),
                 Option.key("RUN RIGHT", Settings.RIGHT),
                 Option.key("JUMP", Settings.JUMP),
                 back
-            }
+            },
+            crtPage(back)
         };
+    }
+
+    /**
+     * Builds the options of the CRT page: the CRT on or off, and its four parameters.
+     *
+     * @param back The option going back.
+     * @return The options.
+     */
+    private Option[] crtPage(Option back)
+    {
+        parameters[DisplayOptions.CRT_SCANLINE] = parameter("SCANLINES", DisplayOptions.CRT_SCANLINE);
+        parameters[DisplayOptions.CRT_MASK] = parameter("MASK", DisplayOptions.CRT_MASK);
+        parameters[DisplayOptions.CRT_CURVATURE] = parameter("CURVATURE", DisplayOptions.CRT_CURVATURE);
+        parameters[DisplayOptions.CRT_VIGNETTE] = parameter("VIGNETTE", DisplayOptions.CRT_VIGNETTE);
+        return new Option[]
+        {
+            Option.value("ENABLED", g -> g.getDisplay().getCrtLabel(), (g, step) -> g.getDisplay().toggleCrt()),
+            parameters[DisplayOptions.CRT_SCANLINE],
+            parameters[DisplayOptions.CRT_MASK],
+            parameters[DisplayOptions.CRT_CURVATURE],
+            parameters[DisplayOptions.CRT_VIGNETTE],
+            back
+        };
+    }
+
+    /**
+     * Creates the option of a parameter of the CRT.
+     *
+     * @param label The label.
+     * @param parameter The parameter, as {@link DisplayOptions#CRT_SCANLINE}.
+     * @return The option.
+     */
+    private static Option parameter(String label, int parameter)
+    {
+        return Option.value(label, g -> g.getDisplay().getCrtParameterLabel(parameter),
+                            (g, step) -> g.getDisplay().cycleCrtParameter(parameter, step));
     }
 
     /**
@@ -176,10 +243,30 @@ final class MenuScene implements Scene, MenuList.Entries
         }
         else
         {
-            final int opener = page == KEYS ? pages[OPTIONS].length - 2 : 1;
-            page = page == KEYS ? OPTIONS : MAIN;
+            final int opener = getOpener();
+            page = page == KEYS || page == CRT ? OPTIONS : MAIN;
             list.setSelected(opener);
         }
+    }
+
+    /**
+     * Returns the index, on the parent page, of the option that opened the page shown.
+     *
+     * @return The index.
+     */
+    private int getOpener()
+    {
+        final int opener;
+        final int last = pages[OPTIONS].length - 1;
+        if (page == KEYS)
+        {
+            opener = last - 1;
+        }
+        else
+        {
+            opener = page == CRT ? last - 2 : 1;
+        }
+        return opener;
     }
 
     /**
@@ -195,7 +282,10 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public void enter()
     {
-        // The menu keeps its page and its choice between two visits.
+        if (game.getDisplay().hasCrt() != withCrt)
+        {
+            buildPages();
+        }
     }
 
     @Override
@@ -337,7 +427,10 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public boolean isActive(int index)
     {
-        return pages[page][index] != resolution || game.getDisplay().hasResolution();
+        final Option option = pages[page][index];
+        final boolean parameter = Arrays.asList(parameters).contains(option);
+        final boolean shown = option != resolution || game.getDisplay().hasResolution();
+        return shown && (!parameter || game.getDisplay().isCrtOn());
     }
 
     @Override
@@ -355,7 +448,7 @@ final class MenuScene implements Scene, MenuList.Entries
     /**
      * Returns the page shown, for the tests.
      *
-     * @return {@code 0} main, {@code 1} options, {@code 2} keys.
+     * @return {@code 0} main, {@code 1} options, {@code 2} keys, {@code 3} CRT.
      */
     int getPage()
     {
