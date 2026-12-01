@@ -14,37 +14,25 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.rally;
+package com.b3dgs.lionengine.showcase;
 
-import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * Draws text with the bitmap font of the game: one render command per character, scaled by a whole factor so the
- * pixels stay sharp, and tinted.
+ * Draws the text of a game with its bitmap font ({@link BitmapFont} of the engine) into the render commands of the
+ * frame, scaled by a whole factor so the pixels stay sharp, and tinted (ADR-0104, ADR-0111, ADR-0112).
  *
  * <p>
- * The font has the characters 32 (space) to 95 ({@code _}): digits, upper-case letters and punctuation; a lower-case
- * letter is drawn upper case, any other character as {@code ?}. A character advances {@value #ADVANCE} pixels at scale
- * {@code 1} and is {@value #LINE} pixels high. Numbers and times are written into a reused buffer, so drawing them each
- * frame allocates nothing.
+ * The layer of the text is the one of the font. Numbers and times are written into a reused buffer, so drawing them
+ * each frame allocates nothing. Shared by the games of the showcase; runtime thread only.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Text
+public final class GameText
 {
-    /** Horizontal advance of a character at scale {@code 1}, in pixels. */
-    static final int ADVANCE = 6;
-    /** Height of a line at scale {@code 1}, in pixels. */
-    static final int LINE = 8;
-    /** Layer of the text, above everything else. */
-    static final int LAYER = 10;
-
-    /** First character of the font. */
-    private static final char FIRST = ' ';
-    /** Last character of the font. */
-    private static final char LAST = '_';
-    /** Distance from a lower-case letter to its upper-case one. */
-    private static final int CASE = 'a' - 'A';
     /** Seconds per minute. */
     private static final int MINUTE = 60;
     /** Seconds from which the second digit is needed. */
@@ -52,20 +40,8 @@ final class Text
     /** Capacity of the number buffer. */
     private static final int CAPACITY = 16;
 
-    /**
-     * Returns the width of a text.
-     *
-     * @param text The text.
-     * @param scale The scale.
-     * @return The width in pixels, the trailing spacing excluded.
-     */
-    static int width(CharSequence text, int scale)
-    {
-        return Math.max(0, text.length() * ADVANCE - 1) * scale;
-    }
-
-    /** Font sheet. */
-    private final SpriteSheet font;
+    /** The font. */
+    private final BitmapFont font;
     /** Render commands of the frame. */
     private final CommandBuffer commands;
     /** Buffer of the numbers and times. */
@@ -74,13 +50,25 @@ final class Text
     /**
      * Creates the text drawer.
      *
-     * @param font The font sheet, 16 cells per row from character 32.
+     * @param font The font, with the layer of the text.
      * @param commands The render commands of the frame.
      */
-    Text(SpriteSheet font, CommandBuffer commands)
+    public GameText(BitmapFont font, CommandBuffer commands)
     {
         this.font = font;
         this.commands = commands;
+    }
+
+    /**
+     * Returns the width of a text.
+     *
+     * @param text The text.
+     * @param scale The scale.
+     * @return The width in pixels.
+     */
+    public int width(CharSequence text, int scale)
+    {
+        return font.getWidth(text, scale);
     }
 
     /**
@@ -92,21 +80,9 @@ final class Text
      * @param scale The scale, a whole factor.
      * @param color The tint, packed {@code 0xAARRGGBB}.
      */
-    void draw(CharSequence text, double x, double y, int scale, int color)
+    public void draw(CharSequence text, double x, double y, int scale, int color)
     {
-        final int texture = font.getImage().getTexture();
-        for (int i = 0; i < text.length(); i++)
-        {
-            final int cell = cell(text.charAt(i));
-            if (cell > 0)
-            {
-                commands.add(texture, font.getCellX(cell), font.getCellY(cell), LINE, LINE)
-                        .position((float) (x + i * ADVANCE * scale), (float) y)
-                        .scale((float) scale, (float) scale)
-                        .tint(color)
-                        .layer(LAYER);
-            }
-        }
+        font.draw(commands, text, x, y, TextAlign.LEFT, scale, color);
     }
 
     /**
@@ -118,9 +94,9 @@ final class Text
      * @param scale The scale, a whole factor.
      * @param color The tint, packed {@code 0xAARRGGBB}.
      */
-    void drawCentered(CharSequence text, double x, double y, int scale, int color)
+    public void drawCentered(CharSequence text, double x, double y, int scale, int color)
     {
-        draw(text, x - Math.floorDiv(width(text, scale), 2), y, scale, color);
+        font.draw(commands, text, x, y, TextAlign.CENTER, scale, color);
     }
 
     /**
@@ -132,9 +108,27 @@ final class Text
      * @param scale The scale, a whole factor.
      * @param color The tint, packed {@code 0xAARRGGBB}.
      */
-    void drawRight(CharSequence text, double x, double y, int scale, int color)
+    public void drawRight(CharSequence text, double x, double y, int scale, int color)
     {
-        draw(text, x - width(text, scale), y, scale, color);
+        font.draw(commands, text, x, y, TextAlign.RIGHT, scale, color);
+    }
+
+    /**
+     * Draws a title in two colors, centered on a position.
+     *
+     * @param first The first part.
+     * @param second The second part, drawn after the first.
+     * @param x The center, in logical-frame pixels.
+     * @param y The top edge, in logical-frame pixels.
+     * @param scale The scale, a whole factor.
+     * @param firstColor The tint of the first part, packed {@code 0xAARRGGBB}.
+     * @param secondColor The tint of the second part, packed {@code 0xAARRGGBB}.
+     */
+    public void drawTitle(String first, String second, double x, double y, int scale, int firstColor, int secondColor)
+    {
+        final double left = x - (width(first, scale) + width(second, scale)) / 2.0;
+        draw(first, left, y, scale, firstColor);
+        draw(second, left + width(first, scale), y, scale, secondColor);
     }
 
     /**
@@ -146,7 +140,7 @@ final class Text
      * @param scale The scale, a whole factor.
      * @param color The tint, packed {@code 0xAARRGGBB}.
      */
-    void drawNumber(int value, double x, double y, int scale, int color)
+    public void drawNumber(int value, double x, double y, int scale, int color)
     {
         buffer.setLength(0);
         buffer.append(value);
@@ -162,7 +156,7 @@ final class Text
      * @param scale The scale, a whole factor.
      * @param color The tint, packed {@code 0xAARRGGBB}.
      */
-    void drawTime(double seconds, double x, double y, int scale, int color)
+    public void drawTime(double seconds, double x, double y, int scale, int color)
     {
         final int whole = (int) seconds;
         final int rest = whole % MINUTE;
@@ -174,25 +168,5 @@ final class Text
         }
         buffer.append(rest);
         drawCentered(buffer, x, y, scale, color);
-    }
-
-    /**
-     * Returns the font cell of a character.
-     *
-     * @param character The character.
-     * @return The cell index, {@code 0} for a space.
-     */
-    private static int cell(char character)
-    {
-        char upper = character;
-        if (upper >= 'a' && upper <= 'z')
-        {
-            upper = (char) (upper - CASE);
-        }
-        if (upper < FIRST || upper > LAST)
-        {
-            upper = '?';
-        }
-        return upper - FIRST;
     }
 }

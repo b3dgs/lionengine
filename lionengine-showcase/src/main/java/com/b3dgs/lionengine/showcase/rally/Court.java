@@ -69,7 +69,7 @@ final class Court
     /** Layer of the background. */
     private static final int BACKGROUND_LAYER = -2;
     /** Layer of the flash, below the text. */
-    private static final int FLASH_LAYER = Text.LAYER - 1;
+    private static final int FLASH_LAYER = Assets.TEXT_LAYER - 1;
     /** No tint. */
     private static final int NO_TINT = 0xFFFFFFFF;
 

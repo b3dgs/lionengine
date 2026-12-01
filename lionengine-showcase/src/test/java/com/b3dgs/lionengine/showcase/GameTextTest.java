@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.rally;
+package com.b3dgs.lionengine.showcase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -25,6 +25,7 @@ import java.io.OutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -37,9 +38,10 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Test {@link Text}: the width of a text and the commands of the drawing with a font made in memory.
+ * Test {@link GameText}: the width of a text and the commands of the drawing with a font made in memory, through the
+ * bitmap font of the engine (ADR-0112).
  */
-final class TextTest
+final class GameTextTest
 {
     /** Size of a character cell. */
     private static final int CELL = 8;
@@ -47,11 +49,21 @@ final class TextTest
     private static final int CELLS = 8;
     /** Tint of the drawings. */
     private static final int TINT = 0xFFFFFFFF;
+    /** Advance of a character. */
+    private static final int ADVANCE = 6;
+    /** Layer of the text. */
+    private static final int LAYER = 10;
+    /** Width of the logical frame. */
+    private static final int WIDTH = 640;
+    /** Height of the logical frame. */
+    private static final int HEIGHT = 360;
+    /** Characters of the font: 32 to 95. */
+    private static final String CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
 
     /** The command buffer. */
     private CommandBuffer commands;
     /** The text drawer. */
-    private Text text;
+    private GameText text;
 
     /**
      * Creates the font, the command buffer and the text drawer of each test.
@@ -64,8 +76,10 @@ final class TextTest
         final SpriteSheet font = new SheetGroup(cache).add(new ResourceKey("font"),
                                                            new ResourceKey("font.png"),
                                                            new SheetGrid(CELL, CELL));
-        commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 64);
-        text = new Text(font, commands);
+        commands = new CommandBuffer(WIDTH, HEIGHT, 64);
+        final BitmapFont bitmap = new BitmapFont(font, CHARACTERS, ADVANCE);
+        bitmap.setLayer(LAYER);
+        text = new GameText(bitmap, commands);
     }
 
     /**
@@ -107,15 +121,15 @@ final class TextTest
     }
 
     /**
-     * The width counts the advance of each character without the last gap, times the scale.
+     * The width counts the advance of each character, times the scale.
      */
     @Test
     void testWidth()
     {
-        assertEquals(0, Text.width("", 1));
-        assertEquals(Text.ADVANCE - 1, Text.width("A", 1));
-        assertEquals(3 * Text.ADVANCE - 1, Text.width("ABC", 1));
-        assertEquals(2 * (3 * Text.ADVANCE - 1), Text.width("ABC", 2));
+        assertEquals(0, text.width("", 1));
+        assertEquals(ADVANCE, text.width("A", 1));
+        assertEquals(3 * ADVANCE, text.width("ABC", 1));
+        assertEquals(2 * 3 * ADVANCE, text.width("ABC", 2));
     }
 
     /**
@@ -128,11 +142,11 @@ final class TextTest
 
         assertEquals(2, commands.size());
         assertEquals(10.0F, commands.getX(commands.getEntry(0)), 0.0F);
-        assertEquals(10.0F + 2 * 2 * Text.ADVANCE, commands.getX(commands.getEntry(1)), 0.0F);
+        assertEquals(10.0F + 2 * 2 * ADVANCE, commands.getX(commands.getEntry(1)), 0.0F);
         assertEquals(20.0F, commands.getY(commands.getEntry(0)), 0.0F);
         assertEquals(2.0F, commands.getScaleX(commands.getEntry(0)), 0.0F);
-        assertEquals(Text.LAYER, commands.getLayer(commands.getEntry(0)));
-        assertEquals(Text.LINE, commands.getSourceWidth(commands.getEntry(0)));
+        assertEquals(LAYER, commands.getLayer(commands.getEntry(0)));
+        assertEquals(CELL, commands.getSourceWidth(commands.getEntry(0)));
     }
 
     /**
@@ -170,8 +184,8 @@ final class TextTest
         text.drawCentered("ABC", 100.0, 0.0, 1, TINT);
         text.drawRight("ABC", 100.0, 0.0, 1, TINT);
 
-        assertEquals(100.0F - Text.width("ABC", 1) / 2, commands.getX(commands.getEntry(0)), 0.0F);
-        assertEquals(100.0F - Text.width("ABC", 1), commands.getX(commands.getEntry(3)), 0.0F);
+        assertEquals(100.0F - text.width("ABC", 1) / 2, commands.getX(commands.getEntry(0)), 0.0F);
+        assertEquals(100.0F - text.width("ABC", 1), commands.getX(commands.getEntry(3)), 0.0F);
     }
 
     /**

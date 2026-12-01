@@ -43,16 +43,16 @@ final class SettingsTest
         assertEquals(Settings.Motion.SMOOTH, settings.getMotion());
         assertEquals(Settings.Length.NORMAL, settings.getLength());
         assertEquals(Settings.View.HORIZONTAL, settings.getView());
-        assertEquals(Key.UP, settings.getKey(Settings.KEY_UP));
-        assertEquals(Key.DOWN, settings.getKey(Settings.KEY_DOWN));
-        assertEquals(Key.LEFT, settings.getKey(Settings.KEY_LEFT));
-        assertEquals(Key.RIGHT, settings.getKey(Settings.KEY_RIGHT));
-        assertEquals(Key.SPACE, settings.getKey(Settings.KEY_SERVE));
-        assertEquals("UP", settings.getKeyLabel(Settings.KEY_UP));
-        assertEquals("DOWN", settings.getKeyLabel(Settings.KEY_DOWN));
-        assertEquals("LEFT", settings.getKeyLabel(Settings.KEY_LEFT));
-        assertEquals("RIGHT", settings.getKeyLabel(Settings.KEY_RIGHT));
-        assertEquals("SPACE", settings.getKeyLabel(Settings.KEY_SERVE));
+        assertEquals(Key.UP, settings.getKeys().get(Settings.KEY_UP));
+        assertEquals(Key.DOWN, settings.getKeys().get(Settings.KEY_DOWN));
+        assertEquals(Key.LEFT, settings.getKeys().get(Settings.KEY_LEFT));
+        assertEquals(Key.RIGHT, settings.getKeys().get(Settings.KEY_RIGHT));
+        assertEquals(Key.SPACE, settings.getKeys().get(Settings.KEY_SERVE));
+        assertEquals("UP", settings.getKeys().getLabel(Settings.KEY_UP));
+        assertEquals("DOWN", settings.getKeys().getLabel(Settings.KEY_DOWN));
+        assertEquals("LEFT", settings.getKeys().getLabel(Settings.KEY_LEFT));
+        assertEquals("RIGHT", settings.getKeys().getLabel(Settings.KEY_RIGHT));
+        assertEquals("SPACE", settings.getKeys().getLabel(Settings.KEY_SERVE));
     }
 
     /**
@@ -204,11 +204,11 @@ final class SettingsTest
     {
         final Settings settings = new Settings();
 
-        settings.setKey(Settings.KEY_SERVE, Key.CONTROL_LEFT);
+        settings.getKeys().set(Settings.KEY_SERVE, Key.CONTROL_LEFT);
 
-        assertEquals(Key.CONTROL_LEFT, settings.getKey(Settings.KEY_SERVE));
-        assertEquals("CONTROL LEFT", settings.getKeyLabel(Settings.KEY_SERVE));
-        assertEquals(Key.UP, settings.getKey(Settings.KEY_UP));
+        assertEquals(Key.CONTROL_LEFT, settings.getKeys().get(Settings.KEY_SERVE));
+        assertEquals("CONTROL LEFT", settings.getKeys().getLabel(Settings.KEY_SERVE));
+        assertEquals(Key.UP, settings.getKeys().get(Settings.KEY_UP));
     }
 
     /**
@@ -219,12 +219,12 @@ final class SettingsTest
     {
         final Settings settings = new Settings();
 
-        settings.setKey(Settings.KEY_UP, Key.DOWN);
+        settings.getKeys().set(Settings.KEY_UP, Key.DOWN);
 
-        assertEquals(Key.DOWN, settings.getKey(Settings.KEY_UP));
-        assertEquals("DOWN", settings.getKeyLabel(Settings.KEY_UP));
-        assertEquals(Key.UP, settings.getKey(Settings.KEY_DOWN));
-        assertEquals("UP", settings.getKeyLabel(Settings.KEY_DOWN));
-        assertEquals(Key.LEFT, settings.getKey(Settings.KEY_LEFT));
+        assertEquals(Key.DOWN, settings.getKeys().get(Settings.KEY_UP));
+        assertEquals("DOWN", settings.getKeys().getLabel(Settings.KEY_UP));
+        assertEquals(Key.UP, settings.getKeys().get(Settings.KEY_DOWN));
+        assertEquals("UP", settings.getKeys().getLabel(Settings.KEY_DOWN));
+        assertEquals(Key.LEFT, settings.getKeys().get(Settings.KEY_LEFT));
     }
 }

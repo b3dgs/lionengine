@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -73,7 +74,7 @@ final class GameTest
     @BeforeEach
     void start()
     {
-        platform = new HeadlessPlatform(Game.WIDTH, Game.HEIGHT, Display.initialRequest(), new Log().getSink());
+        platform = new HeadlessPlatform(Game.WIDTH, Game.HEIGHT, DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT), new Log().getSink());
         platform.setDisplayModes(List.of(SMALL, LARGE));
         renderer = new RecordingBackend();
         platform.attach(renderer);
@@ -192,7 +193,7 @@ final class GameTest
     @Test
     void testOptionValues()
     {
-        final Context context = game.getContext();
+        final Game context = game;
 
         assertEquals(Settings.label(Settings.Speed.STANDARD), MenuOption.SPEED.getValue(context));
         assertEquals(MenuOption.SPEED.ordinal() + 1, MenuOption.PADDLE.ordinal());
@@ -223,7 +224,7 @@ final class GameTest
     @Test
     void testDifficultyActive()
     {
-        final Context context = game.getContext();
+        final Game context = game;
 
         assertTrue(MenuOption.DIFFICULTY.isActive(context));
         MenuOption.MODE.change(context, 1);
@@ -239,10 +240,10 @@ final class GameTest
     {
         tap(Key.UP, 10);
         tap(Key.RIGHT);
-        assertEquals(Settings.Motion.DIRECT, game.getContext().getSettings().getMotion());
+        assertEquals(Settings.Motion.DIRECT, game.getSettings().getMotion());
         tap(Key.DOWN);
         tap(Key.RIGHT);
-        assertEquals(Settings.Length.LONG, game.getContext().getSettings().getLength());
+        assertEquals(Settings.Length.LONG, game.getSettings().getLength());
         tap(Key.DOWN, 9);
         tap(Key.ENTER);
 
@@ -287,7 +288,7 @@ final class GameTest
     {
         tap(Key.ENTER);
         tap(Key.TAB);
-        assertEquals(Settings.View.VERTICAL, game.getContext().getCourt().getView());
+        assertEquals(Settings.View.VERTICAL, game.getCourt().getView());
         final Paddle paddle = getMatch().getPaddle(Match.FIRST);
         final double y = paddle.getY();
 
@@ -310,7 +311,7 @@ final class GameTest
     @Test
     void testMouse()
     {
-        game.getContext().getSettings().cycleMotion(1);
+        game.getSettings().cycleMotion(1);
         tap(Key.ENTER);
         final Match match = getMatch();
         final InputState input = game.getInput();
@@ -342,7 +343,7 @@ final class GameTest
         effective = platform.getEffectiveResult().effective();
         assertEquals(ScreenMode.FULL_SCREEN, effective.screenMode());
         assertEquals(LARGE, effective.displayMode());
-        assertEquals("1920X1080", game.getContext().getDisplay().getResolutionLabel());
+        assertEquals("1920X1080", game.getDisplay().getResolutionLabel());
     }
 
     /**
@@ -353,10 +354,10 @@ final class GameTest
     {
         tap(Key.UP);
         tap(Key.ENTER);
-        assertTrue(game.getContext().getControls().isCapturing());
+        assertTrue(game.getControls().getInput().isCapturing());
         tap(Key.W);
-        assertFalse(game.getContext().getControls().isCapturing());
-        assertEquals(Key.W, game.getContext().getSettings().getKey(Settings.KEY_SERVE));
+        assertFalse(game.getControls().getInput().isCapturing());
+        assertEquals(Key.W, game.getSettings().getKeys().get(Settings.KEY_SERVE));
 
         tap(Key.DOWN);
         tap(Key.ENTER);
@@ -372,7 +373,7 @@ final class GameTest
     {
         tap(Key.UP, 13);
         tap(Key.RIGHT);
-        assertEquals(Settings.Mode.TWO_PLAYERS, game.getContext().getSettings().getMode());
+        assertEquals(Settings.Mode.TWO_PLAYERS, game.getSettings().getMode());
         tap(Key.DOWN, 12);
         tap(Key.ENTER);
         final Match match = getMatch();
@@ -393,7 +394,7 @@ final class GameTest
     @Test
     void testQuit()
     {
-        final int texture = game.getContext().getAssets().getBall().getImage().getTexture();
+        final int texture = game.getAssets().getBall().getImage().getTexture();
         tap(Key.DOWN);
         game.getInput().press(Key.ENTER);
         frames(1);

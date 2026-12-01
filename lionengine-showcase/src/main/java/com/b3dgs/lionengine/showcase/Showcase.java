@@ -1,0 +1,82 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase;
+
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.InputState;
+
+/**
+ * A game of the showcase, as its launcher sees it: the input state to attach the devices to, the inbox of the loop,
+ * the audio backend, and its run (ADR-0104, ADR-0112).
+ *
+ * <p>
+ * Use: attach the input devices to {@link #getInput()} and the audio backend with {@link #attach(AudioBackend)}, then
+ * {@link #run()}. On the desktop the run returns when the window is closed or the player quits; on the headless
+ * platform a test calls {@link #start()}, runs the frames, then {@link #close()}.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public interface Showcase
+{
+    /**
+     * Returns the action state the input devices are attached to.
+     *
+     * @return The input state of the keyboard and the mouse.
+     */
+    InputState getInput();
+
+    /**
+     * Returns the inbox of the loop, given to the input devices and the audio backend.
+     *
+     * @return The inbox.
+     */
+    Inbox getInbox();
+
+    /**
+     * Attaches the audio backend and loads the sounds, before the start.
+     *
+     * @param backend The audio backend, {@code null} to play silently.
+     */
+    void attach(AudioBackend backend);
+
+    /**
+     * Starts the platform with the loop.
+     */
+    void start();
+
+    /**
+     * Exits the active scene and releases the images and sounds; called once, after the loop has ended.
+     */
+    void close();
+
+    /**
+     * Runs the game until the window is closed or the player quits, then releases it.
+     */
+    default void run()
+    {
+        try
+        {
+            start();
+        }
+        finally
+        {
+            close();
+        }
+    }
+}

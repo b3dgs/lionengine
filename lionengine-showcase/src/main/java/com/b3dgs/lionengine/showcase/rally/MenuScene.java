@@ -16,8 +16,10 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
-import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.showcase.GameText;
+import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.MenuList;
 
 /**
  * The menu: the title, the options and a help line.
@@ -26,10 +28,11 @@ import com.b3dgs.lionengine.runtime.Scene;
  * The arrows choose an option and change its value, {@code ENTER} activates it, {@code ESCAPE} quits; the mouse
  * chooses the option under the pointer and a click activates it, or changes its value to the next one. A key option
  * waits for the next key pressed ({@code ESCAPE} cancels). An option that does not apply to the current settings is
- * dimmed and skipped. Display changes are requested at once, so the window changes while the menu is open.
+ * dimmed and skipped ({@link MenuList}). Display changes are requested at once, so the window changes while the menu
+ * is open.
  * </p>
  */
-final class MenuScene implements Scene
+final class MenuScene implements Scene, MenuList.Entries
 {
     /** Options, in their order on screen. */
     private static final MenuOption[] OPTIONS = MenuOption.values();
@@ -47,10 +50,6 @@ final class MenuScene implements Scene
     private static final String CAPTURE_END = "  -  ESC: CANCEL";
     /** Value shown while a key is captured. */
     private static final String WAITING = "...";
-    /** Marker before the value of the chosen option. */
-    private static final String BEFORE = "<";
-    /** Marker after the value of the chosen option. */
-    private static final String AFTER = ">";
     /** Scale of the title. */
     private static final int TITLE_SCALE = 5;
     /** Top of the title. */
@@ -65,163 +64,108 @@ final class MenuScene implements Scene
     private static final int LABEL_X = 136;
     /** Right edge of the values. */
     private static final int VALUE_X = 504;
-    /** Distance from a value to its markers. */
-    private static final int MARKER_GAP = 10;
     /** Top of the help line. */
     private static final int HELP_Y = 344;
     /** Color of player 1, the first part of the title and the markers. */
     private static final int CYAN = 0xFF2DE2E6;
     /** Color of player 2, the second part of the title. */
     private static final int MAGENTA = 0xFFFF3F9E;
-    /** Color of the chosen option. */
-    private static final int WHITE = 0xFFFFFFFF;
     /** Color of the other options. */
     private static final int LAVENDER = 0xFFB4AADC;
     /** Color of an option that does not apply. */
     private static final int DIM = 0xFF5A5478;
 
-    /** Context of the game. */
-    private final Context context;
-    /** Index of the chosen option. */
-    private int selected = MenuOption.PLAY.ordinal();
+    /** The game. */
+    private final Game game;
+    /** Options on screen. */
+    private final MenuList list;
     /** Help line while a key is captured. */
     private String capturePrompt = HELP;
 
     /**
      * Creates the menu.
      *
-     * @param context The context of the game.
+     * @param game The game.
      */
-    MenuScene(Context context)
+    MenuScene(Game game)
     {
-        this.context = context;
+        this.game = game;
+        list = new MenuList(game.getText(), FIRST_Y, ROW, LABEL_X, VALUE_X);
+        list.setColors(LAVENDER, DIM, CYAN);
+        list.setSelected(MenuOption.PLAY.ordinal());
     }
 
     @Override
     public void enter()
     {
-        context.getCourt().setView(context.getSettings().getView());
+        game.getCourt().setView(game.getSettings().getView());
     }
 
     @Override
     public void update(double stepSeconds)
     {
-        final Controls controls = context.getControls();
-        if (controls.isCapturing())
+        final MenuInput input = game.getControls().getInput();
+        if (input.isCapturing())
         {
-            capture(controls);
+            capture(input);
         }
         else
         {
-            hover(controls);
-            navigate(controls);
+            if (list.hover(input, this))
+            {
+                game.getSounds().playMenu();
+            }
+            navigate(input);
         }
     }
 
     /**
      * Binds the key pressed at this step, if any, to the chosen key option.
      *
-     * @param controls The input.
+     * @param input The input.
      */
-    private void capture(Controls controls)
+    private void capture(MenuInput input)
     {
-        final int code = controls.pollCapture();
-        if (code != Controls.NONE)
+        if (input.capture(game.getSettings().getKeys(), OPTIONS[list.getSelected()].getSlot()))
         {
-            if (code != Key.ESCAPE)
-            {
-                context.getSettings().setKey(OPTIONS[selected].getSlot(), code);
-            }
-            controls.stopCapture(context.getSettings());
-            context.getSounds().playMenu();
+            game.getControls().apply(game.getSettings());
+            game.getSounds().playMenu();
         }
-    }
-
-    /**
-     * Chooses the option under the mouse pointer when the pointer moves.
-     *
-     * @param controls The input.
-     */
-    private void hover(Controls controls)
-    {
-        final int row = getRow(controls);
-        if (controls.hasPointerMoved() && row != selected && row >= 0 && OPTIONS[row].isActive(context))
-        {
-            selected = row;
-            context.getSounds().playMenu();
-        }
-    }
-
-    /**
-     * Returns the option row under the mouse pointer.
-     *
-     * @param controls The input.
-     * @return The row, {@code -1} if none.
-     */
-    private static int getRow(Controls controls)
-    {
-        final int row = (int) Math.floor((controls.getPointerY() - FIRST_Y) / ROW);
-        final boolean inside = controls.getPointerX() >= LABEL_X && controls.getPointerX() <= VALUE_X;
-        return inside && row >= 0 && row < OPTIONS.length ? row : -1;
     }
 
     /**
      * Applies the menu actions of this step.
      *
-     * @param controls The input.
+     * @param input The input.
      */
-    private void navigate(Controls controls)
+    private void navigate(MenuInput input)
     {
-        if (controls.wasPressed(Controls.UP))
+        if (input.wasPressed(Controls.UP))
         {
-            move(-1);
+            list.move(this, -1);
+            game.getSounds().playMenu();
         }
-        else if (controls.wasPressed(Controls.DOWN))
+        else if (input.wasPressed(Controls.DOWN))
         {
-            move(1);
+            list.move(this, 1);
+            game.getSounds().playMenu();
         }
-        else if (controls.wasPressed(Controls.LEFT))
+        else if (input.wasPressed(Controls.LEFT))
         {
             change(-1);
         }
-        else if (controls.wasPressed(Controls.RIGHT))
+        else if (input.wasPressed(Controls.RIGHT))
         {
             change(1);
         }
-        else if (controls.wasPressed(Controls.CONFIRM) || isClicked(controls))
+        else if (input.wasPressed(Controls.CONFIRM) || list.isClicked(input, this, Controls.CLICK))
         {
             activate();
         }
-        else if (controls.wasPressed(Controls.BACK))
+        else if (input.wasPressed(Controls.BACK))
         {
-            context.quit();
+            game.quit();
         }
-    }
-
-    /**
-     * Tells whether the chosen option was clicked.
-     *
-     * @param controls The input.
-     * @return {@code true} on a click on the chosen option.
-     */
-    private boolean isClicked(Controls controls)
-    {
-        return controls.wasPressed(Controls.CLICK) && getRow(controls) == selected;
-    }
-
-    /**
-     * Chooses the next active option in a direction.
-     *
-     * @param step {@code 1} for the next option, {@code -1} for the previous one.
-     */
-    private void move(int step)
-    {
-        do
-        {
-            selected = Math.floorMod(selected + step, OPTIONS.length);
-        }
-        while (!OPTIONS[selected].isActive(context));
-        context.getSounds().playMenu();
     }
 
     /**
@@ -231,8 +175,8 @@ final class MenuScene implements Scene
      */
     private void change(int step)
     {
-        OPTIONS[selected].change(context, step);
-        context.getSounds().playMenu();
+        OPTIONS[list.getSelected()].change(game, step);
+        game.getSounds().playMenu();
     }
 
     /**
@@ -240,101 +184,70 @@ final class MenuScene implements Scene
      */
     private void activate()
     {
-        final MenuOption option = OPTIONS[selected];
+        final MenuOption option = OPTIONS[list.getSelected()];
         if (option == MenuOption.PLAY)
         {
-            context.showMatch();
+            game.showMatch();
         }
         else if (option == MenuOption.QUIT)
         {
-            context.quit();
+            game.quit();
         }
         else if (option.isKey())
         {
             capturePrompt = CAPTURE_START + option.getLabel() + CAPTURE_END;
-            context.getControls().startCapture();
+            game.getControls().getInput().startCapture();
         }
         else
         {
-            option.change(context, 1);
+            option.change(game, 1);
         }
-        context.getSounds().playMenu();
+        game.getSounds().playMenu();
     }
 
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        context.getCourt().drawBackground(alpha);
-        final Text text = context.getText();
-        final int titleWidth = Text.width(TITLE_START + TITLE_END, TITLE_SCALE);
-        final double titleX = (Game.WIDTH - titleWidth) / 2.0;
-        text.draw(TITLE_START, titleX, TITLE_Y, TITLE_SCALE, CYAN);
-        text.draw(TITLE_END, titleX + TITLE_START.length() * Text.ADVANCE * TITLE_SCALE, TITLE_Y, TITLE_SCALE, MAGENTA);
+        game.getCourt().drawBackground(alpha);
+        final GameText text = game.getText();
+        text.drawTitle(TITLE_START, TITLE_END, Game.WIDTH / 2.0, TITLE_Y, TITLE_SCALE, CYAN, MAGENTA);
         text.drawCentered(SUBTITLE, Game.WIDTH / 2.0, SUBTITLE_Y, 1, LAVENDER);
-        for (int i = 0; i < OPTIONS.length; i++)
-        {
-            renderOption(text, i);
-        }
-        final boolean capturing = context.getControls().isCapturing();
+        list.render(this);
+        final boolean capturing = game.getControls().getInput().isCapturing();
         text.drawCentered(capturing ? capturePrompt : HELP, Game.WIDTH / 2.0, HELP_Y, 1, capturing ? CYAN : LAVENDER);
     }
 
-    /**
-     * Draws an option row: its label on the left, its value on the right, with markers when chosen.
-     *
-     * @param text The text drawer.
-     * @param index The option index.
-     */
-    private void renderOption(Text text, int index)
+    @Override
+    public int size()
     {
-        final MenuOption option = OPTIONS[index];
-        final boolean chosen = index == selected;
-        final int color = getColor(option, chosen);
-        final int y = FIRST_Y + index * ROW;
-        text.draw(option.getLabel(), LABEL_X, y, 2, color);
-        String value = option.getValue(context);
-        if (chosen && option.isKey() && context.getControls().isCapturing())
-        {
-            value = WAITING;
-        }
-        text.drawRight(value, VALUE_X, y, 2, color);
-        if (chosen)
-        {
-            final int left = VALUE_X - Text.width(value, 2) - MARKER_GAP - Text.width(BEFORE, 2);
-            text.draw(BEFORE, left, y, 2, CYAN);
-            text.draw(AFTER, (double) VALUE_X + MARKER_GAP, y, 2, CYAN);
-        }
+        return OPTIONS.length;
     }
 
-    /**
-     * Returns the color of an option.
-     *
-     * @param option The option.
-     * @param chosen {@code true} if it is the chosen one.
-     * @return The color.
-     */
-    private int getColor(MenuOption option, boolean chosen)
+    @Override
+    public String getLabel(int index)
     {
-        final int color;
-        if (!option.isActive(context))
-        {
-            color = DIM;
-        }
-        else if (chosen)
-        {
-            color = WHITE;
-        }
-        else
-        {
-            color = LAVENDER;
-        }
-        return color;
+        return OPTIONS[index].getLabel();
+    }
+
+    @Override
+    public String getValue(int index)
+    {
+        final MenuOption option = OPTIONS[index];
+        final boolean capturing = game.getControls().getInput().isCapturing();
+        final boolean waiting = option.isKey() && index == list.getSelected() && capturing;
+        return waiting ? WAITING : option.getValue(game);
+    }
+
+    @Override
+    public boolean isActive(int index)
+    {
+        return OPTIONS[index].isActive(game);
     }
 
     @Override
     public void exit()
     {
-        // The menu holds nothing of its own: the images belong to the context.
+        // The menu holds nothing of its own: the images belong to the game.
     }
 
     @Override

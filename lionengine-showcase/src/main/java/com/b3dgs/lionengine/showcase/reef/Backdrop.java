@@ -1,0 +1,222 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.reef;
+
+import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.render.CommandBuffer;
+
+/**
+ * The animated underwater background of every scene: the deep water and its reef, light beams swaying from the
+ * surface, and bubbles rising; in the menu, a puffer chased by jellies along the bottom.
+ *
+ * <p>
+ * Presentation only: its time advances with the frames ({@link #advance(double)}), not with the update steps, so it
+ * keeps moving while a game is paused, and it changes nothing of the game. The beams are drawn above the maze, faint,
+ * so the light plays over everything; the bubbles under the maze walls.
+ * </p>
+ */
+final class Backdrop
+{
+    /** Layer of the background. */
+    static final int BACKGROUND_LAYER = 0;
+    /** Layer of the bubbles. */
+    static final int BUBBLE_LAYER = 1;
+    /** Layer of the beams, above the maze and its actors, under the display. */
+    static final int RAY_LAYER = 8;
+    /** Colors of the jellies, by index, also used by the game. */
+    static final int[] JELLY_COLORS =
+    {
+        0xFFFF5A6E, 0xFFC882FF, 0xFF3CDCD2, 0xFFFFAA3C, 0xFFFF78C8, 0xFF8CFF96
+    };
+
+    /** Horizontal positions of the beams. */
+    private static final int[] RAYS =
+    {
+        60, 190, 330, 470, 600
+    };
+    /** Tint of the beams. */
+    private static final int RAY_TINT = 0xFFC8F0FF;
+    /** Mean opacity of the beams. */
+    private static final double RAY_ALPHA = 0.11;
+    /** Opacity change of the beams. */
+    private static final double RAY_PULSE = 0.05;
+    /** Mean angle of the beams, in degrees. */
+    private static final double RAY_ANGLE = 14.0;
+    /** Sway of the beams, in degrees. */
+    private static final double RAY_SWAY = 5.0;
+    /** Horizontal scale of the beams. */
+    private static final float RAY_WIDTH = 1.6F;
+    /** Number of bubbles. */
+    private static final int BUBBLES = 18;
+    /** Height over which the bubbles rise, in pixels, more than the frame so they enter and leave out of sight. */
+    private static final int BUBBLE_TRAVEL = 400;
+    /** Horizontal spread of the bubbles, a prime number of pixels. */
+    private static final int SPREAD = 97;
+    /** Vertical spread of the bubbles, a prime number of pixels. */
+    private static final int OFFSET = 53;
+    /** Slowest bubble, in pixels per second. */
+    private static final int SLOWEST = 13;
+    /** Speed spread of the bubbles, a prime number of pixels per second. */
+    private static final int SPEEDS = 37;
+    /** Wobble of the bubbles, in pixels. */
+    private static final double WOBBLE = 3.0;
+    /** Top of the parade of the menu. */
+    private static final int PARADE_Y = 316;
+    /** Speed of the parade, in pixels per second. */
+    private static final double PARADE_SPEED = 70.0;
+    /** Distance covered by the parade before it starts again, in pixels. */
+    private static final int PARADE_LOOP = 900;
+    /** Gap between two actors of the parade, in pixels. */
+    private static final int PARADE_GAP = 22;
+    /** Jellies of the parade. */
+    private static final int PARADE_JELLIES = 4;
+    /** Frames per second of the animations. */
+    private static final double FRAMES = 8.0;
+    /** Frames of an animation. */
+    private static final int FRAME_COUNT = 4;
+    /** Row of the jelly sheet with the eyes. */
+    private static final int EYES = 2;
+    /** Frame of the eyes looking left. */
+    private static final int LOOK_LEFT = 3;
+
+    /** The images. */
+    private final Assets assets;
+    /** The render commands of the frame. */
+    private final CommandBuffer commands;
+    /** Time, in seconds. */
+    private double time;
+
+    /**
+     * Creates the background.
+     *
+     * @param assets The images.
+     * @param commands The render commands of the frame.
+     */
+    Backdrop(Assets assets, CommandBuffer commands)
+    {
+        this.assets = assets;
+        this.commands = commands;
+    }
+
+    /**
+     * Advances the animation.
+     *
+     * @param seconds The time since the last frame, in seconds.
+     */
+    void advance(double seconds)
+    {
+        time += seconds;
+    }
+
+    /**
+     * Returns the time of the animation.
+     *
+     * @return The time, in seconds.
+     */
+    double getTime()
+    {
+        return time;
+    }
+
+    /**
+     * Returns the frame of a looping animation of four frames.
+     *
+     * @param offset An offset, so that animations of several objects differ.
+     * @return The frame, in {@code [0, 4)}.
+     */
+    int getFrame(int offset)
+    {
+        return (int) (time * FRAMES + offset) % FRAME_COUNT;
+    }
+
+    /**
+     * Draws the water, the bubbles and the beams.
+     */
+    void render()
+    {
+        final Image background = assets.getBackground();
+        commands.add(background.getTexture(), 0, 0, background.getWidth(), background.getHeight())
+                .layer(BACKGROUND_LAYER);
+        final SpriteSheet bubbles = assets.getBubbles();
+        for (int i = 0; i < BUBBLES; i++)
+        {
+            final double speed = (double) SLOWEST + i * SPEEDS % OFFSET;
+            final double rise = (time * speed + i * OFFSET) % BUBBLE_TRAVEL;
+            final double x = i * SPREAD % Game.WIDTH + Math.sin(time * 2.0 + i) * WOBBLE;
+            final int cell = i % 2;
+            commands.add(bubbles.getImage().getTexture(),
+                         bubbles.getCellX(cell),
+                         bubbles.getCellY(cell),
+                         bubbles.getCellWidth(),
+                         bubbles.getCellHeight())
+                    .position((float) x, (float) ((double) Game.HEIGHT + bubbles.getCellHeight() - rise))
+                    .layer(BUBBLE_LAYER);
+        }
+        final Image ray = assets.getRay();
+        for (int i = 0; i < RAYS.length; i++)
+        {
+            final double angle = RAY_ANGLE + Math.sin(time * 0.3 + i) * RAY_SWAY;
+            final double alpha = RAY_ALPHA + Math.sin(time * 0.7 + i * 1.3) * RAY_PULSE;
+            commands.add(ray.getTexture(), 0, 0, ray.getWidth(), ray.getHeight())
+                    .position((float) RAYS[i], 0.0F)
+                    .pivot((float) (ray.getWidth() / 2.0), 0.0F)
+                    .scale(RAY_WIDTH, 1.0F)
+                    .rotation((float) angle)
+                    .tint(RAY_TINT)
+                    .alpha((float) alpha)
+                    .layer(RAY_LAYER);
+        }
+    }
+
+    /**
+     * Draws the parade of the menu: a puffer swimming left, chased by jellies.
+     */
+    void renderParade()
+    {
+        final double head = Game.WIDTH - time * PARADE_SPEED % PARADE_LOOP;
+        drawCell(assets.getPuffs(), getFrame(0), head, -1.0F, CommandBuffer.NO_TINT);
+        final SpriteSheet jellies = assets.getJellies();
+        for (int i = 0; i < PARADE_JELLIES; i++)
+        {
+            final double x = head + (i + 2) * PARADE_GAP;
+            drawCell(jellies, getFrame(i), x, 1.0F, JELLY_COLORS[i]);
+            drawCell(jellies, EYES * FRAME_COUNT + LOOK_LEFT, x, 1.0F, CommandBuffer.NO_TINT);
+        }
+    }
+
+    /**
+     * Draws a cell of a sheet on the parade line.
+     *
+     * @param sheet The sheet.
+     * @param cell The cell.
+     * @param x The left edge, in pixels.
+     * @param mirror {@code -1} to mirror horizontally, {@code 1} otherwise.
+     * @param tint The tint.
+     */
+    private void drawCell(SpriteSheet sheet, int cell, double x, float mirror, int tint)
+    {
+        final int size = sheet.getCellWidth();
+        final double half = size / 2.0;
+        commands.add(sheet.getImage().getTexture(), sheet.getCellX(cell), sheet.getCellY(cell), size, size)
+                .position((float) (x + half), (float) (PARADE_Y + half))
+                .pivot((float) half, (float) half)
+                .scale(mirror, 1.0F)
+                .tint(tint)
+                .layer(Board.ACTOR_LAYER);
+    }
+}

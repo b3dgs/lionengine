@@ -538,4 +538,23 @@ public final class InputTest
             return 0L;
         }
     }
+
+    /**
+     * The first button pressed in a step is reported once, bound or not; a held key reports nothing more (key capture,
+     * REQ-IN-006).
+     */
+    @Test
+    public void testPressedCode()
+    {
+        final InputState state = new InputState(read(FILE));
+        assertEquals(InputState.NO_CODE, state.getPressedCode());
+
+        state.press(Key.Q);
+        state.press(Key.SPACE);
+        state.advance();
+        assertEquals(Key.Q, state.getPressedCode());
+
+        state.advance();
+        assertEquals(InputState.NO_CODE, state.getPressedCode());
+    }
 }

@@ -71,11 +71,11 @@ enum MenuOption
     /** Label shown in the menu. */
     private final String label = name().replace('_', ' ');
     /** Value shown in the menu. */
-    private final Function<Context, String> value;
+    private final Function<Game, String> value;
     /** Change of the value by a step. */
-    private final BiConsumer<Context, Integer> change;
+    private final BiConsumer<Game, Integer> change;
     /** Whether the option applies with the current settings. */
-    private final Predicate<Context> active;
+    private final Predicate<Game> active;
     /** Key slot, {@link #NO_SLOT} if the option is not a key. */
     private final int slot;
 
@@ -85,7 +85,7 @@ enum MenuOption
      * @param value The value shown in the menu.
      * @param change The change of the value by a step.
      */
-    MenuOption(Function<Context, String> value, BiConsumer<Context, Integer> change)
+    MenuOption(Function<Game, String> value, BiConsumer<Game, Integer> change)
     {
         this(value, change, c -> true);
     }
@@ -97,7 +97,7 @@ enum MenuOption
      * @param change The change of the value by a step.
      * @param active Whether the option applies with the current settings.
      */
-    MenuOption(Function<Context, String> value, BiConsumer<Context, Integer> change, Predicate<Context> active)
+    MenuOption(Function<Game, String> value, BiConsumer<Game, Integer> change, Predicate<Game> active)
     {
         this.value = value;
         this.change = change;
@@ -134,34 +134,34 @@ enum MenuOption
     /**
      * Returns the value shown in the menu.
      *
-     * @param context The context of the game.
+     * @param game The game.
      * @return The value, empty for an option that only acts.
      */
-    String getValue(Context context)
+    String getValue(Game game)
     {
-        return isKey() ? context.getSettings().getKeyLabel(slot) : value.apply(context);
+        return isKey() ? game.getSettings().getKeys().getLabel(slot) : value.apply(game);
     }
 
     /**
      * Changes the value.
      *
-     * @param context The context of the game.
+     * @param game The game.
      * @param step {@code 1} for the next value, {@code -1} for the previous one.
      */
-    void change(Context context, int step)
+    void change(Game game, int step)
     {
-        change.accept(context, Integer.valueOf(step));
+        change.accept(game, Integer.valueOf(step));
     }
 
     /**
      * Tells whether the option applies with the current settings.
      *
-     * @param context The context of the game.
+     * @param game The game.
      * @return {@code true} if active.
      */
-    boolean isActive(Context context)
+    boolean isActive(Game game)
     {
-        return active.test(context);
+        return active.test(game);
     }
 
     /**

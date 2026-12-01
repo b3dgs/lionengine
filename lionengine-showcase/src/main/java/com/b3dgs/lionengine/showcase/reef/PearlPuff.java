@@ -1,0 +1,53 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.reef;
+
+import com.b3dgs.lionengine.showcase.DesktopLauncher;
+
+/**
+ * Pearl Puff on the desktop: a window, the keyboard and the mouse, and Java Sound, through the
+ * {@link DesktopLauncher} of the showcase (REQ-DOC-001).
+ *
+ * @since 11.0.0
+ */
+public final class PearlPuff
+{
+    /**
+     * Private constructor.
+     */
+    private PearlPuff()
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Opens the window and runs the game. A Java 25 launch entry point, without arguments.
+     *
+     * @throws IllegalStateException If the environment has no display.
+     */
+    // CHECKSTYLE IGNORE LINE: UncommentedMain
+    public static void main()
+    {
+        DesktopLauncher.launch(Game.WIDTH,
+                               Game.HEIGHT,
+                               (platform, renderer, log) -> Game.create(platform,
+                                                                        renderer,
+                                                                        System::nanoTime,
+                                                                        log,
+                                                                        System.nanoTime()));
+    }
+}
