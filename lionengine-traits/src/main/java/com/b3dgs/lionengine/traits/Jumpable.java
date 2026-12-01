@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.TraitFactory;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -100,6 +102,37 @@ public final class Jumpable
         {
             trait.clear();
         }
+    };
+
+    /**
+     * The factory of the registry id {@code lionengine:jumpable} for object definition files
+     * (REQ-RT-007, REQ-DEF-002, ADR-0135): register it with the storage of {@link #TYPE} in a
+     * {@link TraitFactoryRegistry}.
+     *
+     * <p>
+     * Parameters: {@code impulse} (m/s, positive or zero, finite, required), {@code coyoteTime} and
+     * {@code jumpBuffer} (s, positive or zero, finite, {@value #DEFAULT_COYOTE_TIME} by default), {@code cutFactor}
+     * (in [0, 1], {@value #DEFAULT_CUT_FACTOR} by default) and {@code variableHeight} (boolean, {@code false} by
+     * default). The runtime state ({@code grounded}, the jump held flag, the coyote and buffer times remaining) is not
+     * a parameter: a definition naming it is refused.
+     * </p>
+     *
+     */
+    public static final TraitFactory<Jumpable> FACTORY = parameters ->
+    {
+        final double readImpulse = Parameters.positive(parameters, "impulse");
+        final double readCoyoteTime = Parameters.positive(parameters, "coyoteTime", DEFAULT_COYOTE_TIME);
+        final double readJumpBuffer = Parameters.positive(parameters, "jumpBuffer", DEFAULT_JUMP_BUFFER);
+        final double readCutFactor = Parameters.factor(parameters, "cutFactor", DEFAULT_CUT_FACTOR);
+        final boolean readVariableHeight = parameters.getBoolean("variableHeight", false);
+        return trait ->
+        {
+            trait.setImpulse(readImpulse);
+            trait.setCoyoteTime(readCoyoteTime);
+            trait.setJumpBuffer(readJumpBuffer);
+            trait.setCutFactor(readCutFactor);
+            trait.setVariableHeight(readVariableHeight);
+        };
     };
 
     /** Upward velocity of a jump, in meters per second. */

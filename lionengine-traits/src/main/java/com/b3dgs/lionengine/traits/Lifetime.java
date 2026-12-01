@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.TraitFactory;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -67,6 +69,22 @@ public final class Lifetime
         {
             trait.duration = Double.POSITIVE_INFINITY;
         }
+    };
+
+    /**
+     * The factory of the registry id {@code lionengine:lifetime} for object definition files
+     * (REQ-RT-007, REQ-DEF-002, ADR-0135): register it with the storage of {@link #TYPE} in a
+     * {@link TraitFactoryRegistry}.
+     *
+     * <p>
+     * Parameter: {@code duration} (s, positive or zero, finite, required).
+     * </p>
+     *
+     */
+    public static final TraitFactory<Lifetime> FACTORY = parameters ->
+    {
+        final double readDuration = Parameters.positive(parameters, "duration");
+        return trait -> trait.setDuration(readDuration);
     };
 
     /** Remaining duration, in seconds. */

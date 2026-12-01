@@ -26,11 +26,18 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.ecs.ObjectDefinition;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
+import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
@@ -45,7 +52,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@code Lifetime}, the acceleration up to the terminal velocity and the expiry with its removal at the flush, at the
  * same steps. Expected values are the ones of the JVM tests of {@code lionengine-traits} (TransformableTest,
  * MovableTest, TransformCaptureSystemTest, MovementSystemTest, GravityTest, GravitySystemTest, LifetimeTest,
- * LifetimeSystemTest).
+ * LifetimeSystemTest); the standard trait factories reading an object definition file (ADR-0135), as the contract
+ * suites of the JVM tests (TransformableFactoryContractTest and the five others).
  */
 @RunWith(AndroidJUnit4.class)
 public final class TraitsTest
@@ -295,5 +303,62 @@ public final class TraitsTest
             assertEquals(1, world.getObjectCount());
             assertTrue(expiry == rate / 2 || expiry == rate / 2 + 1);
         }
+    }
+
+    /**
+     * An object created from a definition file with the six standard factories has the values of its file; a runtime
+     * state or an invalid value is refused naming the id and the parameter.
+     */
+    @Test
+    public void testStandardFactories()
+    {
+        final World world = new World();
+        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+        final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+        final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
+        final TraitFactoryRegistry registry = new TraitFactoryRegistry(world);
+        registry.register("lionengine:transformable", transformables, Transformable.FACTORY);
+        registry.register("lionengine:movable", movables, Movable.FACTORY);
+        registry.register("lionengine:gravity", gravities, Gravity.FACTORY);
+        registry.register("lionengine:jumpable", jumpables, Jumpable.FACTORY);
+        registry.register("lionengine:collidable", collidables, Collidable.FACTORY);
+        registry.register("lionengine:lifetime", lifetimes, Lifetime.FACTORY);
+        final JsonReader reader = new JsonReader();
+        final String file = "{\"format\": \"lionengine.object\", \"version\": 1, \"traits\": {"
+                            + "\"lionengine:transformable\": {\"x\": 1.5, \"y\": 2.0, \"width\": 0.5, "
+                            + "\"height\": 1.0}, "
+                            + "\"lionengine:movable\": {\"velocityX\": 3.0, \"maxSpeed\": 8.0}, "
+                            + "\"lionengine:gravity\": {\"acceleration\": -10.0, \"terminalVelocity\": 12.0}, "
+                            + "\"lionengine:jumpable\": {\"impulse\": 5.0, \"variableHeight\": true}, "
+                            + "\"lionengine:collidable\": {\"width\": 0.5, \"height\": 1.0, \"layer\": 2, "
+                            + "\"mask\": -1, \"trigger\": true}, "
+                            + "\"lionengine:lifetime\": {\"duration\": 0.25}}}";
+        final ObjectDefinition definition = ObjectDefinition.read(reader.read(file, "hero.json"), registry);
+
+        final long id = definition.create();
+        world.flush();
+
+        assertEquals(1.5, transformables.get(id).getPreviousX(), EPSILON);
+        assertEquals(1.0, transformables.get(id).getHeight(), EPSILON);
+        assertEquals(3.0, movables.get(id).getVelocityX(), EPSILON);
+        assertEquals(8.0, movables.get(id).getMaxSpeed(), EPSILON);
+        assertEquals(-10.0, gravities.get(id).getAcceleration(), EPSILON);
+        assertEquals(5.0, jumpables.get(id).getImpulse(), EPSILON);
+        assertTrue(jumpables.get(id).isVariableHeight());
+        assertEquals(Jumpable.DEFAULT_COYOTE_TIME, jumpables.get(id).getCoyoteTime(), EPSILON);
+        assertEquals(2, collidables.get(id).getLayer());
+        assertTrue(collidables.get(id).isTrigger());
+        assertEquals(0.25, lifetimes.get(id).getDuration(), EPSILON);
+        final JsonValue runtime = reader.read(file.replace("\"variableHeight\": true", "\"grounded\": true"), "a.json");
+        final JsonValue negative = reader.read(file.replace("\"duration\": 0.25", "\"duration\": -1"), "b.json");
+        assertEquals("grounded",
+                     assertThrows(DefinitionException.class,
+                                  () -> ObjectDefinition.read(runtime, registry)).getParameter());
+        assertEquals("duration",
+                     assertThrows(DefinitionException.class,
+                                  () -> ObjectDefinition.read(negative, registry)).getParameter());
     }
 }

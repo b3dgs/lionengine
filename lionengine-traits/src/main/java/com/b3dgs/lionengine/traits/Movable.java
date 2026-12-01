@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.TraitFactory;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -73,6 +75,29 @@ public final class Movable
             trait.velocityY = 0.0;
             trait.maxSpeed = Double.POSITIVE_INFINITY;
         }
+    };
+
+    /**
+     * The factory of the registry id {@code lionengine:movable} for object definition files
+     * (REQ-RT-007, REQ-DEF-002, ADR-0135): register it with the storage of {@link #TYPE} in a
+     * {@link TraitFactoryRegistry}.
+     *
+     * <p>
+     * Parameters, in m/s: {@code velocityX} and {@code velocityY} (finite, {@code 0} by default) and
+     * {@code maxSpeed} (positive or zero, no limit by default).
+     * </p>
+     *
+     */
+    public static final TraitFactory<Movable> FACTORY = parameters ->
+    {
+        final double readVelocityX = Parameters.finite(parameters, "velocityX", 0.0);
+        final double readVelocityY = Parameters.finite(parameters, "velocityY", 0.0);
+        final double readMaxSpeed = Parameters.limit(parameters, "maxSpeed");
+        return trait ->
+        {
+            trait.setVelocity(readVelocityX, readVelocityY);
+            trait.setMaxSpeed(readMaxSpeed);
+        };
     };
 
     /** Horizontal velocity, in meters per second. */
