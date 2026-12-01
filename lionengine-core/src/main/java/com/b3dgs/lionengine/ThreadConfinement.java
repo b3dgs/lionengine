@@ -20,19 +20,36 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Check that an object is used on one thread only, the runtime thread, for the caches of the consuming modules
- * (ADR-0018, ADR-0055, REQ-RT-003).
+ * (ADR-0018, ADR-0055, ADR-0119, REQ-RT-003).
  *
  * <p>
  * The owner is the thread of the first {@link #check()}, not the thread that created the object: the application
  * creates its caches while wiring the game (ADR-0040), then the platform runs the loop on the runtime thread, where
  * the first cache operation happens. Every later check on another thread throws an {@link IllegalStateException}
  * naming both threads, so that a cache touched by a loading worker or a platform thread fails at once instead of
- * corrupting its state. The owner never changes.
+ * corrupting its state.
  * </p>
  *
  * <p>
- * Threads: {@link #check()} may be called from any thread, that is its purpose. Once the owner is known, a check
- * costs one volatile read and a comparison and allocates nothing.
+ * Hand-off (ADR-0119): the owner changes only once its thread has ended. A check on another thread while the owner is
+ * alive throws; a check after the owner thread has terminated makes the calling thread the owner. Once the platform has
+ * ended its runtime thread (the desktop platform joins it before {@code start} returns, the Android platform ends its
+ * GL thread when the activity is destroyed), the game can therefore clear its scenes and release its cached content on
+ * the thread that started the platform. The end of a thread happens-before any thread that sees it ended (Java Language
+ * Specification 17.4.5), so the new owner sees every change of the former one; two threads cannot use the object at
+ * the same time.
+ * </p>
+ *
+ * <p>
+ * Configuration (ADR-0119): {@link #checkConfiguration()}, called by the configuration of a cache such as the
+ * registration of a decoder, accepts any thread while the object has no owner, without binding it, so that the game
+ * configures its caches while wiring it and the runtime thread still becomes the owner at the first use; once the
+ * object has an owner, it checks as {@link #check()}.
+ * </p>
+ *
+ * <p>
+ * Threads: {@link #check()} may be called from any thread, that is its purpose. Once the owner is known, a check by
+ * the owner costs one volatile read and a comparison and allocates nothing.
  * </p>
  *
  * @since 11.0.0
@@ -70,22 +87,45 @@ public final class ThreadConfinement
     }
 
     /**
-     * Checks that the calling thread owns the object; the first call makes the calling thread the owner.
+     * Checks a configuration call, such as the registration of a decoder: accepted on any thread while the object has
+     * no owner, without making the calling thread the owner; afterwards, the same check as {@link #check()}.
      *
-     * @throws IllegalStateException If another thread owns the object.
+     * @throws IllegalStateException If another thread, still alive, owns the object.
+     */
+    public void checkConfiguration()
+    {
+        if (owner.get() != null)
+        {
+            check();
+        }
+    }
+
+    /**
+     * Checks that the calling thread owns the object; the first call makes the calling thread the owner, and so does a
+     * call after the owner thread has ended.
+     *
+     * @throws IllegalStateException If another thread, still alive, owns the object.
      */
     public void check()
     {
         final Thread current = Thread.currentThread();
-        final Thread bound = owner.get();
-        if (bound != current && (bound != null || !owner.compareAndSet(null, current)))
+        Thread bound = owner.get();
+        while (bound != current)
         {
-            throw new IllegalStateException(name
-                                            + ERROR_THREAD
-                                            + current.getName()
-                                            + ERROR_OWNER
-                                            + owner.get().getName()
-                                            + ERROR_RULE);
+            if (bound != null && bound.isAlive())
+            {
+                throw new IllegalStateException(name
+                                                + ERROR_THREAD
+                                                + current.getName()
+                                                + ERROR_OWNER
+                                                + bound.getName()
+                                                + ERROR_RULE);
+            }
+            if (owner.compareAndSet(bound, current))
+            {
+                return;
+            }
+            bound = owner.get();
         }
     }
 }

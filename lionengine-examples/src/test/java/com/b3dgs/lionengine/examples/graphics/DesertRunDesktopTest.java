@@ -43,12 +43,12 @@ import com.b3dgs.lionengine.runtime.LoopState;
 
 /**
  * Runs {@link DesertRunDesktop} in a real window until the runner has moved, then closes the window (platform test,
- * REQ-DOC-001, REQ-SPRITE-009, ADR-0116).
+ * REQ-DOC-001, REQ-SPRITE-009, ADR-0116, ADR-0119).
  *
  * <p>
  * A close listener vetoes the close requests until the runner has moved 24 pixels, half a second at 48 pixels per
- * second: the test closes the window repeatedly until the game accepts. Clearing the scenes on the calling thread then
- * releases the images on the thread that acquired them.
+ * second: the test closes the window repeatedly until the game accepts. The scene acquired its images on the runtime
+ * thread; clearing the scenes on the calling thread, once the platform has joined the runtime thread, releases them.
  * </p>
  */
 @Tag("platform")
@@ -127,9 +127,10 @@ final class DesertRunDesktopTest
 
     /**
      * The game runs in a window, the runner moves, and closing the window stops the loop and closes the window; the
-     * game then clears its scenes on the thread that created them, which releases the images (ADR-0055). The game runs
-     * on the test thread, as from {@code main}, while another thread closes the window; the timeout interrupts the
-     * test thread, which stops the loop.
+     * game then clears its scenes on the calling thread, which releases the images: the runtime thread has ended, so
+     * the cache passes to the calling thread (ADR-0119). The game runs on the test thread, as from {@code main}, so that
+     * a failed release fails the test, while another thread closes the window; the timeout interrupts the test thread,
+     * which stops the loop.
      *
      * @throws InterruptedException If interrupted.
      * @throws InvocationTargetException If the window cannot be read.

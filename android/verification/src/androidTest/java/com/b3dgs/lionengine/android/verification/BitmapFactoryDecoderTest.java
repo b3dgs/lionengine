@@ -66,7 +66,8 @@ import com.b3dgs.lionengine.resources.android.AssetProvider;
  * buffer per call, the stream left open, read failures as {@link IOException}, invalid content as
  * {@link ImageDecodingException}, the pixel limit, two threads at once), then each format with its expected pixels:
  * JPEG and lossy WebP within a few units per channel, lossless WebP with alpha, BMP and the first frame of an animated
- * GIF exactly; the size limits read from the header before any pixel exists; the registration on the image cache. The
+ * GIF exactly; the size limits read from the header before any pixel exists; the registration on the image cache, where
+ * GIF stays on the built-in decoder. The
  * images are packaged in the assets of the test application ({@code src/androidTest/assets/images}, written by
  * {@code generate-test-assets.py} with the same colors).
  */
@@ -465,8 +466,8 @@ public final class BitmapFactoryDecoderTest
     }
 
     /**
-     * The decoder registered per extension on the image cache loads every format through the asset provider, PNG
-     * staying on the built-in decoder.
+     * The decoder registered per extension on the image cache loads the platform formats through the asset provider,
+     * while PNG and GIF stay on the built-in decoders (ADR-0120): the GIF keeps its transparency on every API level.
      */
     @Test
     public void testImageCache()
@@ -476,7 +477,7 @@ public final class BitmapFactoryDecoderTest
         final BitmapFactoryDecoder decoder = new BitmapFactoryDecoder();
         for (final String extension : new String[]
         {
-            "jpg", "gif", "bmp", "webp"
+            "jpg", "bmp", "webp"
         })
         {
             cache.setDecoder(extension, decoder);
@@ -490,7 +491,7 @@ public final class BitmapFactoryDecoderTest
         assertEquals(BLOCKS_WIDTH, jpeg.getWidth());
         assertClose(BLUE, jpeg.getPixel(RIGHT, LEFT));
         assertEquals(HALF_RED, webp.getPixel(2, 0));
-        assertEquals(gifTransparent(), gif.getPixel(3, 1));
+        assertEquals(CLEAR, gif.getPixel(3, 1));
         assertEquals(YELLOW, bmp.getPixel(2, 1));
         assertEquals(4, cache.size());
         assertEquals(4, textures.alive.size());

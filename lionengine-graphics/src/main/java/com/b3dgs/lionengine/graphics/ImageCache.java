@@ -54,9 +54,10 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * Decoders are chosen by the extension of the last segment of the key, after its last dot, compared exactly (asset
- * names are lower case, ADR-0023). The built-in {@link PngDecoder}, with its default limits (ADR-0054), is registered
- * for {@code png}; {@link #setDecoder(String, ImageDecoder)} replaces it (for example with a lower pixel limit) or adds
- * other formats, such as the optional decoder modules; nothing is discovered (ADR-0020).
+ * names are lower case, ADR-0023). The built-in {@link PngDecoder} and {@link GifDecoder}, with their default limits
+ * (ADR-0054, ADR-0120), are registered for {@code png} and {@code gif}; {@link #setDecoder(String, ImageDecoder)}
+ * replaces them (for example with a lower pixel limit) or adds other formats, such as the optional decoder modules;
+ * nothing is discovered (ADR-0020).
  * </p>
  *
  * <p>
@@ -70,7 +71,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * Threads: runtime thread only (ADR-0018). The cache is not thread-safe and loading workers never touch it; the thread
  * of its first operation becomes its owner, and every operation of the cache, and the release and preparation of its
- * handles, on another thread throws an {@link IllegalStateException} (ADR-0055). Loading is synchronous with
+ * handles, on another thread throws an {@link IllegalStateException} (ADR-0055) while the owner thread lives. The
+ * decoders may be registered before the first operation on any thread, the one that wires the game, without making it
+ * the owner; once the owner thread has ended, the next thread becomes the owner, so the game releases its images
+ * after the loop has stopped (ADR-0119). Loading is synchronous with
  * {@link #load(ResourceKey)}, or asynchronous with {@link #loadAsync(ResourceKey, WorkerPool, Inbox)}: decoded on a
  * loading worker, cached on the runtime thread at inbox delivery (ADR-0019).
  * </p>
@@ -89,6 +93,8 @@ public final class ImageCache
 
     /** Extension of the PNG images. */
     private static final String PNG = "png";
+    /** Extension of the GIF images. */
+    private static final String GIF = "gif";
     /** Extension of a key without extension. */
     private static final String NO_EXTENSION = "";
     /** Separator of the segments of a key. */
@@ -197,7 +203,8 @@ public final class ImageCache
     private long usedBytes;
 
     /**
-     * Creates an empty cache without limit, with {@link PngDecoder} registered for {@code png}.
+     * Creates an empty cache without limit, with {@link PngDecoder} registered for {@code png} and {@link GifDecoder}
+     * for {@code gif}.
      *
      * @param resources The resources the images are read from (never {@code null}).
      * @param textures The texture store of the render backend, which receives the texture of every cached image
@@ -210,7 +217,8 @@ public final class ImageCache
     }
 
     /**
-     * Creates an empty cache with a limit, with {@link PngDecoder} registered for {@code png}.
+     * Creates an empty cache with a limit, with {@link PngDecoder} registered for {@code png} and {@link GifDecoder}
+     * for {@code gif}.
      *
      * @param resources The resources the images are read from (never {@code null}).
      * @param textures The texture store of the render backend, which receives the texture of every cached image
@@ -232,6 +240,7 @@ public final class ImageCache
         this.textures = textures;
         this.maxBytes = maxBytes;
         decoders.put(PNG, new PngDecoder());
+        decoders.put(GIF, new GifDecoder());
     }
 
     /**
@@ -241,11 +250,12 @@ public final class ImageCache
      * @param decoder The decoder (never {@code null}).
      * @throws IllegalArgumentException If the extension is {@code null}, empty or has a dot, or the decoder is
      *             {@code null}.
-     * @throws IllegalStateException If called on another thread than the owner of the cache.
+     * @throws IllegalStateException If called on another thread than the owner of the cache; before its first use, the
+     *             cache has no owner and any thread may register decoders, the thread that wires the game (ADR-0119).
      */
     public void setDecoder(String extension, ImageDecoder decoder)
     {
-        thread.check();
+        thread.checkConfiguration();
         checkNotNull(extension, "Extension");
         checkNotNull(decoder, "Decoder");
         if (extension.isEmpty() || extension.indexOf(DOT) >= 0)
