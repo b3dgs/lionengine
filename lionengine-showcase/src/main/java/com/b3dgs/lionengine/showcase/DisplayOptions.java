@@ -78,7 +78,21 @@ public final class DisplayOptions
      */
     public static DisplayRequest initialRequest(int width, int height)
     {
-        return request(ScreenMode.WINDOWED,
+        return initialRequest(ScreenMode.WINDOWED, width, height);
+    }
+
+    /**
+     * Returns the display request of the first start in a screen mode, the window twice the logical frame: on Android
+     * a full window, the system bars hidden (ADR-0145).
+     *
+     * @param screen The screen mode of the first start.
+     * @param width The logical frame width, in pixels.
+     * @param height The logical frame height, in pixels.
+     * @return The request, given to the platform when it is created.
+     */
+    public static DisplayRequest initialRequest(ScreenMode screen, int width, int height)
+    {
+        return request(screen,
                        null,
                        new WindowSize(width * DEFAULT_SCALE, height * DEFAULT_SCALE),
                        Collections.emptyList());
@@ -141,7 +155,8 @@ public final class DisplayOptions
     private CrtOptions crt;
 
     /**
-     * Lists the choices of a platform; the current choice is the initial request.
+     * Lists the choices of a platform; the current choice is the initial request: its screen mode, the first one
+     * supported if it is not, and a window twice the logical frame.
      *
      * @param platform The platform.
      * @param width The logical frame width, in pixels.
@@ -168,6 +183,7 @@ public final class DisplayOptions
             windowLabels.add(label(width * scale, height * scale));
         }
         window = Math.min(DEFAULT_SCALE, windows.size()) - 1;
+        screen = Math.max(0, screens.indexOf(platform.getEffectiveResult().requested().screenMode()));
     }
 
     /**

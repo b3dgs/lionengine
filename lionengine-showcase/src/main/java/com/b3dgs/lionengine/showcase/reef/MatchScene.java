@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * <p>
  * The camera shows the whole maze, one tile a meter, {@value #VIEW_WIDTH} meters across, the maze at the bottom of the
  * frame under the top band. {@code P} pauses and resumes; {@code ESCAPE} goes back to the menu, as does {@code ENTER}
- * once the game is over.
+ * once the game is over. Played by touch, a swipe turns player 1 and a virtual button pauses (ADR-0145).
  * </p>
  */
 final class MatchScene implements Scene
@@ -44,6 +44,8 @@ final class MatchScene implements Scene
     private static final int WHITE = 0xFFFFFF;
     /** Layer of the flash, above everything. */
     private static final int FLASH_LAYER = 11;
+    /** Layer of the pause button, with the band of the display and under its text (ADR-0145). */
+    private static final int TOUCH_LAYER = 9;
 
     /** The game. */
     private final Game game;
@@ -93,12 +95,12 @@ final class MatchScene implements Scene
     {
         final Controls controls = game.getControls();
         final MenuInput input = controls.getInput();
-        final boolean over = round.getState() == RoundState.OVER && input.wasPressed(Controls.CONFIRM);
+        final boolean over = round.getState() == RoundState.OVER && controls.wasConfirm();
         if (input.wasPressed(Controls.BACK) || over)
         {
             game.showMenu();
         }
-        if (input.wasPressed(Controls.PAUSE) && round.getState() != RoundState.OVER)
+        if (controls.wasPause() && round.getState() != RoundState.OVER)
         {
             paused = !paused;
         }
@@ -128,6 +130,11 @@ final class MatchScene implements Scene
         backdrop.render();
         board.render(round, camera, alpha);
         hud.render(round, paused);
+        final Controls controls = game.getControls();
+        if (!controls.getSeats().isConnected(0))
+        {
+            controls.getTouch().render(commands, game.getAssets().getWhite(), game.getText(), TOUCH_LAYER);
+        }
         game.getAssets().getFlash().update(unscaledDeltaSeconds);
         game.getAssets().getFlash().render(commands, Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.meadow;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
 import com.b3dgs.lionengine.graphics.FlashCurve;
+import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
@@ -42,6 +43,8 @@ final class PlayScene implements Scene
     private static final int WHITE = 0xFFFFFF;
     /** Layer of the flash, above everything. */
     private static final int FLASH_LAYER = 13;
+    /** Layer of the virtual buttons, above the icons of the display and under its text (ADR-0145). */
+    private static final int TOUCH_LAYER = 11;
     /** Look ahead of the camera, in meters. */
     private static final double LOOK_AHEAD = 2.0;
     /** Dead zone of the camera, as a fraction of the view width. */
@@ -112,11 +115,11 @@ final class PlayScene implements Scene
         final MenuInput input = game.getControls().getInput();
         final StageState state = stage.getState();
         final boolean over = state == StageState.OVER || state == StageState.CLEARED && stage.getClock() <= 0.0;
-        if (input.wasPressed(Controls.BACK) || over && input.wasPressed(Controls.CONFIRM))
+        if (input.wasPressed(Controls.BACK) || over && game.getControls().wasConfirm())
         {
             game.showMenu();
         }
-        if (input.wasPressed(Controls.PAUSE) && (state == StageState.PLAYING || state == StageState.READY))
+        if (game.getControls().wasPause() && (state == StageState.PLAYING || state == StageState.READY))
         {
             paused = !paused;
         }
@@ -170,6 +173,8 @@ final class PlayScene implements Scene
         backdrop.render(camera.getPixelX(alpha));
         view.render(stage, camera, alpha);
         hud.render(stage, paused);
+        final Image white = game.getAssets().getWhite();
+        game.getControls().getTouch().render(game.getCommands(), white, game.getText(), TOUCH_LAYER);
         game.getAssets().getFlash().update(unscaledDeltaSeconds);
         game.getAssets().getFlash().render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }

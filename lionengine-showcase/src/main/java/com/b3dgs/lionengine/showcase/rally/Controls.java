@@ -37,8 +37,9 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * pointer and {@link #CLICK}, the keyboard player {@link #MOVE} and {@link #SERVE}. {@link #MOVE} is analog: its keys
  * follow the view ({@link Settings#KEY_UP} and {@link Settings#KEY_DOWN} in the horizontal view,
  * {@link Settings#KEY_LEFT} and {@link Settings#KEY_RIGHT} in the vertical one), so {@link #apply(Settings)} builds the
- * bindings again when the view or a key changes. The menu keys are fixed: arrows, {@code ENTER}, {@code ESCAPE},
- * {@code TAB}.
+ * bindings again when the view or a key changes. The menu keys are fixed: arrows, {@code ENTER}, {@code ESCAPE} and the
+ * back key of Android, {@code TAB}. Played by touch (ADR-0145), the first finger is the mouse: the paddle of player 1
+ * follows it, a tap serves and chooses in the menu.
  * </p>
  *
  * <p>
@@ -97,6 +98,7 @@ final class Controls
                                                              .bind(RIGHT, Key.RIGHT)
                                                              .bind(CONFIRM, Key.ENTER)
                                                              .bind(BACK, Key.ESCAPE)
+                                                             .bind(BACK, Key.BACK)
                                                              .bind(ROTATE, Key.TAB)
                                                              .bind(UP, GamepadButton.DPAD_UP)
                                                              .bind(DOWN, GamepadButton.DPAD_DOWN)

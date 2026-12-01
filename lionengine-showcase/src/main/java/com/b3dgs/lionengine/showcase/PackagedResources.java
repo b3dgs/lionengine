@@ -40,7 +40,11 @@ public final class PackagedResources
      */
     public static Resources create(Class<?> owner)
     {
-        return new Resources(new ClassPathProvider(owner.getClassLoader(), owner.getPackageName().replace('.', '/')));
+        // The package from the class name: Class.getPackageName() is not on Android before API 34, where this class is
+        // compiled with the shared game code (ADR-0145).
+        final String name = owner.getName();
+        final String folder = name.substring(0, Math.max(0, name.lastIndexOf('.'))).replace('.', '/');
+        return new Resources(new ClassPathProvider(owner.getClassLoader(), folder));
     }
 
     /**
