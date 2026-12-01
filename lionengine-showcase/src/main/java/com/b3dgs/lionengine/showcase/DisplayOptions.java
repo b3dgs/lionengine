@@ -27,30 +27,47 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
  * The display options of a game menu: the screen mode, and the resolution, which means the window size in a window and
- * the display mode in full screen (ADR-0104, ADR-0112).
+ * the display mode in full screen, and the standard CRT with its parameters where the platform offers it (ADR-0104,
+ * ADR-0112, ADR-0138).
  *
  * <p>
  * The choices come from the platform: the screen modes it supports, the window sizes that are whole multiples of the
  * logical frame and fit the largest display mode, and the sizes of its display modes, largest first. The frame is
  * scaled by whole factors ({@link ScalingPolicy#INTEGER}) to keep the pixels sharp. A change is requested at once; the
- * platform applies it at the next frame boundary, and reduces or replaces what it cannot apply. Shared by the games of
- * the showcase; runtime thread only.
+ * platform applies it at the next frame boundary, and reduces or replaces what it cannot apply. The CRT is offered by
+ * {@link #enableCrt(RenderBackend)} (the LWJGL platform, where it runs on the GPU), off at first and at the engine's
+ * default look; switching it on adds {@link OutputFilter#CRT} to the display request, and a parameter goes to the
+ * renderer at once. Shared by the games of the showcase; runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
 public final class DisplayOptions
 {
+    /** Parameter of the CRT: strength of the scanlines. */
+    public static final int CRT_SCANLINE = 0;
+    /** Parameter of the CRT: strength of the aperture grille. */
+    public static final int CRT_MASK = 1;
+    /** Parameter of the CRT: curvature. */
+    public static final int CRT_CURVATURE = 2;
+    /** Parameter of the CRT: darkness of the corners. */
+    public static final int CRT_VIGNETTE = 3;
     /** Window scale of the first start: twice the logical frame. */
     public static final int DEFAULT_SCALE = 2;
     /** Label of the resolution in a full window, which covers the desktop. */
     private static final String DESKTOP = "DESKTOP";
     /** Separator of a width and a height in a label. */
     private static final String BY = "X";
+    /** Label of the CRT on. */
+    private static final String ON = "ON";
+    /** Label of the CRT off. */
+    private static final String OFF = "OFF";
 
     /**
      * Returns the display request of the first start: a window twice the logical frame.
@@ -61,20 +78,27 @@ public final class DisplayOptions
      */
     public static DisplayRequest initialRequest(int width, int height)
     {
-        return request(ScreenMode.WINDOWED, null, new WindowSize(width * DEFAULT_SCALE, height * DEFAULT_SCALE));
+        return request(ScreenMode.WINDOWED,
+                       null,
+                       new WindowSize(width * DEFAULT_SCALE, height * DEFAULT_SCALE),
+                       Collections.emptyList());
     }
 
     /**
-     * Creates a request scaled by whole factors, without output filter.
+     * Creates a request scaled by whole factors.
      *
      * @param screen The screen mode.
      * @param mode The display mode, {@code null} to keep the current one.
      * @param window The window size.
+     * @param filters The output filters, in order.
      * @return The request.
      */
-    private static DisplayRequest request(ScreenMode screen, DisplayMode mode, WindowSize window)
+    private static DisplayRequest request(ScreenMode screen,
+                                          DisplayMode mode,
+                                          WindowSize window,
+                                          List<OutputFilter> filters)
     {
-        return new DisplayRequest(screen, mode, window, ScalingPolicy.INTEGER, Collections.emptyList());
+        return new DisplayRequest(screen, mode, window, ScalingPolicy.INTEGER, filters);
     }
 
     /**
@@ -113,6 +137,8 @@ public final class DisplayOptions
     private int window;
     /** Index of the display mode. */
     private int mode;
+    /** The CRT choices, {@code null} until {@link #enableCrt(RenderBackend)}. */
+    private CrtOptions crt;
 
     /**
      * Lists the choices of a platform; the current choice is the initial request.
@@ -213,7 +239,87 @@ public final class DisplayOptions
     {
         final ScreenMode current = screens.get(screen);
         final DisplayMode displayMode = current == ScreenMode.FULL_SCREEN ? modes.get(mode) : null;
-        platform.apply(request(current, displayMode, windows.get(window)));
+        final List<OutputFilter> filters = crt != null && crt.isOn() ? List.of(OutputFilter.CRT) : List.of();
+        platform.apply(request(current, displayMode, windows.get(window), filters));
+    }
+
+    /**
+     * Offers the standard CRT, on a platform whose renderer draws it with the GPU (ADR-0138): its choices are listed
+     * by {@link #hasCrt()}, off and at the default values.
+     *
+     * @param renderer The renderer given the values of the parameters.
+     */
+    public void enableCrt(RenderBackend renderer)
+    {
+        crt = new CrtOptions(renderer);
+    }
+
+    /**
+     * Tells whether the CRT is offered.
+     *
+     * @return {@code true} after {@link #enableCrt(RenderBackend)}.
+     */
+    public boolean hasCrt()
+    {
+        return crt != null;
+    }
+
+    /**
+     * Tells whether the CRT is on.
+     *
+     * @return {@code true} if on, {@code false} if off or not offered.
+     */
+    public boolean isCrtOn()
+    {
+        return crt != null && crt.isOn();
+    }
+
+    /**
+     * Switches the CRT on or off and requests it; nothing when it is not offered.
+     */
+    public void toggleCrt()
+    {
+        if (crt != null)
+        {
+            crt.toggle();
+            apply();
+        }
+    }
+
+    /**
+     * Returns the label of the CRT.
+     *
+     * @return {@code ON} or {@code OFF}.
+     */
+    public String getCrtLabel()
+    {
+        return isCrtOn() ? ON : OFF;
+    }
+
+    /**
+     * Changes a parameter of the CRT, at once; nothing when it is not offered.
+     *
+     * @param parameter The parameter: {@link #CRT_SCANLINE}, {@link #CRT_MASK}, {@link #CRT_CURVATURE} or
+     *            {@link #CRT_VIGNETTE}.
+     * @param step {@code 1} for the next value, {@code -1} for the previous one.
+     */
+    public void cycleCrtParameter(int parameter, int step)
+    {
+        if (crt != null)
+        {
+            crt.cycle(parameter, step);
+        }
+    }
+
+    /**
+     * Returns the label of a parameter of the CRT.
+     *
+     * @param parameter The parameter, as for {@link #cycleCrtParameter(int, int)}.
+     * @return The value as a percentage, such as {@code 30%}; empty when the CRT is not offered.
+     */
+    public String getCrtParameterLabel(int parameter)
+    {
+        return crt == null ? "" : crt.getLabel(parameter);
     }
 
     /**

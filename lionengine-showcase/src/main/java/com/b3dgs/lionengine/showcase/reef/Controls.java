@@ -20,8 +20,12 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.showcase.GamepadSeats;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
 /**
@@ -32,6 +36,14 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * The game reads actions only. Each player has four move actions, bound to the keys of the settings;
  * {@link #apply(Settings)} builds the bindings again when a key changes. The menu keys are fixed: arrows,
  * {@code ENTER}, {@code ESCAPE}; {@code P} pauses a game; the mouse chooses and clicks in the menu.
+ * </p>
+ *
+ * <p>
+ * Gamepads (ADR-0138): the first gamepad plays for player 1 and drives the menu through the same state, the second
+ * plays for player 2 through the state of the {@link GamepadSeats}. A gamepad turns its player with the left stick or
+ * the D-pad, read as two analog actions, {@link #PAD_X} and {@link #PAD_Y}: the dominant axis past half of its range
+ * gives a direction, which counts as a press when it changes, as a key does. Menu: the D-pad moves, {@code A}
+ * confirms, {@code B} or {@code BACK} goes back, {@code START} pauses.
  * </p>
  */
 final class Controls
@@ -52,6 +64,13 @@ final class Controls
     static final Action PAUSE = new Action(Settings.KEY_COUNT + 6, "pause", ActionKind.DIGITAL);
     /** Left mouse button: choice in the menu. */
     static final Action CLICK = new Action(Settings.KEY_COUNT + 7, "click", ActionKind.DIGITAL);
+    /** Stick and D-pad of a gamepad, horizontal: {@code -1} left, {@code 1} right. */
+    static final Action PAD_X = new Action(Settings.KEY_COUNT + 8, "padX", ActionKind.ANALOG);
+    /** Stick and D-pad of a gamepad, vertical: {@code -1} up, {@code 1} down. */
+    static final Action PAD_Y = new Action(Settings.KEY_COUNT + 9, "padY", ActionKind.ANALOG);
+
+    /** Share of the range of an axis from which it gives a direction. */
+    private static final double THRESHOLD = 0.5;
 
     /** Move actions, by key slot. */
     private static final Action[] MOVES = new Action[Settings.KEY_COUNT];
@@ -77,19 +96,85 @@ final class Controls
         {
             builder.bind(MOVES[slot], settings.getKeys().get(slot));
         }
-        return builder.bind(UP, Key.UP)
-                      .bind(DOWN, Key.DOWN)
-                      .bind(LEFT, Key.LEFT)
-                      .bind(RIGHT, Key.RIGHT)
-                      .bind(CONFIRM, Key.ENTER)
-                      .bind(BACK, Key.ESCAPE)
-                      .bind(PAUSE, Key.P)
-                      .bind(CLICK, PointerButton.LEFT)
-                      .build();
+        builder.bind(UP, Key.UP)
+               .bind(DOWN, Key.DOWN)
+               .bind(LEFT, Key.LEFT)
+               .bind(RIGHT, Key.RIGHT)
+               .bind(CONFIRM, Key.ENTER)
+               .bind(BACK, Key.ESCAPE)
+               .bind(PAUSE, Key.P)
+               .bind(CLICK, PointerButton.LEFT)
+               .bind(UP, GamepadButton.DPAD_UP)
+               .bind(DOWN, GamepadButton.DPAD_DOWN)
+               .bind(LEFT, GamepadButton.DPAD_LEFT)
+               .bind(RIGHT, GamepadButton.DPAD_RIGHT)
+               .bind(CONFIRM, GamepadButton.A)
+               .bind(BACK, GamepadButton.B)
+               .bind(BACK, GamepadButton.BACK)
+               .bind(PAUSE, GamepadButton.START);
+        return bindPad(builder).build();
     }
 
-    /** Input of the keyboard and the mouse. */
+    /**
+     * Builds the bindings of the second gamepad: its stick and D-pad.
+     *
+     * @return The bindings.
+     */
+    static Bindings secondBindings()
+    {
+        return bindPad(new BindingsBuilder()).build();
+    }
+
+    /**
+     * Binds the left stick and the D-pad to the two directions of a gamepad.
+     *
+     * @param builder The builder.
+     * @return The builder.
+     */
+    private static BindingsBuilder bindPad(BindingsBuilder builder)
+    {
+        return builder.bind(PAD_X, GamepadAxis.LEFT_X)
+                      .bind(PAD_X, GamepadButton.DPAD_LEFT, -1)
+                      .bind(PAD_X, GamepadButton.DPAD_RIGHT, 1)
+                      .bind(PAD_Y, GamepadAxis.LEFT_Y)
+                      .bind(PAD_Y, GamepadButton.DPAD_UP, -1)
+                      .bind(PAD_Y, GamepadButton.DPAD_DOWN, 1);
+    }
+
+    /**
+     * Gives the direction a stick and D-pad point to.
+     *
+     * @param state The action state of the gamepad.
+     * @return The direction of the dominant axis if it is past the threshold, {@link Direction#NONE} otherwise.
+     */
+    private static Direction getDirection(InputState state)
+    {
+        final double x = state.getValue(PAD_X);
+        final double y = state.getValue(PAD_Y);
+        final Direction direction;
+        if (Math.max(Math.abs(x), Math.abs(y)) < THRESHOLD)
+        {
+            direction = Direction.NONE;
+        }
+        else if (Math.abs(y) >= Math.abs(x))
+        {
+            direction = y < 0.0 ? Direction.UP : Direction.DOWN;
+        }
+        else
+        {
+            direction = x < 0.0 ? Direction.LEFT : Direction.RIGHT;
+        }
+        return direction;
+    }
+
+    /** Input of the keyboard, the mouse and the first gamepad. */
     private final MenuInput input;
+    /** The gamepad seats: the first gamepad reads {@link #input}, the second its own state. */
+    private final GamepadSeats seats;
+    /** Direction each gamepad points to, at the last step. */
+    private final Direction[] padHeld = {Direction.NONE, Direction.NONE};
+    /** Direction each gamepad pressed at this step, {@link Direction#NONE} if none. */
+    private final Direction[] padPressed = {Direction.NONE, Direction.NONE};
 
     /**
      * Creates the input of the game.
@@ -99,6 +184,7 @@ final class Controls
     Controls(Settings settings)
     {
         input = new MenuInput(bindings(settings));
+        seats = new GamepadSeats(input.getState(), secondBindings());
     }
 
     /**
@@ -112,10 +198,35 @@ final class Controls
     }
 
     /**
+     * Advances the input states, once per update step, and finds what the gamepads pressed.
+     */
+    void advance()
+    {
+        input.advance();
+        seats.advance();
+        for (int seat = 0; seat < GamepadSeats.SEATS; seat++)
+        {
+            final Direction direction = getDirection(seats.getState(seat));
+            padPressed[seat] = direction == padHeld[seat] ? Direction.NONE : direction;
+            padHeld[seat] = direction;
+        }
+    }
+
+    /**
+     * Returns the gamepad seats.
+     *
+     * @return The seats.
+     */
+    GamepadSeats getSeats()
+    {
+        return seats;
+    }
+
+    /**
      * Returns the direction a player pressed at this step.
      *
      * @param player The player.
-     * @param alone {@code true} if player 1 plays alone: the keys of player 2 move it too.
+     * @param alone {@code true} if player 1 plays alone: the keys and the gamepad of player 2 move it too.
      * @return The direction, {@link Direction#NONE} if none.
      */
     Direction getPressed(int player, boolean alone)
@@ -128,6 +239,14 @@ final class Controls
             {
                 pressed = Direction.MOVES[move];
             }
+        }
+        if (pressed == Direction.NONE)
+        {
+            pressed = padPressed[player];
+        }
+        if (pressed == Direction.NONE && alone)
+        {
+            pressed = padPressed[1];
         }
         return pressed;
     }

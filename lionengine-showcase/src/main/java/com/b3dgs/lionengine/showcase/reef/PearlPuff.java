@@ -35,14 +35,19 @@ public final class PearlPuff
     }
 
     /**
-     * Opens the window and runs the game. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game, on the AWT platform or, with {@value DesktopLauncher#LWJGL_ARGUMENT}, on the
+     * LWJGL platform (ADR-0138). A Java 25 launch entry point.
      *
+     * @param arguments The launch arguments: {@value DesktopLauncher#AWT_ARGUMENT} (the default) or
+     *            {@value DesktopLauncher#LWJGL_ARGUMENT}.
+     * @throws IllegalArgumentException If an argument is neither of the two.
      * @throws IllegalStateException If the environment has no display.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String... arguments)
     {
-        DesktopLauncher.launch(Game.WIDTH,
+        DesktopLauncher.launch(arguments,
+                               Game.WIDTH,
                                Game.HEIGHT,
                                (platform, renderer, log) -> Game.create(platform,
                                                                         renderer,

@@ -20,6 +20,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+
 /**
  * The options of the menu: the value of each one, what changing it does, and what activating it does. A value option
  * changes with the left and right keys and goes to its next value when activated; an action option only acts; a key
@@ -54,6 +56,29 @@ enum Option
     /** Window size, or display mode in full screen; not in a full window. */
     RESOLUTION("RESOLUTION", game -> game.getDisplay().getResolutionLabel(),
                (game, step) -> game.getDisplay().cycleResolution(step)),
+    /** The standard CRT: opens its page, or switches it on and off. */
+    CRT("CRT",
+        game -> game.getDisplay().getCrtLabel(),
+        (game, step) -> game.getDisplay().toggleCrt(),
+        (game, menu) -> menu.open(Page.CRT)),
+    /** The CRT on or off, on its page. */
+    CRT_ON("ENABLED", game -> game.getDisplay().getCrtLabel(), (game, step) -> game.getDisplay().toggleCrt()),
+    /** Strength of the scanlines of the CRT. */
+    SCANLINE("SCANLINES",
+             game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE),
+             (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, step)),
+    /** Strength of the aperture grille of the CRT. */
+    MASK("MASK",
+         game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_MASK),
+         (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_MASK, step)),
+    /** Curvature of the CRT. */
+    CURVATURE("CURVATURE",
+              game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_CURVATURE),
+              (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_CURVATURE, step)),
+    /** Darkness of the corners of the CRT. */
+    VIGNETTE("VIGNETTE",
+             game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_VIGNETTE),
+             (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_VIGNETTE, step)),
     /** Music volume, applied at once. */
     MUSIC("MUSIC", game -> Settings.number(game.getSettings().getMusic()), (game, step) ->
     {
@@ -113,6 +138,22 @@ enum Option
     Option(String label, Function<Game, String> value, ObjIntConsumer<Game> change)
     {
         this(label, NO_SLOT, value, change, null);
+    }
+
+    /**
+     * Creates a value option that also acts when activated.
+     *
+     * @param label The label shown in the menu.
+     * @param value The value shown in the menu.
+     * @param change The change of the value by a step.
+     * @param action What activating the option does.
+     */
+    Option(String label,
+           Function<Game, String> value,
+           ObjIntConsumer<Game> change,
+           BiConsumer<Game, MenuScene> action)
+    {
+        this(label, NO_SLOT, value, change, action);
     }
 
     /**
@@ -246,13 +287,36 @@ enum Option
     }
 
     /**
-     * Tells whether the option can be chosen: the resolution is not, in a full window.
+     * Tells whether the option can be chosen: the resolution is not, in a full window, nor a parameter of the CRT
+     * while it is off.
      *
      * @param game The game.
      * @return {@code true} if active.
      */
     boolean isActive(Game game)
     {
-        return this != RESOLUTION || game.getDisplay().hasResolution();
+        final boolean resolution = this != RESOLUTION || game.getDisplay().hasResolution();
+        return resolution && (!isCrtParameter() || game.getDisplay().isCrtOn());
+    }
+
+    /**
+     * Tells whether the option is a parameter of the CRT, which applies while the CRT is on.
+     *
+     * @return {@code true} for the scanlines, the mask, the curvature and the vignette.
+     */
+    private boolean isCrtParameter()
+    {
+        return this == SCANLINE || this == MASK || this == CURVATURE || this == VIGNETTE;
+    }
+
+    /**
+     * Tells whether the platform offers the option.
+     *
+     * @param game The game.
+     * @return {@code false} for the CRT when it is not offered.
+     */
+    boolean isAvailable(Game game)
+    {
+        return this != CRT || game.getDisplay().hasCrt();
     }
 }

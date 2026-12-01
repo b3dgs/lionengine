@@ -115,7 +115,7 @@ final class MatchScene implements Scene
      * Tells whether the player asks to leave the end of the match.
      *
      * @param controls The input.
-     * @return {@code true} on a click, {@code ENTER} or the serve key.
+     * @return {@code true} on a click, {@code ENTER}, the serve key or {@code A} of the first gamepad.
      */
     private static boolean isAgainAsked(Controls controls)
     {
@@ -125,7 +125,7 @@ final class MatchScene implements Scene
     }
 
     /**
-     * Reads the input of player 1: the mouse, and the keyboard when it is not the second player's.
+     * Reads the input of player 1: the mouse, the first gamepad, and the keyboard when it is not the second player's.
      *
      * @param controls The input.
      * @param paddle The paddle of player 1, given its input.
@@ -133,7 +133,7 @@ final class MatchScene implements Scene
     private void readFirst(Controls controls, Paddle paddle)
     {
         final boolean keyboard = game.getSettings().getMode() != Settings.Mode.TWO_PLAYERS;
-        final double move = keyboard ? controls.getMove() : 0.0;
+        final double move = strongest(keyboard ? controls.getMove() : 0.0, controls.getPadMove());
         if (controls.getInput().hasPointerMoved())
         {
             mouse = true;
@@ -152,14 +152,15 @@ final class MatchScene implements Scene
             paddle.push(move * getKeySpeed());
         }
         final MenuInput keys = controls.getInput();
-        if (keys.wasPressed(Controls.CLICK) || keyboard && keys.wasPressed(Controls.SERVE))
+        final boolean served = keys.wasPressed(Controls.CLICK) || keys.wasPressed(Controls.PAD_SERVE);
+        if (served || keyboard && keys.wasPressed(Controls.SERVE))
         {
             paddle.serve();
         }
     }
 
     /**
-     * Reads the input of player 2 when it is the keyboard player.
+     * Reads the input of player 2 when it is a human: the keyboard and the second gamepad.
      *
      * @param controls The input.
      * @param paddle The paddle of player 2, given its input.
@@ -169,12 +170,24 @@ final class MatchScene implements Scene
         paddle.clear();
         if (game.getSettings().getMode() == Settings.Mode.TWO_PLAYERS)
         {
-            paddle.push(controls.getMove() * getKeySpeed());
-            if (controls.getInput().wasPressed(Controls.SERVE))
+            paddle.push(strongest(controls.getMove(), controls.getSecondMove()) * getKeySpeed());
+            if (controls.getInput().wasPressed(Controls.SERVE) || controls.wasSecondServe())
             {
                 paddle.serve();
             }
         }
+    }
+
+    /**
+     * Returns the value of the larger magnitude.
+     *
+     * @param first The first value.
+     * @param second The second value.
+     * @return The first value unless the second is larger in magnitude.
+     */
+    private static double strongest(double first, double second)
+    {
+        return Math.abs(second) > Math.abs(first) ? second : first;
     }
 
     /**
