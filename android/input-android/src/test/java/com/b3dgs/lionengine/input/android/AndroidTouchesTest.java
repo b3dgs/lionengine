@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.input.InputState;
 /**
  * Test the touch pointers on the JVM: the lowest free index per touch, the left pointer button of pointer {@code 0},
  * the positions converted at delivery, the exit at the end of a touch, the limit of ten touches and the cancel
- * (REQ-IN-002, REQ-IN-004, ADR-0098, ADR-0121).
+ * (REQ-IN-002, REQ-IN-004, ADR-0098, ADR-0122).
  */
 final class AndroidTouchesTest
 {

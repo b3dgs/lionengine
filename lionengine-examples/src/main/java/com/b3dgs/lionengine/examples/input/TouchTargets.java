@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Scene of a target to hit, played by touch on Android and with the mouse on the desktop, or with the keys or a
- * gamepad on both (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-DOC-001, ADR-0098, ADR-0121).
+ * gamepad on both (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-DOC-001, ADR-0098, ADR-0122).
  *
  * <p>
  * The same code runs on both platforms: only the input adapter differs ({@code AwtInput} on the desktop,

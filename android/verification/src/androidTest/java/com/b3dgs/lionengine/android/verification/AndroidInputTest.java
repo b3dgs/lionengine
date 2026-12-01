@@ -67,7 +67,7 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Runs {@code AndroidInput} on Android API 21 (ADR-0121, REQ-IN-002, REQ-IN-004, REQ-IN-005): the cases of the
+ * Runs {@code AndroidInput} on Android API 21 (ADR-0122, REQ-IN-002, REQ-IN-004, REQ-IN-005): the cases of the
  * {@code InputDeviceContract} of {@code input-api} replicated in JUnit 4 (detached at creation, press, hold and
  * release, key repeat, a tap within one step, detach, change of state, focus loss, the index and connection, the touch
  * positions converted at delivery with their exit and detach, taps posted from the main thread while the steps run on

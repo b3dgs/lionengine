@@ -1,5 +1,5 @@
 /*
- * input-android (ADR-0033, ADR-0035, ADR-0037, ADR-0121): the Android library module of the Android input, compiled
+ * input-android (ADR-0033, ADR-0035, ADR-0037, ADR-0122): the Android library module of the Android input, compiled
  * against android.jar, minimum API 21. It holds AndroidInput, the InputDevice of the keys and touches of the surface of
  * AndroidPlatform, with one device per gamepad slot (hot-plug through InputManager), fed by the input listener hook of
  * platform-android. It depends on the engine modules installed in the local Maven repository by `mvn -B install`, like
@@ -50,7 +50,7 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     api("com.b3dgs.lionengine:lionengine-input-api:$engineVersion")
-    // ADR-0121: the input listener hook of AndroidPlatform, as input-awt depends on platform-awt.
+    // ADR-0122: the input listener hook of AndroidPlatform, as input-awt depends on platform-awt.
     api(project(":platform-android"))
     // The JVM tests of the plain-Java parts, on the contract suite of the input-api test JAR (ADR-0045, ADR-0050).
     testImplementation(platform("org.junit:junit-bom:$junitVersion"))

@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.platform.CloseListener;
  * Routing of the Android input, already read from its events, to the engine devices: the keys and touches to the
  * built-in device, the gamepad buttons, axes and hat to the gamepad slots, the focus loss to every device, and the
  * close request of the back key vetoed while the state of the built-in device binds {@link Key#BACK} (REQ-IN-002,
- * REQ-IN-005, ADR-0097, ADR-0099, ADR-0121).
+ * REQ-IN-005, ADR-0097, ADR-0099, ADR-0122).
  *
  * <p>
  * Key routing: the back key always goes to the built-in device as {@link Key#BACK}, whatever device sent it; a key

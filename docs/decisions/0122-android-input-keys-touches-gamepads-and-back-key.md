@@ -1,4 +1,4 @@
-# ADR-0121 — Android frontend batch 3: the input of `input-android`, its surface hook and the back key
+# ADR-0122 — Android frontend batch 3: the input of `input-android`, its surface hook and the back key
 
 - Status: ACCEPTED
 - Date: 2026-12-01

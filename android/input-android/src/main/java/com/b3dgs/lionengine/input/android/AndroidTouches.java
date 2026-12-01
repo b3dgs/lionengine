@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 
 /**
  * Touch pointers of the surface: each touch takes a pointer index of the engine for as long as it lasts (REQ-IN-002,
- * REQ-IN-004, ADR-0098, ADR-0121).
+ * REQ-IN-004, ADR-0098, ADR-0122).
  *
  * <p>
  * A new touch, named by its Android pointer id, takes the lowest free index in {@code [0, }{@link InputState#POINTERS}

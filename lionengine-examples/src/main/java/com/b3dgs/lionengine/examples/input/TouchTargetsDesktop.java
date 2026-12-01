@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Shows {@link TouchTargets} in a desktop window, played with the mouse and the keys (REQ-IN-002, REQ-IN-004,
- * REQ-DOC-001, ADR-0098, ADR-0121).
+ * REQ-DOC-001, ADR-0098, ADR-0122).
  *
  * <p>
  * The desktop twin of the Android example {@code TouchTargetsAndroid}: the same scene, with the {@link AwtPlatform},

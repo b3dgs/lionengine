@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * Test the routing of the Android input on the JVM: keyboard keys to the built-in device, gamepad keys to their slot,
  * the back key to the built-in device whatever its source, key repeat, keys passed on, focus loss, the close request
  * of the back key vetoed while it is bound, and no allocation per event (REQ-IN-002, REQ-IN-005, ADR-0097, ADR-0099,
- * ADR-0121).
+ * ADR-0122).
  */
 final class AndroidRouterTest
 {

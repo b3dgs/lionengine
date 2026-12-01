@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Shows {@link TouchTargets} on an Android device, played by touch, with a keyboard or with a gamepad (REQ-IN-002,
- * REQ-IN-004, REQ-IN-005, REQ-DOC-001, ADR-0121).
+ * REQ-IN-004, REQ-IN-005, REQ-DOC-001, ADR-0122).
  *
  * <p>
  * The scene is the one of the desktop example {@code TouchTargetsDesktop}, unchanged; only the input adapter differs:

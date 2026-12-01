@@ -23,7 +23,7 @@ import android.view.View;
 /**
  * Hot-plug of the gamepads: follows the input devices of the system through {@link InputManager.InputDeviceListener}
  * (API 16) while the surface is attached to its window, and connects or disconnects their gamepad slots (REQ-IN-005,
- * ADR-0099, ADR-0121).
+ * ADR-0099, ADR-0122).
  *
  * <p>
  * A device is a gamepad when it is not virtual and its sources have the gamepad or the joystick class. When the surface

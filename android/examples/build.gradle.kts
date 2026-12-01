@@ -1,5 +1,5 @@
 /*
- * Android examples (ADR-0114, ADR-0116, ADR-0121, REQ-DOC-001): an application whose activities run the engine examples
+ * Android examples (ADR-0114, ADR-0116, ADR-0122, REQ-DOC-001): an application whose activities run the engine examples
  * on an Android device, with the Android platform (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the
  * asset provider (resources-android), the image decoder (graphics-android) and the input (input-android). The scene of an example is the same source as
  * on the desktop: the task sharedExamples copies it from lionengine-examples into the generated sources of this

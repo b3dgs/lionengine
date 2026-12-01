@@ -84,7 +84,7 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * <p>
  * Input: an input adapter receives the keys, touches, generic motions and window focus of the surface through an
  * {@link AndroidInputListener} ({@link #addInputListener(AndroidInputListener)}), before the surface's own handling;
- * the back key, and the back callback from API 33, reach it too, before the close request (ADR-0121).
+ * the back key, and the back callback from API 33, reach it too, before the close request (ADR-0122).
  * </p>
  *
  * <p>
@@ -229,7 +229,7 @@ public final class AndroidPlatform implements Platform
 
     /**
      * Adds an input listener, which receives the keys, touches, generic motions and window focus of the surface from
-     * the start, before the surface's own handling, in the order the listeners were added (ADR-0121). Main thread,
+     * the start, before the surface's own handling, in the order the listeners were added (ADR-0122). Main thread,
      * usually in the {@code onCreate} of the activity, by an input adapter.
      *
      * @param listener The listener (never {@code null}).

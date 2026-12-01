@@ -56,7 +56,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Test {@link TouchTargetsDesktop}: the wiring on a headless platform carrying a canvas, with AWT events sent to its
  * listeners, and the desktop window driven by a {@link Robot} (platform test) (REQ-IN-002, REQ-IN-004, REQ-DOC-001,
- * ADR-0121).
+ * ADR-0122).
  */
 final class TouchTargetsDesktopTest
 {

@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.Key;
 
 /**
- * Test the Android key and gamepad button tables, on the JVM (REQ-IN-002, ADR-0097, ADR-0121).
+ * Test the Android key and gamepad button tables, on the JVM (REQ-IN-002, ADR-0097, ADR-0122).
  */
 final class AndroidCodesTest
 {

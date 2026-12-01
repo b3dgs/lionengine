@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.platform.android.AndroidInputListener;
 
 /**
  * Input listener of the surface: reads the Android key, touch and joystick events and the window focus, and gives them
- * to the routing (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0121).
+ * to the routing (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122).
  *
  * <p>
  * Keys: a key down or up, with its source (gamepad class or not), device id and repeat count; other key actions are

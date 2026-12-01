@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.platform.Platform;
 
 /**
  * Pointer conversion of the Android adapter: the inverse of the platform's current presentation geometry
- * ({@link com.b3dgs.lionengine.platform.PresentationGeometry}) (REQ-IN-004, ADR-0046, ADR-0098, ADR-0121).
+ * ({@link com.b3dgs.lionengine.platform.PresentationGeometry}) (REQ-IN-004, ADR-0046, ADR-0098, ADR-0122).
  *
  * <p>
  * Called at the delivery of a touch position, on the runtime thread, so it reads the geometry current at that frame

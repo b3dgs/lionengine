@@ -24,7 +24,7 @@ import android.window.OnBackInvokedDispatcher;
 /**
  * Back callback of the activity, from API 33, where a game that opts in for the back callbacks (or targets API 36 or
  * higher) no longer receives the back key (ADR-0114): the platform gives it to its input listeners as the back key,
- * then posts its close request (ADR-0121). Below API 33 nothing is registered: the back key reaches the surface.
+ * then posts its close request (ADR-0122). Below API 33 nothing is registered: the back key reaches the surface.
  */
 final class AndroidBack
 {

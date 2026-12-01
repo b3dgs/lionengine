@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads)
 - Affected modules: `input-api`, `input-awt`, `input-android`, `test-support`, `examples`
 - Requirements: `REQ-IN-001` to `REQ-IN-005`, `REQ-MP-001`, `REQ-DET-001`
-- Applicable ADRs: [`ADR-0121`](../decisions/0121-android-input-keys-touches-gamepads-and-back-key.md) (batch 5), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
+- Applicable ADRs: [`ADR-0122`](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (batch 5), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
 - Open questions involved: none
 
 ## Objective
@@ -30,7 +30,7 @@ Text entry (a later character stream); desktop gamepads (need a recorded depende
 
 ## Envisaged APIs / contracts
 
-Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapters in `input-awt` (through `AwtSurface`) and `input-android` (`AndroidInput`, through the input listener hook of `AndroidPlatform`, ADR-0121).
+Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapters in `input-awt` (through `AwtSurface`) and `input-android` (`AndroidInput`, through the input listener hook of `AndroidPlatform`, ADR-0122).
 
 ## Batches (order)
 
@@ -38,7 +38,7 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 2. `input-awt`: keyboard and mouse (`REQ-IN-002`).
 3. Analog values, dead zone, pointer inverse scaling (`REQ-IN-004`).
 4. Focus loss, hot-plug, players (`REQ-IN-005`, `REQ-MP-001`).
-5. `input-android` (Phase 4), [`android-frontend.md`](android-frontend.md) batch 3, whose page holds its expected behavior: keys, touch pointers, gamepads with hot-plug, focus loss, and the back key `Key.BACK` (ADR-0121).
+5. `input-android` (Phase 4), [`android-frontend.md`](android-frontend.md) batch 3, whose page holds its expected behavior: keys, touch pointers, gamepads with hot-plug, focus loss, and the back key `Key.BACK` (ADR-0122).
 6. Key capture: the first button pressed in a step (`REQ-IN-006`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games, before batch 5.
 
 ## State (2026-12-01)
@@ -47,7 +47,7 @@ Batches 1 to 6 are done. Desktop gamepads wait for a recorded library (ADR-0035)
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
-- Codes: one flat `int` space with a range per device kind, constants in `Key` (`[0x0100, 0x01FF]`, 69 keys; batch 5 added `BACK`, `0x0145`, the Android back key, ADR-0121), `PointerButton` (`[0x0200, 0x02FF]`: `LEFT`, also a touch, `RIGHT`, `MIDDLE`) and `GamepadButton` (`[0x0300, 0x03FF]`: `A`, `B`, `X`, `Y` by position, shoulders, stick clicks, D-pad, `START`, `BACK`). In a file a code is named by its device prefix and constant name (`KEY_SPACE`, `POINTER_LEFT`, `GAMEPAD_A`), case-sensitive; `InputCodes.isCode`, `isName`, `getCode`, `getName`. Sticks and triggers are the axes of batch 3, pointer positions come with batch 3.
+- Codes: one flat `int` space with a range per device kind, constants in `Key` (`[0x0100, 0x01FF]`, 69 keys; batch 5 added `BACK`, `0x0145`, the Android back key, ADR-0122), `PointerButton` (`[0x0200, 0x02FF]`: `LEFT`, also a touch, `RIGHT`, `MIDDLE`) and `GamepadButton` (`[0x0300, 0x03FF]`: `A`, `B`, `X`, `Y` by position, shoulders, stick clicks, D-pad, `START`, `BACK`). In a file a code is named by its device prefix and constant name (`KEY_SPACE`, `POINTER_LEFT`, `GAMEPAD_A`), case-sensitive; `InputCodes.isCode`, `isName`, `getCode`, `getName`. Sticks and triggers are the axes of batch 3, pointer positions come with batch 3.
 - Actions: the record `Action(int id, String name, ActionKind kind)`, id in `[0, 255]` and kept dense (it indexes the tables), name used by the file, kind `DIGITAL` or `ANALOG`; an analog action can be declared but no code bound to it until batch 3, which made it bindable.
 - Bindings: immutable `Bindings`, built by `BindingsBuilder.declare(action)`, `bind(action, code)`, `build()`, or read by `Bindings.read(root, actions)` from a parsed `lionengine.bindings` file, version 1, where every action the game passes is required (an empty array for an unbound action). Several codes per action and several actions per code; a repeated code, an unknown code or action name, a code bound to an analog action, a missing action and a wrong header are refused (`DefinitionException` with file, line, column and JSON path for a file, `IllegalArgumentException` in code).
 - `InputState`: `press(code)` and `release(code)` from the delivery of an adapter's inbox events (key repeat and the release of a code not held ignored), `advance()` once per update step before the scene update, then `isDown`, `wasPressed`, `wasReleased`. Edges are per action (first held code, last released code), each seen by the first step after it arrived; a press and release before one step give both edges with `isDown` false. `setBindings(bindings)` rebinds and keeps the held codes, emitting the edges the change causes at the next step. Nothing allocated per step. The adapter-side contract and its suite come with `input-awt` (batch 2); recording and replay with batch 4.
@@ -80,7 +80,7 @@ Batch 4 (2026-11-30), focus loss, hot-plug, players and recording, with the exam
 - Contract: `InputDeviceContract` requires `focusLost(device)` and checks an optional hot-plug capability (`hasConnection()`, `createSlot`, `connect`, `disconnect`); `FakeDevice` gains `focusLost`, `connect`, `disconnect` and a constructor with an index and a connection.
 - Tests: `DeviceEventsFocusTest`, `ActionFrameTest`, `InputStateRecordingTest` (300 recorded steps replayed give identical states), `PlayerTest`, `DeviceEventsContractTest` and `AwtInputContractTest` with the new contract tests, `AwtInputTest` (focus loss, no allocation), `AwtInputWindowTest.testFocusLost` (a key held by a robot is released when another window takes the focus, tag `platform`), `PlayersExampleTest` (two players, hot-plug and focus loss in a `GameLoop` at 30, 60 and 120 steps per second, the replay ending where player 1 ended); device test `InputTest` on API 21 extended to focus loss, hot-plug, players and the replay.
 
-Batch 5 (2026-12-01), `input-android`, with [`android-frontend.md`](android-frontend.md) batch 3, the examples `TouchTargets`, `TouchTargetsDesktop` and `TouchTargetsAndroid` and their API-index rows. The details follow [ADR-0121](../decisions/0121-android-input-keys-touches-gamepads-and-back-key.md) (owner answers and delegation of the batch):
+Batch 5 (2026-12-01), `input-android`, with [`android-frontend.md`](android-frontend.md) batch 3, the examples `TouchTargets`, `TouchTargetsDesktop` and `TouchTargetsAndroid` and their API-index rows. The details follow [ADR-0122](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (owner answers and delegation of the batch):
 
 - Surface hook: `AndroidInputListener` and `AndroidPlatform.addInputListener` in `platform-android`; the surface offers its key, touch and generic motion events to the listeners before its own handling, and the back key (and the API 33 back callback, as a down then an up event) before the close request.
 - `AndroidInput(platform, inbox)`: keys and touches as one device (index `0`, always connected), one device per gamepad slot (`GAMEPADS` = 15, `getGamepad(slot)`, index `slot + 1`, created disconnected). Keys by position (US layout, left and right modifiers, the directional keys as arrows), a repeated key down never a press, other keys passed on to the system; `Key.BACK` for the back key, which stays the close request unless the attached state binds it. Touches: the lowest free pointer index in `[0, 10)`, positions converted at delivery, the pointer flagged outside at the end of its touch, pointer `0` also `PointerButton.LEFT`, a cancel ending every touch. Gamepads: the lowest free slot while connected (`InputManager.InputDeviceListener` or the first event), buttons by position, sticks, triggers and hat. Focus loss releases everything held, positions kept.
@@ -101,7 +101,7 @@ Pixels for pointers, dimensionless axes. `input-awt` desktop only; `input-androi
 
 ## Dependencies
 
-`input-api` on `core`; `input-awt` on `input-api`, `platform-api`, `platform-awt`; `input-android` on `input-api`, `platform-api` and `platform-android` (the input listener hook, ADR-0121).
+`input-api` on `core`; `input-awt` on `input-api`, `platform-api`, `platform-awt`; `input-android` on `input-api`, `platform-api` and `platform-android` (the input listener hook, ADR-0122).
 
 ## Tests
 

@@ -22,7 +22,7 @@ import android.view.MotionEvent;
 /**
  * Receiver of the input of the surface of an {@link AndroidPlatform}: its key events, touch events, generic motion
  * events and window focus, for an input adapter such as {@code AndroidInput} of {@code input-android} (ADR-0035,
- * ADR-0114, ADR-0121, REQ-IN-002).
+ * ADR-0114, ADR-0122, REQ-IN-002).
  *
  * <p>
  * Added with {@link AndroidPlatform#addInputListener(AndroidInputListener)}. Every method is called on the main thread

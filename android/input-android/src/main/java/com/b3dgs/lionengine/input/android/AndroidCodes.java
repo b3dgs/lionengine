@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 
 /**
- * Tables from Android key codes to engine input codes (REQ-IN-002, ADR-0096, ADR-0097, ADR-0121).
+ * Tables from Android key codes to engine input codes (REQ-IN-002, ADR-0096, ADR-0097, ADR-0122).
  *
  * <p>
  * A key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as on the

@@ -170,7 +170,7 @@ public final class Key
     public static final int ALT_RIGHT = ALT_LEFT + 1;
     /**
      * The back key of an Android device (its system back key, or the back gesture), which a desktop keyboard does not
-     * have: posted by {@code input-android} only (ADR-0121). Definition-file name {@code KEY_BACK}.
+     * have: posted by {@code input-android} only (ADR-0122). Definition-file name {@code KEY_BACK}.
      */
     public static final int BACK = ALT_RIGHT + 1;
 

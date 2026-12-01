@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.input.PointerConversion;
 
 /**
  * Gamepad slots: one engine device per slot, each kept by a plugged gamepad for as long as it stays connected
- * (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0121).
+ * (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122).
  *
  * <p>
  * There are {@link #SLOTS} slots, one per device index after the built-in device: slot {@code s} is the device of

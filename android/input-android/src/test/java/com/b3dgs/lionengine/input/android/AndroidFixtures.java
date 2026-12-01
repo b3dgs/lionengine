@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.input.PointerConversion;
 /**
  * Fixtures of the JVM tests of the Android input: the presentation of a 320 by 240 frame on a 720 by 480 surface with
  * the {@code FIT} policy (scale {@code 2}, black bars of 40 device pixels on the left and right), and the bindings of
- * the tests (ADR-0098, ADR-0121).
+ * the tests (ADR-0098, ADR-0122).
  */
 final class AndroidFixtures
 {

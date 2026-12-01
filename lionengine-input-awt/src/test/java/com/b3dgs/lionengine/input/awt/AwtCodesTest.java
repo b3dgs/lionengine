@@ -52,7 +52,7 @@ final class AwtCodesTest
     private static final int DIGITS = 10;
     /** Number of function keys. */
     private static final int FUNCTIONS = 12;
-    /** Number of engine keys of a desktop keyboard (ADR-0096): every key but {@link Key#BACK} (ADR-0121). */
+    /** Number of engine keys of a desktop keyboard (ADR-0096): every key but {@link Key#BACK} (ADR-0122). */
     private static final int KEYS = 69;
 
     /**

@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 /**
  * Keys, touches and gamepads of the Android platform: the keys and touches as one {@link InputDevice}, and one device
  * per gamepad slot (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098,
- * ADR-0099, ADR-0121).
+ * ADR-0099, ADR-0122).
  *
  * <p>
  * Created with the platform and the inbox of the loop, on the main thread, in the {@code onCreate} of the activity,

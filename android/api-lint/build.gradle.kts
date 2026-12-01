@@ -50,7 +50,7 @@ dependencies {
 }
 
 // The Android modules (platform-android, ADR-0110; resources-android and graphics-android, ADR-0116; input-android,
-// ADR-0121) and the Android examples (ADR-0114) have their own lint, with NewApi as an error too: it runs with this one,
+// ADR-0122) and the Android examples (ADR-0114) have their own lint, with NewApi as an error too: it runs with this one,
 // so that the documented and CI command :api-lint:lintDebug checks every engine source.
 tasks.matching { it.name == "lintDebug" }.configureEach {
     dependsOn(

@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.InputState;
 /**
  * Test the gamepad slots on the JVM: one device per slot after the built-in device, the lowest free slot kept by a
  * gamepad while it stays connected, the connection and disconnection edges, the buttons, axes and hat, the focus loss
- * and the drops (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0121).
+ * and the drops (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122).
  */
 final class AndroidGamepadsTest
 {

@@ -9,7 +9,7 @@
  *   OpenGL ES 2.0 surface (ADR-0114) and the Wi-Fi multicast lock capability (ADR-0110);
  * - resources-android and graphics-android: the Android library modules of the asset provider and of the image decoder
  *   over BitmapFactory (ADR-0116);
- * - input-android: the Android library module of the keys, touches and gamepads of the Android platform (ADR-0121),
+ * - input-android: the Android library module of the keys, touches and gamepads of the Android platform (ADR-0122),
  *   whose plain-Java parts are tested on the JVM by its unit tests (JUnit 6 at the version of the aggregator, ADR-0050);
  * - verification: an application that depends on the installed shared modules and on the Android modules, so that D8
  *   (debug) and R8 (release) process them; its instrumentation tests run on an API 21 emulator;

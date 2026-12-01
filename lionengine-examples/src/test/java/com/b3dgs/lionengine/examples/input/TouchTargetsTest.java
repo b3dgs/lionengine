@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Test {@link TouchTargets} headless, with a fake device posting logical-frame positions as an adapter would after
  * its conversion: a touch on the target scores, a touch beside it does not, the cursor follows the keys and the
  * stick, a key hits at the cursor, each pointer is drawn, and the textures are released with the scene (REQ-IN-002,
- * REQ-IN-004, REQ-DOC-001, ADR-0121).
+ * REQ-IN-004, REQ-DOC-001, ADR-0122).
  */
 final class TouchTargetsTest
 {

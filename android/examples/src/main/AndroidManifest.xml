@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android examples (ADR-0114, ADR-0116, ADR-0121): one activity per example, each a full-screen game surface. -->
+<!-- Android examples (ADR-0114, ADR-0116, ADR-0122): one activity per example, each a full-screen game surface. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -28,7 +28,7 @@
             </intent-filter>
         </activity>
 
-        <!-- The targets of the desktop example TouchTargetsDesktop, played by touch (ADR-0121). -->
+        <!-- The targets of the desktop example TouchTargetsDesktop, played by touch (ADR-0122). -->
         <activity
             android:name=".TouchTargetsAndroid"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"

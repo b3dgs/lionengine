@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.input.InputState;
 
 /**
  * Device of one gamepad slot, given to the game: the events of the slot without their posting methods (REQ-IN-005,
- * ADR-0099, ADR-0121).
+ * ADR-0099, ADR-0122).
  */
 final class AndroidGamepad implements InputDevice
 {

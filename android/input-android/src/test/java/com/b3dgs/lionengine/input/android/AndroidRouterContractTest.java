@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.input.Key;
  * Binds the {@link InputDeviceContract} to the keys and touches of the Android input on the JVM: the platform events
  * are Android key codes and touches given to the routing of the built-in device, whose events {@code AndroidInput}
  * gives the game, on the presentation of {@link AndroidFixtures} (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005,
- * ADR-0045, ADR-0097, ADR-0098, ADR-0099, ADR-0121). Pointer {@code 0} is a touch: it moves while a finger is down and
+ * ADR-0045, ADR-0097, ADR-0098, ADR-0099, ADR-0122). Pointer {@code 0} is a touch: it moves while a finger is down and
  * leaves when it lifts. It has no axis; the gamepad slots are tested by {@code AndroidGamepadsTest}, their device being
  * the {@link DeviceEvents} bound to the suite by {@code input-api}.
  */

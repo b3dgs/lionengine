@@ -27,7 +27,7 @@ import android.view.MotionEvent;
  *
  * <p>
  * It offers its key, touch and generic motion events to the input listeners of the platform before its own handling
- * (ADR-0121), reports the focus of its window, and turns the back key into a close request of the platform (below API
+ * (ADR-0122), reports the focus of its window, and turns the back key into a close request of the platform (below API
  * 33, or when the game did not opt in for the back callbacks), after the input listeners saw it. Main thread.
  * </p>
  */

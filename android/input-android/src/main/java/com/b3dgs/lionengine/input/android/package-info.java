@@ -16,7 +16,7 @@
  */
 /**
  * Android input: the keys, touches and gamepads of the surface of the Android platform, as engine input devices, fed
- * by the input listener hook of {@code platform-android} (ADR-0035, ADR-0037, ADR-0121); Android library module of the
+ * by the input listener hook of {@code platform-android} (ADR-0035, ADR-0037, ADR-0122); Android library module of the
  * Gradle build under {@code android/}.
  */
 package com.b3dgs.lionengine.input.android;
