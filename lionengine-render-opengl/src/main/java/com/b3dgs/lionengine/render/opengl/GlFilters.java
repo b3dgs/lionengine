@@ -24,21 +24,26 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Output filters of the OpenGL renderer: the standard filters it implements and the registered custom filters with a
- * fragment shader (ADR-0062, ADR-0064, ADR-0114, ADR-0127, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003).
+ * Output filters of the OpenGL renderer: the standard filters it implements, the registered custom filters with a
+ * fragment shader, and the values of their parameters (ADR-0062, ADR-0064, ADR-0114, ADR-0127, ADR-0131,
+ * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
  *
  * <p>
  * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#CRT} (the program of
- * {@link GlShaders#CRT_FRAGMENT}, given the logical frame size), and every registered custom filter that has a fragment
- * shader, of the kind it was registered with. The shader text is read once, at the registration, from the resources of
- * the backend. {@link OutputFilter#HQ2X} is not implemented yet: the platform replaces it with bilinear and reports it
- * (ADR-0006). Thread: the runtime thread.
+ * {@link GlShaders#CRT_FRAGMENT}, given the logical frame size and the values of its parameters), and every registered
+ * custom filter that has a fragment shader, of the kind it was registered with, with its vertex shader if it has one.
+ * The shader texts are read once, at the registration, from the resources of the backend. {@link OutputFilter#HQ2X} is
+ * not implemented yet: the platform replaces it with bilinear and reports it (ADR-0006). The values of the parameters
+ * of the CRT and of every registered custom filter, whatever its implementations, are kept here and read by the
+ * programs at each pass. Thread: the runtime thread.
  * </p>
  */
 final class GlFilters
@@ -54,6 +59,8 @@ final class GlFilters
     private final Map<String, CustomFilter> custom = new HashMap<>();
     /** Programs of the CRT filter and of the registered custom filters with a fragment shader, by registry id. */
     private final Map<String, GlFilterProgram> programs = new HashMap<>();
+    /** Values of the parameters of the CRT and of the registered custom filters, by identifier and kind. */
+    private final Map<OutputFilter, FilterValues> values = new HashMap<>();
 
     /**
      * Creates the filters.
@@ -68,17 +75,21 @@ final class GlFilters
     {
         this.resources = resources;
         this.version = version;
+        final FilterValues crt = new FilterValues(FilterParameter.standard(OutputFilter.CRT));
+        values.put(OutputFilter.CRT, crt);
         programs.put(OutputFilter.CRT.id(),
-                     new GlFilterProgram(GlShaders.CRT_FRAGMENT, version, frameWidth, frameHeight));
+                     new GlFilterProgram(null, GlShaders.CRT_FRAGMENT, version, crt, frameWidth, frameHeight));
     }
 
     /**
-     * Registers a custom filter, reading its fragment shader if it has one.
+     * Registers a custom filter, reading its fragment shader if it has one, and then its vertex shader if it has one.
+     * Nothing is registered when it fails.
      *
      * @param filter The custom filter.
      * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
-     *             standard one, or a filter with the same identifier is already registered.
-     * @throws ResourceException If its fragment shader is missing or cannot be read.
+     *             standard one, a filter with the same identifier is already registered, or its parameters are
+     *             {@code null}, hold {@code null} or two of the same name.
+     * @throws ResourceException If one of its shaders is missing or cannot be read.
      */
     void register(CustomFilter filter)
     {
@@ -87,12 +98,29 @@ final class GlFilters
         {
             throw new IllegalArgumentException("Invalid custom filter: " + id);
         }
+        final FilterValues parameters = new FilterValues(filter.getParameters());
         final ResourceKey shader = filter.getFragmentShader();
         if (shader != null)
         {
-            programs.put(id.id(), new GlFilterProgram(read(shader), version));
+            final ResourceKey vertex = filter.getVertexShader();
+            final String fragmentSource = read(shader);
+            final String vertexSource = vertex == null ? null : read(vertex);
+            programs.put(id.id(), new GlFilterProgram(vertexSource, fragmentSource, version, parameters));
         }
         custom.put(id.id(), filter);
+        values.put(id, parameters);
+    }
+
+    /**
+     * Returns the values of the parameters of a filter.
+     *
+     * @param filter The filter (not {@code null}).
+     * @return The values of the CRT, or of the registered custom filter with the same identifier and kind;
+     *         {@link FilterValues#NONE} for every other filter.
+     */
+    FilterValues getValues(OutputFilter filter)
+    {
+        return values.getOrDefault(filter, FilterValues.NONE);
     }
 
     /**

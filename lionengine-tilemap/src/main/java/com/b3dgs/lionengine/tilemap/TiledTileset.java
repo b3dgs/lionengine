@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * tileset like the image (ADR-0032, ADR-0089). The optional array {@code tiles} gives per-tile data: each entry an
  * object with its {@code id}, required, below {@code tilecount} and given once, and its custom properties; the
  * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"} or
- * {@code "one-way"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0130). Other fields and properties are
+ * {@code "one-way"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). Other fields and properties are
  * ignored; for a property given twice, the first one is read.
  * </p>
  */

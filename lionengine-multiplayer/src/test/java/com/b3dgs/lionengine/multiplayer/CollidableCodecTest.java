@@ -1,0 +1,94 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.multiplayer;
+
+import com.b3dgs.lionengine.network.NetWriter;
+import com.b3dgs.lionengine.traits.Collidable;
+
+/**
+ * Binds {@link TraitCodecContract} to the standard codec of {@link Collidable} (REQ-MP-013, ADR-0130).
+ */
+final class CollidableCodecTest extends TraitCodecContract<Collidable>
+{
+    /** Invalid encodings: width, height, offset x, offset y. */
+    private static final double[][] INVALID =
+    {
+        {-1.0, 1.0, 0.0, 0.0},
+        {1.0, Double.POSITIVE_INFINITY, 0.0, 0.0},
+        {1.0, 1.0, Double.NaN, 0.0},
+        {1.0, 1.0, 0.0, Double.NEGATIVE_INFINITY}
+    };
+
+    @Override
+    protected ReplicatedTrait<Collidable> getTrait()
+    {
+        return StandardCodecs.COLLIDABLE;
+    }
+
+    @Override
+    protected int getSampleCount()
+    {
+        return 3;
+    }
+
+    @Override
+    protected void setSample(Collidable trait, int index)
+    {
+        trait.setSize(0.75 + index, 1.5 + index);
+        trait.setOffset(-0.25 * (index + 1), 0.125 + index);
+        trait.setLayer(1 << index);
+        trait.setMask(~(1 << index));
+        trait.setTrigger(index == 1);
+    }
+
+    @Override
+    protected void setMoved(Collidable from, Collidable to)
+    {
+        to.setSize(from.getWidth(), from.getHeight());
+    }
+
+    @Override
+    protected int getInvalidCount()
+    {
+        return INVALID.length + 1;
+    }
+
+    @Override
+    protected void writeInvalid(NetWriter writer, int index)
+    {
+        if (index < INVALID.length)
+        {
+            for (final double value : INVALID[index])
+            {
+                writer.writeDouble(value);
+            }
+            writer.writeInt(1);
+            writer.writeInt(1);
+            writer.writeBoolean(false);
+        }
+        else
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                writer.writeDouble(1.0);
+            }
+            writer.writeInt(1);
+            writer.writeInt(1);
+            writer.writeByte((byte) 2);
+        }
+    }
+}

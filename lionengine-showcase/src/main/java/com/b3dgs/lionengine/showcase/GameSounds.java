@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The sounds of a game: the effects of the events of a step, by priority, the menu sound, and the music, streamed from
- * its OGG Vorbis file and looping from the start of the game (ADR-0131).
+ * its OGG Vorbis file and looping from the start of the game (ADR-0133).
  *
  * <p>
  * The game names its events as bit flags and gives one effect per event, the most important first: of the events of

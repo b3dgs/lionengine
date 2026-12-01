@@ -37,6 +37,23 @@ final class GlFixtures
 {
     /** Shader of the contract suite. */
     static final ResourceKey CONTRACT_SHADER = new ResourceKey("shaders/test.frag");
+    /** Vertex shader of the contract suite. */
+    static final ResourceKey CONTRACT_VERTEX = new ResourceKey("shaders/test.vert");
+    /** Vertex shader of a custom filter of the tests. */
+    static final ResourceKey WAVE_VERTEX = new ResourceKey("shaders/wave.vert");
+    /** Source of {@link #WAVE_VERTEX}: the quad moved by a parameter and the frame count. */
+    static final String WAVE = """
+        attribute vec2 a_position;
+        attribute vec2 a_texCoord;
+        uniform float amplitude;
+        uniform int u_frameCount;
+        varying vec2 v_texCoord;
+        void main()
+        {
+            v_texCoord = a_texCoord;
+            gl_Position = vec4(a_position.x + amplitude * mod(float(u_frameCount), 2.0), a_position.y, 0.0, 1.0);
+        }
+        """;
     /** Shader of a custom filter of the tests. */
     static final ResourceKey GLOW_SHADER = new ResourceKey("shaders/glow.frag");
     /** Source of {@link #GLOW_SHADER}. */
@@ -101,6 +118,12 @@ final class GlFixtures
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(CONTRACT_SHADER, "void main() { gl_FragColor = vec4(1.0); }".getBytes(StandardCharsets.UTF_8));
         provider.put(GLOW_SHADER, GLOW.getBytes(StandardCharsets.UTF_8));
+        provider.put(CONTRACT_VERTEX,
+                     """
+                     attribute vec2 a_position;
+                     void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
+                     """.getBytes(StandardCharsets.UTF_8));
+        provider.put(WAVE_VERTEX, WAVE.getBytes(StandardCharsets.UTF_8));
         return new Resources(provider);
     }
 

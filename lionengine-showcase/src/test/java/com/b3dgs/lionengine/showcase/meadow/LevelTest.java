@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Tests of the level: its file, its design rules, its tiles, and that it can be played from the start to the den
- * (REQ-DOC-001, ADR-0131).
+ * (REQ-DOC-001, ADR-0133).
  */
 final class LevelTest
 {

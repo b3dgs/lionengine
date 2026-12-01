@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * whose tile is {@link TileCollision#ONE_WAY}, so a change of a cell changes its collision at once, and a change of the
  * property of a tile ({@link #setCollision(int, TileCollision)}) changes every cell holding that tile from the next
  * query on, with no notification (the tile-changed listener reports cells). The Tiled loader sets the property from
- * the tile property {@code collision} (ADR-0032, ADR-0090, ADR-0130).
+ * the tile property {@code collision} (ADR-0032, ADR-0090, ADR-0132).
  * </p>
  *
  * <p>

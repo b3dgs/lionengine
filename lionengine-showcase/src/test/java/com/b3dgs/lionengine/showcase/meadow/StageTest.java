@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Tests of the rules of a stage on the real level: the ready pause, the stomp and its chain, the hit and its knock
  * back, the lives, the pits, the game over, the coins and the extra life, the bonus blocks and the bricks, the hearts,
- * the den, the jump cut short, and the moves of the monsters (ADR-0131).
+ * the den, the jump cut short, and the moves of the monsters (ADR-0133).
  */
 final class StageTest
 {

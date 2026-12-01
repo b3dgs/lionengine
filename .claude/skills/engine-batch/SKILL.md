@@ -53,7 +53,10 @@ Android constraints, definition of done) and [`docs/testing.md`](../../../docs/t
   (ADR-0119): a test that uses a cache on a second thread keeps the first one alive, or the refusal it expects does not
   happen. A failure on a thread the test started goes unseen: run the game on the test thread (platform tests).
 - Check the next free ADR number again right before writing the ADR (`git fetch` then `git ls-tree --name-only
-  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran.
+  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran. The Javadoc
+  written before then cites the number too: renumber it in the batch's own files only (`git status --short` lists
+  them; the merged batch keeps its number), then fast-forward onto the new base before the full build (output-filtering
+  batch 5, 2026-12-01).
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 
@@ -164,6 +167,9 @@ result to `float`, as `MovingRectangle` does).
 AGENTS.md section 7 and implementation-guide section 9 list what a batch updates. To find the stale mentions,
 grep before editing, for example `grep -rn -i "batch <n>\|next batch\|<old value>" docs` and the placeholder
 row of `docs/api-index.md`. Run `python3 -I scripts/check-docs.py` after the last edit.
+
+- `check-api-index.py` accepts only public compiled main types in the "Entry-point types" column of `api-index.md`: name a contract suite or a fake of a test JAR in the "Notes" column instead (multiplayer batch 7).
+- The warm-up install of section 1 compiles the working tree: run it before the first edit, or it stops at a module left half-edited and the modules after it (`examples`, `showcase`) are not installed (multiplayer batch 7).
 
 ## 6. Pull request and merge
 

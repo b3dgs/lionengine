@@ -38,7 +38,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 3. Loader contract with an in-memory format, then the Tiled JSON loader (`REQ-MAP-004`).
 4. Auto-tiling rules and destruction, tile-changed listener (`REQ-MAP-006`, `REQ-MAP-007`, `REQ-MAP-002`).
 5. Tile collision through the `physics` shape query (`REQ-MAP-008`).
-6. One-way platform tiles, found by a platform query and landed on by the push-out of the standard traits (`REQ-MAP-009`, ADR-0130), added at the owner's request for the platform game of the showcase.
+6. One-way platform tiles, found by a platform query and landed on by the push-out of the standard traits (`REQ-MAP-009`, ADR-0132), added at the owner's request for the platform game of the showcase.
 
 ## State (2026-12-01)
 
@@ -84,7 +84,7 @@ Batch 5 (2026-11-29), tile collision through the `physics` shape query, with the
 - `TiledMapLoader` reads the tileset array `tiles`: `id` required, in `[0, tilecount)`, once; the property `collision`, type `string` (the default), `"empty"` or `"solid"`; a tile without it is empty; every other type or value, a bad `id`, a duplicate and wrong JSON types refused with a `DefinitionException` before the sheet enters the group; other tile fields and properties ignored, the first of a property given twice read.
 - Tests: `TileMapShapeQueryContractTest` (the `physics` suite bound to the map), `TileMapCollisionTest`, `TileMapAllocationTest.testQueryAllocatesNothing` (10,000 queries, 1 KiB tolerance), `TiledMapLoaderTest` (property `collision`), `TileCollisionExampleTest`, `TileMapPushOutTest` (`CollisionSystem` on a real map, in the `examples` tests: landing, wall, a destroyed floor tile, an empty-collision tile, the placement); device tests `TileMapTest.testCollision` and `testLoadCollision` on API 21.
 
-Batch 6 (2026-12-01), one-way platform tiles, with the example `OneWayPlatformExample` and its API-index row, in the pull request of the platform game of the showcase. The details follow [ADR-0130](../decisions/0130-one-way-platform-tiles.md) (owner answer "engine first", details under the owner's delegation):
+Batch 6 (2026-12-01), one-way platform tiles, with the example `OneWayPlatformExample` and its API-index row, in the pull request of the platform game of the showcase. The details follow [ADR-0132](../decisions/0132-one-way-platform-tiles.md) (owner answer "engine first", details under the owner's delegation):
 
 - `TileCollision.ONE_WAY`; the Tiled tile property `collision` accepts `"one-way"` (any other value refused with `Collision neither empty, solid nor one-way: <value>`).
 - `TileMap.queryPlatforms(area, results)`: the `ONE_WAY` cells with the rules of `query`, which keeps the `SOLID` cells only; `map::queryPlatforms` is the `ShapeQuery` of the platforms.

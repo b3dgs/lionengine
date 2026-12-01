@@ -44,7 +44,10 @@ public record OutputFilter(String id, FilterKind kind)
     public static final OutputFilter BILINEAR = new OutputFilter("lionengine:bilinear", FilterKind.SCALING);
     /** {@code HQ2X} pixel-art scaler. */
     public static final OutputFilter HQ2X = new OutputFilter("lionengine:hq2x", FilterKind.SCALING);
-    /** CRT effect (scanlines and mask), GPU only. */
+    /**
+     * CRT effect: scanlines on the rows of the logical frame, an aperture grille, a curvature and a vignette, tuned by
+     * the parameters of {@link FilterParameter#standard(OutputFilter)} (ADR-0127, ADR-0131).
+     */
     public static final OutputFilter CRT = new OutputFilter("lionengine:crt", FilterKind.POST);
 
     /** Separator between the namespace and the name. */

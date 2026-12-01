@@ -7,5 +7,5 @@
   "tool": "a text file, one character per tile (see Level.java), laid out from a list of placements and checked by LevelTest",
   "model": "designed tile by tile by the coding agent of the session; no generative image or level model",
   "date": "2026-12-01",
-  "comment": "The level of the Fox Hop showcase game (ADR-0131): a meadow of 212 by 15 tiles in six parts, from the start to the den."
+  "comment": "The level of the Fox Hop showcase game (ADR-0133): a meadow of 212 by 15 tiles in six parts, from the start to the den."
 }

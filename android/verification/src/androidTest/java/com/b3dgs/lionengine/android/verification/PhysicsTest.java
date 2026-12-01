@@ -395,7 +395,7 @@ public final class PhysicsTest
 
     /**
      * A one-way platform holds an object falling onto its top and lets an object rise through it from below, which
-     * then lands on it (ADR-0130, PlatformCollisionTest).
+     * then lands on it (ADR-0132, PlatformCollisionTest).
      */
     @Test
     public void testPlatforms()

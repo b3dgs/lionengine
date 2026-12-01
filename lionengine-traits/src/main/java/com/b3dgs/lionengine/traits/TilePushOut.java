@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 /**
  * The tile push-out of {@link CollisionSystem}: moves the objects out of the solid shapes of a {@link ShapeQuery}, one
  * axis after the other, lands the falling objects on the one-way platforms of another one, and writes their grounded
- * flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0130).
+ * flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0132).
  *
  * <p>
  * For each non-trigger object of its query (a {@link Transformable}, a {@link Collidable} and a {@link Movable}, none

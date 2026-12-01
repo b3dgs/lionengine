@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -46,8 +47,8 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
  * Tests of {@link GlRenderBackend} over a fake binding: the sprite pass, the presentation, the filters, the context
- * loss and the failures (ADR-0006, ADR-0047, ADR-0064, ADR-0114, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-002,
- * REQ-FILTER-003).
+ * loss and the failures (ADR-0006, ADR-0047, ADR-0064, ADR-0114, ADR-0127, ADR-0131, REQ-SPRITE-010,
+ * REQ-PLATFORM-002, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
  */
 final class GlRenderBackendTest
 {
@@ -59,6 +60,10 @@ final class GlRenderBackendTest
     private static final OutputFilter GLOW = new OutputFilter("game:glow", FilterKind.POST);
     /** Custom scaling filter of the tests. */
     private static final OutputFilter SHARP = new OutputFilter("game:sharp", FilterKind.SCALING);
+    /** Custom post filter of the tests with a vertex shader and a parameter. */
+    private static final OutputFilter WAVE = new OutputFilter("game:wave", FilterKind.POST);
+    /** Parameter of {@link #WAVE}. */
+    private static final FilterParameter AMPLITUDE = new FilterParameter("amplitude", 0.25F, 0.0F, 1.0F);
     /** Tolerance of a float value. */
     private static final float EPSILON = 1.0E-6F;
     /** Allocation tolerance of a steady-state round, in bytes. */
@@ -85,6 +90,54 @@ final class GlRenderBackendTest
             public ResourceKey getFragmentShader()
             {
                 return shader;
+            }
+
+            @Override
+            public CpuFilter getCpuFilter()
+            {
+                return null;
+            }
+        };
+    }
+
+    /**
+     * Creates a custom filter with a fragment shader, a vertex shader and parameters.
+     *
+     * @param filter The identifier.
+     * @param fragment The fragment shader.
+     * @param vertex The vertex shader.
+     * @param parameters The parameters.
+     * @return The custom filter.
+     */
+    private static CustomFilter custom(OutputFilter filter,
+                                       ResourceKey fragment,
+                                       ResourceKey vertex,
+                                       List<FilterParameter> parameters)
+    {
+        return new CustomFilter()
+        {
+            @Override
+            public OutputFilter getFilter()
+            {
+                return filter;
+            }
+
+            @Override
+            public ResourceKey getFragmentShader()
+            {
+                return fragment;
+            }
+
+            @Override
+            public ResourceKey getVertexShader()
+            {
+                return vertex;
+            }
+
+            @Override
+            public List<FilterParameter> getParameters()
+            {
+                return parameters;
             }
 
             @Override
@@ -452,9 +505,9 @@ final class GlRenderBackendTest
     }
 
     /**
-     * The CRT shader is in the subset of GLSL ES 1.00 that desktop GLSL 1.20 accepts: no version line, no precision
-     * qualifier, {@code texture2D} and {@code gl_FragColor}; on a desktop context it gets the {@code #version 120}
-     * header alone (ADR-0033, ADR-0127).
+     * The CRT shader carries no header, reads its source with the curved coordinate and declares a uniform per
+     * standard parameter; it is compiled with the header of the context; the fragment header of version 100 gives the
+     * highest precision of the device to {@code float} and {@code int} (ADR-0127, ADR-0131).
      */
     @Test
     void testCrtShader()
@@ -463,7 +516,16 @@ final class GlRenderBackendTest
         assertFalse(GlShaders.CRT_FRAGMENT.contains("precision"));
         assertTrue(GlShaders.CRT_FRAGMENT.contains("texture2D(u_source, uv)"));
         assertTrue(GlShaders.CRT_FRAGMENT.contains("gl_FragColor"));
-        assertTrue(GlShaders.CRT_FRAGMENT.contains(" " + GlShaders.CRT_CURVATURE + " "));
+        for (final FilterParameter parameter : FilterParameter.standard(OutputFilter.CRT))
+        {
+            assertTrue(GlShaders.CRT_FRAGMENT.contains("uniform float " + parameter.name() + ";\n"),
+                       parameter::name);
+        }
+        final String header = GlShaders.fragmentHeader(GlShaders.ES_100);
+        assertTrue(header.contains("precision highp int;"));
+        assertTrue(header.contains("precision mediump int;"));
+        assertEquals(header, GlShaders.filterVertexHeader(GlShaders.ES_100));
+        assertEquals("#version 120\n", GlShaders.filterVertexHeader(GlShaders.DESKTOP_120));
 
         final FakeGlContext desktop = new FakeGlContext(GlShaders.DESKTOP_120);
         final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, desktop, List.of(OutputFilter.CRT));
@@ -472,6 +534,121 @@ final class GlRenderBackendTest
         final FakeGl desktopGl = desktop.getFakeGl();
         final int program = desktopGl.getDraws().get(1).program();
         assertEquals("#version 120\n" + GlShaders.CRT_FRAGMENT, desktopGl.getFragmentSource(program));
+        assertEquals("#version 120\n" + GlShaders.PRESENT_VERTEX, desktopGl.getVertexSource(program));
+    }
+
+    /**
+     * The CRT program gets the defaults of its parameters, then from the next frame the values the game sets; a value
+     * outside the range is refused without change (ADR-0131, REQ-FILTER-005).
+     */
+    @Test
+    void testCrtParameters()
+    {
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.CRT));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+
+        present(platform, backend);
+
+        final int program = gl.getDraws().get(1).program();
+        for (final FilterParameter parameter : FilterParameter.standard(OutputFilter.CRT))
+        {
+            assertEquals(parameter.defaultValue(), gl.getUniform(program, parameter.name())[0], EPSILON);
+        }
+        final String curvature = FilterParameter.CRT_CURVATURE.name();
+        backend.setParameter(OutputFilter.CRT, FilterParameter.CRT_MASK.name(), 0.5F);
+        backend.setParameter(OutputFilter.CRT, curvature, 0.25F);
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(OutputFilter.CRT, curvature, 0.3F));
+        assertEquals(0.0F, gl.getUniform(program, FilterParameter.CRT_MASK.name())[0], EPSILON);
+
+        backend.present(commands);
+
+        assertEquals(0.5F, gl.getUniform(program, FilterParameter.CRT_MASK.name())[0], EPSILON);
+        assertEquals(0.25F, gl.getUniform(program, FilterParameter.CRT_CURVATURE.name())[0], EPSILON);
+        assertEquals(FilterParameter.CRT_SCANLINE.defaultValue(),
+                     gl.getUniform(program, FilterParameter.CRT_SCANLINE.name())[0],
+                     EPSILON);
+    }
+
+    /**
+     * A custom filter with a vertex shader is compiled with it, after the fragment header of the context, and gets
+     * its parameters and the frame count, which counts the presented frames from {@code 0}; the time does not go back
+     * (ADR-0131, REQ-FILTER-005, REQ-FILTER-006).
+     */
+    @Test
+    void testVertexStage()
+    {
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.NONE, WAVE));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(WAVE, GlFixtures.GLOW_SHADER, GlFixtures.WAVE_VERTEX, List.of(AMPLITUDE)));
+        assertTrue(backend.isSupported(WAVE));
+
+        present(platform, backend);
+
+        final FakeGl.Draw wave = gl.getDraws().get(1);
+        final String header = GlShaders.fragmentHeader(GlShaders.ES_100);
+        assertEquals(header + GlFixtures.WAVE, gl.getVertexSource(wave.program()));
+        assertEquals(header + GlFixtures.GLOW, gl.getFragmentSource(wave.program()));
+        assertEquals(0.25F, gl.getUniform(wave.program(), AMPLITUDE.name())[0], EPSILON);
+        assertEquals(0.0F, gl.getUniform(wave.program(), GlShaders.FRAME_COUNT)[0], EPSILON);
+        final float first = gl.getUniform(wave.program(), GlShaders.TIME)[0];
+
+        backend.setParameter(WAVE, AMPLITUDE.name(), 1.0F);
+        backend.present(commands);
+        backend.present(commands);
+
+        assertEquals(1.0F, gl.getUniform(wave.program(), AMPLITUDE.name())[0], EPSILON);
+        assertEquals(2.0F, gl.getUniform(wave.program(), GlShaders.FRAME_COUNT)[0], EPSILON);
+        assertTrue(gl.getUniform(wave.program(), GlShaders.TIME)[0] >= first);
+        assertEquals(List.of(AMPLITUDE), backend.getParameters(WAVE));
+        assertEquals(1.0F, backend.getParameter(WAVE, AMPLITUDE.name()));
+    }
+
+    /**
+     * The frame count is given to the custom scaling filter too, and counts the frames presented without filter pass;
+     * a custom filter without parameter gets the frame count and no parameter uniform (ADR-0131).
+     */
+    @Test
+    void testFrameCount()
+    {
+        final HeadlessPlatform platform = attach(List.of());
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(SHARP, GlFixtures.GLOW_SHADER));
+        present(platform, backend);
+        backend.present(commands);
+        platform.apply(GlFixtures.request(List.of(SHARP)));
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new ManualLoopDriver(), inbox);
+        platform.iterate();
+        gl.clearDraws();
+
+        backend.present(commands);
+
+        final FakeGl.Draw sharp = gl.getDraws().get(0);
+        assertEquals(2.0F, gl.getUniform(sharp.program(), GlShaders.FRAME_COUNT)[0], EPSILON);
+        assertNull(gl.getUniform(sharp.program(), AMPLITUDE.name()));
+    }
+
+    /**
+     * A filter with a vertex shader and no fragment shader has no GPU implementation, and its vertex shader is not
+     * read; a missing vertex shader fails the registration, which registers nothing (ADR-0131).
+     */
+    @Test
+    void testVertexShaderAlone()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        final ResourceKey missing = new ResourceKey("shaders/missing.vert");
+        final CustomFilter broken = custom(WAVE, GlFixtures.GLOW_SHADER, missing, List.of(AMPLITUDE));
+
+        backend.register(custom(GLOW, null, missing, List.of(AMPLITUDE)));
+        assertThrows(ResourceException.class, () -> backend.register(broken));
+
+        assertFalse(backend.isSupported(GLOW));
+        assertEquals(List.of(AMPLITUDE), backend.getParameters(GLOW));
+        assertFalse(backend.isSupported(WAVE));
+        assertEquals(Collections.emptyList(), backend.getParameters(WAVE));
+        backend.register(custom(WAVE, GlFixtures.GLOW_SHADER, GlFixtures.WAVE_VERTEX, List.of()));
+        assertTrue(backend.isSupported(WAVE));
     }
 
     /**

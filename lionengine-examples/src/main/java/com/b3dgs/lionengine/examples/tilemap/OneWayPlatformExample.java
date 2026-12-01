@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * One-way platforms of a tile map: an object jumps through a platform from below, lands on its top, then walks off
- * its end and falls back to the solid floor (REQ-MAP-009, REQ-STD-010, ADR-0083, ADR-0090, ADR-0130).
+ * its end and falls back to the solid floor (REQ-MAP-009, REQ-STD-010, ADR-0083, ADR-0090, ADR-0132).
  *
  * <p>
  * The map is 12 by 6 tiles of 16 by 16 pixels, one meter each, over a tileset of two tiles: rock, {@code SOLID}, the

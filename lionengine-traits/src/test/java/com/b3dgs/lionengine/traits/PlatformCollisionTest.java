@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * Tests of the one-way platforms of {@link CollisionSystem}: landing from above at steps of 1/30, 1/60 and 1/120 s,
  * jumping through from below, walking through from the sides, an object under the top never lifted, the highest of a
  * platform and a solid tile, platforms without solid shapes, the accessors, and no allocation (REQ-STD-010,
- * REQ-MAP-009, ADR-0083, ADR-0130).
+ * REQ-MAP-009, ADR-0083, ADR-0132).
  */
 final class PlatformCollisionTest
 {

@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Viewport;
@@ -56,7 +57,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The {@code render-opengl} renderer on the OpenGL 2.1 context of a real GLFW window, through the desktop binding: the
  * pixels of the presented frame are read back from the back buffer before it is shown (platform test, REQ-FE-002,
- * REQ-FILTER-002, REQ-FILTER-003, ADR-0124).
+ * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, ADR-0124, ADR-0127, ADR-0131).
  */
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglRenderWindowTest
@@ -326,6 +327,121 @@ final class LwjglRenderWindowTest
             assertColor(BLACK, pixels, SURFACE_WIDTH - 1, SURFACE_HEIGHT - 1);
             final int edge = color(pixels, 0, SURFACE_HEIGHT / 2) & 0xFF;
             assertTrue(edge > 0xD0 && edge < 0xF8, () -> Integer.toHexString(edge));
+        }
+        finally
+        {
+            platform.close();
+        }
+    }
+
+    /**
+     * Computes the golden pixel of the tuned CRT on a uniform color, in double precision from the formulas of ADR-0127
+     * and ADR-0131, the surface being the presented frame at a scale of 2.
+     *
+     * @param color The uniform color of the logical frame.
+     * @param x The x in device pixels from the left.
+     * @param y The y in device pixels from the top.
+     * @param parameters The scanline, mask, curvature and vignette.
+     * @return The color, opaque ARGB; {@code 0} for a pixel whose curved coordinate is within {@code 1e-4} of the edge
+     *         of the screen, which float and double may put on either side.
+     */
+    private static int golden(int color, int x, int y, float[] parameters)
+    {
+        final double cx = (x + 0.5) / SURFACE_WIDTH * 2.0 - 1.0;
+        final double cy = (SURFACE_HEIGHT - y - 0.5) / SURFACE_HEIGHT * 2.0 - 1.0;
+        final double curvedX = cx * (1.0 + parameters[2] * cy * cy);
+        final double curvedY = cy * (1.0 + parameters[2] * cx * cx);
+        final double u = curvedX * 0.5 + 0.5;
+        final double v = curvedY * 0.5 + 0.5;
+        final double marginU = Math.min(Math.abs(u), Math.abs(1.0 - u));
+        final double marginV = Math.min(Math.abs(v), Math.abs(1.0 - v));
+        if (Math.min(marginU, marginV) < 1.0E-4)
+        {
+            return 0;
+        }
+        if (u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0)
+        {
+            return BLACK;
+        }
+        final double position = (1.0 - v) * HEIGHT;
+        final double row = position - Math.floor(position);
+        final double scan = 1.0 - parameters[0] * (0.5 - 0.5 * Math.sin(2.0 * Math.PI * row));
+        final double shade = 1.0 - parameters[3] * 0.5 * (curvedX * curvedX + curvedY * curvedY);
+        int golden = BLACK;
+        for (int channel = 0; channel < 3; channel++)
+        {
+            final int shift = 16 - 8 * channel;
+            final double grille = x % 3 == channel ? 1.0 : 1.0 - parameters[1];
+            golden |= (int) Math.round((color >> shift & 0xFF) * scan * shade * grille) << shift;
+        }
+        return golden;
+    }
+
+    /**
+     * The standard CRT tuned by its parameters, compiled as GLSL 1.20 on the real context: every pixel read back from a
+     * uniform frame presented at a scale of 2 is the golden image computed from the formulas, within the tolerance,
+     * the aperture grille and the stronger curvature included (ADR-0131, REQ-FILTER-005).
+     */
+    @Test
+    void testCrtParameters()
+    {
+        final float[] parameters =
+        {
+            0.6F, 0.5F, 0.12F, 0.4F
+        };
+        final int color = 0xFFE0A060;
+        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
+                                                         HEIGHT,
+                                                         request(List.of(OutputFilter.CRT)),
+                                                         LwjglFixtures.SINK,
+                                                         new LwjglGlfw(),
+                                                         true);
+        try
+        {
+            final GlRenderBackend backend = new GlRenderBackend(platform, resources());
+            platform.attach(backend);
+            final List<FilterParameter> crt = backend.getParameters(OutputFilter.CRT);
+            for (int i = 0; i < parameters.length; i++)
+            {
+                backend.setParameter(OutputFilter.CRT, crt.get(i).name(), parameters[i]);
+            }
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+            final int texture = backend.getTextureStore().create(1, 1, new int[]
+            {
+                color
+            });
+            commands.add(texture, 0, 0, 1, 1).scale(WIDTH, HEIGHT);
+            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
+                                                .order(ByteOrder.nativeOrder());
+            final RenderDriver driver = new RenderDriver(() ->
+            {
+                backend.present(commands);
+                GL11C.glReadPixels(0,
+                                   0,
+                                   SURFACE_WIDTH,
+                                   SURFACE_HEIGHT,
+                                   GL11C.GL_RGBA,
+                                   GL11C.GL_UNSIGNED_BYTE,
+                                   pixels);
+            });
+            platform.start(driver, driver.inbox);
+            platform.iterate();
+
+            int checked = 0;
+            for (int y = 0; y < SURFACE_HEIGHT; y++)
+            {
+                for (int x = 0; x < SURFACE_WIDTH; x++)
+                {
+                    final int golden = golden(color, x, y, parameters);
+                    if (golden != 0)
+                    {
+                        assertColor(golden, pixels, x, y);
+                        checked++;
+                    }
+                }
+            }
+            final int count = checked;
+            assertTrue(count > SURFACE_WIDTH * SURFACE_HEIGHT - SURFACE_WIDTH, () -> "Pixels checked: " + count);
         }
         finally
         {

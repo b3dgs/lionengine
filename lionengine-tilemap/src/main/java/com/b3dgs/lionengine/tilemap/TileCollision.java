@@ -26,7 +26,7 @@ package com.b3dgs.lionengine.tilemap;
  * platform when its tile is {@link #ONE_WAY}: the platform query of the map
  * ({@link TileMap#queryPlatforms(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Box[])}) returns its
  * full box, and the collision of the standard traits lands an object falling onto its top only (REQ-MAP-009,
- * ADR-0130). An empty cell ({@link TileMap#EMPTY}) and a cell whose tile is {@link #EMPTY} have no box. A Tiled tileset
+ * ADR-0132). An empty cell ({@link TileMap#EMPTY}) and a cell whose tile is {@link #EMPTY} have no box. A Tiled tileset
  * gives the property with the tile property {@code collision}, value {@code "empty"}, {@code "solid"} or
  * {@code "one-way"}; a map built in code sets it with {@link Tileset#setCollision(int, TileCollision)}. Slopes come
  * later, with their own value (ADR-0034).
@@ -42,7 +42,7 @@ public enum TileCollision
     SOLID,
     /**
      * The tile is a one-way platform: passable from below and from the sides, it holds an object falling onto its top;
-     * the platform query finds one box per cell holding it, the solid query none (REQ-MAP-009, ADR-0130).
+     * the platform query finds one box per cell holding it, the solid query none (REQ-MAP-009, ADR-0132).
      *
      * @since 11.0.0
      */

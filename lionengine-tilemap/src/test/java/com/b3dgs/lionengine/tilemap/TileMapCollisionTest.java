@@ -452,7 +452,7 @@ final class TileMapCollisionTest
     /**
      * The one-way cells are found by the platform query only, with the rules of the solid query: rows from the bottom
      * up, the strict overlap, the area clipped to the map; the solid query skips them, and a property change applies
-     * to the next query (REQ-MAP-009, ADR-0130).
+     * to the next query (REQ-MAP-009, ADR-0132).
      */
     @Test
     void testPlatforms()

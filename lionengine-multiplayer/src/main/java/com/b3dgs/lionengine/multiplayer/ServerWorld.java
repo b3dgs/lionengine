@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * The server side of a replicated world: wraps a {@link World} and a {@link NetworkServer}, marks the replicated
  * objects and sends snapshots of them to every client, each a delta against the last snapshot that client acknowledged,
  * and drives the input of each player from the input frames its client sends (REQ-MP-004, REQ-MP-005, REQ-MP-006,
- * REQ-MP-009, REQ-MP-012, ADR-0038, ADR-0113, ADR-0115, ADR-0118).
+ * REQ-MP-009, REQ-MP-012, REQ-MP-015, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0130).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -88,6 +88,14 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * </p>
  *
  * <p>
+ * <b>World epoch.</b> Every snapshot carries the world epoch given at construction ({@value #FIRST_EPOCH} by default),
+ * and a client world applies only the snapshots of its own epoch, so that after a level change a client never applies
+ * a snapshot of the previous world. A level change is a game message of the server: each side then closes its world
+ * and attaches a new one with the next epoch, which the game carries in that message (and in what it sends a player
+ * joining during the level); {@link Host} numbers the worlds it attaches itself.
+ * </p>
+ *
+ * <p>
  * The tick starts at the tick of the session at construction. The steady state of the capture, of the snapshots and of
  * the inputs allocates nothing; the input of a player is created at its join (a warm-up cost).
  * </p>
@@ -107,6 +115,8 @@ public final class ServerWorld
     public static final int MAX_SNAPSHOT_FRAGMENTS = 255;
     /** Ticks of the frame buffer of each player. */
     public static final int FRAME_BUFFER = PlayerInput.BUFFER;
+    /** The world epoch of a server world created without one: the first world of a session. */
+    public static final int FIRST_EPOCH = 0;
 
     /** The world. */
     private final World world;
@@ -124,6 +134,8 @@ public final class ServerWorld
     private final ServerInputs inputs;
     /** The snapshot interval, in ticks. */
     private final int snapshotInterval;
+    /** The world epoch. */
+    private final int epoch;
     /** The current tick. */
     private int tick;
     /** The next network id. */
@@ -134,7 +146,8 @@ public final class ServerWorld
     private boolean closed;
 
     /**
-     * Creates the server world of a world and a session, and registers {@link Replicated} in the world.
+     * Creates the server world of a world and a session, of the world epoch {@value #FIRST_EPOCH}, and registers
+     * {@link Replicated} in the world.
      *
      * @param world The world (never {@code null}), {@link Replicated} not registered in it yet.
      * @param server The session (never {@code null}), open, created with the configuration returned by the
@@ -146,7 +159,32 @@ public final class ServerWorld
      */
     public ServerWorld(World world, NetworkServer server, ReplicationSchema schema)
     {
+        this(world, server, schema, FIRST_EPOCH);
+    }
+
+    /**
+     * Creates the server world of a world and a session, of a world epoch, and registers {@link Replicated} in the
+     * world.
+     *
+     * @param world The world (never {@code null}), {@link Replicated} not registered in it yet.
+     * @param server The session (never {@code null}), open, created with the configuration returned by the
+     *            {@code configure} method of this schema.
+     * @param schema The schema (never {@code null}).
+     * @param epoch The world epoch, not negative: carried by every snapshot, it differs from the epoch of the previous
+     *            server world of the session (the next one, by convention), and the client worlds of this world are
+     *            created with it.
+     * @throws IllegalArgumentException If an argument is {@code null}, the epoch is negative, or the configuration of
+     *             the session does not come from this schema.
+     * @throws IllegalStateException If the world failed or is flushing.
+     * @since 11.0.0
+     */
+    public ServerWorld(World world, NetworkServer server, ReplicationSchema schema, int epoch)
+    {
         checkArguments(world, server, schema);
+        if (epoch < 0)
+        {
+            throw new IllegalArgumentException("World epoch is negative: " + epoch);
+        }
         if (server.getConfig().getExtraContentHash() != schema.hash())
         {
             throw new IllegalArgumentException("Server configuration not made by the configure method of the schema");
@@ -156,11 +194,13 @@ public final class ServerWorld
         this.world = world;
         this.server = server;
         this.schema = schema;
+        this.epoch = epoch;
         replicated = world.register(Replicated.TYPE);
         traits = new WorldTraits(world, schema);
         snapshots = new ServerSnapshots(server,
                                         schema,
-                                        new SnapshotEncoder(traits, replicated, world.createQuery(replicated)));
+                                        new SnapshotEncoder(traits, replicated, world.createQuery(replicated)),
+                                        epoch);
         snapshotInterval = server.getConfig().getSnapshotInterval();
         tick = server.getTick();
         inputs = new ServerInputs(server.getPlayers(), schema.getLayout(), snapshots);
@@ -364,6 +404,16 @@ public final class ServerWorld
     public int getDroppedFrames()
     {
         return inputs.getDropped();
+    }
+
+    /**
+     * Returns the world epoch, carried by every snapshot of this server world.
+     *
+     * @return The epoch given at construction.
+     */
+    public int getEpoch()
+    {
+        return epoch;
     }
 
     /**

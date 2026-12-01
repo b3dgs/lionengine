@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.render;
 
+import java.util.List;
+
 /**
  * Render backend: presents the render commands of a frame on the logical frame, then the logical frame on the output
- * surface (ADR-0006, ADR-0026, ADR-0033, ADR-0040, ADR-0046, ADR-0047, ADR-0056, REQ-SPRITE-004, REQ-SPRITE-010,
- * REQ-FILTER-002).
+ * surface (ADR-0006, ADR-0026, ADR-0033, ADR-0040, ADR-0046, ADR-0047, ADR-0056, ADR-0131, REQ-SPRITE-004,
+ * REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-005).
  *
  * <p>
  * The application creates the backend for its platform ({@code render-awt} for {@code platform-awt}), attaches it to
@@ -70,6 +72,44 @@ public interface RenderBackend extends ColorCapability
      *             standard one, or a filter with the same identifier is already registered.
      */
     void register(CustomFilter filter);
+
+    /**
+     * Returns the parameters a filter declares (ADR-0131, REQ-FILTER-005): those of the standard CRT
+     * ({@link FilterParameter#standard(OutputFilter)}), whether this backend implements it or not, and those of a
+     * custom filter registered on this backend with the same identifier and kind, whatever its implementations.
+     *
+     * @param filter The filter (never {@code null}).
+     * @return The parameters, in their declaration order, empty for a filter without parameters or not registered
+     *         (unmodifiable, never {@code null}).
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
+     */
+    List<FilterParameter> getParameters(OutputFilter filter);
+
+    /**
+     * Sets the value of a parameter of a filter, on the runtime thread, at any time (ADR-0131, REQ-FILTER-005). The
+     * value is kept while the backend lives and is used from the next presented frame, whenever the filter is in the
+     * effective chain: as a {@code uniform float} of the parameter name by a GPU backend, through
+     * {@link CpuFilter#setParameter(String, float)} by a CPU backend.
+     *
+     * @param filter The filter declaring the parameter, as {@link #getParameters(OutputFilter)} gives them (never
+     *            {@code null}).
+     * @param name The name of the parameter.
+     * @param value The value, within the range of the parameter.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}, does not declare a parameter of that name on
+     *             this backend, or the value is {@code NaN} or outside the range; nothing changes then.
+     */
+    void setParameter(OutputFilter filter, String name, float value);
+
+    /**
+     * Returns the current value of a parameter of a filter: its default until it is set.
+     *
+     * @param filter The filter declaring the parameter (never {@code null}).
+     * @param name The name of the parameter.
+     * @return The value.
+     * @throws IllegalArgumentException If {@code filter} is {@code null} or does not declare a parameter of that name
+     *             on this backend.
+     */
+    float getParameter(OutputFilter filter, String name);
 
     /**
      * Presents a frame: draws the entries of the buffer on a cleared logical frame by ascending layer, then submission

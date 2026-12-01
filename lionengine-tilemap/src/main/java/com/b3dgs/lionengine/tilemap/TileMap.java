@@ -88,7 +88,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and each row
  * from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query reads
  * the cells, every change by {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)}
- * changes the collision at once, for the next query. The one-way platforms (REQ-MAP-009, ADR-0130), the cells whose
+ * changes the collision at once, for the next query. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
  * tile has the property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
  * the same rules; {@code map::queryPlatforms} is the shape query of the platforms of the collision system.
  * </p>
@@ -681,7 +681,7 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Finds the one-way platform cells overlapping an area (REQ-MAP-009, ADR-0130): the cells whose tile has the
+     * Finds the one-way platform cells overlapping an area (REQ-MAP-009, ADR-0132): the cells whose tile has the
      * property {@link TileCollision#ONE_WAY}, each as its full box in the world placement of the map, by the rules of
      * {@link #query(Box, Box[])}: the strict overlap test, rows from the bottom up and each row from the left, one box
      * per cell, the area clipped to the map, nothing allocated. The method reference {@code map::queryPlatforms} is the

@@ -47,7 +47,7 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * Collision (ADR-0032, ADR-0090): the entries of the tileset array {@code tiles} give the tile property
- * {@code collision}, of type {@code string}, {@code "empty"}, {@code "solid"} or {@code "one-way"} (ADR-0130), set on
+ * {@code collision}, of type {@code string}, {@code "empty"}, {@code "solid"} or {@code "one-way"} (ADR-0132), set on
  * the tileset of the map ({@link Tileset#setCollision(int, TileCollision)}); a tile without it is
  * {@link TileCollision#EMPTY}. Refused with a {@link DefinitionException}, before the sheet enters the group: an entry
  * that is not an object, an {@code id} missing, outside {@code tilecount} or given twice, another type or value of the

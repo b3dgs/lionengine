@@ -1,4 +1,4 @@
-# ADR-0130 — One-way platform tiles
+# ADR-0132 — One-way platform tiles
 
 - Status: ACCEPTED
 - Date: 2026-12-01
@@ -9,7 +9,7 @@
 
 ## Context
 
-The platform game of the showcase ([ADR-0131](0131-fox-hop-the-platform-game-showcase.md)) has wooden planks the fox jumps through from below and lands on from above, a staple of the genre. The tile collision of ADR-0090 knows `EMPTY` and `SOLID` only, and ADR-0034 listed one-way tiles for later, with the Tiled value `"one-way"`, "when a game needs it". The owner chose to add them to the engine before the game (answer of 2026-12-01).
+The platform game of the showcase ([ADR-0133](0133-fox-hop-the-platform-game-showcase.md)) has wooden planks the fox jumps through from below and lands on from above, a staple of the genre. The tile collision of ADR-0090 knows `EMPTY` and `SOLID` only, and ADR-0034 listed one-way tiles for later, with the Tiled value `"one-way"`, "when a game needs it". The owner chose to add them to the engine before the game (answer of 2026-12-01).
 
 ## Decision
 

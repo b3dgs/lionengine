@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Headless tests of the whole game, through the platform, the loop, the scenes, the input state and the fake audio
  * backend: the menu, a game, running and jumping, a hit with the shake and the flash, the pause, the options and the
- * keys, the display, the mouse, the loop on another thread, the run and the quit (REQ-DOC-001, ADR-0131).
+ * keys, the display, the mouse, the loop on another thread, the run and the quit (REQ-DOC-001, ADR-0133).
  */
 final class GameTest
 {

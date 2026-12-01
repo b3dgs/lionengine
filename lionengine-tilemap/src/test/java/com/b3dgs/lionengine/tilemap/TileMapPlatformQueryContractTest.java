@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * {@link TileMap} ({@code map::queryPlatforms}): a map of 8 by 8 cells at the default placement (origin {@code (0, 0)},
  * 1 m per tile), its tile {@code 2} one-way and its tile {@code 1} solid, the shapes of the suite set to tile
  * {@code 2} and every other cell to tile {@code 1}, so that the solid cells are checked to be left out (REQ-MAP-009,
- * ADR-0045, ADR-0083, ADR-0130).
+ * ADR-0045, ADR-0083, ADR-0132).
  */
 final class TileMapPlatformQueryContractTest extends ShapeQueryContract
 {

@@ -19,6 +19,6 @@
  * jumping over pits, stomping hedgehogs, beetles, bees and bats, taking coins and hitting bonus blocks. The fox and the
  * monsters are objects of an ECS world with the standard jump, gravity, movement and collision against the solid tiles
  * and the one-way planks of a tile map; the camera follows the fox over a parallax background and shakes on a hit, and
- * the menu, the display and the sounds share the helpers of the showcase (ADR-0130, ADR-0131).
+ * the menu, the display and the sounds share the helpers of the showcase (ADR-0132, ADR-0133).
  */
 package com.b3dgs.lionengine.showcase.meadow;

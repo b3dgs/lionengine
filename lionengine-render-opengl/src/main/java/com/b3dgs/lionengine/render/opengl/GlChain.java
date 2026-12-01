@@ -34,7 +34,9 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * geometry size into a render target, by the custom scaling filter or by the standard one; each post filter then runs
  * on the result, the output of one being the input of the next, in two render targets in turn; the result is drawn at
  * the geometry position without scaling. The targets are made at the first frame of a geometry size and of a context.
- * Thread: the thread of the context.
+ * Each filter pass gets the presentation time, in seconds since the first presentation, and the frame count, the
+ * number of frames presented before, {@code 0} at the first, wrapping to {@code 0} after {@link Integer#MAX_VALUE}
+ * (ADR-0131). Thread: the thread of the context.
  * </p>
  */
 final class GlChain
@@ -84,6 +86,10 @@ final class GlChain
     private long start;
     /** Whether {@link #start} is set. */
     private boolean started;
+    /** Frames presented before the current one. */
+    private int frames;
+    /** Presentation time of the current frame, in seconds. */
+    private float time;
 
     /**
      * Creates the presentation.
@@ -124,6 +130,7 @@ final class GlChain
             start = now;
             started = true;
         }
+        time = (float) ((now - start) / NANOS_PER_SECOND);
         gl.glBindFramebuffer(GlValues.FRAMEBUFFER, 0);
         gl.glViewport(0, 0, surfaceWidth, surfaceHeight);
         gl.glDisable(GlValues.SCISSOR_TEST);
@@ -137,7 +144,7 @@ final class GlChain
             final int filter;
             if (hasPasses(chain))
             {
-                texture = run(gl, frame, geometry, chain, current, (float) ((now - start) / NANOS_PER_SECOND));
+                texture = run(gl, frame, geometry, chain, current);
                 gl.glBindFramebuffer(GlValues.FRAMEBUFFER, 0);
                 filter = GlValues.NEAREST;
             }
@@ -152,6 +159,7 @@ final class GlChain
                           geometry.height());
             presenter.draw(gl, texture, filter);
         }
+        frames = frames == Integer.MAX_VALUE ? 0 : frames + 1;
     }
 
     /**
@@ -162,15 +170,9 @@ final class GlChain
      * @param geometry The presentation geometry.
      * @param chain The effective chain.
      * @param current The generation of the current context.
-     * @param time The presentation time in seconds.
      * @return The texture of the result, of the geometry size.
      */
-    private int run(Gl gl,
-                    GlTarget frame,
-                    PresentationGeometry geometry,
-                    List<OutputFilter> chain,
-                    int current,
-                    float time)
+    private int run(Gl gl, GlTarget frame, PresentationGeometry geometry, List<OutputFilter> chain, int current)
     {
         final int width = geometry.width();
         final int height = geometry.height();
@@ -181,8 +183,9 @@ final class GlChain
         final boolean scales = head.kind() == FilterKind.SCALING;
         if (scales && !head.isStandard())
         {
-            filters.getProgram(head)
-                   .use(gl, current, frame.getWidth(), frame.getHeight(), width, height, time);
+            final GlFilterProgram program = filters.getProgram(head);
+            program.use(gl, current, frame.getWidth(), frame.getHeight(), width, height);
+            program.setClock(gl, time, frames);
             presenter.drawQuad(gl, frame.getTexture(), GlValues.NEAREST);
         }
         else
@@ -194,7 +197,9 @@ final class GlChain
         for (int i = scales ? 1 : 0; i < chain.size(); i++)
         {
             output.bind(gl);
-            filters.getProgram(chain.get(i)).use(gl, current, width, height, width, height, time);
+            final GlFilterProgram program = filters.getProgram(chain.get(i));
+            program.use(gl, current, width, height, width, height);
+            program.setClock(gl, time, frames);
             presenter.drawQuad(gl, source.getTexture(), GlValues.NEAREST);
             final GlTarget swap = source;
             source = output;

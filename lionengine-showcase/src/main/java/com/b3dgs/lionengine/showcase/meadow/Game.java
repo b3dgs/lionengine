@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
  * Fox Hop on any platform, and what its scenes share: the settings, the input, the images, the sounds and the
- * background, over the frame of a {@link ShowcaseGame} (REQ-DOC-001, ADR-0131).
+ * background, over the frame of a {@link ShowcaseGame} (REQ-DOC-001, ADR-0133).
  *
  * <p>
  * The game runs at a logical frame of {@value #WIDTH} by {@value #HEIGHT} pixels, scaled to the window by whole
