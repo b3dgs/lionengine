@@ -1,0 +1,187 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.meadow;
+
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.KeySlots;
+
+/**
+ * Game options chosen in the menu: the lives, the health, the volumes and the keys. The display options belong to
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session.
+ *
+ * <p>
+ * Keys: slot {@value #LEFT} runs left, {@value #RIGHT} runs right, {@value #JUMP} jumps; by default the arrows and the
+ * space bar.
+ * </p>
+ */
+final class Settings
+{
+    /** Key slot of the run to the left. */
+    static final int LEFT = 0;
+    /** Key slot of the run to the right. */
+    static final int RIGHT = 1;
+    /** Key slot of the jump. */
+    static final int JUMP = 2;
+    /** Number of key slots. */
+    static final int KEY_COUNT = 3;
+    /** Largest volume. */
+    static final int MAX_VOLUME = 10;
+
+    /** Labels of the numbers, so that the menu allocates nothing. */
+    private static final String[] NUMBERS =
+    {
+        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
+    };
+    /** Music volume by default. */
+    private static final int DEFAULT_MUSIC = 6;
+    /** Effects volume by default. */
+    private static final int DEFAULT_EFFECTS = 8;
+
+    /**
+     * Returns the label of a number.
+     *
+     * @param value The number, in {@code [0, 10]}.
+     * @return The label.
+     */
+    static String number(int value)
+    {
+        return NUMBERS[value];
+    }
+
+    /**
+     * Returns the value after or before a value, wrapping around a range.
+     *
+     * @param value The value.
+     * @param step {@code 1} for the next value, {@code -1} for the previous one.
+     * @param min The smallest value.
+     * @param max The largest value.
+     * @return The new value.
+     */
+    private static int cycle(int value, int step, int min, int max)
+    {
+        return min + Math.floorMod(value - min + step, max - min + 1);
+    }
+
+    /** Keys, by slot. */
+    private final KeySlots keys = new KeySlots(Key.LEFT, Key.RIGHT, Key.SPACE);
+    /** Lives at the start. */
+    private int lives = Tuning.DEFAULT_LIVES;
+    /** Health of each life. */
+    private int health = Tuning.DEFAULT_HEALTH;
+    /** Music volume. */
+    private int music = DEFAULT_MUSIC;
+    /** Effects volume. */
+    private int effects = DEFAULT_EFFECTS;
+
+    /**
+     * Creates the default settings.
+     */
+    Settings()
+    {
+        super();
+    }
+
+    /**
+     * Changes the lives.
+     *
+     * @param step {@code 1} for more, {@code -1} for fewer, wrapping around.
+     */
+    void cycleLives(int step)
+    {
+        lives = cycle(lives, step, 1, Tuning.MAX_LIVES);
+    }
+
+    /**
+     * Changes the health.
+     *
+     * @param step {@code 1} for more, {@code -1} for less, wrapping around.
+     */
+    void cycleHealth(int step)
+    {
+        health = cycle(health, step, 1, Tuning.MAX_HEALTH);
+    }
+
+    /**
+     * Changes the music volume.
+     *
+     * @param step {@code 1} for louder, {@code -1} for quieter, wrapping around.
+     */
+    void cycleMusic(int step)
+    {
+        music = cycle(music, step, 0, MAX_VOLUME);
+    }
+
+    /**
+     * Changes the effects volume.
+     *
+     * @param step {@code 1} for louder, {@code -1} for quieter, wrapping around.
+     */
+    void cycleEffects(int step)
+    {
+        effects = cycle(effects, step, 0, MAX_VOLUME);
+    }
+
+    /**
+     * Returns the keys.
+     *
+     * @return The keys, by slot.
+     */
+    KeySlots getKeys()
+    {
+        return keys;
+    }
+
+    /**
+     * Returns the lives at the start.
+     *
+     * @return The lives.
+     */
+    int getLives()
+    {
+        return lives;
+    }
+
+    /**
+     * Returns the health of each life.
+     *
+     * @return The health.
+     */
+    int getHealth()
+    {
+        return health;
+    }
+
+    /**
+     * Returns the music volume.
+     *
+     * @return The volume, from {@code 0} to {@value #MAX_VOLUME}.
+     */
+    int getMusic()
+    {
+        return music;
+    }
+
+    /**
+     * Returns the effects volume.
+     *
+     * @return The volume, from {@code 0} to {@value #MAX_VOLUME}.
+     */
+    int getEffects()
+    {
+        return effects;
+    }
+}

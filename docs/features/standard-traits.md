@@ -16,7 +16,7 @@ A standard, documented set of traits and systems expected from a 2D game engine,
 
 ## Out of scope
 
-Shapes other than axis-aligned boxes, one-way tiles, slopes, swept detection and object-versus-object response (later, ADR-0034); rendering and animation links; the candidates of `REQ-STD-009`.
+Shapes other than axis-aligned boxes, slopes, swept detection and object-versus-object response (later, ADR-0034); the one-way platforms of the tile push-out came with the tile map ([`tile-map.md`](tile-map.md) batch 6, ADR-0130); rendering and animation links; the candidates of `REQ-STD-009`.
 
 ## Expected behavior
 

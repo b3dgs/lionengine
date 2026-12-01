@@ -61,7 +61,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * receives each change in order, the next rendering drawing the hole (ADR-0089); the shape query finds one box per
  * solid cell in the world placement, row by row from the bottom-left, nothing outside the map, and follows set,
  * clear and destroy, the collision coming from the code or from the Tiled tile property {@code collision}
- * (ADR-0090). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
+ * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0130). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
  * TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest). The
  * tileset image
  * comes from a stand-in decoder, so that the test needs no image encoder.
@@ -580,9 +580,24 @@ public final class TileMapTest
                    .replace("\"tilecount\": 6}",
                             "\"tilecount\": 6, \"tiles\": [{\"id\": 0, \"properties\": [{\"name\": "
                                                 + "\"collision\", \"value\": \"one-way\"}]}]}"));
+        final TileMap platforms = loader.load(group, LEVEL);
+        final Box area = new Box(1.5, 1.0, 3.0, 2.0);
+        assertEquals(TileCollision.ONE_WAY, platforms.getTileset().getCollision(0));
+        assertEquals(0, platforms.query(area, results));
+        assertEquals(1, platforms.queryPlatforms(area, results));
+        assertEquals(0.5, results[0].getX(), 0.0);
+        assertEquals(1.5, results[0].getY(), 0.0);
+        platforms.close();
+
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                   .replace("\"tilecount\": 6}",
+                            "\"tilecount\": 6, \"tiles\": [{\"id\": 0, \"properties\": [{\"name\": "
+                                                + "\"collision\", \"value\": \"one_way\"}]}]}"));
         final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
         assertTrue(exception.getMessage(),
-                   exception.getMessage().startsWith("Collision neither empty nor solid: one-way"));
+                   exception.getMessage().startsWith("Collision neither empty, solid nor one-way: one_way"));
         group.release();
     }
 

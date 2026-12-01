@@ -57,6 +57,8 @@ final class TileMapCollisionTest
     private static final int ROCK = 0;
     /** A tile left empty in collision. */
     private static final int GRASS = 1;
+    /** A one-way platform tile. */
+    private static final int PLANK = 2;
     /** A marker value no cell has. */
     private static final double MARKER = 99.0;
 
@@ -448,6 +450,35 @@ final class TileMapCollisionTest
     }
 
     /**
+     * The one-way cells are found by the platform query only, with the rules of the solid query: rows from the bottom
+     * up, the strict overlap, the area clipped to the map; the solid query skips them, and a property change applies
+     * to the next query (REQ-MAP-009, ADR-0130).
+     */
+    @Test
+    void testPlatforms()
+    {
+        map.getTileset().setCollision(PLANK, TileCollision.ONE_WAY);
+        map.set(2, 1, PLANK);
+        map.set(0, 2, PLANK);
+        map.set(3, 2, PLANK);
+
+        assertEquals(3, map.queryPlatforms(new Box(2.0, 1.5, 6.0, 4.0), results));
+        assertBox(0, 2.5, 1.5, 1.0);
+        assertBox(1, 0.5, 2.5, 1.0);
+        assertBox(2, 3.5, 2.5, 1.0);
+        assertUnwritten(3);
+        assertEquals(9, query(2.0, 1.5, 6.0, 4.0));
+
+        assertEquals(0, map.queryPlatforms(new Box(2.5, 2.25, 1.0, 0.5), results));
+        assertEquals(0, map.queryPlatforms(new Box(2.5, 3.5, 1.0, 1.0), results));
+
+        map.getTileset().setCollision(PLANK, TileCollision.SOLID);
+
+        assertEquals(0, map.queryPlatforms(new Box(2.0, 1.5, 6.0, 4.0), results));
+        assertEquals(12, query(2.0, 1.5, 6.0, 4.0));
+    }
+
+    /**
      * A {@code null} argument is refused; a closed map refuses the query, the placement and the collision property,
      * before the arguments.
      */
@@ -457,11 +488,14 @@ final class TileMapCollisionTest
         final Box area = new Box(1.0, 1.0, 1.0, 1.0);
         assertThrows(IllegalArgumentException.class, () -> map.query(null, results));
         assertThrows(IllegalArgumentException.class, () -> map.query(area, null));
+        assertThrows(IllegalArgumentException.class, () -> map.queryPlatforms(null, results));
+        assertThrows(IllegalArgumentException.class, () -> map.queryPlatforms(area, null));
 
         final Tileset tileset = map.getTileset();
         map.close();
 
         assertThrows(IllegalStateException.class, () -> map.query(null, null));
+        assertThrows(IllegalStateException.class, () -> map.queryPlatforms(null, null));
         assertThrows(IllegalStateException.class, () -> map.setPlacement(0.0, 0.0, 1.0));
         assertThrows(IllegalStateException.class, map::getOriginX);
         assertThrows(IllegalStateException.class, map::getOriginY);

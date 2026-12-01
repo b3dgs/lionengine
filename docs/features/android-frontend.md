@@ -74,7 +74,7 @@ The desktop binding of `render-opengl` ([`platform-lwjgl.md`](platform-lwjgl.md)
 
 ### Showcase on Android (batch 6, proposed)
 
-- Neon Rally and Pearl Puff playable in an `android/showcase` application, with touch controls, their files in the application assets (batch 2), the audio paused on background by the game until `composition` exists, the multicast lock held by `Host` or by a game using `network` alone (ADR-0117).
+- Neon Rally, Pearl Puff and Fox Hop playable in an `android/showcase` application, with touch controls, their files in the application assets (batch 2), the audio paused on background by the game until `composition` exists, the multicast lock held by `Host` or by a game using `network` alone (ADR-0117).
 - The Android frame-time and allocation measurement of `REQ-PERF-002` and `REQ-ECS-009` on the reference device that ADR-0117 names, run by the owner.
 
 ## Envisaged APIs / contracts

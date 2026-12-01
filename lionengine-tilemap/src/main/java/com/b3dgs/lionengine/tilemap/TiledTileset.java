@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -38,9 +40,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * tileset, of type {@code string} or {@code file}, names its auto-tiling rules file, relative to the file of the
  * tileset like the image (ADR-0032, ADR-0089). The optional array {@code tiles} gives per-tile data: each entry an
  * object with its {@code id}, required, below {@code tilecount} and given once, and its custom properties; the
- * property {@code collision}, of type {@code string} (the default type), is {@code "empty"} or {@code "solid"}, and a
- * tile without it is empty (ADR-0032, ADR-0090). Other fields and properties are ignored; for a property given twice,
- * the first one is read.
+ * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"} or
+ * {@code "one-way"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0130). Other fields and properties are
+ * ignored; for a property given twice, the first one is read.
  * </p>
  */
 final class TiledTileset
@@ -89,6 +91,8 @@ final class TiledTileset
     private static final String COLLISION_EMPTY = "empty";
     /** Value of a solid tile. */
     private static final String COLLISION_SOLID = "solid";
+    /** Value of a one-way platform tile. */
+    private static final String COLLISION_ONE_WAY = "one-way";
 
     /** The id of the sheet. */
     private final ResourceKey id;
@@ -102,8 +106,8 @@ final class TiledTileset
     private final int tileCount;
     /** The key of the auto-tiling rules file, {@code null} if none. */
     private final ResourceKey rulesKey;
-    /** {@code true} for each solid tile, indexed by tile. */
-    private final boolean[] solids;
+    /** The collision of each tile, indexed by tile. */
+    private final TileCollision[] collisions;
 
     /**
      * Reads a tileset.
@@ -131,7 +135,7 @@ final class TiledTileset
                              readNotNegative(configuration, MARGIN),
                              readNotNegative(configuration, SPACING));
         rulesKey = readAutoTile(id, configuration);
-        solids = readCollisions(configuration, tileCount);
+        collisions = readCollisions(configuration, tileCount);
     }
 
     /**
@@ -233,12 +237,13 @@ final class TiledTileset
      *
      * @param configuration The tileset object.
      * @param tileCount The number of tiles.
-     * @return {@code true} for each solid tile, indexed by tile.
+     * @return The collision of each tile, indexed by tile.
      * @throws DefinitionException If the array or an entry is not valid.
      */
-    private static boolean[] readCollisions(Configuration configuration, int tileCount)
+    private static TileCollision[] readCollisions(Configuration configuration, int tileCount)
     {
-        final boolean[] solids = new boolean[tileCount];
+        final TileCollision[] read = new TileCollision[tileCount];
+        Arrays.fill(read, TileCollision.EMPTY);
         final JsonArray tiles = configuration.getArray(TILES, null);
         if (tiles != null)
         {
@@ -248,10 +253,10 @@ final class TiledTileset
             {
                 final Configuration tile = new Configuration(tiles.get(i).asObject());
                 final int id = readTileId(tile, seen);
-                solids[id] = readSolid(tile);
+                read[id] = readCollision(tile);
             }
         }
-        return solids;
+        return read;
     }
 
     /**
@@ -281,16 +286,16 @@ final class TiledTileset
      * Reads the property {@code collision} of a tile entry.
      *
      * @param tile The tile entry.
-     * @return {@code true} if the tile is solid, {@code false} if it is empty or has no {@code collision} property.
+     * @return The collision, {@link TileCollision#EMPTY} without {@code collision} property.
      * @throws DefinitionException If the properties are not an array of objects, or the property is not a string
-     *             {@code "empty"} or {@code "solid"}.
+     *             {@code "empty"}, {@code "solid"} or {@code "one-way"}.
      */
-    private static boolean readSolid(Configuration tile)
+    private static TileCollision readCollision(Configuration tile)
     {
         final Configuration property = findProperty(tile.getArray(PROPERTIES, null), COLLISION);
         if (property == null)
         {
-            return false;
+            return TileCollision.EMPTY;
         }
         final String type = property.getString(PROPERTY_TYPE, TYPE_STRING);
         if (!TYPE_STRING.equals(type))
@@ -298,11 +303,24 @@ final class TiledTileset
             throw property.createError(PROPERTY_TYPE, "Property collision not a string: " + type);
         }
         final String value = property.getString(PROPERTY_VALUE);
-        if (!COLLISION_SOLID.equals(value) && !COLLISION_EMPTY.equals(value))
+        final TileCollision collision;
+        if (COLLISION_SOLID.equals(value))
         {
-            throw property.createError(PROPERTY_VALUE, "Collision neither empty nor solid: " + value);
+            collision = TileCollision.SOLID;
         }
-        return COLLISION_SOLID.equals(value);
+        else if (COLLISION_ONE_WAY.equals(value))
+        {
+            collision = TileCollision.ONE_WAY;
+        }
+        else if (COLLISION_EMPTY.equals(value))
+        {
+            collision = TileCollision.EMPTY;
+        }
+        else
+        {
+            throw property.createError(PROPERTY_VALUE, "Collision neither empty, solid nor one-way: " + value);
+        }
+        return collision;
     }
 
     /**
@@ -410,18 +428,18 @@ final class TiledTileset
     }
 
     /**
-     * Sets the collision of the solid tiles on the tileset of the loaded map; the other tiles stay
+     * Sets the collision of the solid and one-way tiles on the tileset of the loaded map; the other tiles stay
      * {@link TileCollision#EMPTY}.
      *
      * @param target The tileset of the map, at least as many tiles as this tileset.
      */
     void setCollisions(Tileset target)
     {
-        for (int tile = 0; tile < solids.length; tile++)
+        for (int tile = 0; tile < collisions.length; tile++)
         {
-            if (solids[tile])
+            if (collisions[tile] != TileCollision.EMPTY)
             {
-                target.setCollision(tile, TileCollision.SOLID);
+                target.setCollision(tile, collisions[tile]);
             }
         }
     }

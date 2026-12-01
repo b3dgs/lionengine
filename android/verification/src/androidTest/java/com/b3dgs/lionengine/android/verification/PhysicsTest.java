@@ -394,6 +394,92 @@ public final class PhysicsTest
     }
 
     /**
+     * A one-way platform holds an object falling onto its top and lets an object rise through it from below, which
+     * then lands on it (ADR-0130, PlatformCollisionTest).
+     */
+    @Test
+    public void testPlatforms()
+    {
+        final World world = new World();
+        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+        final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        final CollisionSystem collision = new CollisionSystem(world,
+                                                              transformables,
+                                                              collidables,
+                                                              movables,
+                                                              jumpables,
+                                                              boxes(new Box(8.0, 0.5, 16.0, 1.0)));
+        collision.setPlatformQuery(boxes(new Box(5.0, 3.5, 4.0, 1.0)));
+        world.addSystem(collision, CollisionSystem.SLOT);
+        final double[][] starts =
+        {
+            {
+                4.5, 6.0, 0.0
+            },
+            {
+                5.5, 1.25, 9.0
+            }
+        };
+        final long[] ids = new long[starts.length];
+        for (int i = 0; i < starts.length; i++)
+        {
+            ids[i] = world.create();
+            final Transformable transformable = transformables.add(ids[i]);
+            transformable.setPosition(starts[i][0], starts[i][1]);
+            transformable.setPreviousPosition(starts[i][0], starts[i][1]);
+            movables.add(ids[i]).setVelocity(0.0, starts[i][2]);
+            gravities.add(ids[i]).setAcceleration(-9.81);
+            collidables.add(ids[i]).setSize(0.5, 0.5);
+            jumpables.add(ids[i]);
+        }
+        world.flush();
+
+        for (int i = 0; i < 120; i++)
+        {
+            world.update(1.0 / 60.0);
+        }
+
+        for (final long id : ids)
+        {
+            assertEquals(4.25, transformables.get(id).getY(), 0.0);
+            assertTrue(jumpables.get(id).isGrounded());
+        }
+        assertTrue(collision.getPlatformQuery() != null);
+    }
+
+    /**
+     * Returns a shape query over fixed boxes.
+     *
+     * @param shapes The boxes.
+     * @return The query.
+     */
+    private static ShapeQuery boxes(Box... shapes)
+    {
+        return (area, results) ->
+        {
+            int count = 0;
+            for (final Box shape : shapes)
+            {
+                if (shape.overlaps(area))
+                {
+                    if (count < results.length)
+                    {
+                        results[count].set(shape);
+                    }
+                    count++;
+                }
+            }
+            return count;
+        };
+    }
+
+    /**
      * At every step duration, an object resting on a tile floor jumps on a press, its vertical velocity replaced by
      * the impulse then accelerated by the gravity of the step, and no longer grounded; with the variable height on, an
      * early release while ascending halves the upward velocity (JumpSystemTest).
