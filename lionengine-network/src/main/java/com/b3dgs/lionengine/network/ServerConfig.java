@@ -29,8 +29,9 @@ package com.b3dgs.lionengine.network;
  * <ul>
  * <li>Server name: 1 to {@value #MAX_NAME_LENGTH} characters (UTF-16 code units) after trimming, without control
  * character, kept trimmed; sent to each client at its acceptance.</li>
- * <li>Game id: a registry id {@code namespace:name} (ADR-0032), and game version: any {@code int}; a client of
- * another id or version is refused with {@link RejectReason#GAME_MISMATCH}.</li>
+ * <li>Game id: a registry id {@code namespace:name} (ADR-0032) of at most {@value #MAX_GAME_ID_LENGTH} characters, so
+ * that the information answer of a server fits 512 bytes ({@link ServerInfo}), and game version: any {@code int}; a
+ * client of another id or version is refused with {@link RejectReason#GAME_MISMATCH}.</li>
  * <li>Game message types ({@link MessageType}): none by default, registered in the same order as on the clients; and
  * extra content hash: {@code 0} by default, {@code multiplayer} passing the hash of its replication schema; both make
  * the content hash ({@link #getContentHash()}), a client of another content hash being refused with
@@ -52,6 +53,8 @@ public final class ServerConfig
 {
     /** Longest server or player name after trimming, in UTF-16 code units. */
     public static final int MAX_NAME_LENGTH = Names.MAX_LENGTH;
+    /** Longest game id, in characters (ADR-0110). */
+    public static final int MAX_GAME_ID_LENGTH = 64;
     /** Default maximum number of players, the host's own player included. */
     public static final int DEFAULT_MAX_PLAYERS = 16;
     /** Lowest maximum number of players. */
@@ -81,7 +84,7 @@ public final class ServerConfig
     private static final String ERROR_NAME = "Server name empty or over 24 characters after trimming, or with a "
                                              + "control character: ";
     /** Error message of an invalid game id. */
-    private static final String ERROR_GAME_ID = "Game id not a registry id namespace:name: ";
+    private static final String ERROR_GAME_ID = "Game id not a registry id namespace:name of at most 64 characters: ";
     /** Error message of a maximum number of players out of range. */
     private static final String ERROR_MAX_PLAYERS = "Maximum players out of [1, 64]: ";
     /** Error message of a step rate out of range. */
@@ -110,11 +113,11 @@ public final class ServerConfig
      *
      * @param gameId The game id.
      * @return The game id.
-     * @throws IllegalArgumentException If not a registry id.
+     * @throws IllegalArgumentException If not a registry id of at most {@value #MAX_GAME_ID_LENGTH} characters.
      */
     static String checkGameId(String gameId)
     {
-        if (!Names.isRegistryId(gameId))
+        if (!Names.isRegistryId(gameId) || gameId.length() > MAX_GAME_ID_LENGTH)
         {
             throw new IllegalArgumentException(ERROR_GAME_ID + gameId);
         }
@@ -164,7 +167,8 @@ public final class ServerConfig
      *
      * @param serverName The server name, 1 to {@value #MAX_NAME_LENGTH} characters after trimming, without control
      *            character.
-     * @param gameId The game id, a registry id {@code namespace:name}.
+     * @param gameId The game id, a registry id {@code namespace:name} of at most {@value #MAX_GAME_ID_LENGTH}
+     *            characters.
      * @param gameVersion The game version.
      * @throws IllegalArgumentException If the server name or the game id is invalid ({@code null} included).
      */

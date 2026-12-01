@@ -18,13 +18,14 @@ package com.b3dgs.lionengine.network;
 
 /**
  * Cause of a received packet that was dropped and counted instead of being processed (REQ-NET-003, REQ-NET-012,
- * REQ-NET-014, ADR-0039 sections 2 and 4, ADR-0100, ADR-0103).
+ * REQ-NET-013, REQ-NET-014, ADR-0039 sections 2, 4 and 11, ADR-0100, ADR-0103, ADR-0110).
  *
  * <p>
  * A received packet is checked in this order: its size, its checksum, its type, then, by the session, its sender,
  * its token or nonce, its sequence, and its content. Nothing is thrown into game code. The counts are read per
- * connection with {@link ConnectionStats#getDrops(DropCause)}, and for the senders without a connection with
- * {@link NetworkServer#getDrops(DropCause)}.
+ * connection with {@link ConnectionStats#getDrops(DropCause)}, for the senders without a connection with
+ * {@link NetworkServer#getDrops(DropCause)}, and for the answers to a discovery with
+ * {@link Discovery#getDrops(DropCause)}.
  * </p>
  *
  * @since 11.0.0
@@ -37,7 +38,7 @@ public enum DropCause
     CHECKSUM,
     /** Unknown packet type. */
     UNKNOWN_TYPE,
-    /** Content read past its end, holding a value out of its range, or a connect request not padded. */
+    /** Content read past its end, holding a value out of its range, or a connect or information request not padded. */
     MALFORMED,
     /** Session token, or nonce of a join, not the one of the connection of the sender. */
     TOKEN,
@@ -46,5 +47,11 @@ public enum DropCause
     /** Sequence already received, or more than 32 older than the newest one received. */
     DUPLICATE,
     /** Packet type not expected in the state of the connection, such as data before the acceptance. */
-    UNEXPECTED
+    UNEXPECTED,
+    /**
+     * Over a limit of the receiver: an information request from an address answered less than 0.1 s before, or from
+     * a new address while the server keeps the answer times of 256 addresses; an answer beyond the 256 servers a
+     * {@link Discovery} keeps (ADR-0110).
+     */
+    LIMIT
 }

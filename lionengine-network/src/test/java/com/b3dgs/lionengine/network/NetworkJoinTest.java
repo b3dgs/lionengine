@@ -552,7 +552,7 @@ final class NetworkJoinTest
             pad(auth, UdpTransport.DEFAULT_MAX_PAYLOAD);
             peer.send(rig.getAddress());
 
-            peer.send(rig.getAddress(), PacketType.INFO_REQUEST, 0L, 0);
+            peer.send(rig.getAddress(), PacketType.INFO_RESPONSE, 0L, 0);
             rig.step();
 
             assertEquals(0, peer.drain());

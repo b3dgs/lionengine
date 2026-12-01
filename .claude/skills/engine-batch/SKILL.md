@@ -76,8 +76,15 @@ Measured in a 4-processor cloud container (2026-11-28):
   `target/surefire-reports/TEST-*.xml`. With `-q`, a successful run prints nothing.
 - To find exact step numbers or values for an example or a test, write a temporary probe test that dumps the
   state per step into the scratchpad, read it, then delete the probe before committing.
-- Device tests under `android/` cannot run without an Android SDK. Check their logic on the JVM with a temporary
-  JUnit 5 copy in the module's test sources, run it, delete it, and say so in the pull request.
+- Device tests under `android/` need an emulator, which the container cannot start (no `/dev/kvm`). Check their logic
+  on the JVM with a temporary JUnit 5 copy in the module's test sources, run it, delete it, and say so in the pull
+  request. The rest of the Android build runs locally (network batch 7, 2026-12-01): unzip the latest
+  `commandlinetools-linux-*_latest.zip` of `dl.google.com/android/repository` into
+  `<scratchpad>/android-sdk/cmdline-tools/latest`, accept the licenses (`yes | sdkmanager --sdk_root=... --licenses`),
+  install `"platforms;android-37" platform-tools`, then after `mvn -B -q install -DskipTests` run in `android/`
+  `ANDROID_HOME=<sdk> ./gradlew --no-daemon :api-lint:lintDebug :verification:verifyDebugDex
+  :verification:verifyReleaseDex :verification:assembleDebugAndroidTest` (lint, D8, R8, test APK; a few minutes the
+  first time, the Gradle plugin downloading the build tools itself).
 
 ## 4. Pre-push sequence
 

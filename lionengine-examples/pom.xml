@@ -132,6 +132,14 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- ADR-0045: the fake multicast lock of the discovery example test (ADR-0110). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- ADR-0045: the fake input device of the input example tests. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

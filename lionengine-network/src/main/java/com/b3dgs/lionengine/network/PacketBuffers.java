@@ -101,14 +101,14 @@ final class PacketBuffers
     }
 
     /**
-     * Checks whether the packet loaded in the reader, refused for its checksum, is a connect request of another
-     * protocol version.
+     * Checks whether the packet loaded in the reader, refused for its checksum, is a connect or information request of
+     * another protocol version.
      *
-     * @return {@code true} if so.
+     * @return {@link PacketType#CONNECT_REQUEST} or {@link PacketType#INFO_REQUEST} if so, {@code null} otherwise.
      */
-    boolean isForeignRequest()
+    PacketType getForeignRequest()
     {
-        return codec.isForeignRequest(reader);
+        return codec.getForeignRequest(reader);
     }
 
     /**

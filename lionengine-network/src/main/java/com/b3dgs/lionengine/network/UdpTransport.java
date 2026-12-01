@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.network;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.SocketException;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.channels.DatagramChannel;
@@ -27,7 +28,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Transport over one non-blocking UDP socket (REQ-NET-002, REQ-NET-016, ADR-0039 section 1, ADR-0101).
+ * Transport over one non-blocking UDP socket (REQ-NET-002, REQ-NET-013, REQ-NET-016, ADR-0039 sections 1 and 11,
+ * ADR-0101, ADR-0110).
  *
  * <p>
  * A {@code java.nio.channels.DatagramChannel} opened with the calls of Android API 21 only: {@code open()},
@@ -44,6 +46,15 @@ import java.util.Map;
  * and counted. A datagram the system refuses to send (an unreachable network, an address family the socket cannot
  * reach, a full send buffer) is counted ({@link #getSendFailures()}). Port forwarding for internet play is the
  * host's business; host names are not resolved (IP literals only, {@link NetAddress}).
+ * </p>
+ *
+ * <p>
+ * Broadcast: only a transport opened with {@link #openBroadcast()}, the one of a {@link Discovery}, may send to a
+ * broadcast address ({@code SO_BROADCAST}, {@code socket().setBroadcast(true)}, API 1); the others have the option
+ * off. Where the system enforces it (Linux, macOS, Android), a datagram they send to a broadcast address is refused
+ * and counted in {@link #getSendFailures()}, so that a server does not answer a spoofed broadcast source; Windows did
+ * not refuse it from a dual-stack socket, where the padding of the requests and the rate limit of the server still
+ * bound what such an answer sends (ADR-0110).
  * </p>
  *
  * <p>
@@ -85,6 +96,8 @@ public final class UdpTransport implements Transport
     private static final String ERROR_BIND = "Cannot bind a UDP socket to ";
     /** Error message of a socket failing while receiving. */
     private static final String ERROR_RECEIVE = "UDP socket failed while receiving on ";
+    /** Error message of a socket option that cannot be read. */
+    private static final String ERROR_OPTION = "Cannot read the broadcast option of the UDP socket of ";
     /** Error message of a socket that cannot be closed. */
     private static final String ERROR_CLOSE = "Cannot close the UDP socket of ";
     /** Description of the wildcard address. */
@@ -117,7 +130,23 @@ public final class UdpTransport implements Transport
     {
         TransportChecks.checkPort(port);
         TransportChecks.checkMaxPayload(maxPayload);
-        return bind(new InetSocketAddress(port), WILDCARD + port, maxPayload);
+        return bind(new InetSocketAddress(port), WILDCARD + port, maxPayload, false);
+    }
+
+    /**
+     * Opens a transport allowed to send to broadcast addresses, such as {@code 255.255.255.255}, for a
+     * {@link Discovery}: bound to an ephemeral port of every local interface, as {@link #open(int)} (the local address
+     * is the IPv4 wildcard {@code 0.0.0.0}, or {@code ::} on a system with a dual-stack socket, which sends to IPv4
+     * broadcast addresses too), with the default maximum payload ({@link #DEFAULT_MAX_PAYLOAD}). Sending to a
+     * broadcast address needs no permission beyond {@code android.permission.INTERNET} on Android; receiving
+     * broadcasts is the business of the server's device (the Wi-Fi multicast lock).
+     *
+     * @return The transport, open.
+     * @throws NetworkException If the socket cannot be opened, bound or allowed to broadcast.
+     */
+    public static UdpTransport openBroadcast()
+    {
+        return bind(new InetSocketAddress(EPHEMERAL_PORT), WILDCARD + EPHEMERAL_PORT, DEFAULT_MAX_PAYLOAD, true);
     }
 
     /**
@@ -140,7 +169,7 @@ public final class UdpTransport implements Transport
         }
         TransportChecks.checkPort(local.getPort());
         TransportChecks.checkMaxPayload(maxPayload);
-        return bind(local.getSocketAddress(), local.toString(), maxPayload);
+        return bind(local.getSocketAddress(), local.toString(), maxPayload, false);
     }
 
     /**
@@ -149,10 +178,11 @@ public final class UdpTransport implements Transport
      * @param local The local socket address.
      * @param description The local address, for the error message.
      * @param maxPayload The maximum payload, in bytes.
+     * @param broadcast {@code true} to allow sending to broadcast addresses.
      * @return The transport.
-     * @throws NetworkException If the socket cannot be opened or bound.
+     * @throws NetworkException If the socket cannot be opened, bound or allowed to broadcast.
      */
-    private static UdpTransport bind(InetSocketAddress local, String description, int maxPayload)
+    private static UdpTransport bind(InetSocketAddress local, String description, int maxPayload, boolean broadcast)
     {
         final DatagramChannel channel;
         try
@@ -167,6 +197,7 @@ public final class UdpTransport implements Transport
         try
         {
             channel.socket().bind(local);
+            channel.socket().setBroadcast(broadcast);
             channel.configureBlocking(false);
             bound = channel.socket().getLocalSocketAddress();
         }
@@ -260,6 +291,24 @@ public final class UdpTransport implements Transport
     Exception getSendFailure()
     {
         return sendFailure;
+    }
+
+    /**
+     * Tells whether the socket may send to broadcast addresses, for the tests of the package.
+     *
+     * @return {@code true} if {@code SO_BROADCAST} is on.
+     * @throws NetworkException If the socket fails.
+     */
+    boolean isBroadcast()
+    {
+        try
+        {
+            return channel.socket().getBroadcast();
+        }
+        catch (final SocketException exception)
+        {
+            throw new NetworkException(ERROR_OPTION + local, exception);
+        }
     }
 
     /**
