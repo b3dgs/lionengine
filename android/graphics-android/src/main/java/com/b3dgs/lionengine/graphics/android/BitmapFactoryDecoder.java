@@ -45,9 +45,10 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
  * Pixels: straight-alpha packed {@code 0xAARRGGBB}, as {@link PixelBuffer} defines them; the bitmap is decoded
  * unpremultiplied in {@code ARGB_8888}, unscaled, and read with {@code Bitmap.getPixels}, in the sRGB color space from
  * API 26 (an embedded color profile is ignored below). A platform decoder that cannot give unpremultiplied pixels (the
- * palette decoder of the GIF images on API 21) decodes the image premultiplied instead, which {@code getPixels} turns
- * back into the same straight pixels for its fully opaque and fully transparent colors, the only ones of a GIF image.
- * An image without transparency decodes with alpha {@code 255}.
+ * palette decoder of the GIF images up to API 23) decodes the image premultiplied instead, which {@code getPixels}
+ * turns back into the same straight pixels for its fully opaque and fully transparent colors, the only ones of a GIF
+ * image. API 21 and 22 ignore the transparency of a GIF image: its transparent color decodes opaque, with its palette
+ * color (a defect of their platform decoder). An image without transparency decodes with alpha {@code 255}.
  * A lossy format such as JPEG gives the pixels of the platform decoder, which are not bit-identical across Android
  * versions and devices. For an animated image, only the first frame is decoded: always for GIF; an animated WebP gives
  * its first frame where the platform decodes it, and is a decoding error where it does not (older versions). A
@@ -149,7 +150,7 @@ public final class BitmapFactoryDecoder implements ImageDecoder
 
     /**
      * Decodes the pixels of an image whose bounds are known: unpremultiplied, or premultiplied when the platform
-     * decoder cannot give unpremultiplied pixels (the palette decoder of the GIF images on API 21 refuses them).
+     * decoder cannot give unpremultiplied pixels (the palette decoder of the GIF images up to API 23 refuses them).
      *
      * @param bytes The encoded image.
      * @param options The options of the bounds decoding, reused.

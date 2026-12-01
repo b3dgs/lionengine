@@ -44,6 +44,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import android.content.res.AssetManager;
+import android.os.Build;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -115,6 +116,18 @@ public final class BitmapFactoryDecoderTest
     private static AssetManager assets()
     {
         return InstrumentationRegistry.getInstrumentation().getContext().getAssets();
+    }
+
+    /**
+     * Returns the pixel that the transparent color of the GIF image decodes to. API 21 and 22 ignore the transparency
+     * of a GIF image (their Skia attaches the graphic control extension to the file instead of the image, so the
+     * transparent index is never found): the transparent color decodes opaque, with its palette color, black here.
+     *
+     * @return {@link #CLEAR} from API 23, {@link #BLACK} below.
+     */
+    private static int gifTransparent()
+    {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? CLEAR : BLACK;
     }
 
     /**
@@ -412,8 +425,9 @@ public final class BitmapFactoryDecoderTest
     }
 
     /**
-     * An animated GIF gives its first frame, its transparent color as a transparent pixel. On API 21 the palette
-     * decoder of GIF refuses unpremultiplied pixels: the decoder falls back to premultiplied ones, the same here.
+     * An animated GIF gives its first frame, its transparent color as a transparent pixel from API 23 (opaque below,
+     * see {@link #gifTransparent()}). Up to API 23 the palette decoder of GIF refuses unpremultiplied pixels: the
+     * decoder falls back to premultiplied ones, the same here.
      *
      * @throws IOException If reading fails.
      */
@@ -423,7 +437,7 @@ public final class BitmapFactoryDecoderTest
         final PixelBuffer expected = new PixelBuffer(4, 2);
         expected.setPixels(new int[]
         {
-            RED, GREEN, BLUE, CLEAR, WHITE, BLACK, YELLOW, CLEAR
+            RED, GREEN, BLUE, gifTransparent(), WHITE, BLACK, YELLOW, gifTransparent()
         });
 
         assertPixels(expected, decode("animated.gif"));
@@ -476,7 +490,7 @@ public final class BitmapFactoryDecoderTest
         assertEquals(BLOCKS_WIDTH, jpeg.getWidth());
         assertClose(BLUE, jpeg.getPixel(RIGHT, LEFT));
         assertEquals(HALF_RED, webp.getPixel(2, 0));
-        assertEquals(CLEAR, gif.getPixel(3, 1));
+        assertEquals(gifTransparent(), gif.getPixel(3, 1));
         assertEquals(YELLOW, bmp.getPixel(2, 1));
         assertEquals(4, cache.size());
         assertEquals(4, textures.alive.size());
