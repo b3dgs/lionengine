@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ecs;
 
 /**
  * One trait of an {@link ObjectDefinition}, without its trait class: what the definition needs to create objects and
- * to refuse a trait type named twice (ADR-0132).
+ * to refuse a trait type named twice (ADR-0134).
  */
 interface DefinedTrait
 {

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Tests of {@link ObjectDefinition}: valid files, the pending-object semantics and every refusal (REQ-RT-007,
- * REQ-DEF-001, REQ-DEF-002, REQ-ECS-011, ADR-0032, ADR-0132).
+ * REQ-DEF-001, REQ-DEF-002, REQ-ECS-011, ADR-0032, ADR-0134).
  */
 final class ObjectDefinitionTest
 {

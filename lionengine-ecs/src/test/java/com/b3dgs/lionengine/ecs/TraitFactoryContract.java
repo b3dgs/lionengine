@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 
 /**
- * Contract suite of a {@link TraitFactory} (ADR-0045, ADR-0132, REQ-RT-007, REQ-DEF-002).
+ * Contract suite of a {@link TraitFactory} (ADR-0045, ADR-0134, REQ-RT-007, REQ-DEF-002).
  *
  * <p>
  * Published in the {@code ecs} test JAR: every trait factory, the standard ones of {@code traits} and those of games,

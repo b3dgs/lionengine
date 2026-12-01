@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.Registry;
 
 /**
  * The trait factories of one world, by registry id: what an object definition file may name (REQ-RT-007,
- * REQ-DEF-002, REQ-DEF-003, ADR-0020, ADR-0032, ADR-0117, ADR-0132).
+ * REQ-DEF-002, REQ-DEF-003, ADR-0020, ADR-0032, ADR-0117, ADR-0134).
  *
  * <p>
  * The game creates it for a world and registers, at startup and before reading any definition, each trait type a file

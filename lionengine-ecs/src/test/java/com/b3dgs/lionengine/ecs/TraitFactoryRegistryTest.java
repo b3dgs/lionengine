@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Tests of {@link TraitFactoryRegistry}: registration, id rules, duplicates, independent registries (REQ-RT-007,
- * REQ-DEF-003, ADR-0132).
+ * REQ-DEF-003, ADR-0134).
  */
 final class TraitFactoryRegistryTest
 {

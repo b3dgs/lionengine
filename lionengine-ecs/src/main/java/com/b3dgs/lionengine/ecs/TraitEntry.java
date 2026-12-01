@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.ecs;
 
 /**
- * One trait of an {@link ObjectDefinition}: the storage of its type and the initializer its factory read (ADR-0132).
+ * One trait of an {@link ObjectDefinition}: the storage of its type and the initializer its factory read (ADR-0134).
  *
  * @param <T> The trait class.
  */

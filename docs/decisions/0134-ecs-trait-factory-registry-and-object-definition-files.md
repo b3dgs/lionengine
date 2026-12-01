@@ -1,4 +1,4 @@
-# ADR-0132 — ECS batch 7: the trait factory registry and object definition files
+# ADR-0134 — ECS batch 7: the trait factory registry and object definition files
 
 - Status: ACCEPTED
 - Date: 2026-12-01

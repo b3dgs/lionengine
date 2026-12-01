@@ -88,7 +88,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and each row
  * from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query reads
  * the cells, every change by {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)}
- * changes the collision at once, for the next query.
+ * changes the collision at once, for the next query. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
+ * tile has the property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
+ * the same rules; {@code map::queryPlatforms} is the shape query of the platforms of the collision system.
  * </p>
  *
  * <p>
@@ -675,6 +677,41 @@ public final class TileMap implements ShapeQuery
     @Override
     public int query(Box area, Box[] results)
     {
+        return query(area, results, TileCollision.SOLID);
+    }
+
+    /**
+     * Finds the one-way platform cells overlapping an area (REQ-MAP-009, ADR-0132): the cells whose tile has the
+     * property {@link TileCollision#ONE_WAY}, each as its full box in the world placement of the map, by the rules of
+     * {@link #query(Box, Box[])}: the strict overlap test, rows from the bottom up and each row from the left, one box
+     * per cell, the area clipped to the map, nothing allocated. The method reference {@code map::queryPlatforms} is the
+     * {@link ShapeQuery} of the platforms given to the collision system of the standard traits, which decides that an
+     * object lands on a platform only when falling onto its top.
+     *
+     * @param area The queried area, in world meters, read only and not kept.
+     * @param results The boxes receiving the found cells, none {@code null} up to the written count, not kept.
+     * @return The number of platform cells overlapping the area, possibly greater than {@code results.length}.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the map is closed (checked first).
+     * @since 11.0.0
+     */
+    public int queryPlatforms(Box area, Box[] results)
+    {
+        return query(area, results, TileCollision.ONE_WAY);
+    }
+
+    /**
+     * Finds the cells of a collision property overlapping an area.
+     *
+     * @param area The queried area, in world meters.
+     * @param results The boxes receiving the found cells.
+     * @param collision The collision property of the found cells, not {@link TileCollision#EMPTY}.
+     * @return The number of cells found.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the map is closed (checked first).
+     */
+    private int query(Box area, Box[] results, TileCollision collision)
+    {
         checkOpen();
         if (area == null || results == null)
         {
@@ -691,7 +728,7 @@ public final class TileMap implements ShapeQuery
             final double half = tileSize * HALF;
             if (Box.overlaps(y - half, y + half, area.getMinY(), area.getMaxY()))
             {
-                count = queryRow(area, results, count, ty, firstColumn, lastColumn);
+                count = queryRow(area, results, count, ty, firstColumn, lastColumn, collision);
             }
         }
         return count;
@@ -795,7 +832,7 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Writes the solid cells of a row overlapping an area, from the left.
+     * Writes the cells of a collision property of a row overlapping an area, from the left.
      *
      * @param area The area.
      * @param results The boxes receiving the found cells.
@@ -803,9 +840,16 @@ public final class TileMap implements ShapeQuery
      * @param ty The row, inside the map, whose cells overlap the area vertically.
      * @param firstColumn The first column to visit.
      * @param lastColumn The last column to visit.
+     * @param collision The collision property of the found cells.
      * @return The number of cells found up to this row included.
      */
-    private int queryRow(Box area, Box[] results, int found, int ty, int firstColumn, int lastColumn)
+    private int queryRow(Box area,
+                         Box[] results,
+                         int found,
+                         int ty,
+                         int firstColumn,
+                         int lastColumn,
+                         TileCollision collision)
     {
         final double half = tileSize * HALF;
         final double y = originY + (ty + HALF) * tileSize;
@@ -814,7 +858,7 @@ public final class TileMap implements ShapeQuery
         for (int tx = firstColumn; tx <= lastColumn; tx++)
         {
             final double x = originX + (tx + HALF) * tileSize;
-            if (isSolid(cells[row + tx]) && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
+            if (has(cells[row + tx], collision) && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
             {
                 if (count < results.length)
                 {
@@ -827,14 +871,15 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Tells whether the tile of a cell is solid.
+     * Tells whether the tile of a cell has a collision property.
      *
      * @param tile The tile of the cell, or {@link #EMPTY}.
-     * @return {@code true} if the cell is not empty and its tile has the property {@link TileCollision#SOLID}.
+     * @param collision The collision property.
+     * @return {@code true} if the cell is not empty and its tile has the property.
      */
-    private boolean isSolid(int tile)
+    private boolean has(int tile, TileCollision collision)
     {
-        return tile != EMPTY && tileset.isSolid(tile);
+        return tile != EMPTY && tileset.getCollisionUnchecked(tile) == collision;
     }
 
     /**

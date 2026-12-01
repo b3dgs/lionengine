@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ecs;
 
 /**
  * Sets a pooled trait instance to the parameters a {@link TraitFactory} read from a definition file (REQ-RT-007,
- * ADR-0117, ADR-0132).
+ * ADR-0117, ADR-0134).
  *
  * <p>
  * Returned by {@link TraitFactory#read(com.b3dgs.lionengine.Configuration)} and kept by the {@link ObjectDefinition}.

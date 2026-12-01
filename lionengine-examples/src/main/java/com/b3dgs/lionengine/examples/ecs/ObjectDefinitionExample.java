@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.ecs.World;
 
 /**
  * Creates objects from an object definition file: bombs with a {@link Fuse} and a {@link Spot} (REQ-RT-007,
- * REQ-DEF-001, REQ-DEF-002, ADR-0032, ADR-0117, ADR-0132).
+ * REQ-DEF-001, REQ-DEF-002, ADR-0032, ADR-0117, ADR-0134).
  *
  * <p>
  * Steps: register the trait types in the world, then a {@link TraitFactory} per registry id in a

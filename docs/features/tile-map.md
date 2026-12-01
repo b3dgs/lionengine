@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `tilemap`, `graphics` (sprite sheet), `render-api`, `resources`, `physics`, `core` (JSON reader), `test-support`, `examples`
-- Requirements: `REQ-MAP-001` to `REQ-MAP-008`, `REQ-DEF-001`, `REQ-DEF-002`
+- Requirements: `REQ-MAP-001` to `REQ-MAP-009`, `REQ-DEF-001`, `REQ-DEF-002`
 - Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md), [`ADR-0087`](../decisions/0087-tile-map-viewport-rendering.md), [`ADR-0088`](../decisions/0088-tile-map-loader-contract-and-tiled-json-loader.md), [`ADR-0089`](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md), [`ADR-0090`](../decisions/0090-tile-map-collision-shape-query-and-placement.md)
 - Open questions involved: none
 
@@ -15,7 +15,7 @@ Single-layer tile maps built on the sprite sheet: manual editing, loading from a
 
 ## Out of scope
 
-Several layers (candidate); one-way tiles and slopes (later, ADR-0034); chunked storage and render caches (only after a benchmark shows a need, ADR-0028); the camera (the caller passes a pixel rectangle).
+Several layers (candidate); slopes (later, ADR-0034); chunked storage and render caches (only after a benchmark shows a need, ADR-0028); the camera (the caller passes a pixel rectangle).
 
 ## Expected behavior
 
@@ -38,10 +38,11 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 3. Loader contract with an in-memory format, then the Tiled JSON loader (`REQ-MAP-004`).
 4. Auto-tiling rules and destruction, tile-changed listener (`REQ-MAP-006`, `REQ-MAP-007`, `REQ-MAP-002`).
 5. Tile collision through the `physics` shape query (`REQ-MAP-008`).
+6. One-way platform tiles, found by a platform query and landed on by the push-out of the standard traits (`REQ-MAP-009`, ADR-0132), added at the owner's request for the platform game of the showcase.
 
-## State (2026-11-29)
+## State (2026-12-01)
 
-Batches 1 to 5 are done.
+Batches 1 to 6 are done.
 
 Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference and its release, with the example `TileMapExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0086](../decisions/0086-tile-map-grid-tileset-handle-and-close.md) (owner answers and delegation of the batch):
 
@@ -83,6 +84,13 @@ Batch 5 (2026-11-29), tile collision through the `physics` shape query, with the
 - `TiledMapLoader` reads the tileset array `tiles`: `id` required, in `[0, tilecount)`, once; the property `collision`, type `string` (the default), `"empty"` or `"solid"`; a tile without it is empty; every other type or value, a bad `id`, a duplicate and wrong JSON types refused with a `DefinitionException` before the sheet enters the group; other tile fields and properties ignored, the first of a property given twice read.
 - Tests: `TileMapShapeQueryContractTest` (the `physics` suite bound to the map), `TileMapCollisionTest`, `TileMapAllocationTest.testQueryAllocatesNothing` (10,000 queries, 1 KiB tolerance), `TiledMapLoaderTest` (property `collision`), `TileCollisionExampleTest`, `TileMapPushOutTest` (`CollisionSystem` on a real map, in the `examples` tests: landing, wall, a destroyed floor tile, an empty-collision tile, the placement); device tests `TileMapTest.testCollision` and `testLoadCollision` on API 21.
 
+Batch 6 (2026-12-01), one-way platform tiles, with the example `OneWayPlatformExample` and its API-index row, in the pull request of the platform game of the showcase. The details follow [ADR-0132](../decisions/0132-one-way-platform-tiles.md) (owner answer "engine first", details under the owner's delegation):
+
+- `TileCollision.ONE_WAY`; the Tiled tile property `collision` accepts `"one-way"` (any other value refused with `Collision neither empty, solid nor one-way: <value>`).
+- `TileMap.queryPlatforms(area, results)`: the `ONE_WAY` cells with the rules of `query`, which keeps the `SOLID` cells only; `map::queryPlatforms` is the `ShapeQuery` of the platforms.
+- `CollisionSystem.setPlatformQuery(ShapeQuery)` and `getPlatformQuery()` (`traits`): in the Y pass of an object moving down, a platform overlapping its box whose top is at or under the bottom of the box at the previous position counts as a solid shape; never on X, moving up or from under the top. The push-out runs with platforms alone; with neither query nothing is pushed.
+- Tests: `TileMapCollisionTest.testPlatforms`, `TileMapPlatformQueryContractTest`, `TiledMapLoaderTest` (the value `"one-way"`), `PlatformCollisionTest` (in `traits`), `OneWayPlatformExampleTest`; device tests `TileMapTest.testLoadCollision` and `PhysicsTest.testPlatforms`, checked on the JVM with a temporary JUnit 5 copy.
+
 ## Lifecycle and concurrency
 
 Changes run in the update phase only (`REQ-LOOP-003`) on the runtime thread; rendering is read-only (`REQ-LOOP-006`).
@@ -104,10 +112,10 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 
 ## Acceptance criteria
 
-- [x] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3, `REQ-MAP-006` and `REQ-MAP-007` by batch 4, `REQ-MAP-002` by batches 4 and 5, `REQ-MAP-008` by batch 5).
-- [x] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`; batch 4: `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener`, `TileMap.destroy`; batch 5: `TileCollision`, `Tileset.getCollision` and `setCollision`, `TileMap.query`, the placement).
-- [x] Automated tests added and passing (batches 1 to 5).
-- [x] Complete Javadoc (batches 1 to 5).
-- [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`; batch 4: `TileMapDestroyExample`; batch 5: `TileCollisionExample`).
-- [x] No forbidden coupling (REQ-CORE-005) (batches 1 to 5).
-- [x] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`; batch 4: `TileMapTest.testDestroy`, `testLoadAutoTile`; batch 5: `TileMapTest.testCollision`, `testLoadCollision`).
+- [x] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3, `REQ-MAP-006` and `REQ-MAP-007` by batch 4, `REQ-MAP-002` by batches 4 and 5, `REQ-MAP-008` by batch 5, `REQ-MAP-009` by batch 6).
+- [x] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`; batch 4: `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener`, `TileMap.destroy`; batch 5: `TileCollision`, `Tileset.getCollision` and `setCollision`, `TileMap.query`, the placement; batch 6: `TileCollision.ONE_WAY`, `TileMap.queryPlatforms`, `CollisionSystem.setPlatformQuery`).
+- [x] Automated tests added and passing (batches 1 to 6).
+- [x] Complete Javadoc (batches 1 to 6).
+- [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`; batch 4: `TileMapDestroyExample`; batch 5: `TileCollisionExample`; batch 6: `OneWayPlatformExample`).
+- [x] No forbidden coupling (REQ-CORE-005) (batches 1 to 6).
+- [x] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`; batch 4: `TileMapTest.testDestroy`, `testLoadAutoTile`; batch 5: `TileMapTest.testCollision`, `testLoadCollision`; batch 6: `testLoadCollision` extended, `PhysicsTest.testPlatforms`).

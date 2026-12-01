@@ -1,0 +1,205 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.meadow;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.showcase.GameSounds;
+import com.b3dgs.lionengine.showcase.ShowcaseGame;
+
+/**
+ * Fox Hop on any platform, and what its scenes share: the settings, the input, the images, the sounds and the
+ * background, over the frame of a {@link ShowcaseGame} (REQ-DOC-001, ADR-0133).
+ *
+ * <p>
+ * The game runs at a logical frame of {@value #WIDTH} by {@value #HEIGHT} pixels, scaled to the window by whole
+ * factors. Each update step first advances the input, then updates the active scene (the menu or a game). The level,
+ * the images and the sounds are loaded once, here, on the thread that creates the game, and released when the game
+ * ends; nothing the image cache confines to that thread is done while the loop runs. The platform, the render backend,
+ * the input devices and the audio backend are given by the caller: {@link FoxHop} uses the desktop ones, the tests the
+ * headless ones, with the same game code.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class Game extends ShowcaseGame
+{
+    /** Logical frame width in pixels. */
+    public static final int WIDTH = 640;
+    /** Logical frame height in pixels. */
+    public static final int HEIGHT = 360;
+
+    /** Initial capacity of the render commands, above the busiest frame. */
+    private static final int COMMANDS = 1024;
+    /** Events with a sound, by priority. */
+    private static final int[] EVENTS =
+    {
+        Stage.EVENT_OVER,
+        Stage.EVENT_DIE,
+        Stage.EVENT_CLEAR,
+        Stage.EVENT_LIFE,
+        Stage.EVENT_HURT,
+        Stage.EVENT_HEART,
+        Stage.EVENT_STOMP,
+        Stage.EVENT_COIN,
+        Stage.EVENT_BUMP,
+        Stage.EVENT_JUMP
+    };
+    /** Sounds of the events, in the same order. */
+    private static final ResourceKey[] EFFECTS =
+    {
+        Assets.OVER,
+        Assets.DIE,
+        Assets.CLEAR,
+        Assets.LIFE,
+        Assets.HURT,
+        Assets.HEART,
+        Assets.STOMP,
+        Assets.COIN,
+        Assets.BUMP,
+        Assets.JUMP
+    };
+
+    /**
+     * Creates the game on a platform, with its menu active once the loop starts.
+     *
+     * @param platform The platform, with the render backend attached, not started.
+     * @param renderer The render backend.
+     * @param clock The clock of the loop.
+     * @param log The log of the game.
+     * @return The game.
+     */
+    public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log)
+    {
+        final Game game = new Game(platform, renderer.getTextureStore());
+        final Runnable input = game.controls.getInput()::advance;
+        game.open(renderer, clock, log, input, new MenuScene(game), new PlayScene(game));
+        return game;
+    }
+
+    /** Game options. */
+    private final Settings settings = new Settings();
+    /** Input. */
+    private final Controls controls = new Controls(settings);
+    /** Level and images. */
+    private final Assets assets;
+    /** Sounds. */
+    private final GameSounds sounds;
+    /** Background. */
+    private final Backdrop backdrop;
+
+    /**
+     * Creates the game and loads the level and the images.
+     *
+     * @param platform The platform.
+     * @param textures The textures of the render backend.
+     */
+    private Game(Platform platform, TextureStore textures)
+    {
+        super(platform, WIDTH, HEIGHT, COMMANDS);
+        final Resources resources = Assets.createResources();
+        assets = new Assets(resources, textures);
+        sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
+        setFont(assets.getFont());
+        backdrop = new Backdrop(assets, getCommands());
+    }
+
+    @Override
+    public InputState getInput()
+    {
+        return controls.getInput().getState();
+    }
+
+    @Override
+    public void attach(AudioBackend backend)
+    {
+        sounds.attach(backend);
+        applyVolumes();
+    }
+
+    @Override
+    protected void release()
+    {
+        sounds.release();
+        assets.release();
+    }
+
+    /**
+     * Applies the volumes of the settings.
+     */
+    void applyVolumes()
+    {
+        sounds.setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Returns the game options.
+     *
+     * @return The settings.
+     */
+    Settings getSettings()
+    {
+        return settings;
+    }
+
+    /**
+     * Returns the input.
+     *
+     * @return The controls.
+     */
+    Controls getControls()
+    {
+        return controls;
+    }
+
+    /**
+     * Returns the level and the images.
+     *
+     * @return The assets.
+     */
+    Assets getAssets()
+    {
+        return assets;
+    }
+
+    /**
+     * Returns the sounds.
+     *
+     * @return The sounds.
+     */
+    GameSounds getSounds()
+    {
+        return sounds;
+    }
+
+    /**
+     * Returns the background.
+     *
+     * @return The backdrop.
+     */
+    Backdrop getBackdrop()
+    {
+        return backdrop;
+    }
+}

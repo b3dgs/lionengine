@@ -894,35 +894,47 @@ final class TiledMapLoaderTest
     }
 
     /**
-     * The values {@code solid} and {@code empty}, with the type {@code string} or no type; other properties and tile
-     * fields are ignored; for a property given twice the first is read; a tile without the property, without
-     * properties, or absent from {@code tiles}, and a tileset without {@code tiles}, are empty.
+     * The values {@code solid}, {@code one-way} and {@code empty}, with the type {@code string} or no type; other
+     * properties and tile fields are ignored; for a property given twice the first is read; a tile without the
+     * property, without properties, or absent from {@code tiles}, and a tileset without {@code tiles}, are empty
+     * (REQ-MAP-008, REQ-MAP-009).
      *
      * @param tiles The {@code tiles} field.
      * @param solids The solid tiles, as a text of the tile digits.
+     * @param platforms The one-way tiles, as a text of the tile digits.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value =
     {
         "\"tiles\": [{\"id\": 2, \"properties\": [{\"name\": \"collision\", \"value\": \"solid\"}]},"
-        + "{\"id\": 0, \"properties\": [{\"name\": \"collision\", \"type\": \"string\", \"value\": \"empty\"}]}]|2",
+        + "{\"id\": 0, \"properties\": [{\"name\": \"collision\", \"type\": \"string\", \"value\": \"empty\"}]}]|2|''",
+        "\"tiles\": [{\"id\": 3, \"properties\": [{\"name\": \"collision\", \"value\": \"one-way\"}]},"
+        + "{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"solid\"}]}]|1|3",
         "\"tiles\": [{\"id\": 5, \"type\": \"wall\", \"probability\": 0.5, \"animation\": [], \"properties\": ["
         + "{\"name\": \"sound\", \"type\": \"int\", \"value\": 3},"
         + "{\"name\": \"collision\", \"value\": \"solid\"},"
-        + "{\"name\": \"collision\", \"value\": \"empty\"}]}]|5",
+        + "{\"name\": \"collision\", \"value\": \"empty\"}]}]|5|''",
         "\"tiles\": [{\"id\": 1}, {\"id\": 3, \"properties\": []},"
-        + "{\"id\": 4, \"properties\": [{\"name\": \"other\", \"value\": \"solid\"}]}]|''",
-        "\"tiles\": []|''",
-        "''|''"
+        + "{\"id\": 4, \"properties\": [{\"name\": \"other\", \"value\": \"solid\"}]}]|''|''",
+        "\"tiles\": []|''|''",
+        "''|''|''"
     })
-    void testCollisionValues(String tiles, String solids)
+    void testCollisionValues(String tiles, String solids, String platforms)
     {
         final TileMap map = load(withTiles(tiles));
         final Tileset tileset = map.getTileset();
 
         for (int tile = 0; tile < tileset.getTileCount(); tile++)
         {
-            final TileCollision expected = solids.indexOf('0' + tile) >= 0 ? TileCollision.SOLID : TileCollision.EMPTY;
+            final TileCollision expected;
+            if (solids.indexOf('0' + tile) >= 0)
+            {
+                expected = TileCollision.SOLID;
+            }
+            else
+            {
+                expected = platforms.indexOf('0' + tile) >= 0 ? TileCollision.ONE_WAY : TileCollision.EMPTY;
+            }
             assertSame(expected, tileset.getCollision(tile), "Tile " + tile);
         }
         map.close();
@@ -950,10 +962,10 @@ final class TiledMapLoaderTest
         "\"tiles\": [{\"id\": 1, \"properties\": [3]}]|Expected",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"type\": \"file\", "
         + "\"value\": \"solid\"}]}]|Property collision not a string: file",
-        "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"one-way\"}]}]"
-        + "|Collision neither empty nor solid: one-way",
+        "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"one_way\"}]}]"
+        + "|Collision neither empty, solid nor one-way: one_way",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"SOLID\"}]}]"
-        + "|Collision neither empty nor solid: SOLID",
+        + "|Collision neither empty, solid nor one-way: SOLID",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": true}]}]|Expected",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\"}]}]|Missing value"
     })

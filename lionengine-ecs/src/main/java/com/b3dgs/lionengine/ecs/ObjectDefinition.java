@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * An object definition file, read once, creating any number of objects (REQ-RT-007, REQ-DEF-001, REQ-DEF-002,
- * ADR-0032, ADR-0117, ADR-0132).
+ * ADR-0032, ADR-0117, ADR-0134).
  *
  * <p>
  * <b>File.</b> Standard JSON read by the strict {@link JsonReader} of {@code core}; the caller opens the file through

@@ -1,0 +1,706 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.meadow;
+
+import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.traits.Collidable;
+import com.b3dgs.lionengine.traits.CollisionSystem;
+import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.Transformable;
+
+/**
+ * The rules of a game: one level, played life after life, from the start to the den.
+ *
+ * <p>
+ * Each update step runs the world of the {@link Actors} once, then the rules read what happened: a fox falling onto a
+ * monster stomps it and bounces, higher while the jump key is held, and a chain of stomps before landing doubles the
+ * points; any other contact with a monster hurts the fox, knocks it back and makes it safe for a while; a coin touched
+ * is taken; a bonus block hit from below gives its coin or its heart, a brick only bumps; the den clears the level.
+ * The fox loses a life when its health is gone or when it falls into a pit: the level starts again from the beginning,
+ * with full health, the score and the coins kept; with no life left the game is over. The time counts while the fox
+ * runs. The events of a step tell the scene what to play and show.
+ * </p>
+ */
+final class Stage
+{
+    /** Event: the fox jumped. */
+    static final int EVENT_JUMP = 1;
+    /** Event: a coin was taken. */
+    static final int EVENT_COIN = 1 << 1;
+    /** Event: a monster was stomped. */
+    static final int EVENT_STOMP = 1 << 2;
+    /** Event: the fox was hurt. */
+    static final int EVENT_HURT = 1 << 3;
+    /** Event: a block was hit from below. */
+    static final int EVENT_BUMP = 1 << 4;
+    /** Event: a heart was taken. */
+    static final int EVENT_HEART = 1 << 5;
+    /** Event: an extra life. */
+    static final int EVENT_LIFE = 1 << 6;
+    /** Event: the fox lost a life. */
+    static final int EVENT_DIE = 1 << 7;
+    /** Event: the level is cleared. */
+    static final int EVENT_CLEAR = 1 << 8;
+    /** Event: the game is over. */
+    static final int EVENT_OVER = 1 << 9;
+    /** Event: a life starts. */
+    static final int EVENT_START = 1 << 10;
+
+    /** Slot of the rules of the contacts, after the collision (4000) and before the lifetime (5000). */
+    private static final int CONTACT_SLOT = 4500;
+    /** Speed of a defeated flyer, thrown up before it falls. */
+    private static final double FALL_LIFT = 4.0;
+    /** Center of a tile, from its corner, in meters. */
+    private static final double CENTER = 0.5;
+    /** Distance from the center of the fox to the side of its head that hits a block, in meters. */
+    private static final double HEAD_SIDE = 0.3;
+    /** Height of the point of a head reaching a block, over the box of the fox. */
+    private static final double HEAD = 0.05;
+
+    /** The level. */
+    private final Level level;
+    /** The map of the level, its tiles changed by the blocks hit. */
+    private final TileMap map;
+    /** The coins left, by tile {@code y * width + x}. */
+    private final boolean[] coinGrid;
+    /** The effects. */
+    private final Effects effects = new Effects();
+    /** The objects of the current life. */
+    private Actors actors;
+    /** State. */
+    private StageState state = StageState.READY;
+    /** Time left of the state, in seconds. */
+    private double clock;
+    /** Health at the start of a life. */
+    private int maxHealth = Tuning.DEFAULT_HEALTH;
+    /** Health. */
+    private int health;
+    /** Lives left, the current one included. */
+    private int lives;
+    /** Score. */
+    private int score;
+    /** Coins taken. */
+    private int coins;
+    /** Time played, in seconds. */
+    private double time;
+    /** Events of the last step. */
+    private int events;
+    /** Events of the next step, raised between two steps. */
+    private int pending;
+    /** Vertical velocity of the fox at the end of the previous step. */
+    private double fall;
+    /** Tile of the block bumping, negative if none. */
+    private int bumpTile = -1;
+    /** Tile the bumping block becomes. */
+    private int bumpNext;
+    /** Time left of the bump, in seconds. */
+    private double bumpTime;
+
+    /**
+     * Creates the stage of a level.
+     *
+     * @param level The level.
+     * @param map The map, the size of the level.
+     */
+    Stage(Level level, TileMap map)
+    {
+        this.level = level;
+        this.map = map;
+        coinGrid = new boolean[level.getWidth() * level.getHeight()];
+    }
+
+    /**
+     * Starts a new game.
+     *
+     * @param startLives The lives.
+     * @param startHealth The health of each life.
+     */
+    void start(int startLives, int startHealth)
+    {
+        lives = startLives;
+        maxHealth = startHealth;
+        score = 0;
+        coins = 0;
+        time = 0.0;
+        restart();
+    }
+
+    /**
+     * Starts the level again from the beginning, with full health.
+     */
+    private void restart()
+    {
+        Tiles.fill(map, level);
+        final int width = level.getWidth();
+        for (int tile = 0; tile < coinGrid.length; tile++)
+        {
+            coinGrid[tile] = level.get(tile % width, tile / width) == Level.COIN;
+        }
+        final int startRow = level.getStart() / width;
+        actors = new Actors(map, level.getStart() % width + CENTER, startRow);
+        actors.addSystem(new HeroSystem(actors, width), HeroSystem.SLOT);
+        actors.addSystem(new MonsterSystem(actors, level), MonsterSystem.SLOT);
+        actors.addSystem(stepSeconds -> resolve(), CONTACT_SLOT);
+        for (final int spawn : level.getSpawns())
+        {
+            final int row = spawn / width;
+            actors.addMonster(Kind.of(level.get(spawn % width, row)), spawn % width + CENTER, row);
+        }
+        final int goalRow = level.getGoal() / width;
+        actors.addGoal(level.getGoal() % width + CENTER, goalRow);
+        actors.getWorld().flush();
+        health = maxHealth;
+        bumpTile = -1;
+        fall = 0.0;
+        effects.clear();
+        state = StageState.READY;
+        clock = Tuning.READY_TIME;
+        pending = EVENT_START;
+    }
+
+    /**
+     * Plays one step.
+     *
+     * @param move The direction asked: {@code -1} left, {@code 1} right, {@code 0} none.
+     * @param jump {@code true} while the jump key is held.
+     * @param seconds The time of the step, in seconds.
+     */
+    void update(int move, boolean jump, double seconds)
+    {
+        events = pending;
+        pending = 0;
+        effects.update(seconds);
+        updateBump(seconds);
+        clock = Math.max(0.0, clock - seconds);
+        switch (state)
+        {
+            case READY -> state = clock > 0.0 ? StageState.READY : StageState.PLAYING;
+            case PLAYING -> play(move, jump, seconds);
+            case DYING -> die(seconds);
+            default -> actors.getWorld().update(seconds);
+        }
+    }
+
+    /**
+     * Plays a step of the running fox.
+     *
+     * @param move The direction asked.
+     * @param jump {@code true} while the jump key is held.
+     * @param seconds The time of the step.
+     */
+    private void play(int move, boolean jump, double seconds)
+    {
+        final long id = actors.getHero();
+        actors.getHeroes().get(id).setIntent(move, jump);
+        actors.getWorld().update(seconds);
+        time += seconds;
+        if (state == StageState.PLAYING)
+        {
+            final Movable movable = actors.getMovables().get(id);
+            final boolean bounced = (events & (EVENT_STOMP | EVENT_HURT)) != 0;
+            if (fall <= 0.0 && movable.getVelocityY() > 0.0 && !bounced)
+            {
+                events |= EVENT_JUMP;
+            }
+            fall = movable.getVelocityY();
+            takeCoins();
+            bump();
+            if (actors.getTransformables().get(id).getY() < Tuning.PIT_DEPTH)
+            {
+                loseLife(false);
+            }
+        }
+    }
+
+    /**
+     * Plays a step of the fox leaving the screen, then starts the next life or ends the game.
+     *
+     * @param seconds The time of the step.
+     */
+    private void die(double seconds)
+    {
+        actors.getWorld().update(seconds);
+        if (clock <= 0.0)
+        {
+            if (lives > 0)
+            {
+                restart();
+            }
+            else
+            {
+                state = StageState.OVER;
+                events |= EVENT_OVER;
+            }
+        }
+    }
+
+    /**
+     * Applies the contacts of the fox found by the collision of this step.
+     */
+    private void resolve()
+    {
+        final long hero = actors.getHero();
+        final CollisionSystem collision = actors.getCollision();
+        for (int pair = 0; pair < collision.getPairCount() && state == StageState.PLAYING; pair++)
+        {
+            final long a = collision.getObjectA(pair);
+            final long b = collision.getObjectB(pair);
+            if (a == hero || b == hero)
+            {
+                touch(a == hero ? b : a);
+            }
+        }
+    }
+
+    /**
+     * Applies the contact of the fox with an object.
+     *
+     * @param other The object.
+     */
+    private void touch(long other)
+    {
+        if (actors.getMonsters().has(other))
+        {
+            if (!actors.getMonsters().get(other).isDefeated())
+            {
+                meet(other);
+            }
+        }
+        else if (actors.getItems().get(other).isGoal())
+        {
+            state = StageState.CLEARED;
+            clock = Tuning.GOAL_TIME;
+            score += Tuning.GOAL_POINTS + health * Tuning.HEALTH_POINTS;
+            events |= EVENT_CLEAR;
+            actors.getHeroes().get(actors.getHero()).setIntent(0, false);
+            final Movable movable = actors.getMovables().get(actors.getHero());
+            movable.setVelocity(0.0, movable.getVelocityY());
+        }
+        else
+        {
+            health = Math.min(maxHealth, health + 1);
+            score += Tuning.HEART_POINTS;
+            events |= EVENT_HEART;
+            actors.getWorld().remove(other);
+        }
+    }
+
+    /**
+     * Applies the contact of the fox with a monster: a stomp when the fox falls onto it, else a hit.
+     *
+     * @param monster The monster.
+     */
+    private void meet(long monster)
+    {
+        final long id = actors.getHero();
+        final Transformable fox = actors.getTransformables().get(id);
+        final Transformable other = actors.getTransformables().get(monster);
+        final double bottom = fox.getPreviousY() - fox.getHeight() / 2.0;
+        final double top = other.getPreviousY() + other.getHeight() / 2.0;
+        final boolean falling = fox.getY() < fox.getPreviousY();
+        if (falling && bottom >= top - Tuning.STOMP_MARGIN)
+        {
+            stomp(monster, other);
+        }
+        else if (actors.getHeroes().get(id).getSafe() <= 0.0)
+        {
+            hurt(fox, other);
+        }
+    }
+
+    /**
+     * Stomps a monster: it is defeated, the fox bounces and scores.
+     *
+     * @param monster The monster.
+     * @param position Its position.
+     */
+    private void stomp(long monster, Transformable position)
+    {
+        final Hero hero = actors.getHeroes().get(actors.getHero());
+        final Movable fox = actors.getMovables().get(actors.getHero());
+        fox.setVelocity(fox.getVelocityX(), hero.isJump() ? Tuning.STOMP_HIGH_BOUNCE : Tuning.STOMP_BOUNCE);
+        final int points = Math.min(Tuning.MAX_STOMP_POINTS, Tuning.STOMP_POINTS << Math.min(hero.getChain(), 3));
+        hero.setChain(hero.getChain() + 1);
+        score += points;
+        events |= EVENT_STOMP;
+        final double top = position.getY() + position.getHeight() / 2.0;
+        effects.add(Effects.MARK, position.getX(), top, 0);
+        effects.add(Effects.POINTS, position.getX(), top, points);
+        defeat(monster);
+    }
+
+    /**
+     * Defeats a monster: a walker stays flat for a moment, a flyer falls out of the screen; neither meets the fox
+     * again.
+     *
+     * @param monster The monster.
+     */
+    private void defeat(long monster)
+    {
+        final Monster trait = actors.getMonsters().get(monster);
+        trait.defeat();
+        final Collidable collidable = actors.getCollidables().get(monster);
+        collidable.setMask(0);
+        final Movable movable = actors.getMovables().get(monster);
+        if (trait.getKind().isWalker())
+        {
+            movable.setVelocity(0.0, movable.getVelocityY());
+            actors.expire(monster, Tuning.SQUASH_TIME);
+        }
+        else
+        {
+            collidable.setTrigger(true);
+            movable.setVelocity(0.0, FALL_LIFT);
+            actors.addGravity(monster);
+            actors.expire(monster, Tuning.FALL_TIME);
+        }
+    }
+
+    /**
+     * Hurts the fox: it loses a health, is knocked back away from the monster and is safe for a while; without health,
+     * it loses a life.
+     *
+     * @param fox The position of the fox.
+     * @param monster The position of the monster.
+     */
+    private void hurt(Transformable fox, Transformable monster)
+    {
+        health--;
+        events |= EVENT_HURT;
+        effects.add(Effects.MARK, (fox.getX() + monster.getX()) / 2.0, (fox.getY() + monster.getY()) / 2.0, 0);
+        if (health <= 0)
+        {
+            loseLife(true);
+        }
+        else
+        {
+            final double away = fox.getX() < monster.getX() ? -1.0 : 1.0;
+            actors.getMovables().get(actors.getHero()).setVelocity(away * Tuning.KNOCK_SPEED, Tuning.KNOCK_LIFT);
+            actors.getHeroes().get(actors.getHero()).hit(Tuning.KNOCK_TIME, Tuning.SAFE_TIME);
+        }
+    }
+
+    /**
+     * Loses a life: the fox stops meeting anything and leaves the screen, thrown up when hit, falling from a pit.
+     *
+     * @param thrown {@code true} to throw the fox up.
+     */
+    private void loseLife(boolean thrown)
+    {
+        final long id = actors.getHero();
+        health = 0;
+        lives--;
+        state = StageState.DYING;
+        clock = Tuning.DEATH_TIME;
+        events |= EVENT_DIE;
+        final Collidable collidable = actors.getCollidables().get(id);
+        collidable.setTrigger(true);
+        collidable.setMask(0);
+        actors.getHeroes().get(id).hit(Tuning.DEATH_TIME, Tuning.DEATH_TIME);
+        actors.getMovables().get(id).setVelocity(0.0, thrown ? Tuning.DEATH_LIFT : 0.0);
+    }
+
+    /**
+     * Takes the coins the fox touches.
+     */
+    private void takeCoins()
+    {
+        final Transformable fox = actors.getTransformables().get(actors.getHero());
+        final int left = (int) Math.floor(fox.getX() - fox.getWidth() / 2.0);
+        final int right = (int) Math.floor(fox.getX() + fox.getWidth() / 2.0);
+        final int bottom = (int) Math.floor(fox.getY() - fox.getHeight() / 2.0);
+        final int top = (int) Math.floor(fox.getY() + fox.getHeight() / 2.0);
+        for (int y = Math.max(0, bottom); y <= Math.min(level.getHeight() - 1, top); y++)
+        {
+            for (int x = Math.max(0, left); x <= Math.min(level.getWidth() - 1, right); x++)
+            {
+                final int tile = y * level.getWidth() + x;
+                if (coinGrid[tile])
+                {
+                    coinGrid[tile] = false;
+                    addCoin();
+                }
+            }
+        }
+    }
+
+    /**
+     * Counts a coin taken, and an extra life every {@value Tuning#COINS_PER_LIFE} coins.
+     */
+    private void addCoin()
+    {
+        coins++;
+        score += Tuning.COIN_POINTS;
+        events |= EVENT_COIN;
+        if (coins % Tuning.COINS_PER_LIFE == 0 && lives < Tuning.MAX_LIVES)
+        {
+            lives++;
+            events |= EVENT_LIFE;
+        }
+    }
+
+    /**
+     * Hits the block over the head of the fox when a rise was stopped by it: a bonus block gives its coin or its heart
+     * and is used, a brick bumps.
+     */
+    private void bump()
+    {
+        final long id = actors.getHero();
+        final boolean stopped = Double.compare(actors.getMovables().get(id).getVelocityY(), 0.0) == 0;
+        if (!actors.getHeroes().get(id).isRising() || !stopped || actors.getJumpables().get(id).isGrounded())
+        {
+            return;
+        }
+        final Transformable fox = actors.getTransformables().get(id);
+        final int y = (int) Math.floor(fox.getY() + fox.getHeight() / 2.0 + HEAD);
+        int x = (int) Math.floor(fox.getX());
+        if (!isBlock(x, y))
+        {
+            final double side = fox.getX() - Math.floor(fox.getX()) < CENTER ? -HEAD_SIDE : HEAD_SIDE;
+            x = (int) Math.floor(fox.getX() + side);
+        }
+        if (isBlock(x, y) && bumpTile < 0)
+        {
+            final int tile = map.get(x, y);
+            bumpTile = y * level.getWidth() + x;
+            bumpNext = tile == Tiles.BONUS ? Tiles.USED : tile;
+            bumpTime = Tuning.BUMP_TIME;
+            map.set(x, y, Tiles.HIDDEN);
+            events |= EVENT_BUMP;
+            if (tile == Tiles.BONUS)
+            {
+                give(x, y);
+            }
+        }
+    }
+
+    /**
+     * Tells whether a tile is a block the fox can hit.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return {@code true} for a brick, a bonus block or a used block.
+     */
+    private boolean isBlock(int x, int y)
+    {
+        if (x < 0 || x >= level.getWidth() || y < 0 || y >= level.getHeight())
+        {
+            return false;
+        }
+        final int tile = map.get(x, y);
+        return tile == Tiles.BRICK || tile == Tiles.BONUS || tile == Tiles.USED;
+    }
+
+    /**
+     * Gives what a bonus block holds: a coin rising out of it, or a heart on top of it.
+     *
+     * @param x The column of the block.
+     * @param y The row of the block.
+     */
+    private void give(int x, int y)
+    {
+        if (level.get(x, y) == Level.HEART_BLOCK)
+        {
+            actors.addHeart(x + CENTER, y + 1.0);
+        }
+        else
+        {
+            effects.add(Effects.COIN, x + CENTER, y + 1.0, 0);
+            addCoin();
+        }
+    }
+
+    /**
+     * Ends the bump of a block once its time is over.
+     *
+     * @param seconds The time of the step.
+     */
+    private void updateBump(double seconds)
+    {
+        if (bumpTile >= 0)
+        {
+            bumpTime -= seconds;
+            if (bumpTime <= 0.0)
+            {
+                map.set(bumpTile % level.getWidth(), bumpTile / level.getWidth(), bumpNext);
+                bumpTile = -1;
+            }
+        }
+    }
+
+    /**
+     * Returns the level.
+     *
+     * @return The level.
+     */
+    Level getLevel()
+    {
+        return level;
+    }
+
+    /**
+     * Returns the objects of the current life.
+     *
+     * @return The actors.
+     */
+    Actors getActors()
+    {
+        return actors;
+    }
+
+    /**
+     * Returns the effects.
+     *
+     * @return The effects.
+     */
+    Effects getEffects()
+    {
+        return effects;
+    }
+
+    /**
+     * Tells whether a coin is left on a tile.
+     *
+     * @param x The column, inside the level.
+     * @param y The row, inside the level.
+     * @return {@code true} if a coin is left.
+     */
+    boolean hasCoin(int x, int y)
+    {
+        return coinGrid[y * level.getWidth() + x];
+    }
+
+    /**
+     * Returns the tile of the block bumping.
+     *
+     * @return The tile, {@code y * width + x}, negative if none.
+     */
+    int getBumpTile()
+    {
+        return bumpTile;
+    }
+
+    /**
+     * Returns the tile drawn for the block bumping.
+     *
+     * @return The tile of the tileset.
+     */
+    int getBumpCell()
+    {
+        return bumpNext == Tiles.USED ? Tiles.BONUS : bumpNext;
+    }
+
+    /**
+     * Returns the progress of the bump.
+     *
+     * @return From {@code 0} at its start to {@code 1} at its end.
+     */
+    double getBumpProgress()
+    {
+        return 1.0 - Math.max(0.0, bumpTime) / Tuning.BUMP_TIME;
+    }
+
+    /**
+     * Returns the state.
+     *
+     * @return The state.
+     */
+    StageState getState()
+    {
+        return state;
+    }
+
+    /**
+     * Returns the time left of the state.
+     *
+     * @return The time, in seconds.
+     */
+    double getClock()
+    {
+        return clock;
+    }
+
+    /**
+     * Returns the events of the last step.
+     *
+     * @return A combination of the event flags.
+     */
+    int getEvents()
+    {
+        return events;
+    }
+
+    /**
+     * Returns the health.
+     *
+     * @return The health.
+     */
+    int getHealth()
+    {
+        return health;
+    }
+
+    /**
+     * Returns the health of a life.
+     *
+     * @return The health.
+     */
+    int getMaxHealth()
+    {
+        return maxHealth;
+    }
+
+    /**
+     * Returns the lives left.
+     *
+     * @return The lives, the current one included.
+     */
+    int getLives()
+    {
+        return lives;
+    }
+
+    /**
+     * Returns the score.
+     *
+     * @return The score.
+     */
+    int getScore()
+    {
+        return score;
+    }
+
+    /**
+     * Returns the coins taken.
+     *
+     * @return The coins.
+     */
+    int getCoins()
+    {
+        return coins;
+    }
+
+    /**
+     * Returns the time played.
+     *
+     * @return The time, in seconds.
+     */
+    double getTime()
+    {
+        return time;
+    }
+}
