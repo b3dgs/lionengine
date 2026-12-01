@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 248" width="680" height="248" role="img" aria-labelledby="t">
+  <title id="t">LionEngine logo proposal 2: minimal geometric lion</title>
+  <polygon points="120.0,58.0 153.0,66.8 177.2,91.0 186.0,124.0 177.2,157.0 153.0,181.2 120.0,190.0 87.0,181.2 62.8,157.0 54.0,124.0 62.8,91.0 87.0,66.8" fill="#BF360C"/>
+    <polygon points="120.0,62.0 146.9,23.5 151.0,70.3" fill="#F57C00"/>
+  <polygon points="151.0,70.3 185.1,58.9 173.7,93.0" fill="#E65100"/>
+  <polygon points="173.7,93.0 220.5,97.1 182.0,124.0" fill="#FB8C00"/>
+  <polygon points="182.0,124.0 208.9,147.8 173.7,155.0" fill="#D84315"/>
+  <polygon points="173.7,155.0 193.5,197.5 151.0,177.7" fill="#F57C00"/>
+  <polygon points="151.0,177.7 143.8,212.9 120.0,186.0" fill="#E65100"/>
+  <polygon points="120.0,186.0 93.1,224.5 89.0,177.7" fill="#FB8C00"/>
+  <polygon points="89.0,177.7 54.9,189.1 66.3,155.0" fill="#D84315"/>
+  <polygon points="66.3,155.0 19.5,150.9 58.0,124.0" fill="#F57C00"/>
+  <polygon points="58.0,124.0 31.1,100.2 66.3,93.0" fill="#E65100"/>
+  <polygon points="66.3,93.0 46.5,50.5 89.0,70.3" fill="#FB8C00"/>
+  <polygon points="89.0,70.3 96.2,35.1 120.0,62.0" fill="#D84315"/>
+  <polygon points="120.0,72.0 74.0,94.0 80.0,142.0 120.0,182.0" fill="#FFC107"/>
+  <polygon points="120.0,72.0 166.0,94.0 160.0,142.0 120.0,182.0" fill="#FFB300"/>
+  <polygon points="120.0,128.0 98.0,148.0 120.0,182.0" fill="#FFF3D0"/>
+  <polygon points="120.0,128.0 142.0,148.0 120.0,182.0" fill="#FFE9A8"/>
+  <polygon points="86.0,108.0 108.0,116.0 90.0,122.0" fill="#1A1A1A"/>
+  <polygon points="154.0,108.0 132.0,116.0 150.0,122.0" fill="#1A1A1A"/>
+  <polygon points="108.0,138.0 132.0,138.0 120.0,152.0" fill="#3E2723"/>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="76" letter-spacing="-2">
+    <text x="252" y="146" fill="#1A1A1A" textLength="388" lengthAdjust="spacingAndGlyphs">Lion<tspan fill="#F57C00">Engine</tspan></text>
+  </g>
+  <polygon points="252,166 640,166 630,176 252,176" fill="#29B6F6"/>
+  <text x="252" y="206" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="600" font-size="20" fill="#616161" textLength="388" lengthAdjust="spacing">JAVA 2D GAME ENGINE</text>
+</svg>

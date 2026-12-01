@@ -2,8 +2,11 @@
 
 # <img src="logo.png" height="240" alt="LionEngine"/>
 
-**A Java 2D game engine, born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.**
+**A Java 2D game engine: one game code base for desktop and Android, testable without a window.**
 
+Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
+
+[![Build](https://github.com/b3dgs/lionengine/actions/workflows/build.yml/badge.svg?branch=rewrite%2Fv11)](https://github.com/b3dgs/lionengine/actions/workflows/build.yml)
 [![Dev](https://img.shields.io/badge/dev-v11.0.0%20SNAPSHOT-yellow.svg)](https://github.com/b3dgs/lionengine/milestone/35)
 [![License](https://img.shields.io/github/license/b3dgs/lionengine)](/LICENSE)
 
@@ -11,38 +14,116 @@
 
 ---
 
-## Architecture
+LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 21) or headless in a test. Version 11 is a rewrite, developed on the branch `rewrite/v11`; the previous engine line stays on `master`.
 
-> Status: **VALIDATED specification** — every requirement and document is validated and backed by the decisions in `docs/decisions/` (ADR-0001 to ADR-0052). The build skeleton, the contract skeleton and the first Phase 1 and 2 batches (core foundation, game loop, scenes, resources, platform and rendering with a desktop window) are implemented; the Android/DEX job proves on every pull request that the shared modules dex and run on Android API 21; the next steps are the remaining batches ([`docs/engine-features.md`](docs/engine-features.md), [`docs/agent-workflow.md`](docs/agent-workflow.md), Handoff). Open points: [`docs/open-questions.md`](docs/open-questions.md).
+<p align="center">
+  <img src="docs/images/showcase-fox-hop.png" width="32%" alt="Fox Hop, the platform game of the showcase"/>
+  <img src="docs/images/showcase-pearl-puff.png" width="32%" alt="Pearl Puff, the maze chase of the showcase"/>
+  <img src="docs/images/showcase-neon-rally.png" width="32%" alt="Neon Rally, the ball game of the showcase"/>
+</p>
+<p align="center"><em>The three games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
 
-**New here? Start with [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md)**: a short, diagram-based explanation readable by anybody.
+## Why LionEngine
 
-### Objective
+- **Same game everywhere.** The game talks to engine contracts only; windows, renderers, input devices and audio outputs are plug-in modules. The examples run one scene unchanged on AWT, LWJGL and Android.
+- **Deterministic by design.** A fixed-step simulation (60 updates per second by default) drawn with interpolation, a seeded random generator, and the same results at 30, 60 or 120 updates per second.
+- **Testable without hardware.** A headless platform, a recording renderer, a fake audio backend and a controllable clock: a whole game runs in a unit test.
+- **Predictable cost.** No reflection, no hidden thread, no allocation on the per-frame paths; 1,000 objects with four behaviors step in about 30 µs on the CI runner.
+- **Documented for people and for AI agents.** Every public type has Javadoc, every capability has a compiled example, and the API index tells which type solves which task.
 
-Describe the architecture of a 2D Java game engine that is independent of its runtime interfaces, in order to allow:
-- incremental addition of features;
-- implementation in independent batches;
-- contracts that can be verified by tests;
-- documentation consistent with the code;
-- AI agents to work without implicit architectural decisions.
+## Features
 
-This branch contains the build skeleton (24 Maven modules, structural checks, CI), the contract skeleton (the cross-module contracts of Phases 1 and 2, compiled and documented) and the complete architecture documentation. The first engine behaviors exist: the core foundation, the fixed-step game loop, the scene manager, the resource providers, and rendering headless and in an AWT window, each with its example (state per area in [`docs/engine-features.md`](docs/engine-features.md)). The Android/DEX job (`android/`, [`docs/android-compatibility.md`](docs/android-compatibility.md)) dexes the shared modules and runs them on an API 21 emulator in CI. The other batches come next (`docs/roadmap.md`).
+| Area | What a game gets |
+|---|---|
+| Game loop and scenes | Fixed-step loop, pause, slow motion, background loading with progress; scenes, overlays (pause menu) and a declared scene flow |
+| Rendering | A logical resolution scaled to any window (fit, whole multiples, stretch), layers and views, windowed, borderless and exclusive full screen, output filters (smooth, pixel-art scaler, CRT, custom and libretro shaders) |
+| Images and sprites | PNG and GIF everywhere (JPEG, BMP, WebP per platform), sprite sheets from JSON, tint, fade, flash, team colors, animations, bitmap text, parallax backgrounds, screen flash and fade |
+| Audio | Short sounds on voices with priorities, random variants, streamed music and playlists, volume groups with fades; WAV and OGG Vorbis on desktop and Android |
+| Objects | Objects with composable traits and ordered systems, queries, objects described in JSON; ready-made movement, gravity, jump (coyote time, jump buffer), collision with layers and triggers, lifetime |
+| Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
+| Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay |
+| Network | A server as the reference with client prediction and interpolation, player list and chat, local discovery, a simulated bad link for tests |
+| Extras | A distance-map path finder, three small complete games in `lionengine-showcase` |
 
-### Getting started
+The detail, area by area, with what works today: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
 
-Requirements: JDK 25 or later and Maven 3.9 (the build refuses an older JDK), Python 3 for the checks.
+## Quick start
 
-- Build, checkstyle, package rule, tests and Javadoc: `mvn -B verify`.
-- One module and what it needs: `mvn -B -pl lionengine-<module> -am verify`.
-- With the platform tests, which open windows and need a display: `mvn -B verify -Pplatform-tests` (on Linux without a display: `xvfb-run -a mvn -B verify -Pplatform-tests`).
-- The benchmarks with their time budgets (tag `benchmark`, ADR-0079): `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark`.
-- Structural checks: `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py` (after the build), `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py`.
-- Play the showcase games of `lionengine-showcase`: Neon Rally (ADR-0104), a two-paddle ball game, Pearl Puff (ADR-0112), a maze chase in a coral reef with a reverse mode, and Fox Hop (ADR-0133), a platform game in a meadow. Run `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff` or `com.b3dgs.lionengine.showcase.meadow.FoxHop` from an IDE, or `mvn -B -q install -DskipTests`, then `mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.reef.PearlPuff` (or the class of another game). Each game runs on the AWT platform, or on the LWJGL platform (a GLFW window drawn with OpenGL, with gamepads) with the launch argument `--lwjgl` (ADR-0138); both offer a CRT setting in the menus, on the CPU with AWT and on the GPU with LWJGL (ADR-0143); the JVM options `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` (and `-XstartOnFirstThread` on macOS) and the `-Dexec.args=--lwjgl` of `exec:java`.
-- Android/DEX verification (also needs the Android SDK, `ANDROID_HOME` set): `mvn -B install`, then in `android/`: `./gradlew :api-lint:lintDebug :verification:verifyDebugDex :verification:verifyReleaseDex :examples:assembleDebug` (lint `NewApi`, D8, R8, the Android examples) followed by `python3 -I scripts/check-api-index.py --android` from the repository root, and `./gradlew :verification:connectedDebugAndroidTest` with an API 21 emulator running ([`docs/android-compatibility.md`](docs/android-compatibility.md)).
+Requirements: JDK 25 or later and Maven 3.9 (the build refuses an older JDK); Python 3 for the checks.
 
-Before writing engine code, read [`docs/implementation-guide.md`](docs/implementation-guide.md): the code-quality gates (b3dgs checkstyle, compiler and Javadoc settings, Sonar) and the Android and performance constraints.
+```bash
+git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
+```
 
-### Reading order
+```bash
+cd lionengine && mvn -B -q install -DskipTests
+```
+
+Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow):
+
+```bash
+mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.FoxHop
+```
+
+The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally` and `com.b3dgs.lionengine.showcase.reef.PearlPuff`. Each one opens in an AWT window; add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE). Both platforms offer a CRT setting in the menus.
+
+A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
+
+```java
+final AwtPlatform platform = new AwtPlatform(320, 240,
+                                             new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT,
+                                                                Collections.emptyList()),
+                                             log.getSink());
+final AwtRenderBackend backend = new AwtRenderBackend(platform);
+platform.attach(backend);
+```
+
+Next steps: the path from nothing to a small game in [`docs/game-development-guide.md`](docs/game-development-guide.md), the type for each task in [`docs/api-index.md`](docs/api-index.md), and one runnable example per capability in [`lionengine-examples`](lionengine-examples).
+
+## Modules
+
+Thirty-five Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
+
+| Group | Modules | Role |
+|---|---|---|
+| Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key |
+| Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
+| Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; libretro shader files |
+| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned) | Objects and behaviors, collision, tile maps, camera, path finding |
+| Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
+| Resource providers | `resources-file`, `resources-memory`, `resources-archive` (planned) | Folders, memory, ZIP archives |
+| Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
+| Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, image decoding, touch and gamepads, `AudioTrack` |
+| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; three small games |
+
+Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.
+
+## Building and checking
+
+| Goal | Command |
+|---|---|
+| Build, checkstyle, tests, Javadoc | `mvn -B verify` |
+| One module and what it needs | `mvn -B -pl lionengine-<module> -am verify` |
+| With the tests that open windows | `mvn -B verify -Pplatform-tests` (Linux without a display: `xvfb-run -a mvn -B verify -Pplatform-tests`) |
+| Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
+| Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py` (after the build), `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
+| Android/DEX verification | [`docs/android-compatibility.md`](docs/android-compatibility.md), section "Android verification job" |
+
+Every command and quality gate: [`docs/implementation-guide.md`](docs/implementation-guide.md).
+
+## Project state
+
+Version 11 is in development. The game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input, and network play are available on the desktop; Android runs the same code with rendering, assets, input and sound, and its last batches are in progress. What is done and what comes next, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
+
+## Contributing
+
+Every branch starts from `rewrite/v11` and every pull request targets it. Read [`AGENTS.md`](AGENTS.md) (the rules, for people and AI agents alike), [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/change-process.md`](docs/change-process.md) first. Most of the engine is written by AI agents under these rules, in small reviewed batches ([`docs/agent-workflow.md`](docs/agent-workflow.md)).
+
+## Documentation
+
+The document index: [`AGENTS.md`](AGENTS.md) section 1 refers to this list.
+
+Reading order:
 
 1. [`AGENTS.md`](AGENTS.md) — mandatory rules for agents.
 2. [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md) — the engine in a few diagrams.
@@ -63,39 +144,41 @@ Before writing engine code, read [`docs/implementation-guide.md`](docs/implement
 17. [`docs/open-questions.md`](docs/open-questions.md) — every `TO BE DEFINED` item, in one place.
 18. [`docs/change-process.md`](docs/change-process.md) — how to modify a feature or add a module consistently.
 
-Building a game with the engine (humans and agents):
-- [`docs/features/`](docs/features/README.md) — one page per implementation batch, in order: the entry point for implementers.
+Building the engine and games with it (people and agents):
+
+- [`docs/features/`](docs/features/README.md) — one page per feature with its implementation batches, in order: the entry point for implementers.
 - [`docs/game-development-guide.md`](docs/game-development-guide.md) — path from nothing to a small game.
 - [`docs/api-index.md`](docs/api-index.md) — find the right types by task.
 - [`docs/agent-workflow.md`](docs/agent-workflow.md) — division of work between local and cloud agents.
-- [`docs/local-agents.md`](docs/local-agents.md) — delegating work to local models: profiles, machine setup, task files, escalation, merge gate, benchmark (VALIDATED; ADR-0053).
+- [`docs/local-agents.md`](docs/local-agents.md) — delegating work to local models: profiles, machine setup, task files, escalation, merge gate, benchmark (ADR-0053).
 - [`docs/local-agent-entry.md`](docs/local-agent-entry.md) — compact entry file of a local worker.
 - [`local-agents/`](local-agents/README.md) — owner's guide, not for agents: how to set up the machines and run the benchmark of the local models.
 - [`docs/templates/LOCAL-TASK-TEMPLATE.md`](docs/templates/LOCAL-TASK-TEMPLATE.md) — task file given to a local worker.
 - [`docs/templates/GAME-AGENTS-TEMPLATE.md`](docs/templates/GAME-AGENTS-TEMPLATE.md) — `AGENTS.md` template for a game repository.
 
 Reference material:
+
 - [`docs/glossary.md`](docs/glossary.md) — terminology.
 - [`docs/traceability.md`](docs/traceability.md) — requirement → decision → test matrix.
 - [`docs/dependencies.md`](docs/dependencies.md) — every dependency with its purpose, license and Android status.
 - [`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md) — note to fill in during a discussion, then hand to an agent to propagate the change consistently.
 - [`docs/templates/FEATURE-TEMPLATE.md`](docs/templates/FEATURE-TEMPLATE.md) — template for a feature batch.
+- [`docs/templates/BATCH-PROMPT-TEMPLATE.md`](docs/templates/BATCH-PROMPT-TEMPLATE.md) — format of the prompt that starts a batch.
 - [`scripts/check-docs.py`](scripts/check-docs.py) — documentation consistency check (`python3 -I scripts/check-docs.py`).
 - [`docs/decisions/ADR-TEMPLATE.md`](docs/decisions/ADR-TEMPLATE.md) — template for an architecture decision.
+- [`docs/logo/`](docs/logo/README.md) — logo proposals.
 
-### Statuses used
+### Statuses used in the documents
 
 - **VALIDATED**: approved decision, binding.
 - **PROPOSED**: suggested direction, open for discussion.
 - **TO BE DEFINED**: missing information; do not guess it. Tracked in [`docs/open-questions.md`](docs/open-questions.md).
 - **OUT OF SCOPE**: not planned for the version concerned.
 
-ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`). `ACCEPTED` means the same thing as `VALIDATED`.
-
-### Essential rule
+ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
 
 In case of contradiction, a `VALIDATED` decision prevails over a proposal. If two validated documents contradict each other, stop the work concerned and ask for clarification. Never silently turn a proposal into a decision.
 
-### Initial state
+## License
 
-All decisions ADR-0001 to ADR-0053 are `ACCEPTED`: technical baseline and units (ADR-0001, ADR-0012 to ADR-0016), game loop, threads, loading and no reflection (ADR-0017 to ADR-0020), object model and modules (ADR-0021, ADR-0022), game workflow and budgets (ADR-0023, ADR-0024), and every feature contract (ADR-0002 to ADR-0011, ADR-0025 to ADR-0030). ADR-0031 to ADR-0035 fixed the remaining defaults (runtime, data files and dependencies, media, camera and ECS, input), ADR-0036 the scene flow, ADR-0037 the package tree, callback types and canonical names, and ADR-0038 and ADR-0039 the network model and protocol, under the owner's delegation of 2026-11-23; ADR-0040 moved the thread hand-off contracts (inbox, asynchronous handles, worker pool, loop control) to `core` after the architecture review, and ADR-0041 to ADR-0044 closed the last questions (Android bytecode level, Maven Central, version 11 display scope, Java 21 shared level with the tested API 21 constraints). ADR-0045 to ADR-0049 come from the skeleton-readiness review requested by the owner the same day: test fixtures with their contracts, display state owned by the platform, `render-api` boundary types, `composition` dependencies, and the interface catalog with the contract-skeleton batch. ADR-0050 and ADR-0051 (2026-11-24, owner answers) move the tests to the latest stable JUnit release and the build to `b3dgs-parent` 3.0.0-SNAPSHOT. Every requirement and document is **VALIDATED**; templates keep `PROPOSED` as the initial status of the items created from them.
+See [`LICENSE`](/LICENSE).
