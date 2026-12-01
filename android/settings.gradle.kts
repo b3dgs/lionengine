@@ -5,10 +5,11 @@
  * It consumes the shared modules installed in the local Maven repository by `mvn -B install` (run from the
  * repository root first) and proves that they dex and run on API 21:
  * - api-lint: compiles the shared modules' sources against android.jar and runs the lint check NewApi as an error;
- * - platform-android: the Android library module of the Android frontend (ADR-0037), so far the Wi-Fi multicast lock
- *   capability (ADR-0110);
+ * - platform-android: the Android library module of the Android frontend (ADR-0037): the platform object with its
+ *   OpenGL ES 2.0 surface (ADR-0114) and the Wi-Fi multicast lock capability (ADR-0110);
  * - verification: an application that depends on the installed shared modules and on platform-android, so that D8
- *   (debug) and R8 (release) process them; its instrumentation tests run on an API 21 emulator.
+ *   (debug) and R8 (release) process them; its instrumentation tests run on an API 21 emulator;
+ * - examples: an application running the engine examples on a device with the Android platform (ADR-0114).
  *
  * Shared modules: the modules of the aggregator pom.xml compiled at the shared level (no jdk.version override,
  * ADR-0044), except lionengine-test-support (test scope only, never shipped). Desktop-only modules set
@@ -83,4 +84,4 @@ gradle.extra["lionengine.version"] = engineVersion
 gradle.extra["lionengine.sharedModules"] = sharedModules
 
 rootProject.name = "lionengine-android"
-include(":api-lint", ":platform-android", ":verification")
+include(":api-lint", ":platform-android", ":verification", ":examples")

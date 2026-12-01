@@ -15,7 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Android platform: the capabilities of an Android device, so far the Wi-Fi multicast lock of a hosting device
- * (ADR-0037, ADR-0110); Android library module of the Gradle build under {@code android/}.
+ * Android platform: the platform object of an Android activity, with its OpenGL ES 2.0 surface, its loop on the GL
+ * thread, its lifecycle events, its log sink and its capabilities, among them the Wi-Fi multicast lock of a hosting
+ * device (ADR-0037, ADR-0110, ADR-0114); Android library module of the Gradle build under {@code android/}.
  */
 package com.b3dgs.lionengine.platform.android;

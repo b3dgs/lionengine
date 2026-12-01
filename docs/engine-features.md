@@ -152,14 +152,14 @@ Works now: the game names its actions ("jump", "fire", "move") and binds each to
 
 ## Platforms
 
-[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md)
+[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/android-frontend.md`](features/android-frontend.md), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md)
 
 - Desktop (Windows, macOS, Linux) through Java AWT: the first reference platform.
-- Android from API level 21, with the same game code (Phase 4).
-- OpenGL rendering on desktop and Android, needed for the CRT filter (Phase 4).
+- Android from API level 21, with the same game code: the game keeps its own activity, draws with OpenGL ES 2.0, reads its assets, plays with touch, keys and gamepads, and hears its sounds (Phase 4).
+- OpenGL rendering on desktop and Android, needed for the CRT filter (Phase 4; Android first).
 - A headless mode for automated tests and servers.
 
-Works now: desktop through Java AWT (a window, the loop on its own thread, events, rendering), desktop sound through Java Sound (example `JavaSoundExample`), and the headless platform for tests (examples `MovingRectangleDesktop`, `HeadlessGameTest`). The Android frontend and OpenGL are not started, apart from the Wi-Fi multicast lock that an Android host holds so that players find it on the local network (module `platform-android`); the shared modules already dex and run on an Android API 21 emulator in CI (Android/DEX job, [`android-compatibility.md`](android-compatibility.md)).
+Works now: desktop through Java AWT (a window, the loop on its own thread, events, rendering), desktop sound through Java Sound (example `JavaSoundExample`), and the headless platform for tests (examples `MovingRectangleDesktop`, `HeadlessGameTest`). On Android a game runs in its own activity: it creates the Android platform there and starts it, and the platform follows the activity by itself, pauses the game in the background and resumes it without a jump, stops it on the back key unless the game vetoes it, and closes the activity when the game ends; the game is drawn with OpenGL ES 2.0, full screen with the system bars hidden, scaled to the screen like on the desktop, with the same pixels as the desktop renderer, smooth or custom shader filters, and it survives the loss of its graphics context (example `MovingRectangleAndroid`, the desktop scene unchanged in an Android application). Android assets, image formats, touch and gamepads, sound, the windowed and full-screen modes and the showcase games come with the next Android batches; the Wi-Fi multicast lock that an Android host holds so that players find it on the local network is a capability of the platform. The shared modules dex and run on an Android API 21 emulator in CI (Android/DEX job, [`android-compatibility.md`](android-compatibility.md)).
 
 ## Multiplayer and network
 

@@ -1,0 +1,298 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render.opengl;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.IntBuffer;
+import java.util.Arrays;
+
+import com.b3dgs.lionengine.render.TextureStore;
+
+/**
+ * Textures of the OpenGL renderer (ADR-0026, ADR-0047, ADR-0114, REQ-SPRITE-010, REQ-PLATFORM-002).
+ *
+ * <p>
+ * Each texture keeps the shared pixel array until it is released, as its copy for a context loss (ADR-0047, decision
+ * 2). It is uploaded at its first use or at {@link #prepare(int)} when a context is current, and uploaded again at its
+ * first use in a new context. The upload converts the straight-alpha {@code 0xAARRGGBB} pixels into RGBA bytes,
+ * sampled with nearest-neighbor and clamped to the edges. A texture wider or higher than the maximum size of the
+ * context is not uploaded and draws nothing. Handles count from {@code 1} and are never reused, so a released handle
+ * never draws another texture. Thread: the runtime thread, where the context is current.
+ * </p>
+ */
+final class GlTextures implements TextureStore
+{
+    /** Initial number of texture slots. */
+    private static final int INITIAL_SLOTS = 16;
+    /** Bytes of a pixel. */
+    private static final int PIXEL_BYTES = 4;
+    /** Shift of the red channel in an ARGB pixel, and of the blue channel in a little-endian RGBA word. */
+    private static final int HIGH_SHIFT = 16;
+    /** Mask of the alpha channel. */
+    private static final int ALPHA = 0xFF000000;
+    /** Mask of the green channel. */
+    private static final int GREEN = 0x0000FF00;
+    /** Mask of a channel. */
+    private static final int CHANNEL = 0xFF;
+    /** Message of a texture that is not alive. */
+    private static final String ERROR_NOT_ALIVE = "Texture not alive: ";
+
+    /**
+     * Sets the sampling and wrapping parameters of the bound texture.
+     *
+     * @param gl The binding.
+     * @param filter The minification and magnification filter.
+     */
+    static void setParameters(Gl gl, int filter)
+    {
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MIN_FILTER, filter);
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MAG_FILTER, filter);
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_WRAP_S, GlValues.CLAMP_TO_EDGE);
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_WRAP_T, GlValues.CLAMP_TO_EDGE);
+    }
+
+    /**
+     * Returns the RGBA bytes of an ARGB pixel as a little-endian word: red in the lowest byte.
+     *
+     * @param argb The pixel.
+     * @return The word.
+     */
+    static int toRgba(int argb)
+    {
+        final int red = (argb >>> HIGH_SHIFT) & CHANNEL;
+        final int blue = (argb & CHANNEL) << HIGH_SHIFT;
+        return (argb & (ALPHA | GREEN)) + red + blue;
+    }
+
+    /** Context of the platform. */
+    private final GlContext context;
+    /** Scratch array of names. */
+    private final int[] names = new int[1];
+    /** Pixels by handle, {@code null} for a free slot. */
+    private int[][] pixels = new int[INITIAL_SLOTS][];
+    /** Widths by handle. */
+    private int[] widths = new int[INITIAL_SLOTS];
+    /** Heights by handle. */
+    private int[] heights = new int[INITIAL_SLOTS];
+    /** GL names by handle, {@code 0} until uploaded. */
+    private int[] textures = new int[INITIAL_SLOTS];
+    /** Generation of the context of each upload, {@code 0} until uploaded. */
+    private int[] generations = new int[INITIAL_SLOTS];
+    /** Last handle given. */
+    private int last;
+    /** Bytes of the last upload, grown when needed, {@code null} until the first upload. */
+    private ByteBuffer upload;
+    /** The same bytes as little-endian words, written by absolute index so that the bytes keep position 0. */
+    private IntBuffer uploadWords;
+    /** Maximum texture size of {@link #maxGeneration}. */
+    private int maxSize;
+    /** Generation of the context {@link #maxSize} was read in, {@code 0} before. */
+    private int maxGeneration;
+
+    /**
+     * Creates an empty store.
+     *
+     * @param context The context of the platform.
+     */
+    GlTextures(GlContext context)
+    {
+        this.context = context;
+    }
+
+    /**
+     * Tells whether a texture is created and not released.
+     *
+     * @param texture The texture handle.
+     * @return {@code true} if the texture is alive.
+     */
+    boolean isAlive(int texture)
+    {
+        return texture > 0 && texture <= last && pixels[texture] != null;
+    }
+
+    /**
+     * Returns the width of a living texture.
+     *
+     * @param texture The texture handle.
+     * @return The width in pixels.
+     */
+    int getWidth(int texture)
+    {
+        return widths[texture];
+    }
+
+    /**
+     * Returns the height of a living texture.
+     *
+     * @param texture The texture handle.
+     * @return The height in pixels.
+     */
+    int getHeight(int texture)
+    {
+        return heights[texture];
+    }
+
+    /**
+     * Binds a texture to the active unit, uploaded first if it is not in the current context.
+     *
+     * @param gl The binding.
+     * @param texture The texture handle.
+     * @param generation The generation of the current context (positive).
+     * @return {@code true} if bound; {@code false} if the texture is not alive or larger than the maximum size.
+     */
+    boolean bind(Gl gl, int texture, int generation)
+    {
+        final boolean drawable = isAlive(texture) && fits(gl, texture, generation);
+        if (drawable)
+        {
+            if (generations[texture] == generation)
+            {
+                gl.glBindTexture(GlValues.TEXTURE_2D, textures[texture]);
+            }
+            else
+            {
+                upload(gl, texture, generation);
+            }
+        }
+        return drawable;
+    }
+
+    /**
+     * Tells whether a texture fits in the maximum size of the current context.
+     *
+     * @param gl The binding.
+     * @param texture The texture handle.
+     * @param generation The generation of the current context.
+     * @return {@code true} if both sides are at most the maximum size.
+     */
+    private boolean fits(Gl gl, int texture, int generation)
+    {
+        if (maxGeneration != generation)
+        {
+            gl.glGetIntegerv(GlValues.MAX_TEXTURE_SIZE, names, 0);
+            maxSize = names[0];
+            maxGeneration = generation;
+        }
+        return widths[texture] <= maxSize && heights[texture] <= maxSize;
+    }
+
+    /**
+     * Uploads a texture in the current context and leaves it bound.
+     *
+     * @param gl The binding.
+     * @param texture The texture handle.
+     * @param generation The generation of the current context.
+     */
+    private void upload(Gl gl, int texture, int generation)
+    {
+        final int width = widths[texture];
+        final int height = heights[texture];
+        final int count = width * height;
+        if (upload == null || upload.capacity() < count * PIXEL_BYTES)
+        {
+            upload = ByteBuffer.allocateDirect(count * PIXEL_BYTES).order(ByteOrder.LITTLE_ENDIAN);
+            uploadWords = upload.asIntBuffer();
+        }
+        final int[] argb = pixels[texture];
+        for (int i = 0; i < count; i++)
+        {
+            uploadWords.put(i, toRgba(argb[i]));
+        }
+        gl.glGenTextures(1, names, 0);
+        textures[texture] = names[0];
+        generations[texture] = generation;
+        gl.glBindTexture(GlValues.TEXTURE_2D, names[0]);
+        setParameters(gl, GlValues.NEAREST);
+        gl.glTexImage2D(GlValues.TEXTURE_2D,
+                        GlValues.RGBA,
+                        width,
+                        height,
+                        GlValues.RGBA,
+                        GlValues.UNSIGNED_BYTE,
+                        upload);
+    }
+
+    @Override
+    public int create(int width, int height, int[] argb)
+    {
+        if (width <= 0 || height <= 0 || argb == null || argb.length < (long) width * height)
+        {
+            throw new IllegalArgumentException("Invalid texture: " + width + 'x' + height);
+        }
+        last++;
+        if (last == pixels.length)
+        {
+            final int slots = pixels.length * 2;
+            pixels = Arrays.copyOf(pixels, slots);
+            widths = Arrays.copyOf(widths, slots);
+            heights = Arrays.copyOf(heights, slots);
+            textures = Arrays.copyOf(textures, slots);
+            generations = Arrays.copyOf(generations, slots);
+        }
+        pixels[last] = argb;
+        widths[last] = width;
+        heights[last] = height;
+        return last;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Without a context current on the calling thread, the upload waits for the first use.
+     * </p>
+     */
+    @Override
+    public void prepare(int texture)
+    {
+        if (!isAlive(texture))
+        {
+            throw new IllegalArgumentException(ERROR_NOT_ALIVE + texture);
+        }
+        final int generation = context.getGeneration();
+        if (generation > 0)
+        {
+            bind(context.getGl(), texture, generation);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The GL texture is deleted when it was uploaded in the context current on the calling thread; a texture of a lost
+     * context, or released without a current context, is only forgotten, since its context took it.
+     * </p>
+     */
+    @Override
+    public void release(int texture)
+    {
+        if (isAlive(texture))
+        {
+            final int generation = context.getGeneration();
+            if (generation > 0 && generations[texture] == generation)
+            {
+                names[0] = textures[texture];
+                context.getGl().glDeleteTextures(1, names, 0);
+            }
+            pixels[texture] = null;
+            textures[texture] = 0;
+            generations[texture] = 0;
+        }
+    }
+}

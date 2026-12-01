@@ -2,17 +2,22 @@
 """API index check (REQ-DOC-002, REQ-DOC-005, ADR-0023, ADR-0032).
 
 Usage (from the repository root, after the Maven build has compiled the sources):
-    python3 -I scripts/check-api-index.py [repository-root]
+    python3 -I scripts/check-api-index.py [--android] [repository-root]
 
 Standard library only. Exit code 0 when every name holds, 1 otherwise.
 
 Reads the "Index by task" table of docs/api-index.md. Placeholder cells written in italics, such as
 "*(to be filled)*", are skipped, so the check passes on an index that names no type yet. Otherwise:
   1. every type in backticks of the "Entry-point types" column is a public type of the compiled main
-     classes of an engine module (lionengine-*/target/classes); generic parameters are ignored and
-     `Outer.Inner` names a nested type;
+     classes of an engine module (lionengine-*/target/classes) or of an Android module of the Gradle build
+     (android/<module>/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes, ADR-0114);
+     generic parameters are ignored and `Outer.Inner` names a nested type;
   2. every class in backticks of the "Example to copy" column is a compiled class of lionengine-examples,
-     main or test: a headless test of a game is an example too, since test-support is test scope only.
+     main or test (a headless test of a game is an example too, since test-support is test scope only), or
+     of the Android examples application (android/examples, ADR-0114).
+A row whose "Module" column names an Android module is checked only when the Gradle build compiled the
+Android modules (the android job); otherwise it is skipped and counted. With --android, missing Android
+classes are an error instead.
 """
 import os
 import re
@@ -20,6 +25,10 @@ import struct
 import sys
 
 TOKEN = re.compile(r"`([^`]+)`")
+# Android modules of the Gradle build (ADR-0037), their examples application, and where Gradle compiles them (ADR-0114).
+ANDROID_MODULES = ("platform-android", "input-android", "audio-android", "graphics-android", "resources-android")
+ANDROID_EXAMPLES = "examples"
+GRADLE_CLASSES = ("build", "intermediates", "javac", "debug", "compileDebugJavaWithJavac", "classes")
 TYPE_NAME = re.compile(r"^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$")
 ACC_PUBLIC = 0x0001
 CONSTANT_SIZES = {3: 4, 4: 4, 5: 8, 6: 8, 7: 2, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4, 15: 3, 16: 2, 17: 4, 18: 4,
@@ -57,8 +66,25 @@ def compiled_classes(root, only_module=None, outputs=("classes",)):
     return found
 
 
+def gradle_classes(root, modules):
+    """Return {simple binary name: [class file paths]} of the debug classes Gradle compiled for the modules."""
+    found = {}
+    for module in modules:
+        classes = os.path.join(root, "android", module, *GRADLE_CLASSES)
+        for directory, _, files in os.walk(classes):
+            for file in files:
+                if file.endswith(".class"):
+                    found.setdefault(file[:-len(".class")], []).append(os.path.join(directory, file))
+    return found
+
+
+def is_android(module_cell):
+    """Tell whether a "Module" cell names an Android module of the Gradle build."""
+    return any(f"`{module}`" in module_cell for module in ANDROID_MODULES)
+
+
 def rows(path):
-    """Yield (types cell, example cell) of the index table."""
+    """Yield (module cell, types cell, example cell) of the index table."""
     header = None
     with open(path, encoding="utf-8") as handle:
         for line in handle:
@@ -66,7 +92,9 @@ def rows(path):
             if line.startswith("| Task |"):
                 header = cells
             elif header and line.startswith("| ") and not line.startswith("|---") and len(cells) == len(header):
-                yield cells[header.index("Entry-point types")], cells[header.index("Example to copy")]
+                yield (cells[header.index("Module")],
+                       cells[header.index("Entry-point types")],
+                       cells[header.index("Example to copy")])
             elif header and not line.startswith("|"):
                 header = None
 
@@ -82,13 +110,26 @@ def names(cell):
     return result
 
 
-def main(root):
+def main(root, require_android=False):
     root = os.path.abspath(root)
     errors = []
     engine = compiled_classes(root)
     examples = compiled_classes(root, "lionengine-examples", ("classes", "test-classes"))
+    android_engine = gradle_classes(root, ANDROID_MODULES)
+    android_examples = gradle_classes(root, (ANDROID_EXAMPLES,))
+    android_built = bool(android_engine) and bool(android_examples)
+    if require_android and not android_built:
+        errors.append("the Android modules and examples are not compiled: run the Gradle build of android/ first")
+    for name, paths in android_engine.items():
+        engine.setdefault(name, []).extend(paths)
+    for name, paths in android_examples.items():
+        examples.setdefault(name, []).extend(paths)
     checked = 0
-    for types, example in rows(os.path.join(root, "docs", "api-index.md")):
+    skipped = 0
+    for module, types, example in rows(os.path.join(root, "docs", "api-index.md")):
+        if is_android(module) and not android_built:
+            skipped += 1
+            continue
         for name in names(types):
             checked += 1
             paths = engine.get(name.replace(".", "$"), [])
@@ -103,9 +144,11 @@ def main(root):
         for message in errors:
             print(f"  - {message}")
         return 1
-    print(f"OK: {checked} name(s) checked against {len(engine)} compiled class(es).")
+    suffix = f"; {skipped} Android row(s) skipped, the Android build did not run" if skipped else ""
+    print(f"OK: {checked} name(s) checked against {len(engine)} compiled class(es){suffix}.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "."))
+    arguments = [argument for argument in sys.argv[1:] if argument != "--android"]
+    sys.exit(main(arguments[0] if arguments else ".", "--android" in sys.argv[1:]))

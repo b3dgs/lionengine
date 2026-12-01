@@ -265,7 +265,7 @@ jobs:
       - name: Install the engine modules in the local Maven repository
         run: mvn -B -ntp install -DskipTests
 
-      - name: Lint NewApi on the shared sources, D8 and R8 builds, DEX content, test APK
+      - name: Lint NewApi on the shared sources, D8 and R8 builds, DEX content, test APK, Android examples
         working-directory: android
         run: >
           ./gradlew --no-daemon
@@ -273,6 +273,11 @@ jobs:
           :verification:verifyDebugDex
           :verification:verifyReleaseDex
           :verification:assembleDebugAndroidTest
+          :examples:assembleDebug
+
+      # ADR-0114: the rows of the API index naming an Android module, checked against the classes Gradle compiled.
+      - name: API index of the Android modules and examples
+        run: python3 -I scripts/check-api-index.py --android
 
       - name: Enable KVM for the emulator
         run: |
@@ -300,6 +305,8 @@ jobs:
           name: android-reports
           path: |
             android/api-lint/build/reports/
+            android/platform-android/build/reports/
+            android/examples/build/reports/
             android/verification/build/reports/
             android/verification/build/outputs/androidTest-results/
           if-no-files-found: ignore

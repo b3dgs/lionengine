@@ -1,0 +1,318 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.android.verification;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import android.opengl.GLES20;
+import android.os.SystemClock;
+import android.view.KeyEvent;
+
+import androidx.lifecycle.Lifecycle;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.android.AndroidLogSink;
+import com.b3dgs.lionengine.platform.android.AndroidPlatform;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.opengl.GlContext;
+import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.runtime.GameLoop;
+import com.b3dgs.lionengine.runtime.LoopConfig;
+
+/**
+ * Runs the Android platform and the OpenGL ES 2.0 renderer on Android API 21 (ADR-0114, REQ-FE-002, REQ-RT-008,
+ * REQ-PLATFORM-002): the loop on the GL thread with the context current there only, the surface size and the
+ * effective screen mode, the frame presented upright into the presentation geometry (a 2 by 2 texture scaled to the
+ * whole logical frame, each quarter read back from the surface), the loop stopped while the activity is paused and
+ * running again once resumed, a close request vetoed then accepted with the back key, and the activity finished by the
+ * platform. The pixels are those of the JVM checks of the renderer against the AWT renderer.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class AndroidPlatformTest
+{
+    /** Logical frame width. */
+    private static final int WIDTH = 64;
+    /** Logical frame height. */
+    private static final int HEIGHT = 48;
+    /** Colors of the texture: top-left, top-right, bottom-left, bottom-right. */
+    private static final int[] COLORS =
+    {
+        0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF
+    };
+    /** Waiting limit in milliseconds. */
+    private static final long TIMEOUT = 20_000L;
+    /** Polling period in milliseconds. */
+    private static final long POLL = 50L;
+    /** Tolerance of a color channel read from the surface. */
+    private static final int TOLERANCE = 2;
+
+    /**
+     * Waits until a condition holds.
+     *
+     * @param condition The condition.
+     * @return {@code true} if it held before the limit.
+     */
+    private static boolean waitFor(Condition condition)
+    {
+        final long end = SystemClock.uptimeMillis() + TIMEOUT;
+        while (!condition.holds() && SystemClock.uptimeMillis() < end)
+        {
+            SystemClock.sleep(POLL);
+        }
+        return condition.holds();
+    }
+
+    /**
+     * Asserts that a color read from the surface is the expected one.
+     *
+     * @param expected The expected color.
+     * @param actual The color read.
+     */
+    private static void assertColor(int expected, int actual)
+    {
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            final int difference = Math.abs((expected >> shift & 0xFF) - (actual >> shift & 0xFF));
+            assertTrue(Integer.toHexString(actual) + " is not " + Integer.toHexString(expected), difference <= TOLERANCE);
+        }
+    }
+
+    /**
+     * Creates the test.
+     */
+    public AndroidPlatformTest()
+    {
+        super();
+    }
+
+    /**
+     * The platform runs the game on its GL thread, presents it upright, pauses with the activity and stops on a close
+     * request accepted by the game.
+     */
+    @Test
+    public void testPlatform()
+    {
+        final Game game = new Game();
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(waitFor(() -> game.frames.get() >= 3));
+
+            assertTrue(game.thread, game.thread.startsWith("GLThread"));
+            assertTrue(game.generation > 0);
+            assertEquals(0, game.context.getGeneration());
+            assertTrue(game.surfaceWidth > 0 && game.surfaceHeight > 0);
+            assertEquals(ScreenMode.FULL_WINDOW, game.screenMode);
+            for (int i = 0; i < COLORS.length; i++)
+            {
+                assertColor(COLORS[i], game.quarters[i]);
+            }
+
+            scenario.moveToState(Lifecycle.State.STARTED);
+            final int paused = game.frames.get();
+            SystemClock.sleep(POLL * 10);
+            assertEquals(paused, game.frames.get());
+            scenario.moveToState(Lifecycle.State.RESUMED);
+            assertTrue(waitFor(() -> game.frames.get() > paused + 2));
+
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            assertTrue(waitFor(() -> game.closeRequests.get() == 1));
+            final int vetoed = game.frames.get();
+            assertTrue(waitFor(() -> game.frames.get() > vetoed + 2));
+            assertTrue(game.loop.isRunning());
+
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            assertTrue(waitFor(() -> scenario.getState() == Lifecycle.State.DESTROYED));
+            assertEquals(2, game.closeRequests.get());
+            assertFalse(game.loop.isRunning());
+        }
+    }
+
+    /**
+     * The arguments and the thread of the creation are checked; the capabilities, the worker pool and the display of a
+     * platform not started yet are those of the documentation.
+     */
+    @Test
+    public void testArguments()
+    {
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            final DisplayRequest request = Game.request();
+            final AndroidLogSink sink = new AndroidLogSink();
+            scenario.onActivity(activity ->
+            {
+                assertThrows(IllegalArgumentException.class, () -> new AndroidPlatform(null, 1, 1, request, sink));
+                assertThrows(IllegalArgumentException.class, () -> new AndroidPlatform(activity, 0, 1, request, sink));
+                assertThrows(IllegalArgumentException.class, () -> new AndroidPlatform(activity, 1, 1, null, sink));
+                assertThrows(IllegalArgumentException.class, () -> new AndroidPlatform(activity, 1, 1, request, null));
+                final AndroidPlatform platform = new AndroidPlatform(activity, WIDTH, HEIGHT, request, sink);
+                assertNotNull(platform.getCapability(GlContext.class));
+                assertEquals(1, platform.getWorkerPool().getWorkerCount());
+                assertEquals(1, platform.getDisplayModes().size());
+                assertTrue(platform.isSupported(ScreenMode.FULL_WINDOW));
+                assertFalse(platform.isSupported(ScreenMode.WINDOWED));
+                assertEquals(0, platform.getSurfaceWidth());
+                assertTrue(platform.getEffectiveResult().degraded());
+            });
+            final AtomicReference<GameActivity> launched = new AtomicReference<>();
+            scenario.onActivity(launched::set);
+            final GameActivity activity = launched.get();
+            assertThrows(IllegalStateException.class, () -> new AndroidPlatform(activity, WIDTH, HEIGHT, request, sink));
+        }
+    }
+
+    /**
+     * Condition to wait for.
+     */
+    @FunctionalInterface
+    private interface Condition
+    {
+        /**
+         * Tells whether the condition holds.
+         *
+         * @return {@code true} if it holds.
+         */
+        boolean holds();
+    }
+
+    /**
+     * Game of the test: a 2 by 2 texture scaled to the whole logical frame, the surface read back after each frame.
+     */
+    private static final class Game
+    {
+        /**
+         * Returns the request of the test: windowed, which falls back to the full window.
+         *
+         * @return The request.
+         */
+        static DisplayRequest request()
+        {
+            return new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT, Collections.emptyList());
+        }
+
+        /** Frames rendered. */
+        final AtomicInteger frames = new AtomicInteger();
+        /** Close requests received. */
+        final AtomicInteger closeRequests = new AtomicInteger();
+        /** Colors read at the center of each quarter of the presented frame. */
+        final int[] quarters = new int[COLORS.length];
+        /** Pixel read back. */
+        private final ByteBuffer pixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
+        /** Commands of the frame. */
+        private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+        /** Platform. */
+        AndroidPlatform platform;
+        /** GL context of the platform. */
+        GlContext context;
+        /** Loop of the game. */
+        GameLoop loop;
+        /** Renderer. */
+        private GlRenderBackend backend;
+        /** Texture of the frame. */
+        private int texture;
+        /** Name of the thread of the render callback. */
+        volatile String thread;
+        /** Generation of the context seen by the render callback. */
+        volatile int generation;
+        /** Surface width seen by the render callback. */
+        volatile int surfaceWidth;
+        /** Surface height seen by the render callback. */
+        volatile int surfaceHeight;
+        /** Effective screen mode seen by the render callback. */
+        volatile ScreenMode screenMode;
+
+        /**
+         * Creates the game.
+         */
+        Game()
+        {
+            super();
+        }
+
+        /**
+         * Creates the platform on an activity and starts the loop, on the main thread.
+         *
+         * @param activity The activity.
+         */
+        void start(GameActivity activity)
+        {
+            final AndroidLogSink sink = new AndroidLogSink();
+            platform = new AndroidPlatform(activity, WIDTH, HEIGHT, request(), sink);
+            context = platform.getCapability(GlContext.class);
+            backend = new GlRenderBackend(platform, new Resources());
+            platform.attach(backend);
+            texture = backend.getTextureStore().create(2, 2, new int[]
+            {
+                COLORS[0], COLORS[1], COLORS[2], COLORS[3]
+            });
+            platform.addCloseListener(() -> closeRequests.incrementAndGet() > 1);
+            loop = new GameLoop(LoopConfig.DEFAULT, new Log(sink), step ->
+            {
+                // Nothing moves.
+            }, (alpha, delta) -> render());
+            platform.start(loop, loop.getInbox());
+        }
+
+        /**
+         * Presents the frame and reads it back, on the GL thread.
+         */
+        private void render()
+        {
+            commands.clear();
+            commands.add(texture, 0, 0, 2, 2).scale(WIDTH / 2.0F, HEIGHT / 2.0F);
+            backend.present(commands);
+            thread = Thread.currentThread().getName();
+            generation = context.getGeneration();
+            surfaceWidth = platform.getSurfaceWidth();
+            surfaceHeight = platform.getSurfaceHeight();
+            screenMode = platform.getEffectiveResult().effective().screenMode();
+            final PresentationGeometry geometry = platform.getPresentationGeometry();
+            for (int i = 0; i < COLORS.length; i++)
+            {
+                final int x = geometry.x() + geometry.width() * (1 + 2 * (i % 2)) / 4;
+                final int y = geometry.y() + geometry.height() * (1 + 2 * (i / 2)) / 4;
+                GLES20.glReadPixels(x, surfaceHeight - 1 - y, 1, 1, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixel);
+                quarters[i] = 0xFF000000
+                              | (pixel.get(0) & 0xFF) << 16
+                              | (pixel.get(1) & 0xFF) << 8
+                              | pixel.get(2) & 0xFF;
+            }
+            frames.incrementAndGet();
+        }
+    }
+}

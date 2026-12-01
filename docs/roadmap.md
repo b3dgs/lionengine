@@ -57,14 +57,14 @@ State (2026-11-25): done are the `core` foundation, the loop, the controllable c
 - `tilemap` with the Tiled loader and tile collision ([`features/tile-map.md`](features/tile-map.md); batch 1, the grid, `set`, `get` and `clear` and the tileset handle released at close, done on 2026-11-28, ADR-0086; batch 2, viewport rendering, done on 2026-11-28, ADR-0087; batch 3, the loader contract with an in-memory test format and the Tiled JSON loader, done on 2026-11-28, ADR-0088; batch 4, auto-tiling rules, destruction and the tile-changed listener, done on 2026-11-29, ADR-0089; batch 5, tile collision through the `physics` shape query, done on 2026-11-29, ADR-0090; every batch done);
 - `camera` ([`features/camera.md`](features/camera.md); batch 1, view rectangle, view transform with the capture and `alpha`, translation and zoom clamp, done on 2026-11-29, ADR-0091; batch 2, follow and smoothing, done on 2026-11-29, ADR-0092; batch 3, zoom animation, done on 2026-11-29, ADR-0093; batch 4, shake, done on 2026-11-30, ADR-0094; batch 5, bounds clamp, dead zone and follow offset, done on 2026-11-30, ADR-0095);
 - `input-api` and `input-awt` (keyboard and mouse) ([`features/input.md`](features/input.md); batch 1, codes, actions, bindings and per-step edges, done on 2026-11-30, ADR-0096; batch 2, the device contract and the `input-awt` keyboard and mouse buttons, done on 2026-11-30, ADR-0097; batch 3, analog values, dead zone and pointer positions, done on 2026-11-30, ADR-0098; batch 4, focus loss, hot-plug, players and recording, done on 2026-11-30, ADR-0099; batch 5, `input-android`, in Phase 4), needed by the demonstrator;
-- `composition`: views, ready-made scene content and the camera follow adapter (ADR-0031); the call of the audio master pause on background and foreground (ADR-0114).
+- `composition`: views, ready-made scene content and the camera follow adapter (ADR-0031); the call of the audio master pause on background and foreground (ADR-0115).
 
 **Expected output:** a simple 2D platformer demonstrator: a tile map, a player that runs, jumps and collides, a following camera, sounds.
 
 ## Phase 4 — platforms
 
-- Android frontend: `platform-android`, `audio-android`, `input-android`, `graphics-android`, on top of the already verified Android/DEX pipeline;
-- `render-opengl` with the GPU filters (CRT);
+- Android frontend ([`features/android-frontend.md`](features/android-frontend.md), started at the owner's request of 2026-12-01 beside Phase 5): batch 1, `render-opengl` over the GL binding of the platform, `AndroidPlatform` with the loop on its GL thread and the `android/examples` application, done on 2026-12-01, ADR-0114; then `resources-android` and `graphics-android`, `input-android`, `audio-android`, the Android display modes with the GPU filters, the showcase games on Android with the Android measurements;
+- `render-opengl` with the GPU filters (CRT) and its desktop binding, with [`features/output-filtering.md`](features/output-filtering.md) batch 4;
 - desktop gamepad adapter, with its dependency recorded (ADR-0035);
 - monitor selection, if a game needs it (a new ADR; version 11 uses the default monitor and device pixels, ADR-0043).
 

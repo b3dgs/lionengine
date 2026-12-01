@@ -8,7 +8,7 @@
 - Affected modules: `network`, `test-support`, `examples`; `platform-api` and `platform-android` (multicast lock capability, batch 7)
 - Requirements: `REQ-NET-001` to `REQ-NET-017`
 - Applicable ADRs: [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0038`](../decisions/0038-network-model-server-authority-snapshots-prediction.md), [`ADR-0039`](../decisions/0039-network-protocol-transport-sessions-and-defaults.md)
-- Open questions involved: `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram, batch 6); `OQ-184` (resolved by ADR-0114: `multiplayer`'s `Host` holds the multicast lock; a game using `network` alone holds it itself); the Android verification of the socket APIs by the Android job (ADR-0044)
+- Open questions involved: `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram, batch 6); `OQ-184` (resolved by ADR-0115: `multiplayer`'s `Host` holds the multicast lock; a game using `network` alone holds it itself); the Android verification of the socket APIs by the Android job (ADR-0044)
 
 ## Objective
 

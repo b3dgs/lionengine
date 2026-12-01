@@ -1,0 +1,81 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render.opengl;
+
+/**
+ * Fake {@link GlContext} over a {@link FakeGl}, for the JVM tests (ADR-0045, ADR-0114): current on every thread with
+ * the generation {@code 1} at first; {@link #lose()} loses every object and starts a new generation, and
+ * {@link #setCurrent(boolean)} makes no context current.
+ */
+public final class FakeGlContext implements GlContext
+{
+    /** Binding. */
+    private final FakeGl gl = new FakeGl();
+    /** Generation of the context. */
+    private int generation = 1;
+    /** Whether the context is current. */
+    private boolean current = true;
+
+    /**
+     * Creates a current context.
+     */
+    public FakeGlContext()
+    {
+        super();
+    }
+
+    /**
+     * Returns the fake binding.
+     *
+     * @return The binding.
+     */
+    public FakeGl getFakeGl()
+    {
+        return gl;
+    }
+
+    /**
+     * Loses the context and creates a new one: every object is gone and the generation increases.
+     */
+    public void lose()
+    {
+        gl.lose();
+        generation++;
+    }
+
+    /**
+     * Makes the context current or not.
+     *
+     * @param value {@code true} to make it current.
+     */
+    public void setCurrent(boolean value)
+    {
+        current = value;
+    }
+
+    @Override
+    public Gl getGl()
+    {
+        return getFakeGl();
+    }
+
+    @Override
+    public int getGeneration()
+    {
+        return current ? generation : 0;
+    }
+}

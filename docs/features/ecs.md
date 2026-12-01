@@ -8,7 +8,7 @@
 - Affected modules: `ecs`, `core`, `test-support`, `examples`
 - Requirements: `REQ-ECS-001` to `REQ-ECS-013`, `REQ-WORLD-001`, `REQ-OBJ-001`, `REQ-OBJ-002`, `REQ-DET-001`, `REQ-DET-003`
 - Applicable ADRs: [`ADR-0011`](../decisions/0011-ecs-dynamic-objects-traits-and-standard-traits.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md)
-- Open questions involved: none (`OQ-177`, the Android reference device, and `OQ-178`, the batch of the object definition files, are resolved by ADR-0114)
+- Open questions involved: none (`OQ-177`, the Android reference device, and `OQ-178`, the batch of the object definition files, are resolved by ADR-0115)
 
 ## Objective
 
@@ -42,7 +42,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Events and system ordering (`REQ-ECS-007`, `REQ-ECS-008`, `REQ-ECS-013`).
 5. Random source (`REQ-DET-003`).
 6. Benchmark and allocation check at 1,000 objects × 4 traits; primitive arrays for `Transformable` and `Movable` only if the budget is missed (`REQ-ECS-009`).
-7. Object definition files (ADR-0114): a trait factory registry per world (trait registry id to a factory reading its parameter object) and an object factory reading a `lionengine.object` file through the strict JSON reader of `core`, queuing the create and one add per trait for the next flush; unknown id, duplicate registration, invalid parameter and unread field fail as `REQ-RT-007`, `REQ-DEF-001` and `REQ-DEF-002` state (ADR-0032). The signatures are proposed by the batch. The standard factories come with `standard-traits.md` batch 8.
+7. Object definition files (ADR-0115): a trait factory registry per world (trait registry id to a factory reading its parameter object) and an object factory reading a `lionengine.object` file through the strict JSON reader of `core`, queuing the create and one add per trait for the next flush; unknown id, duplicate registration, invalid parameter and unread field fail as `REQ-RT-007`, `REQ-DEF-001` and `REQ-DEF-002` state (ADR-0032). The signatures are proposed by the batch. The standard factories come with `standard-traits.md` batch 8.
 
 ## State (2026-11-27)
 
@@ -94,9 +94,9 @@ Batch 6 (2026-11-27), the benchmark and allocation check at 1,000 objects × 4 t
 - JUnit tag `benchmark`, left out of the default build and of `platform-tests`; the profile `benchmark` runs only that tag and asserts the 1 ms median (`mvn -B -pl lionengine-ecs -am verify -Pbenchmark`, since standard-traits batch 2 `mvn -B -pl lionengine-traits -am verify -Pbenchmark`); the non-blocking trend job `benchmark` of `build.yml` runs it on the standard Linux runner, the desktop reference, and puts the report in its job summary and in the artifact `benchmark-reports` of each run.
 - CI-asserted in every build: `BenchmarkAllocationTest` (the full step at 1,000 objects × 4 traits allocates less than 1 KiB over 1,000 steps, no pool creation, no growth) and `BenchmarkScalingTest` (from 1,000 to 10,000 objects every operation count of the step, query visits, creations, flush events, pool resets, is exactly ten times larger).
 - Measured on the reference runner (`testing.md`, "Measured budgets"): a median step of 14.6 µs at 1,000 objects × 4 traits (99th percentile 24.4 µs) and 177.3 µs at 10,000, far under 1 ms, so the traits stay pooled instances in dense arrays and `Transformable` and `Movable` do not move to primitive arrays (ADR-0030, decision 4). Measured again on the standard traits by standard-traits batch 2: a median step of 29.1 µs at 1,000 objects × 4 traits (99th percentile 44.0 µs) and 354.1 µs at 10,000, still far under 1 ms (ADR-0081, decision 10).
-- Android: the measurement is deferred (`OQ-177`): the DEX job runs on an emulator, not the reference device; ADR-0114 names it (a physical mid-range phone of about 2015, API 21 to 23) and the benchmark is ported to it by the Android frontend batch (Phase 4). `ecs` main code is unchanged; the test code uses plain arrays.
+- Android: the measurement is deferred: the DEX job runs on an emulator, not the reference device; ADR-0115 names it (a physical mid-range phone of about 2015, API 21 to 23) and the benchmark is ported to it by [`android-frontend.md`](android-frontend.md) batch 6. `ecs` main code is unchanged; the test code uses plain arrays.
 
-Batches 1 to 6 are done. Remaining from this page: batch 7, the object definition files (`lionengine.object`, ADR-0032, ADR-0114), and the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`.
+Batches 1 to 6 are done. Remaining from this page: batch 7, the object definition files (`lionengine.object`, ADR-0032, ADR-0115), and the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`.
 
 ## Lifecycle and concurrency
 
@@ -122,4 +122,4 @@ No unit of its own (systems receive the step in seconds). Plain Java arrays only
 - [ ] Requirements `REQ-ECS-001` to `REQ-ECS-013` verified (all covered by tests; `REQ-ECS-009` on the standard traits and systems since standard-traits batch 2, ADR-0079, ADR-0081).
 - [x] Automated tests added and passing; complete Javadoc.
 - [x] Headless example (game-defined trait and system) and `api-index.md` entry.
-- [ ] No forbidden coupling; Android/DEX compatibility verified (verified for batches 1 to 5 by the DEX job and `EcsTest`; the Android benchmark waits for the Android frontend, ADR-0114).
+- [ ] No forbidden coupling; Android/DEX compatibility verified (verified for batches 1 to 5 by the DEX job and `EcsTest`; the Android benchmark waits for the Android frontend, ADR-0115).

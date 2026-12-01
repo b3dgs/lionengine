@@ -95,7 +95,7 @@ Pixels for images, positions and pivots; degrees for rotation; `float` only insi
 
 ## Acceptance criteria
 
-- [ ] Requirements covered: every batch is done; `REQ-SPRITE-004` stays partial until the OpenGL and Android backends bring their color parity tests.
+- [ ] Requirements covered: every batch is done; `REQ-SPRITE-004` stays partial until the OpenGL and Android backends bring their color parity tests ([`android-frontend.md`](android-frontend.md) batch 5; batch 1 checked the tint and alpha of `render-opengl` against `render-awt` once, on Mesa).
 - [x] API reviewed in the pull request.
 - [x] Automated tests added and passing.
 - [x] Complete Javadoc.
