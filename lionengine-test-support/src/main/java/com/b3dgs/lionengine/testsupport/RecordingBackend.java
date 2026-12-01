@@ -28,20 +28,24 @@ import java.util.Set;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend that records the frames it presents, for headless tests of rendering code (ADR-0045, ADR-0056,
- * REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010).
+ * ADR-0131, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-FILTER-005).
  *
  * <p>
  * Each {@link #present(CommandBuffer)} records one frame: the list of the commands in presentation order (ascending
  * layer, then submission order), copied as {@link RecordedCommand}s. Textures are kept with their pixels, so a test
  * can check what was created, prepared and released. The test chooses the output filters it implements;
  * {@link OutputFilter#NONE} always is, and a registered custom filter is when it has a fragment shader, as on a GPU
- * backend (ADR-0064). It applies every color effect per frame until the test switches one off with
+ * backend (ADR-0064); its shaders are not read. It keeps the values of the parameters of the standard CRT and of the
+ * registered custom filters, which a test reads back with {@link #getParameter(OutputFilter, String)} (ADR-0131). It
+ * applies every color effect per frame until the test switches one off with
  * {@link #setSupported(ColorEffect, boolean)}, to check the CPU fallback of the rendering code (ADR-0056); the commands
  * are recorded as written either way. Not thread-safe: the test drives it from one thread.
  * </p>
@@ -82,6 +86,8 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     private final Set<OutputFilter> filters = new HashSet<>();
     /** Registered custom filters by registry id. */
     private final Map<String, CustomFilter> custom = new HashMap<>();
+    /** Values of the parameters of the standard CRT and of the registered custom filters, by identifier and kind. */
+    private final Map<OutputFilter, FilterValues> values = new HashMap<>();
     /** Color effects applied per frame, by ordinal. */
     private final boolean[] effects = new boolean[ColorEffect.values().length];
     /** Recorded frames, oldest first. */
@@ -108,6 +114,7 @@ public final class RecordingBackend implements RenderBackend, TextureStore
             throw new IllegalArgumentException("Filters must not be null");
         }
         Arrays.fill(effects, true);
+        values.put(OutputFilter.CRT, new FilterValues(FilterParameter.standard(OutputFilter.CRT)));
         filters.add(OutputFilter.NONE);
         for (final OutputFilter filter : supported)
         {
@@ -269,11 +276,45 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         {
             throw new IllegalArgumentException("Invalid custom filter: " + id);
         }
+        final FilterValues parameters = new FilterValues(filter.getParameters());
         custom.put(id.id(), filter);
+        values.put(id, parameters);
         if (filter.getFragmentShader() != null)
         {
             filters.add(id);
         }
+    }
+
+    @Override
+    public List<FilterParameter> getParameters(OutputFilter filter)
+    {
+        return valuesOf(filter).getParameters();
+    }
+
+    @Override
+    public void setParameter(OutputFilter filter, String name, float value)
+    {
+        valuesOf(filter).setValue(name, value);
+    }
+
+    @Override
+    public float getParameter(OutputFilter filter, String name)
+    {
+        return valuesOf(filter).getValue(name);
+    }
+
+    /**
+     * Returns the values of the parameters of a filter.
+     *
+     * @param filter The filter.
+     * @return The values of the CRT or of the registered custom filter of the same identifier and kind,
+     *         {@link FilterValues#NONE} otherwise.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
+     */
+    private FilterValues valuesOf(OutputFilter filter)
+    {
+        checkFilter(filter);
+        return values.getOrDefault(filter, FilterValues.NONE);
     }
 
     @Override

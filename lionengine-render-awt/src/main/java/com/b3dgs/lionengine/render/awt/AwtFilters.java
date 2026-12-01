@@ -26,18 +26,22 @@ import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
- * Output filters of the AWT renderer: the standard filters, the registered custom filters, and the presentation of the
- * logical frame with the effective chain (ADR-0062, ADR-0063, ADR-0064, ADR-0127, REQ-FILTER-001, REQ-FILTER-002,
- * REQ-FILTER-003, REQ-FILTER-004).
+ * Output filters of the AWT renderer: the standard filters, the registered custom filters, the values of their
+ * parameters, and the presentation of the logical frame with the effective chain (ADR-0062, ADR-0063, ADR-0064,
+ * ADR-0127, ADR-0131, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005).
  *
  * <p>
  * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} (drawn by Scale2x),
  * the post filter {@link OutputFilter#CRT} ({@link AwtCrt}), and every registered custom filter that has a CPU
- * implementation, read once at its registration. A chain of standard scaling filters is drawn by {@link AwtPresenter},
- * a chain holding a custom filter or a post filter by {@link AwtCpuChain}. Thread: the runtime thread.
+ * implementation, read once at its registration, whatever its shaders. A chain of standard scaling filters is drawn by
+ * {@link AwtPresenter}, a chain holding a custom filter or a post filter by {@link AwtCpuChain}. The values of the
+ * parameters of the CRT and of every registered custom filter are kept here and given to its CPU implementation: each
+ * default at the registration, then each change at once, before the next frame. Thread: the runtime thread.
  * </p>
  */
 final class AwtFilters
@@ -65,6 +69,8 @@ final class AwtFilters
     private final Map<String, CustomFilter> custom = new HashMap<>();
     /** CPU implementations of the CRT and of the registered custom filters by registry id. */
     private final Map<String, CpuFilter> cpuFilters = new HashMap<>();
+    /** Values of the parameters of the CRT and of the registered custom filters, by identifier and kind. */
+    private final Map<OutputFilter, FilterValues> values = new HashMap<>();
     /** Presenter of the standard scaling filters. */
     private final AwtPresenter presenter;
     /** Chain run on the CPU when a custom filter or a post filter is present. */
@@ -81,14 +87,17 @@ final class AwtFilters
         presenter = new AwtPresenter(width, height);
         cpu = new AwtCpuChain(presenter, width, height);
         cpuFilters.put(OutputFilter.CRT.id(), new AwtCrt(height));
+        values.put(OutputFilter.CRT, new FilterValues(FilterParameter.standard(OutputFilter.CRT)));
     }
 
     /**
-     * Registers a custom filter.
+     * Registers a custom filter, then gives its CPU implementation, if it has one, the default value of each of its
+     * parameters. Nothing is registered when it is refused.
      *
      * @param filter The custom filter.
      * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
-     *             standard one, or a filter with the same identifier is already registered.
+     *             standard one, a filter with the same identifier is already registered, or its parameters are
+     *             {@code null}, hold {@code null} or two of the same name.
      */
     void register(CustomFilter filter)
     {
@@ -97,11 +106,48 @@ final class AwtFilters
         {
             throw new IllegalArgumentException("Invalid custom filter: " + id);
         }
+        final FilterValues parameters = new FilterValues(filter.getParameters());
         custom.put(id.id(), filter);
+        values.put(id, parameters);
         final CpuFilter implementation = filter.getCpuFilter();
         if (implementation != null)
         {
             cpuFilters.put(id.id(), implementation);
+            for (final FilterParameter parameter : parameters.getParameters())
+            {
+                implementation.setParameter(parameter.name(), parameter.defaultValue());
+            }
+        }
+    }
+
+    /**
+     * Returns the values of the parameters of a filter.
+     *
+     * @param filter The filter (not {@code null}).
+     * @return The values of the CRT, or of the registered custom filter with the same identifier and kind;
+     *         {@link FilterValues#NONE} for every other filter.
+     */
+    FilterValues getValues(OutputFilter filter)
+    {
+        return values.getOrDefault(filter, FilterValues.NONE);
+    }
+
+    /**
+     * Sets the value of a parameter of a filter, then gives it to the CPU implementation of the filter, if it has one.
+     *
+     * @param filter The filter (not {@code null}).
+     * @param name The name of the parameter.
+     * @param value The value.
+     * @throws IllegalArgumentException If the filter does not declare that parameter, or the value is {@code NaN} or
+     *             outside its range; nothing changes then.
+     */
+    void setParameter(OutputFilter filter, String name, float value)
+    {
+        getValues(filter).setValue(name, value);
+        final CpuFilter implementation = cpuFilters.get(filter.id());
+        if (implementation != null)
+        {
+            implementation.setParameter(name, value);
         }
     }
 

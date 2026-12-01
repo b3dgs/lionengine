@@ -354,6 +354,24 @@ public final class FakeGl implements Gl
     }
 
     /**
+     * Returns the source of the vertex shader attached to a program.
+     *
+     * @param name The program name.
+     * @return The source, {@code null} if none.
+     */
+    public String getVertexSource(int name)
+    {
+        for (final Integer shader : attached.get(name))
+        {
+            if (types[shader] == GlValues.VERTEX_SHADER)
+            {
+                return sources[shader];
+            }
+        }
+        return null;
+    }
+
+    /**
      * Returns the values last set for a uniform of a program.
      *
      * @param name The program name.

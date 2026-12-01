@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.render;
 
 /**
  * CPU implementation of an output filter, used by backends without a GPU such as {@code render-awt} (ADR-0025,
- * ADR-0033, REQ-FILTER-003).
+ * ADR-0033, ADR-0131, REQ-FILTER-003, REQ-FILTER-005).
  *
  * <p>
  * Buffers are packed {@code 0xAARRGGBB}, row-major, origin at the top-left, stride equal to the width. Thread: the
- * render thread. Must allocate nothing per call.
+ * render thread. Must allocate nothing per call. The values of the parameters of its filter come through
+ * {@link #setParameter(String, float)}; the frame count and the time of the shaders do not, a filter that needs them
+ * counts its own calls (one per presented frame).
  * </p>
  *
  * @since 11.0.0
@@ -41,4 +43,18 @@ public interface CpuFilter
      * @param targetHeight The target height in pixels.
      */
     void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight);
+
+    /**
+     * Receives the value of a parameter its filter declares (ADR-0131, REQ-FILTER-005): a CPU backend calls it at the
+     * registration with each default value, in the declaration order, then each time the game changes a value, before
+     * the next {@link #apply(int[], int, int, int[], int, int)}. Thread: the runtime thread, which is the render
+     * thread. Does nothing by default.
+     *
+     * @param name The name of the parameter, one the filter declares.
+     * @param value The value, within the range of the parameter.
+     */
+    default void setParameter(String name, float value)
+    {
+        // No parameter by default.
+    }
 }
