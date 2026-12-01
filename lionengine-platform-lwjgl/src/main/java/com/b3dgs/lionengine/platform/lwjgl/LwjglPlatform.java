@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * Desktop platform with GLFW and OpenGL 2.1 through LWJGL: a window on the primary monitor with an OpenGL context, the
  * loop on the thread that starts it, GLFW events converted into platform events, and the {@code GlContext} capability
  * for the {@code render-opengl} renderer (ADR-0018, ADR-0040, ADR-0043, ADR-0046, ADR-0114, ADR-0124, ADR-0127,
- * REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-002, REQ-DISPLAY-003).
+ * REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-002, REQ-DISPLAY-003,
+ * REQ-IN-002).
  *
  * <p>
  * The application creates it on the main thread with the logical frame size, the initial display request and the log
@@ -67,6 +68,13 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * focus of the window gives the focus events, told to the focus listeners in the order they were added (ADR-0121); a
  * resize of the framebuffer changes the surface, never the logical frame. The first surface size is posted as a resize
  * at the start.
+ * </p>
+ *
+ * <p>
+ * Input (ADR-0129): the platform reads no input itself. An input adapter, such as {@code GlfwInput} of
+ * {@code input-glfw}, receives the keys, the mouse buttons, the cursor positions in device pixels and the focus of the
+ * window through an {@link LwjglInputListener} ({@link #addInputListener(LwjglInputListener)}), called on the loop
+ * thread while the window events are handled, at the start of each frame; the mouse cursor is the system one.
  * </p>
  *
  * <p>
@@ -433,7 +441,7 @@ public final class LwjglPlatform implements Platform
         }
         this.driver = driver;
         this.inbox = inbox;
-        events = new LwjglEvents(this, inbox);
+        events = new LwjglEvents(this, inbox, window.getInput());
         open();
         if (!manual)
         {
@@ -524,6 +532,30 @@ public final class LwjglPlatform implements Platform
         closeListeners = LwjglListeners.remove(closeListeners, listener);
     }
 
+    /**
+     * Adds a receiver of the keys, the mouse buttons, the cursor and the focus of the window, for an input adapter such
+     * as {@code GlfwInput} of {@code input-glfw} (ADR-0129). It is called on the loop thread while the window events
+     * are handled, at the start of each frame, after the listeners added before it, from the start until the window
+     * closes; a listener added during a call receives the next events. There is no removal: an input adapter lives as
+     * long as the platform.
+     *
+     * <p>
+     * On the thread that created the platform, usually before {@link #start(LoopDriver, Inbox)}.
+     * </p>
+     *
+     * @param listener The listener (never {@code null}).
+     * @throws IllegalArgumentException If {@code listener} is {@code null}.
+     * @since 11.0.0
+     */
+    public void addInputListener(LwjglInputListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Input listener must not be null");
+        }
+        window.getInput().add(listener);
+    }
+
     @Override
     public void addDisplayListener(DisplayListener listener)
     {
@@ -556,7 +588,8 @@ public final class LwjglPlatform implements Platform
      * {@inheritDoc}
      *
      * <p>
-     * The current video mode of the primary monitor, read at the creation (ADR-0124).
+     * The video modes GLFW lists for the primary monitor, read at the creation, or the desktop mode alone if it lists
+     * none (ADR-0127).
      * </p>
      */
     @Override
@@ -569,7 +602,7 @@ public final class LwjglPlatform implements Platform
      * {@inheritDoc}
      *
      * <p>
-     * {@code WINDOWED} and {@code FULL_WINDOW}; {@code FULL_SCREEN} falls back to {@code FULL_WINDOW} (ADR-0124).
+     * Every screen mode: {@code WINDOWED}, {@code FULL_WINDOW} and the exclusive {@code FULL_SCREEN} (ADR-0127).
      * </p>
      */
     @Override

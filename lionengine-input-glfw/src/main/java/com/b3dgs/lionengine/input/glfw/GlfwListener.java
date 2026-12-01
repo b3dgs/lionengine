@@ -1,0 +1,105 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.input.glfw;
+
+import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.platform.lwjgl.LwjglInputListener;
+
+/**
+ * Input listener of the window: maps the GLFW keys and mouse buttons to engine codes and posts them, posts the cursor
+ * as pointer {@code 0} in device pixels, and the loss of the focus (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0097,
+ * ADR-0098, ADR-0099, ADR-0129).
+ *
+ * <p>
+ * Called by the LWJGL platform on its loop thread, the one platform thread of the device, while it handles the window
+ * events. Keys and buttons without an engine code are dropped; the platform gives no key repeat. When the window loses
+ * the focus, everything held is released ({@link DeviceEvents#releaseAll()}); gaining it changes nothing, a key still
+ * held counting from its next press.
+ * </p>
+ */
+final class GlfwListener implements LwjglInputListener
+{
+    /** Index of the mouse pointer. */
+    static final int MOUSE = 0;
+
+    /** Events of the device. */
+    private final DeviceEvents events;
+
+    /**
+     * Creates the listener.
+     *
+     * @param events The events of the device.
+     */
+    GlfwListener(DeviceEvents events)
+    {
+        this.events = events;
+    }
+
+    /**
+     * Posts the press or the release of an engine code.
+     *
+     * @param code The engine code, {@link GlfwCodes#NONE} to drop it.
+     * @param pressed {@code true} for a press.
+     */
+    private void post(int code, boolean pressed)
+    {
+        if (code != GlfwCodes.NONE)
+        {
+            if (pressed)
+            {
+                events.press(code);
+            }
+            else
+            {
+                events.release(code);
+            }
+        }
+    }
+
+    @Override
+    public void onKey(int key, boolean pressed)
+    {
+        post(GlfwCodes.key(key), pressed);
+    }
+
+    @Override
+    public void onMouseButton(int button, boolean pressed)
+    {
+        post(GlfwCodes.button(button), pressed);
+    }
+
+    @Override
+    public void onCursorMoved(double x, double y)
+    {
+        events.move(MOUSE, x, y);
+    }
+
+    @Override
+    public void onCursorExited()
+    {
+        events.exit(MOUSE);
+    }
+
+    @Override
+    public void onFocusChanged(boolean focused)
+    {
+        if (!focused)
+        {
+            events.releaseAll();
+        }
+    }
+}

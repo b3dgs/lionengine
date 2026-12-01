@@ -4,10 +4,10 @@
 
 - Owner: project owner
 - Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads `input-sdl`)
-- Affected modules: `input-api`, `input-awt`, `input-sdl`, `input-android`, `platform-api` (focus listener, batch 7), `test-support`, `examples`
+- Affected modules: `input-api`, `input-awt`, `input-sdl`, `input-android`, `input-glfw` (the keyboard and mouse of the LWJGL platform, [`platform-lwjgl.md`](platform-lwjgl.md) batch 3), `platform-api` (focus listener, batch 7), `test-support`, `examples`
 - Requirements: `REQ-IN-001` to `REQ-IN-005`, `REQ-MP-001`, `REQ-DET-001`
-- Applicable ADRs: [`ADR-0121`](../decisions/0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (batch 7), [`ADR-0122`](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (batch 5), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
-- Open questions involved: `OQ-189` (physical gamepads on macOS beside AWT, batch 7)
+- Applicable ADRs: [`ADR-0129`](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (the GLFW adapter, [`platform-lwjgl.md`](platform-lwjgl.md) batch 3), [`ADR-0121`](../decisions/0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (batch 7), [`ADR-0122`](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (batch 5), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
+- Open questions involved: `OQ-189` (physical gamepads on macOS beside AWT, batch 7), `OQ-190` (the LWJGL platform and `input-glfw` on macOS)
 
 ## Objective
 
@@ -31,7 +31,7 @@ Text entry (a later character stream); gestures beyond pointer press, move and r
 
 ## Envisaged APIs / contracts
 
-Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapters in `input-awt` (through `AwtSurface`), `input-sdl` (`SdlGamepads`, ADR-0121) and `input-android` (`AndroidInput`, through the input listener hook of `AndroidPlatform`, ADR-0122).
+Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapters in `input-awt` (through `AwtSurface`), `input-glfw` (`GlfwInput`, through the input listener hook of `LwjglPlatform`, ADR-0129), `input-sdl` (`SdlGamepads`, ADR-0121) and `input-android` (`AndroidInput`, through the input listener hook of `AndroidPlatform`, ADR-0122).
 
 ## Batches (order)
 
@@ -45,7 +45,7 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 
 ## State (2026-12-01)
 
-Batches 1 to 7 are done. Physical gamepads on macOS beside AWT wait for `OQ-189`; the split-screen views come with `composition`.
+Batches 1 to 7 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT wait for `OQ-189`, the LWJGL platform and its input on macOS for `OQ-190`; the split-screen views come with `composition`.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -104,17 +104,23 @@ Batch 7 (2026-12-01), desktop gamepads through SDL3 and the platform focus liste
 - JVM options of a game using it: `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` (warnings only).
 - Tests: `SdlCodesTest`, `GamepadSlotsTest` (allocation included), `SdlGamepadsTest`, `SdlGamepadsContractTest` (`InputDeviceContract` with hot-plug and axes; the suite gains `getAxisTolerance()`), all on a fake SDL; `SdlGamepadsNativeTest` on the real natives with SDL virtual gamepads (`VirtualGamepad` of the test JAR), in the normal build of every desktop system; `SdlGamepadsDeviceTest` with a physical gamepad (tag `gamepad-device`, profile `gamepad-device-tests`, never CI); `PlatformContract.testFocusListener`; `GamepadDesktopTest` headless and in a real window (tag `platform`); device test `AndroidPlatformTest` extended to the focus listener. Physical gamepads on macOS beside AWT: `OQ-189`.
 
+The keyboard and mouse of the LWJGL platform (2026-12-01), with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3, which holds their expected behavior, the example `InputLwjgl` and its API-index row. The details follow [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (owner answers and delegation of the batch):
+
+- Hook: `LwjglInputListener` and `LwjglPlatform.addInputListener` in `platform-lwjgl`, called on the loop thread during the poll of the window events: plain GLFW key tokens and button numbers, the cursor in device pixels, its exit, the focus; no repeat, no key without a token, no LWJGL type, no removal.
+- `GlfwInput(platform, inbox)` (`input-glfw`, desktop only): one device, index `0`, always connected; keys by GLFW key token (a position on a US keyboard, left and right modifiers by their own tokens, no numeric keypad), mouse buttons 1 to 3 of GLFW as `LEFT`, `RIGHT`, `MIDDLE`, the mouse as pointer `0` converted at delivery, a focus loss taken from the hook releasing everything; the input of a frame reaches the steps of that frame. No text input and always the system cursor (owner answers).
+- Tests: `LwjglInputTest`, `GlfwCodesTest`, `GlfwInputTest`, `GlfwInputContractTest` (the `InputDeviceContract` suite over a fake of the hook), headless; `LwjglInputWindowTest`, `GlfwInputWindowTest` and `InputLwjglTest` with an AWT robot in a real GLFW window (tag `platform`).
+
 ## Lifecycle and concurrency
 
-Adapters post from platform threads to the inbox; everything else runs on the runtime thread.
+Adapters post from platform threads to the inbox; everything else runs on the runtime thread. On the LWJGL platform the platform thread of `input-glfw` is the loop thread, which polls the window events before each iteration.
 
 ## Units and Android/DEX compatibility
 
-Pixels for pointers, dimensionless axes. `input-awt` and `input-sdl` desktop only (`input-sdl` ships the LWJGL and SDL3 natives of Linux, macOS and Windows, x64 and arm64); `input-android` uses platform APIs.
+Pixels for pointers, dimensionless axes. `input-awt`, `input-glfw` and `input-sdl` desktop only (`input-sdl` ships the LWJGL and SDL3 natives of Linux, macOS and Windows, x64 and arm64); `input-android` uses platform APIs.
 
 ## Dependencies
 
-`input-api` on `core`; `input-awt` on `input-api`, `platform-api`, `platform-awt`; `input-sdl` on `input-api`, `platform-api` and LWJGL (`lwjgl`, `lwjgl-sdl`, ADR-0121); `input-android` on `input-api`, `platform-api` and `platform-android` (the input listener hook, ADR-0122).
+`input-api` on `core`; `input-awt` on `input-api`, `platform-api`, `platform-awt`; `input-sdl` on `input-api`, `platform-api` and LWJGL (`lwjgl`, `lwjgl-sdl`, ADR-0121); `input-android` on `input-api`, `platform-api` and `platform-android` (the input listener hook, ADR-0122); `input-glfw` on `input-api`, `platform-api`, `platform-lwjgl` (the input listener hook) and `lwjgl-glfw` for its key tokens (ADR-0129).
 
 ## Tests
 
@@ -129,5 +135,6 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views comes with `composition` (Phase 5 roadmap item).
 - [x] `REQ-IN-002` on desktop: gamepads through `input-sdl`, `GamepadDesktop` (batch 7); physical gamepads on macOS beside AWT wait for `OQ-189`.
 - [x] `REQ-IN-002` on Android: keys, touch pointers and gamepads through `input-android` (batch 5).
+- [x] `REQ-IN-002`, `REQ-IN-004` and `REQ-IN-005` on the LWJGL platform: keyboard and mouse through `input-glfw` ([`platform-lwjgl.md`](platform-lwjgl.md) batch 3, `InputLwjgl`).
 - [x] `REQ-IN-006`: key capture, `KeyCaptureExample` (batch 6).
 - [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.

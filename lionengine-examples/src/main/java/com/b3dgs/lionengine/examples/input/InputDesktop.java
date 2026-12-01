@@ -143,9 +143,9 @@ public final class InputDesktop
     }
 
     /**
-     * Update callback: runs the hero, then logs what changed.
+     * Update callback: runs the hero, then logs what changed; shared with {@link InputLwjgl}.
      */
-    private static final class Reporter implements UpdateCallback
+    static final class Reporter implements UpdateCallback
     {
         /** Centimeters per meter, for the log. */
         private static final double CENTIMETERS_PER_METER = 100.0;

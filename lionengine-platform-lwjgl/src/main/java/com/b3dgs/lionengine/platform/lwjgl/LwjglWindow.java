@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * sets on the monitor; leaving it, and closing the window while in it, takes the window back from the monitor, which
  * GLFW gives its previous video mode back. The largest content of a {@code WINDOWED} window is the work area less the
  * decorations, in device pixels. After each realization the video mode of the monitor is read back, so that the result
- * reports the mode in effect. Runtime thread only.
+ * reports the mode in effect. It holds the input of the window ({@link LwjglInput}), whose cursor positions it scales.
+ * Runtime thread only.
  * </p>
  */
 final class LwjglWindow
@@ -119,6 +120,8 @@ final class LwjglWindow
     private final int[] size = new int[2];
     /** Context of the window. */
     private final LwjglContext context;
+    /** Input of the window, given its scale when it opens. */
+    private final LwjglInput input = new LwjglInput();
     /** Window, {@link #NONE} until opened and once closed. */
     private long handle;
     /** Device pixels per screen coordinate, horizontally. */
@@ -170,6 +173,7 @@ final class LwjglWindow
         glfw.getFramebufferSize(handle, size);
         scaleX = scale(size[0], width);
         scaleY = scale(size[1], height);
+        input.setScale(scaleX, scaleY);
         glfw.getFrameSize(handle, frame);
         if (mode == ScreenMode.WINDOWED)
         {
@@ -355,6 +359,16 @@ final class LwjglWindow
             glfw.destroyWindow(handle);
             handle = NONE;
         }
+    }
+
+    /**
+     * Returns the input of the window, which converts the cursor positions with its scale.
+     *
+     * @return The input.
+     */
+    LwjglInput getInput()
+    {
+        return input;
     }
 
     /**
