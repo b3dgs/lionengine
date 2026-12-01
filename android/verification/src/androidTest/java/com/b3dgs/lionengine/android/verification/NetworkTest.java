@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.ConnectionStats;
+import com.b3dgs.lionengine.network.Discovery;
 import com.b3dgs.lionengine.network.DropCause;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
@@ -50,6 +51,7 @@ import com.b3dgs.lionengine.network.NetworkConditions;
 import com.b3dgs.lionengine.network.NetworkServer;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
+import com.b3dgs.lionengine.network.ServerInfo;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -82,6 +84,14 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * session tokens and nonces come from {@code SecureRandom}, joining over a loopback network on a controlled time
  * (acceptance, a name taken ignoring case with {@code Locale.ROOT}, keepalives, statistics, a graceful leave) and over
  * UDP on {@code 127.0.0.1}.
+ * </p>
+ *
+ * <p>
+ * Discovery (ADR-0110, network batch 7): a server answering the information requests of a {@code Discovery} over a
+ * loopback network on a controlled time (broadcast and known address), over UDP on {@code 127.0.0.1}, and through a
+ * real broadcast to {@code 255.255.255.255} from {@code UdpTransport.openBroadcast()} ({@code socket().setBroadcast} on
+ * the wildcard address) to a server bound to the wildcard address, which receives the copy of the broadcast that
+ * the system delivers locally.
  * </p>
  */
 @RunWith(AndroidJUnit4.class)
@@ -630,6 +640,106 @@ public final class NetworkTest
             assertEquals(ConnectionState.CONNECTED, client.getState());
             assertEquals(1, client.getPlayerId());
             assertEquals(1, server.getConnectionCount());
+        }
+    }
+    /**
+     * A discovery finds a server of a loopback network by broadcast and by its address, on a controlled time.
+     */
+    @Test
+    public void testDiscoveryLoopback()
+    {
+        final long[] now = new long[1];
+        final NetworkTime time = () -> now[0];
+        final LoopbackNetwork network = new LoopbackNetwork();
+        final Transport transport = network.open(UdpTransport.DEFAULT_PORT);
+        try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 3).withMaxPlayers(4),
+                                                      transport,
+                                                      time);
+             Discovery discovery = new Discovery(network.open(UdpTransport.EPHEMERAL_PORT), time))
+        {
+            discovery.start();
+            discovery.broadcast(UdpTransport.DEFAULT_PORT);
+            discovery.query(transport.getLocalAddress());
+            while (discovery.isSearching())
+            {
+                now[0] += STEP;
+                server.update();
+                discovery.update();
+            }
+            assertEquals(1, discovery.getServers().size());
+            final ServerInfo info = discovery.getServers().get(0);
+            assertEquals(transport.getLocalAddress(), info.getAddress());
+            assertEquals("Device", info.getServerName());
+            assertEquals(GAME, info.getGameId());
+            assertEquals(3, info.getGameVersion());
+            assertEquals(0, info.getPlayerCount());
+            assertEquals(4, info.getMaxPlayers());
+            assertTrue(info.isJoinable());
+            assertTrue(info.isCompatible(new ClientConfig(info.getAddress(), "Ann", GAME, 3)));
+            assertEquals(STEP / 1e9, info.getRoundTrip(), 1e-9);
+        }
+    }
+
+    /**
+     * A discovery finds a server over UDP on {@code 127.0.0.1} by its address.
+     */
+    @Test
+    public void testDiscoveryUdp()
+    {
+        final NetworkTime time = System::nanoTime;
+        final Transport transport = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
+        try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1), transport, time);
+             Discovery discovery = new Discovery(UdpTransport.open(NetAddress.parse(LOOPBACK, 0),
+                                                                   UdpTransport.DEFAULT_MAX_PAYLOAD),
+                                                 time))
+        {
+            discovery.start(Discovery.HIGHEST_DURATION);
+            discovery.query(transport.getLocalAddress());
+            search(server, discovery);
+            assertEquals(1, discovery.getServers().size());
+            assertEquals(transport.getLocalAddress(), discovery.getServers().get(0).getAddress());
+            assertEquals("Device", discovery.getServers().get(0).getServerName());
+        }
+    }
+
+    /**
+     * A discovery broadcasts to {@code 255.255.255.255} from a transport allowed to broadcast, and a server bound to
+     * the wildcard address receives the local copy and answers.
+     */
+    @Test
+    public void testDiscoveryBroadcast()
+    {
+        final NetworkTime time = System::nanoTime;
+        final Transport transport = UdpTransport.open(UdpTransport.EPHEMERAL_PORT);
+        final UdpTransport broadcast = UdpTransport.openBroadcast();
+        final String wildcard = broadcast.getLocalAddress().getHost();
+        assertTrue(wildcard, "0.0.0.0".equals(wildcard) || "::".equals(wildcard));
+        try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1), transport, time);
+             Discovery discovery = new Discovery(broadcast, time))
+        {
+            discovery.start(Discovery.HIGHEST_DURATION);
+            discovery.broadcast(transport.getLocalAddress().getPort());
+            search(server, discovery);
+            assertEquals(0, broadcast.getSendFailures());
+            assertEquals(1, discovery.getServers().size());
+            assertEquals("Device", discovery.getServers().get(0).getServerName());
+            assertEquals(transport.getLocalAddress().getPort(), discovery.getServers().get(0).getAddress().getPort());
+        }
+    }
+
+    /**
+     * Updates a server and a discovery until the discovery finds a server or its search ends.
+     *
+     * @param server The server.
+     * @param discovery The discovery, searching.
+     */
+    private static void search(NetworkServer server, Discovery discovery)
+    {
+        while (discovery.isSearching() && discovery.getServers().isEmpty())
+        {
+            server.update();
+            discovery.update();
+            LockSupport.parkNanos(PAUSE);
         }
     }
 }

@@ -11,7 +11,7 @@
 | `platform-awt` | Desktop implementation of `platform-api` with the JDK AWT: window and surface lifecycle, screen modes, display modes, effective-result report, `AwtSurface` capability; no rendering, input, audio or resources (ADR-0008, ADR-0033) | `platform-api`, `core`; JDK `java.desktop` only; excluded from Android builds |
 | `render-awt` | AWT renderer; CPU filters `NONE`, bilinear, `Scale2x`; reaches the surface through `AwtSurface` (ADR-0022, ADR-0033) | `render-api`, `platform-api`, `platform-awt` |
 | `render-opengl` | OpenGL and OpenGL ES renderer; GPU filters and shaders loaded through `resources` (ADR-0025) | `render-api`, `platform-api`, `resources` |
-| `platform-android` | Android lifecycle, surface, Android asset provider adaptation, platform events | `platform-api` and the `*-api` modules it implements |
+| `platform-android` | Android lifecycle, surface, Android asset provider adaptation, platform events, the Wi-Fi multicast lock capability (Android library module of the Gradle build under `android/`, ADR-0037; the multicast lock since network batch 7, ADR-0110) | `platform-api` and the `*-api` modules it implements |
 | `resources` | Keys, provider list, opening, metadata and lifecycle of resources; media-agnostic, no decoded cache; resource exception (ADR-0005, ADR-0007, ADR-0032) | `core` |
 | `resources-*` | Providers: `resources-file` (filesystem), `resources-archive` (ZIP), `resources-memory` (memory and temporary storage), `resources-android` (Android assets); the application-stream provider is in `resources` (ADR-0037) | `resources` |
 | `audio-api` | Backend-independent audio contracts: short and long sounds, variant sets, playlists, voices, mixer groups, fades (ADR-0004, ADR-0027, ADR-0033) | `core`, `resources` |

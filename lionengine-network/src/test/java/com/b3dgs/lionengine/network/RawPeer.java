@@ -28,6 +28,8 @@ final class RawPeer implements AutoCloseable
     private final SessionPacket packet = new SessionPacket();
     /** Holder of the requests read. */
     private final JoinRequest request = new JoinRequest();
+    /** Holder of the information packets read. */
+    private final InfoPacket info = new InfoPacket();
     /** Transport. */
     private final Transport transport;
     /** Sender of the last packet polled. */
@@ -56,6 +58,55 @@ final class RawPeer implements AutoCloseable
         JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, nonce, size);
         buffers.seal();
         transport.send(buffers.getWriter(), target);
+    }
+
+    /**
+     * Sends an information request with its padding.
+     *
+     * @param target The server.
+     * @param nonce The nonce.
+     * @param sequence The sequence of the request.
+     * @param size The size of the request, padding included.
+     */
+    void info(NetAddress target, long nonce, int sequence, int size)
+    {
+        final NetWriter writer = buffers.begin(PacketType.INFO_REQUEST, 0L, sequence, AckWindow.INITIAL_ACK, 0);
+        writer.writeInt(PacketCodec.PROTOCOL_VERSION);
+        writer.writeLong(nonce);
+        while (writer.getSize() < size)
+        {
+            writer.writeByte((byte) 0);
+        }
+        send(target);
+    }
+
+    /**
+     * Polls an information answer.
+     *
+     * @return The answer read.
+     * @throws AssertionError If another type or nothing.
+     */
+    InfoPacket pollInfo()
+    {
+        expect(PacketType.INFO_RESPONSE);
+        if (info.readResponse(buffers.getReader()) != null)
+        {
+            throw new AssertionError("Malformed information answer");
+        }
+        return info;
+    }
+
+    /**
+     * Polls an information request.
+     *
+     * @return The request read.
+     * @throws AssertionError If another type or nothing.
+     */
+    InfoPacket pollInfoRequest()
+    {
+        expect(PacketType.INFO_REQUEST);
+        info.readRequest(buffers.getReader());
+        return info;
     }
 
     /**

@@ -28,6 +28,7 @@ The base skeleton of the engine is built in two Phase 0 batches. The build skele
 | `UpdateCallback`, `RenderCallback` | callback | `runtime` | the application, `composition`, `runtime` (`SceneManager`, which a simple game gives to the loop as both callbacks) | `runtime` (`GameLoop`) | contract skeleton |
 | `Scene` | interface | `runtime` | games, `composition` | `runtime` (`SceneManager`) | contract skeleton |
 | `Platform` | interface | `platform-api` | `platform-awt`, `platform-android`, `test-support` (`HeadlessPlatform`); contract suite `PlatformContract` in the `platform-api` test JAR | applications, `composition`, `render-*`, `input-*` | contract skeleton; render-backend attachment added with the render-backend contract |
+| `MulticastLock` (a platform capability, ADR-0020) | interface | `platform-api` | `platform-android` (`AndroidMulticastLock`); `FakeMulticastLock` and the contract suite `MulticastLockContract` in the `platform-api` test JAR | games hosting a server found by `Discovery` | network batch 7 (ADR-0110) |
 | `PlatformEvent`, `CloseListener` | event type (an `InboxEvent`), callback | `platform-api` | platform implementations; games (`CloseListener`) | applications, `composition` | contract skeleton |
 | `ScreenMode`, `DisplayMode`, `WindowSize`, `DisplayRequest`, `EffectiveResult` | enum, value, value, value, value | `platform-api` | platform implementations | applications, `composition`, `platform-*` | contract skeleton |
 | `DisplayListener` (ADR-0060) | callback | `platform-api` | applications, `composition` | `platform-*` (through `DisplayState.post`) | [`display-modes.md`](../features/display-modes.md) batch 1 |
@@ -96,7 +97,7 @@ Names already fixed by ADR-0037, ADR-0038, ADR-0040 and the feature pages. *Bold
 | `examples` | `.examples` | none (applications) | every page |
 | `showcase` | `.showcase` | `Showcase`, `ShowcaseGame`, `DesktopLauncher`, `DisplayOptions`, `GameText`, `KeySlots`, `MenuInput`, `MenuList`, `PackagedResources` (shared by the games, ADR-0112); `rally.Game`, `rally.NeonRally`, `reef.Game`, `reef.PearlPuff` (applications, ADR-0104, ADR-0112) | every page |
 
-Implementation modules (`platform-*`, `render-*`, `resources-*`, `audio-*`, `graphics-*`, `input-*`) implement the seams above. The only types they add for other modules are capability types: `AwtSurface` (`platform-awt`) and the Wi-Fi multicast lock capability of `platform-android` (ADR-0039).
+Implementation modules (`platform-*`, `render-*`, `resources-*`, `audio-*`, `graphics-*`, `input-*`) implement the seams above. The only types they add for other modules are capability types: `AwtSurface` (`platform-awt`); the Wi-Fi multicast lock of `platform-android` implements the contract `MulticastLock` of `platform-api` (`AndroidMulticastLock`, ADR-0039, ADR-0110).
 
 ## 4. Startup wiring
 

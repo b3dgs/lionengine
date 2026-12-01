@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- platform-android (ADR-0110): merged into the manifest of the game. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- AndroidMulticastLock: the Wi-Fi multicast lock of a hosting device (normal permission, granted at install). -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
+</manifest>

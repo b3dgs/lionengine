@@ -21,14 +21,17 @@ import java.util.Map;
 
 /**
  * In-process network linking transports with no socket: the host's own client and the headless tests
- * (REQ-NET-002, REQ-NET-017, ADR-0039 section 1, ADR-0101).
+ * (REQ-NET-002, REQ-NET-013, REQ-NET-017, ADR-0039 sections 1 and 11, ADR-0101,
+ * ADR-0110).
  *
  * <p>
  * {@link #open(int, int)} binds a {@link Transport} to a port of this network. A datagram sent to the address of an
  * open transport of the same network is copied and returned by that transport's next {@link Transport#poll(NetReader)},
  * in sending order; nothing is lost, duplicated or reordered (wrap a transport in a {@link ConditionedTransport} for
- * that), and a datagram to an address where nothing is bound is lost without error, as with UDP. The size rules of
- * {@link Transport} apply: a transport drops and counts a received datagram above its own maximum payload.
+ * that), and a datagram to an address where nothing is bound is lost without error, as with UDP. A datagram to the
+ * IPv4 broadcast address {@code 255.255.255.255} reaches the transport bound to its port, the only host of the
+ * network, so that a {@link Discovery} finds a server of the network (ADR-0110). The size rules of {@link Transport}
+ * apply: a transport drops and counts a received datagram above its own maximum payload.
  * </p>
  *
  * <p>
@@ -155,7 +158,8 @@ public final class LoopbackNetwork
     }
 
     /**
-     * Copies a datagram to the transport bound to an address, if any.
+     * Copies a datagram to the transport bound to an address, if any; for the broadcast address, to the transport bound
+     * to its port.
      *
      * @param datagram The datagram, at most {@link UdpTransport#HIGHEST_MAX_PAYLOAD} bytes.
      * @param from The address of the sender.
@@ -163,7 +167,11 @@ public final class LoopbackNetwork
      */
     void deliver(NetWriter datagram, NetAddress from, NetAddress target)
     {
-        final LoopbackTransport destination = transports.get(target);
+        LoopbackTransport destination = transports.get(target);
+        if (destination == null && target.isBroadcast())
+        {
+            destination = transports.get(host.withPort(target.getPort()));
+        }
         if (destination != null)
         {
             destination.receive(pool.obtain(datagram.getBuffer(), datagram.getSize(), from));

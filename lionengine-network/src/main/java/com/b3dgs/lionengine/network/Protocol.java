@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.network;
 /**
  * Fixed values and time conversions of the sessions and channels of protocol version
  * {@value PacketCodec#PROTOCOL_VERSION} (REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-012, REQ-NET-014,
- * ADR-0039, ADR-0103, ADR-0106, ADR-0108).
+ * ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0110).
  */
 final class Protocol
 {
@@ -73,10 +73,18 @@ final class Protocol
     static final int PARTIALS = 4;
     /** Time a partial unreliable message is kept after its first fragment, in seconds. */
     static final double PARTIAL_LIFETIME = 1.0;
-    /** Offset of the protocol version in a connect request, frozen for every protocol version. */
+    /** Size of an information request with its padding, in bytes: the lowest maximum payload (ADR-0110). */
+    static final int INFO_REQUEST_SIZE = MIN_REQUEST;
+    /** Shortest time between two information answers to one address, in seconds (ADR-0110). */
+    static final double INFO_INTERVAL = 0.1;
+    /** Addresses whose last information answer a server keeps for its rate limit (ADR-0110). */
+    static final int INFO_ADDRESSES = 256;
+    /** Offset of the protocol version in a connect or information request, frozen for every protocol version. */
     static final int VERSION_OFFSET = PacketHeader.SIZE;
-    /** Offset of the nonce in a connect request, frozen for every protocol version. */
+    /** Offset of the nonce in a connect or information request, frozen for every protocol version. */
     static final int NONCE_OFFSET = VERSION_OFFSET + NetWriter.INT_BYTES;
+    /** Offset of the sequence in a packet header: after the checksum, the type and the token. */
+    static final int SEQUENCE_OFFSET = PacketHeader.CHECKSUM_BYTES + 1 + NetWriter.LONG_BYTES;
 
     /** Nanoseconds per second. */
     private static final double NANOS_PER_SECOND = 1e9;
