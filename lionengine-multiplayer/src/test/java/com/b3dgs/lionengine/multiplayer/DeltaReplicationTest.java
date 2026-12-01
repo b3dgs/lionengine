@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * Test the deltas between a server world and two client worlds over a loopback network: deltas once a snapshot is
  * acknowledged, the fallback to a complete snapshot, removal by absence, the relevance filter, snapshots cut into
  * fragments, the snapshot limit with its listener, and a new client world on a session whose baseline it lacks
- * (REQ-MP-006, REQ-MP-007, REQ-MP-012, ADR-0114).
+ * (REQ-MP-006, REQ-MP-007, REQ-MP-012, ADR-0115).
  */
 final class DeltaReplicationTest
 {

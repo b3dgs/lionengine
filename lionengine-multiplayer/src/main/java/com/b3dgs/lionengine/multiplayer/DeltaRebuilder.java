@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.network.NetReader;
 
 /**
  * Rebuilds the complete form of a delta snapshot from its baseline, checking the structure of the delta, so that a
- * client world applies every snapshot as a complete one (REQ-MP-006, REQ-MP-007, ADR-0114).
+ * client world applies every snapshot as a complete one (REQ-MP-006, REQ-MP-007, ADR-0115).
  *
  * <p>
  * The objects of the baseline and of the delta are merged by ascending network id: an object of the baseline that the

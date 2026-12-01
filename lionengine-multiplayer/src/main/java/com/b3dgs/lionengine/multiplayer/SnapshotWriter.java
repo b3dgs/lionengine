@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * Writes the snapshot of one player from the captures: complete without baseline, otherwise the delta against its
- * baseline, each limited to the objects relevant to the player (REQ-MP-006, REQ-MP-012, ADR-0114).
+ * baseline, each limited to the objects relevant to the player (REQ-MP-006, REQ-MP-012, ADR-0115).
  *
  * <p>
  * The layouts are those of {@link SnapshotMessage}. An object relevant in the baseline and no longer relevant or

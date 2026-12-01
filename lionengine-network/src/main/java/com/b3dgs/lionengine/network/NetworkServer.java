@@ -565,7 +565,7 @@ public final class NetworkServer implements AutoCloseable
      *
      * <p>
      * A sender limits the fragments of a large unreliable message with it, a message being lost whole when one of its
-     * fragments is lost; {@code multiplayer} does so for its snapshots (ADR-0114).
+     * fragments is lost; {@code multiplayer} does so for its snapshots (ADR-0115).
      * </p>
      *
      * @param playerId The player id.

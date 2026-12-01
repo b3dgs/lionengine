@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.network.NetworkServer;
 /**
  * The server side of a replicated world: wraps a {@link World} and a {@link NetworkServer}, marks the replicated
  * objects and sends snapshots of them to every client, each a delta against the last snapshot that client acknowledged
- * (REQ-MP-004, REQ-MP-005, REQ-MP-006, REQ-MP-012, ADR-0038, ADR-0113, ADR-0114).
+ * (REQ-MP-004, REQ-MP-005, REQ-MP-006, REQ-MP-012, ADR-0038, ADR-0113, ADR-0115).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the

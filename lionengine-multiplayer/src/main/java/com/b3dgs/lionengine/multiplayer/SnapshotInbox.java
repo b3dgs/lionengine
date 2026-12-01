@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.network.MessageListener;
 
 /**
  * Keeps the newest snapshot a client received and has not applied yet, complete or delta (REQ-MP-008, ADR-0038 section
- * 3, ADR-0113, ADR-0114).
+ * 3, ADR-0113, ADR-0115).
  *
  * <p>
  * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated

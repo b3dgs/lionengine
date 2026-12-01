@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.traits.MovementSystem;
  * delays datagrams, for {@value #TICKS} ticks of objects created, moved, given and deprived of traits, and removed;
  * after every snapshot a client applies, its replicated objects and their encoded traits equal those of the server at
  * the tick of that snapshot, among the objects relevant to it (REQ-MP-006, REQ-MP-007, REQ-MP-012, ADR-0038 section 3,
- * ADR-0114).
+ * ADR-0115).
  *
  * <p>
  * Conditions of the integration test of the feature page: latency 0.1 s, jitter 0.03 s, loss 0.2, duplication 0.05,

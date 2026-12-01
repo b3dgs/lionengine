@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
  * Replicates a field of balls to a viewer that sees only part of it: deltas, a relevance filter, the snapshot limit
- * and a large unreliable message (REQ-MP-006, REQ-MP-007, REQ-MP-012, REQ-NET-011, ADR-0114).
+ * and a large unreliable message (REQ-MP-006, REQ-MP-007, REQ-MP-012, REQ-NET-011, ADR-0115).
  *
  * <p>
  * The server side ({@code Field}) creates {@value #BALLS} balls bouncing in a field of 200 m by 100 m. Each snapshot is

@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * The last {@value #SIZE} snapshots a client world applied, each in its complete form: the baselines the deltas of the
- * server refer to (REQ-MP-006, ADR-0114).
+ * server refer to (REQ-MP-006, ADR-0115).
  *
  * <p>
  * The server uses as baseline only a snapshot this client acknowledged, so applied, and still among its own

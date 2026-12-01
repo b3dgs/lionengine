@@ -44,7 +44,7 @@ public enum Delivery
      * {@value Protocol#MAX_FRAGMENTS} fragments of the target connection and 65,536 bytes written by the codec (the 64
      * KiB bound comes first at every datagram size: 56 fragments at the default 1,200, 136 at the lowest 512). The
      * message is lost whole when one of its fragments is lost; its type shares the stream ranks of the unreliable types
-     * (ADR-0114).
+     * (ADR-0115).
      */
     UNRELIABLE_FRAGMENTED;
 }

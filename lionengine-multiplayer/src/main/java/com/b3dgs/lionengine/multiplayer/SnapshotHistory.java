@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 /**
  * The captures of the last {@value #SIZE} snapshot ticks of a server world, the current one included: the baselines of
- * the deltas (REQ-MP-006, ADR-0038 section 3, ADR-0114).
+ * the deltas (REQ-MP-006, ADR-0038 section 3, ADR-0115).
  *
  * <p>
  * The capture of a tick lives in the slot of its snapshot number ({@code tick / interval}) modulo {@value #SIZE}, so

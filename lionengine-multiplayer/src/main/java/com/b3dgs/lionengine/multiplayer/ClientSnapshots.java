@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
 /**
  * The snapshots of a client world: the newest one received, the complete form of a delta rebuilt from its baseline,
  * the snapshots applied kept as baselines, and the acknowledgements sent to the server (REQ-MP-006, REQ-MP-008,
- * ADR-0114).
+ * ADR-0115).
  *
  * <p>
  * After each snapshot applied, the next update sends its tick to the server; a client world sends a reset at its first

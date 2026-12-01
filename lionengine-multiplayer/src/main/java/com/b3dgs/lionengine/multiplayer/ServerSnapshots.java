@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.network.PlayerList;
 /**
  * The snapshots of a server world: the capture of each snapshot tick into the history, then for each connected player
  * its relevant objects, its baseline, a complete or delta snapshot, and the snapshot limit; the acknowledgements of the
- * players move their baselines (REQ-MP-006, REQ-MP-012, ADR-0038 sections 3 and 11, ADR-0114).
+ * players move their baselines (REQ-MP-006, REQ-MP-012, ADR-0038 sections 3 and 11, ADR-0115).
  *
  * <p>
  * A snapshot larger than the limit is not sent to that player: it is counted, reported to the listener, and the player

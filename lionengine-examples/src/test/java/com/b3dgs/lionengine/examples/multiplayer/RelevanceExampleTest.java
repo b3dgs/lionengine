@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.network.NetworkConditions;
  * Test {@link RelevanceExample}: the viewer holds the balls of its view only, created again when they come back; the
  * deltas that bring every ball are refused at a limit of one fragment and reported; at the default limit the viewer
  * ends with every ball at its exact position; the minimaps arrive whole (REQ-MP-006, REQ-MP-007, REQ-MP-012,
- * REQ-NET-011, ADR-0114).
+ * REQ-NET-011, ADR-0115).
  */
 final class RelevanceExampleTest
 {

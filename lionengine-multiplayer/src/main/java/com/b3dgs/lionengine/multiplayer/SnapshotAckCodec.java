@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The codec of the acknowledgements of the snapshots: one varint, {@code 0} for a reset, otherwise the tick plus one,
- * read into one reused instance so that receiving allocates nothing (ADR-0114).
+ * read into one reused instance so that receiving allocates nothing (ADR-0115).
  *
  * <p>
  * A value above {@link Integer#MAX_VALUE} fails the reader. Every instance equals every other, as {@link SnapshotCodec}

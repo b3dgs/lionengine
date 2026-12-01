@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
  * A server world and its client worlds over one {@link LoopbackNetwork}, on a controllable time, optionally under
- * simulated network conditions: the fixture of the replication tests (ADR-0113, ADR-0114).
+ * simulated network conditions: the fixture of the replication tests (ADR-0113, ADR-0115).
  */
 final class ReplicationRig implements AutoCloseable
 {

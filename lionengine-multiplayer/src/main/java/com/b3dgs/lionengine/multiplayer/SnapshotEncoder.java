@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * Captures the replicated state of a server world: every object carrying {@link Replicated}, by ascending network id,
- * with its replicated traits encoded by their codecs, into a {@link Capture} (REQ-MP-004, ADR-0113, ADR-0114).
+ * with its replicated traits encoded by their codecs, into a {@link Capture} (REQ-MP-004, ADR-0113, ADR-0115).
  *
  * <p>
  * Allocates nothing once its arrays fit the replicated objects (they double at a capture that needs more, a warm-up

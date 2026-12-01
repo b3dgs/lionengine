@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 /**
  * Decides, per player and per replicated object, whether the object is sent to that player (REQ-MP-012, ADR-0038
- * section 11, ADR-0114).
+ * section 11, ADR-0115).
  *
  * <p>
  * Set on the server with {@link ServerWorld#setRelevanceFilter(RelevanceFilter)}; without filter every object is

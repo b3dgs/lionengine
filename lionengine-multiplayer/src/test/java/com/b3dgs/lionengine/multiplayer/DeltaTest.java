@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 /**
  * Test the delta snapshots without a session: the writer of the server against a baseline (changed traits only,
  * objects left out, removed, new, relevance), the rebuilding of the complete form by the client, byte for byte equal to
- * the complete snapshot of the server, and the invalid deltas the client refuses (REQ-MP-006, REQ-MP-012, ADR-0114).
+ * the complete snapshot of the server, and the invalid deltas the client refuses (REQ-MP-006, REQ-MP-012, ADR-0115).
  */
 final class DeltaTest
 {

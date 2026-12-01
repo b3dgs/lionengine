@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The minimap of {@link RelevanceExample}: the number of balls in each cell of the field, sent by the server to every
- * player once per second as a game message of {@link Delivery#UNRELIABLE_FRAGMENTED} (REQ-NET-011, ADR-0114).
+ * player once per second as a game message of {@link Delivery#UNRELIABLE_FRAGMENTED} (REQ-NET-011, ADR-0115).
  *
  * <p>
  * Its {@value #CELLS} bytes exceed one datagram, so that the message is cut into fragments; a lost fragment loses that

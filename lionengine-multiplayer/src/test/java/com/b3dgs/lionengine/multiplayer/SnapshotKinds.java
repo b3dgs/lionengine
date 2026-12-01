@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.network.MessageListener;
 
 /**
  * Counts the complete and delta snapshots a client session receives and keeps the size of the largest, without
- * allocation: a second listener of the snapshot message type in the tests (ADR-0114).
+ * allocation: a second listener of the snapshot message type in the tests (ADR-0115).
  */
 final class SnapshotKinds implements MessageListener<SnapshotMessage>
 {

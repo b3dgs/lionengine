@@ -275,7 +275,7 @@ final class MessageTypeTest
 
     /**
      * The fragmented unreliable delivery hashes its position {@code 2} and takes an unreliable stream rank, so that the
-     * hashes of the other deliveries stay those of network batch 6 (ADR-0114).
+     * hashes of the other deliveries stay those of network batch 6 (ADR-0115).
      */
     @Test
     void testHashFragmented()

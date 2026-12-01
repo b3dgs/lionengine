@@ -8,7 +8,7 @@
 - Affected modules: `multiplayer`, `traits` (`REQ-STD-011`), `test-support`, `examples`
 - Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
 - Applicable ADRs: [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0036`](../decisions/0036-scene-flow-ids-triggers-conditions-transitions.md), [`ADR-0038`](../decisions/0038-network-model-server-authority-snapshots-prediction.md), [`ADR-0039`](../decisions/0039-network-protocol-transport-sessions-and-defaults.md)
-- Open questions involved: none open; `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram) is resolved by [`ADR-0114`](../decisions/0114-multiplayer-deltas-fragments-relevance-and-convergence.md) (batch 2)
+- Open questions involved: none open; `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram) is resolved by [`ADR-0115`](../decisions/0115-multiplayer-deltas-fragments-relevance-and-convergence.md) (batch 2)
 
 ## Objective
 
@@ -150,7 +150,7 @@ Batch 1 (2026-12-01), schema and content hash, `Replicated` and `NetProxy`, comp
 - Allocation: none in steady state for capture, sending, receiving and application, with objects created and removed each step (`ReplicationAllocationTest`).
 - Tests: `ReplicationTest`, `StructuralRuleTest`, `ReplicationAllocationTest`, `ReplicationSchemaTest`, `ServerWorldTest`, `ClientWorldTest`, `SnapshotPartsTest`, `ReplicationExampleTest`; device test `MultiplayerTest` on API 21.
 
-Batch 2 (2026-12-01), deltas against the acknowledged baseline, fragmented snapshots with their limit and its listener, the relevance filter and the convergence suite, with the example `RelevanceExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0114`](../decisions/0114-multiplayer-deltas-fragments-relevance-and-convergence.md) (owner answers and delegation of the batch):
+Batch 2 (2026-12-01), deltas against the acknowledged baseline, fragmented snapshots with their limit and its listener, the relevance filter and the convergence suite, with the example `RelevanceExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0115`](../decisions/0115-multiplayer-deltas-fragments-relevance-and-convergence.md) (owner answers and delegation of the batch):
 
 - Transport (`OQ-183`): `network` gains `Delivery.UNRELIABLE_FRAGMENTED` (unreliable, newest wins on its stream, up to 255 fragments of the target connection and 65,536 bytes written by the codec, lost whole when a fragment is lost) and `NetworkServer.getMaxFragmentedSize(playerId, fragments)`; `configure` registers `lionengine:snapshot` with it, then `lionengine:snapshot-ack` (`UNRELIABLE`, client to server) before the game types, and both worlds refuse a session without them.
 - Acknowledgement: one varint, `0` for a reset or the tick plus one of the newest snapshot applied, sent once at each update that applied a snapshot, a reset at the first update of a client world and after a delta whose baseline it lacks, only while connected.

@@ -1,4 +1,4 @@
-# ADR-0114 — Multiplayer batch 2: deltas against the acknowledged baseline, fragmented snapshots, relevance and convergence
+# ADR-0115 — Multiplayer batch 2: deltas against the acknowledged baseline, fragmented snapshots, relevance and convergence
 
 - Status: ACCEPTED
 - Date: 2026-12-01

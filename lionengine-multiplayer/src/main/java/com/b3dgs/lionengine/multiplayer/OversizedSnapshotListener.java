@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.multiplayer;
 
 /**
- * Told when the snapshot of a player is not sent because it exceeds the snapshot limit (REQ-MP-006, ADR-0114).
+ * Told when the snapshot of a player is not sent because it exceeds the snapshot limit (REQ-MP-006, ADR-0115).
  *
  * <p>
  * Set on the server with {@link ServerWorld#setOversizedListener(OversizedSnapshotListener)}. Called by

@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 /**
  * The acknowledgement a client sends for the newest snapshot it applied, or a reset when it holds no baseline the
- * server may use: the value of the message type {@code lionengine:snapshot-ack} (REQ-MP-006, ADR-0114).
+ * server may use: the value of the message type {@code lionengine:snapshot-ack} (REQ-MP-006, ADR-0115).
  *
  * <p>
  * On the wire, one varint: {@code 0} for a reset, otherwise the tick plus one. Reused by the client to send and by the

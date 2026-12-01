@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
 /**
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, and mirrors the replicated
  * objects of the server as proxies (REQ-MP-004, REQ-MP-006, REQ-MP-007, REQ-MP-008, ADR-0030, ADR-0038, ADR-0113,
- * ADR-0114).
+ * ADR-0115).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the

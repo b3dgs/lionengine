@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * The snapshot state of one player on the server: which of the kept captures it was sent, which objects of each were
- * relevant to it, and its baseline, the last snapshot it acknowledged (REQ-MP-006, REQ-MP-012, ADR-0114).
+ * relevant to it, and its baseline, the last snapshot it acknowledged (REQ-MP-006, REQ-MP-012, ADR-0115).
  *
  * <p>
  * The baseline only moves forward, to a tick kept in the history that this player was sent; an acknowledgement of

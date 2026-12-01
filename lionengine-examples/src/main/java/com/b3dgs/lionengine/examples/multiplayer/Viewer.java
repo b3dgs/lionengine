@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The client side of {@link RelevanceExample}: the proxies of the balls its view holds, and the minimaps of the whole
- * field (REQ-MP-006, REQ-MP-012, ADR-0114).
+ * field (REQ-MP-006, REQ-MP-012, ADR-0115).
  */
 final class Viewer
 {

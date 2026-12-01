@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
- * The bytes of one encoded snapshot, reused: the value of the message type of the snapshots (ADR-0113, ADR-0114).
+ * The bytes of one encoded snapshot, reused: the value of the message type of the snapshots (ADR-0113, ADR-0115).
  *
  * <p>
  * Wire layout of a complete snapshot: the kind byte {@value #COMPLETE}, the server tick (varint), the object count

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.network.NetReader;
 /**
  * The replicated state of a server world at one snapshot tick, kept by the {@link SnapshotHistory} for the deltas:
  * every object carrying {@link Replicated} by ascending network id, with its type rank, owner, trait mask and the bytes
- * its codecs wrote for each of its replicated traits (ADR-0114).
+ * its codecs wrote for each of its replicated traits (ADR-0115).
  *
  * <p>
  * The traits of an object are entries {@link #getFirstEntry(int)} to {@code getFirstEntry(index + 1) - 1}, by

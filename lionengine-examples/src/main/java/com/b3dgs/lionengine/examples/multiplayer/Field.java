@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The server side of {@link RelevanceExample}: a field of balls bouncing on its edges, a view that limits what a
  * player receives, the snapshot limit with a listener of the snapshots not sent, and a minimap sent to everyone once
- * per second (REQ-MP-006, REQ-MP-012, ADR-0114).
+ * per second (REQ-MP-006, REQ-MP-012, ADR-0115).
  */
 final class Field
 {

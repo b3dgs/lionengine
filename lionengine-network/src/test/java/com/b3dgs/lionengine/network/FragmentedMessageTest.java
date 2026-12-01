@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Test the game messages of {@link Delivery#UNRELIABLE_FRAGMENTED} between sessions over a loopback network: their
  * size limit of 65,536 bytes cut into fragments of each connection, both ways and to everyone, and the size of a number
- * of fragments of a player (REQ-NET-011, ADR-0114).
+ * of fragments of a player (REQ-NET-011, ADR-0115).
  */
 final class FragmentedMessageTest
 {

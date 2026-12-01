@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 /**
  * Test the selection of the baselines: the captures kept by the server, the acknowledgements a player's baseline takes
  * or ignores, the fallback to a complete snapshot, the snapshots a client keeps, the acknowledgement codec and the
- * header of a delta (REQ-MP-006, ADR-0114).
+ * header of a delta (REQ-MP-006, ADR-0115).
  */
 final class BaselineTest
 {
