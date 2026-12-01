@@ -1,0 +1,199 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.ecs;
+
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
+
+/**
+ * An object definition file, read once, creating any number of objects (REQ-RT-007, REQ-DEF-001, REQ-DEF-002,
+ * ADR-0032, ADR-0117, ADR-0132).
+ *
+ * <p>
+ * <b>File.</b> Standard JSON read by the strict {@link JsonReader} of {@code core}; the caller opens the file through
+ * {@code resources} and gives the parsed root value, whose source is the resource key of the file:
+ * </p>
+ *
+ * <pre>
+ * {
+ *   "format": "lionengine.object",
+ *   "version": 1,
+ *   "comment": "Optional, anywhere an object may have it.",
+ *   "traits": {
+ *     "lionengine:movable": {"maxSpeed": 6.0},
+ *     "game:health": {"points": 3}
+ *   }
+ * }
+ * </pre>
+ *
+ * <ul>
+ * <li>{@value Configuration#FORMAT}: {@value #FORMAT}; {@value Configuration#VERSION}: an {@code int} from 1 to
+ * {@value #VERSION}, a newer version is refused.</li>
+ * <li>{@value #TRAITS}: required; an object whose keys are trait registry ids of the {@link TraitFactoryRegistry} and
+ * whose values are the parameter objects read by their {@link TraitFactory}. It may be empty: the object then has no
+ * trait. A trait type is named once per file, even through two ids sharing a storage.</li>
+ * <li>{@value Configuration#COMMENT}: optional, at the root and in each parameter object; any other member that is not
+ * read is an error.</li>
+ * </ul>
+ *
+ * <p>
+ * Every error is a {@link DefinitionException} with the source, line, column and JSON path, and the registry id and
+ * parameter when a trait is at fault: an unknown format, a version out of range, a missing or invalid member, an
+ * invalid, unknown or repeated trait type, an invalid or unread parameter.
+ * </p>
+ *
+ * <p>
+ * <b>Creation.</b> {@link #create()} creates a pending object and adds its traits, in file order, through the
+ * {@link TraitStorage}s of the registry: the object and its traits appear together at the next {@link World#flush()}
+ * (or at the flush ending the current {@link World#update(double)}), like any other create and add. The returned ID is
+ * valid at once for recording more commands, such as an extra trait or a removal. Each trait instance is initialized
+ * from the values read when the file was read, so creating allocates nothing while the world capacities fit
+ * (REQ-RT-006).
+ * </p>
+ *
+ * <p>
+ * Immutable once read; bound to the world of its registry. Used on the runtime thread, with its world (ADR-0018).
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class ObjectDefinition
+{
+    /** Kind of an object definition file. */
+    public static final String FORMAT = "lionengine.object";
+    /** Newest version of the object definition file this class reads. */
+    public static final int VERSION = 1;
+    /** Member of the traits: trait registry id to parameter object. */
+    public static final String TRAITS = "traits";
+
+    /** Error: one trait type named twice in a file. */
+    static final String ERROR_REPEATED_TYPE = "Trait type already given by ";
+
+    /**
+     * Reads an object definition file.
+     *
+     * <p>
+     * Calls the factory of each trait, in file order, then checks that every member was read. Changes nothing in the
+     * world.
+     * </p>
+     *
+     * @param root The root value of the file, read by {@link JsonReader} (never {@code null}).
+     * @param registry The trait factories of the world the objects are created in (never {@code null}).
+     * @return The definition.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If a factory returns {@code null}.
+     * @throws DefinitionException If the file is not a valid object definition for this registry.
+     */
+    public static ObjectDefinition read(JsonValue root, TraitFactoryRegistry registry)
+    {
+        if (root == null || registry == null)
+        {
+            throw new IllegalArgumentException("Object definition root and registry must not be null");
+        }
+        final JsonObject object = root.asObject();
+        final Configuration file = new Configuration(object);
+        file.checkFormat(FORMAT, VERSION);
+        final Configuration traits = file.getObject(TRAITS);
+        final JsonObject members = object.get(TRAITS).asObject();
+        final int count = members.size();
+        final DefinedTrait[] entries = new DefinedTrait[count];
+        for (int i = 0; i < count; i++)
+        {
+            final String id = members.getKey(i);
+            final DefinedTrait entry = registry.read(id, traits.getObject(id));
+            checkRepeated(traits, entries, i, entry);
+            entries[i] = entry;
+        }
+        file.checkAllRead();
+        return new ObjectDefinition(registry.getWorld(), entries);
+    }
+
+    /**
+     * Checks that the trait type of an entry is not given by an earlier entry.
+     *
+     * @param traits The configuration of the traits, for the error.
+     * @param entries The entries read so far.
+     * @param count The number of entries read so far.
+     * @param entry The new entry.
+     * @throws DefinitionException If an earlier entry has the same trait type.
+     */
+    private static void checkRepeated(Configuration traits, DefinedTrait[] entries, int count, DefinedTrait entry)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (entries[i].hasSameType(entry))
+            {
+                throw traits.createError(entry.getId(), ERROR_REPEATED_TYPE + entries[i].getId());
+            }
+        }
+    }
+
+    /** The world. */
+    private final World world;
+    /** The traits, in file order. */
+    private final DefinedTrait[] entries;
+
+    /**
+     * Creates a definition.
+     *
+     * @param world The world.
+     * @param entries The traits, in file order.
+     */
+    private ObjectDefinition(World world, DefinedTrait[] entries)
+    {
+        this.world = world;
+        this.entries = entries;
+    }
+
+    /**
+     * Creates an object from the definition, pending until the next flush.
+     *
+     * <p>
+     * Records the creation then one addition per trait, in file order, each instance initialized by its
+     * {@link TraitInitializer}. {@link World#isAlive(long)} returns {@code false} until the flush, which creates the
+     * object and attaches its traits, firing the created event then the trait added events. No allocation while the
+     * capacities fit.
+     * </p>
+     *
+     * @return The ID of the new object, positive, pending.
+     * @throws IllegalStateException As {@link World#create()} and {@link TraitStorage#add(long)}: too many objects or
+     *             commands, called during a flush by a listener, or the world failed; the commands recorded before the
+     *             failure stay recorded.
+     */
+    public long create()
+    {
+        final long id = world.create();
+        for (final DefinedTrait entry : entries)
+        {
+            entry.addTo(id);
+        }
+        return id;
+    }
+
+    /**
+     * Returns the number of traits.
+     *
+     * @return The number of traits each created object receives.
+     */
+    public int getTraitCount()
+    {
+        return entries.length;
+    }
+}

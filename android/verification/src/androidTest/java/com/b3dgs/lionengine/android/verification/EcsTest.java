@@ -33,10 +33,15 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.GameSystem;
+import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.ObjectListener;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitListener;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -48,9 +53,10 @@ import com.b3dgs.lionengine.ecs.WorldConfig;
  * and the capacity growth; trait registration, deferred trait addition, replacement and removal, pooling and the trait
  * capacity growth; queries with include and exclude sets, their update at the flush, changes requested inside an
  * iteration and the sorted ID copy; listeners of the flush events and systems in slot order with the enabled flag and
- * one flush per update; the world's random source with its seed, its reference outputs and its reseeding. Expected
- * values are the ones of the JVM tests of {@code lionengine-ecs} (WorldTest, WorldFlushOrderTest, TraitStorageTest,
- * QueryTest, WorldEventTest, WorldSystemTest, WorldRandomTest).
+ * one flush per update; the world's random source with its seed, its reference outputs and its reseeding; objects
+ * created from a {@code lionengine.object} definition file through a trait factory registry, and its refusals.
+ * Expected values are the ones of the JVM tests of {@code lionengine-ecs} (WorldTest, WorldFlushOrderTest,
+ * TraitStorageTest, QueryTest, WorldEventTest, WorldSystemTest, WorldRandomTest, ObjectDefinitionTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class EcsTest
@@ -366,5 +372,44 @@ public final class EcsTest
         final World refusing = new World();
         refusing.addSystem(step -> refusing.reseed(1L), 0);
         assertThrows(IllegalStateException.class, () -> refusing.update(1.0 / 60.0));
+    }
+
+    /**
+     * An object definition file read through the strict JSON reader creates pending objects whose traits are
+     * initialized at the flush; an unknown id, a parameter not read and a newer version are refused.
+     */
+    @Test
+    public void testObjectDefinition()
+    {
+        final World world = new World();
+        final TraitStorage<int[]> counters = world.register(COUNTER);
+        final TraitFactoryRegistry registry = new TraitFactoryRegistry(world);
+        registry.register("test:counter", counters, parameters ->
+        {
+            final int value = parameters.getInt("value", 1);
+            return trait -> trait[0] = value;
+        });
+        final JsonReader reader = new JsonReader();
+        final String file = "{\"format\": \"lionengine.object\", \"version\": 1, \"traits\": {\"test:counter\": "
+                            + "{\"value\": 7}}}";
+        final ObjectDefinition definition = ObjectDefinition.read(reader.read(file, "counter.json"), registry);
+
+        final long id = definition.create();
+        assertFalse(world.isAlive(id));
+        world.flush();
+        assertEquals(7, counters.get(id)[0]);
+        assertEquals(1, definition.getTraitCount());
+
+        final JsonValue unknown = reader.read(file.replace("test:counter", "test:unknown"), "unknown.json");
+        final JsonValue unread = reader.read(file.replace("\"value\"", "\"valeu\""), "unread.json");
+        final JsonValue newer = reader.read(file.replace("\"version\": 1", "\"version\": 2"), "newer.json");
+        assertEquals("test:unknown",
+                     assertThrows(DefinitionException.class, () -> ObjectDefinition.read(unknown, registry)).getId());
+        assertEquals("valeu",
+                     assertThrows(DefinitionException.class,
+                                  () -> ObjectDefinition.read(unread, registry)).getParameter());
+        assertEquals("version",
+                     assertThrows(DefinitionException.class,
+                                  () -> ObjectDefinition.read(newer, registry)).getParameter());
     }
 }
