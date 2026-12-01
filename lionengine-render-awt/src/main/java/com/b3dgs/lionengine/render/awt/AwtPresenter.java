@@ -18,7 +18,10 @@ package com.b3dgs.lionengine.render.awt;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.awt.image.WritableRaster;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -33,8 +36,17 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * {@link OutputFilter#NONE} samples nearest-neighbor and {@link OutputFilter#BILINEAR} interpolates, both with Java2D.
  * {@link OutputFilter#HQ2X} is drawn by {@link Scale2x} when the presentation scale is at least 2 on both axes: the
  * frame is doubled into a buffer kept here, then sampled nearest-neighbor to the geometry; below 2 it is drawn as
- * {@code NONE}. The buffers are created at the first {@code HQ2X} frame and reused, so a frame allocates nothing.
- * Thread: the runtime thread.
+ * {@code NONE}. The buffers are created at the first {@code HQ2X} or {@code BILINEAR} frame and reused, so a frame
+ * allocates no buffer. Thread: the runtime thread.
+ * </p>
+ *
+ * <p>
+ * {@code BILINEAR} draws a copy of the frame bordered by its edge pixels, clipped to the geometry: an interpolated
+ * sample beyond an edge of the frame reads that edge, as a texture clamped to its edge does in {@code render-opengl},
+ * whatever the Java2D pipeline. The XRender pipeline of Java2D on Linux uploads an image into a scratch surface it
+ * keeps at the largest size drawn so far, and reads the texels beyond the right and bottom edges of the image from
+ * what an earlier, larger image left there: drawn without the border, the last column and the last row of the
+ * geometry would mix the frame with those stale pixels.
  * </p>
  */
 final class AwtPresenter
@@ -59,16 +71,24 @@ final class AwtPresenter
 
     /** The scaler standing in for {@code HQ2X}. */
     private final Scale2x scale2x = new Scale2x();
+    /** Transform of the bordered frame into the geometry, reused. */
+    private final AffineTransform transform = new AffineTransform();
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
-    /** Pixels of the logical frame, {@code null} until the first {@code HQ2X} frame. */
+    /** Pixels of the logical frame, {@code null} until the first {@code HQ2X} or {@code BILINEAR} frame. */
     private int[] source;
     /** Pixels of the doubled frame, {@code null} until the first {@code HQ2X} frame. */
     private int[] target;
     /** Doubled frame, {@code null} until the first {@code HQ2X} frame. */
     private BufferedImage doubled;
+    /** Frame bordered by its edge pixels, one on each side, {@code null} until the first {@code BILINEAR} frame. */
+    private BufferedImage bordered;
+    /** Pixels of a column of the bordered frame, {@code null} until the first {@code BILINEAR} frame. */
+    private int[] column;
+    /** Pixels of a row of the bordered frame, {@code null} until the first {@code BILINEAR} frame. */
+    private int[] row;
 
     /**
      * Creates the presenter of a logical frame.
@@ -93,29 +113,98 @@ final class AwtPresenter
      */
     void draw(Graphics2D graphics, BufferedImage frame, PresentationGeometry geometry, OutputFilter filter)
     {
-        BufferedImage image = frame;
-        Object interpolation = RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR;
         if (OutputFilter.BILINEAR.equals(filter))
         {
-            interpolation = RenderingHints.VALUE_INTERPOLATION_BILINEAR;
+            drawBordered(graphics, frame, geometry);
         }
-        else if (OutputFilter.HQ2X.equals(filter)
-                 && geometry.scaleX() >= SCALE2X_MIN
-                 && geometry.scaleY() >= SCALE2X_MIN)
+        else
         {
-            image = getDoubled(frame);
+            BufferedImage image = frame;
+            if (OutputFilter.HQ2X.equals(filter)
+                && geometry.scaleX() >= SCALE2X_MIN
+                && geometry.scaleY() >= SCALE2X_MIN)
+            {
+                image = getDoubled(frame);
+            }
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                                      RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            graphics.drawImage(image,
+                               geometry.x(),
+                               geometry.y(),
+                               geometry.x() + geometry.width(),
+                               geometry.y() + geometry.height(),
+                               0,
+                               0,
+                               image.getWidth(),
+                               image.getHeight(),
+                               null);
         }
-        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interpolation);
-        graphics.drawImage(image,
-                           geometry.x(),
-                           geometry.y(),
-                           geometry.x() + geometry.width(),
-                           geometry.y() + geometry.height(),
-                           0,
-                           0,
-                           image.getWidth(),
-                           image.getHeight(),
-                           null);
+    }
+
+    /**
+     * Draws the logical frame into the geometry with bilinear interpolation, from the frame bordered by its edge pixels
+     * and clipped to the geometry; the clip of the graphics is set back afterwards. The frame is scaled as when drawn
+     * alone into the geometry: the border only falls outside it.
+     *
+     * @param graphics The graphics of the surface, in device pixels.
+     * @param frame The logical frame.
+     * @param geometry The presentation geometry.
+     */
+    private void drawBordered(Graphics2D graphics, BufferedImage frame, PresentationGeometry geometry)
+    {
+        final BufferedImage image = getBordered(frame);
+        transform.setToTranslation(geometry.x(), geometry.y());
+        transform.scale(geometry.width() / (double) width, geometry.height() / (double) height);
+        transform.translate(-1.0, -1.0);
+        final Shape clip = graphics.getClip();
+        graphics.clipRect(geometry.x(), geometry.y(), geometry.width(), geometry.height());
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        graphics.drawImage(image, transform, null);
+        graphics.setClip(clip);
+    }
+
+    /**
+     * Returns the array of the logical frame pixels, created at the first use.
+     *
+     * @return The array, of the logical frame size.
+     */
+    private int[] getSource()
+    {
+        if (source == null)
+        {
+            source = new int[width * height];
+        }
+        return source;
+    }
+
+    /**
+     * Copies the logical frame into the bordered frame, then repeats its edge pixels on the border of one pixel: the
+     * first and last columns, then the first and last rows with the corners.
+     *
+     * @param frame The logical frame.
+     * @return The bordered frame, reused.
+     */
+    private BufferedImage getBordered(BufferedImage frame)
+    {
+        if (bordered == null)
+        {
+            bordered = new BufferedImage(width + 2, height + 2, BufferedImage.TYPE_INT_RGB);
+            column = new int[height];
+            row = new int[width + 2];
+        }
+        final int[] pixels = getSource();
+        frame.getRaster().getDataElements(0, 0, width, height, pixels);
+        final WritableRaster raster = bordered.getRaster();
+        raster.setDataElements(1, 1, width, height, pixels);
+        raster.getDataElements(1, 1, 1, height, column);
+        raster.setDataElements(0, 1, 1, height, column);
+        raster.getDataElements(width, 1, 1, height, column);
+        raster.setDataElements(width + 1, 1, 1, height, column);
+        raster.getDataElements(0, 1, width + 2, 1, row);
+        raster.setDataElements(0, 0, width + 2, 1, row);
+        raster.getDataElements(0, height, width + 2, 1, row);
+        raster.setDataElements(0, height + 1, width + 2, 1, row);
+        return bordered;
     }
 
     /**
@@ -128,12 +217,12 @@ final class AwtPresenter
     {
         if (doubled == null)
         {
-            source = new int[width * height];
             target = new int[2 * width * 2 * height];
             doubled = new BufferedImage(2 * width, 2 * height, BufferedImage.TYPE_INT_RGB);
         }
-        frame.getRaster().getDataElements(0, 0, width, height, source);
-        scale2x.apply(source, width, height, target, 2 * width, 2 * height);
+        final int[] pixels = getSource();
+        frame.getRaster().getDataElements(0, 0, width, height, pixels);
+        scale2x.apply(pixels, width, height, target, 2 * width, 2 * height);
         doubled.getRaster().setDataElements(0, 0, 2 * width, 2 * height, target);
         return doubled;
     }

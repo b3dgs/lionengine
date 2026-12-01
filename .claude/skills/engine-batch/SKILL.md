@@ -117,9 +117,14 @@ Measured in a 4-processor cloud container (2026-11-28):
   pixels back, and `DesktopRendererParityTest` of `examples` compares every pixel with `render-awt` (tag `platform`,
   `xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pplatform-tests -Dtest=DesktopRendererParityTest
   -Dsurefire.failIfNoSpecifiedTests=false`). Extend them for new GL code; a pixel center exactly on a texel boundary
-  of a rotated entry may take either texel in each renderer, so keep test pivots off the boundaries. The AWT screen
-  capture shows a window and a frame later than they are presented: keep a capture once two consecutive ones are
-  equal and not all black.
+  of a rotated entry may take either texel in each renderer, so keep test pivots off the boundaries. Read a frame
+  where its renderer draws it, never from the screen: under Xvfb without a window manager, AWT may report a window at
+  the origin of the screen (every `Robot` capture then black) and `Robot.waitForIdle()` may block for seconds. The
+  parity test hands `render-awt` a canvas whose buffer strategy draws into a `VolatileImage` of the window's graphics
+  configuration (the same Java2D pipeline, XRender) and keeps each frame shown. A Java2D result can depend on the
+  images drawn before in the same JVM (the XRender scratch surface, fixed for `BILINEAR` on 2026-12-01): reproduce a
+  CI failure with the test classes that ran before it in its log, in the same JVM (`-Dtest=<previous>,<failing>` with
+  `-Dsurefire.runOrder=alphabetical` or `reversealphabetical`, whichever runs `<previous>` first).
 - A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`
   (`apt-get install -y glslang-tools`) and run `glslangValidator` on the shader with each header (`GlShaders.fragmentHeader(100)`
   or `(120)` plus the body, dumped by a scratch class in the package); it prints nothing and exits `0` when the

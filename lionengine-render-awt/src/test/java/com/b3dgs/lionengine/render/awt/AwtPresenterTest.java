@@ -17,9 +17,12 @@
 package com.b3dgs.lionengine.render.awt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
@@ -47,6 +50,8 @@ final class AwtPresenterTest
     private static final int B = 0xFFFFFF;
     /** Bytes tolerated for the allocation measurement itself. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Color of the surface around the geometry. */
+    private static final int AROUND = 0x8040C0;
 
     /**
      * Creates the checkerboard logical frame {@code A B / B A}.
@@ -152,6 +157,65 @@ final class AwtPresenterTest
     }
 
     /**
+     * Bilinear interpolation clamps to the edges of the frame, as a texture clamped to its edge: each corner of the
+     * geometry has the color of the corner pixel of the frame. Nothing is drawn outside the geometry, and the clip of
+     * the graphics is set back.
+     */
+    @Test
+    void testBilinearEdges()
+    {
+        surface = new BufferedImage(WIDTH * 4 + 6, HEIGHT * 4 + 4, BufferedImage.TYPE_INT_RGB);
+        graphics = surface.createGraphics();
+        graphics.setColor(new Color(AROUND));
+        graphics.fillRect(0, 0, surface.getWidth(), surface.getHeight());
+        presenter.draw(graphics,
+                       frame(),
+                       new PresentationGeometry(3, 2, WIDTH * 4, HEIGHT * 4, 4.0, 4.0),
+                       OutputFilter.BILINEAR);
+
+        assertNull(graphics.getClip());
+        assertEquals(A, pixel(3, 2));
+        assertEquals(B, pixel(3 + WIDTH * 4 - 1, 2));
+        assertEquals(B, pixel(3, 2 + HEIGHT * 4 - 1));
+        assertEquals(A, pixel(3 + WIDTH * 4 - 1, 2 + HEIGHT * 4 - 1));
+        for (int y = 0; y < surface.getHeight(); y++)
+        {
+            for (int x = 0; x < surface.getWidth(); x++)
+            {
+                final boolean inside = x >= 3 && x < 3 + WIDTH * 4 && y >= 2 && y < 2 + HEIGHT * 4;
+                if (!inside)
+                {
+                    assertEquals(AROUND, pixel(x, y), x + "," + y);
+                }
+            }
+        }
+    }
+
+    /**
+     * Bilinear interpolation keeps a clip set on the graphics: it draws inside both the clip and the geometry, and sets
+     * the clip back.
+     */
+    @Test
+    void testBilinearKeepsClip()
+    {
+        surface = new BufferedImage(WIDTH * 4, HEIGHT * 4, BufferedImage.TYPE_INT_RGB);
+        graphics = surface.createGraphics();
+        graphics.setColor(new Color(AROUND));
+        graphics.fillRect(0, 0, surface.getWidth(), surface.getHeight());
+        final Rectangle clip = new Rectangle(0, 0, WIDTH * 2, HEIGHT * 4);
+        graphics.setClip(clip);
+        presenter.draw(graphics,
+                       frame(),
+                       new PresentationGeometry(0, 0, WIDTH * 4, HEIGHT * 4, 4.0, 4.0),
+                       OutputFilter.BILINEAR);
+
+        assertEquals(clip, graphics.getClip());
+        assertEquals(A, pixel(0, 0));
+        assertEquals(AROUND, pixel(WIDTH * 2, 0));
+        assertEquals(AROUND, pixel(WIDTH * 4 - 1, HEIGHT * 4 - 1));
+    }
+
+    /**
      * {@code HQ2X} at a scale of 2 is the {@code Scale2x} image of the frame, pixel for pixel.
      */
     @Test
@@ -222,6 +286,32 @@ final class AwtPresenterTest
     }
 
     /**
+     * Once the bordered frame exists, a {@code BILINEAR} frame allocates no buffer in the presenter: the pixels are
+     * copied into the image and arrays it keeps, measured in steady state by {@link AllocationMeasure}.
+     */
+    @Test
+    void testBilinearAllocatesNothing()
+    {
+        final AwtPresenter large = new AwtPresenter(64, 48);
+        final BufferedImage frame = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
+        surface = new BufferedImage(128, 96, BufferedImage.TYPE_INT_RGB);
+        graphics = surface.createGraphics();
+        final PresentationGeometry geometry = new PresentationGeometry(0, 0, 128, 96, 2.0, 2.0);
+        for (int i = 0; i < 20; i++)
+        {
+            large.draw(graphics, frame, geometry, OutputFilter.BILINEAR);
+        }
+
+        final long allocated = AllocationMeasure.steadyState(() -> drawMany(large,
+                                                                            frame,
+                                                                            geometry,
+                                                                            OutputFilter.BILINEAR),
+                                                             10 * ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < 10 * ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
      * Draws a frame ten times with the {@code HQ2X} filter.
      *
      * @param presenter The presenter.
@@ -230,9 +320,25 @@ final class AwtPresenterTest
      */
     private void drawMany(AwtPresenter presenter, BufferedImage frame, PresentationGeometry geometry)
     {
+        drawMany(presenter, frame, geometry, OutputFilter.HQ2X);
+    }
+
+    /**
+     * Draws a frame ten times with a scaling filter.
+     *
+     * @param presenter The presenter.
+     * @param frame The frame.
+     * @param geometry The presentation geometry.
+     * @param filter The scaling filter.
+     */
+    private void drawMany(AwtPresenter presenter,
+                          BufferedImage frame,
+                          PresentationGeometry geometry,
+                          OutputFilter filter)
+    {
         for (int i = 0; i < 10; i++)
         {
-            presenter.draw(graphics, frame, geometry, OutputFilter.HQ2X);
+            presenter.draw(graphics, frame, geometry, filter);
         }
     }
 }
