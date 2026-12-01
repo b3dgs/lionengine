@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Test {@link NoPointer}: the identity, always inside (ADR-0119).
+ * Test {@link NoPointer}: the identity, always inside (ADR-0121).
  */
 final class NoPointerTest
 {

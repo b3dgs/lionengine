@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * The platform object: window or surface, loop thread, lifecycle and focus events, capabilities and display state
- * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0119, REQ-FE-001, REQ-RT-008, REQ-PLATFORM-002).
+ * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0121, REQ-FE-001, REQ-RT-008, REQ-PLATFORM-002).
  *
  * <p>
  * The application creates the platform with its configuration (logical frame size, initial display request, log
@@ -138,7 +138,7 @@ public interface Platform
     /**
      * Adds a focus listener, called on the runtime thread at the inbox delivery of each
      * {@link PlatformEvent.Kind#FOCUS_GAINED} and {@link PlatformEvent.Kind#FOCUS_LOST} event of this platform
-     * (ADR-0119). Listeners are called in the order they were added; a listener added or removed during a delivery
+     * (ADR-0121). Listeners are called in the order they were added; a listener added or removed during a delivery
      * takes effect after it. Nothing is delivered before the start.
      *
      * @param listener The listener (never {@code null}).

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.input.GamepadAxis;
 
 /**
  * A gamepad without hardware, for the tests of games and of the engine: an SDL virtual joystick of the gamepad type
- * with every standard button and axis, which SDL reports as a gamepad plugged in (ADR-0119).
+ * with every standard button and axis, which SDL reports as a gamepad plugged in (ADR-0121).
  *
  * <p>
  * Created while an {@link SdlGamepads} is open (SDL initialized), it is plugged in at once; {@link #close()} unplugs it.

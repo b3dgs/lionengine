@@ -103,7 +103,7 @@ Measured in a 4-processor cloud container (2026-11-28):
   `mvn dependency:copy-dependencies`; a hidden GLFW window with `GLFW_OPENGL_ES_API` 2.0, the JVM option
   `-Dorg.lwjgl.opengles.explicitInit=true` and `GLES.create(GLFW::glfwGetProcAddress)`, since the container has no
   `libGLESv2`), and compare `glReadPixels` with the AWT renderer on the same commands. Keep the harness in the
-  scratchpad, never in the repository (only `lwjgl` and `lwjgl-sdl` are recorded, for `input-sdl`, ADR-0119), and report the
+  scratchpad, never in the repository (only `lwjgl` and `lwjgl-sdl` are recorded, for `input-sdl`, ADR-0121), and report the
   result in the pull request.
 
 ## 4. Pre-push sequence

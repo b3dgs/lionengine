@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 
 /**
  * Test {@link SdlGamepads} on SDL calls without natives: arguments, the gamepad thread, events from that thread seen
- * by the steps, focus loss told by the platform, initialization failures and close (REQ-IN-002, REQ-IN-005, ADR-0119).
+ * by the steps, focus loss told by the platform, initialization failures and close (REQ-IN-002, REQ-IN-005, ADR-0121).
  */
 final class SdlGamepadsTest
 {

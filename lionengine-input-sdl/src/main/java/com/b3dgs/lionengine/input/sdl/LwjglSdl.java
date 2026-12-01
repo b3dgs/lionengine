@@ -26,7 +26,7 @@ import org.lwjgl.sdl.SDL_GamepadButtonEvent;
 import org.lwjgl.sdl.SDL_GamepadDeviceEvent;
 
 /**
- * The SDL calls of the adapter, through the SDL3 bindings of LWJGL (ADR-0119).
+ * The SDL calls of the adapter, through the SDL3 bindings of LWJGL (ADR-0121).
  *
  * <p>
  * Only the gamepad subsystem is initialized, never the video: no window is created and the gamepad thread is the one

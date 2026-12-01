@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.platform.FocusListener;
 
 /**
  * The gamepad thread: initializes SDL, waits for its events and applies them to the slots until stopped, then closes
- * the gamepads and quits SDL (REQ-IN-002, REQ-IN-005, ADR-0018, ADR-0119).
+ * the gamepads and quits SDL (REQ-IN-002, REQ-IN-005, ADR-0018, ADR-0121).
  *
  * <p>
  * It waits at most {@link #WAIT_MILLIS} milliseconds for each event, so that a focus change and a stop are seen within

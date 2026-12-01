@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Contract suite of {@link Platform} (ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0045, ADR-0046, ADR-0119, REQ-FE-001,
+ * Contract suite of {@link Platform} (ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0045, ADR-0046, ADR-0121, REQ-FE-001,
  * REQ-FE-003, REQ-RT-008, REQ-PLATFORM-002, REQ-DISPLAY-007, REQ-IN-005).
  *
  * <p>
@@ -248,7 +248,7 @@ public abstract class PlatformContract
     /**
      * Focus events are delivered to the focus listeners on the runtime thread, at the iteration that delivers them, in
      * the order the listeners were added; a removed listener is not called, and a listener added during a delivery is
-     * called from the next one (ADR-0119, REQ-IN-005).
+     * called from the next one (ADR-0121, REQ-IN-005).
      *
      * <p>
      * A real window also receives focus events from the window system at any time, so the test checks the calls of

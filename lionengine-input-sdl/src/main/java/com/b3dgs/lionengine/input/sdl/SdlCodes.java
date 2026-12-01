@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.input.GamepadButton;
 
 /**
  * Maps the buttons and axes of an SDL gamepad to engine codes, and scales the axis values (REQ-IN-002, REQ-IN-004,
- * ADR-0035, ADR-0096, ADR-0098, ADR-0119).
+ * ADR-0035, ADR-0096, ADR-0098, ADR-0121).
  *
  * <p>
  * Buttons by position: south, east, west and north are {@link GamepadButton#A}, {@link GamepadButton#B},

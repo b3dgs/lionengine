@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.input.sdl;
 
 /**
- * The SDL calls of the adapter, the seam between the gamepad thread and the native library (ADR-0119): {@link LwjglSdl}
+ * The SDL calls of the adapter, the seam between the gamepad thread and the native library (ADR-0121): {@link LwjglSdl}
  * calls SDL3 through LWJGL, the tests use a fake one, so that the slots, the mapping and the thread are tested without
  * natives.
  *

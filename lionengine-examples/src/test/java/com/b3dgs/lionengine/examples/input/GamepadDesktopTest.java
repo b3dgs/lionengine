@@ -60,7 +60,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link GamepadDesktop} headless, with the real SDL natives and a virtual gamepad, and in a real window
- * (REQ-IN-002, REQ-IN-005, REQ-DOC-001, ADR-0119).
+ * (REQ-IN-002, REQ-IN-005, REQ-DOC-001, ADR-0121).
  */
 final class GamepadDesktopTest
 {

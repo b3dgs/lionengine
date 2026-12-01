@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.input.Bindings;
 
 /**
  * Test {@link SdlGamepads} with a physical gamepad, plugged in before the test (tag {@code gamepad-device}: a desktop
- * with a gamepad, never the CI; profile {@code gamepad-device-tests}, ADR-0119).
+ * with a gamepad, never the CI; profile {@code gamepad-device-tests}, ADR-0121).
  */
 @Tag("gamepad-device")
 final class SdlGamepadsDeviceTest

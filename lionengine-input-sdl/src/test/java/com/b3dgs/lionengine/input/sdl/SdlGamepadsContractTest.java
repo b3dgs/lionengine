@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.input.InputDeviceContract;
 /**
  * Binds {@link InputDeviceContract} on a gamepad slot of the SDL adapter, with hot-plug and axes: the SDL events are
  * applied by the slots on the calling thread, as the gamepad thread applies them (REQ-IN-002, REQ-IN-003, REQ-IN-005,
- * ADR-0045, ADR-0099, ADR-0119).
+ * ADR-0045, ADR-0099, ADR-0121).
  */
 final class SdlGamepadsContractTest extends InputDeviceContract
 {

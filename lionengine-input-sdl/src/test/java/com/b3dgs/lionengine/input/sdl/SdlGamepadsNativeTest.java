@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 /**
  * Test {@link SdlGamepads} on the real SDL3 natives of LWJGL with virtual gamepads, no hardware needed: plugged in and
  * out, buttons and axes seen by the steps, the lowest free slot and the waiting gamepads, focus loss, one adapter per
- * process, close (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0119). Run by the normal build on every desktop system.
+ * process, close (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0121). Run by the normal build on every desktop system.
  */
 final class SdlGamepadsNativeTest
 {

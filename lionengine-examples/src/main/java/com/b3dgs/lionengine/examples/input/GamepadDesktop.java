@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Moves a square with the keyboard or any gamepad in a desktop window, showing the gamepad slots and their hot-plug
- * (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-DOC-001, ADR-0099, ADR-0119).
+ * (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-DOC-001, ADR-0099, ADR-0121).
  *
  * <p>
  * The wiring of the gamepads: create the {@link AwtPlatform}, its renderer and the {@link GameLoop}, then, before the

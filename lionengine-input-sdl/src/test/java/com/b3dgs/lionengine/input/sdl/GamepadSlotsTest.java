@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * Test {@link GamepadSlots}: slot allocation, waiting gamepads, hot-plug edges, mapping, focus loss, close and
- * allocation, without natives (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0099, ADR-0119).
+ * allocation, without natives (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0099, ADR-0121).
  */
 final class GamepadSlotsTest
 {

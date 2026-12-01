@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.input.sdl;
 
 /**
  * One gamepad event read from SDL, reused for every event: what the {@link SdlBackend} reads and the
- * {@link GamepadSlots} apply, on the gamepad thread (ADR-0119).
+ * {@link GamepadSlots} apply, on the gamepad thread (ADR-0121).
  *
  * <p>
  * The button and axis numbers are those of SDL ({@code SDL_GamepadButton}, {@code SDL_GamepadAxis}); the axis value is

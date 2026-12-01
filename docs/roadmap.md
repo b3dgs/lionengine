@@ -65,7 +65,7 @@ State (2026-11-25): done are the `core` foundation, the loop, the controllable c
 
 - Android frontend ([`features/android-frontend.md`](features/android-frontend.md), started at the owner's request of 2026-12-01 beside Phase 5): batch 1, `render-opengl` over the GL binding of the platform, `AndroidPlatform` with the loop on its GL thread and the `android/examples` application, done on 2026-12-01, ADR-0114; batch 2, `resources-android` (`AssetProvider`) and `graphics-android` (`BitmapFactoryDecoder`) with the example `DesertRunAndroid`, done on 2026-12-01, ADR-0116; then `input-android`, `audio-android`, the Android display modes with the GPU filters, the showcase games on Android with the Android measurements;
 - `render-opengl` with the GPU filters (CRT) and its desktop binding, with [`features/output-filtering.md`](features/output-filtering.md) batch 4;
-- desktop gamepad adapter, with its dependency recorded (ADR-0035): `input-sdl` on SDL3 through LWJGL, with the platform focus listener, done on 2026-12-01 ([`features/input.md`](features/input.md) batch 7, ADR-0119); physical gamepads on macOS beside AWT wait for a run on a Mac (`OQ-189`);
+- desktop gamepad adapter, with its dependency recorded (ADR-0035): `input-sdl` on SDL3 through LWJGL, with the platform focus listener, done on 2026-12-01 ([`features/input.md`](features/input.md) batch 7, ADR-0121); physical gamepads on macOS beside AWT wait for a run on a Mac (`OQ-189`);
 - monitor selection, if a game needs it (a new ADR; version 11 uses the default monitor and device pixels, ADR-0043).
 
 **Expected output:** the same game logic running on desktop and Android.

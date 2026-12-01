@@ -1,4 +1,4 @@
-# ADR-0119 — Input batch 7: desktop gamepads through SDL3 (`input-sdl`) and the platform focus listener
+# ADR-0121 — Input batch 7: desktop gamepads through SDL3 (`input-sdl`) and the platform focus listener
 
 - Status: ACCEPTED
 - Date: 2026-12-01

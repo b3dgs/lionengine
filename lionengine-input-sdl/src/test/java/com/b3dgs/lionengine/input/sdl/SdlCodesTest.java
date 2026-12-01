@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 
 /**
- * Test {@link SdlCodes}: the button and axis mapping and the axis scaling (REQ-IN-002, REQ-IN-004, ADR-0119).
+ * Test {@link SdlCodes}: the button and axis mapping and the axis scaling (REQ-IN-002, REQ-IN-004, ADR-0121).
  */
 final class SdlCodesTest
 {

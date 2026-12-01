@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * The scene of {@link GamepadDesktop}: a square moved by the arrow keys or by any gamepad, over one mark per device,
- * lit while the device is connected (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-DOC-001, ADR-0099, ADR-0119).
+ * lit while the device is connected (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-DOC-001, ADR-0099, ADR-0121).
  *
  * <p>
  * The game reads two analog actions, {@link #MOVE_X} and {@link #MOVE_Y}: the arrow keys and the D-pad give

@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.input.PointerConversion;
 
 /**
  * Pointer conversion of a gamepad slot, which posts no pointer position: the identity, always inside (ADR-0098,
- * ADR-0119).
+ * ADR-0121).
  */
 final class NoPointer implements PointerConversion
 {

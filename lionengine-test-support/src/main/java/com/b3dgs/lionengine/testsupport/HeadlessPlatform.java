@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * Behavior: going to the background pauses the loop and coming back resumes it; a close request stops it unless a close
  * listener vetoes it (listeners are asked in the order they were added, and the first veto ends the request); a focus
  * change posted with {@link #post(PlatformEvent.Kind)} is told to the focus listeners in the order they were added
- * (ADR-0119); a resize changes the surface, never the logical frame. The display mode of its imaginary monitor has the
+ * (ADR-0121); a resize changes the surface, never the logical frame. The display mode of its imaginary monitor has the
  * logical frame size. Every screen mode is supported and the monitor offers that one display mode, until the test sets
  * fake capabilities with {@link #setScreenModeSupported(ScreenMode, boolean)} and {@link #setDisplayModes(List)}; an
  * unsupported screen mode falls back and a display mode that is not offered is replaced by the nearest one (ADR-0060,

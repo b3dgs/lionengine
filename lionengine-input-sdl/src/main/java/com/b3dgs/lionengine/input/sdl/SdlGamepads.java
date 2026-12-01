@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.platform.Platform;
 
 /**
  * The gamepads of the desktop, read with SDL3 through LWJGL, as a fixed number of device slots (REQ-IN-002,
- * REQ-IN-004, REQ-IN-005, ADR-0035, ADR-0099, ADR-0119).
+ * REQ-IN-004, REQ-IN-005, ADR-0035, ADR-0099, ADR-0121).
  *
  * <p>
  * Created with the platform and the inbox of the loop, before the start, it starts a daemon thread named

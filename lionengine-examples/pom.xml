@@ -158,7 +158,7 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
-        <!-- ADR-0119: the virtual gamepads of the input-sdl test JAR. -->
+        <!-- ADR-0121: the virtual gamepads of the input-sdl test JAR. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-input-sdl</artifactId>
@@ -187,7 +187,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0119: LWJGL of input-sdl loads its natives and reads memory with sun.misc.Unsafe on
+                    <!-- ADR-0121: LWJGL of input-sdl loads its natives and reads memory with sun.misc.Unsafe on
                          JDK 25; both flags only silence the warnings of the JDK. -->
                     <argLine>
                         @{argLine} --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow

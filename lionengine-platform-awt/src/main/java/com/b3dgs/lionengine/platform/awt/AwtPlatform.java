@@ -60,7 +60,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * Events: closing the window is a close request, which stops the loop unless a close listener vetoes it (listeners are
  * asked in the order they were added, until the first veto); iconifying the window goes to the background, which
  * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; the
- * focus of the window gives the focus events, told to the focus listeners in the order they were added (ADR-0119); a
+ * focus of the window gives the focus events, told to the focus listeners in the order they were added (ADR-0121); a
  * resize of the canvas changes the surface, never the logical frame.
  * </p>
  *

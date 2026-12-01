@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.input.InputState;
 
 /**
  * The gamepad slots of the adapter and what the SDL events do to them, on the gamepad thread (REQ-IN-002, REQ-IN-005,
- * ADR-0035, ADR-0099, ADR-0119).
+ * ADR-0035, ADR-0099, ADR-0121).
  *
  * <p>
  * Each slot is one {@link DeviceEvents} with a constant device index, created disconnected. A gamepad added to the

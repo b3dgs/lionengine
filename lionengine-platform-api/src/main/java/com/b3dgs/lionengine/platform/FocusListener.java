@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.platform;
 /**
  * Observes the input focus of a {@link Platform}: called on the runtime thread, at the inbox delivery of each
  * {@link PlatformEvent.Kind#FOCUS_GAINED} and {@link PlatformEvent.Kind#FOCUS_LOST} event the platform posts (ADR-0018,
- * ADR-0035, ADR-0119, REQ-IN-005, REQ-PLATFORM-002).
+ * ADR-0035, ADR-0121, REQ-IN-005, REQ-PLATFORM-002).
  *
  * <p>
  * An input adapter without a window of its own, such as a gamepad adapter, releases what its devices hold when the

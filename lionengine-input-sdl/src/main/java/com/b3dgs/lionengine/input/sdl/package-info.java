@@ -16,6 +16,6 @@
  */
 /**
  * SDL input adapter: the gamepads of the desktop, read with SDL3 through LWJGL on a thread of their own, without a
- * window (ADR-0119).
+ * window (ADR-0121).
  */
 package com.b3dgs.lionengine.input.sdl;

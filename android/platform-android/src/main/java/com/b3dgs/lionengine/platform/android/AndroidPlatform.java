@@ -65,7 +65,7 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * <p>
  * Lifecycle: when the activity is paused the loop is paused and the GL thread stops, so the loop does not run in the
  * background (no background frame rate, ADR-0052); when it resumes, the loop resumes without catching up the time
- * spent. Focus changes are posted as focus events, told to the {@link FocusListener}s on the GL thread (ADR-0119).
+ * spent. Focus changes are posted as focus events, told to the {@link FocusListener}s on the GL thread (ADR-0121).
  * The back key (or the back callback from API 33) is a close request: the loop stops unless a {@link CloseListener}
  * vetoes it. When the loop stops, the platform finishes the
  * activity; when the activity is destroyed, the platform stops the loop and closes its worker pool, and the game
