@@ -36,7 +36,7 @@ Canonical names (ADR-0037): `ResourceKey`, `ResourceProvider`, `Resources`, `Res
 1. `ResourceKey`, `ResourceException`, `ResourceProvider`, `Resources` with ordered lookup; `resources-memory`; provider contract suite (`REQ-RES-001`, `REQ-RES-003`, `REQ-RES-005`, `REQ-RES-006`).
 2. `resources-file`; application streams (`REQ-RES-002`).
 3. Cache convention contract suite for consuming modules (`REQ-RES-004`, `REQ-RT-003`, `REQ-RT-005`).
-4. `resources-archive`; later `resources-android`.
+4. `resources-archive`; `resources-android` with [`android-frontend.md`](android-frontend.md) batch 2.
 
 ## Lifecycle and concurrency
 

@@ -15,7 +15,7 @@ A platform object that owns the window or surface, runs the loop on the right th
 
 ## Out of scope
 
-Display modes and filters (see [`display-modes.md`](display-modes.md), [`output-filtering.md`](output-filtering.md)); sprites (they write commands, see [`sprite.md`](sprite.md)); input (see [`input.md`](input.md)); OpenGL and Android (Phase 4).
+Display modes and filters (see [`display-modes.md`](display-modes.md), [`output-filtering.md`](output-filtering.md)); sprites (they write commands, see [`sprite.md`](sprite.md)); input (see [`input.md`](input.md)); OpenGL and Android (see [`android-frontend.md`](android-frontend.md)).
 
 ## Expected behavior
 

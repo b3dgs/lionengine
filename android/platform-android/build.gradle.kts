@@ -1,10 +1,11 @@
 /*
- * platform-android (ADR-0037, ADR-0039 section 11, ADR-0110): the Android library module of the Android frontend,
- * compiled against android.jar, minimum API 21. It holds so far the Wi-Fi multicast lock capability
- * (com.b3dgs.lionengine.platform.MulticastLock of platform-api); the Android platform object comes with the Android
- * frontend (roadmap Phase 4). It depends on the engine modules installed in the local Maven repository by
- * `mvn -B install`, like the verification application, whose instrumentation tests run it on an API 21 emulator. Its
- * lint runs with NewApi as an error, through :api-lint:lintDebug.
+ * platform-android (ADR-0037, ADR-0039 section 11, ADR-0110, ADR-0114): the Android library module of the Android
+ * frontend, compiled against android.jar, minimum API 21. It holds the platform object AndroidPlatform (a GLSurfaceView
+ * with an OpenGL ES 2.0 context, the loop on its GL thread, the lifecycle of the activity), the GL binding of the
+ * GlContext capability of render-opengl, the log sink, and the Wi-Fi multicast lock capability
+ * (com.b3dgs.lionengine.platform.MulticastLock of platform-api). It depends on the engine modules installed in the local
+ * Maven repository by `mvn -B install`, like the verification application, whose instrumentation tests run it on an
+ * API 21 emulator. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
  */
 plugins {
     alias(libs.plugins.android.library)
@@ -40,4 +41,6 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     api("com.b3dgs.lionengine:lionengine-platform-api:$engineVersion")
+    // ADR-0114: the GlContext capability and its Gl binding are types of render-opengl.
+    api("com.b3dgs.lionengine:lionengine-render-opengl:$engineVersion")
 }

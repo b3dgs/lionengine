@@ -22,7 +22,7 @@ Per-layer filtering (ADR-0002, decision 3A); screen and display modes (see [`dis
 - Standard identifiers: `NONE`, bilinear, `HQ2X`, CRT, with a capability query. `NONE` samples nearest-neighbor when the logical frame is scaled; there is no separate nearest identifier.
 - Filters form an ordered chain: scaling filters (`NONE`, bilinear, `HQ2X`) resample the logical frame to the output size; post filters (CRT) run on the scaled output; no filter changes the scaling policy.
 - Fallback per filter: CRT skipped; `HQ2X` → bilinear → `NONE`; the platform resolves the chain against the filters of the attached render backend and reports each fallback in its effective result (ADR-0046).
-- `render-awt` implements `NONE`, bilinear and `Scale2x` on the CPU (`Scale2x` stands in for `HQ2X` until its license record exists) and reports CRT unsupported. `render-opengl` implements all four with shaders.
+- `render-awt` implements `NONE`, bilinear and `Scale2x` on the CPU (`Scale2x` stands in for `HQ2X` until its license record exists) and reports CRT unsupported. `render-opengl` implements them with shaders: `NONE`, bilinear and the custom filters since [`android-frontend.md`](android-frontend.md) batch 1 (ADR-0114, uniforms `u_source`, `u_sourceSize`, `u_outputSize`, `u_time`), `HQ2X` and CRT with batch 4.
 - Shaders: GLSL ES 1.00 feature set, no `#version` line or precision qualifier in the file (the backend prepends `#version 100` or `#version 120`), `.vert` and `.frag` resources loaded through `resources`; standard uniforms: source texture, source size, output size (pixels), presentation time (seconds).
 - Custom filters: a registry id (`namespace:name`), registered explicitly on the backend at startup, declared as scaling or post filter, providing a fragment shader resource (`ResourceKey`, ADR-0047), a CPU implementation over `int[]` ARGB buffers, or both; a backend lacking the needed implementation skips it and reports the skip.
 - Changes apply at a frame boundary and are reported through the effective result; simulation state is untouched.
@@ -36,7 +36,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 1. Identifiers, chain, capability query and fallback with fake backends (`REQ-FILTER-001`, `REQ-FILTER-002`).
 2. CPU filters in `render-awt`: `NONE`, bilinear, `Scale2x` (`REQ-FILTER-004`).
 3. Custom filter extension point (`REQ-FILTER-003`).
-4. `HQ2X` after its license record; GPU filters and CRT with `render-opengl` (Phase 4).
+4. `HQ2X` after its license record; the GPU `HQ2X` and CRT on `render-opengl` with [`android-frontend.md`](android-frontend.md) batch 5, and its desktop binding (Phase 4).
 
 ## State (2026-11-26)
 
@@ -59,7 +59,7 @@ Batch 3 (2026-11-26), the custom filter extension point, with the example `Scanl
 - The implementation each backend needs: `isSupported` is `true` for a registered filter named with its registered kind, when it has the implementation the backend runs (the `CpuFilter` for `render-awt`, the fragment shader for a GPU backend). Otherwise it is skipped, or falls back to `NONE` if it scales (ADR-0062), and this is reported. The `RecordingBackend` of `test-support` acts as a GPU backend.
 - The CPU chain of `render-awt` (`AwtFilters`, `AwtCpuChain`, package-private), when the effective chain holds a custom filter: the frame is scaled to the geometry size by the custom scaling filter, or by the standard one of ADR-0063; each post filter then runs on that buffer in the chain order, and the result is drawn at the geometry position. The filters see opaque `0xAARRGGBB` pixels; the alpha they write is ignored. The buffers are created at the first frame of a geometry size and each `CpuFilter` is read once at registration, so a frame allocates nothing. An empty geometry draws nothing.
 - Tests: `RenderBackendContract` (`testRegisterRefused`, `testRegisteredImplementations`), bound on `RecordingBackend` as a GPU backend and on `AwtRenderBackend` as a CPU backend; `OutputFilterTest.testIsStandard`; `AwtFiltersTest` (supported filters, a post filter at the geometry size and position on opaque pixels, the chain order, a custom scaling filter, an empty geometry, no allocation); `ScanlinesExampleTest` (applied on the CPU renderer, skipped and reported on the GPU fake); device test `RenderTest.testFilterFallback` on API 21.
-- Batch 4 waits for the license record of `HQ2X` and for `render-opengl` (Phase 4).
+- Batch 4 waits for the license record of `HQ2X`; `render-opengl` exists since [`android-frontend.md`](android-frontend.md) batch 1 (ADR-0114), on Android only until its desktop binding.
 
 ## Lifecycle and concurrency
 

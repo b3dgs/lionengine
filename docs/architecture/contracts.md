@@ -20,6 +20,7 @@ Each public contract must specify: responsibility, invariants, lifecycle, callin
 - Surface resize, focus change, background and foreground, close request, context loss and recovery are inbox events. Resize never changes the logical frame; scaling is recomputed at the next frame boundary. Background pauses and foreground resumes (ADR-0017). A close request stops the loop unless a close listener vetoes it. Context loss is recovered by the backend from CPU copies or by reloading (ADR-0019).
 - Capabilities are found by a typed lookup on the platform object: `getCapability(Class<T>)` returns the capability or `null` when unsupported, `hasCapability(Class<?>)` tells it (ADR-0020, ADR-0037).
 - Desktop reference: `platform-awt` (JDK AWT only, excluded from Android builds, ADR-0008) with `render-awt`, which reaches the surface through the `AwtSurface` capability of `platform-awt` (ADR-0022, ADR-0033).
+- Android: `platform-android` (`AndroidPlatform`, created and started in the game's own activity, which it observes through lifecycle callbacks) runs the loop on the GL thread of its `GLSurfaceView`; `render-opengl` (`GlRenderBackend`) draws with OpenGL ES 2.0 through the `GlContext` capability, whose binding `Gl` and context generation the platform gives; the renderer makes its GL objects again after a context loss, from the pixel arrays its textures keep (ADR-0047, ADR-0114). No Android or GL library type appears in `render-opengl`.
 
 ### Coordinate spaces (ADR-0013, ADR-0014)
 
