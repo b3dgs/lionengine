@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
 /**
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, mirrors the replicated
  * objects of the server as proxies, and sends the input frames of the local player (REQ-MP-004, REQ-MP-006, REQ-MP-007,
- * REQ-MP-008, REQ-MP-009, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0123).
+ * REQ-MP-008, REQ-MP-009, REQ-MP-010, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0123, ADR-0125).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -51,12 +51,14 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * {@link Replicated}, {@link NetProxy} and the traits of their factory, and the world is flushed; then every replicated
  * trait the snapshot holds is written (added if missing), those it no longer holds are removed, and the world is
  * flushed again (explicit flushes, ADR-0030 decision 2);</li>
- * <li>samples the input frame of the client tick from the input source ({@link #setInputSource(InputState)}),
- * quantizes it, and advances the local input ({@link #getInput()}) with the decoded frame;</li>
- * <li>while connected, sends to the server the acknowledgement of the newest snapshot applied, the baseline of its next
- * deltas to this client (a reset until the first snapshot applied), and the input frames the server has not
- * acknowledged, up to the 32 newest;</li>
- * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush; then advances the client tick;</li>
+ * <li>runs one world tick, or two or none when the tick alignment adjusts (see below); each tick samples the input
+ * frame of the client tick from the input source ({@link #setInputSource(InputState)}), quantizes it, advances the
+ * local input ({@link #getInput()}) with the decoded frame, runs {@code world.update(stepSeconds)} (the systems, then
+ * the flush) and advances the client tick;</li>
+ * <li>while connected, sends to the server once per update (before the world update of its last tick, or alone in an
+ * update without tick) the acknowledgement of the newest snapshot applied, the baseline of its next deltas to this
+ * client (a reset until the first snapshot applied), and the input frames the server has not acknowledged, up to the
+ * 32 newest;</li>
  * <li>sets the replicated traits of every proxy to their value at the presentation tick (see below).</li>
  * </ol>
  *
@@ -89,12 +91,29 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * <b>Input.</b> The game advances the {@link InputState} of the local player from its devices as in a local game and
  * gives it as the input source; the systems of the client world read {@link #getInput()} instead, a state driven by
  * the decoded input frames, so that the client simulates with the input the server receives, never with the raw device
- * values, and a local game and a networked game read input with the same code. The client tick starts at the first
- * update that applies a snapshot once the session measured a round trip: the tick of that snapshot, plus one, plus the
- * round trip in ticks rounded up, plus a lead of 2 ticks; it advances by one at each update. Before
- * it, frames drive {@link #getInput()} and are not sent. Commands (RTS orders, build
- * requests) are game messages of the session sent with {@code RELIABLE} delivery; the server applies them during the
- * tick in which it receives them.
+ * values, and a local game and a networked game read input with the same code. Before the client tick starts (see
+ * below), frames drive {@link #getInput()} and are not sent. Commands (RTS orders, build requests) are game messages
+ * of the session sent with {@code RELIABLE} delivery; the server applies them during the tick in which it receives
+ * them.
+ * </p>
+ *
+ * <p>
+ * <b>Tick alignment.</b> The client runs ahead of the server so that its frame of a tick reaches the server before the
+ * tick runs. The client tick starts at the first update that applies a snapshot once the session measured a round
+ * trip, at the destination tick: the tick of that snapshot, plus one, plus the round trip in ticks rounded up, plus the
+ * target input lead ({@link #setTargetInputLead(int)}); it advances by one per world tick. With each snapshot the
+ * server reports the input lead of this client ({@link #getInputLead()}): the smallest margin, in ticks, by which the
+ * frames it took since the previous snapshot arrived before their tick ran ({@code 0} for a frame applied at once,
+ * negative for a late one). With a lead arrived since the previous update, an update runs two world ticks when the
+ * lead is below {@code 1} ({@link #getDoubleUpdates()}), none when it is above the target plus {@code 3}
+ * ({@link #getSkippedUpdates()}), and at most one update in {@code 10} runs other than one tick. The extra tick of a
+ * two-tick update runs first, its frame repeating the held states of the previous frame without edges; an update
+ * without tick sends its message all the same, and the edges of the input source it captured go into the next frame,
+ * so that no press is lost. At each update that applies a snapshot, a client tick more than {@code 60} ticks away from
+ * the destination jumps there ({@link #getJumps()}): the frames kept are no longer sent, and the leads that arrive
+ * during one round trip plus two snapshot intervals are ignored, since they measure frames sent before the jump. The
+ * interpolation counts updates, not world ticks: a two-tick update, an update without tick and a jump each advance
+ * the presentation tick by one update.
  * </p>
  *
  * <p>
@@ -124,6 +143,12 @@ public final class ClientWorld
     public static final int DEFAULT_INTERPOLATION_INTERVALS = 2;
     /** The number of newest snapshots applied that the interpolation uses. */
     public static final int INTERPOLATION_BUFFER = ProxyInterpolator.BUFFER;
+    /** The default target input lead, in ticks. */
+    public static final int DEFAULT_TARGET_INPUT_LEAD = TickPacer.DEFAULT_TARGET;
+    /** The largest target input lead, in ticks. */
+    public static final int MAX_TARGET_INPUT_LEAD = TickPacer.MAX_TARGET;
+    /** The input lead before the server reported one. */
+    public static final int NO_LEAD = SnapshotMessage.NO_LEAD;
 
     /** The world. */
     private final World world;
@@ -147,6 +172,8 @@ public final class ClientWorld
     private final ClientInput input;
     /** The interpolation of the proxies. */
     private final ProxyInterpolator interpolator;
+    /** The tick alignment. */
+    private final TickPacer pacer = new TickPacer();
     /** The interpolation delay set, in seconds. */
     private double interpolationDelay;
     /** {@code true} once an interpolation delay is set, instead of the default. */
@@ -243,22 +270,106 @@ public final class ClientWorld
             throw new IllegalStateException("Malformed snapshot from the server");
         }
         final SnapshotMessage complete = snapshots.next();
+        boolean aligned = false;
         if (complete != null)
         {
             world.flush();
             snapshotTick = applier.apply(complete);
             snapshots.applied(snapshotTick);
             interpolator.applied(snapshotTick);
-            input.start(snapshotTick, client.getStats().getRoundTrip(), client.getStepRate());
+            aligned = align();
         }
-        input.sample();
-        if (client.getState() == ConnectionState.CONNECTED)
+        final int lead = snapshots.takeLead();
+        int ticks = 1;
+        if (input.isStarted() && !aligned)
         {
-            client.send(schema.getInputType(), input.getMessage(snapshots.getAck(), snapshots.getFrameAck()));
+            ticks = pacer.next(lead);
         }
-        world.update(stepSeconds);
-        input.advance();
+        if (ticks == 0)
+        {
+            input.skip();
+            send();
+        }
+        else
+        {
+            if (ticks == 2)
+            {
+                input.sampleExtra();
+                world.update(stepSeconds);
+                input.advance();
+            }
+            input.sample();
+            send();
+            world.update(stepSeconds);
+            input.advance();
+        }
         interpolator.present(snapshots.getHistory(), applier.getObjects(), getDelayTicks());
+    }
+
+    /**
+     * Sets the target input lead: how many ticks before its tick runs a frame of this client should reach the server.
+     * A larger lead hides more jitter and loss at the cost of input latency. It applies from the next pacing decision,
+     * and to the start and the jumps of the client tick.
+     *
+     * @param ticks The lead, in {@code [0, }{@link #MAX_TARGET_INPUT_LEAD}{@code ]}; the default is
+     *            {@link #DEFAULT_TARGET_INPUT_LEAD}.
+     * @throws IllegalArgumentException If out of range.
+     */
+    public void setTargetInputLead(int ticks)
+    {
+        pacer.setTarget(ticks);
+    }
+
+    /**
+     * Returns the target input lead.
+     *
+     * @return The lead, in ticks.
+     */
+    public int getTargetInputLead()
+    {
+        return pacer.getTarget();
+    }
+
+    /**
+     * Returns the input lead the server reported last: the smallest margin, in ticks, by which the frames of this
+     * client it took between two snapshots arrived before their tick ran.
+     *
+     * @return The lead of the newest snapshot received that carried one ({@code 0} for a frame applied at once,
+     *         negative for a late one, at most {@code 63}), or {@link #NO_LEAD} before any.
+     */
+    public int getInputLead()
+    {
+        return snapshots.getLead();
+    }
+
+    /**
+     * Returns the updates that ran two world ticks to bring the frames of this client earlier.
+     *
+     * @return The count since the creation.
+     */
+    public int getDoubleUpdates()
+    {
+        return pacer.getDoubles();
+    }
+
+    /**
+     * Returns the updates that ran no world tick to bring the frames of this client later.
+     *
+     * @return The count since the creation.
+     */
+    public int getSkippedUpdates()
+    {
+        return pacer.getSkipped();
+    }
+
+    /**
+     * Returns the jumps of the client tick, more than {@code 60} ticks away from its destination.
+     *
+     * @return The count since the creation.
+     */
+    public int getJumps()
+    {
+        return pacer.getJumps();
     }
 
     /**
@@ -409,6 +520,41 @@ public final class ClientWorld
     public int getDroppedSnapshots()
     {
         return snapshots.getDropped();
+    }
+
+    /**
+     * Starts the client tick or makes it jump, at an update that applied a snapshot, once a round trip is measured.
+     *
+     * @return {@code true} if the client tick started or jumped at this update.
+     */
+    private boolean align()
+    {
+        final double roundTrip = client.getStats().getRoundTrip();
+        boolean aligned = false;
+        if (roundTrip > 0.0)
+        {
+            final int roundTripTicks = TickPacer.toTicks(roundTrip, client.getStepRate());
+            final int destination = pacer.destination(snapshotTick, roundTripTicks);
+            if (!input.isStarted()
+                || pacer.jump(input.getTick(), destination, roundTripTicks, client.getSnapshotInterval()))
+            {
+                input.restart(destination);
+                aligned = true;
+            }
+        }
+        return aligned;
+    }
+
+    /**
+     * Sends the input message of this update while connected: the snapshot acknowledgement and the frames the server
+     * has not acknowledged.
+     */
+    private void send()
+    {
+        if (client.getState() == ConnectionState.CONNECTED)
+        {
+            client.send(schema.getInputType(), input.getMessage(snapshots.getAck(), snapshots.getFrameAck()));
+        }
     }
 
     /**

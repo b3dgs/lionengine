@@ -278,7 +278,7 @@ final class InputReplicationTest
         final int expected = ann.replica.getSnapshotTick()
                              + 1
                              + (int) Math.ceil(roundTrip * ann.session.getStepRate())
-                             + ClientInput.TARGET_LEAD;
+                             + ClientWorld.DEFAULT_TARGET_INPUT_LEAD;
 
         assertEquals(expected, ann.replica.getFrame().getTick());
         rig.step();

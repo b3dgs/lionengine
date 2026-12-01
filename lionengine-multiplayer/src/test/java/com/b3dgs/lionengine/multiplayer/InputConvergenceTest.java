@@ -39,7 +39,10 @@ import com.b3dgs.lionengine.network.ServerConfig;
  * {@value #TICKS} ticks over a network that loses, duplicates, reorders and delays datagrams; every press and release
  * a client sends reaches the input of its player on the server once, at its tick or at most {@value #MAX_DELAY} ticks
  * later, nothing is seen that was not sent, nearly every frame is applied exactly as sent, no frame is dropped, and once
- * the scripts rest both inputs are at rest (REQ-MP-009, ADR-0038 section 6, ADR-0118).
+ * the scripts rest both inputs are at rest (REQ-MP-009, ADR-0038 section 6, ADR-0118). Once the tick alignment had
+ * {@value #ALIGNMENT} ticks, a late frame is an isolated accident of the conditions: at most one tick in
+ * {@value #LATE_RATIO} has a late frame, no more than {@value #MAX_RUN} ticks in a row miss their frame, and the lead
+ * ends between {@code 1} and the target plus {@code 3} (REQ-MP-010, ADR-0125).
  */
 final class InputConvergenceTest
 {
@@ -51,6 +54,12 @@ final class InputConvergenceTest
     private static final int MAX_DELAY = InputMessage.MAX_FRAMES;
     /** Most steps before the client ticks start. */
     private static final int START = 600;
+    /** Ticks given to the tick alignment before the late frames are counted. */
+    private static final int ALIGNMENT = 300;
+    /** Ticks per late frame, at least, after the alignment. */
+    private static final int LATE_RATIO = 100;
+    /** Most consecutive ticks missing their frame after the alignment. */
+    private static final int MAX_RUN = 3;
 
     /** Rig. */
     private ReplicationRig rig;
@@ -68,6 +77,14 @@ final class InputConvergenceTest
         private final Map<Integer, InputFrame> sent = new HashMap<>();
         /** The frames applied by the server, by tick. */
         private final Map<Integer, InputFrame> applied = new HashMap<>();
+        /** The late frames of the player at the end of the alignment. */
+        private int lateAligned;
+        /** The frames missing of the player at the previous step. */
+        private int missing;
+        /** The consecutive ticks missing their frame, up to the current one. */
+        private int run;
+        /** The most consecutive ticks missing their frame after the alignment. */
+        private int longestRun;
 
         /**
          * Creates the record of a client.
@@ -134,7 +151,15 @@ final class InputConvergenceTest
             {
                 records.forEach(player -> player.script.rest());
             }
+            if (i == ALIGNMENT)
+            {
+                records.forEach(this::aligned);
+            }
             step(records);
+            if (i >= ALIGNMENT)
+            {
+                records.forEach(this::countRun);
+            }
         }
 
         for (final Record player : records)
@@ -167,6 +192,13 @@ final class InputConvergenceTest
             final int explained = stats.getMissing() + stats.getLate();
             final int found = inexact;
             assertTrue(found <= explained, () -> "Inexact frames: " + found + ", missing and late: " + explained);
+            final int late = stats.getLate() - player.lateAligned;
+            assertTrue(late <= (TICKS + REST - ALIGNMENT) / LATE_RATIO, () -> "Late after the alignment: " + late);
+            assertTrue(player.longestRun <= MAX_RUN, () -> "Ticks missing in a row: " + player.longestRun);
+            final ClientWorld replica = player.client.replica;
+            final int lead = replica.getInputLead();
+            assertTrue(lead >= 1 && lead <= replica.getTargetInputLead() + TickPacer.HIGH_MARGIN, () -> "Lead: " + lead);
+            assertEquals(0, replica.getJumps());
             final int ticks = compared;
             assertTrue(ticks > TICKS, () -> "Compared: " + ticks);
             for (final Action action : List.of(TestInputs.JUMP, TestInputs.FIRE, TestInputs.RIGHT))
@@ -176,6 +208,38 @@ final class InputConvergenceTest
             }
         }
         assertEquals(0, server.getDroppedFrames());
+    }
+
+    /**
+     * Records the late and missing frames of a player at the end of the alignment.
+     *
+     * @param player The player.
+     */
+    private void aligned(Record player)
+    {
+        final PlayerInput input = rig.getServer().replica.findInput(player.client.session.getPlayerId());
+        player.lateAligned = input.getLate();
+        player.missing = input.getMissing();
+    }
+
+    /**
+     * Counts the consecutive ticks missing the frame of a player, after a step.
+     *
+     * @param player The player.
+     */
+    private void countRun(Record player)
+    {
+        final int missing = rig.getServer().replica.findInput(player.client.session.getPlayerId()).getMissing();
+        if (missing > player.missing)
+        {
+            player.run++;
+            player.longestRun = Math.max(player.longestRun, player.run);
+        }
+        else
+        {
+            player.run = 0;
+        }
+        player.missing = missing;
     }
 
     /**

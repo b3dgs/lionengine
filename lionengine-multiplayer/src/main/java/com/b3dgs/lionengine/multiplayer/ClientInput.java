@@ -27,20 +27,21 @@ import com.b3dgs.lionengine.input.InputState;
  * ADR-0038 section 6, ADR-0118).
  *
  * <p>
- * The client tick starts at the first update that applies a snapshot once a round trip is measured: the tick of that
- * snapshot, plus one, plus the round trip in ticks rounded up, plus the target input lead of {@value #TARGET_LEAD}
- * ticks, so that a frame reaches
- * the server about {@value #TARGET_LEAD} ticks before its tick runs; it then advances by one at each update (tick
- * alignment, a later batch, corrects it). Before it, the frames drive the state but are not sent. Each message repeats
- * the frames the server has not acknowledged, up to the {@value InputMessage#MAX_FRAMES} newest. Allocates nothing in
- * steady state; a rebinding of the input source allocates its capture frame again.
+ * The client tick is set by the tick alignment ({@link TickPacer}): it starts at the first update that applies a
+ * snapshot once a round trip is measured, then advances by one per world tick, and may jump; the frames kept from
+ * before a start or a jump are not sent. Before the start, the frames drive the state but are not sent. Each message
+ * repeats the frames the server has not acknowledged, up to the {@value InputMessage#MAX_FRAMES} newest.
+ * </p>
+ *
+ * <p>
+ * An update of two world ticks first runs an extra tick whose frame repeats the held states of the previous frame
+ * without edges, then the tick sampled from the source. An update of no world tick captures the source all the same,
+ * and its {@code pressed} and {@code released} edges are added to the next frame sampled, so that no press is lost.
+ * Allocates nothing in steady state; a rebinding of the input source allocates its capture frame again.
  * </p>
  */
 final class ClientInput
 {
-    /** The target input lead, in ticks. */
-    static final int TARGET_LEAD = 2;
-
     /** Mask of a tick within the frames sent. */
     private static final int SENT_MASK = InputMessage.MAX_FRAMES - 1;
 
@@ -48,8 +49,10 @@ final class ClientInput
     private final InputLayout layout;
     /** The frame of the current tick. */
     private final InputFrame frame;
-    /** The frame of the previous tick, without source. */
+    /** The frame of the previous tick, without source or for an extra tick; the capture of an update without tick. */
     private final InputFrame previous;
+    /** The edges captured at the updates that ran no tick, added to the next frame sampled. */
+    private final InputFrame skipped;
     /** The frames of the last ticks, by tick modulo {@value InputMessage#MAX_FRAMES}. */
     private final InputFrame[] sent = new InputFrame[InputMessage.MAX_FRAMES];
     /** The decoded frame, driving the state. */
@@ -66,8 +69,12 @@ final class ClientInput
     private ActionFrame captured;
     /** The current tick, {@link InputFrame#NO_TICK} before the first snapshot. */
     private int tick = InputFrame.NO_TICK;
-    /** The first tick. */
+    /** The first tick sent: the tick of the start or of the last jump. */
     private int firstTick;
+    /** The tick of the newest frame sampled since the start or the last jump, {@link InputFrame#NO_TICK} if none. */
+    private int sampled = InputFrame.NO_TICK;
+    /** {@code true} if {@link #skipped} holds edges. */
+    private boolean hasSkipped;
 
     /**
      * Creates the input of a client world.
@@ -80,6 +87,7 @@ final class ClientInput
         final Bindings bindings = layout.createBindings();
         frame = new InputFrame(layout);
         previous = new InputFrame(layout);
+        skipped = new InputFrame(layout);
         for (int i = 0; i < sent.length; i++)
         {
             sent[i] = new InputFrame(layout);
@@ -104,6 +112,7 @@ final class ClientInput
         }
         source = input;
         sourceBindings = null;
+        hasSkipped = false;
     }
 
     /**
@@ -127,23 +136,40 @@ final class ClientInput
     }
 
     /**
-     * Starts the client tick at a snapshot just applied, unless started or no round trip is measured yet.
+     * Tells whether the client tick started.
      *
-     * @param snapshotTick The tick of the snapshot just applied.
-     * @param roundTrip The round trip, in seconds, {@code 0} if not measured yet.
-     * @param stepRate The step rate of the server, in Hz.
+     * @return {@code true} once started.
      */
-    void start(int snapshotTick, double roundTrip, int stepRate)
+    boolean isStarted()
     {
-        if (tick == InputFrame.NO_TICK && roundTrip > 0.0)
-        {
-            tick = snapshotTick + 1 + (int) Math.ceil(roundTrip * stepRate) + TARGET_LEAD;
-            firstTick = tick;
-        }
+        return tick != InputFrame.NO_TICK;
     }
 
     /**
-     * Samples the frame of the current tick from the source and drives the state with its decoded form.
+     * Returns the client tick.
+     *
+     * @return The tick of the next frame sampled, or {@link InputFrame#NO_TICK} before the start.
+     */
+    int getTick()
+    {
+        return tick;
+    }
+
+    /**
+     * Starts the client tick, or moves it at a jump: the frames kept are no longer sent, only those from this tick.
+     *
+     * @param start The tick of the next frame sampled, not negative.
+     */
+    void restart(int start)
+    {
+        tick = start;
+        firstTick = start;
+        sampled = InputFrame.NO_TICK;
+    }
+
+    /**
+     * Samples the frame of the current tick from the source, with the edges of the updates that ran no tick, and drives
+     * the state with its decoded form.
      *
      * @throws IllegalStateException If the source was rebound to bindings lacking an action of the layout.
      */
@@ -156,21 +182,46 @@ final class ClientInput
         }
         else
         {
-            final Bindings bindings = source.getBindings();
-            if (bindings != sourceBindings)
-            {
-                checkCovers(bindings, true);
-                captured = new ActionFrame(bindings.getActions());
-                sourceBindings = bindings;
-            }
-            source.capture(captured);
+            capture();
             frame.set(tick, captured);
+            if (hasSkipped)
+            {
+                frame.mergeEdges(skipped);
+                hasSkipped = false;
+            }
         }
-        frame.decode(decoded);
-        state.advance(decoded);
-        if (tick != InputFrame.NO_TICK)
+        drive();
+    }
+
+    /**
+     * Runs the extra tick of an update of two ticks: its frame repeats the held states of the previous frame, without
+     * edges, and drives the state.
+     */
+    void sampleExtra()
+    {
+        previous.copy(frame);
+        frame.hold(previous, tick);
+        drive();
+    }
+
+    /**
+     * Captures the source at an update that runs no tick: its edges are kept for the next frame sampled, the state is
+     * not driven.
+     *
+     * @throws IllegalStateException If the source was rebound to bindings lacking an action of the layout.
+     */
+    void skip()
+    {
+        if (source != null)
         {
-            sent[tick & SENT_MASK].copy(frame);
+            capture();
+            if (!hasSkipped)
+            {
+                skipped.reset(InputFrame.NO_TICK);
+                hasSkipped = true;
+            }
+            previous.set(InputFrame.NO_TICK, captured);
+            skipped.mergeEdges(previous);
         }
     }
 
@@ -185,21 +236,21 @@ final class ClientInput
     InputMessage getMessage(int ack, int frameAck)
     {
         int count = 0;
-        if (tick != InputFrame.NO_TICK)
+        if (sampled != InputFrame.NO_TICK)
         {
-            final int oldest = Math.max(Math.max(firstTick, frameAck + 1), tick - SENT_MASK);
-            count = Math.max(0, tick - oldest + 1);
+            final int oldest = Math.max(Math.max(firstTick, frameAck + 1), sampled - SENT_MASK);
+            count = Math.max(0, sampled - oldest + 1);
         }
         final int size = layout.getSize();
         final byte[] frames = message.getFrames();
         for (int i = 0; i < count; i++)
         {
-            sent[(tick - count + 1 + i) & SENT_MASK].writeTo(frames, i * size);
+            sent[(sampled - count + 1 + i) & SENT_MASK].writeTo(frames, i * size);
         }
         int newest = InputMessage.NONE;
         if (count > 0)
         {
-            newest = tick;
+            newest = sampled;
         }
         return message.set(ack, newest, count);
     }
@@ -212,6 +263,37 @@ final class ClientInput
         if (tick != InputFrame.NO_TICK)
         {
             tick++;
+        }
+    }
+
+    /**
+     * Captures the source into the capture frame, made again at a rebinding.
+     *
+     * @throws IllegalStateException If the source was rebound to bindings lacking an action of the layout.
+     */
+    private void capture()
+    {
+        final Bindings bindings = source.getBindings();
+        if (bindings != sourceBindings)
+        {
+            checkCovers(bindings, true);
+            captured = new ActionFrame(bindings.getActions());
+            sourceBindings = bindings;
+        }
+        source.capture(captured);
+    }
+
+    /**
+     * Drives the state with the decoded frame of the current tick, and keeps the frame once the tick started.
+     */
+    private void drive()
+    {
+        frame.decode(decoded);
+        state.advance(decoded);
+        if (tick != InputFrame.NO_TICK)
+        {
+            sent[tick & SENT_MASK].copy(frame);
+            sampled = tick;
         }
     }
 

@@ -24,8 +24,9 @@ import com.b3dgs.lionengine.network.NetWriter;
  *
  * <p>
  * Every snapshot is preceded on the wire by the acknowledgement of the input frames of its player (varint, the tick of
- * the newest frame the server took from that player plus one, {@code 0} for none, ADR-0118), held apart from the bytes
- * by {@link #getFrameAck()}.
+ * the newest frame the server took from that player plus one, {@code 0} for none, ADR-0118), then by its input lead
+ * (varint, {@code 0} for none, otherwise the zigzag form of the lead plus one, ADR-0125), held apart from the bytes by
+ * {@link #getFrameAck()} and {@link #getLead()}.
  * </p>
  *
  * <p>
@@ -60,6 +61,10 @@ final class SnapshotMessage
     static final byte DELTA = 1;
     /** Tick of a message whose header is malformed. */
     static final long INVALID = -1L;
+    /** No input lead: no frame taken from the player since its previous snapshot. */
+    static final int NO_LEAD = Integer.MIN_VALUE;
+    /** Largest input lead: a frame further ahead is dropped by the server. */
+    static final int MAX_LEAD = PlayerInput.BUFFER - 1;
 
     /** Bits of a varint group. */
     private static final int GROUP_BITS = 7;
@@ -78,6 +83,8 @@ final class SnapshotMessage
     private int length;
     /** The tick of the newest input frame acknowledged, {@link PlayerBaseline#NONE} for none. */
     private int frameAck = PlayerBaseline.NONE;
+    /** The input lead, {@link #NO_LEAD} for none. */
+    private int lead = NO_LEAD;
     /** The value of the last varint peeked. */
     private long peeked;
     /** The index after the last varint peeked, {@code -1} if malformed. */
@@ -99,6 +106,39 @@ final class SnapshotMessage
             rest >>>= GROUP_BITS;
         }
         return size;
+    }
+
+    /**
+     * Encodes an input lead for the wire: {@code 0} for none, otherwise its zigzag form plus one, an unsigned value.
+     *
+     * @param lead The lead, or {@link #NO_LEAD}.
+     * @return The value to write as an unsigned varint.
+     */
+    static int encodeLead(int lead)
+    {
+        int code = 0;
+        if (lead != NO_LEAD)
+        {
+            code = ((lead << 1) ^ (lead >> (Integer.SIZE - 1))) + 1;
+        }
+        return code;
+    }
+
+    /**
+     * Decodes an input lead read from the wire.
+     *
+     * @param code The unsigned value read.
+     * @return The lead, or {@link #NO_LEAD} for {@code 0}.
+     */
+    static int decodeLead(int code)
+    {
+        int lead = NO_LEAD;
+        if (code != 0)
+        {
+            final int zigzag = code - 1;
+            lead = (zigzag >>> 1) ^ -(zigzag & 1);
+        }
+        return lead;
     }
 
     /**
@@ -137,6 +177,28 @@ final class SnapshotMessage
     int getFrameAck()
     {
         return frameAck;
+    }
+
+    /**
+     * Sets the input lead.
+     *
+     * @param value The smallest margin of the frames taken from the player since its previous snapshot, at most
+     *            {@link #MAX_LEAD}, or {@link #NO_LEAD} for none.
+     */
+    void setLead(int value)
+    {
+        lead = value;
+    }
+
+    /**
+     * Returns the input lead.
+     *
+     * @return The smallest margin of the frames taken from the player since its previous snapshot, or
+     *         {@link #NO_LEAD} for none.
+     */
+    int getLead()
+    {
+        return lead;
     }
 
     /**
@@ -277,6 +339,7 @@ final class SnapshotMessage
     void copyFrom(SnapshotMessage other)
     {
         frameAck = other.frameAck;
+        lead = other.lead;
         length = 0;
         append(other.data, 0, other.length);
     }

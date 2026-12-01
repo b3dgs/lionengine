@@ -142,6 +142,26 @@ final class ClientSnapshots
     }
 
     /**
+     * Returns the input lead of the newest snapshot received that carried one.
+     *
+     * @return The lead, or {@link SnapshotMessage#NO_LEAD} if none arrived yet.
+     */
+    int getLead()
+    {
+        return inbox.getLead();
+    }
+
+    /**
+     * Takes the input lead arrived since the previous call.
+     *
+     * @return The lead, or {@link SnapshotMessage#NO_LEAD} if none arrived since the previous call.
+     */
+    int takeLead()
+    {
+        return inbox.takeLead();
+    }
+
+    /**
      * Returns the deltas dropped because their baseline is not kept.
      *
      * @return The count.

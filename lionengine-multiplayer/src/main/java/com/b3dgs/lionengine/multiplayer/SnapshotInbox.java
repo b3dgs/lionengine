@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.network.MessageListener;
  * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated
  * snapshot never replaces a newer one. A snapshot whose header is malformed is remembered, so that the client world
  * fails at its next update rather than inside the session. The acknowledgement of the input frames of every snapshot
- * received is kept, the newest only (ADR-0118). Receiving allocates nothing.
+ * received is kept, the newest only (ADR-0118), and so is the input lead of the newest snapshot that carries one,
+ * a late or duplicated snapshot never replacing it (ADR-0125). Receiving allocates nothing.
  * </p>
  */
 final class SnapshotInbox implements MessageListener<SnapshotMessage>
@@ -42,6 +43,12 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     private long appliedTick = NONE;
     /** The tick of the newest input frame acknowledged, {@link PlayerBaseline#NONE} for none. */
     private int frameAck = PlayerBaseline.NONE;
+    /** The tick of the newest snapshot that carried an input lead, {@link #NONE} if none. */
+    private long leadTick = NONE;
+    /** The input lead of that snapshot, {@link SnapshotMessage#NO_LEAD} if none. */
+    private int lead = SnapshotMessage.NO_LEAD;
+    /** {@code true} if the lead was not taken since it arrived. */
+    private boolean freshLead;
     /** {@code true} once a malformed snapshot arrived. */
     private boolean invalid;
 
@@ -62,11 +69,47 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
         {
             invalid = true;
         }
-        else if (tick > pendingTick && tick > appliedTick)
+        else
         {
-            pending.copyFrom(message);
-            pendingTick = tick;
+            if (tick > pendingTick && tick > appliedTick)
+            {
+                pending.copyFrom(message);
+                pendingTick = tick;
+            }
+            if (tick > leadTick && message.getLead() != SnapshotMessage.NO_LEAD)
+            {
+                leadTick = tick;
+                lead = message.getLead();
+                freshLead = true;
+            }
         }
+    }
+
+    /**
+     * Returns the input lead of the newest snapshot received that carried one.
+     *
+     * @return The lead, or {@link SnapshotMessage#NO_LEAD} if none arrived yet.
+     */
+    int getLead()
+    {
+        return lead;
+    }
+
+    /**
+     * Takes the input lead arrived since the previous call.
+     *
+     * @return The lead of the newest snapshot received that carried one, if it arrived since the previous call, or
+     *         {@link SnapshotMessage#NO_LEAD}.
+     */
+    int takeLead()
+    {
+        int taken = SnapshotMessage.NO_LEAD;
+        if (freshLead)
+        {
+            taken = lead;
+            freshLead = false;
+        }
+        return taken;
     }
 
     /**
