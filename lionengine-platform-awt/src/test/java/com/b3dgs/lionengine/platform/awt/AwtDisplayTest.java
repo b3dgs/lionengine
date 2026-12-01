@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -344,6 +345,24 @@ final class AwtDisplayTest
         public void register(CustomFilter filter)
         {
             // No custom filter in this test.
+        }
+
+        @Override
+        public List<FilterParameter> getParameters(OutputFilter filter)
+        {
+            return Collections.emptyList();
+        }
+
+        @Override
+        public void setParameter(OutputFilter filter, String name, float value)
+        {
+            throw new IllegalArgumentException("No parameter in this test: " + name);
+        }
+
+        @Override
+        public float getParameter(OutputFilter filter, String name)
+        {
+            throw new IllegalArgumentException("No parameter in this test: " + name);
         }
 
         @Override

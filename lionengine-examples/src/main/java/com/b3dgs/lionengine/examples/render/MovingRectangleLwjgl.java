@@ -120,7 +120,7 @@ public final class MovingRectangleLwjgl
          * @param log The log of the game.
          * @return The game.
          */
-        private static Game wire(LwjglPlatform platform, GlRenderBackend renderer, Log log)
+        static Game wire(LwjglPlatform platform, GlRenderBackend renderer, Log log)
         {
             final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
             final SceneManager scenes = new SceneManager();

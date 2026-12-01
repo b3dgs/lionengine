@@ -24,18 +24,24 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, REQ-SPRITE-010,
- * REQ-FILTER-002).
+ * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
+ * ADR-0131, REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
  * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels. What a backend draws is checked by its own
- * tests; this suite checks what every backend shares.
+ * tests; this suite checks what every backend shares. A GPU backend reads the shaders of the suite,
+ * {@link #FRAGMENT_SHADER} and {@link #VERTEX_SHADER}, from the resources it is created with.
  * </p>
  */
 public abstract class RenderBackendContract
@@ -44,6 +50,14 @@ public abstract class RenderBackendContract
     protected static final int WIDTH = 320;
     /** Logical frame height of the suite. */
     protected static final int HEIGHT = 240;
+    /** Fragment shader of the custom filters of the suite. */
+    protected static final ResourceKey FRAGMENT_SHADER = new ResourceKey("shaders/test.frag");
+    /** Vertex shader of the custom filters of the suite. */
+    protected static final ResourceKey VERTEX_SHADER = new ResourceKey("shaders/test.vert");
+    /** Parameter of the custom filters of the suite. */
+    private static final FilterParameter STRENGTH = new FilterParameter("strength", 0.5F, 0.0F, 1.0F);
+    /** Second parameter of the custom filters of the suite. */
+    private static final FilterParameter OFFSET = new FilterParameter("offset", 0.0F, -2.0F, 2.0F);
 
     /**
      * Creates a backend ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels.
@@ -178,6 +192,149 @@ public abstract class RenderBackendContract
     }
 
     /**
+     * A vertex shader is used with the fragment shader on a GPU backend and alone is no GPU implementation; a CPU
+     * backend runs the {@link CpuFilter} only and skips a filter without one, whatever its shaders (ADR-0131,
+     * REQ-FILTER-006).
+     */
+    @Test
+    void testVertexStage()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter shaders = new OutputFilter("game:shaders", FilterKind.POST);
+        final OutputFilter vertexOnly = new OutputFilter("game:vertex-only", FilterKind.POST);
+        final OutputFilter all = new OutputFilter("game:all", FilterKind.SCALING);
+
+        backend.register(new TestFilter(shaders, FRAGMENT_SHADER, VERTEX_SHADER, null, List.of()));
+        backend.register(new TestFilter(vertexOnly, null, VERTEX_SHADER, null, List.of()));
+        backend.register(new TestFilter(all, FRAGMENT_SHADER, VERTEX_SHADER, TestFilter::copy, List.of()));
+
+        assertEquals(isGpu(), backend.isSupported(shaders));
+        assertFalse(backend.isSupported(vertexOnly));
+        assertTrue(backend.isSupported(all));
+    }
+
+    /**
+     * The standard CRT declares its parameters on every backend, each at its default until set; a value is kept, and a
+     * value outside the range, {@code NaN}, an unknown name or a filter without that parameter is refused without
+     * change (ADR-0131, REQ-FILTER-005).
+     */
+    @Test
+    void testStandardParameters()
+    {
+        final RenderBackend backend = createBackend();
+        final String scanline = FilterParameter.CRT_SCANLINE.name();
+
+        assertEquals(FilterParameter.standard(OutputFilter.CRT), backend.getParameters(OutputFilter.CRT));
+        for (final FilterParameter parameter : backend.getParameters(OutputFilter.CRT))
+        {
+            assertEquals(parameter.defaultValue(), backend.getParameter(OutputFilter.CRT, parameter.name()));
+        }
+        backend.setParameter(OutputFilter.CRT, scanline, 0.75F);
+        backend.setParameter(OutputFilter.CRT, FilterParameter.CRT_MASK.name(), 1.0F);
+
+        assertEquals(0.75F, backend.getParameter(OutputFilter.CRT, scanline));
+        assertEquals(1.0F, backend.getParameter(OutputFilter.CRT, FilterParameter.CRT_MASK.name()));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(OutputFilter.CRT, scanline, 1.5F));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(OutputFilter.CRT, scanline, -0.1F));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(OutputFilter.CRT, scanline, Float.NaN));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(OutputFilter.CRT, "unknown", 0.0F));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(null, scanline, 0.0F));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(OutputFilter.NONE, scanline, 0.0F));
+        assertThrows(IllegalArgumentException.class, () -> backend.getParameter(OutputFilter.CRT, "unknown"));
+        assertThrows(IllegalArgumentException.class, () -> backend.getParameter(null, scanline));
+        assertThrows(IllegalArgumentException.class, () -> backend.getParameters(null));
+        assertEquals(0.75F, backend.getParameter(OutputFilter.CRT, scanline));
+        assertEquals(Collections.emptyList(), backend.getParameters(OutputFilter.NONE));
+        assertEquals(Collections.emptyList(), backend.getParameters(OutputFilter.BILINEAR));
+    }
+
+    /**
+     * A registered custom filter declares its parameters whatever its implementations, under its identifier and kind;
+     * a CPU backend gives the values to the {@link CpuFilter}, each default at the registration then each change
+     * (ADR-0131, REQ-FILTER-005).
+     */
+    @Test
+    void testCustomParameters()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter glow = new OutputFilter("game:glow", FilterKind.POST);
+        final OutputFilter gpuOnly = new OutputFilter("game:gpu-only", FilterKind.POST);
+        final List<String> received = new ArrayList<>();
+        final CpuFilter cpu = new CpuFilter()
+        {
+            @Override
+            public void apply(int[] source, int sw, int sh, int[] target, int tw, int th)
+            {
+                TestFilter.copy(source, sw, sh, target, tw, th);
+            }
+
+            @Override
+            public void setParameter(String name, float value)
+            {
+                received.add(name + "=" + value);
+            }
+        };
+        assertEquals(Collections.emptyList(), backend.getParameters(glow));
+
+        backend.register(new TestFilter(glow, FRAGMENT_SHADER, null, cpu, List.of(STRENGTH, OFFSET)));
+        backend.register(new TestFilter(gpuOnly, FRAGMENT_SHADER, VERTEX_SHADER, null, List.of(STRENGTH)));
+
+        assertEquals(List.of(STRENGTH, OFFSET), backend.getParameters(glow));
+        assertEquals(List.of(STRENGTH), backend.getParameters(gpuOnly));
+        assertEquals(Collections.emptyList(),
+                     backend.getParameters(new OutputFilter("game:glow", FilterKind.SCALING)));
+        assertEquals(0.5F, backend.getParameter(glow, "strength"));
+        assertEquals(0.0F, backend.getParameter(glow, "offset"));
+
+        backend.setParameter(glow, "offset", -2.0F);
+        backend.setParameter(gpuOnly, "strength", 1.0F);
+
+        assertEquals(-2.0F, backend.getParameter(glow, "offset"));
+        assertEquals(0.5F, backend.getParameter(glow, "strength"));
+        assertEquals(1.0F, backend.getParameter(gpuOnly, "strength"));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(glow, "offset", 2.5F));
+        assertThrows(IllegalArgumentException.class, () -> backend.setParameter(glow, "scanline", 0.0F));
+        assertEquals(-2.0F, backend.getParameter(glow, "offset"));
+        if (!isGpu())
+        {
+            assertEquals(List.of("strength=0.5", "offset=0.0", "offset=-2.0"), received);
+        }
+    }
+
+    /**
+     * A custom filter whose parameters are {@code null}, hold {@code null} or two of the same name is refused and not
+     * registered (ADR-0131).
+     */
+    @Test
+    void testParametersRefused()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter glow = new OutputFilter("game:glow", FilterKind.POST);
+        final TestFilter none = new TestFilter(glow, FRAGMENT_SHADER, null, TestFilter::copy, null);
+        final TestFilter nullParameter = new TestFilter(glow,
+                                                        FRAGMENT_SHADER,
+                                                        null,
+                                                        TestFilter::copy,
+                                                        Arrays.asList(STRENGTH, null));
+        final TestFilter twice = new TestFilter(glow,
+                                                FRAGMENT_SHADER,
+                                                null,
+                                                TestFilter::copy,
+                                                List.of(STRENGTH, new FilterParameter("strength", 0.0F, 0.0F, 0.0F)));
+
+        assertThrows(IllegalArgumentException.class, () -> backend.register(none));
+        assertThrows(IllegalArgumentException.class, () -> backend.register(nullParameter));
+        assertThrows(IllegalArgumentException.class, () -> backend.register(twice));
+        assertFalse(backend.isSupported(glow));
+        assertEquals(Collections.emptyList(), backend.getParameters(glow));
+
+        backend.register(new TestFilter(glow, FRAGMENT_SHADER, null, TestFilter::copy, List.of(STRENGTH)));
+
+        assertTrue(backend.isSupported(glow));
+        assertEquals(List.of(STRENGTH), backend.getParameters(glow));
+    }
+
+    /**
      * The color capability answers for every effect, the same answer each time; a {@code null} effect is rejected
      * (ADR-0056).
      */
@@ -228,15 +385,34 @@ public abstract class RenderBackendContract
      */
     private static final class TestFilter implements CustomFilter
     {
+        /**
+         * Copies the source into the target, of the same size.
+         *
+         * @param source The source.
+         * @param sourceWidth The source width.
+         * @param sourceHeight The source height.
+         * @param target The target.
+         * @param targetWidth The target width.
+         * @param targetHeight The target height.
+         */
+        static void copy(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
+        {
+            System.arraycopy(source, 0, target, 0, targetWidth * targetHeight);
+        }
+
         /** Identifier, {@code null} to test the refusal. */
         private final OutputFilter filter;
         /** Fragment shader, {@code null} if none. */
         private final ResourceKey shader;
+        /** Vertex shader, {@code null} if none. */
+        private final ResourceKey vertex;
         /** CPU implementation, {@code null} if none. */
         private final CpuFilter cpu;
+        /** Parameters, {@code null} to test the refusal. */
+        private final List<FilterParameter> parameters;
 
         /**
-         * Creates the filter.
+         * Creates a filter without vertex shader and parameters.
          *
          * @param filter The identifier.
          * @param shader {@code true} to provide a fragment shader.
@@ -244,9 +420,29 @@ public abstract class RenderBackendContract
          */
         TestFilter(OutputFilter filter, boolean shader, boolean cpu)
         {
+            this(filter, shader ? FRAGMENT_SHADER : null, null, cpu ? TestFilter::copy : null, List.of());
+        }
+
+        /**
+         * Creates a filter.
+         *
+         * @param filter The identifier.
+         * @param shader The fragment shader, {@code null} for none.
+         * @param vertex The vertex shader, {@code null} for none.
+         * @param cpu The CPU implementation, {@code null} for none.
+         * @param parameters The parameters.
+         */
+        TestFilter(OutputFilter filter,
+                   ResourceKey shader,
+                   ResourceKey vertex,
+                   CpuFilter cpu,
+                   List<FilterParameter> parameters)
+        {
             this.filter = filter;
-            this.shader = shader ? new ResourceKey("shaders/test.frag") : null;
-            this.cpu = cpu ? (source, sw, sh, target, tw, th) -> System.arraycopy(source, 0, target, 0, tw * th) : null;
+            this.shader = shader;
+            this.vertex = vertex;
+            this.cpu = cpu;
+            this.parameters = parameters;
         }
 
         @Override
@@ -259,6 +455,18 @@ public abstract class RenderBackendContract
         public ResourceKey getFragmentShader()
         {
             return shader;
+        }
+
+        @Override
+        public ResourceKey getVertexShader()
+        {
+            return vertex;
+        }
+
+        @Override
+        public List<FilterParameter> getParameters()
+        {
+            return parameters;
         }
 
         @Override

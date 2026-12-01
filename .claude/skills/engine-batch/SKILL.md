@@ -53,7 +53,10 @@ Android constraints, definition of done) and [`docs/testing.md`](../../../docs/t
   (ADR-0119): a test that uses a cache on a second thread keeps the first one alive, or the refusal it expects does not
   happen. A failure on a thread the test started goes unseen: run the game on the test thread (platform tests).
 - Check the next free ADR number again right before writing the ADR (`git fetch` then `git ls-tree --name-only
-  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran.
+  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran. The Javadoc
+  written before then cites the number too: renumber it in the batch's own files only (`git status --short` lists
+  them; the merged batch keeps its number), then fast-forward onto the new base before the full build (output-filtering
+  batch 5, 2026-12-01).
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 

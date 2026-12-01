@@ -16,9 +16,12 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import com.b3dgs.lionengine.render.FilterParameter;
+
 /**
  * Sources of the shaders of the renderer, in the GLSL ES 1.00 feature set that compiles as {@code #version 100}
- * (OpenGL ES 2.0) and as {@code #version 120} (desktop OpenGL 2.1) (ADR-0033, ADR-0114, ADR-0124).
+ * (OpenGL ES 2.0) and as {@code #version 120} (desktop OpenGL 2.1) (ADR-0033, ADR-0114, ADR-0124, ADR-0127,
+ * ADR-0131).
  *
  * <p>
  * The bodies carry no header: each program is compiled with the header of the shading language version of its context,
@@ -30,10 +33,12 @@ package com.b3dgs.lionengine.render.opengl;
  * clip coordinates by the uniform {@code u_frame} ({@code 2 / width}, {@code 2 / height}); the texel is multiplied by
  * the color of the vertex (tint and opacity). The present program draws a texture over the whole viewport: the
  * vertices are in clip coordinates and the texture coordinate {@code (0, 0)} is the bottom-left corner of the image.
- * Custom filter shaders are fragment shaders of the present program's vertex shader: they read the varying
- * {@code v_texCoord} and may declare the uniforms {@link #SOURCE}, {@link #SOURCE_SIZE}, {@link #OUTPUT_SIZE} and
- * {@link #TIME}. The standard CRT post filter is such a shader, {@link #CRT_FRAGMENT}, which also reads the logical
- * frame size {@link #FRAME_SIZE} (ADR-0127).
+ * A filter is a fragment shader, run with the present program's vertex shader, which passes {@code v_texCoord}, or
+ * with its own vertex shader, compiled with {@link #filterVertexHeader(int)}. Both stages may declare the uniforms
+ * {@link #SOURCE}, {@link #SOURCE_SIZE}, {@link #OUTPUT_SIZE}, {@link #TIME}, {@link #FRAME_COUNT} and one
+ * {@code float} per parameter of the filter, named as the parameter (ADR-0131). The standard CRT post filter is such a
+ * shader, {@link #CRT_FRAGMENT}, which also reads the logical frame size {@link #FRAME_SIZE} (ADR-0127) and the
+ * parameters of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}.
  * </p>
  */
 final class GlShaders
@@ -44,12 +49,17 @@ final class GlShaders
     static final int DESKTOP_120 = 120;
     /** Start of the version line of a header. */
     private static final String VERSION = "#version ";
-    /** Precision of the fragment shaders of version 100: the highest precision the device has. */
+    /**
+     * Precision of the fragment shaders of version 100, and of the vertex shaders of the filters: the highest
+     * precision of the fragment stage of the device, for the {@code float} and {@code int} types.
+     */
     private static final String PRECISION = """
                                             #ifdef GL_FRAGMENT_PRECISION_HIGH
                                             precision highp float;
+                                            precision highp int;
                                             #else
                                             precision mediump float;
+                                            precision mediump int;
                                             #endif
                                             """;
     /** Vertex attribute of the position. */
@@ -70,18 +80,13 @@ final class GlShaders
     static final String OUTPUT_SIZE = "u_outputSize";
     /** Uniform of a filter: the presentation time in seconds. */
     static final String TIME = "u_time";
+    /**
+     * Uniform of a filter: the number of frames the backend presented before this one, {@code 0} at the first, an
+     * {@code int} (ADR-0131).
+     */
+    static final String FRAME_COUNT = "u_frameCount";
     /** Uniform of the CRT filter only: the logical frame size in pixels, whose rows the scanlines follow. */
     static final String FRAME_SIZE = "u_frameSize";
-    /**
-     * Curvature of the CRT: each centered coordinate (from {@code -1} to {@code 1}) is multiplied by {@code 1} plus
-     * this value times the square of the other one, so that the corners are cut by this fraction of the half size
-     * (ADR-0127).
-     */
-    static final float CRT_CURVATURE = 0.03F;
-    /** Darkness of the CRT scanlines: the darkest part of each logical row keeps {@code 1} less this value. */
-    static final float CRT_SCANLINE = 0.3F;
-    /** Darkness of the CRT vignette: the corners keep {@code 1} less this value, the center is unchanged. */
-    static final float CRT_VIGNETTE = 0.2F;
     /** Turn in radians, as a literal of the shaders. */
     private static final float TURN = 6.2831855F;
     /** Attributes of the sprite program, by index. */
@@ -134,33 +139,36 @@ final class GlShaders
                                          + "    gl_Position = vec4(a_position, 0.0, 1.0);\n"
                                          + END;
     /**
-     * Body of the fragment shader of the standard CRT post filter (ADR-0127), the same computation as the CPU version
-     * of {@code render-awt}: the source, the output of the scaling at the geometry size, is read nearest-neighbor
-     * through a barrel curvature ({@link #CRT_CURVATURE}), black outside it; each logical row of the frame, counted
-     * from the top, is a scanline bright in its upper half and darker in its lower half ({@link #CRT_SCANLINE}, a sine
-     * of the position in the row); a vignette darkens the corners ({@link #CRT_VIGNETTE}). Opaque.
+     * Body of the fragment shader of the standard CRT post filter (ADR-0127, ADR-0131), the same computation as the CPU
+     * version of {@code render-awt}: the source, the output of the scaling at the geometry size, is read
+     * nearest-neighbor through a barrel curvature ({@link FilterParameter#CRT_CURVATURE}), black outside it; each
+     * logical row of the frame, counted from the top, is a scanline bright in its upper half and darker in its lower
+     * half ({@link FilterParameter#CRT_SCANLINE}, a sine of the position in the row); a vignette darkens the corners
+     * ({@link FilterParameter#CRT_VIGNETTE}); an aperture grille keeps one channel of each device column in turn, red,
+     * green then blue from the left, and darkens the other two ({@link FilterParameter#CRT_MASK}). Opaque.
      */
-    static final String CRT_FRAGMENT = "uniform sampler2D u_source;\nuniform vec2 u_frameSize;\n"
+    static final String CRT_FRAGMENT = "uniform sampler2D u_source;\nuniform vec2 u_outputSize;\n"
+                                       + "uniform vec2 u_frameSize;\nuniform float scanline;\n"
+                                       + "uniform float mask;\nuniform float curvature;\n"
+                                       + "uniform float vignette;\n"
                                        + VARYING_TEX_COORD
                                        + MAIN
                                        + "    vec2 centered = v_texCoord * 2.0 - 1.0;\n"
-                                       + "    centered *= 1.0 + "
-                                       + CRT_CURVATURE
-                                       + " * centered.yx * centered.yx;\n"
+                                       + "    centered *= 1.0 + curvature * centered.yx * centered.yx;\n"
                                        + "    vec2 uv = centered * 0.5 + 0.5;\n"
                                        + "    float row = fract((1.0 - uv.y) * u_frameSize.y);\n"
-                                       + "    float scan = 1.0 - "
-                                       + CRT_SCANLINE
-                                       + " * (0.5 - 0.5 * sin("
+                                       + "    float scan = 1.0 - scanline * (0.5 - 0.5 * sin("
                                        + TURN
                                        + " * row));\n"
-                                       + "    float vignette = 1.0 - "
-                                       + CRT_VIGNETTE
-                                       + " * 0.5 * dot(centered, centered);\n"
+                                       + "    float shade = 1.0 - vignette * 0.5 * dot(centered, centered);\n"
                                        + "    float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y)"
                                        + " * step(uv.y, 1.0);\n"
-                                       + "    float light = scan * vignette * inside;\n"
-                                       + "    gl_FragColor = vec4(texture2D(u_source, uv).rgb * light, 1.0);\n"
+                                       + "    float column = mod(floor(v_texCoord.x * u_outputSize.x), 3.0);\n"
+                                       + "    vec3 phosphor = vec3(step(column, 0.5), step(0.5, column) * step(column,"
+                                       + " 1.5), step(1.5, column));\n"
+                                       + "    vec3 grille = mix(vec3(1.0 - mask), vec3(1.0), phosphor);\n"
+                                       + "    float light = scan * shade * inside;\n"
+                                       + "    gl_FragColor = vec4(texture2D(u_source, uv).rgb * light * grille, 1.0);\n"
                                        + END;
     /** Body of the fragment shader of the present program: the presented frame is opaque. */
     static final String PRESENT_FRAGMENT = UNIFORM_TEXTURE
@@ -205,6 +213,19 @@ final class GlShaders
             return vertexHeader(version) + PRECISION;
         }
         return vertexHeader(version);
+    }
+
+    /**
+     * Returns the header of the vertex shader of a filter: the header of a fragment shader, so that under version
+     * {@value #ES_100} both stages have the same default precision and may declare the same uniforms, which GLSL ES
+     * 1.00 links only at the same precision (ADR-0131).
+     *
+     * @param version The shading language version, {@value #ES_100} or {@value #DESKTOP_120}.
+     * @return The header.
+     */
+    static String filterVertexHeader(int version)
+    {
+        return fragmentHeader(version);
     }
 
     /**

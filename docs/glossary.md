@@ -27,7 +27,7 @@
 | Contract skeleton | Phase 0 batch after the build skeleton that declares, with complete Javadoc and no behavior beyond value types, the cross-module contracts listed in `architecture/interfaces.md` (ADR-0049). |
 | Core library desugaring | Android build feature that makes some newer Java library APIs available on older Android versions. |
 | Coyote time | The short time, default 0.1 s, during which `JumpSystem` still accepts a jump after the last step an object was seen grounded, for example just after walking off a ledge; counted down by the step in `Jumpable.getCoyoteRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
-| Custom filter | An output filter supplied by a game: `CustomFilter` of `render-api`, with its `OutputFilter` id and `FilterKind` (scaling or post), a fragment shader `ResourceKey` and/or a `CpuFilter`, registered explicitly on the render backend (ADR-0033, ADR-0047). |
+| Custom filter | An output filter supplied by a game: `CustomFilter` of `render-api`, with its `OutputFilter` id and `FilterKind` (scaling or post), a fragment shader `ResourceKey`, with an optional vertex shader, and/or a `CpuFilter`, and its parameters (`FilterParameter`), registered explicitly on the render backend (ADR-0033, ADR-0047, ADR-0131). |
 | D8 / R8 | Android tools that convert Java bytecode to DEX (D8) and shrink/optimize it (R8). |
 | Definition file | A JSON data file declaring `"format"` and `"version"` (sprite sheet, tileset, object definition), read by the strict reader of `core` (ADR-0028, ADR-0032). |
 | DEX | Dalvik Executable: the bytecode format run by Android. |

@@ -16,22 +16,32 @@
  */
 package com.b3dgs.lionengine.render;
 
+import java.util.Collections;
+import java.util.List;
+
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Output filter supplied by a game, registered explicitly on the render backend at startup (ADR-0025, ADR-0033,
- * ADR-0047, REQ-FILTER-003).
+ * ADR-0047, ADR-0131, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
  *
  * <p>
- * It provides a fragment shader, a CPU implementation, or both. A backend lacking the implementation it needs skips
- * the filter and reports the skip in the effective result; it never throws.
+ * It provides a fragment shader, optionally with its vertex shader, a CPU implementation, or both. A backend lacking
+ * the implementation it needs skips the filter and reports the skip in the effective result; it never throws. It may
+ * declare parameters, which the game changes through {@link RenderBackend#setParameter(OutputFilter, String, float)}.
+ * The backend reads the methods of this interface once, at the registration.
  * </p>
  *
  * <p>
  * Shader rules: GLSL ES 1.00 feature set, no {@code #version} line and no precision qualifier in the file (the
- * backend prepends {@code #version 100} or {@code #version 120}); standard uniforms are the source texture, the source
- * and output sizes in pixels, and the presentation time in seconds. The shader is a {@code .frag} resource opened by
- * the backend through {@code Resources}.
+ * backend prepends {@code #version 100} or {@code #version 120}, and on OpenGL ES 2.0 the default precision of the
+ * fragment stage to both stages of a filter); standard uniforms are the source texture, the source and output sizes in
+ * pixels, the presentation time in seconds and the frame count, and each parameter is a {@code uniform float} of its
+ * name. The shaders are a {@code .frag} and a {@code .vert} resource opened by the backend through {@code Resources}.
+ * The vertex shader reads the attributes {@code a_position} (clip coordinates of the corners of a quad covering the
+ * output, from {@code -1} to {@code 1}) and {@code a_texCoord} ({@code (0, 0)} at the bottom-left corner of the
+ * source), and writes {@code gl_Position} and the varyings its fragment shader reads; without one, the backend's own
+ * passes the texture coordinate in {@code varying vec2 v_texCoord}.
  * </p>
  *
  * @since 11.0.0
@@ -51,6 +61,27 @@ public interface CustomFilter
      * @return The key of the fragment shader resource, {@code null} if the filter has no GPU implementation.
      */
     ResourceKey getFragmentShader();
+
+    /**
+     * Returns the vertex shader for GPU backends, used with the fragment shader (ADR-0131, REQ-FILTER-006). A filter
+     * with a vertex shader and no fragment shader has no GPU implementation.
+     *
+     * @return The key of the vertex shader resource, {@code null} (the default) for the vertex stage of the backend.
+     */
+    default ResourceKey getVertexShader()
+    {
+        return null;
+    }
+
+    /**
+     * Returns the parameters the filter declares (ADR-0131, REQ-FILTER-005), read once at the registration.
+     *
+     * @return The parameters, no two with the same name (never {@code null}, no {@code null} element); none by default.
+     */
+    default List<FilterParameter> getParameters()
+    {
+        return Collections.emptyList();
+    }
 
     /**
      * Returns the implementation for CPU backends.
