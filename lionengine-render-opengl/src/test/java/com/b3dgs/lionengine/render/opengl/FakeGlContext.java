@@ -17,9 +17,10 @@
 package com.b3dgs.lionengine.render.opengl;
 
 /**
- * Fake {@link GlContext} over a {@link FakeGl}, for the JVM tests (ADR-0045, ADR-0114): current on every thread with
- * the generation {@code 1} at first; {@link #lose()} loses every object and starts a new generation, and
- * {@link #setCurrent(boolean)} makes no context current.
+ * Fake {@link GlContext} over a {@link FakeGl}, for the JVM tests (ADR-0045, ADR-0114, ADR-0124): current on every
+ * thread with the generation {@code 1} at first; {@link #lose()} loses every object and starts a new generation, and
+ * {@link #setCurrent(boolean)} makes no context current. Its shading language version is {@code 100} (OpenGL ES 2.0)
+ * unless given.
  */
 public final class FakeGlContext implements GlContext
 {
@@ -27,15 +28,27 @@ public final class FakeGlContext implements GlContext
     private final FakeGl gl = new FakeGl();
     /** Generation of the context. */
     private int generation = 1;
+    /** Shading language version. */
+    private final int version;
     /** Whether the context is current. */
     private boolean current = true;
 
     /**
-     * Creates a current context.
+     * Creates a current context of OpenGL ES 2.0, shading language version {@code 100}.
      */
     public FakeGlContext()
     {
-        super();
+        this(GlShaders.ES_100);
+    }
+
+    /**
+     * Creates a current context with a shading language version.
+     *
+     * @param version The shading language version, {@code 100} or {@code 120}, or another value to check a refusal.
+     */
+    public FakeGlContext(int version)
+    {
+        this.version = version;
     }
 
     /**
@@ -77,5 +90,11 @@ public final class FakeGlContext implements GlContext
     public int getGeneration()
     {
         return current ? generation : 0;
+    }
+
+    @Override
+    public int getShadingLanguageVersion()
+    {
+        return version;
     }
 }

@@ -98,14 +98,19 @@ Measured in a 4-processor cloud container (2026-11-28):
 - SDL virtual gamepads (`VirtualGamepad` of the `input-sdl` test JAR) are sampled when SDL updates its gamepads, about
   every millisecond: a press and release set back to back are one unseen state, so a test waits for each change to
   reach the game before the next one (input batch 7).
-- GL code of `render-opengl` cannot be trusted from `FakeGl` alone (Android batch 1, 2026-12-01): run it once on a real
-  OpenGL ES driver, Mesa llvmpipe under `xvfb-run -a`, through a temporary `Gl` binding over LWJGL 3 (`lwjgl`,
-  `lwjgl-glfw`, `lwjgl-opengles` and their `natives-linux`, fetched into the scratchpad with
-  `mvn dependency:copy-dependencies`; a hidden GLFW window with `GLFW_OPENGL_ES_API` 2.0, the JVM option
-  `-Dorg.lwjgl.opengles.explicitInit=true` and `GLES.create(GLFW::glfwGetProcAddress)`, since the container has no
-  `libGLESv2`), and compare `glReadPixels` with the AWT renderer on the same commands. Keep the harness in the
-  scratchpad, never in the repository (only `lwjgl` and `lwjgl-sdl` are recorded, for `input-sdl`, ADR-0121), and report the
-  result in the pull request.
+- GL code of `render-opengl` cannot be trusted from `FakeGl` alone (Android batch 1, 2026-12-01): since LWJGL platform
+  batch 1 (ADR-0124) it runs on a real driver in the repository, Mesa llvmpipe under `xvfb-run -a` (an OpenGL 4.5
+  compatibility context compiling the `#version 120` shaders): `LwjglRenderWindowTest` of `platform-lwjgl` reads the
+  pixels back, and `DesktopRendererParityTest` of `examples` compares every pixel with `render-awt` (tag `platform`,
+  `xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pplatform-tests -Dtest=DesktopRendererParityTest
+  -Dsurefire.failIfNoSpecifiedTests=false`). Extend them for new GL code; a pixel center exactly on a texel boundary
+  of a rotated entry may take either texel in each renderer, so keep test pivots off the boundaries. The AWT screen
+  capture shows a window and a frame later than they are presented: keep a capture once two consecutive ones are
+  equal and not all black.
+- The LWJGL platform runs the loop on the thread that starts it: a test of a game on it runs `start` on the test
+  thread and stops the loop from another thread through `LoopControl.stop()`, or sets the GLFW close flag from the
+  loop thread (`GLFW.glfwSetWindowShouldClose`). Only one LWJGL platform may exist at a time: close each one
+  (`LwjglPlatform.close()` in the package tests) before the next.
 
 ## 4. Pre-push sequence
 

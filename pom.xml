@@ -39,6 +39,7 @@
         <module>lionengine-render-opengl</module>
         <module>lionengine-test-support</module>
         <module>lionengine-platform-awt</module>
+        <module>lionengine-platform-lwjgl</module>
         <module>lionengine-render-awt</module>
         <module>lionengine-input-awt</module>
         <module>lionengine-input-sdl</module>

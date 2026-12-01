@@ -36,7 +36,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 1. Identifiers, chain, capability query and fallback with fake backends (`REQ-FILTER-001`, `REQ-FILTER-002`).
 2. CPU filters in `render-awt`: `NONE`, bilinear, `Scale2x` (`REQ-FILTER-004`).
 3. Custom filter extension point (`REQ-FILTER-003`).
-4. `HQ2X` after its license record; the GPU `HQ2X` and CRT on `render-opengl` with [`android-frontend.md`](android-frontend.md) batch 5, and its desktop binding (Phase 4).
+4. `HQ2X` after its license record; the GPU `HQ2X` and CRT on `render-opengl` with [`android-frontend.md`](android-frontend.md) batch 5 and on the desktop with [`platform-lwjgl.md`](platform-lwjgl.md) batch 2, whose batch 1 gave the desktop binding (Phase 4, ADR-0124).
 
 ## State (2026-11-26)
 
@@ -59,7 +59,7 @@ Batch 3 (2026-11-26), the custom filter extension point, with the example `Scanl
 - The implementation each backend needs: `isSupported` is `true` for a registered filter named with its registered kind, when it has the implementation the backend runs (the `CpuFilter` for `render-awt`, the fragment shader for a GPU backend). Otherwise it is skipped, or falls back to `NONE` if it scales (ADR-0062), and this is reported. The `RecordingBackend` of `test-support` acts as a GPU backend.
 - The CPU chain of `render-awt` (`AwtFilters`, `AwtCpuChain`, package-private), when the effective chain holds a custom filter: the frame is scaled to the geometry size by the custom scaling filter, or by the standard one of ADR-0063; each post filter then runs on that buffer in the chain order, and the result is drawn at the geometry position. The filters see opaque `0xAARRGGBB` pixels; the alpha they write is ignored. The buffers are created at the first frame of a geometry size and each `CpuFilter` is read once at registration, so a frame allocates nothing. An empty geometry draws nothing.
 - Tests: `RenderBackendContract` (`testRegisterRefused`, `testRegisteredImplementations`), bound on `RecordingBackend` as a GPU backend and on `AwtRenderBackend` as a CPU backend; `OutputFilterTest.testIsStandard`; `AwtFiltersTest` (supported filters, a post filter at the geometry size and position on opaque pixels, the chain order, a custom scaling filter, an empty geometry, no allocation); `ScanlinesExampleTest` (applied on the CPU renderer, skipped and reported on the GPU fake); device test `RenderTest.testFilterFallback` on API 21.
-- Batch 4 waits for the license record of `HQ2X`; `render-opengl` exists since [`android-frontend.md`](android-frontend.md) batch 1 (ADR-0114), on Android only until its desktop binding.
+- Batch 4 waits for the license record of `HQ2X` (its CRT part does not); `render-opengl` exists since [`android-frontend.md`](android-frontend.md) batch 1 (ADR-0114), and runs on the desktop since [`platform-lwjgl.md`](platform-lwjgl.md) batch 1 (ADR-0124), which compiles the shaders as `#version 120` there and checks the renderer against `render-awt` in every Linux CI build.
 
 ## Lifecycle and concurrency
 

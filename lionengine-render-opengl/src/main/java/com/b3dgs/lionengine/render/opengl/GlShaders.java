@@ -17,7 +17,13 @@
 package com.b3dgs.lionengine.render.opengl;
 
 /**
- * Sources of the shaders of the renderer, GLSL ES 1.00 (ADR-0033, ADR-0114).
+ * Sources of the shaders of the renderer, in the GLSL ES 1.00 feature set that compiles as {@code #version 100}
+ * (OpenGL ES 2.0) and as {@code #version 120} (desktop OpenGL 2.1) (ADR-0033, ADR-0114, ADR-0124).
+ *
+ * <p>
+ * The bodies carry no header: each program is compiled with the header of the shading language version of its context,
+ * {@link #vertexHeader(int)} or {@link #fragmentHeader(int)}, which adds the precision qualifier only for version 100.
+ * </p>
  *
  * <p>
  * The sprite program draws the entries on the logical frame: positions in logical-frame pixels, Y down, turned into
@@ -31,15 +37,20 @@ package com.b3dgs.lionengine.render.opengl;
  */
 final class GlShaders
 {
-    /** Header of every vertex shader. */
-    static final String VERTEX_HEADER = "#version 100\n";
-    /** Header of every fragment shader: the highest precision the device has. */
-    static final String FRAGMENT_HEADER = VERTEX_HEADER
-                                          + "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-                                          + "precision highp float;\n"
-                                          + "#else\n"
-                                          + "precision mediump float;\n"
-                                          + "#endif\n";
+    /** Shading language version of OpenGL ES 2.0: GLSL ES 1.00. */
+    static final int ES_100 = 100;
+    /** Shading language version of desktop OpenGL 2.1: GLSL 1.20. */
+    static final int DESKTOP_120 = 120;
+    /** Start of the version line of a header. */
+    private static final String VERSION = "#version ";
+    /** Precision of the fragment shaders of version 100: the highest precision the device has. */
+    private static final String PRECISION = """
+                                            #ifdef GL_FRAGMENT_PRECISION_HIGH
+                                            precision highp float;
+                                            #else
+                                            precision mediump float;
+                                            #endif
+                                            """;
     /** Vertex attribute of the position. */
     static final String POSITION = "a_position";
     /** Vertex attribute of the texture coordinate. */
@@ -82,9 +93,8 @@ final class GlShaders
     private static final String UNIFORM_TEXTURE = "uniform sampler2D u_texture;\n";
     /** Copy of the texture coordinate of a vertex shader. */
     private static final String COPY_TEX_COORD = "    v_texCoord = a_texCoord;\n";
-    /** Vertex shader of the sprite program. */
-    static final String SPRITE_VERTEX = VERTEX_HEADER
-                                        + ATTRIBUTES
+    /** Body of the vertex shader of the sprite program. */
+    static final String SPRITE_VERTEX = ATTRIBUTES
                                         + "attribute vec4 a_color;\nuniform vec2 u_frame;\n"
                                         + VARYING_TEX_COORD
                                         + VARYING_COLOR
@@ -94,29 +104,64 @@ final class GlShaders
                                         + "    gl_Position = vec4(a_position.x * u_frame.x - 1.0, "
                                         + "1.0 - a_position.y * u_frame.y, 0.0, 1.0);\n"
                                         + END;
-    /** Fragment shader of the sprite program. */
-    static final String SPRITE_FRAGMENT = FRAGMENT_HEADER
-                                          + UNIFORM_TEXTURE
+    /** Body of the fragment shader of the sprite program. */
+    static final String SPRITE_FRAGMENT = UNIFORM_TEXTURE
                                           + VARYING_TEX_COORD
                                           + VARYING_COLOR
                                           + MAIN
                                           + "    gl_FragColor = texture2D(u_texture, v_texCoord) * v_color;\n"
                                           + END;
-    /** Vertex shader of the present program and of the filters. */
-    static final String PRESENT_VERTEX = VERTEX_HEADER
-                                         + ATTRIBUTES
+    /** Body of the vertex shader of the present program and of the filters. */
+    static final String PRESENT_VERTEX = ATTRIBUTES
                                          + VARYING_TEX_COORD
                                          + MAIN
                                          + COPY_TEX_COORD
                                          + "    gl_Position = vec4(a_position, 0.0, 1.0);\n"
                                          + END;
-    /** Fragment shader of the present program: the presented frame is opaque. */
-    static final String PRESENT_FRAGMENT = FRAGMENT_HEADER
-                                           + UNIFORM_TEXTURE
+    /** Body of the fragment shader of the present program: the presented frame is opaque. */
+    static final String PRESENT_FRAGMENT = UNIFORM_TEXTURE
                                            + VARYING_TEX_COORD
                                            + MAIN
                                            + "    gl_FragColor = vec4(texture2D(u_texture, v_texCoord).rgb, 1.0);\n"
                                            + END;
+
+    /**
+     * Tells whether the renderer compiles its shaders for a shading language version.
+     *
+     * @param version The version, as {@code GlContext.getShadingLanguageVersion()} gives it.
+     * @return {@code true} for {@value #ES_100} and {@value #DESKTOP_120}.
+     */
+    static boolean isSupported(int version)
+    {
+        return version == ES_100 || version == DESKTOP_120;
+    }
+
+    /**
+     * Returns the header of a vertex shader: the version line.
+     *
+     * @param version The shading language version, {@value #ES_100} or {@value #DESKTOP_120}.
+     * @return The header.
+     */
+    static String vertexHeader(int version)
+    {
+        return VERSION + version + '\n';
+    }
+
+    /**
+     * Returns the header of a fragment shader: the version line, then for version {@value #ES_100} the highest
+     * fragment precision of the device; desktop GLSL 1.20 has no precision qualifier.
+     *
+     * @param version The shading language version, {@value #ES_100} or {@value #DESKTOP_120}.
+     * @return The header.
+     */
+    static String fragmentHeader(int version)
+    {
+        if (version == ES_100)
+        {
+            return vertexHeader(version) + PRECISION;
+        }
+        return vertexHeader(version);
+    }
 
     /**
      * Private constructor.

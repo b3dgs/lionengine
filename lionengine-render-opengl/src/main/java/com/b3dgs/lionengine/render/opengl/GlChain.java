@@ -71,7 +71,7 @@ final class GlChain
     }
 
     /** Presenter of the textures. */
-    private final GlPresenter presenter = new GlPresenter();
+    private final GlPresenter presenter;
     /** First target of the geometry size. */
     private final GlTarget first = new GlTarget();
     /** Second target of the geometry size. */
@@ -87,10 +87,13 @@ final class GlChain
      * Creates the presentation.
      *
      * @param filters The filters of the backend.
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
      */
-    GlChain(GlFilters filters)
+    GlChain(GlFilters filters, int version)
     {
         this.filters = filters;
+        presenter = new GlPresenter(version);
     }
 
     /**

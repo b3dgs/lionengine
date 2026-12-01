@@ -17,8 +17,9 @@
 package com.b3dgs.lionengine.render.opengl;
 
 /**
- * GL context capability of a platform that renders with OpenGL ES 2.0, looked up with
- * {@code platform.getCapability(GlContext.class)} (ADR-0020, ADR-0022, ADR-0114, REQ-FE-002, REQ-PLATFORM-002).
+ * GL context capability of a platform that renders with OpenGL ES 2.0 or desktop OpenGL 2.1, looked up with
+ * {@code platform.getCapability(GlContext.class)} (ADR-0020, ADR-0022, ADR-0114, ADR-0124, REQ-FE-002,
+ * REQ-PLATFORM-002).
  *
  * <p>
  * The platform owns the context and runs the loop on the thread where it is current (ADR-0018): the renderer calls
@@ -29,8 +30,9 @@ package com.b3dgs.lionengine.render.opengl;
  * </p>
  *
  * <p>
- * Implementations: {@code platform-android} ({@code AndroidPlatform}); a fake binding for the JVM tests in the test JAR
- * of {@code render-opengl}.
+ * Implementations: {@code platform-android} ({@code AndroidPlatform}, OpenGL ES 2.0), {@code platform-lwjgl}
+ * ({@code LwjglPlatform}, desktop OpenGL 2.1); a fake binding for the JVM tests in the test JAR of
+ * {@code render-opengl}.
  * </p>
  *
  * @since 11.0.0
@@ -52,4 +54,13 @@ public interface GlContext
      *         (before the first context, after the loop thread ended, or on another thread).
      */
     int getGeneration();
+
+    /**
+     * Returns the version of the shading language of the contexts of the platform, fixed while the platform lives: the
+     * renderer writes it in the {@code #version} line of its shaders, and adds the precision qualifier of the fragment
+     * shaders for version {@code 100} only, since desktop GLSL 1.20 has none (ADR-0033, ADR-0124).
+     *
+     * @return {@code 100} for OpenGL ES 2.0 (GLSL ES 1.00), {@code 120} for desktop OpenGL 2.1 (GLSL 1.20).
+     */
+    int getShadingLanguageVersion();
 }

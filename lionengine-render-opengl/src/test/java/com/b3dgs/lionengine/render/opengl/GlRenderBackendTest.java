@@ -169,6 +169,43 @@ final class GlRenderBackendTest
     }
 
     /**
+     * The shaders carry the header of the shading language version of the context: {@code #version 100} with the
+     * fragment precision on OpenGL ES 2.0, {@code #version 120} without precision qualifier on desktop OpenGL 2.1;
+     * another version is refused (ADR-0033, ADR-0124).
+     */
+    @Test
+    void testShadingLanguageVersion()
+    {
+        final FakeGlContext desktop = new FakeGlContext(GlShaders.DESKTOP_120);
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH,
+                                                              HEIGHT,
+                                                              desktop,
+                                                              List.of(OutputFilter.NONE, GLOW));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+        commands.add(backend.getTextureStore().create(1, 1, new int[1]), 0, 0, 1, 1);
+
+        present(platform, backend);
+
+        final FakeGl desktopGl = desktop.getFakeGl();
+        final List<FakeGl.Draw> draws = desktopGl.getDraws();
+        assertEquals(4, draws.size());
+        for (final FakeGl.Draw draw : draws)
+        {
+            final String fragment = desktopGl.getFragmentSource(draw.program());
+            assertTrue(fragment.startsWith("#version 120\n"), fragment);
+            assertFalse(fragment.contains("precision"), fragment);
+        }
+        assertTrue(desktopGl.getFragmentSource(draws.get(2).program()).endsWith(GlFixtures.GLOW));
+        assertEquals("#version 100\n", GlShaders.vertexHeader(GlShaders.ES_100));
+        assertTrue(GlShaders.fragmentHeader(GlShaders.ES_100).contains("precision mediump float;"));
+
+        final HeadlessPlatform other = GlFixtures.platform(WIDTH, HEIGHT, new FakeGlContext(130));
+        final Resources resources = GlFixtures.resources();
+        assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(other, resources));
+    }
+
+    /**
      * Without a current context nothing is drawn.
      */
     @Test
@@ -334,7 +371,7 @@ final class GlRenderBackendTest
         assertEquals(GlValues.LINEAR, scale.filter());
         assertNotEquals(scale.framebuffer(), glow.framebuffer());
         assertNotEquals(0, glow.framebuffer());
-        assertTrue(gl.getFragmentSource(glow.program()).startsWith(GlShaders.FRAGMENT_HEADER));
+        assertTrue(gl.getFragmentSource(glow.program()).startsWith(GlShaders.fragmentHeader(GlShaders.ES_100)));
         assertTrue(gl.getFragmentSource(glow.program()).endsWith(GlFixtures.GLOW));
         assertArrayEquals(new float[]
         {

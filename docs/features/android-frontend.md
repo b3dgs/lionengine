@@ -15,7 +15,7 @@ The same game code runs on Android from API 21 as on the desktop: an activity ho
 
 ## Out of scope
 
-The desktop binding of `render-opengl` (with the GPU filters of [`output-filtering.md`](output-filtering.md) batch 4); Vulkan; multi-window, picture-in-picture and foldable postures beyond a resize; Android TV and Wear specifics; saving the game state across a process death (the game's job); store packaging, signing and in-app services.
+The desktop binding of `render-opengl` ([`platform-lwjgl.md`](platform-lwjgl.md), ADR-0124); Vulkan; multi-window, picture-in-picture and foldable postures beyond a resize; Android TV and Wear specifics; saving the game state across a process death (the game's job); store packaging, signing and in-app services.
 
 ## Expected behavior
 
@@ -104,7 +104,7 @@ Logical-frame pixels for the commands, device pixels for the surface and the geo
 - Unit and contract tests (JVM): the vertices of the entries (`GlQuadsTest`), the textures and their uploads (`GlTexturesTest`), the passes, filters, context loss, failures and allocation of the backend (`GlRenderBackendTest`) over `FakeGl`; the `RenderBackendContract` suite bound as a GPU backend.
 - Device tests (API 21 emulator, CI): `AndroidPlatformTest`; `AssetProviderTest` and `BitmapFactoryDecoderTest` (batch 2), replicating the cases of `ResourceProviderContract` and `ImageDecoderContract` in JUnit 4, with the provider rules, the pixels of each format, the limits from the header and the image cache; their files are assets of the test application.
 - JVM tests of the plain-Java parts of `input-android`, run by Gradle (`:input-android:testDebugUnitTest`, JUnit 6, batch 3): `AndroidCodesTest`, `AndroidTouchesTest`, `AndroidGamepadsTest`, `AndroidRouterTest` and `AndroidRouterContractTest`, the `InputDeviceContract` suite bound to the routing of the keys and touches; device test `AndroidInputTest` (batch 3) replicating the contract cases in JUnit 4 with synthesized `KeyEvent` and `MotionEvent`.
-- Checked once by batch 1 and recorded in its pull request: the renderer on a real OpenGL ES driver (Mesa, Xvfb, a temporary LWJGL binding), pixel for pixel against `render-awt`.
+- Checked once by batch 1 and recorded in its pull request: the renderer on a real OpenGL ES driver (Mesa, Xvfb, a temporary LWJGL binding), pixel for pixel against `render-awt`; checked in every Linux CI build since [`platform-lwjgl.md`](platform-lwjgl.md) batch 1 on its desktop OpenGL 2.1 binding (`DesktopRendererParityTest`, ADR-0124).
 
 ## State (2026-12-01)
 
