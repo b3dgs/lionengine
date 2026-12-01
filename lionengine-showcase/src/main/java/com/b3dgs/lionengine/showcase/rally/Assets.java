@@ -96,19 +96,7 @@ final class Assets
      */
     static Resources createResources()
     {
-        return PackagedResources.create(Assets.class,
-                                        BACKGROUND,
-                                        COURT,
-                                        PADDLE_IMAGE,
-                                        BALL_IMAGE,
-                                        GRID_IMAGE,
-                                        WHITE,
-                                        FONT_IMAGE,
-                                        HIT,
-                                        WALL,
-                                        GOAL,
-                                        MENU,
-                                        MUSIC);
+        return PackagedResources.create(Assets.class);
     }
 
     /** Sheets of the game. */
