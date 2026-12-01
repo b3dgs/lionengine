@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0 (libjpeg-turbo): lionengine-examples/src/assets/generate-desert-assets.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-01",
+  "comment": "Images of the example DesertRun (ADR-0116): a 320 by 240 desert backdrop as JPEG and a sheet of four 24 by 32 running poses as PNG. Packaged with the classes for DesertRunDesktop, copied into the assets of android/examples for DesertRunAndroid."
+}
