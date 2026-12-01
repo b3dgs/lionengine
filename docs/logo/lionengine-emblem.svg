@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 320" width="320" height="320" role="img" aria-labelledby="t">
+  <title id="t">LionEngine logo proposal 3: gear emblem</title>
+  <defs>
+    <path id="arcTop" d="M 44,160 A 116,116 0 0 1 276,160"/>
+    <path id="arcBottom" d="M 30,160 A 130,130 0 0 0 290,160"/>
+  </defs>
+    <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(0.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(22.5)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(45.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(67.5)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(90.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(112.5)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(135.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(157.5)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(180.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(202.5)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(225.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(247.5)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(270.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(292.5)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(315.0)" fill="#F57C00"/>
+  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(337.5)" fill="#F57C00"/>
+  <circle cx="160" cy="160" r="138" fill="#F57C00"/>
+  <circle cx="160" cy="160" r="130" fill="#1A1A1A"/>
+  <circle cx="160" cy="160" r="98" fill="none" stroke="#FFC107" stroke-width="2"/>
+  <g transform="translate(0,6) scale(0.86)" transform-origin="160 160">
+    <circle cx="160.0" cy="76.0" r="22" fill="#F57C00"/>
+  <circle cx="193.8" cy="83.7" r="22" fill="#F57C00"/>
+  <circle cx="221.0" cy="105.4" r="22" fill="#F57C00"/>
+  <circle cx="236.0" cy="136.6" r="22" fill="#F57C00"/>
+  <circle cx="236.0" cy="171.4" r="22" fill="#F57C00"/>
+  <circle cx="221.0" cy="202.6" r="22" fill="#F57C00"/>
+  <circle cx="193.8" cy="224.3" r="22" fill="#F57C00"/>
+  <circle cx="160.0" cy="232.0" r="22" fill="#F57C00"/>
+  <circle cx="126.2" cy="224.3" r="22" fill="#F57C00"/>
+  <circle cx="99.0" cy="202.6" r="22" fill="#F57C00"/>
+  <circle cx="84.0" cy="171.4" r="22" fill="#F57C00"/>
+  <circle cx="84.0" cy="136.6" r="22" fill="#F57C00"/>
+  <circle cx="99.0" cy="105.4" r="22" fill="#F57C00"/>
+  <circle cx="126.2" cy="83.7" r="22" fill="#F57C00"/>
+  <circle cx="160" cy="154" r="74" fill="#E65100"/>
+  <circle cx="114" cy="102" r="18" fill="#FFC107"/>
+  <circle cx="206" cy="102" r="18" fill="#FFC107"/>
+  <circle cx="114" cy="102" r="9" fill="#E65100"/>
+  <circle cx="206" cy="102" r="9" fill="#E65100"/>
+  <path d="M 108,130 Q 160,82 212,130 L 204,180 Q 160,234 116,180 Z" fill="#FFC107"/>
+  <ellipse cx="160" cy="186" rx="26" ry="22" fill="#FFF3D0"/>
+  <path d="M 148,170 L 172,170 L 160,184 Z" fill="#3E2723"/>
+  <path d="M 160,184 L 160,194 M 148,200 Q 154,204 160,194 Q 166,204 172,200" fill="none" stroke="#3E2723" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 124,146 l 20,6 l -18,6 Z" fill="#1A1A1A"/>
+  <path d="M 196,146 l -20,6 l 18,6 Z" fill="#1A1A1A"/>
+  </g>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" fill="#FFFFFF" text-anchor="middle">
+    <text font-size="26" letter-spacing="5"><textPath xlink:href="#arcTop" href="#arcTop" startOffset="50%">LIONENGINE</textPath></text>
+    <text font-size="15" letter-spacing="4" fill="#29B6F6"><textPath xlink:href="#arcBottom" href="#arcBottom" startOffset="50%">JAVA 2D GAME ENGINE</textPath></text>
+  </g>
+</svg>

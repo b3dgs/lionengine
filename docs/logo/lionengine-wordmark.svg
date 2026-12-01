@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" width="760" height="220" role="img" aria-labelledby="t">
+  <title id="t">LionEngine logo proposal 4: wordmark with a mane letter</title>
+  <path d="M 60,20 H 720 a 20,20 0 0 1 19,26 L 706,186 a 20,20 0 0 1 -19,14 H 30 a 20,20 0 0 1 -19,-26 L 41,34 a 20,20 0 0 1 19,-14 Z" fill="#1A1A1A"/>
+  <polygon points="470,170 700,160 696,169 470,178" fill="#29B6F6"/>
+  <polygon points="540,184 692,177 689,184 540,190" fill="#29B6F6" opacity="0.6"/>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-style="italic" font-size="104" letter-spacing="-2">
+    <text x="70" y="146" fill="#FFFFFF" textLength="100" lengthAdjust="spacingAndGlyphs">Li</text>
+    <text x="296" y="146" fill="#FFFFFF" textLength="400" lengthAdjust="spacingAndGlyphs">n<tspan fill="#F57C00">Engine</tspan></text>
+  </g>
+    <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(0.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(22.5)" fill="#F57C00"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(45.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(67.5)" fill="#F57C00"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(90.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(112.5)" fill="#F57C00"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(135.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(157.5)" fill="#F57C00"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(180.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(202.5)" fill="#F57C00"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(225.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(247.5)" fill="#F57C00"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(270.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(292.5)" fill="#F57C00"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(315.0)" fill="#FFC107"/>
+  <rect x="-6" y="-58" width="12" height="26" rx="6" transform="translate(236,110) rotate(337.5)" fill="#F57C00"/>
+  <circle cx="236" cy="110" r="34" fill="#FFC107"/>
+  <circle cx="223" cy="104" r="5" fill="#1A1A1A"/>
+  <circle cx="249" cy="104" r="5" fill="#1A1A1A"/>
+  <path d="M 229,116 h 14 l -7,8 Z" fill="#3E2723"/>
+  <path d="M 236,124 v 5 M 227,133 q 5,3 9,-4 q 4,7 9,4" fill="none" stroke="#3E2723" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
