@@ -17,6 +17,7 @@
 
 /**
  * Examples of the {@code multiplayer} module: a world of balls replicated from a server to a guest with complete
- * snapshots, the guest's proxies excluded from its systems.
+ * snapshots, the guest's proxies excluded from its systems; deltas and relevance; a car steered over the network with
+ * input frames and a command.
  */
 package com.b3dgs.lionengine.examples.multiplayer;

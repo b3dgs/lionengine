@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.multiplayer;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.b3dgs.lionengine.network.MessageListener;
 import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetworkServer;
 import com.b3dgs.lionengine.network.PlayerList;
@@ -32,10 +31,11 @@ import com.b3dgs.lionengine.network.PlayerList;
  * <p>
  * A snapshot larger than the limit is not sent to that player: it is counted, reported to the listener, and the player
  * keeps its baseline. The state of a player is created at its first snapshot (a warm-up cost) and given to the next
- * player once its player left; the steady state allocates nothing.
+ * player once its player left; the steady state allocates nothing. Each snapshot starts with the acknowledgement of
+ * the input frames of its player, the tick of the newest frame the server took from it (ADR-0116).
  * </p>
  */
-final class ServerSnapshots implements MessageListener<SnapshotAck>
+final class ServerSnapshots
 {
     /** The session. */
     private final NetworkServer server;
@@ -128,10 +128,11 @@ final class ServerSnapshots implements MessageListener<SnapshotAck>
      * captured without player.
      *
      * @param tick The tick, a multiple of the snapshot interval.
+     * @param inputs The inputs of the players, giving the acknowledgement of their frames.
      * @throws IllegalArgumentException If a codec writes more than {@value SnapshotMessage#CAPACITY} bytes for one
      *             trait.
      */
-    void send(int tick)
+    void send(int tick, ServerInputs inputs)
     {
         final PlayerList list = server.getPlayers();
         final int count = list.size();
@@ -141,18 +142,24 @@ final class ServerSnapshots implements MessageListener<SnapshotAck>
             encoder.capture(capture, tick);
             for (int i = 0; i < count; i++)
             {
-                sendTo(list, list.get(i).getId(), capture);
+                final int playerId = list.get(i).getId();
+                sendTo(list, playerId, capture, inputs.getFrameAck(playerId));
             }
         }
     }
 
-    @Override
-    public void onMessage(int senderId, SnapshotAck message)
+    /**
+     * Takes the snapshot acknowledgement of a player.
+     *
+     * @param playerId The player id.
+     * @param tick The tick of the newest snapshot it applied, or {@link PlayerBaseline#NONE} for a reset.
+     */
+    void acknowledge(int playerId, int tick)
     {
-        final PlayerBaseline player = find(senderId);
+        final PlayerBaseline player = find(playerId);
         if (player != null)
         {
-            player.acknowledge(message.getTick(), history);
+            player.acknowledge(tick, history);
         }
     }
 
@@ -181,24 +188,27 @@ final class ServerSnapshots implements MessageListener<SnapshotAck>
      * @param list The connected players.
      * @param playerId The player id.
      * @param capture The capture.
+     * @param frameAck The tick of the newest frame taken from the player, or {@link PlayerBaseline#NONE}.
      */
-    private void sendTo(PlayerList list, int playerId, Capture capture)
+    private void sendTo(PlayerList list, int playerId, Capture capture, int frameAck)
     {
         final PlayerBaseline player = stateOf(list, playerId);
         final int tick = capture.getTick();
         final int slot = history.slotOf(tick);
         final long[] relevant = relevance(player, slot, capture, playerId);
         final Capture baseline = player.findBaseline(history, tick);
-        final int size;
+        final int body;
         if (baseline == null)
         {
-            size = writer.writeComplete(capture, relevant);
+            body = writer.writeComplete(capture, relevant);
         }
         else
         {
             final long[] baseRelevant = player.getRelevance(history.slotOf(baseline.getTick()));
-            size = writer.writeDelta(capture, relevant, baseline, baseRelevant);
+            body = writer.writeDelta(capture, relevant, baseline, baseRelevant);
         }
+        writer.getMessage().setFrameAck(frameAck);
+        final int size = body + SnapshotMessage.sizeOfVarInt(frameAck + 1);
         final int maxSize = server.getMaxFragmentedSize(playerId, maxFragments);
         if (size <= maxSize)
         {

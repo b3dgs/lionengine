@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Set;
 
 import com.b3dgs.lionengine.input.Action;
-import com.b3dgs.lionengine.input.ActionKind;
 
 /**
  * Builds a {@link ReplicationSchema}: the replicated traits, the replicated object types and the input action layout,
@@ -135,29 +134,7 @@ public final class ReplicationSchemaBuilder
      */
     public ReplicationSchemaBuilder setActions(List<Action> actions)
     {
-        if (actions == null)
-        {
-            throw new IllegalArgumentException("Action list is null");
-        }
-        int digital = 0;
-        int analog = 0;
-        for (int i = 0; i < actions.size(); i++)
-        {
-            final Action action = actions.get(i);
-            checkAction(actions, i, action);
-            if (action.kind() == ActionKind.DIGITAL)
-            {
-                digital++;
-            }
-            else
-            {
-                analog++;
-            }
-        }
-        if (digital > ReplicationSchema.MAX_DIGITAL_ACTIONS || analog > ReplicationSchema.MAX_ANALOG_ACTIONS)
-        {
-            throw new IllegalArgumentException("Too many actions: " + digital + " digital, " + analog + " analog");
-        }
+        InputLayout.check(actions);
         this.actions = List.copyOf(actions);
         return this;
     }
@@ -206,29 +183,5 @@ public final class ReplicationSchemaBuilder
         factories.add(factory);
         predicted.add(Boolean.valueOf(isPredicted));
         return this;
-    }
-
-    /**
-     * Checks an action of a layout against those before it.
-     *
-     * @param actions The layout.
-     * @param index The index of the action.
-     * @param action The action.
-     * @throws IllegalArgumentException If the action is {@code null} or has the id or the name of an earlier action.
-     */
-    private static void checkAction(List<Action> actions, int index, Action action)
-    {
-        if (action == null)
-        {
-            throw new IllegalArgumentException("Missing action at index " + index);
-        }
-        for (int i = 0; i < index; i++)
-        {
-            final Action other = actions.get(i);
-            if (other.id() == action.id() || other.name().equals(action.name()))
-            {
-                throw new IllegalArgumentException("Action id or name given twice: " + action);
-            }
-        }
     }
 }

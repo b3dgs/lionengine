@@ -18,14 +18,16 @@ package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.MessageListener;
 import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetworkServer;
 
 /**
  * The server side of a replicated world: wraps a {@link World} and a {@link NetworkServer}, marks the replicated
- * objects and sends snapshots of them to every client, each a delta against the last snapshot that client acknowledged
- * (REQ-MP-004, REQ-MP-005, REQ-MP-006, REQ-MP-012, ADR-0038, ADR-0113, ADR-0115).
+ * objects and sends snapshots of them to every client, each a delta against the last snapshot that client acknowledged,
+ * and drives the input of each player from the input frames its client sends (REQ-MP-004, REQ-MP-005, REQ-MP-006,
+ * REQ-MP-009, REQ-MP-012, ADR-0038, ADR-0113, ADR-0115, ADR-0116).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -47,7 +49,10 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * <b>Step.</b> Called once per loop step instead of {@code world.update}, {@link #update(double)}:
  * </p>
  * <ol>
- * <li>updates the session ({@link NetworkServer#update()}: joins, messages, chat; its listeners run);</li>
+ * <li>updates the session ({@link NetworkServer#update()}: joins, messages, chat; its listeners run): the input frames
+ * of the clients are buffered, and the commands of the game, its {@code RELIABLE} game messages, reach their listeners,
+ * which apply them during this tick ({@link #getTick()} is the tick they apply to);</li>
+ * <li>sets the input of each player ({@link #inputOf(int)}) from its frame of the current tick;</li>
  * <li>runs {@code world.update(stepSeconds)}: the systems, then the flush;</li>
  * <li>if the tick is a multiple of the snapshot interval of the configuration (3 by default), captures the replicated
  * state of every object carrying {@link Replicated}, then sends to each connected player the snapshot of the objects
@@ -64,6 +69,18 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * </p>
  *
  * <p>
+ * <b>Inputs.</b> Each client sends at every update its input frames not acknowledged yet, and each snapshot it receives
+ * acknowledges the newest frame the server took. The frames of each player are buffered {@value #FRAME_BUFFER} ticks
+ * ahead and the frame of the current tick is applied: a missing frame repeats the {@code down} states and analog values
+ * of the previous frame, without edges; the {@code pressed} and {@code released} edges of a frame arriving after its
+ * tick are added to the next frame applied, so that a press is never lost, at most delayed; a frame more than
+ * {@value #FRAME_BUFFER} ticks after the last tick applied is dropped and counted by {@link #getDroppedFrames()}. The
+ * input of a player is an {@link InputState} driven by those frames, read by the systems as in a local game; it exists
+ * from the player's join, every action up until its first frame, and at the tick the player leaves every action down is
+ * released; it is forgotten at the next update.
+ * </p>
+ *
+ * <p>
  * <b>Relevance and size.</b> A {@link RelevanceFilter} decides which objects each player receives (every object by
  * default). A snapshot is cut into fragments of the player's connection; one larger than the snapshot limit
  * ({@value #DEFAULT_SNAPSHOT_FRAGMENTS} fragments by default, and 65,536 bytes at most) is not sent to that player,
@@ -71,8 +88,8 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * </p>
  *
  * <p>
- * The tick starts at the tick of the session at construction. The steady state of the capture and of the snapshots
- * allocates nothing.
+ * The tick starts at the tick of the session at construction. The steady state of the capture, of the snapshots and of
+ * the inputs allocates nothing; the input of a player is created at its join (a warm-up cost).
  * </p>
  *
  * <p>
@@ -88,6 +105,8 @@ public final class ServerWorld
     public static final int DEFAULT_SNAPSHOT_FRAGMENTS = 64;
     /** Largest snapshot limit, in fragments. */
     public static final int MAX_SNAPSHOT_FRAGMENTS = 255;
+    /** Ticks of the frame buffer of each player. */
+    public static final int FRAME_BUFFER = PlayerInput.BUFFER;
 
     /** The world. */
     private final World world;
@@ -101,6 +120,8 @@ public final class ServerWorld
     private final WorldTraits traits;
     /** The snapshots. */
     private final ServerSnapshots snapshots;
+    /** The inputs of the players. */
+    private final ServerInputs inputs;
     /** The snapshot interval, in ticks. */
     private final int snapshotInterval;
     /** The current tick. */
@@ -131,7 +152,7 @@ public final class ServerWorld
             throw new IllegalArgumentException("Server configuration not made by the configure method of the schema");
         }
         checkRegistered(server, schema.getSnapshotType());
-        checkRegistered(server, schema.getAckType());
+        checkRegistered(server, schema.getInputType());
         this.world = world;
         this.server = server;
         this.schema = schema;
@@ -142,7 +163,8 @@ public final class ServerWorld
                                         new SnapshotEncoder(traits, replicated, world.createQuery(replicated)));
         snapshotInterval = server.getConfig().getSnapshotInterval();
         tick = server.getTick();
-        server.addMessageListener(schema.getAckType(), snapshots);
+        inputs = new ServerInputs(server.getPlayers(), schema.getLayout(), snapshots);
+        server.addMessageListener(schema.getInputType(), inputs);
     }
 
     /**
@@ -201,7 +223,7 @@ public final class ServerWorld
     }
 
     /**
-     * Runs one step: the session, the world, the snapshots, the tick (see the class description).
+     * Runs one step: the session, the inputs, the world, the snapshots, the tick (see the class description).
      *
      * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it.
      * @throws IllegalStateException If closed, if the session is closed, or if the world fails.
@@ -216,11 +238,13 @@ public final class ServerWorld
             traits.registerAll();
             started = true;
         }
+        inputs.begin(tick);
         server.update();
+        inputs.apply();
         world.update(stepSeconds);
         if (Math.floorMod(tick, snapshotInterval) == 0)
         {
-            snapshots.send(tick);
+            snapshots.send(tick, inputs);
         }
         tick++;
         server.setTick(tick);
@@ -281,15 +305,15 @@ public final class ServerWorld
     }
 
     /**
-     * Closes this server world: later updates and changes fail, and the acknowledgements of the clients are no longer
-     * listened to. The world and the session stay as they are, owned by the game. Idempotent.
+     * Closes this server world: later updates and changes fail, and the inputs of the clients are no longer listened
+     * to. The world and the session stay as they are, owned by the game. Idempotent.
      */
     public void close()
     {
         if (!closed)
         {
             closed = true;
-            server.removeMessageListener(schema.getAckType(), snapshots);
+            server.removeMessageListener(schema.getInputType(), inputs);
         }
     }
 
@@ -301,6 +325,45 @@ public final class ServerWorld
     public TraitStorage<Replicated> getReplicated()
     {
         return replicated;
+    }
+
+    /**
+     * Returns the input of a player: the {@link InputState} driven by the input frames of its client, over bindings of
+     * the actions of the schema without codes. Its pointers stay outside and it sees no device edge: a frame carries
+     * actions only.
+     *
+     * @param playerId The id of a connected player, or of a player that left during the last update.
+     * @return The state, the same instance from the player's join until it left; the game reads it, it does not advance
+     *         or rebind it.
+     * @throws IllegalArgumentException If the player is not connected and did not leave during the last update.
+     */
+    public InputState inputOf(int playerId)
+    {
+        return inputs.inputOf(playerId);
+    }
+
+    /**
+     * Returns the input frame applied to a player at the current tick, after the missing and late rules.
+     *
+     * @param playerId The id of a connected player, or of a player that left during the last update.
+     * @return The frame, owned by this server world and overwritten at each update: read it, do not change it; at rest
+     *         with {@link InputFrame#NO_TICK} before the first update of the player.
+     * @throws IllegalArgumentException If the player is not connected and did not leave during the last update.
+     */
+    public InputFrame frameOf(int playerId)
+    {
+        return inputs.frameOf(playerId);
+    }
+
+    /**
+     * Returns the input frames dropped because they were more than {@value #FRAME_BUFFER} ticks after the last tick
+     * applied to their player.
+     *
+     * @return The count since the creation, one per frame received and dropped (a frame sent again counts again).
+     */
+    public int getDroppedFrames()
+    {
+        return inputs.getDropped();
     }
 
     /**
@@ -321,6 +384,17 @@ public final class ServerWorld
     public int getOversizedSnapshots()
     {
         return snapshots.getOversized();
+    }
+
+    /**
+     * Returns the input of a player.
+     *
+     * @param playerId The player id.
+     * @return The input, or {@code null} if none.
+     */
+    PlayerInput findInput(int playerId)
+    {
+        return inputs.find(playerId);
     }
 
     /**

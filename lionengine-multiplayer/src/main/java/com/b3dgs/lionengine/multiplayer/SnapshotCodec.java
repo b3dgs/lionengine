@@ -21,8 +21,13 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
- * The codec of the message type of the snapshots: copies the encoded bytes, reading into one reused message so that
- * receiving allocates nothing (ADR-0113).
+ * The codec of the message type of the snapshots: the acknowledgement of the input frames (varint, the tick plus one,
+ * {@code 0} for none), then the encoded bytes, reading into one reused message so that receiving allocates nothing
+ * (ADR-0113, ADR-0116).
+ *
+ * <p>
+ * An acknowledgement above an {@code int} fails the reader, so that {@code network} ends the connection.
+ * </p>
  *
  * <p>
  * Every instance equals every other, so that the snapshot message type of a schema rebuilt with the same registrations
@@ -45,12 +50,19 @@ final class SnapshotCodec implements MessageCodec<SnapshotMessage>
     @Override
     public void write(NetWriter writer, SnapshotMessage message)
     {
+        writer.writeVarInt(message.getFrameAck() + 1);
         message.writeTo(writer);
     }
 
     @Override
     public SnapshotMessage read(NetReader reader)
     {
+        final int frameAck = reader.readVarInt();
+        if (frameAck < 0)
+        {
+            reader.fail();
+        }
+        received.setFrameAck(Math.max(frameAck, 0) - 1);
         received.copyFrom(reader);
         return received;
     }

@@ -33,9 +33,9 @@ import com.b3dgs.lionengine.traits.MovementSystem;
  * Test that the steady state of the replication allocates nothing: a server world and two client worlds over a
  * loopback network, the server moving its balls every step, capturing its state, writing the delta of each client and
  * sending it, the clients receiving it, rebuilding its complete form, applying and acknowledging it, with and without
- * objects created and removed each step, with objects leaving and entering the relevance of a client, and under the
- * network conditions of the convergence suite (REQ-MP-004, REQ-MP-006, REQ-MP-008, REQ-MP-012, REQ-MP-015, ADR-0113,
- * ADR-0115).
+ * objects created and removed each step, with objects leaving and entering the relevance of a client, under the
+ * network conditions of the convergence suite, and with the input frames of scripted players (REQ-MP-004, REQ-MP-006,
+ * REQ-MP-008, REQ-MP-009, REQ-MP-012, REQ-MP-015, ADR-0113, ADR-0115, ADR-0116).
  *
  * <p>
  * Measured with the shared steady-state measure of the core test JAR ({@link AllocationMeasure}) over rounds of
@@ -69,6 +69,13 @@ final class ReplicationAllocationTest
     private boolean churn;
     /** The phase of the relevance, advanced each step. */
     private int phase;
+    /** The scripts of the inputs of the clients, {@code null} without input. */
+    private TestInputs.Script[] scripts;
+    /** The walkers driven by the inputs of the players on the server. */
+    private final Walker[] walkers =
+    {
+        new Walker(), new Walker()
+    };
 
     /**
      * Joins two clients over a loopback network, creates the balls and the movement systems of each side.
@@ -141,7 +148,17 @@ final class ReplicationAllocationTest
                 churned = server.ball(1, 0.0, 1.0);
             }
             phase++;
+            if (scripts != null)
+            {
+                scripts[0].step();
+                scripts[1].step();
+            }
             rig.step();
+            if (scripts != null)
+            {
+                walkers[0].update(server.replica.inputOf(ann.session.getPlayerId()));
+                walkers[1].update(server.replica.inputOf(bob.session.getPlayerId()));
+            }
         }
     }
 
@@ -227,5 +244,33 @@ final class ReplicationAllocationTest
         churn = true;
         rig.run(SETTLE * 10);
         measure();
+    }
+
+    /**
+     * Both clients play scripted inputs under the conditions of the convergence suite and the server reads the input
+     * of each player every step: sampling, quantizing, sending and acknowledging the frames, buffering them, applying
+     * them with the missing and late rules and driving the inputs allocate nothing.
+     */
+    @Test
+    void testInputFrames()
+    {
+        start(CONDITIONS);
+        scripts = new TestInputs.Script[]
+        {
+            new TestInputs.Script(11, 40, 20, 13), new TestInputs.Script(7, 23, 5, 17)
+        };
+        ann.replica.setInputSource(scripts[0].getState());
+        bob.replica.setInputSource(scripts[1].getState());
+        for (int i = 0; i < SETTLE * 10; i++)
+        {
+            scripts[0].step();
+            scripts[1].step();
+            rig.step();
+        }
+        final int jumps = walkers[0].getJumps();
+        measure();
+        assertTrue(walkers[0].getJumps() > jumps + STEPS / 11);
+        assertTrue(walkers[1].getFiring() > 0);
+        assertEquals(0, server.replica.getDroppedFrames());
     }
 }

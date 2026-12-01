@@ -897,8 +897,8 @@ final class ReplicationSchemaTest
     }
 
     /**
-     * Two schemas of the same registrations have equal snapshot and acknowledgement message types: the snapshots cut
-     * into fragments, the acknowledgements in one datagram.
+     * Two schemas of the same registrations have equal snapshot and input message types, both cut into fragments; a
+     * schema of other actions has another input type.
      */
     @Test
     void testSnapshotTypeEqual()
@@ -906,9 +906,13 @@ final class ReplicationSchemaTest
         assertEquals(base().getSnapshotType(), new Spec().build().getSnapshotType());
         assertEquals(ReplicationSchema.SNAPSHOT_TYPE_ID, base().getSnapshotType().id());
         assertEquals(Delivery.UNRELIABLE_FRAGMENTED, base().getSnapshotType().delivery());
-        assertEquals(base().getAckType(), new Spec().build().getAckType());
-        assertEquals(ReplicationSchema.ACK_TYPE_ID, base().getAckType().id());
-        assertEquals(Delivery.UNRELIABLE, base().getAckType().delivery());
+        assertEquals(base().getInputType(), new Spec().build().getInputType());
+        assertEquals(ReplicationSchema.INPUT_TYPE_ID, base().getInputType().id());
+        assertEquals(Delivery.UNRELIABLE_FRAGMENTED, base().getInputType().delivery());
+        final Spec other = new Spec();
+        other.actions.add(new Action(3, "aim", ActionKind.ANALOG));
+        assertNotEquals(base().getInputType(), other.build().getInputType());
+        assertEquals(base().getLayout(), new Spec().build().getLayout());
     }
 
     /**

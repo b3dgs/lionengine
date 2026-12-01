@@ -237,6 +237,7 @@ final class ReplicationTest
                                                                   (objectId, ownerId) -> added.add(storage.get(0)
                                                                                                           .add(objectId)))
                                                    .addPredictedObjectType(TestTraits.CRATE, new TagFactory())
+                                                   .setActions(TestInputs.ACTIONS)
                                                    .build();
         final ClientConfig config = new ClientConfig(rig.getAddress(),
                                                      "Carl",
