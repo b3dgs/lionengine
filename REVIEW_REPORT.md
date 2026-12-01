@@ -10,7 +10,7 @@ The engine is in good shape where it matters most: the module boundaries hold (n
 
 What it found, in order of weight:
 
-- **CI.** Each code pull request was built twice and merges queued behind each other's builds. Fixed: one build, merged by the build itself, about 16 % fewer runner-minutes per pull request and no more queueing or cancelled merges (section 4). The three merge paths were each exercised by a real pull request tonight.
+- **CI.** Each code pull request was built twice and merges queued behind each other's builds. Fixed: one build, merged by the build itself, about 15 % fewer runner-minutes per pull request and no more queueing or cancelled merges (section 4). The three merge paths were each exercised by a real pull request tonight.
 - **Documentation.** The contracts were consistent; the status documents were not: the README, the feature summary, the roadmap and the type catalog described the project of a week ago. Fixed in two pull requests; what needs wording from an ADR is listed for a `docs-checker` task.
 - **Performance on Android, unmeasured.** Two real costs on the frame path: trigonometry for every unrotated quad (fixed) and a mixer lock held while decoding (batch 1). Four more need a public method to remove and wait for the device measure of android-frontend batch 6 (`OQ-197`).
 - **Tests that can pass without checking.** About 30 platform tests skip when the display is missing, and one window test still reads the screen: batches 5 and 6.
@@ -30,7 +30,7 @@ Measured on the 600 workflow runs of 2026-11-27 to 2026-12-01 (job medians over 
 | C1 | High | A code pull request was built twice on the same merge commit: the `linux` job of `build.yml` and the `verify` job of the auto-merge workflow (3.9 min, a subset of `linux`) | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)) |
 | C2 | High | The concurrency group of the auto-merge workflow covered the whole run (about 8 min per pull request): merges of parallel sessions queued behind each other's builds, and a third waiting run cancelled the second one, leaving its pull request unmerged (4 cancelled runs and 12 merges by hand in the window) | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): the group covers the merge job only |
 | C3 | Medium | The `merge` job kept a runner for the whole wait, polling the two checks every 30 s | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): `needs: [linux, android]` in the same run |
-| C4 | Medium | `android` job: the install of the modules was serial and ran checkstyle and the Javadoc again (126 s median, 169 s in the last run before the change) | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): 78 s and 92 s in the first two runs after it |
+| C4 | Medium | `android` job: the install of the modules was serial and ran checkstyle and the Javadoc again (126 s median, 169 s in the last run before the change) | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): 78 s, 92 s and 93 s in the first three runs after it |
 | C5 | Medium | The JDK and Maven setup (9 steps with the retries) was copied in five jobs, about 250 lines | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): one local action |
 | C6 | Medium | A failed `gh pr diff` in the change detection counted as "documentation only": a code pull request could be merged after the documentation check alone | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)) |
 | C7 | Medium | The benchmark job runs on the pull request and again after the merge (2.4 min each); nothing reads the first one before the merge. ADR-0079 (decision 7) fixes both | Decision (packet P1, [#1051](https://github.com/b3dgs/lionengine/issues/1051)) |
@@ -175,17 +175,17 @@ Fixed in #1054, each inside one module: no trigonometry for an unrotated quad in
 
 ## 4. CI metrics before and after
 
-Before: medians of the last 25 successful runs of each kind before the change (runs of 2026-11-30 and 2026-12-01). After: the first two code pull requests built with the new workflows (#1046 and #1050) and the first three documentation ones; two runs are a small sample, and the times of an unchanged job vary by a minute between runs (`linux`: 6.0 min median before, 7.6 and 6.8 after, with the same commands plus a 2-second check).
+Before: medians of the last 25 successful runs of each kind before the change (runs of 2026-11-30 and 2026-12-01). After: the first three code pull requests built with the new workflows (#1046, #1050 and #1054) and the first three documentation ones; three runs are a small sample, and the times of an unchanged job vary by a minute between runs (`linux`: 6.0 min median before, 7.6, 6.8 and 6.6 after, with the same commands plus a 2-second check).
 
 | Per merged code pull request | Before | After |
 |---|---|---|
 | Maven builds of the merge result before the merge | 2 (`linux`, and `verify` of the auto-merge workflow) | 1 (`linux`) |
 | `auto-merge-agent-prs` run | 5.7 runner-minutes (`verify` 3.9, `merge` 1.8 of polling) | 0.15 (`verify`: documentation check and change detection) |
 | Merge job | inside the 1.8 above | 0.2 (`merge` of `build.yml`) |
-| `android` job | 5.9 min (install step 126 s) | 5.3 and 5.4 min (install step 78 s and 92 s) |
+| `android` job | 5.9 min (install step 126 s) | 5.3, 5.4 and 5.8 min (install step 78 s, 92 s and 93 s) |
 | Other jobs (`linux`, two `desktop`, `benchmark`, and `linux` plus `benchmark` after the merge) | 26.3 runner-minutes | unchanged |
-| Total, with the medians of the unchanged jobs | about 38 runner-minutes | about 32 runner-minutes (minus 16 %) |
-| Time from the push to the merge, one pull request alone | 7 to 8 min | 7.8 min for #1046 (set by `linux`) |
+| Total, with the medians of the unchanged jobs | about 38 runner-minutes | about 32 runner-minutes (minus 15 %) |
+| Time from the push to the merge, one pull request alone | 7 to 8 min | 7.8 min for #1046 and 6.9 min for #1054 (set by `linux`) |
 | Time to the merge with several pull requests open | each waited for the whole auto-merge run of the one before (about 8 min each); a third one waiting cancelled the second (4 cancelled runs, and 12 builds started by a push to `rewrite/v11`, that is merges made by hand, in four days) | the merge job alone is serialized (10 s); no waiting on another pull request's build |
 | Workflow YAML | 798 lines in 4 files, the JDK and Maven setup written five times | 764 lines in 5 files and one action, the setup written once |
 
