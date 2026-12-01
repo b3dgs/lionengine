@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.render.RenderBackend;
 /**
  * Display state shared by the platform implementations: the surface size, the attached render backend, the supported
  * screen modes, the display modes, the window bounds, the display listeners, and the resolution of a request into its
- * effective result and presentation geometry (ADR-0006, ADR-0046, ADR-0060, ADR-0061, ADR-0102, REQ-DISPLAY-001,
- * REQ-DISPLAY-002, REQ-DISPLAY-003, REQ-DISPLAY-004, REQ-DISPLAY-007, REQ-DISPLAY-008, REQ-DISPLAY-011,
- * REQ-FILTER-002).
+ * effective result and presentation geometry (ADR-0006, ADR-0046, ADR-0060, ADR-0061, ADR-0102, ADR-0144,
+ * REQ-DISPLAY-001, REQ-DISPLAY-002, REQ-DISPLAY-003, REQ-DISPLAY-004, REQ-DISPLAY-007, REQ-DISPLAY-008,
+ * REQ-DISPLAY-011, REQ-FILTER-002).
  *
  * <p>
  * A platform declares the screen modes it supports with {@link #setSupported(java.util.Set)} and the display modes it
@@ -43,7 +43,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * {@link #resolve(DisplayRequest, DisplayMode, String)} with the display mode it applies and the reasons it already
  * has, and applies the effective screen mode and window size of the result. This class adds the screen-mode fallback
  * (ADR-0006, {@link #selectScreenMode(ScreenMode)}), the display-mode reason, the window size within the bounds set
- * with {@link #setWindowBounds(int, int)} ({@link #selectWindowSize(WindowSize)}), the scaling fallback
+ * with {@link #setWindowBounds(int, int)} ({@link #selectWindowSize(WindowSize)}), or the window size the system gives
+ * on a platform whose windows the game cannot size ({@link #setFixedWindowSize(int, int)}), the scaling fallback
  * ({@code INTEGER} to {@code FIT}, ADR-0006) and the output filters: the effective filters are those the attached
  * backend supports, in the order requested, without {@code NONE}; the others are skipped and explained. The scaling
  * is computed on the current surface size and never changes the logical frame.
@@ -115,6 +116,8 @@ public final class DisplayState
     private int maxWindowWidth = Integer.MAX_VALUE;
     /** Largest window content height in device pixels. */
     private int maxWindowHeight = Integer.MAX_VALUE;
+    /** Window size the system gives, {@code null} if the platform sizes its windows. */
+    private WindowSize fixedWindowSize;
     /** No display listener. */
     private static final DisplayListener[] NO_LISTENER = new DisplayListener[0];
 
@@ -187,8 +190,29 @@ public final class DisplayState
     }
 
     /**
-     * Returns the window size applied for a requested one (ADR-0102): the logical frame size if none is requested,
-     * otherwise the requested size with each side reduced to the window bounds.
+     * Sets the window size the system gives to a {@link ScreenMode#WINDOWED} window, on a platform whose windows the
+     * game cannot size, such as a phone (ADR-0144): every request then resolves to it, and a different requested size
+     * is reported as {@code "Window size 640x480 not available, 1080x2205 used"}. Not set by default; the platform
+     * calls it again when the system changes the size, then resolves its request again.
+     *
+     * @param width The window content width in device pixels (positive).
+     * @param height The window content height in device pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive.
+     * @since 11.0.0
+     */
+    public void setFixedWindowSize(int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+        {
+            throw new IllegalArgumentException("Invalid fixed window size: " + width + 'x' + height);
+        }
+        fixedWindowSize = new WindowSize(width, height);
+    }
+
+    /**
+     * Returns the window size applied for a requested one (ADR-0102, ADR-0144): the fixed window size if the platform
+     * set one ({@link #setFixedWindowSize(int, int)}); otherwise the logical frame size if none is requested, or the
+     * requested size with each side reduced to the window bounds.
      *
      * @param requested The requested window size, {@code null} for the logical frame size.
      * @return The effective window size (never {@code null}).
@@ -196,7 +220,11 @@ public final class DisplayState
     public WindowSize selectWindowSize(WindowSize requested)
     {
         final WindowSize selected;
-        if (requested == null)
+        if (fixedWindowSize != null)
+        {
+            selected = fixedWindowSize;
+        }
+        else if (requested == null)
         {
             selected = new WindowSize(logicalWidth, logicalHeight);
         }
@@ -497,7 +525,9 @@ public final class DisplayState
      * screen-mode fallback is the first reason; a display mode that does not {@link #matches(DisplayMode, DisplayMode)
      * match} the requested one comes next, as
      * {@code "Display mode 800x600 75Hz 32bits not available, 800x600 60Hz 32bits used"}, then a reduced window size,
-     * as {@code "Window size 4000x3000 larger than the screen, 1920x1040 used"}, then the platform's reasons.
+     * as {@code "Window size 4000x3000 larger than the screen, 1920x1040 used"}, or a fixed window size that differs
+     * from the requested one, as {@code "Window size 640x480 not available, 1080x2205 used"}, then the platform's
+     * reasons.
      *
      * @param request The request (never {@code null}).
      * @param displayMode The display mode the platform applies, {@code null} if unknown.
@@ -522,8 +552,9 @@ public final class DisplayState
         final WindowSize windowSize = selectWindowSize(request.windowSize());
         if (request.windowSize() != null && !windowSize.equals(request.windowSize()))
         {
-            addReason(reason, REASON_WINDOW_SIZE + format(request.windowSize()) + REASON_TOO_LARGE + format(windowSize)
-                              + REASON_USED);
+            final String why = fixedWindowSize == null ? REASON_TOO_LARGE : REASON_NOT_AVAILABLE;
+            addReason(reason,
+                      REASON_WINDOW_SIZE + format(request.windowSize()) + why + format(windowSize) + REASON_USED);
         }
         if (!reasons.isEmpty())
         {

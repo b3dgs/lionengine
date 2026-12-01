@@ -217,7 +217,7 @@ final class GlRenderBackendTest
             assertTrue(backend.isSupported(effect));
         }
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
-        assertFalse(backend.isSupported(OutputFilter.HQ2X));
+        assertTrue(backend.isSupported(OutputFilter.HQ2X));
         assertTrue(backend.isSupported(OutputFilter.CRT));
     }
 
@@ -388,17 +388,136 @@ final class GlRenderBackendTest
     }
 
     /**
-     * {@code BILINEAR} draws the frame with bilinear filtering; {@code HQ2X} falls back to it.
+     * {@code BILINEAR} draws the frame with bilinear filtering.
      */
     @Test
     void testBilinear()
     {
-        final HeadlessPlatform platform = attach(List.of(OutputFilter.HQ2X));
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.BILINEAR));
         assertEquals(List.of(OutputFilter.BILINEAR), platform.getEffectiveResult().effective().filters());
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
         present(platform, backend);
 
         assertEquals(GlValues.LINEAR, gl.getDraws().get(0).filter());
+    }
+
+    /**
+     * Presents the commands with the backend of a platform whose surface is resized first.
+     *
+     * @param filters The requested chain.
+     * @param width The surface width.
+     * @param height The surface height.
+     * @return The draws.
+     */
+    private List<FakeGl.Draw> presentResized(List<OutputFilter> filters, int width, int height)
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context, filters);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        platform.attach(backend);
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new ManualLoopDriver(), inbox);
+        platform.resize(width, height);
+        inbox.deliverAll();
+        assertEquals(filters, platform.getEffectiveResult().effective().filters());
+        backend.present(commands);
+        return gl.getDraws();
+    }
+
+    /**
+     * At a presentation scale of 2, {@code HQ2X} is kept and drawn by its stand-in {@code Scale2x} (ADR-0063, ADR-0144):
+     * the frame is doubled by its program, compiled with the header of the context, into a target of twice its size,
+     * which here is the geometry size, then drawn to the surface nearest-neighbor.
+     */
+    @Test
+    void testHq2x()
+    {
+        final List<FakeGl.Draw> draws = presentResized(List.of(OutputFilter.HQ2X), 2 * WIDTH, 2 * HEIGHT);
+
+        assertEquals(2, draws.size());
+        final FakeGl.Draw doubled = draws.get(0);
+        final FakeGl.Draw result = draws.get(1);
+        assertNotEquals(0, doubled.framebuffer());
+        assertEquals(GlValues.NEAREST, doubled.filter());
+        assertEquals(GlShaders.fragmentHeader(GlShaders.ES_100) + GlShaders.SCALE2X_FRAGMENT,
+                     gl.getFragmentSource(doubled.program()));
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(doubled.program(), GlShaders.SOURCE_SIZE), EPSILON);
+        assertArrayEquals(new int[]
+        {
+            0, 0, 2 * WIDTH, 2 * HEIGHT
+        }, doubled.viewport());
+        assertEquals(0, result.framebuffer());
+        assertEquals(GlValues.NEAREST, result.filter());
+        assertArrayEquals(new int[]
+        {
+            0, 0, 2 * WIDTH, 2 * HEIGHT
+        }, result.viewport());
+    }
+
+    /**
+     * At a scale above 2 the doubled frame is drawn to the geometry size nearest-neighbor; with a post filter it is the
+     * input of the post filter; below 2 {@code HQ2X} draws the frame as {@code NONE} (ADR-0063).
+     */
+    @Test
+    void testHq2xScales()
+    {
+        List<FakeGl.Draw> draws = presentResized(List.of(OutputFilter.HQ2X), 3 * WIDTH, 3 * HEIGHT);
+        assertEquals(3, draws.size());
+        assertTrue(gl.getFragmentSource(draws.get(0).program()).endsWith(GlShaders.SCALE2X_FRAGMENT));
+        assertArrayEquals(new int[]
+        {
+            0, 0, 2 * WIDTH, 2 * HEIGHT
+        }, draws.get(0).viewport());
+        assertArrayEquals(new int[]
+        {
+            0, 0, 3 * WIDTH, 3 * HEIGHT
+        }, draws.get(1).viewport());
+        assertEquals(GlValues.NEAREST, draws.get(1).filter());
+        assertEquals(0, draws.get(2).framebuffer());
+
+        gl.getDraws().clear();
+        draws = presentResized(List.of(OutputFilter.HQ2X, OutputFilter.CRT), 2 * WIDTH, 2 * HEIGHT);
+        assertEquals(3, draws.size());
+        assertTrue(gl.getFragmentSource(draws.get(0).program()).endsWith(GlShaders.SCALE2X_FRAGMENT));
+        assertTrue(gl.getFragmentSource(draws.get(1).program()).endsWith(GlShaders.CRT_FRAGMENT));
+        assertNotEquals(0, draws.get(0).framebuffer());
+        assertNotEquals(0, draws.get(1).framebuffer());
+        assertNotEquals(draws.get(0).framebuffer(), draws.get(1).framebuffer());
+        assertEquals(0, draws.get(2).framebuffer());
+
+        gl.getDraws().clear();
+        draws = presentResized(List.of(OutputFilter.HQ2X), 2 * WIDTH - 1, 2 * HEIGHT);
+        assertEquals(1, draws.size());
+        assertEquals(0, draws.get(0).framebuffer());
+        assertEquals(GlValues.NEAREST, draws.get(0).filter());
+    }
+
+    /**
+     * The {@code Scale2x} shader carries no header, reads the four neighbors of each source pixel and compares them
+     * without their alpha; it compiles as {@code #version 120} on desktop OpenGL (ADR-0144).
+     */
+    @Test
+    void testScale2xShader()
+    {
+        assertFalse(GlShaders.SCALE2X_FRAGMENT.contains("#version"));
+        assertFalse(GlShaders.SCALE2X_FRAGMENT.contains("precision"));
+        assertTrue(GlShaders.SCALE2X_FRAGMENT.contains("uniform vec2 u_sourceSize;"));
+        assertTrue(GlShaders.SCALE2X_FRAGMENT.contains("b != h && d != f && across == along"));
+
+        final FakeGlContext desktop = new FakeGlContext(GlShaders.DESKTOP_120);
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, desktop, List.of(OutputFilter.HQ2X));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        platform.attach(backend);
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new ManualLoopDriver(), inbox);
+        platform.resize(2 * WIDTH, 2 * HEIGHT);
+        inbox.deliverAll();
+        backend.present(commands);
+        final FakeGl desktopGl = desktop.getFakeGl();
+        final int program = desktopGl.getDraws().get(0).program();
+        assertEquals("#version 120\n" + GlShaders.SCALE2X_FRAGMENT, desktopGl.getFragmentSource(program));
     }
 
     /**

@@ -5,13 +5,16 @@
  * GlContext capability of render-opengl, the log sink, and the Wi-Fi multicast lock capability
  * (com.b3dgs.lionengine.platform.MulticastLock of platform-api). It depends on the engine modules installed in the local
  * Maven repository by `mvn -B install`, like the verification application, whose instrumentation tests run it on an
- * API 21 emulator. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
+ * API 21 emulator. Its plain-Java parts (the display modes, the insets and the display state, ADR-0144) are tested on
+ * the JVM by its unit tests, JUnit 6 at the version of the aggregator pom.xml (ADR-0050):
+ * :platform-android:testDebugUnitTest. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
  */
 plugins {
     alias(libs.plugins.android.library)
 }
 
 val engineVersion = gradle.extra["lionengine.version"] as String
+val junitVersion = gradle.extra["lionengine.junitVersion"] as String
 
 android {
     namespace = "com.b3dgs.lionengine.platform.android"
@@ -25,6 +28,12 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    testOptions {
+        unitTests.all {
+            it.useJUnitPlatform()
+        }
     }
 
     lint {
@@ -43,4 +52,8 @@ dependencies {
     api("com.b3dgs.lionengine:lionengine-platform-api:$engineVersion")
     // ADR-0114: the GlContext capability and its Gl binding are types of render-opengl.
     api("com.b3dgs.lionengine:lionengine-render-opengl:$engineVersion")
+    // ADR-0144: the JVM tests of the plain-Java parts of the display.
+    testImplementation(platform("org.junit:junit-bom:$junitVersion"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.platform.android;
 
-import java.util.EnumSet;
 import java.util.List;
 
 import com.b3dgs.lionengine.Inbox;
@@ -30,38 +29,71 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
- * Display state of the Android platform (ADR-0006, ADR-0043, ADR-0046, ADR-0060, ADR-0061, ADR-0114).
+ * Display state of the Android platform (ADR-0006, ADR-0043, ADR-0046, ADR-0060, ADR-0061, ADR-0102, ADR-0114,
+ * ADR-0144).
  *
  * <p>
- * The surface fills the screen with the system bars hidden: {@link ScreenMode#FULL_WINDOW} is the only screen mode,
- * so a request for {@code WINDOWED} or {@code FULL_SCREEN} falls back to it and is reported. The only display mode is
- * the current one of the default display: its real size in device pixels and its refresh rate, the bit depth unknown;
- * another requested mode is reported as not available. The surface size is {@code 0} until the GL surface reports it.
+ * Every screen mode is supported: {@link ScreenMode#WINDOWED} with the system bars shown, {@link ScreenMode#FULL_WINDOW}
+ * and {@link ScreenMode#FULL_SCREEN} with the system bars hidden. The display modes are those of {@link AndroidModes}.
+ * In {@code FULL_SCREEN} the window asks the system for the listed mode nearest to the request (ADR-0061), the mode in
+ * effect if none is requested; the other screen modes ask for none, and a requested mode the mode in effect does not
+ * match is reported as {@value #REASON_WINDOWED}. The result reports the mode the display is in, read by the platform
+ * whenever the system reports a change ({@link #setCurrent(DisplayMode)}); while it is not the mode asked for, the
+ * reason {@code "Display mode 1080x2400 120Hz 0bits not applied by the system, 1080x2400 60Hz 0bits in effect"} is
+ * given. The window size is the one the system gives to the windowed screen mode ({@link #setWindowSize(int, int)},
+ * {@link DisplayState#setFixedWindowSize(int, int)}). The surface size is {@code 0} until the GL surface reports it.
  * The scaling and the filters are resolved by the shared {@link DisplayState}. Runtime thread, except at the creation.
+ * Plain Java, tested on the JVM.
  * </p>
  */
 final class AndroidDisplay
 {
+    /** Reason of a display mode requested outside {@code FULL_SCREEN}. */
+    static final String REASON_WINDOWED = "Display mode change needs FULL_SCREEN, the current mode is kept";
+    /** Start of the reason of a display mode the system did not set. */
+    private static final String REASON_MODE = "Display mode ";
+    /** Middle of the reason of a display mode the system did not set. */
+    private static final String REASON_NOT_APPLIED = " not applied by the system, ";
+    /** End of the reason of a display mode the system did not set. */
+    private static final String REASON_IN_EFFECT = " in effect";
+
+    /**
+     * Formats a display mode for a reason, as {@link DisplayState} does: {@code "1080x2400 60Hz 0bits"}.
+     *
+     * @param mode The mode.
+     * @return The text.
+     */
+    private static String format(DisplayMode mode)
+    {
+        return mode.width() + "x" + mode.height() + ' ' + mode.refreshRate() + "Hz " + mode.bitDepth() + "bits";
+    }
+
     /** Shared display state. */
     private final DisplayState state;
-    /** The display mode of the default display. */
-    private final DisplayMode displayMode;
+    /** Display modes of the device. */
+    private final AndroidModes modes;
+    /** Last request. */
+    private DisplayRequest request;
+    /** Display mode in effect. */
+    private DisplayMode current;
 
     /**
      * Creates the display state and applies the initial request.
      *
      * @param logicalWidth The logical frame width in pixels.
      * @param logicalHeight The logical frame height in pixels.
-     * @param displayMode The display mode of the default display.
+     * @param modes The display modes of the device.
+     * @param current The display mode in effect, whose size is also the window size until the platform measures it.
      * @param request The initial request.
      */
-    AndroidDisplay(int logicalWidth, int logicalHeight, DisplayMode displayMode, DisplayRequest request)
+    AndroidDisplay(int logicalWidth, int logicalHeight, AndroidModes modes, DisplayMode current, DisplayRequest request)
     {
-        this.displayMode = displayMode;
+        this.modes = modes;
+        this.current = current;
         state = new DisplayState(logicalWidth, logicalHeight);
         state.setSurface(0, 0);
-        state.setSupported(EnumSet.of(ScreenMode.FULL_WINDOW));
-        state.setDisplayModes(List.of(displayMode));
+        state.setDisplayModes(modes.getModes());
+        state.setFixedWindowSize(current.width(), current.height());
         apply(request);
     }
 
@@ -72,7 +104,37 @@ final class AndroidDisplay
      */
     void apply(DisplayRequest request)
     {
-        state.resolve(request, state.selectDisplayMode(request.displayMode(), displayMode), "");
+        this.request = request;
+        resolve();
+    }
+
+    /**
+     * Sets the display mode in effect, read once the system reported a change, and resolves the request again.
+     *
+     * @param mode The display mode in effect.
+     * @return {@code true} if the effective result changed, to be announced to the display listeners.
+     */
+    boolean setCurrent(DisplayMode mode)
+    {
+        final EffectiveResult previous = state.getResult();
+        current = mode;
+        resolve();
+        return !previous.equals(state.getResult());
+    }
+
+    /**
+     * Sets the window size the system gives to the windowed screen mode, and resolves the request again.
+     *
+     * @param width The width in device pixels (positive).
+     * @param height The height in device pixels (positive).
+     * @return {@code true} if the effective result changed, to be announced to the display listeners.
+     */
+    boolean setWindowSize(int width, int height)
+    {
+        final EffectiveResult previous = state.getResult();
+        state.setFixedWindowSize(width, height);
+        resolve();
+        return !previous.equals(state.getResult());
     }
 
     /**
@@ -86,7 +148,7 @@ final class AndroidDisplay
     {
         final EffectiveResult previous = state.getResult();
         state.setSurface(width, height);
-        apply(previous.requested());
+        resolve();
         return !previous.equals(state.getResult());
     }
 
@@ -98,7 +160,61 @@ final class AndroidDisplay
     void attach(RenderBackend backend)
     {
         state.setBackend(backend);
-        apply(state.getResult().requested());
+        resolve();
+    }
+
+    /**
+     * Returns the effective screen mode, which the window realizes.
+     *
+     * @return The screen mode of the last result.
+     */
+    ScreenMode getScreenMode()
+    {
+        return state.getResult().effective().screenMode();
+    }
+
+    /**
+     * Returns the display mode the window asks the system for: in {@code FULL_SCREEN} the listed mode nearest to the
+     * request, the mode in effect if none is requested; otherwise none.
+     *
+     * @return The display mode, {@code null} for none.
+     */
+    DisplayMode getTarget()
+    {
+        if (state.selectScreenMode(request.screenMode()) == ScreenMode.FULL_SCREEN)
+        {
+            return state.selectDisplayMode(request.displayMode(), current);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the display modes of the device.
+     *
+     * @return The modes.
+     */
+    AndroidModes getModes()
+    {
+        return modes;
+    }
+
+    /**
+     * Resolves the last request with the mode in effect and the reason of the platform.
+     */
+    private void resolve()
+    {
+        final DisplayMode target = getTarget();
+        final DisplayMode requested = request.displayMode();
+        String reason = "";
+        if (target == null && requested != null && !DisplayState.matches(requested, current))
+        {
+            reason = REASON_WINDOWED;
+        }
+        else if (target != null && !target.equals(current))
+        {
+            reason = REASON_MODE + format(target) + REASON_NOT_APPLIED + format(current) + REASON_IN_EFFECT;
+        }
+        state.resolve(request, current, reason);
     }
 
     /**
@@ -135,7 +251,7 @@ final class AndroidDisplay
      * Tells whether a screen mode is supported.
      *
      * @param mode The screen mode.
-     * @return {@code true} for {@link ScreenMode#FULL_WINDOW} only.
+     * @return {@code true}: every screen mode is supported.
      */
     boolean isSupported(ScreenMode mode)
     {
@@ -145,7 +261,7 @@ final class AndroidDisplay
     /**
      * Returns the display modes.
      *
-     * @return The display mode of the default display, unmodifiable.
+     * @return The display modes of the device, unmodifiable.
      */
     List<DisplayMode> getDisplayModes()
     {

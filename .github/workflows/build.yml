@@ -275,6 +275,7 @@ jobs:
         run: >
           ./gradlew --no-daemon
           :api-lint:lintDebug
+          :platform-android:testDebugUnitTest
           :input-android:testDebugUnitTest
           :audio-android:testDebugUnitTest
           :verification:verifyDebugDex
@@ -313,6 +314,7 @@ jobs:
           path: |
             android/api-lint/build/reports/
             android/platform-android/build/reports/
+            android/platform-android/build/test-results/
             android/resources-android/build/reports/
             android/graphics-android/build/reports/
             android/input-android/build/reports/
