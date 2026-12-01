@@ -136,7 +136,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 ## State (2026-12-01)
 
-Batches 1 to 6 are done; batch 7 remains.
+Batches 1 to 7 are done: the feature is complete.
 
 Batch 1 (2026-12-01), schema and content hash, `Replicated` and `NetProxy`, complete snapshots, client application with explicit flush, the client structural rule and the exclusion of the proxies, with the example `ReplicationExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0113`](../decisions/0113-multiplayer-schema-complete-snapshots-and-client-application.md) (owner answers and delegation of the batch):
 
@@ -204,17 +204,26 @@ Batch 6 (2026-12-01), prediction, replay and snap, with the example `PredictionE
 - Tests: `PredictionHistoryTest`, `PredictionTest` (the marker and the owner changes, no correction on a link without loss with the positions equal tick for tick, a push only the server applies corrected once with each later tick replayed once, a snap beyond the history after a 56-step server stall, the snap of a jump either way, a predicted avatar ending at the server position exactly on three seeds of the convergence conditions: 3 to 8 corrections and 54 to 145 replayed ticks in 1,800 steps), `ReplicationAllocationTest`, `PredictionExampleTest` (the sprinter moving on the client in the update its stick moves and on the server 7 steps later, 1 correction for a gust, 6 jump sounds for 6 jumps, both at 8.411603137302805 m); no new JDK API, so the device test `MultiplayerTest` is unchanged.
 - Limitations: a correction moves the predicted object at once (visual smoothing is out of scope); prediction is exact with exact codecs only; a replay runs every client system for up to 63 ticks in one update.
 
+Batch 7 (2026-12-01), the standard codecs, `Host`, world epochs and the allocation check of every per-step path, with the examples `PlatformerExample` and `OrdersExample` and their API-index rows. The details this page leaves to the batch follow [`ADR-0130`](../decisions/0130-multiplayer-standard-codecs-host-and-world-epochs.md) (owner answers and delegation of the batch):
+
+- `StandardCodecs`: six public `ReplicatedTrait` constants, `TRANSFORMABLE` (position, previous position and size, 48 bytes, the positions interpolated linearly), `MOVABLE` (velocity and maximum speed), `GRAVITY` (acceleration and terminal velocity), `JUMPABLE` (impulse, coyote time, jump buffer, cut factor and one flag byte: variable height, grounded, jump held; the jump state `JumpSystem` counts down has no setter and is not replicated), `COLLIDABLE` (size, offset, layer, mask, trigger) and `LIFETIME` (remaining duration), ids `lionengine:transformable` to `lionengine:lifetime`; every `double` exact; a value the trait refuses or documents as finite and is not fails the reader. The `multiplayer` test JAR publishes the contract suite `TraitCodecContract<T>` (same bytes for the same values, exact round trip into another instance, invalid encodings failing the reader, interpolation at `0` and `1` giving the endpoints byte for byte), bound to each standard codec.
+- `Host`: `new Host(serverConfig, hostConfig, transport, time, platform)`, the host client naming `Host.LOOPBACK_ADDRESS`; it creates the server on the transport, its own loopback link added as the host transport and the host player's client, connected at once (the first player, `getPlayerId()`); it holds `platform.getCapability(MulticastLock.class)`, when there is one, until `close()`. `attach(serverWorld, serverSchema, hostWorld, hostSchema)` starts a level with the next world epoch (the previous worlds closed), `detach()` ends it, `update(stepSeconds)` runs the server world then the host's client world (the sessions alone without a level); `getServerWorld()`, `getClientWorld()`, `getServer()`, `getClient()`. The module now depends on `platform-api` (ADR-0117).
+- World epochs: a varint at the start of the snapshot prefix, before the frame acknowledgement and the lead; `ServerWorld(world, server, schema, epoch)` and `ClientWorld(world, client, schema, epoch)` (`ServerWorld.FIRST_EPOCH`, `0`, without one), `getEpoch()`; the game carries the epoch in its level-change and join messages; a snapshot of another epoch is dropped whole and counted by `ClientWorld.getForeignSnapshots()`. A dedicated server is a `ServerWorld` updated by a scene of the game loop on the headless platform (`DedicatedServerTest`: a paused loop runs no tick and the player times out).
+- Allocation: none in steady state for a host, a remote player under latency and loss and a player of another epoch, with the standard codecs, prediction and interpolation (`HostAllocationTest`); `ReplicationAllocationTest` unchanged.
+- Tests: the codec suite on the six standard codecs, `HostTest`, `EpochTest`, `BaselineTest.testSnapshotCodecEpoch`, `HostAllocationTest`, `PlatformerExampleTest` (a host and a guest at 0.08 s and 10 % loss: the guest's jumper moving on its client in the update its stick moves and on the server 11 steps later, one correction per client, both clients at the server positions exactly at rest, the lock held then released), `OrdersExampleTest` (the RTS scenario: 1,000 units of two players, 10 orders applied as commands and 1 refused, every unit at the server position exactly once settled; the complete snapshot is 53,881 bytes, 46 fragments), `DedicatedServerTest`; the convergence suites unchanged. No new JDK API, so the device test `MultiplayerTest` is unchanged.
+- Limitations: the `Jumpable` step state is not replicated, so a correction inside a coyote or buffer window replays with the client's own countdowns; the input messages carry no epoch, so frames of a client still in the previous level reach the new server world during a level change; the snapshot size and encode time of 1,000 objects are measured by `OrdersExample`, not reported by the trend job yet.
+
 ## Lifecycle and concurrency
 
-The game builds the schema at startup, creates the session (`network`), then a `ServerWorld` or `ClientWorld` per level, calls its `update` once per step on the runtime thread, and closes it at the end of the level (the session stays open). Not thread-safe.
+The game builds the schema at startup, creates the session (`network`), then a `ServerWorld` or `ClientWorld` per level, calls its `update` once per step on the runtime thread, and closes it at the end of the level (the session stays open); a hosting game does the same through `Host` (`attach`, `update`, `detach`, `close`). Not thread-safe.
 
 ## Units and Android/DEX compatibility
 
-World units of ADR-0013 (meters, seconds, m/s); ticks are `int`; interpolation ratios dimensionless. Pure Java on top of `network`, `ecs`, `traits` and `input-api`; no new JDK API beyond those of `network`; no `java.util.function`, `Optional` or streams (ADR-0037). Verified with the Android job like every shared module (ADR-0044).
+World units of ADR-0013 (meters, seconds, m/s); ticks are `int`; interpolation ratios dimensionless. Pure Java on top of `network`, `ecs`, `traits`, `input-api` and `platform-api` (the `MulticastLock` capability held by `Host`); no new JDK API beyond those of `network`; no `java.util.function`, `Optional` or streams (ADR-0037). Verified with the Android job like every shared module (ADR-0044).
 
 ## Dependencies
 
-`multiplayer` on `network`, `ecs`, `traits`, `input-api`, `core`. Forbidden: `runtime`, any platform, render or `camera` module; any dependency of another module on `multiplayer`.
+`multiplayer` on `network`, `ecs`, `traits`, `input-api`, `platform-api` (batch 7, ADR-0117: the `MulticastLock` capability, no frontend type), `core`. Forbidden: `runtime`, any platform implementation, render or `camera` module; any dependency of another module on `multiplayer`.
 
 ## Tests
 
@@ -225,7 +234,7 @@ World units of ADR-0013 (meters, seconds, m/s); ticks are `int`; interpolation r
 
 ## Acceptance criteria
 
-- [ ] Requirements `REQ-MP-004` to `REQ-MP-015` and `REQ-STD-011` verified.
-- [ ] Automated tests added and passing, convergence suite included; complete Javadoc (units, thread, which side may call what).
-- [ ] Headless examples (platformer with prediction, RTS orders) and `api-index.md` entries.
-- [ ] No forbidden coupling; Android/DEX compatibility verified.
+- [x] Requirements `REQ-MP-004` to `REQ-MP-015` and `REQ-STD-011` verified.
+- [x] Automated tests added and passing, convergence suite included; complete Javadoc (units, thread, which side may call what).
+- [x] Headless examples (platformer with prediction, RTS orders) and `api-index.md` entries.
+- [x] No forbidden coupling; Android/DEX compatibility verified.

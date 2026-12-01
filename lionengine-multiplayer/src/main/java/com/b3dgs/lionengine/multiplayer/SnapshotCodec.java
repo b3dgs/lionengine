@@ -21,13 +21,14 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
- * The codec of the message type of the snapshots: the acknowledgement of the input frames (varint, the tick plus one,
- * {@code 0} for none), the input lead (varint, {@code 0} for none, otherwise its zigzag form plus one), then the
- * encoded bytes, reading into one reused message so that receiving allocates nothing (ADR-0113, ADR-0118, ADR-0125).
+ * The codec of the message type of the snapshots: the world epoch (varint), the acknowledgement of the input frames
+ * (varint, the tick plus one, {@code 0} for none), the input lead (varint, {@code 0} for none, otherwise its zigzag
+ * form plus one), then the encoded bytes, reading into one reused message so that receiving allocates nothing
+ * (ADR-0113, ADR-0118, ADR-0125, ADR-0130).
  *
  * <p>
- * An acknowledgement above an {@code int} or a lead above {@link SnapshotMessage#MAX_LEAD} fails the reader, so that
- * {@code network} ends the connection.
+ * An epoch or an acknowledgement above an {@code int}, or a lead above {@link SnapshotMessage#MAX_LEAD}, fails the
+ * reader, so that {@code network} ends the connection.
  * </p>
  *
  * <p>
@@ -51,6 +52,7 @@ final class SnapshotCodec implements MessageCodec<SnapshotMessage>
     @Override
     public void write(NetWriter writer, SnapshotMessage message)
     {
+        writer.writeVarInt(message.getEpoch());
         writer.writeVarInt(message.getFrameAck() + 1);
         writer.writeVarInt(SnapshotMessage.encodeLead(message.getLead()));
         message.writeTo(writer);
@@ -59,8 +61,9 @@ final class SnapshotCodec implements MessageCodec<SnapshotMessage>
     @Override
     public SnapshotMessage read(NetReader reader)
     {
+        final int epoch = reader.readVarInt();
         final int frameAck = reader.readVarInt();
-        if (frameAck < 0)
+        if (epoch < 0 || frameAck < 0)
         {
             reader.fail();
         }
@@ -69,6 +72,7 @@ final class SnapshotCodec implements MessageCodec<SnapshotMessage>
         {
             reader.fail();
         }
+        received.setEpoch(Math.max(epoch, 0));
         received.setFrameAck(Math.max(frameAck, 0) - 1);
         received.setLead(lead);
         received.copyFrom(reader);

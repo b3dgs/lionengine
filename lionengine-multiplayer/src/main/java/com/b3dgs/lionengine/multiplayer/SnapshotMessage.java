@@ -23,9 +23,10 @@ import com.b3dgs.lionengine.network.NetWriter;
  * The bytes of one encoded snapshot, reused: the value of the message type of the snapshots (ADR-0113, ADR-0115).
  *
  * <p>
- * Every snapshot is preceded on the wire by the acknowledgement of the input frames of its player (varint, the tick of
- * the newest frame the server took from that player plus one, {@code 0} for none, ADR-0118), then by its input lead
- * (varint, {@code 0} for none, otherwise the zigzag form of the lead plus one, ADR-0125), held apart from the bytes by
+ * Every snapshot is preceded on the wire by the world epoch of its server world (varint, ADR-0130), the
+ * acknowledgement of the input frames of its player (varint, the tick of the newest frame the server took from that
+ * player plus one, {@code 0} for none, ADR-0118), then by its input lead (varint, {@code 0} for none, otherwise the
+ * zigzag form of the lead plus one, ADR-0125), held apart from the bytes by {@link #getEpoch()},
  * {@link #getFrameAck()} and {@link #getLead()}.
  * </p>
  *
@@ -81,6 +82,8 @@ final class SnapshotMessage
     private byte[] data;
     /** The number of bytes used. */
     private int length;
+    /** The world epoch. */
+    private int epoch;
     /** The tick of the newest input frame acknowledged, {@link PlayerBaseline#NONE} for none. */
     private int frameAck = PlayerBaseline.NONE;
     /** The input lead, {@link #NO_LEAD} for none. */
@@ -157,6 +160,26 @@ final class SnapshotMessage
     SnapshotMessage(int capacity)
     {
         data = new byte[capacity];
+    }
+
+    /**
+     * Sets the world epoch.
+     *
+     * @param value The epoch of the server world, not negative.
+     */
+    void setEpoch(int value)
+    {
+        epoch = value;
+    }
+
+    /**
+     * Returns the world epoch.
+     *
+     * @return The epoch of the server world.
+     */
+    int getEpoch()
+    {
+        return epoch;
     }
 
     /**
@@ -338,6 +361,7 @@ final class SnapshotMessage
      */
     void copyFrom(SnapshotMessage other)
     {
+        epoch = other.epoch;
         frameAck = other.frameAck;
         lead = other.lead;
         length = 0;

@@ -165,6 +165,9 @@ AGENTS.md section 7 and implementation-guide section 9 list what a batch updates
 grep before editing, for example `grep -rn -i "batch <n>\|next batch\|<old value>" docs` and the placeholder
 row of `docs/api-index.md`. Run `python3 -I scripts/check-docs.py` after the last edit.
 
+- `check-api-index.py` accepts only public compiled main types in the "Entry-point types" column of `api-index.md`: name a contract suite or a fake of a test JAR in the "Notes" column instead (multiplayer batch 7).
+- The warm-up install of section 1 compiles the working tree: run it before the first edit, or it stops at a module left half-edited and the modules after it (`examples`, `showcase`) are not installed (multiplayer batch 7).
+
 ## 6. Pull request and merge
 
 - Branch from `origin/rewrite/v11`, open the pull request against `rewrite/v11`, ready for review, with the

@@ -31,7 +31,7 @@ package com.b3dgs.lionengine.multiplayer;
 final class ClientSnapshots
 {
     /** The newest snapshot received. */
-    private final SnapshotInbox inbox = new SnapshotInbox();
+    private final SnapshotInbox inbox;
     /** The snapshots applied, in complete form. */
     private final AppliedSnapshots history = new AppliedSnapshots();
     /** The rebuilder of the deltas. */
@@ -49,9 +49,11 @@ final class ClientSnapshots
      * Creates the snapshots of a client world.
      *
      * @param schema The schema.
+     * @param epoch The world epoch of the client world, not negative.
      */
-    ClientSnapshots(ReplicationSchema schema)
+    ClientSnapshots(ReplicationSchema schema, int epoch)
     {
+        inbox = new SnapshotInbox(epoch);
         rebuilder = new DeltaRebuilder(schema);
     }
 

@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.network.PlayerList;
  * keeps its baseline. The state of a player is created at its first snapshot (a warm-up cost) and given to the next
  * player once its player left; the steady state allocates nothing. Each snapshot starts with the acknowledgement of
  * the input frames of its player, the tick of the newest frame the server took from it (ADR-0118), then its input
- * lead, the smallest margin of the frames taken from it since its previous snapshot (ADR-0125).
+ * lead, the smallest margin of the frames taken from it since its previous snapshot (ADR-0125), both after the world
+ * epoch of the server world (ADR-0130).
  * </p>
  */
 final class ServerSnapshots
@@ -44,6 +45,8 @@ final class ServerSnapshots
     private final MessageType<SnapshotMessage> snapshotType;
     /** The encoder of the captures. */
     private final SnapshotEncoder encoder;
+    /** The world epoch. */
+    private final int epoch;
     /** The captures kept. */
     private final SnapshotHistory history;
     /** The writer of the snapshot of a player. */
@@ -65,11 +68,13 @@ final class ServerSnapshots
      * @param server The session.
      * @param schema The schema.
      * @param encoder The encoder of the captures.
+     * @param epoch The world epoch of the server world, not negative.
      */
-    ServerSnapshots(NetworkServer server, ReplicationSchema schema, SnapshotEncoder encoder)
+    ServerSnapshots(NetworkServer server, ReplicationSchema schema, SnapshotEncoder encoder, int epoch)
     {
         this.server = server;
         this.encoder = encoder;
+        this.epoch = epoch;
         snapshotType = schema.getSnapshotType();
         history = new SnapshotHistory(server.getConfig().getSnapshotInterval());
     }
@@ -209,9 +214,11 @@ final class ServerSnapshots
             final long[] baseRelevant = player.getRelevance(history.slotOf(baseline.getTick()));
             body = writer.writeDelta(capture, relevant, baseline, baseRelevant);
         }
+        writer.getMessage().setEpoch(epoch);
         writer.getMessage().setFrameAck(frameAck);
         writer.getMessage().setLead(lead);
         final int size = body
+                         + SnapshotMessage.sizeOfVarInt(epoch)
                          + SnapshotMessage.sizeOfVarInt(frameAck + 1)
                          + SnapshotMessage.sizeOfVarInt(SnapshotMessage.encodeLead(lead));
         final int maxSize = server.getMaxFragmentedSize(playerId, maxFragments);

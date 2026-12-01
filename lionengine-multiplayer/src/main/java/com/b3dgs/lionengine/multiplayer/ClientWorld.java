@@ -26,8 +26,8 @@ import com.b3dgs.lionengine.network.NetworkClient;
 /**
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, mirrors the replicated
  * objects of the server as proxies, and sends the input frames of the local player (REQ-MP-004, REQ-MP-006, REQ-MP-007,
- * REQ-MP-008, REQ-MP-009, REQ-MP-010, REQ-MP-011, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0123, ADR-0125,
- * ADR-0128).
+ * REQ-MP-008, REQ-MP-009, REQ-MP-010, REQ-MP-011, REQ-MP-015, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118,
+ * ADR-0123, ADR-0125, ADR-0128, ADR-0130).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -149,6 +149,14 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * </p>
  *
  * <p>
+ * <b>World epoch.</b> A client world is created with the world epoch of the server world it mirrors
+ * ({@link ServerWorld#FIRST_EPOCH} by default), which the game carries in its level-change message and in what it sends
+ * a player joining during the level. A snapshot of another epoch, sent by the previous server world of the session or
+ * arriving late after a level change, is dropped whole, its acknowledgement of the input frames and its input lead
+ * included, and counted by {@link #getForeignSnapshots()}.
+ * </p>
+ *
+ * <p>
  * <b>Structural rule.</b> Game code on a client does not create or remove replicated objects, nor remove their
  * replicated traits: adding or removing {@link Replicated} or {@link NetProxy}, removing a replicated object, or
  * removing a replicated trait of the schema from it fails at the flush with {@link IllegalStateException}, and the
@@ -224,12 +232,14 @@ public final class ClientWorld
     private int corrections;
     /** The snapshots taken without replay. */
     private int snaps;
+    /** The world epoch. */
+    private final int epoch;
     /** {@code true} once closed. */
     private boolean closed;
 
     /**
-     * Creates the client world of a world and a session, registers {@link Replicated} and {@link NetProxy} in the
-     * world, and starts listening to the snapshots.
+     * Creates the client world of a world and a session, of the world epoch {@link ServerWorld#FIRST_EPOCH}, registers
+     * {@link Replicated} and {@link NetProxy} in the world, and starts listening to the snapshots.
      *
      * @param world The world (never {@code null}), {@link Replicated} and {@link NetProxy} not registered in it yet.
      * @param client The session (never {@code null}), created with the configuration returned by the
@@ -241,9 +251,33 @@ public final class ClientWorld
      */
     public ClientWorld(World world, NetworkClient client, ReplicationSchema schema)
     {
+        this(world, client, schema, ServerWorld.FIRST_EPOCH);
+    }
+
+    /**
+     * Creates the client world of a world and a session, of a world epoch, registers {@link Replicated} and
+     * {@link NetProxy} in the world, and starts listening to the snapshots.
+     *
+     * @param world The world (never {@code null}), {@link Replicated} and {@link NetProxy} not registered in it yet.
+     * @param client The session (never {@code null}), created with the configuration returned by the
+     *            {@code configure} method of this schema.
+     * @param schema The schema (never {@code null}).
+     * @param epoch The world epoch of the server world this world mirrors ({@link ServerWorld#getEpoch()}), not
+     *            negative: only its snapshots are applied.
+     * @throws IllegalArgumentException If an argument is {@code null}, the epoch is negative, or the configuration of
+     *             the session does not come from this schema.
+     * @throws IllegalStateException If the world failed or is flushing.
+     * @since 11.0.0
+     */
+    public ClientWorld(World world, NetworkClient client, ReplicationSchema schema, int epoch)
+    {
         if (world == null || client == null || schema == null)
         {
             throw new IllegalArgumentException("Missing world, client or schema");
+        }
+        if (epoch < 0)
+        {
+            throw new IllegalArgumentException("World epoch is negative: " + epoch);
         }
         if (client.getConfig().getExtraContentHash() != schema.hash())
         {
@@ -255,7 +289,8 @@ public final class ClientWorld
         };
         client.addMessageListener(schema.getInputType(), probe);
         client.removeMessageListener(schema.getInputType(), probe);
-        snapshots = new ClientSnapshots(schema);
+        snapshots = new ClientSnapshots(schema, epoch);
+        this.epoch = epoch;
         client.addMessageListener(schema.getSnapshotType(), snapshots.getInbox());
         this.world = world;
         this.client = client;
@@ -595,6 +630,27 @@ public final class ClientWorld
     public int getDroppedSnapshots()
     {
         return snapshots.getDropped();
+    }
+
+    /**
+     * Returns the world epoch: only the snapshots of this epoch are applied.
+     *
+     * @return The epoch given at construction.
+     */
+    public int getEpoch()
+    {
+        return epoch;
+    }
+
+    /**
+     * Returns the snapshots dropped because they carried another world epoch than this client world's: snapshots of
+     * the previous server world of the session, arriving after a level change.
+     *
+     * @return The count since the creation.
+     */
+    public int getForeignSnapshots()
+    {
+        return snapshots.getInbox().getForeign();
     }
 
     /**
