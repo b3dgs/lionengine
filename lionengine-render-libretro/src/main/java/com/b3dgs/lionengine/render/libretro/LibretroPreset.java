@@ -312,17 +312,6 @@ final class LibretroPreset
     }
 
     /**
-     * Returns the line of the shader of a pass.
-     *
-     * @param pass The pass, from {@code 0}.
-     * @return The line, from {@code 1}.
-     */
-    int getShaderLine(int pass)
-    {
-        return entries.getLine(SHADER + pass);
-    }
-
-    /**
      * Returns a pass.
      *
      * @param pass The pass, from {@code 0}.
