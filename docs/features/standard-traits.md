@@ -48,7 +48,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 5. `Jumpable` and `Jump` (`REQ-STD-004`); done on 2026-11-28 with the jump held flag, the readable coyote and buffer times remaining and `REQ-STD-011` for its system (ADR-0084).
 6. Pipeline documentation, example and extension guide (`REQ-STD-007`, `REQ-STD-008`); done on 2026-11-28 with the pipeline integration test driven by the game loop, the dependency check and the game-defined `Patrol` example, closing `REQ-TRAIT-001` and `REQ-TRAIT-002` (ADR-0085).
 7. Extra excluded trait types at system creation (`REQ-STD-011`); may be done with any earlier batch (done for `TransformCaptureSystem` and `MovementSystem` by batch 1, for `GravitySystem` and `LifetimeSystem` by batch 2, for `CollisionSystem` by batch 3, for its tile push-out by batch 4 and for `JumpSystem` by batch 5: done for every standard system).
-8. Factories of the standard ids `lionengine:transformable` to `lionengine:lifetime` registered in the trait factory registry of `ecs.md` batch 7, each reading the parameter object of its trait with the defaults of this page (`REQ-RT-007`, `REQ-DEF-002`, ADR-0032, ADR-0117); after `ecs.md` batch 7.
+8. Factories of the standard ids `lionengine:transformable` to `lionengine:lifetime` registered in the trait factory registry of `ecs.md` batch 7 (a `TraitFactory` per standard trait for `TraitFactoryRegistry`, each bound to the contract suite `TraitFactoryContract` of the `ecs` test JAR, ADR-0134), each reading the parameter object of its trait with the defaults of this page (`REQ-RT-007`, `REQ-DEF-002`, ADR-0032, ADR-0117); after `ecs.md` batch 7.
 
 ## State (2026-11-28)
 

@@ -6,8 +6,8 @@
 - Roadmap phase: Phase 3, see `roadmap.md` (needs the Phase 0 build skeleton)
 - Flow: B of [`change-process.md`](../change-process.md) (new module `ecs`); ADRs written and accepted
 - Affected modules: `ecs`, `core`, `test-support`, `examples`
-- Requirements: `REQ-ECS-001` to `REQ-ECS-013`, `REQ-WORLD-001`, `REQ-OBJ-001`, `REQ-OBJ-002`, `REQ-DET-001`, `REQ-DET-003`
-- Applicable ADRs: [`ADR-0011`](../decisions/0011-ecs-dynamic-objects-traits-and-standard-traits.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md)
+- Requirements: `REQ-ECS-001` to `REQ-ECS-013`, `REQ-WORLD-001`, `REQ-OBJ-001`, `REQ-OBJ-002`, `REQ-DET-001`, `REQ-DET-003`; `REQ-RT-007`, `REQ-DEF-001`, `REQ-DEF-002` (batch 7)
+- Applicable ADRs: [`ADR-0011`](../decisions/0011-ecs-dynamic-objects-traits-and-standard-traits.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) and [`ADR-0117`](../decisions/0117-multicast-lock-holder-definition-file-batches-audio-background-pause-and-android-benchmark-device.md) (batch 7)
 - Open questions involved: none (`OQ-177`, the Android reference device, and `OQ-178`, the batch of the object definition files, are resolved by ADR-0117)
 
 ## Objective
@@ -42,9 +42,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 4. Events and system ordering (`REQ-ECS-007`, `REQ-ECS-008`, `REQ-ECS-013`).
 5. Random source (`REQ-DET-003`).
 6. Benchmark and allocation check at 1,000 objects × 4 traits; primitive arrays for `Transformable` and `Movable` only if the budget is missed (`REQ-ECS-009`).
-7. Object definition files (ADR-0117): a trait factory registry per world (trait registry id to a factory reading its parameter object) and an object factory reading a `lionengine.object` file through the strict JSON reader of `core`, queuing the create and one add per trait for the next flush; unknown id, duplicate registration, invalid parameter and unread field fail as `REQ-RT-007`, `REQ-DEF-001` and `REQ-DEF-002` state (ADR-0032). The signatures are proposed by the batch. The standard factories come with `standard-traits.md` batch 8.
+7. Object definition files (ADR-0117): a trait factory registry per world (trait registry id to a factory reading its parameter object) and an object factory reading a `lionengine.object` file through the strict JSON reader of `core`, queuing the create and one add per trait for the next flush; unknown id, duplicate registration, invalid parameter and unread field fail as `REQ-RT-007`, `REQ-DEF-001` and `REQ-DEF-002` state (ADR-0032). The signatures are proposed by the batch. The standard factories come with `standard-traits.md` batch 8. Done on 2026-12-01 (ADR-0134).
 
-## State (2026-11-27)
+## State (2026-12-01)
 
 Batch 1 (2026-11-27), IDs, world, creation and removal, liveness and the explicit flush, with the example `ObjectLifecycleExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0074](../decisions/0074-ecs-object-ids-world-creation-removal-and-flush.md) (owner delegation):
 - `World` (`new World()` with `WorldConfig.DEFAULT`, or `new World(config)`) and `WorldConfig(objectCapacity)`, 1,024 by default, at most 2<sup>30</sup>; `World.NO_OBJECT` is `0`.
@@ -96,7 +96,16 @@ Batch 6 (2026-11-27), the benchmark and allocation check at 1,000 objects × 4 t
 - Measured on the reference runner (`testing.md`, "Measured budgets"): a median step of 14.6 µs at 1,000 objects × 4 traits (99th percentile 24.4 µs) and 177.3 µs at 10,000, far under 1 ms, so the traits stay pooled instances in dense arrays and `Transformable` and `Movable` do not move to primitive arrays (ADR-0030, decision 4). Measured again on the standard traits by standard-traits batch 2: a median step of 29.1 µs at 1,000 objects × 4 traits (99th percentile 44.0 µs) and 354.1 µs at 10,000, still far under 1 ms (ADR-0081, decision 10).
 - Android: the measurement is deferred: the DEX job runs on an emulator, not the reference device; ADR-0117 names it (a physical mid-range phone of about 2015, API 21 to 23) and the benchmark is ported to it by [`android-frontend.md`](android-frontend.md) batch 6. `ecs` main code is unchanged; the test code uses plain arrays.
 
-Batches 1 to 6 are done. Remaining from this page: batch 7, the object definition files (`lionengine.object`, ADR-0032, ADR-0117), and the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`.
+Batch 7 (2026-12-01), the trait factory registry and the object definition files, with the example `ObjectDefinitionExample` (game-defined ids `example:fuse` and `example:spot`) and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0134](../decisions/0134-ecs-trait-factory-registry-and-object-definition-files.md) (owner answers and delegation):
+- `TraitFactoryRegistry`, created by the game for one world (`new TraitFactoryRegistry(world)`), `register(id, storage, factory)` per trait type a file may name; never a singleton, never owned by the world: several registries may serve one world, registries of different worlds are independent. It wraps the `Registry` of `core`: ids `namespace:name` (`REQ-DEF-003`), duplicates and unknown ids refused. Two ids may share a storage; a file names a trait type once.
+- `TraitFactory<T>`: `TraitInitializer<T> read(Configuration parameters)`, called once when a definition is read, reading every parameter with its default and checking it; `TraitInitializer<T>`: `void initialize(T trait)`, called on the pooled instance of each created object, writing fields only.
+- `ObjectDefinition.read(JsonValue root, TraitFactoryRegistry registry)` reads a `lionengine.object` file of version 1 (`FORMAT`, `VERSION`, `TRAITS`): `traits` required, possibly empty, in file order, `comment` allowed; the caller opens and parses the file. `create()` records the create and one add per trait, each instance initialized, and returns the pending object ID; the flush fires the created event then the trait added events in file order. Reading changes nothing in the world.
+- Every file and id error is a `DefinitionException` with the source, line, column, JSON path, id and parameter: invalid, duplicate or unknown id, missing, mistyped or invalid parameter, parameter or root member not read, unknown format, newer version, missing `traits`, repeated trait type. `null` arguments and a storage of another world are an `IllegalArgumentException`; a factory returning `null` an `IllegalStateException`.
+- Creating from a read definition allocates nothing while the capacities fit (measured by the contract suite over 1,000 objects replaced per round).
+- The contract suite `TraitFactoryContract<T>` of the `ecs` test JAR, bound by every trait factory (every parameter, the defaults, an unknown parameter, a comment, each invalid parameter, a reusable definition, no allocation); `ecs` binds it with a test factory, `standard-traits` batch 8 with each standard factory.
+- Tests: `TraitFactoryRegistryTest`, `ObjectDefinitionTest`, `HealthFactoryContractTest`, `ObjectDefinitionExampleTest`; the device test `EcsTest.testObjectDefinition`.
+
+Batches 1 to 7 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids come with `standard-traits.md` batch 8.
 
 ## Lifecycle and concurrency
 
@@ -122,4 +131,4 @@ No unit of its own (systems receive the step in seconds). Plain Java arrays only
 - [ ] Requirements `REQ-ECS-001` to `REQ-ECS-013` verified (all covered by tests; `REQ-ECS-009` on the standard traits and systems since standard-traits batch 2, ADR-0079, ADR-0081).
 - [x] Automated tests added and passing; complete Javadoc.
 - [x] Headless example (game-defined trait and system) and `api-index.md` entry.
-- [ ] No forbidden coupling; Android/DEX compatibility verified (verified for batches 1 to 5 by the DEX job and `EcsTest`; the Android benchmark waits for the Android frontend, ADR-0117).
+- [ ] No forbidden coupling; Android/DEX compatibility verified (verified for batches 1 to 5 and 7 by the DEX job and `EcsTest`; the Android benchmark waits for the Android frontend, ADR-0117).

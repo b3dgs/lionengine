@@ -17,6 +17,6 @@
 
 /**
  * The object model: world, object identifiers, trait registry and storage, cached queries, deferred structural changes,
- * events and system ordering.
+ * events, system ordering, and objects created from definition files.
  */
 package com.b3dgs.lionengine.ecs;
