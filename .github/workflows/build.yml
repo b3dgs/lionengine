@@ -265,11 +265,12 @@ jobs:
       - name: Install the engine modules in the local Maven repository
         run: mvn -B -ntp install -DskipTests
 
-      - name: Lint NewApi on the shared sources, D8 and R8 builds, DEX content, test APK, Android examples
+      - name: Lint NewApi on the shared sources, JVM tests of the Android modules, D8 and R8 builds, DEX content, test APK, Android examples
         working-directory: android
         run: >
           ./gradlew --no-daemon
           :api-lint:lintDebug
+          :input-android:testDebugUnitTest
           :verification:verifyDebugDex
           :verification:verifyReleaseDex
           :verification:assembleDebugAndroidTest
@@ -308,6 +309,8 @@ jobs:
             android/platform-android/build/reports/
             android/resources-android/build/reports/
             android/graphics-android/build/reports/
+            android/input-android/build/reports/
+            android/input-android/build/test-results/
             android/examples/build/reports/
             android/verification/build/reports/
             android/verification/build/outputs/androidTest-results/

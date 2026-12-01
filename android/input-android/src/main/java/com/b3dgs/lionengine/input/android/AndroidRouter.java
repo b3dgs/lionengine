@@ -1,0 +1,176 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.input.android;
+
+import java.util.List;
+
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.Bindings;
+import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.platform.CloseListener;
+
+/**
+ * Routing of the Android input, already read from its events, to the engine devices: the keys and touches to the
+ * built-in device, the gamepad buttons, axes and hat to the gamepad slots, the focus loss to every device, and the
+ * close request of the back key vetoed while the state of the built-in device binds {@link Key#BACK} (REQ-IN-002,
+ * REQ-IN-005, ADR-0097, ADR-0099, ADR-0121).
+ *
+ * <p>
+ * Key routing: the back key always goes to the built-in device as {@link Key#BACK}, whatever device sent it; a key
+ * from a gamepad (its source has the gamepad class) goes to the slot of that gamepad by the gamepad table of
+ * {@link AndroidCodes}, any other key to the built-in device by the keyboard table. A repeated key down is not a press.
+ * A key with an engine code is consumed, any other is passed on, so the system keeps its keys (volume, media).
+ * </p>
+ *
+ * <p>
+ * Threads: the routing methods from the main thread, the platform thread of the devices;
+ * {@link #setState(InputState)} and {@link #onCloseRequested()} on the runtime thread (or the state before the loop
+ * starts). Plain Java, allocation-free per event.
+ * </p>
+ */
+final class AndroidRouter implements CloseListener
+{
+    /** Events of the built-in device: keys and touches. */
+    private final DeviceEvents keys;
+    /** Touch pointers of the built-in device. */
+    private final AndroidTouches touches;
+    /** Gamepad slots. */
+    private final AndroidGamepads gamepads;
+    /** State the built-in device is attached to, {@code null} when detached. */
+    private volatile InputState state;
+
+    /**
+     * Creates the routing.
+     *
+     * @param keys The events of the built-in device.
+     * @param gamepads The gamepad slots.
+     */
+    AndroidRouter(DeviceEvents keys, AndroidGamepads gamepads)
+    {
+        this.keys = keys;
+        this.gamepads = gamepads;
+        touches = new AndroidTouches(keys);
+    }
+
+    /**
+     * Tells whether a table binds a code.
+     *
+     * @param bindings The bindings.
+     * @param code The code.
+     * @return {@code true} if an action binds it.
+     */
+    private static boolean binds(Bindings bindings, int code)
+    {
+        final List<Action> actions = bindings.getActions();
+        boolean bound = false;
+        for (int i = 0; i < actions.size() && !bound; i++)
+        {
+            final int[] codes = bindings.getCodes(actions.get(i));
+            for (int j = 0; j < codes.length && !bound; j++)
+            {
+                bound = codes[j] == code;
+            }
+        }
+        return bound;
+    }
+
+    /**
+     * Routes a key down or up.
+     *
+     * @param keyCode The Android key code.
+     * @param gamepad {@code true} if the source of the key has the gamepad class.
+     * @param id The Android device id of the source.
+     * @param down {@code true} for a key down, {@code false} for a key up.
+     * @param repeat The repeat count of a key down, {@code 0} for the first one.
+     * @return {@code true} if the key has an engine code (consumed), {@code false} to pass it on.
+     */
+    boolean key(int keyCode, boolean gamepad, int id, boolean down, int repeat)
+    {
+        final boolean toGamepad = gamepad && AndroidCodes.key(keyCode) != Key.BACK;
+        final int code = toGamepad ? AndroidCodes.button(keyCode) : AndroidCodes.key(keyCode);
+        if (code != AndroidCodes.NONE && (!down || repeat == 0))
+        {
+            if (toGamepad)
+            {
+                gamepads.button(id, code, down);
+            }
+            else if (down)
+            {
+                keys.press(code);
+            }
+            else
+            {
+                keys.release(code);
+            }
+        }
+        return code != AndroidCodes.NONE;
+    }
+
+    /**
+     * Returns the touch pointers of the built-in device.
+     *
+     * @return The touches.
+     */
+    AndroidTouches getTouches()
+    {
+        return touches;
+    }
+
+    /**
+     * Returns the gamepad slots.
+     *
+     * @return The gamepads.
+     */
+    AndroidGamepads getGamepads()
+    {
+        return gamepads;
+    }
+
+    /**
+     * Releases what every device holds, when the window loses the focus; the touch positions are kept.
+     */
+    void focusLost()
+    {
+        keys.releaseAll();
+        gamepads.releaseAll();
+    }
+
+    /**
+     * Sets the state the built-in device is attached to.
+     *
+     * @param attached The state, {@code null} when detached.
+     */
+    void setState(InputState attached)
+    {
+        state = attached;
+    }
+
+    /**
+     * Vetoes the close request of the back key while the state of the built-in device binds {@link Key#BACK}: the game
+     * plays it as a key; otherwise the back key closes the game as without an adapter.
+     *
+     * @return {@code false} to veto the close, {@code true} to accept it.
+     */
+    @Override
+    public boolean onCloseRequested()
+    {
+        final InputState current = state;
+        return current == null || !binds(current.getBindings(), Key.BACK);
+    }
+}

@@ -1,0 +1,275 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.input.android;
+
+import java.util.Arrays;
+
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputDevice;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.PointerConversion;
+
+/**
+ * Gamepad slots: one engine device per slot, each kept by a plugged gamepad for as long as it stays connected
+ * (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0121).
+ *
+ * <p>
+ * There are {@link #SLOTS} slots, one per device index after the built-in device: slot {@code s} is the device of
+ * index {@code s + 1}, created detached and disconnected, so that a game attaches the slots it waits on before any
+ * gamepad is plugged. A gamepad, named by its Android device id, takes the lowest free slot when it connects (when
+ * the system reports it, or at its first button or axis if that comes first) and posts its connection; it keeps the
+ * slot until it disconnects, which posts the disconnection (releasing what it held) and frees the slot. A gamepad that
+ * connects while every slot is taken is ignored. Buttons are pressed and released by their engine code, axes take
+ * their raw values (the dead zone is the state's), and the hat posts the D-pad: a hat value below {@code -0.5} presses
+ * the left or up button, above {@code 0.5} the right or down button, the other released.
+ * </p>
+ *
+ * <p>
+ * Called from the main thread, the platform thread of the devices; plain Java, allocation-free.
+ * </p>
+ */
+final class AndroidGamepads
+{
+    /** Number of slots: every device index after the built-in device ({@link InputState#DEVICES} minus one). */
+    static final int SLOTS = InputState.DEVICES - 1;
+
+    /** No slot. */
+    private static final int FREE = -1;
+    /** Hat value beyond which a direction of the D-pad is pressed. */
+    private static final double HAT = 0.5;
+
+    /** Events of each slot. */
+    private final DeviceEvents[] events = new DeviceEvents[SLOTS];
+    /** Device of each slot, given to the game. */
+    private final InputDevice[] devices = new InputDevice[SLOTS];
+    /** Android device id of each slot, {@link #FREE} when free. */
+    private final int[] ids = new int[SLOTS];
+
+    /**
+     * Creates the slots, disconnected and detached.
+     *
+     * @param inbox The inbox of the loop.
+     * @param conversion The pointer conversion of the devices (unused by a gamepad, required by its events).
+     */
+    AndroidGamepads(Inbox inbox, PointerConversion conversion)
+    {
+        Arrays.fill(ids, FREE);
+        for (int slot = 0; slot < SLOTS; slot++)
+        {
+            events[slot] = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion, slot + 1, false);
+            devices[slot] = new AndroidGamepad(events[slot]);
+        }
+    }
+
+    /**
+     * Returns the device of a slot.
+     *
+     * @param slot The slot, in {@code [0, }{@link #SLOTS}{@code )}.
+     * @return The device, of index {@code slot + 1}.
+     * @throws IllegalArgumentException If the slot is out of range.
+     */
+    InputDevice getDevice(int slot)
+    {
+        if (slot < 0 || slot >= SLOTS)
+        {
+            throw new IllegalArgumentException("Gamepad slot out of [0, " + SLOTS + "): " + slot);
+        }
+        return devices[slot];
+    }
+
+    /**
+     * Connects a gamepad: it takes the lowest free slot, which posts its connection. Nothing when it already has a
+     * slot or every slot is taken.
+     *
+     * @param id The Android device id.
+     * @return The slot of the gamepad, {@code -1} if it has none.
+     */
+    int connect(int id)
+    {
+        int slot = slotOf(id);
+        if (slot == FREE)
+        {
+            slot = slotOf(FREE);
+            if (slot != FREE)
+            {
+                ids[slot] = id;
+                events[slot].connect();
+            }
+        }
+        return slot;
+    }
+
+    /**
+     * Disconnects a gamepad: posts its disconnection, which releases what it held, and frees its slot. Nothing for a
+     * gamepad without slot.
+     *
+     * @param id The Android device id.
+     */
+    void disconnect(int id)
+    {
+        final int slot = slotOf(id);
+        if (slot != FREE)
+        {
+            events[slot].disconnect();
+            ids[slot] = FREE;
+        }
+    }
+
+    /**
+     * Tells whether a gamepad has a slot.
+     *
+     * @param id The Android device id.
+     * @return {@code true} if it has one.
+     */
+    boolean isConnected(int id)
+    {
+        return slotOf(id) != FREE;
+    }
+
+    /**
+     * Presses or releases a button of a gamepad, connecting it first.
+     *
+     * @param id The Android device id.
+     * @param code The engine code of the button.
+     * @param down {@code true} for a press, {@code false} for a release.
+     */
+    void button(int id, int code, boolean down)
+    {
+        final int slot = connect(id);
+        if (slot != FREE)
+        {
+            if (down)
+            {
+                events[slot].press(code);
+            }
+            else
+            {
+                events[slot].release(code);
+            }
+        }
+    }
+
+    /**
+     * Sets the raw value of an axis of a gamepad, connecting it first.
+     *
+     * @param id The Android device id.
+     * @param axis The engine axis code.
+     * @param value The raw value.
+     */
+    void axis(int id, int axis, double value)
+    {
+        final int slot = connect(id);
+        if (slot != FREE)
+        {
+            events[slot].axis(axis, value);
+        }
+    }
+
+    /**
+     * Sets the hat of a gamepad, connecting it first: posts the D-pad buttons it presses and releases.
+     *
+     * @param id The Android device id.
+     * @param x The horizontal hat value, {@code -1} left, {@code 1} right.
+     * @param y The vertical hat value, {@code -1} up, {@code 1} down.
+     */
+    void hat(int id, double x, double y)
+    {
+        final int slot = connect(id);
+        if (slot != FREE)
+        {
+            direction(events[slot], x, GamepadButton.DPAD_LEFT, GamepadButton.DPAD_RIGHT);
+            direction(events[slot], y, GamepadButton.DPAD_UP, GamepadButton.DPAD_DOWN);
+        }
+    }
+
+    /**
+     * Releases what every connected gamepad holds, on focus loss.
+     */
+    void releaseAll()
+    {
+        for (int slot = 0; slot < SLOTS; slot++)
+        {
+            if (ids[slot] != FREE)
+            {
+                events[slot].releaseAll();
+            }
+        }
+    }
+
+    /**
+     * Returns the number of events the slots dropped.
+     *
+     * @return The dropped events of every slot.
+     */
+    long getDroppedCount()
+    {
+        long dropped = 0L;
+        for (int slot = 0; slot < SLOTS; slot++)
+        {
+            dropped += events[slot].getDroppedCount();
+        }
+        return dropped;
+    }
+
+    /**
+     * Returns the slot of a gamepad.
+     *
+     * @param id The Android device id, or {@link #FREE} for the lowest free slot.
+     * @return The slot, {@link #FREE} if none.
+     */
+    private int slotOf(int id)
+    {
+        int found = FREE;
+        for (int slot = 0; slot < SLOTS && found == FREE; slot++)
+        {
+            if (ids[slot] == id)
+            {
+                found = slot;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Posts one direction of the hat as two D-pad buttons.
+     *
+     * @param pad The events of the gamepad.
+     * @param value The hat value of the direction.
+     * @param negative The button of the negative side.
+     * @param positive The button of the positive side.
+     */
+    private static void direction(DeviceEvents pad, double value, int negative, int positive)
+    {
+        if (value < -HAT)
+        {
+            pad.release(positive);
+            pad.press(negative);
+        }
+        else if (value > HAT)
+        {
+            pad.release(negative);
+            pad.press(positive);
+        }
+        else
+        {
+            pad.release(negative);
+            pad.release(positive);
+        }
+    }
+}

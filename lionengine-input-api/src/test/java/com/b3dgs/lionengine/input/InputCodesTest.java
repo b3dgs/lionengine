@@ -80,7 +80,7 @@ final class InputCodesTest
     {
         final Set<Integer> codes = new HashSet<>();
 
-        assertEquals(69, check(Key.class, InputCodes.KEY_PREFIX, 0x0100, codes));
+        assertEquals(70, check(Key.class, InputCodes.KEY_PREFIX, 0x0100, codes));
         assertEquals(3, check(PointerButton.class, InputCodes.POINTER_PREFIX, 0x0200, codes));
         assertEquals(14, check(GamepadButton.class, InputCodes.GAMEPAD_PREFIX, 0x0300, codes));
         assertEquals(6, check(GamepadAxis.class, InputCodes.GAMEPAD_AXIS_PREFIX, 0x0400, codes));
@@ -145,7 +145,7 @@ final class InputCodesTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        -1, 0, 0x00FF, 0x0145, 0x0203, 0x030E, 0x0406, 0x04FF, 0x0500, Integer.MAX_VALUE, Integer.MIN_VALUE
+        -1, 0, 0x00FF, 0x0146, 0x0203, 0x030E, 0x0406, 0x04FF, 0x0500, Integer.MAX_VALUE, Integer.MIN_VALUE
     })
     void testUnknownCode(int code)
     {

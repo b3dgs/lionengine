@@ -9,6 +9,8 @@
  *   OpenGL ES 2.0 surface (ADR-0114) and the Wi-Fi multicast lock capability (ADR-0110);
  * - resources-android and graphics-android: the Android library modules of the asset provider and of the image decoder
  *   over BitmapFactory (ADR-0116);
+ * - input-android: the Android library module of the keys, touches and gamepads of the Android platform (ADR-0121),
+ *   whose plain-Java parts are tested on the JVM by its unit tests (JUnit 6 at the version of the aggregator, ADR-0050);
  * - verification: an application that depends on the installed shared modules and on the Android modules, so that D8
  *   (debug) and R8 (release) process them; its instrumentation tests run on an API 21 emulator;
  * - examples: an application running the engine examples on a device with the Android platform (ADR-0114).
@@ -74,6 +76,9 @@ fun readPom(file: File): Element =
 val repositoryRoot: File = rootDir.parentFile
 val aggregator: Element = readPom(repositoryRoot.resolve("pom.xml"))
 val engineVersion: String = checkNotNull(childText(aggregator, "version")) { "No version in the aggregator pom.xml" }
+val junitVersion: String = checkNotNull(
+    children(aggregator, "properties").firstNotNullOfOrNull { childText(it, "junit.version") },
+) { "No junit.version in the aggregator pom.xml" }
 val modules: List<String> = children(aggregator, "modules").flatMap { children(it, "module") }.map { it.textContent.trim() }
 val sharedModules: List<String> = modules.filter { module ->
     val properties = children(readPom(repositoryRoot.resolve("$module/pom.xml")), "properties")
@@ -83,7 +88,16 @@ check(sharedModules.isNotEmpty()) { "No shared module found in the aggregator po
 
 gradle.extra["lionengine.repositoryRoot"] = repositoryRoot
 gradle.extra["lionengine.version"] = engineVersion
+gradle.extra["lionengine.junitVersion"] = junitVersion
 gradle.extra["lionengine.sharedModules"] = sharedModules
 
 rootProject.name = "lionengine-android"
-include(":api-lint", ":platform-android", ":resources-android", ":graphics-android", ":verification", ":examples")
+include(
+    ":api-lint",
+    ":platform-android",
+    ":resources-android",
+    ":graphics-android",
+    ":input-android",
+    ":verification",
+    ":examples",
+)

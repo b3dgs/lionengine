@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.platform.android;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -24,6 +25,8 @@ import android.graphics.Point;
 import android.os.Build;
 import android.os.Looper;
 import android.view.Display;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -79,11 +82,18 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * </p>
  *
  * <p>
+ * Input: an input adapter receives the keys, touches, generic motions and window focus of the surface through an
+ * {@link AndroidInputListener} ({@link #addInputListener(AndroidInputListener)}), before the surface's own handling;
+ * the back key, and the back callback from API 33, reach it too, before the close request (ADR-0121).
+ * </p>
+ *
+ * <p>
  * Display: {@link ScreenMode#FULL_WINDOW} only, with the system bars hidden; one display mode, the current mode of the
  * default display (real size in device pixels, refresh rate, bit depth unknown); the rest is reported in the effective
  * result. Capabilities: {@link GlContext} (the binding and the context of the GL thread) and, on a device with Wi-Fi,
- * {@link MulticastLock}. The worker pool has one worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)}
- * and {@link #getView()} on the main thread; the other methods on the runtime thread, which is the GL thread.
+ * {@link MulticastLock}. The worker pool has one worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)},
+ * {@link #getView()} and {@link #addInputListener(AndroidInputListener)} on the main thread; the other methods on the
+ * runtime thread, which is the GL thread.
  * </p>
  *
  * @since 11.0.0
@@ -137,6 +147,8 @@ public final class AndroidPlatform implements Platform
 
     /** Close listeners. */
     private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
+    /** Input listeners, in the order they were added; main thread. */
+    private final List<AndroidInputListener> inputListeners = new ArrayList<>();
     /** Loading workers. */
     private final AndroidWorkerPool workerPool = new AndroidWorkerPool(WORKERS);
     /** Renderer of the surface and GL context capability. */
@@ -213,6 +225,85 @@ public final class AndroidPlatform implements Platform
     public View getView()
     {
         return view;
+    }
+
+    /**
+     * Adds an input listener, which receives the keys, touches, generic motions and window focus of the surface from
+     * the start, before the surface's own handling, in the order the listeners were added (ADR-0121). Main thread,
+     * usually in the {@code onCreate} of the activity, by an input adapter.
+     *
+     * @param listener The listener (never {@code null}).
+     * @throws IllegalArgumentException If {@code listener} is {@code null}.
+     * @throws IllegalStateException If not called on the main thread.
+     * @since 11.0.0
+     */
+    public void addInputListener(AndroidInputListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Input listener must not be null");
+        }
+        checkMainThread();
+        inputListeners.add(listener);
+    }
+
+    /**
+     * Offers a key event of the surface to the input listeners, on the main thread.
+     *
+     * @param event The key event.
+     * @return {@code true} if a listener consumed it.
+     */
+    boolean key(KeyEvent event)
+    {
+        boolean consumed = false;
+        for (int i = 0; i < inputListeners.size() && !consumed; i++)
+        {
+            consumed = inputListeners.get(i).onKey(event);
+        }
+        return consumed;
+    }
+
+    /**
+     * Offers a touch event of the surface to the input listeners, on the main thread.
+     *
+     * @param event The touch event.
+     * @return {@code true} if a listener consumed it.
+     */
+    boolean touch(MotionEvent event)
+    {
+        boolean consumed = false;
+        for (int i = 0; i < inputListeners.size() && !consumed; i++)
+        {
+            consumed = inputListeners.get(i).onTouch(event);
+        }
+        return consumed;
+    }
+
+    /**
+     * Offers a generic motion event of the surface to the input listeners, on the main thread.
+     *
+     * @param event The generic motion event.
+     * @return {@code true} if a listener consumed it.
+     */
+    boolean genericMotion(MotionEvent event)
+    {
+        boolean consumed = false;
+        for (int i = 0; i < inputListeners.size() && !consumed; i++)
+        {
+            consumed = inputListeners.get(i).onGenericMotion(event);
+        }
+        return consumed;
+    }
+
+    /**
+     * Gives a back callback (API 33) to the input listeners as a down then an up event of the back key, then posts the
+     * close request, on the main thread.
+     */
+    void back()
+    {
+        key(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK));
+        key(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
+        requestClose();
     }
 
     /**
@@ -348,12 +439,16 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
-     * Posts a focus change, and hides the system bars again with the focus.
+     * Gives a focus change to the input listeners and posts it, and hides the system bars again with the focus.
      *
      * @param focused {@code true} if the window has the focus.
      */
     void focusChanged(boolean focused)
     {
+        for (int i = 0; i < inputListeners.size(); i++)
+        {
+            inputListeners.get(i).onFocusChanged(focused);
+        }
         post(focused ? PlatformEvent.Kind.FOCUS_GAINED : PlatformEvent.Kind.FOCUS_LOST);
         if (focused)
         {

@@ -168,6 +168,11 @@ public final class Key
     public static final int ALT_LEFT = CONTROL_RIGHT + 1;
     /** The right alt key (alt gr on some layouts). Definition-file name {@code KEY_ALT_RIGHT}. */
     public static final int ALT_RIGHT = ALT_LEFT + 1;
+    /**
+     * The back key of an Android device (its system back key, or the back gesture), which a desktop keyboard does not
+     * have: posted by {@code input-android} only (ADR-0121). Definition-file name {@code KEY_BACK}.
+     */
+    public static final int BACK = ALT_RIGHT + 1;
 
     /** First code of the range, 0x0100. */
     static final int FIRST = A;
@@ -178,7 +183,7 @@ public final class Key
         "W", "X", "Y", "Z", "DIGIT_0", "DIGIT_1", "DIGIT_2", "DIGIT_3", "DIGIT_4", "DIGIT_5", "DIGIT_6", "DIGIT_7",
         "DIGIT_8", "DIGIT_9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "UP", "DOWN",
         "LEFT", "RIGHT", "SPACE", "ENTER", "ESCAPE", "TAB", "BACKSPACE", "INSERT", "DELETE", "HOME", "END", "PAGE_UP",
-        "PAGE_DOWN", "SHIFT_LEFT", "SHIFT_RIGHT", "CONTROL_LEFT", "CONTROL_RIGHT", "ALT_LEFT", "ALT_RIGHT"
+        "PAGE_DOWN", "SHIFT_LEFT", "SHIFT_RIGHT", "CONTROL_LEFT", "CONTROL_RIGHT", "ALT_LEFT", "ALT_RIGHT", "BACK"
     };
 
     /**
