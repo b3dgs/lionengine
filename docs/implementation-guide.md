@@ -39,7 +39,7 @@ JDK 25 and Maven 3.9 (the build refuses an older JDK). From the repository root:
 | The benchmarks only (tag `benchmark`) with their time budgets asserted, as the non-blocking trend job runs them (ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
 | Tests of one module | `mvn -B -pl lionengine-<module> -am test` |
 | Checkstyle only (fast) | `mvn -B validate` |
-| Android/DEX: lint `NewApi` on the shared sources, D8 and R8 builds of the installed modules (Android SDK needed, `ANDROID_HOME` set) | `mvn -B install`, then in `android/`: `./gradlew :api-lint:lintDebug :verification:verifyDebugDex :verification:verifyReleaseDex` |
+| Android/DEX: lint `NewApi` on the shared sources, JVM tests of the Android modules, D8 and R8 builds of the installed modules, the test APK and the Android examples (Android SDK needed, `ANDROID_HOME` set) | `mvn -B install`, then in `android/`: `./gradlew :api-lint:lintDebug :platform-android:testDebugUnitTest :input-android:testDebugUnitTest :audio-android:testDebugUnitTest :verification:verifyDebugDex :verification:verifyReleaseDex :verification:assembleDebugAndroidTest :examples:assembleDebug`, then `python3 -I scripts/check-api-index.py --android` from the repository root |
 | Android/DEX: the device tests and Java feature probes on an API 21 emulator or device (CI job `android`) | in `android/`: `./gradlew :verification:connectedDebugAndroidTest` |
 | Sonar analysis (needs the owner's token) | `mvn -B verify -Psonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs -Dsonar.projectKey=b3dgs_lionengine -Dsonar.token=<token>` |
 | Sonar check before the first push (token from `SONAR_TOKEN`, or injected by the agent proxy of a cloud session) | `python3 -I scripts/check-sonar.py` (`--keep` leaves its SonarCloud analysis branch): analyzes the working tree on the branch `precheck/<git branch>`, prints the open issues that `rewrite/v11` does not have (same rule, file and message) as `rule file:line message` and exits `1` if any remain |
@@ -71,7 +71,7 @@ Runs at `validate` on `src/main/java` and fails on the first error. Tests are no
   - no raw types or unchecked casts;
   - constructors never call an overridable method and never leak `this` (`this-escape`): prefer `final` classes;
   - no deprecated API.
-- **Release level:** shared modules compile with `--release 21`, desktop-only modules (`platform-awt`, `platform-lwjgl`, `render-awt`, `input-awt`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`) with `--release 25` (ADR-0044, ADR-0124; `audio-codec-ogg` is shared since ADR-0126).
+- **Release level:** shared modules compile with `--release 21`, desktop-only modules (`platform-awt`, `platform-lwjgl`, `render-awt`, `input-awt`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`) and the `examples` and `showcase` modules with `--release 25` (ADR-0044, ADR-0124; `audio-codec-ogg` is shared since ADR-0126).
 - **Javadoc:** doclint `all`, failing on any warning, on public and protected members. Every public type, method, constructor, field, enum constant and record component (`@param` in the record comment) is documented; explicit record constructors too. `@since 11.0.0` goes on each public type.
 - **Package rule** (`radial-encapsulation-maven-plugin`, ADR-0015, ADR-0037): inside a module a package may use itself and its ancestors only. A type used by several sub-packages lives in their common ancestor, usually the module's root package. Package names must not be string prefixes of each other (`load` next to `loader`). No module creates a sub-package named like another module's root.
 - **Module rows:** `scripts/check-modules.py` enforces [`architecture/modules.md`](architecture/modules.md): main dependencies within the row; test scope only on the test JARs of modules already depended on, and on `test-support` when it does not depend on you (ADR-0045). The fakes and abstract contract suites of your module's contracts go in its `src/test/java`, published as its test JAR.
@@ -111,7 +111,7 @@ Rules that most often fire on engine code:
 
 ## 6. Android/DEX constraints (shared modules)
 
-Shared code is everything except the seven desktop-only modules (`audio-codec-ogg` is shared since ADR-0126). It must dex and run on API 21 (ADR-0012, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
+Shared code is everything except the eight desktop-only modules (`audio-codec-ogg` is shared since ADR-0126). It must dex and run on API 21 (ADR-0012, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
 - **Forbidden** (failure observed on API 21; alternatives in [`android-compatibility.md`](android-compatibility.md)):
   - qualified enum constants in a pattern `switch` over a sealed interface, virtual threads, `VarHandle` (the build fails);
   - `String.lines()`, `HexFormat`, sequenced-collection methods (`getFirst`, `addFirst`, `reversed`, ... on a `List` or a `LinkedHashSet`), `CharSequence.isEmpty()` (also on a `StringBuilder`), `String.formatted`, `InputStream.readAllBytes`, `Collectors.teeing`;

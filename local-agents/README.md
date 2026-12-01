@@ -11,7 +11,7 @@ This folder is for **you, the owner**. It is not read by agents: a local worker 
 
 ## What you are doing
 
-The benchmark (`OQ-170`) answers one question per machine: **does the chosen local model do a small, real task correctly?** The task is to recreate `RandomExample` and its test from the API index and the Javadoc, after the script has deleted them in a private worktree. A run passes when the build of `lionengine-examples` and the four check scripts succeed (the gate), in at most 3 gate runs.
+The benchmark (`OQ-170`) answers one question per machine: **does the chosen local model do a small, real task correctly?** The task is to recreate `RandomExample` and its test from the API index and the Javadoc, after the script has deleted them in a private worktree. A run passes when the build of `lionengine-examples` and the API index check succeed (the acceptance commands of the task file, the gate), in at most 3 gate runs.
 
 Nothing is pushed and nothing reaches GitHub: each run happens in its own git worktree, on a `local/bench-random-example-<machine>-<run>` branch that you delete afterwards.
 
@@ -96,7 +96,7 @@ This removes the worktree and the local branch of that run and keeps its report 
 | Many failed tool calls, the worker answers in plain text and never edits | The server was started without `--jinja`, or the gateway does not support tool calls. Restart it with `--jinja`, or try another Anthropic-compatible gateway. |
 | Very slow turns after the first one | The prompt cache is not reused. The script already disables the Claude Code header that breaks it; also check that the server was not restarted between turns, and that the context size (`-c`) is not too small. |
 | The first turn takes minutes | Can be normal on a large model with MoE layers in RAM: the first request must read the whole prompt. |
-| Out-of-memory, or the model does not load | Lower the context size, or keep more MoE layers in RAM (`--n-cpu-moe`, section 5 of `docs/local-agents.md`). |
+| Out-of-memory, or the model does not load | Lower the context size, or keep more MoE layers in RAM (`--n-cpu-moe`, section 5 of [`INSTALL.md`](INSTALL.md)). |
 | `ESCALATE` with `Out of scope` listing files | The model edited files it was not allowed to. Count the run as failed. |
 | Maven cannot resolve snapshots | Network access to the snapshot repository (ADR-0051); try again with the network up. |
 

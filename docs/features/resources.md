@@ -35,9 +35,9 @@ Canonical names (ADR-0037): `ResourceKey`, `ResourceProvider`, `Resources`, `Res
 
 1. `ResourceKey`, `ResourceException`, `ResourceProvider`, `Resources` with ordered lookup; `resources-memory`; provider contract suite (`REQ-RES-001`, `REQ-RES-003`, `REQ-RES-005`, `REQ-RES-006`).
 2. `resources-file`; application streams (`REQ-RES-002`).
-5. `ClassPathProvider` in `resources` ([ADR-0140](../decisions/0140-class-path-resource-provider.md), `REQ-RES-007`), done 2026-12-01; the showcase games and `DesertRunDesktop` read their packaged files through it.
 3. Cache convention contract suite for consuming modules (`REQ-RES-004`, `REQ-RT-003`, `REQ-RT-005`).
 4. `resources-archive`; `resources-android` with [`android-frontend.md`](android-frontend.md) batch 2 (done, 2026-12-01, ADR-0116: `AssetProvider`).
+5. `ClassPathProvider` in `resources` ([ADR-0140](../decisions/0140-class-path-resource-provider.md), `REQ-RES-007`), done 2026-12-01; the showcase games and `DesertRunDesktop` read their packaged files through it.
 
 ## Lifecycle and concurrency
 

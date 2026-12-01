@@ -9,7 +9,7 @@ Rules:
 
 ## Open now
 
-Updated 2026-12-01. Rows answered by an accepted ADR whose batch is not merged yet (`OQ-179`, `OQ-181`, `OQ-185`, `OQ-186`: [ADR-0139](decisions/0139-window-appearance-capability-title-and-icon.md) to [ADR-0142](decisions/0142-screen-flash-and-fade-in-graphics.md), accepted 2026-12-01) are `RESOLVED` and no longer listed here.
+Updated 2026-12-01. Rows answered by an accepted ADR (`OQ-179`, `OQ-181`, `OQ-185`, `OQ-186`: [ADR-0139](decisions/0139-window-appearance-capability-title-and-icon.md) to [ADR-0142](decisions/0142-screen-flash-and-fade-in-graphics.md), accepted 2026-12-01, with their batches merged) are `RESOLVED` and no longer listed here.
 
 | ID | Subject | State | Needed by |
 |---|---|---|---|

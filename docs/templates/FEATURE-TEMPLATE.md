@@ -47,6 +47,10 @@ Required modules and forbidden dependencies.
 - Integration tests:
 - Platform/performance tests:
 
+## State
+
+No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
 ## Acceptance criteria
 
 - [ ] Requirements covered.

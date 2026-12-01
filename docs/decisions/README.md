@@ -196,5 +196,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0131`](0131-shader-filter-parameters-vertex-stage-frame-count-and-tunable-crt.md) | [`ADR-0127`](0127-lwjgl-full-screen-display-modes-and-crt-filter.md) decision 5 | the CRT look being fixed, without parameter |
 | [`ADR-0132`](0132-one-way-platform-tiles.md) | [`ADR-0034`](0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md) | order of arrival of the collision features |
 | [`ADR-0136`](0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) | [`ADR-0083`](0083-standard-traits-tile-push-out-grounded-and-shape-query-suite.md), [`ADR-0088`](0088-tile-map-loader-contract-and-tiled-json-loader.md) | "no event reports a tile contact" and the loader scope (in part) |
+| [`ADR-0143`](0143-showcase-crt-on-the-awt-platform-and-in-fox-hop.md) | [`ADR-0138`](0138-showcase-on-the-lwjgl-platform-with-gamepads-and-crt.md) decision 3 (in part) | the CRT offered on the LWJGL platform only |
+| [`ADR-0144`](0144-android-screen-modes-display-modes-and-gpu-scale2x.md) | [`ADR-0114`](0114-android-platform-opengl-es-renderer-and-examples.md) decision 5 | `FULL_WINDOW` only and one display mode on Android |
 
 A new ADR that supersedes a statement adds its row here in the same pull request.

@@ -121,5 +121,5 @@ No new dependency; module rows as in [`../architecture/modules.md`](../architect
 ## Acceptance criteria
 
 - [x] Every type of this page declared with complete Javadoc in its module's root package.
-- [ ] Value-type unit tests pass; doclint, package rule, module-dependency check and Android job green. Done except the Android job, which does not exist yet (next batch, [`../agent-workflow.md`](../agent-workflow.md), Handoff).
+- [x] Value-type unit tests pass; doclint, package rule, module-dependency check and Android job green (the Android job was added on 2026-11-25 after this batch, [`../agent-workflow.md`](../agent-workflow.md), Handoff).
 - [x] Chosen names recorded in `interfaces.md` and `glossary.md`; no example or API-index entry added (ADR-0049).
