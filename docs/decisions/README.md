@@ -161,8 +161,38 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 ## Proposed decisions
 
-None at the moment.
+Awaiting the owner's validation (an agent never sets `ACCEPTED` on its own, `change-process.md`); each one answers an engine change request and implements nothing until accepted:
+
+- [`ADR-0138`](0138-window-appearance-capability-title-and-icon.md) — Window appearance: a `WindowAppearance` capability of `platform-api` for the title and the icon of a desktop window, pixels carried by a `WindowIcon` value (`OQ-179`).
+- [`ADR-0139`](0139-class-path-resource-provider.md) — `ClassPathProvider` in `resources`: a read-only provider over a class loader and a root folder, so a packaged desktop game lists no file (`OQ-181`, desktop part).
+- [`ADR-0140`](0140-grid-distance-map-in-a-pathfinding-module.md) — A new optional headless module `pathfinding` on `core` alone: a `PathGrid` predicate and an allocation-free breadth-first distance map; A* deferred until a game needs it (`OQ-185`).
+- [`ADR-0141`](0141-screen-flash-and-fade-in-graphics.md) — `ScreenFlash` in `graphics`: a full-frame flash and fade on the unscaled delta, usable for scene transitions (`OQ-186`).
 
 ADR-0050 supersedes the test framework version of ADR-0012 (JUnit 5), whose text is kept unchanged as history. ADR-0041 to ADR-0044 closed every question open at the time; the questions opened since are in [`../open-questions.md`](../open-questions.md). ADR-0044 fully supersedes ADR-0041; the text of ADR-0041 is kept unchanged as history.
 
 ADR-0045 to ADR-0049 were decided by the agent at the owner's request of 2026-11-23 to review the architecture with the dedicated skills and apply the changes the review suggests, so that the base skeleton of each module and its interfaces can be defined; they opened no question. ADR-0045 supersedes the placement of contract suites and fakes "in `test-support`" stated by ADR-0002 to ADR-0009 and ADR-0040, and ADR-0048 the dependency list of `composition` in ADR-0031; ADR-0046 and ADR-0047 change the `platform-api` and `render-api` rows of `modules.md`. Those ADR texts are kept unchanged as history.
+
+## Supersession map
+
+Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the status line alone does not tell which statement still holds. This table lists each decision that replaces a statement of an earlier one (the "Supersedes" line of the later ADR is the authority). Read an earlier ADR together with the rows naming it. Only [`ADR-0041`](0041-android-bytecode-level-fallback.md) is replaced as a whole.
+
+| Later ADR | Replaces | Scope of the replacement |
+|---|---|---|
+| [`ADR-0038`](0038-network-model-server-authority-snapshots-prediction.md) | [`ADR-0022`](0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md) decision 1 | content and dependencies of `multiplayer` (it stays optional) |
+| [`ADR-0040`](0040-thread-hand-off-contracts-in-core-and-loop-wiring.md) | [`ADR-0037`](0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0031`](0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md) | module of `Inbox`, `AsyncHandle<T>`, `AsyncState`, `LoadGroup`; placement of the worker-pool contract |
+| [`ADR-0044`](0044-java-21-shared-level-and-api-21-constraints.md) | [`ADR-0041`](0041-android-bytecode-level-fallback.md) | whole decision (the 25, 21, 17 fallback chain) |
+| [`ADR-0045`](0045-test-fixtures-with-their-contracts-and-test-support-kit.md) | ADR-0002 to ADR-0009 and ADR-0040 | placement of contract suites and fakes "in `test-support`" |
+| [`ADR-0048`](0048-composition-dependencies-and-skeleton-declaration.md) | [`ADR-0031`](0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md) section 3 | dependency list of `composition` |
+| [`ADR-0050`](0050-test-framework-latest-stable-junit.md) | [`ADR-0012`](0012-platform-and-build-baseline.md) | test framework version (JUnit 5 to the latest stable JUnit) |
+| [`ADR-0088`](0088-tile-map-loader-contract-and-tiled-json-loader.md) | [`ADR-0037`](0037-package-tree-per-module-callbacks-and-canonical-names.md) decision 11 | the `MapLoadingException` entry of the canonical-name table |
+| [`ADR-0095`](0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md) | [`ADR-0092`](0092-camera-follow-and-smoothing.md) decisions 4 to 6 | placement of the follow calls (now `CameraFollow`) |
+| [`ADR-0112`](0112-pearl-puff-and-the-shared-showcase-package.md) | [`ADR-0104`](0104-showcase-module-and-neon-rally.md) decision 1 | visibility of the showcase classes |
+| [`ADR-0119`](0119-confinement-hand-off-after-the-owner-thread-ended.md) | [`ADR-0055`](0055-cache-thread-check-opt-in-limit-and-development-reload.md) | one item on decoder registration |
+| [`ADR-0121`](0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) | [`ADR-0099`](0099-input-focus-loss-hot-plug-players-and-recording.md) decision 1 | "no platform listener is added" |
+| [`ADR-0126`](0126-android-audio-backend-shared-mixer-and-ogg-vorbis-on-jorbis.md) | [`ADR-0027`](0027-audio-policies-formats-latency-and-first-scope.md) decision 6 | OGG decoding on Android |
+| [`ADR-0127`](0127-lwjgl-full-screen-display-modes-and-crt-filter.md) | [`ADR-0033`](0033-media-defaults-module-names-filters-graphics-data-audio.md) section 2 | "CRT is GPU-only" (`render-awt` now implements it) |
+| [`ADR-0131`](0131-shader-filter-parameters-vertex-stage-frame-count-and-tunable-crt.md) | [`ADR-0127`](0127-lwjgl-full-screen-display-modes-and-crt-filter.md) decision 5 | the CRT look being fixed, without parameter |
+| [`ADR-0132`](0132-one-way-platform-tiles.md) | [`ADR-0034`](0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md) | order of arrival of the collision features |
+| [`ADR-0136`](0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) | [`ADR-0083`](0083-standard-traits-tile-push-out-grounded-and-shape-query-suite.md), [`ADR-0088`](0088-tile-map-loader-contract-and-tiled-json-loader.md) | "no event reports a tile contact" and the loader scope (in part) |
+
+A new ADR that supersedes a statement adds its row here in the same pull request.

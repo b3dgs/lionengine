@@ -88,6 +88,18 @@ State (2026-11-25): done are the `core` foundation, the loop, the controllable c
 
 **Expected output:** a playable game built only on the public engine API, plus the list of API gaps and documentation fixes it revealed.
 
+## Release gate
+
+Questions whose deadline is "before a release" instead of a phase, collected so that they do not pile up unseen at the end. Nothing here blocks a phase; each must be answered (or its assumption accepted by the owner) before the release it names. The live state of each is in [`open-questions.md`](open-questions.md), "Open now".
+
+| Release | Open item | What is needed |
+|---|---|---|
+| Any released desktop game | `OQ-179` window title and icon | the owner's decision on [ADR-0138](decisions/0138-window-appearance-capability-title-and-icon.md), then its batch |
+| Any released desktop game | `OQ-181` class-path provider | the owner's decision on [ADR-0139](decisions/0139-class-path-resource-provider.md), then its batch |
+| Any released Windows game | `OQ-182` Direct3D black window | the proper fix (replace the window when leaving exclusive full screen), or the owner keeps the `sun.java2d.d3d=false` fix |
+| Any released macOS game | `OQ-174` display-mode unit on Retina | a run on a Retina Mac |
+| A macOS game on the LWJGL platform | `OQ-190` | a run on a Mac of `platform-lwjgl` and `input-glfw` |
+
 ## Progression rule
 
 Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (none is open today). A batch that adds or changes a public API is not complete without its example and its API-index entry.

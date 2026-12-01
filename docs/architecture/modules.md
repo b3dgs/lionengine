@@ -97,3 +97,15 @@ Arrows always point from the dependent module to its dependency. A cycle, or an 
 ## Open points
 
 None. The build-skeleton batch declares these modules with their root packages, profiles and commands ([`../features/build-skeleton.md`](../features/build-skeleton.md), ADR-0042) and runs the Android verification job (ADR-0044); the contract-skeleton batch then declares the cross-module contracts listed in [`interfaces.md`](interfaces.md) ([`../features/contract-skeleton.md`](../features/contract-skeleton.md), ADR-0049).
+
+## Declared modules without code yet
+
+Declared by the build skeleton and part of the validated module list, but holding only their `package-info.java`, no class and no test (state on 2026-12-01). A reader or a review must not take them for implemented:
+
+| Module | Planned content | Where it is scheduled |
+|---|---|---|
+| composition | `View`, camera follow adapter, ready-made scene content, audio pause on background and foreground (ADR-0031, ADR-0048, ADR-0117); no feature page yet (`OQ-191` lands here) | Phase 3, "not yet paged" in [`../features/README.md`](../features/README.md) |
+| resources-archive | ZIP provider | `resources.md` batch 4 |
+
+Update this table in the pull request that adds the first class of a module.
+
