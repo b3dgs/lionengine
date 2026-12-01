@@ -17,22 +17,28 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledLevel;
+import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Tests of the level: its file, its design rules, its tiles, and that it can be played from the start to the den
- * (REQ-DOC-001, ADR-0133).
+ * (REQ-DOC-001, REQ-MAP-010, ADR-0133, ADR-0136).
  */
 final class LevelTest
 {
@@ -86,41 +92,37 @@ final class LevelTest
         final Level level = assets.getLevel();
         assertEquals(212, level.getWidth());
         assertEquals(15, level.getHeight());
-        assertEquals(3, level.getStart() % level.getWidth());
-        assertEquals(2, level.getStart() / level.getWidth());
-        assertEquals(206, level.getGoal() % level.getWidth());
+        assertEquals(3.5, level.getStart().x());
+        assertEquals(2.0, level.getStart().y());
+        assertEquals(206.5, level.getDen().getCenterX());
+        assertEquals(2.0, level.getDen().y());
         final int[] kinds = new int[Kind.values().length];
-        for (final int spawn : level.getSpawns())
+        for (final Level.Spawn spawn : level.getSpawns())
         {
-            kinds[Kind.of(level.get(spawn % level.getWidth(), spawn / level.getWidth())).ordinal()]++;
+            kinds[spawn.kind().ordinal()]++;
         }
         for (final int count : kinds)
         {
             assertTrue(count > 0);
         }
-        assertTrue(count(level, Level.COIN) >= 40);
-        assertTrue(count(level, Level.COIN_BLOCK) + count(level, Level.HEART_BLOCK) >= 8);
-        assertTrue(count(level, Level.PLANK) > 0);
-    }
-
-    /**
-     * Counts a character in a level.
-     *
-     * @param level The level.
-     * @param symbol The character.
-     * @return The count.
-     */
-    private static int count(Level level, char symbol)
-    {
-        int count = 0;
+        int coins = 0;
+        int blocks = 0;
+        int planks = 0;
+        int hearts = 0;
         for (int y = 0; y < level.getHeight(); y++)
         {
             for (int x = 0; x < level.getWidth(); x++)
             {
-                count += level.get(x, y) == symbol ? 1 : 0;
+                coins += level.hasCoin(x, y) ? 1 : 0;
+                blocks += level.getTile(x, y) == Tiles.BONUS ? 1 : 0;
+                planks += level.getTile(x, y) == Tiles.PLANK ? 1 : 0;
+                hearts += level.isHeart(x, y) ? 1 : 0;
             }
         }
-        return count;
+        assertTrue(coins >= 40);
+        assertTrue(blocks >= 8);
+        assertTrue(planks > 0);
+        assertEquals(2, hearts);
     }
 
     /**
@@ -142,11 +144,11 @@ final class LevelTest
                 assertTrue(top(level, x) - top(level, x - 1) <= HIGHEST_STEP, "Step too high at " + x);
             }
         }
-        for (final int spawn : level.getSpawns())
+        for (final Level.Spawn spawn : level.getSpawns())
         {
-            final int x = spawn % level.getWidth();
-            final int y = spawn / level.getWidth();
-            if (Kind.of(level.get(x, y)).isWalker())
+            final int x = (int) Math.floor(spawn.x());
+            final int y = (int) Math.floor(spawn.y());
+            if (spawn.kind().isWalker())
             {
                 assertTrue(level.isSolid(x, y - 1), "Walker in the air at " + x);
             }
@@ -172,14 +174,13 @@ final class LevelTest
 
     /**
      * The tiles of the map join their neighbors: grass on top of the ground, dirt under it, planks with their ends; the
-     * decorations block nothing.
+     * tileset gives the collisions; a map changed by a life is restored as designed.
      */
     @Test
     void testTiles()
     {
         final Level level = assets.getLevel();
         final TileMap map = assets.getMap();
-        Tiles.fill(map, level);
 
         assertEquals(Tiles.GROUND, map.get(5, 1));
         assertEquals(Tiles.GROUND + 4, map.get(5, 0));
@@ -192,28 +193,39 @@ final class LevelTest
         assertEquals(Tiles.BRICK, map.get(15, 5));
         assertEquals(Tiles.STONE, map.get(66, 2));
         assertTrue(map.isEmpty(36, 1));
-        assertSame(com.b3dgs.lionengine.tilemap.TileCollision.EMPTY,
-                   map.getTileset().getCollision(map.get(6, 2)));
-        assertSame(com.b3dgs.lionengine.tilemap.TileCollision.ONE_WAY,
-                   map.getTileset().getCollision(Tiles.PLANK));
+        assertSame(TileCollision.EMPTY, map.getTileset().getCollision(map.get(6, 2)));
+        assertSame(TileCollision.ONE_WAY, map.getTileset().getCollision(Tiles.PLANK));
+        assertSame(TileCollision.SOLID, map.getTileset().getCollision(Tiles.HIDDEN));
+        assertTrue(level.isGround(45, 5));
+        assertFalse(level.isSolid(45, 5));
+        assertFalse(level.isGround(-1, 0));
+
+        map.set(16, 5, Tiles.USED);
+        map.clear(15, 5);
+        level.restore();
+        assertEquals(Tiles.BONUS, map.get(16, 5));
+        assertEquals(Tiles.BRICK, map.get(15, 5));
     }
 
     /**
-     * A level without a start, with two dens or rows of different widths is refused; outside the level nothing is
-     * solid.
+     * A level without a start, with two dens or with an unknown monster kind is refused.
      */
     @Test
     void testRefused()
     {
-        assertThrows(IllegalArgumentException.class, () -> new Level("..G", "###"));
-        assertThrows(IllegalArgumentException.class, () -> new Level("@GG", "###"));
-        assertThrows(IllegalArgumentException.class, () -> new Level("@.G", "####"));
-        final Level level = new Level("@hG", "###");
-        assertEquals(1, level.getSpawns().length);
-        assertEquals(Level.EMPTY, level.get(-1, 0));
-        assertEquals(Level.EMPTY, level.get(0, 2));
-        assertTrue(!level.isSolid(3, 0));
-        assertNull(Kind.of('#'));
+        final TileMap map = assets.getMap();
+        final TiledObject start = new TiledObject("", "start", 1.0, 1.0, 0.0, 0.0, Map.of());
+        final TiledObject den = new TiledObject("", "den", 5.0, 1.0, 2.0, 3.0, Map.of());
+        final TiledObject bird = new TiledObject("", "monster", 3.0, 1.0, 0.0, 0.0, Map.of("kind", "bird"));
+
+        final TiledLevel noStart = new TiledLevel(map, List.of(den));
+        final TiledLevel twoDens = new TiledLevel(map, List.of(start, den, den));
+        final TiledLevel unknown = new TiledLevel(map, List.of(start, den, bird));
+
+        assertThrows(IllegalArgumentException.class, () -> new Level(noStart));
+        assertThrows(IllegalArgumentException.class, () -> new Level(twoDens));
+        assertThrows(IllegalArgumentException.class, () -> new Level(unknown));
+        assertEquals(0, new Level(new TiledLevel(map, List.of(start, den))).getSpawns().size());
     }
 
     /**
@@ -223,7 +235,7 @@ final class LevelTest
     @Test
     void testFeasible()
     {
-        final Stage stage = new Stage(assets.getLevel(), assets.getMap());
+        final Stage stage = new Stage(assets.getLevel());
         stage.start(1, Tuning.MAX_HEALTH);
         final Actors actors = stage.getActors();
         final Query monsters = actors.getMonsterQuery();
@@ -312,6 +324,6 @@ final class LevelTest
      */
     private static boolean isGround(Level level, int x, int y)
     {
-        return level.isSolid(x, y) || level.get(x, y) == Level.PLANK;
+        return level.isGround(x, y);
     }
 }

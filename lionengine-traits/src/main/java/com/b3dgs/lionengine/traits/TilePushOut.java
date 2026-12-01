@@ -43,7 +43,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * than its top, so an object jumps through it from below and walks through it from the sides;</li>
  * <li>a velocity component pointing into a shape that stopped the object is set to {@code 0};</li>
  * <li>the {@link Jumpable} of the object, if any, is grounded if and only if the Y pass pushed it up; with neither
- * shapes nor platforms, nothing is pushed and the flags are not written.</li>
+ * shapes nor platforms, nothing is pushed and the flags are not written;</li>
+ * <li>each pass that stopped the object reports the side and the shape to the {@link TileContactListener}s, the shape
+ * at the bound nearest to the center of the object on the other axis (ADR-0136).</li>
  * </ol>
  *
  * <p>
@@ -64,6 +66,8 @@ final class TilePushOut
 {
     /** No box. */
     private static final Box[] NO_BOXES = new Box[0];
+    /** No listener. */
+    private static final TileContactListener[] NO_LISTENERS = new TileContactListener[0];
     /** Half of a size. */
     private static final double HALF = 0.5;
 
@@ -87,6 +91,12 @@ final class TilePushOut
     private ShapeQuery tiles;
     /** The one-way platforms, {@code null} for none. */
     private ShapeQuery platforms;
+    /** The platforms found by the last query. */
+    private int platformCount;
+    /** The shape reported to the listeners. */
+    private final Box contact = new Box();
+    /** The tile contact listeners, in registration order, replaced on each change. */
+    private TileContactListener[] listeners = NO_LISTENERS;
 
     /**
      * Creates the push-out.
@@ -191,8 +201,8 @@ final class TilePushOut
             {
                 final Transformable transformable = transformables.get(id);
                 final Movable movable = movables.get(id);
-                pushX(transformable, collidable, movable);
-                final boolean grounded = pushY(transformable, collidable, movable);
+                pushX(id, transformable, collidable, movable);
+                final boolean grounded = pushY(id, transformable, collidable, movable);
                 if (jumpables.has(id))
                 {
                     jumpables.get(id).setGrounded(grounded);
@@ -204,11 +214,12 @@ final class TilePushOut
     /**
      * Pushes an object out of the shapes on X, its box at its previous Y.
      *
+     * @param id The object.
      * @param transformable The position.
      * @param collidable The box.
      * @param movable The velocity.
      */
-    private void pushX(Transformable transformable, Collidable collidable, Movable movable)
+    private void pushX(long id, Transformable transformable, Collidable collidable, Movable movable)
     {
         final double x = transformable.getX();
         final double previousX = transformable.getPreviousX();
@@ -225,15 +236,20 @@ final class TilePushOut
         {
             final double offsetX = collidable.getOffsetX();
             final double half = collidable.getWidth() * HALF;
+            final double center = box.getY();
             if (x > previousX)
             {
-                transformable.setPosition(below(lowest(count, false), offsetX, half), transformable.getY());
+                final double limit = lowest(count, false);
+                transformable.setPosition(below(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.min(movable.getVelocityX(), 0.0), movable.getVelocityY());
+                report(id, TileSide.RIGHT, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
             }
             else
             {
-                transformable.setPosition(above(highest(count, false), offsetX, half), transformable.getY());
+                final double limit = highest(count, false);
+                transformable.setPosition(above(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.max(movable.getVelocityX(), 0.0), movable.getVelocityY());
+                report(id, TileSide.LEFT, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
             }
         }
     }
@@ -241,12 +257,13 @@ final class TilePushOut
     /**
      * Pushes an object out of the shapes on Y, its box at its resolved X, and lands it on the platforms it falls onto.
      *
+     * @param id The object.
      * @param transformable The position.
      * @param collidable The box.
      * @param movable The velocity.
      * @return {@code true} if the object was pushed up (a contact below).
      */
-    private boolean pushY(Transformable transformable, Collidable collidable, Movable movable)
+    private boolean pushY(long id, Transformable transformable, Collidable collidable, Movable movable)
     {
         final double y = transformable.getY();
         final double previousY = transformable.getPreviousY();
@@ -262,21 +279,28 @@ final class TilePushOut
                 collidable.getHeight());
         final int count = tiles == null ? 0 : find(tiles, false);
         boolean grounded = false;
+        final double center = box.getX();
         if (y < previousY)
         {
+            final double bottom = previousY + offsetY - half;
             final double solid = count > 0 ? highest(count, true) : Double.NEGATIVE_INFINITY;
-            final double top = Math.max(solid, highestPlatform(previousY + offsetY - half));
+            final double top = Math.max(solid, highestPlatform(bottom));
             if (top > Double.NEGATIVE_INFINITY)
             {
                 transformable.setPosition(transformable.getX(), above(top, offsetY, half));
                 movable.setVelocity(movable.getVelocityX(), Math.max(movable.getVelocityY(), 0.0));
                 grounded = true;
+                final Box floor = nearest(solids, count, true, top, center, Double.POSITIVE_INFINITY);
+                final Box platform = nearest(platformBoxes, platformCount, true, top, center, bottom);
+                report(id, TileSide.FLOOR, closer(floor, platform, center));
             }
         }
         else if (count > 0)
         {
-            transformable.setPosition(transformable.getX(), below(lowest(count, true), offsetY, half));
+            final double limit = lowest(count, true);
+            transformable.setPosition(transformable.getX(), below(limit, offsetY, half));
             movable.setVelocity(movable.getVelocityX(), Math.min(movable.getVelocityY(), 0.0));
+            report(id, TileSide.CEILING, nearest(solids, count, true, limit, center, Double.POSITIVE_INFINITY));
         }
         return grounded;
     }
@@ -291,9 +315,11 @@ final class TilePushOut
     private double highestPlatform(double bottom)
     {
         double limit = Double.NEGATIVE_INFINITY;
+        platformCount = 0;
         if (platforms != null)
         {
             final int count = find(platforms, true);
+            platformCount = count;
             for (int i = 0; i < count; i++)
             {
                 final double top = platformBoxes[i].getMaxY();
@@ -338,6 +364,152 @@ final class TilePushOut
             limit = Math.max(limit, vertical ? solids[i].getMaxY() : solids[i].getMaxX());
         }
         return limit;
+    }
+
+    /**
+     * Adds a tile contact listener at the end of the list; it receives the contacts from the next step.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
+     */
+    void addListener(TileContactListener listener)
+    {
+        if (listener == null || indexOf(listener) >= 0)
+        {
+            throw new IllegalArgumentException("Tile contact listener is null or already registered");
+        }
+        final TileContactListener[] grown = new TileContactListener[listeners.length + 1];
+        System.arraycopy(listeners, 0, grown, 0, listeners.length);
+        grown[listeners.length] = listener;
+        listeners = grown;
+    }
+
+    /**
+     * Removes a tile contact listener; it receives no contact from the next one.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     */
+    void removeListener(TileContactListener listener)
+    {
+        final int index = indexOf(listener);
+        if (index < 0)
+        {
+            throw new IllegalArgumentException("Tile contact listener not registered");
+        }
+        final TileContactListener[] shrunk = new TileContactListener[listeners.length - 1];
+        System.arraycopy(listeners, 0, shrunk, 0, index);
+        System.arraycopy(listeners, index + 1, shrunk, index, shrunk.length - index);
+        listeners = shrunk;
+    }
+
+    /**
+     * Returns the position of a listener, by identity.
+     *
+     * @param listener The listener looked for, possibly {@code null}.
+     * @return The position, {@code -1} if absent.
+     */
+    private int indexOf(TileContactListener listener)
+    {
+        for (int i = 0; i < listeners.length; i++)
+        {
+            if (listeners[i] == listener)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Reports a contact to the listeners current at its start.
+     *
+     * @param id The object.
+     * @param side The side of the object.
+     * @param shape The shape that stopped it, {@code null} to report nothing.
+     */
+    private void report(long id, TileSide side, Box shape)
+    {
+        if (shape != null)
+        {
+            final TileContactListener[] current = listeners;
+            for (final TileContactListener listener : current)
+            {
+                contact.set(shape);
+                listener.onTileContact(id, side, contact);
+            }
+        }
+    }
+
+    /**
+     * Returns the found shape whose bound on an axis is a limit, the nearest to a center on the other axis.
+     *
+     * @param boxes The found shapes.
+     * @param count The number of found shapes.
+     * @param vertical {@code true} for a bound on Y (a floor or a ceiling), {@code false} on X (a wall).
+     * @param limit The bound the object was put against.
+     * @param center The center of the object on the other axis.
+     * @param under The highest top of an accepted shape, {@link Double#POSITIVE_INFINITY} for no condition.
+     * @return The shape, {@code null} without listener or shape at the limit.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private Box nearest(Box[] boxes, int count, boolean vertical, double limit, double center, double under)
+    {
+        Box found = null;
+        if (listeners.length > 0)
+        {
+            double distance = Double.POSITIVE_INFINITY;
+            for (int i = 0; i < count; i++)
+            {
+                final Box shape = boxes[i];
+                final double gap = Math.abs((vertical ? shape.getX() : shape.getY()) - center);
+                if (isAt(shape, vertical, limit) && shape.getMaxY() <= under && gap < distance)
+                {
+                    distance = gap;
+                    found = shape;
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Tells whether a bound of a shape is a limit.
+     *
+     * @param shape The shape.
+     * @param vertical {@code true} for the bounds on Y, {@code false} on X.
+     * @param limit The limit.
+     * @return {@code true} if its lower or its upper bound on the axis is the limit.
+     */
+    private static boolean isAt(Box shape, boolean vertical, double limit)
+    {
+        final double min = vertical ? shape.getMinY() : shape.getMinX();
+        final double max = vertical ? shape.getMaxY() : shape.getMaxX();
+        return Double.compare(min, limit) == 0 || Double.compare(max, limit) == 0;
+    }
+
+    /**
+     * Returns the shape whose center is nearer to a center on X, the first on a tie.
+     *
+     * @param first The first shape, {@code null} if none.
+     * @param second The second shape, {@code null} if none.
+     * @param center The center, in meters.
+     * @return The nearer shape, {@code null} if both are {@code null}.
+     */
+    private static Box closer(Box first, Box second, double center)
+    {
+        final Box found;
+        if (first == null)
+        {
+            found = second;
+        }
+        else
+        {
+            final boolean firstNearer = second == null
+                                        || Math.abs(first.getX() - center) <= Math.abs(second.getX() - center);
+            found = firstNearer ? first : second;
+        }
+        return found;
     }
 
     /**

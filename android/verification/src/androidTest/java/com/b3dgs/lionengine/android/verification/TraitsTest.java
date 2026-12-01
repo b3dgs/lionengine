@@ -52,7 +52,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@code Lifetime}, the acceleration up to the terminal velocity and the expiry with its removal at the flush, at the
  * same steps. Expected values are the ones of the JVM tests of {@code lionengine-traits} (TransformableTest,
  * MovableTest, TransformCaptureSystemTest, MovementSystemTest, GravityTest, GravitySystemTest, LifetimeTest,
- * LifetimeSystemTest); the standard trait factories reading an object definition file (ADR-0136), as the contract
+ * LifetimeSystemTest); the standard trait factories reading an object definition file (ADR-0137), as the contract
  * suites of the JVM tests (TransformableFactoryContractTest and the five others).
  */
 @RunWith(AndroidJUnit4.class)

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The world of {@link HeroDefinitionExample}: a platformer hero and a spark created from object definition files, with
  * the standard factories of the six standard registry ids (REQ-RT-007, REQ-DEF-002, REQ-STD-007, ADR-0032, ADR-0134,
- * ADR-0136).
+ * ADR-0137).
  *
  * <p>
  * The game registers the standard trait types, then the standard factory of each id, {@code Transformable.FACTORY}

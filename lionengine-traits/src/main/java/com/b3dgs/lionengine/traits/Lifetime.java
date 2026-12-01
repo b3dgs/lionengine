@@ -73,7 +73,7 @@ public final class Lifetime
 
     /**
      * The factory of the registry id {@code lionengine:lifetime} for object definition files
-     * (REQ-RT-007, REQ-DEF-002, ADR-0136): register it with the storage of {@link #TYPE} in a
+     * (REQ-RT-007, REQ-DEF-002, ADR-0137): register it with the storage of {@link #TYPE} in a
      * {@link TraitFactoryRegistry}.
      *
      * <p>

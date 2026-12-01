@@ -1,0 +1,220 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.graphics;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.FakeResourceProvider;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+
+/**
+ * Tests of {@link ParallaxLayer}: the copies covering the frame at each scroll, the factors, the offset, the drift
+ * wrapping, the repeat on each axis, the layer, the refused arguments and no allocation (REQ-SPRITE-012, ADR-0136).
+ */
+final class ParallaxLayerTest
+{
+    /** Key of the image: 100 by 40 pixels. */
+    private static final ResourceKey IMAGE = new ResourceKey("images/hills.png");
+    /** Width of the frame. */
+    private static final int WIDTH = 320;
+    /** Height of the frame. */
+    private static final int HEIGHT = 180;
+
+    /** The image cache. */
+    private ImageCache cache;
+    /** The image. */
+    private Image image;
+    /** The commands. */
+    private CommandBuffer commands;
+    /** The layer. */
+    private ParallaxLayer layer;
+
+    /**
+     * Creates the test.
+     */
+    ParallaxLayerTest()
+    {
+        super();
+    }
+
+    /**
+     * Loads an image of 100 by 40 pixels and creates a layer over it.
+     */
+    @BeforeEach
+    void prepare()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, PngWriter.rgba(100, 40, new int[100 * 40]).write());
+        cache = new ImageCache(new Resources(provider), new RecordingBackend());
+        image = cache.load(IMAGE);
+        commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+        layer = new ParallaxLayer(image);
+    }
+
+    /**
+     * Releases the image.
+     */
+    @AfterEach
+    void release()
+    {
+        image.release();
+    }
+
+    /**
+     * Returns the X positions of the commands, in order.
+     *
+     * @return The positions, as text.
+     */
+    private String xs()
+    {
+        final StringBuilder text = new StringBuilder();
+        for (int i = 0; i < commands.size(); i++)
+        {
+            text.append((int) commands.getX(i)).append(' ');
+        }
+        return text.toString().trim();
+    }
+
+    /**
+     * Repeated on X, the image covers the frame from the first copy at or before the left edge, at each scroll; on Y
+     * it is drawn once at its offset.
+     */
+    @Test
+    void testRepeatX()
+    {
+        layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("0 100 200 300", xs());
+        assertEquals(0.0F, commands.getY(0));
+        assertEquals(100, commands.getSourceWidth(0));
+        assertEquals(image.getTexture(), commands.getTexture(0));
+
+        commands.clear();
+        layer.render(commands, 30.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("-30 70 170 270", xs());
+
+        commands.clear();
+        layer.render(commands, -30.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("-70 30 130 230", xs());
+    }
+
+    /**
+     * The factors scale the scroll, the vertical one moving the layer down when the view rises; the offset moves it;
+     * a factor of {@code 0} keeps it still.
+     */
+    @Test
+    void testFactorAndOffset()
+    {
+        layer.setFactor(0.5, 0.25);
+        layer.setOffset(10.0, 120.0);
+        layer.setLayer(3);
+        layer.render(commands, 60.0, 40.0, WIDTH, HEIGHT);
+
+        assertEquals("-20 80 180 280", xs());
+        assertEquals(130.0F, commands.getY(0));
+        assertEquals(3, commands.getLayer(0));
+        assertEquals(3, layer.getLayer());
+
+        commands.clear();
+        layer.setFactor(0.0, 0.0);
+        layer.render(commands, 1000.0, 1000.0, WIDTH, HEIGHT);
+        assertEquals("-90 10 110 210 310", xs());
+    }
+
+    /**
+     * The drift moves the layer by itself and wraps within one image.
+     */
+    @Test
+    void testDrift()
+    {
+        layer.setDrift(-20.0, 0.0);
+        layer.advance(2.5);
+        layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("-50 50 150 250", xs());
+
+        commands.clear();
+        layer.advance(5.0);
+        layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("-50 50 150 250", xs());
+    }
+
+    /**
+     * Without repeat the image is drawn once; repeated on Y it covers the height.
+     */
+    @Test
+    void testRepeatAxes()
+    {
+        layer.setRepeat(false, false);
+        layer.setOffset(15.0, 5.0);
+        layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("15", xs());
+
+        commands.clear();
+        layer.setRepeat(false, true);
+        layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        assertEquals(6, commands.size());
+        assertEquals(-35.0F, commands.getY(0));
+        assertEquals(165.0F, commands.getY(5));
+    }
+
+    /**
+     * {@code null} and not finite arguments, a negative time and a frame without size are refused.
+     */
+    @Test
+    void testRefused()
+    {
+        assertThrows(IllegalArgumentException.class, () -> new ParallaxLayer(null));
+        assertThrows(IllegalArgumentException.class, () -> layer.setFactor(Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> layer.setOffset(0.0, Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> layer.setDrift(Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> layer.advance(-1.0));
+        assertThrows(IllegalArgumentException.class, () -> layer.advance(Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(null, 0.0, 0.0, WIDTH, HEIGHT));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, Double.NaN, 0.0, WIDTH, HEIGHT));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, 0.0, 0.0, 0, HEIGHT));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, 0.0, 0.0, WIDTH, 0));
+    }
+
+    /**
+     * Rendering and advancing allocate nothing once the buffer fits the frame.
+     */
+    @Test
+    void testNoAllocation()
+    {
+        layer.setDrift(13.0, 0.0);
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < 1000; i++)
+            {
+                commands.clear();
+                layer.advance(0.016);
+                layer.render(commands, i, 0.0, WIDTH, HEIGHT);
+            }
+        }, 1024L);
+
+        assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
+    }
+}

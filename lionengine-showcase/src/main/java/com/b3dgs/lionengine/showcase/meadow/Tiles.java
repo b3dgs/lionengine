@@ -16,19 +16,15 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import com.b3dgs.lionengine.tilemap.TileCollision;
-import com.b3dgs.lionengine.tilemap.TileMap;
-import com.b3dgs.lionengine.tilemap.Tileset;
-
 /**
- * The tiles of the tileset, 32 by 32 pixels, one meter each, and how the level characters become tiles of the map.
+ * The tiles of the tileset {@code levels/meadow.tsj}, 32 by 32 pixels, one meter each, as the level uses them.
  *
  * <p>
  * The ground joins its neighbors: grass on top when nothing solid is above, dirt under it, with a rounded edge on a
  * side left open ({@link #GROUND} plus {@code 1} for the left side, {@code 2} for the right side, {@code 4} for dirt).
- * A plank has its left and right ends. The ground, the stone and the blocks are {@code SOLID}, the planks
- * {@code ONE_WAY}, the decorations {@code EMPTY}. {@link #HIDDEN} is solid and drawn empty: a block takes it while the
- * stage draws it bumping.
+ * A plank has its left and right ends. The collision of each tile is in the tileset: the ground, the stone and the
+ * blocks {@code solid}, the planks {@code one-way}, the decorations empty. {@link #HIDDEN} is solid and drawn empty: a
+ * block takes it while the stage draws it bumping.
  * </p>
  */
 final class Tiles
@@ -51,147 +47,6 @@ final class Tiles
     static final int PLANK_RIGHT = 14;
     /** Solid and drawn empty, while a block bumps. */
     static final int HIDDEN = 15;
-    /** Red flower. */
-    static final int FLOWER = 16;
-    /** Yellow flower. */
-    static final int FLOWER_YELLOW = 17;
-    /** Tall grass. */
-    static final int GRASS = 18;
-    /** Bush. */
-    static final int BUSH = 19;
-    /** Sign. */
-    static final int SIGN = 20;
-    /** Plank with both ends. */
-    static final int PLANK_SINGLE = 21;
-
-    /** Ground tile offset of an open left side. */
-    private static final int OPEN_LEFT = 1;
-    /** Ground tile offset of an open right side. */
-    private static final int OPEN_RIGHT = 2;
-    /** Ground tile offset of dirt, under another ground tile. */
-    private static final int DIRT = 4;
-
-    /**
-     * Sets the collision of the tiles.
-     *
-     * @param tileset The tileset.
-     */
-    static void setCollisions(Tileset tileset)
-    {
-        for (int tile = GROUND; tile <= HIDDEN; tile++)
-        {
-            tileset.setCollision(tile, TileCollision.SOLID);
-        }
-        for (int tile = PLANK_LEFT; tile <= PLANK_RIGHT; tile++)
-        {
-            tileset.setCollision(tile, TileCollision.ONE_WAY);
-        }
-        tileset.setCollision(PLANK_SINGLE, TileCollision.ONE_WAY);
-    }
-
-    /**
-     * Fills a map with the tiles of a level.
-     *
-     * @param map The map, the size of the level.
-     * @param level The level.
-     */
-    static void fill(TileMap map, Level level)
-    {
-        for (int y = 0; y < level.getHeight(); y++)
-        {
-            for (int x = 0; x < level.getWidth(); x++)
-            {
-                final int tile = of(level, x, y);
-                if (tile == TileMap.EMPTY)
-                {
-                    map.clear(x, y);
-                }
-                else
-                {
-                    map.set(x, y, tile);
-                }
-            }
-        }
-    }
-
-    /**
-     * Returns the tile of a level character.
-     *
-     * @param level The level.
-     * @param x The column.
-     * @param y The row from the bottom.
-     * @return The tile, {@link TileMap#EMPTY} for nothing.
-     */
-    static int of(Level level, int x, int y)
-    {
-        return switch (level.get(x, y))
-        {
-            case Level.GROUND -> ground(level, x, y);
-            case Level.STONE -> STONE;
-            case Level.BRICK -> BRICK;
-            case Level.COIN_BLOCK, Level.HEART_BLOCK -> BONUS;
-            case Level.PLANK -> plank(level, x, y);
-            default -> decoration(level.get(x, y), x);
-        };
-    }
-
-    /**
-     * Returns the tile of a decoration.
-     *
-     * @param symbol The level character.
-     * @param x The column, for the color of the flowers.
-     * @return The tile, {@link TileMap#EMPTY} for nothing.
-     */
-    private static int decoration(char symbol, int x)
-    {
-        return switch (symbol)
-        {
-            case 'f' -> x % 2 == 0 ? FLOWER : FLOWER_YELLOW;
-            case 'w' -> GRASS;
-            case 'u' -> BUSH;
-            case 's' -> SIGN;
-            default -> TileMap.EMPTY;
-        };
-    }
-
-    /**
-     * Returns the ground tile joining its neighbors.
-     *
-     * @param level The level.
-     * @param x The column.
-     * @param y The row from the bottom.
-     * @return The tile.
-     */
-    private static int ground(Level level, int x, int y)
-    {
-        int tile = level.get(x, y + 1) == Level.GROUND ? DIRT : GROUND;
-        tile += level.get(x - 1, y) == Level.GROUND || x == 0 ? 0 : OPEN_LEFT;
-        return tile + (level.get(x + 1, y) == Level.GROUND || x == level.getWidth() - 1 ? 0 : OPEN_RIGHT);
-    }
-
-    /**
-     * Returns the plank tile joining its neighbors.
-     *
-     * @param level The level.
-     * @param x The column.
-     * @param y The row from the bottom.
-     * @return The tile.
-     */
-    private static int plank(Level level, int x, int y)
-    {
-        final boolean left = level.get(x - 1, y) == Level.PLANK;
-        final boolean right = level.get(x + 1, y) == Level.PLANK;
-        final int tile;
-        if (left)
-        {
-            tile = right ? PLANK : PLANK_RIGHT;
-        }
-        else
-        {
-            tile = right ? PLANK_LEFT : PLANK_SINGLE;
-        }
-        return tile;
-    }
 
     /**
      * Private constructor.
