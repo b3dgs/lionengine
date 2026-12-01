@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0 (libjpeg-turbo, libwebp 1.6.0): android/verification/src/androidTest/generate-test-assets.py, deterministic",
+  "model": "none: flat colors written by the script, no AI model, no third-party material",
+  "date": "2026-12-01",
+  "comment": "Images of the device test BitmapFactoryDecoderTest (ADR-0116): JPEG and lossy WebP blocks, lossless WebP with alpha, a 24-bit BMP, an animated GIF, and two headers declaring sizes above the limits of ADR-0054 (huge.jpg, wide.bmp)."
+}
