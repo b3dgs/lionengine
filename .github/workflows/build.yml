@@ -170,7 +170,7 @@ jobs:
       - name: Install the engine modules in the local Maven repository
         run: mvn -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
 
-      - name: Lint NewApi on the shared sources, JVM tests of the Android modules, D8 and R8 builds, DEX content, test APK, Android examples
+      - name: Lint NewApi on the shared sources, JVM tests of the Android modules, D8 and R8 builds, DEX content, test APKs, Android examples and showcase
         working-directory: android
         run: >
           ./gradlew --no-daemon
@@ -182,6 +182,8 @@ jobs:
           :verification:verifyReleaseDex
           :verification:assembleDebugAndroidTest
           :examples:assembleDebug
+          :showcase:assembleDebug
+          :showcase:assembleDebugAndroidTest
 
       # ADR-0114: the rows of the API index naming an Android module, checked against the classes Gradle compiled.
       - name: API index of the Android modules and examples
@@ -204,7 +206,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: android
-          script: ./gradlew --no-daemon :verification:connectedDebugAndroidTest
+          # ADR-0145: the showcase games launched on the emulator by their device tests.
+          script: ./gradlew --no-daemon :verification:connectedDebugAndroidTest :showcase:connectedDebugAndroidTest
 
       - name: Upload the lint, DEX and test reports
         if: always()
@@ -224,6 +227,8 @@ jobs:
             android/examples/build/reports/
             android/verification/build/reports/
             android/verification/build/outputs/androidTest-results/
+            android/showcase/build/reports/
+            android/showcase/build/outputs/androidTest-results/
           if-no-files-found: ignore
 
   benchmark:

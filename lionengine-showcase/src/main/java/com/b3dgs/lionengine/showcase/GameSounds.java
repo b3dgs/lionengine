@@ -159,6 +159,19 @@ public final class GameSounds
     }
 
     /**
+     * Pauses or resumes the output of the sounds (ADR-0117 decision 3, ADR-0145); nothing without an audio backend.
+     *
+     * @param paused {@code true} to pause the output, {@code false} to resume it.
+     */
+    public void setPaused(boolean paused)
+    {
+        if (audio != null)
+        {
+            audio.setMasterPaused(paused);
+        }
+    }
+
+    /**
      * Releases the sounds; called once, when the game ends.
      */
     public void release()

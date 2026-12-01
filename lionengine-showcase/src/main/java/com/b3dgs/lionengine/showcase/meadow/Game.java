@@ -92,8 +92,28 @@ public final class Game extends ShowcaseGame
      */
     public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log)
     {
-        final Game game = new Game(platform, renderer.getTextureStore());
-        final Runnable input = game.controls.getInput()::advance;
+        return create(platform, renderer, Assets.createResources(), clock, log);
+    }
+
+    /**
+     * Creates the game on a platform with its files read from given resources, with its menu active once the loop
+     * starts: on Android, the assets of the application (ADR-0145).
+     *
+     * @param platform The platform, with the render backend attached, not started.
+     * @param renderer The render backend.
+     * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
+     * @param clock The clock of the loop.
+     * @param log The log of the game.
+     * @return The game.
+     */
+    public static Game create(Platform platform,
+                              RenderBackend renderer,
+                              Resources resources,
+                              Clock clock,
+                              Log log)
+    {
+        final Game game = new Game(platform, renderer.getTextureStore(), resources);
+        final Runnable input = game.controls::advance;
         game.open(renderer, clock, log, input, new MenuScene(game), new PlayScene(game));
         return game;
     }
@@ -114,11 +134,11 @@ public final class Game extends ShowcaseGame
      *
      * @param platform The platform.
      * @param textures The textures of the render backend.
+     * @param resources The resources of the files.
      */
-    private Game(Platform platform, TextureStore textures)
+    private Game(Platform platform, TextureStore textures, Resources resources)
     {
         super(platform, WIDTH, HEIGHT, COMMANDS);
-        final Resources resources = Assets.createResources();
         assets = new Assets(resources, textures);
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
@@ -136,6 +156,18 @@ public final class Game extends ShowcaseGame
     {
         sounds.attach(backend);
         applyVolumes();
+    }
+
+    @Override
+    public void setAudioPaused(boolean paused)
+    {
+        sounds.setPaused(paused);
+    }
+
+    @Override
+    public void enableTouch()
+    {
+        controls.enableTouch();
     }
 
     @Override

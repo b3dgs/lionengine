@@ -79,6 +79,31 @@ public interface Showcase
     }
 
     /**
+     * Plays the game by touch, before the start (ADR-0145): the virtual buttons or the gestures of the game, beside its
+     * pointer play. Does nothing by default, for a game whose pointer play needs nothing more.
+     */
+    default void enableTouch()
+    {
+        // A game played with the pointer alone, such as a paddle following the finger, adds nothing.
+    }
+
+    /**
+     * Pauses or resumes the output of the sounds of the game, as the application goes to the background and comes
+     * back (ADR-0117 decision 3, ADR-0145): a frontend calls it while the loop is paused, so that the audio system is
+     * never used by two threads at once. Does nothing without an audio backend.
+     *
+     * @param paused {@code true} to pause the output, {@code false} to resume it.
+     */
+    void setAudioPaused(boolean paused);
+
+    /**
+     * Returns the time of the last frames of the loop, read on the runtime thread (REQ-PERF-002, ADR-0145).
+     *
+     * @return The frame times, once the game is created.
+     */
+    FrameTimes getFrameTimes();
+
+    /**
      * Starts the platform with the loop.
      */
     void start();

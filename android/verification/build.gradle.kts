@@ -8,10 +8,14 @@
  *   verifyDebugDex and verifyReleaseDex check that each class of each shared module is in the APK;
  * - the instrumentation tests (src/androidTest, AndroidX Test with JUnit 4, because JUnit 6 Jupiter runs on the JVM
  *   only, ADR-0050) run the shared modules and the Java feature probes on an API 21 emulator
- *   (connectedDebugAndroidTest).
+ *   (connectedDebugAndroidTest);
+ * - the step benchmark of REQ-ECS-009 (AndroidStepBenchmarkTest, ADR-0117, ADR-0145) runs the scene of the JVM
+ *   benchmark, whose sources the task sharedBenchmark copies from the test sources of lionengine-ecs and
+ *   lionengine-traits into the generated sources of the instrumentation tests; it runs on the reference device only.
  */
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
+import com.android.build.api.variant.HasDeviceTests
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.ZipFile
@@ -21,6 +25,7 @@ plugins {
 }
 
 val engineVersion = gradle.extra["lionengine.version"] as String
+val repositoryRoot = gradle.extra["lionengine.repositoryRoot"] as File
 @Suppress("UNCHECKED_CAST")
 val sharedModules = gradle.extra["lionengine.sharedModules"] as List<String>
 
@@ -174,8 +179,48 @@ abstract class VerifyDex : DefaultTask() {
     }
 }
 
+/** Copies test sources of the shared modules into the generated sources of the instrumentation tests. */
+abstract class SharedTestSources : DefaultTask() {
+    /** The source files, in the order of their targets. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    /** The path of each source in the generated root, in the order of the sources. */
+    @get:Input
+    abstract val targets: ListProperty<String>
+
+    /** The generated source root. */
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val target = output.get().asFile
+        target.deleteRecursively()
+        for ((source, path) in sources.files.zip(targets.get())) {
+            source.copyTo(target.resolve(path), overwrite = true)
+        }
+    }
+}
+
+/** The scene and the harness of the JVM step benchmark (StepBenchmarkTest of lionengine-traits, ADR-0079, ADR-0081). */
+val sharedBenchmark = tasks.register<SharedTestSources>("sharedBenchmark") {
+    val paths = listOf(
+        "lionengine-ecs" to "com/b3dgs/lionengine/ecs/StepHarness.java",
+        "lionengine-ecs" to "com/b3dgs/lionengine/ecs/CountingType.java",
+        "lionengine-traits" to "com/b3dgs/lionengine/traits/BenchmarkWorld.java",
+    )
+    sources.from(paths.map { (module, path) -> repositoryRoot.resolve("$module/src/test/java/$path") })
+    targets.set(paths.map { it.second })
+    output.set(layout.buildDirectory.dir("generated/sharedBenchmark"))
+}
+
 androidComponents {
     onVariants { variant ->
+        (variant as? HasDeviceTests)?.deviceTests?.values?.forEach { test ->
+            test.sources.java?.addGeneratedSourceDirectory(sharedBenchmark, SharedTestSources::output)
+        }
         val name = variant.name.replaceFirstChar { it.uppercase() }
         tasks.register<VerifyDex>("verify${name}Dex") {
             group = "verification"
