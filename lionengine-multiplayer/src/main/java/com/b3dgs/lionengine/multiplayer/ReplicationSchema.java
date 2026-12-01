@@ -33,14 +33,15 @@ import com.b3dgs.lionengine.network.ServerConfig;
  * Built once at startup with a {@link ReplicationSchemaBuilder}, identically on both sides, then immutable. Its
  * {@link #hash()} covers the registrations (ids, kinds, order); {@link #configure(ServerConfig, MessageType...)} and
  * {@link #configure(ClientConfig, MessageType...)} put it in a session configuration as its extra content hash, with
- * the message type of the snapshots before the game types, so that {@code network} refuses a client whose schema
- * differs with {@code CONTENT_MISMATCH}. A {@link ServerWorld} or a {@link ClientWorld} refuses a session whose
- * configuration was not made by this method.
+ * the message types of the snapshots ({@value #SNAPSHOT_TYPE_ID}, {@code UNRELIABLE_FRAGMENTED}) and of their
+ * acknowledgements ({@value #ACK_TYPE_ID}, {@code UNRELIABLE}) before the game types, so that {@code network} refuses a
+ * client whose schema differs with {@code CONTENT_MISMATCH}. A {@link ServerWorld} or a {@link ClientWorld} refuses a
+ * session whose configuration was not made by this method.
  * </p>
  *
  * <p>
  * Each side builds its own schema, with its own factories (a host builds one for its server and one for its client).
- * Two schemas of the same registrations have the same hash and equal snapshot message types, so that a schema rebuilt
+ * Two schemas of the same registrations have the same hash and equal message types, so that a schema rebuilt
  * for the factories of a new world works with the sessions configured by the first one. Runtime thread only.
  * </p>
  *
@@ -56,7 +57,11 @@ public final class ReplicationSchema
     public static final int MAX_ANALOG_ACTIONS = 16;
     /** Registry id of the message type of the snapshots. */
     static final String SNAPSHOT_TYPE_ID = "lionengine:snapshot";
+    /** Registry id of the message type of the acknowledgements of the snapshots. */
+    static final String ACK_TYPE_ID = "lionengine:snapshot-ack";
 
+    /** Number of message types of {@code multiplayer}, registered before the game types. */
+    private static final int MULTIPLAYER_TYPES = 2;
     /** Error message of a missing argument. */
     private static final String ERROR_NULL = "Missing configuration or game message types";
 
@@ -74,6 +79,8 @@ public final class ReplicationSchema
     private final int hash;
     /** The message type of the snapshots. */
     private final MessageType<SnapshotMessage> snapshotType;
+    /** The message type of the acknowledgements. */
+    private final MessageType<SnapshotAck> ackType;
 
     /**
      * Creates a schema from the copies made by its builder.
@@ -96,7 +103,8 @@ public final class ReplicationSchema
         this.predicted = predicted;
         this.actions = actions;
         hash = computeHash();
-        snapshotType = new MessageType<>(SNAPSHOT_TYPE_ID, Delivery.UNRELIABLE, new SnapshotCodec());
+        snapshotType = new MessageType<>(SNAPSHOT_TYPE_ID, Delivery.UNRELIABLE_FRAGMENTED, new SnapshotCodec());
+        ackType = new MessageType<>(ACK_TYPE_ID, Delivery.UNRELIABLE, new SnapshotAckCodec());
     }
 
     /**
@@ -114,14 +122,15 @@ public final class ReplicationSchema
 
     /**
      * Returns a server configuration for this schema: a copy holding the schema hash as its extra content hash and the
-     * message type of the snapshots followed by the game types, replacing the types registered before.
+     * message types of the snapshots and of their acknowledgements followed by the game types, replacing the types
+     * registered before.
      *
      * @param config The configuration (never {@code null}).
      * @param gameTypes The game message types, in registration order (never {@code null}), the same on the clients.
      * @return The configuration to create the {@code NetworkServer} with.
      * @throws IllegalArgumentException If an argument is {@code null}, or the game types are refused by
      *             {@link ServerConfig#withMessageTypes(MessageType...)} (a {@code null} or repeated type, an id given
-     *             twice, {@value #SNAPSHOT_TYPE_ID} included).
+     *             twice, {@value #SNAPSHOT_TYPE_ID} and {@value #ACK_TYPE_ID} included).
      */
     public ServerConfig configure(ServerConfig config, MessageType<?>... gameTypes)
     {
@@ -134,7 +143,8 @@ public final class ReplicationSchema
 
     /**
      * Returns a client configuration for this schema: a copy holding the schema hash as its extra content hash and the
-     * message type of the snapshots followed by the game types, replacing the types registered before.
+     * message types of the snapshots and of their acknowledgements followed by the game types, replacing the types
+     * registered before.
      *
      * @param config The configuration (never {@code null}).
      * @param gameTypes The game message types, in registration order (never {@code null}), the same as the server.
@@ -279,16 +289,27 @@ public final class ReplicationSchema
     }
 
     /**
-     * Returns the message types of a configuration: the snapshots, then the game types.
+     * Returns the message type of the acknowledgements of the snapshots.
+     *
+     * @return The type, registered by the configurations of this schema.
+     */
+    MessageType<SnapshotAck> getAckType()
+    {
+        return ackType;
+    }
+
+    /**
+     * Returns the message types of a configuration: the snapshots, their acknowledgements, then the game types.
      *
      * @param gameTypes The game types.
      * @return The types.
      */
     private MessageType<?>[] withSnapshot(MessageType<?>[] gameTypes)
     {
-        final MessageType<?>[] types = new MessageType<?>[gameTypes.length + 1];
+        final MessageType<?>[] types = new MessageType<?>[gameTypes.length + MULTIPLAYER_TYPES];
         types[0] = snapshotType;
-        System.arraycopy(gameTypes, 0, types, 1, gameTypes.length);
+        types[1] = ackType;
+        System.arraycopy(gameTypes, 0, types, MULTIPLAYER_TYPES, gameTypes.length);
         return types;
     }
 

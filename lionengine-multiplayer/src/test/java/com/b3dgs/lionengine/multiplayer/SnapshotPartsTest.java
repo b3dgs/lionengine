@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -171,8 +172,7 @@ final class SnapshotPartsTest
         copy.copyFrom(source);
         final NetWriter writer = new NetWriter(SnapshotMessage.CAPACITY);
         copy.writeTo(writer);
-        final NetReader reader = new NetReader(SnapshotMessage.CAPACITY);
-        copy.loadInto(reader);
+        final NetReader reader = copy.load(new NetReader(SnapshotMessage.CAPACITY));
 
         assertEquals(source.getLength(), copy.getLength());
         assertEquals(source.getLength(), writer.getSize());
@@ -390,11 +390,16 @@ final class SnapshotPartsTest
         }
         assertTrue(scrambled);
 
-        assertTrue(encoder.capture(7));
+        final Capture capture = new Capture();
+        encoder.capture(capture, 7);
+        final SnapshotWriter writer = new SnapshotWriter();
+        final long[] all = new long[2];
+        Arrays.fill(all, -1L);
+        writer.writeComplete(capture, all);
 
         final SnapshotDecoder decoder = new SnapshotDecoder(schema);
-        assertTrue(decoder.decode(encoder.getMessage()));
-        assertEquals(7L, encoder.getMessage().peekTick());
+        assertTrue(decoder.decode(writer.getMessage()));
+        assertEquals(7L, writer.getMessage().peekTick());
         assertEquals(remaining.size(), decoder.getCount());
         assertEquals(query.getCount(), decoder.getCount());
         int index = 0;

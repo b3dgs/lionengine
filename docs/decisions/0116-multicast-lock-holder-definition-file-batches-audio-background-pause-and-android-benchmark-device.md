@@ -1,4 +1,4 @@
-# ADR-0115 — Multicast lock holder, definition-file batches, audio background pause and Android benchmark device
+# ADR-0116 — Multicast lock holder, definition-file batches, audio background pause and Android benchmark device
 
 - Status: ACCEPTED
 - Date: 2026-12-01
@@ -9,7 +9,7 @@
 
 ## Context
 
-Seven questions were open on 2026-12-01. The owner's packet of that day settles four of them here. `OQ-183` (large unreliable messages for `multiplayer`) is left to `multiplayer` batch 2, which was asking the owner about it at the same time with options drawn from the code; `OQ-174` (AWT display modes on a scaled macOS display) and `OQ-170` (local model benchmark) need a measurement, not a decision, and stay open.
+Seven questions were open on 2026-12-01. The owner's packet of that day settles four of them here. `OQ-183` (large unreliable messages for `multiplayer`) is left to `multiplayer` batch 2, which was asking the owner about it at the same time with options drawn from the code (settled by ADR-0115); `OQ-174` (AWT display modes on a scaled macOS display) and `OQ-170` (local model benchmark) need a measurement, not a decision, and stay open.
 
 ## Decision
 

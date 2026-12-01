@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
- * Captures the complete snapshot of a server world: every object carrying {@link Replicated}, by ascending network id,
- * with its replicated traits encoded by their codecs, in the layout of {@link SnapshotMessage} (REQ-MP-004, ADR-0113).
+ * Captures the replicated state of a server world: every object carrying {@link Replicated}, by ascending network id,
+ * with its replicated traits encoded by their codecs, into a {@link Capture} (REQ-MP-004, ADR-0113, ADR-0115).
  *
  * <p>
  * Allocates nothing once its arrays fit the replicated objects (they double at a capture that needs more, a warm-up
@@ -34,10 +34,6 @@ final class SnapshotEncoder
 {
     /** Initial number of objects the arrays hold. */
     private static final int INITIAL_OBJECTS = 64;
-    /** Largest bytes of the header of an object: three {@code int} varints and one {@code long} varint. */
-    private static final int MAX_OBJECT_HEADER = 25;
-    /** Largest bytes of the length of a trait. */
-    private static final int MAX_LENGTH_BYTES = 5;
 
     /** The replicated traits. */
     private final WorldTraits traits;
@@ -45,14 +41,10 @@ final class SnapshotEncoder
     private final TraitStorage<Replicated> replicated;
     /** The objects carrying {@link Replicated}. */
     private final Query query;
-    /** The snapshot being encoded. */
-    private final NetWriter snapshot = new NetWriter(SnapshotMessage.CAPACITY);
     /** The bytes of one trait. */
     private final NetWriter traitBytes = new NetWriter(SnapshotMessage.CAPACITY);
     /** Reads the bytes of a writer to copy them. */
     private final NetReader copy = new NetReader(SnapshotMessage.CAPACITY);
-    /** The last snapshot captured. */
-    private final SnapshotMessage message = new SnapshotMessage();
     /** The network ids of the objects, sorted at each capture. */
     private int[] networkIds = new int[INITIAL_OBJECTS];
     /** The object IDs, in the order of {@link #networkIds}. */
@@ -73,41 +65,21 @@ final class SnapshotEncoder
     }
 
     /**
-     * Captures the snapshot of a tick.
+     * Captures the replicated state of a tick.
      *
+     * @param into The capture receiving it, started at the tick.
      * @param tick The server tick, not negative.
-     * @return {@code true} if captured, {@code false} if larger than {@value SnapshotMessage#CAPACITY} bytes.
      * @throws IllegalArgumentException If a codec writes more than {@value SnapshotMessage#CAPACITY} bytes for one
      *             trait.
      */
-    boolean capture(int tick)
+    void capture(Capture into, int tick)
     {
         final int count = collect();
-        snapshot.clear();
-        snapshot.writeByte(SnapshotMessage.COMPLETE);
-        snapshot.writeVarInt(tick);
-        snapshot.writeVarInt(count);
-        boolean fits = true;
-        for (int i = 0; fits && i < count; i++)
+        into.start(tick);
+        for (int i = 0; i < count; i++)
         {
-            fits = writeObject(networkIds[i], objects[i]);
+            writeObject(into, networkIds[i], objects[i]);
         }
-        if (fits)
-        {
-            copy.load(snapshot);
-            message.copyFrom(copy);
-        }
-        return fits;
-    }
-
-    /**
-     * Returns the last snapshot captured.
-     *
-     * @return The snapshot, reused.
-     */
-    SnapshotMessage getMessage()
-    {
-        return message;
     }
 
     /**
@@ -135,64 +107,34 @@ final class SnapshotEncoder
     }
 
     /**
-     * Writes an object and its replicated traits.
+     * Captures an object and its replicated traits.
      *
+     * @param into The capture.
      * @param networkId The network id.
      * @param objectId The object.
-     * @return {@code false} if the snapshot is full.
      */
-    private boolean writeObject(int networkId, long objectId)
+    private void writeObject(Capture into, int networkId, long objectId)
     {
-        boolean fits = snapshot.getRemaining() >= MAX_OBJECT_HEADER;
-        if (fits)
+        final Replicated mark = replicated.get(objectId);
+        long mask = 0L;
+        for (int rank = 0; rank < traits.size(); rank++)
         {
-            final Replicated mark = replicated.get(objectId);
-            snapshot.writeVarInt(networkId);
-            snapshot.writeVarInt(mark.getTypeRank());
-            snapshot.writeVarInt(mark.getOwnerId());
-            long mask = 0L;
-            for (int rank = 0; rank < traits.size(); rank++)
+            if (traits.has(rank, objectId))
             {
-                if (traits.has(rank, objectId))
-                {
-                    mask |= 1L << rank;
-                }
-            }
-            snapshot.writeVarLong(mask);
-            for (int rank = 0; fits && rank < traits.size(); rank++)
-            {
-                if ((mask & 1L << rank) != 0L)
-                {
-                    fits = writeTrait(rank, objectId);
-                }
+                mask |= 1L << rank;
             }
         }
-        return fits;
-    }
-
-    /**
-     * Writes a trait of an object: its length, then its bytes.
-     *
-     * @param rank The trait rank.
-     * @param objectId The object, having the trait.
-     * @return {@code false} if the snapshot is full.
-     */
-    private boolean writeTrait(int rank, long objectId)
-    {
-        traitBytes.clear();
-        traits.write(rank, objectId, traitBytes);
-        final int length = traitBytes.getSize();
-        final boolean fits = snapshot.getRemaining() >= MAX_LENGTH_BYTES + length;
-        if (fits)
+        into.addObject(networkId, mark.getTypeRank(), mark.getOwnerId(), mask, objectId);
+        for (int rank = 0; rank < traits.size(); rank++)
         {
-            snapshot.writeVarInt(length);
-            copy.load(traitBytes);
-            for (int i = 0; i < length; i++)
+            if ((mask & 1L << rank) != 0L)
             {
-                snapshot.writeByte(copy.readByte());
+                traitBytes.clear();
+                traits.write(rank, objectId, traitBytes);
+                copy.load(traitBytes);
+                into.addTrait(rank, copy, traitBytes.getSize());
             }
         }
-        return fits;
     }
 
     /**

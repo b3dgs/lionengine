@@ -19,7 +19,8 @@ package com.b3dgs.lionengine.multiplayer;
 import com.b3dgs.lionengine.network.MessageListener;
 
 /**
- * Keeps the newest snapshot a client received and has not applied yet (REQ-MP-008, ADR-0038 section 3, ADR-0113).
+ * Keeps the newest snapshot a client received and has not applied yet, complete or delta (REQ-MP-008, ADR-0038 section
+ * 3, ADR-0113, ADR-0115).
  *
  * <p>
  * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated
@@ -100,6 +101,15 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     void applied()
     {
         appliedTick = pendingTick;
+        pendingTick = NONE;
+    }
+
+    /**
+     * Forgets the snapshot kept without applying it: a delta whose baseline is not kept. A snapshot newer than the one
+     * applied last is kept again.
+     */
+    void dropped()
+    {
         pendingTick = NONE;
     }
 }

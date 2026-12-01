@@ -64,6 +64,25 @@ final class Connections
     }
 
     /**
+     * Finds the connection of a player.
+     *
+     * @param playerId The player id.
+     * @return The connection, or {@code null} if no connection has this player id.
+     */
+    Connection find(int playerId)
+    {
+        Connection found = null;
+        for (int i = 0; found == null && i < size; i++)
+        {
+            if (items[i].getPlayerId() == playerId)
+            {
+                found = items[i];
+            }
+        }
+        return found;
+    }
+
+    /**
      * Adds a connection after the others.
      *
      * @param connection The connection.

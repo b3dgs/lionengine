@@ -1,0 +1,268 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.multiplayer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.b3dgs.lionengine.network.MessageListener;
+import com.b3dgs.lionengine.network.MessageType;
+import com.b3dgs.lionengine.network.NetworkServer;
+import com.b3dgs.lionengine.network.PlayerList;
+
+/**
+ * The snapshots of a server world: the capture of each snapshot tick into the history, then for each connected player
+ * its relevant objects, its baseline, a complete or delta snapshot, and the snapshot limit; the acknowledgements of the
+ * players move their baselines (REQ-MP-006, REQ-MP-012, ADR-0038 sections 3 and 11, ADR-0115).
+ *
+ * <p>
+ * A snapshot larger than the limit is not sent to that player: it is counted, reported to the listener, and the player
+ * keeps its baseline. The state of a player is created at its first snapshot (a warm-up cost) and given to the next
+ * player once its player left; the steady state allocates nothing.
+ * </p>
+ */
+final class ServerSnapshots implements MessageListener<SnapshotAck>
+{
+    /** The session. */
+    private final NetworkServer server;
+    /** The message type of the snapshots. */
+    private final MessageType<SnapshotMessage> snapshotType;
+    /** The encoder of the captures. */
+    private final SnapshotEncoder encoder;
+    /** The captures kept. */
+    private final SnapshotHistory history;
+    /** The writer of the snapshot of a player. */
+    private final SnapshotWriter writer = new SnapshotWriter();
+    /** The state of each player that received a snapshot. */
+    private final List<PlayerBaseline> players = new ArrayList<>();
+    /** The relevance filter, {@code null} for every object. */
+    private RelevanceFilter filter;
+    /** The listener of the snapshots not sent, {@code null} if none. */
+    private OversizedSnapshotListener listener;
+    /** The snapshot limit, in fragments. */
+    private int maxFragments = ServerWorld.DEFAULT_SNAPSHOT_FRAGMENTS;
+    /** The snapshots not sent because they were too large. */
+    private int oversized;
+
+    /**
+     * Creates the snapshots of a server world.
+     *
+     * @param server The session.
+     * @param schema The schema.
+     * @param encoder The encoder of the captures.
+     */
+    ServerSnapshots(NetworkServer server, ReplicationSchema schema, SnapshotEncoder encoder)
+    {
+        this.server = server;
+        this.encoder = encoder;
+        snapshotType = schema.getSnapshotType();
+        history = new SnapshotHistory(server.getConfig().getSnapshotInterval());
+    }
+
+    /**
+     * Sets the relevance filter.
+     *
+     * @param relevance The filter, {@code null} for every object.
+     */
+    void setFilter(RelevanceFilter relevance)
+    {
+        filter = relevance;
+    }
+
+    /**
+     * Sets the listener of the snapshots not sent.
+     *
+     * @param oversizedListener The listener, {@code null} for none.
+     */
+    void setListener(OversizedSnapshotListener oversizedListener)
+    {
+        listener = oversizedListener;
+    }
+
+    /**
+     * Sets the snapshot limit.
+     *
+     * @param fragments The fragments, in {@code [1, 255]}.
+     */
+    void setMaxFragments(int fragments)
+    {
+        maxFragments = fragments;
+    }
+
+    /**
+     * Returns the snapshot limit.
+     *
+     * @return The fragments.
+     */
+    int getMaxFragments()
+    {
+        return maxFragments;
+    }
+
+    /**
+     * Returns the snapshots not sent because they were too large.
+     *
+     * @return The count, one per player and snapshot.
+     */
+    int getOversized()
+    {
+        return oversized;
+    }
+
+    /**
+     * Captures the replicated state of a snapshot tick and sends its snapshot to each connected player; nothing is
+     * captured without player.
+     *
+     * @param tick The tick, a multiple of the snapshot interval.
+     * @throws IllegalArgumentException If a codec writes more than {@value SnapshotMessage#CAPACITY} bytes for one
+     *             trait.
+     */
+    void send(int tick)
+    {
+        final PlayerList list = server.getPlayers();
+        final int count = list.size();
+        if (count > 0)
+        {
+            final Capture capture = history.start(tick);
+            encoder.capture(capture, tick);
+            for (int i = 0; i < count; i++)
+            {
+                sendTo(list, list.get(i).getId(), capture);
+            }
+        }
+    }
+
+    @Override
+    public void onMessage(int senderId, SnapshotAck message)
+    {
+        final PlayerBaseline player = find(senderId);
+        if (player != null)
+        {
+            player.acknowledge(message.getTick(), history);
+        }
+    }
+
+    /**
+     * Returns the state of a player.
+     *
+     * @param playerId The player id.
+     * @return The state, or {@code null} if the player received no snapshot.
+     */
+    PlayerBaseline find(int playerId)
+    {
+        PlayerBaseline found = null;
+        for (int i = 0; found == null && i < players.size(); i++)
+        {
+            if (players.get(i).getPlayerId() == playerId)
+            {
+                found = players.get(i);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Sends the snapshot of a capture to a player, or reports it too large.
+     *
+     * @param list The connected players.
+     * @param playerId The player id.
+     * @param capture The capture.
+     */
+    private void sendTo(PlayerList list, int playerId, Capture capture)
+    {
+        final PlayerBaseline player = stateOf(list, playerId);
+        final int tick = capture.getTick();
+        final int slot = history.slotOf(tick);
+        final long[] relevant = relevance(player, slot, capture, playerId);
+        final Capture baseline = player.findBaseline(history, tick);
+        final int size;
+        if (baseline == null)
+        {
+            size = writer.writeComplete(capture, relevant);
+        }
+        else
+        {
+            final long[] baseRelevant = player.getRelevance(history.slotOf(baseline.getTick()));
+            size = writer.writeDelta(capture, relevant, baseline, baseRelevant);
+        }
+        final int maxSize = server.getMaxFragmentedSize(playerId, maxFragments);
+        if (size <= maxSize)
+        {
+            server.send(playerId, snapshotType, writer.getMessage());
+            player.setSent(slot, tick);
+        }
+        else
+        {
+            player.setSent(slot, PlayerBaseline.NONE);
+            oversized++;
+            if (listener != null)
+            {
+                listener.onOversizedSnapshot(playerId, tick, size, maxSize);
+            }
+        }
+    }
+
+    /**
+     * Computes the relevance of the objects of a capture to a player.
+     *
+     * @param player The state of the player.
+     * @param slot The slot of the capture.
+     * @param capture The capture.
+     * @param playerId The player id.
+     * @return The relevance bits, kept for the deltas against this capture.
+     */
+    private long[] relevance(PlayerBaseline player, int slot, Capture capture, int playerId)
+    {
+        final int count = capture.getCount();
+        final long[] bits = player.clearRelevance(slot, count);
+        for (int i = 0; i < count; i++)
+        {
+            if (filter == null || filter.isRelevant(playerId, capture.getObject(i)))
+            {
+                PlayerBaseline.set(bits, i);
+            }
+        }
+        return bits;
+    }
+
+    /**
+     * Returns the state of a connected player: its own, the state of a player that left, or a new one.
+     *
+     * @param list The connected players.
+     * @param playerId The player id.
+     * @return The state.
+     */
+    private PlayerBaseline stateOf(PlayerList list, int playerId)
+    {
+        PlayerBaseline state = find(playerId);
+        for (int i = 0; state == null && i < players.size(); i++)
+        {
+            final PlayerBaseline player = players.get(i);
+            if (!list.has(player.getPlayerId()))
+            {
+                player.reset(playerId);
+                state = player;
+            }
+        }
+        if (state == null)
+        {
+            state = new PlayerBaseline(playerId);
+            players.add(state);
+        }
+        return state;
+    }
+}

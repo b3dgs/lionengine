@@ -530,7 +530,7 @@ public final class NetworkServer implements AutoCloseable
      */
     public ConnectionStats getStats(int playerId)
     {
-        final Connection connection = find(playerId);
+        final Connection connection = connections.find(playerId);
         ConnectionStats stats = null;
         if (connection != null)
         {
@@ -557,6 +557,32 @@ public final class NetworkServer implements AutoCloseable
     public int getMaxUnreliableSize(int playerId)
     {
         return GameMessages.maxUnreliableSize(connection(playerId));
+    }
+
+    /**
+     * Returns the largest message of {@link Delivery#UNRELIABLE_FRAGMENTED} a connected player receives in a number of
+     * fragments: what a codec may write for it in {@link #send(int, MessageType, Object)}.
+     *
+     * <p>
+     * A sender limits the fragments of a large unreliable message with it, a message being lost whole when one of its
+     * fragments is lost; {@code multiplayer} does so for its snapshots (ADR-0115).
+     * </p>
+     *
+     * @param playerId The player id.
+     * @param fragments The fragments, in {@code [1, 255]}.
+     * @return The bytes: one datagram of the connection less 27 bytes for one fragment (as
+     *         {@link #getMaxUnreliableSize(int)}), otherwise the fragments times the fragment size of the connection
+     *         (its datagram size less 29 bytes, 1,171 at the default 1,200), at most 65,536.
+     * @throws IllegalArgumentException If no connected player has this id, or the fragments are out of range.
+     * @throws IllegalStateException If the server is closed.
+     */
+    public int getMaxFragmentedSize(int playerId, int fragments)
+    {
+        if (fragments < 1 || fragments > Protocol.MAX_FRAGMENTS)
+        {
+            throw new IllegalArgumentException("Fragments out of [1, 255]: " + fragments);
+        }
+        return GameMessages.maxFragmentedSize(connection(playerId), fragments);
     }
 
     /**
@@ -889,26 +915,6 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
-     * Finds the connection of a player.
-     *
-     * @param playerId The player id.
-     * @return The connection, or {@code null} if no connected player has this id.
-     */
-    private Connection find(int playerId)
-    {
-        Connection found = null;
-        for (int i = 0; found == null && i < connections.size(); i++)
-        {
-            final Connection connection = connections.get(i);
-            if (connection.getPlayerId() == playerId)
-            {
-                found = connection;
-            }
-        }
-        return found;
-    }
-
-    /**
      * Returns the connection of a player, to send to it (also used by the tests of the package to send bytes).
      *
      * @param playerId The player id.
@@ -919,7 +925,7 @@ public final class NetworkServer implements AutoCloseable
     Connection connection(int playerId)
     {
         checkOpen();
-        final Connection connection = find(playerId);
+        final Connection connection = connections.find(playerId);
         if (connection == null)
         {
             throw new IllegalArgumentException(ERROR_PLAYER + playerId);
