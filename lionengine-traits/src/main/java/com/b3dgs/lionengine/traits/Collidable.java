@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.TraitFactory;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.physics.Box;
 
@@ -100,6 +102,38 @@ public final class Collidable
             trait.mask = ALL_LAYERS;
             trait.trigger = false;
         }
+    };
+
+    /**
+     * The factory of the registry id {@code lionengine:collidable} for object definition files
+     * (REQ-RT-007, REQ-DEF-002, ADR-0137): register it with the storage of {@link #TYPE} in a
+     * {@link TraitFactoryRegistry}.
+     *
+     * <p>
+     * Parameters: {@code width} and {@code height} (m, positive or zero, finite, required), {@code offsetX} and
+     * {@code offsetY} (m, finite, {@code 0} by default), {@code layer} (an {@code int} bit set,
+     * {@value #DEFAULT_LAYER} by default), {@code mask} (an {@code int} bit set, {@value #ALL_LAYERS} for every layer
+     * by default; a bit 31 is the negative value) and {@code trigger} (boolean, {@code false} by default).
+     * </p>
+     *
+     */
+    public static final TraitFactory<Collidable> FACTORY = parameters ->
+    {
+        final double readWidth = Parameters.positive(parameters, "width");
+        final double readHeight = Parameters.positive(parameters, "height");
+        final double readOffsetX = Parameters.finite(parameters, "offsetX", 0.0);
+        final double readOffsetY = Parameters.finite(parameters, "offsetY", 0.0);
+        final int readLayer = parameters.getInt("layer", DEFAULT_LAYER);
+        final int readMask = parameters.getInt("mask", ALL_LAYERS);
+        final boolean readTrigger = parameters.getBoolean("trigger", false);
+        return trait ->
+        {
+            trait.setSize(readWidth, readHeight);
+            trait.setOffset(readOffsetX, readOffsetY);
+            trait.setLayer(readLayer);
+            trait.setMask(readMask);
+            trait.setTrigger(readTrigger);
+        };
     };
 
     /** Full box width, in meters. */

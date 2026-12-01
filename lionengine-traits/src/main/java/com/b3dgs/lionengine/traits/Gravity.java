@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.TraitFactory;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -75,6 +77,28 @@ public final class Gravity
             trait.acceleration = 0.0;
             trait.terminalVelocity = Double.POSITIVE_INFINITY;
         }
+    };
+
+    /**
+     * The factory of the registry id {@code lionengine:gravity} for object definition files
+     * (REQ-RT-007, REQ-DEF-002, ADR-0137): register it with the storage of {@link #TYPE} in a
+     * {@link TraitFactoryRegistry}.
+     *
+     * <p>
+     * Parameters: {@code acceleration} (m/s&sup2;, finite, required: negative pulls down) and {@code terminalVelocity}
+     * (m/s, positive or zero, no limit by default).
+     * </p>
+     *
+     */
+    public static final TraitFactory<Gravity> FACTORY = parameters ->
+    {
+        final double readAcceleration = Parameters.finite(parameters, "acceleration");
+        final double readTerminalVelocity = Parameters.limit(parameters, "terminalVelocity");
+        return trait ->
+        {
+            trait.setTerminalVelocity(readTerminalVelocity);
+            trait.setAcceleration(readAcceleration);
+        };
     };
 
     /** Vertical acceleration, in meters per second squared, negative pulls down. */

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.TraitFactory;
+import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -80,6 +82,32 @@ public final class Transformable
             trait.previousX = 0.0;
             trait.previousY = 0.0;
         }
+    };
+
+    /**
+     * The factory of the registry id {@code lionengine:transformable} for object definition files
+     * (REQ-RT-007, REQ-DEF-002, ADR-0137): register it with the storage of {@link #TYPE} in a
+     * {@link TraitFactoryRegistry}.
+     *
+     * <p>
+     * Parameters, in meters, Y up: {@code x} and {@code y} (finite, {@code 0} by default), {@code width} and
+     * {@code height} (positive or zero, {@code 0} by default). The previous position is set equal to the
+     * position, so that an object created at a place is not interpolated from the origin; it is not a parameter.
+     * </p>
+     *
+     */
+    public static final TraitFactory<Transformable> FACTORY = parameters ->
+    {
+        final double readX = Parameters.finite(parameters, "x", 0.0);
+        final double readY = Parameters.finite(parameters, "y", 0.0);
+        final double readWidth = Parameters.positive(parameters, "width", 0.0);
+        final double readHeight = Parameters.positive(parameters, "height", 0.0);
+        return trait ->
+        {
+            trait.setPosition(readX, readY);
+            trait.setPreviousPosition(readX, readY);
+            trait.setSize(readWidth, readHeight);
+        };
     };
 
     /** Center horizontal position, in meters. */

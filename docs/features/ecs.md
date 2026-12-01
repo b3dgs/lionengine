@@ -102,10 +102,10 @@ Batch 7 (2026-12-01), the trait factory registry and the object definition files
 - `ObjectDefinition.read(JsonValue root, TraitFactoryRegistry registry)` reads a `lionengine.object` file of version 1 (`FORMAT`, `VERSION`, `TRAITS`): `traits` required, possibly empty, in file order, `comment` allowed; the caller opens and parses the file. `create()` records the create and one add per trait, each instance initialized, and returns the pending object ID; the flush fires the created event then the trait added events in file order. Reading changes nothing in the world.
 - Every file and id error is a `DefinitionException` with the source, line, column, JSON path, id and parameter: invalid, duplicate or unknown id, missing, mistyped or invalid parameter, parameter or root member not read, unknown format, newer version, missing `traits`, repeated trait type. `null` arguments and a storage of another world are an `IllegalArgumentException`; a factory returning `null` an `IllegalStateException`.
 - Creating from a read definition allocates nothing while the capacities fit (measured by the contract suite over 1,000 objects replaced per round).
-- The contract suite `TraitFactoryContract<T>` of the `ecs` test JAR, bound by every trait factory (every parameter, the defaults, an unknown parameter, a comment, each invalid parameter, a reusable definition, no allocation); `ecs` binds it with a test factory, `standard-traits` batch 8 with each standard factory.
+- The contract suite `TraitFactoryContract<T>` of the `ecs` test JAR, bound by every trait factory (every parameter, the defaults, an unknown parameter, a comment, each invalid parameter, a reusable definition, no allocation); `ecs` binds it with a test factory, `standard-traits` batch 8 with each standard factory (done, ADR-0137).
 - Tests: `TraitFactoryRegistryTest`, `ObjectDefinitionTest`, `HealthFactoryContractTest`, `ObjectDefinitionExampleTest`; the device test `EcsTest.testObjectDefinition`.
 
-Batches 1 to 7 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids come with `standard-traits.md` batch 8.
+Batches 1 to 7 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
 
 ## Lifecycle and concurrency
 
