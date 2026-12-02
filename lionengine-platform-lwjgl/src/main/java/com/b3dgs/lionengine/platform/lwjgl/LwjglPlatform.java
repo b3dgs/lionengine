@@ -223,19 +223,24 @@ public final class LwjglPlatform implements Platform
                 driver.resume();
                 listeners.lifecycleChanged(true);
             }
-            case CLOSE_REQUESTED ->
-            {
-                if (listeners.isCloseAccepted())
-                {
-                    driver.stop();
-                }
-            }
+            case CLOSE_REQUESTED -> requestClose();
             case FOCUS_GAINED -> listeners.focusChanged(true);
             case FOCUS_LOST -> listeners.focusChanged(false);
             default ->
             {
                 // Context events: a GLFW context is never lost, nothing to apply.
             }
+        }
+    }
+
+    /**
+     * Asks the close listeners, in the order they were added, until the first veto; stops the loop without veto.
+     */
+    private void requestClose()
+    {
+        if (listeners.isCloseAccepted())
+        {
+            driver.stop();
         }
     }
 
