@@ -46,6 +46,8 @@ import org.junit.jupiter.api.Test;
  * Published in the {@code audio-api} test JAR: every decoder binds it with a valid sound of its format and the samples
  * it decodes to.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class AudioDecoderContract
 {

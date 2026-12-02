@@ -83,7 +83,7 @@ package com.b3dgs.lionengine.audio;
  *
  * @since 11.0.0
  */
-public interface AudioBackend
+public interface AudioBackend extends AutoCloseable
 {
     /** Voice returned when no voice is free: nothing is played. */
     int NO_VOICE = 0;
@@ -218,5 +218,6 @@ public interface AudioBackend
      * Stops every voice and releases the output; no effect if already closed. Once it returns, no stream is read. End
      * events already posted are still delivered.
      */
+    @Override
     void close();
 }

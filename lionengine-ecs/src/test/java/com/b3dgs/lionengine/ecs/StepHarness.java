@@ -27,6 +27,8 @@ import java.util.Arrays;
  * Public in the {@code ecs} test JAR (the fixture placement of ADR-0045, ADR-0079 decision 2) for the benchmark of the
  * standard traits, which runs from the {@code traits} tests (ADR-0081).
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class StepHarness
 {

@@ -48,6 +48,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code .} for {@link TileMap#EMPTY} or a tile index from {@code 0}. The tileset id is the key of the map. Any other
  * content is a {@link DefinitionException} located at its line and column.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class MemoryTileMapLoader implements TileMapLoader
 {

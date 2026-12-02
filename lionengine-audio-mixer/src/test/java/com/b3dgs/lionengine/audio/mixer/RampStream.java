@@ -23,6 +23,8 @@ import com.b3dgs.lionengine.audio.PcmStream;
  * Stream of the tests: a ramp of samples (frame {@code i} has the value {@code i} on every channel, wrapping at
  * {@code 2^15}), of a given length or endless, counting its reads and checking that none happens once forbidden.
  * Published in the test JAR for the backends that run a {@link SoftwareMixer} (ADR-0045, ADR-0126). Thread-safe.
+ *
+ * @since 11.0.0
  */
 public final class RampStream implements PcmStream
 {

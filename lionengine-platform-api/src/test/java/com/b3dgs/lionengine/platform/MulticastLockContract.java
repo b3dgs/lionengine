@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Test;
  * released lock. The Android implementation runs the same rules in the device test {@code MulticastLockTest} (JUnit 4
  * on the emulator).
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class MulticastLockContract
 {

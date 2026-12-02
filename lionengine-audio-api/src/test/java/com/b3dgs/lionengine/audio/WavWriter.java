@@ -28,6 +28,8 @@ import java.nio.charset.StandardCharsets;
  * the bits below, so that {@link WavDecoder} must drop it. A file can carry an extra chunk before its format, use the
  * extensible format tag, or end with bytes after its data.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class WavWriter
 {

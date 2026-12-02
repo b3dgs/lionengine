@@ -25,6 +25,8 @@ package com.b3dgs.lionengine.physics;
  * Public in the {@code physics} test JAR. Finds the boxes of the list overlapping the area by {@link Box#overlaps(Box)},
  * in list order; allocates nothing per query.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class BoxListQuery implements ShapeQuery
 {

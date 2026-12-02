@@ -21,6 +21,8 @@ package com.b3dgs.lionengine.render.opengl;
  * thread with the generation {@code 1} at first; {@link #lose()} loses every object and starts a new generation, and
  * {@link #setCurrent(boolean)} makes no context current. Its shading language version is {@code 100} (OpenGL ES 2.0)
  * unless given.
+ *
+ * @since 11.0.0
  */
 public final class FakeGlContext implements GlContext
 {

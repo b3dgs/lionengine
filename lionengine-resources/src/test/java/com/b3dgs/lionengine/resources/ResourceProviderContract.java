@@ -51,6 +51,8 @@ import org.junit.jupiter.api.Test;
  * that holds the given content, so that all providers behave the same for the code that reads through them. Writing is
  * checked according to {@link ResourceProvider#isWritable()}.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class ResourceProviderContract
 {

@@ -42,6 +42,8 @@ import com.b3dgs.lionengine.Inbox;
  * posted to the inbox (ADR-0071). Not thread-safe: the test drives it from its runtime thread, which also pulls the
  * streams.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class FakeAudioBackend implements AudioBackend
 {

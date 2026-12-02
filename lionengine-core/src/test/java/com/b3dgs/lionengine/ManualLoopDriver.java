@@ -24,6 +24,8 @@ package com.b3dgs.lionengine;
  * Each {@link #iterate()} counts one iteration; the control requests are recorded and applied like the game loop does
  * (a stop ends the loop at the end of the next iteration). Published in the {@code core} test JAR. Not thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class ManualLoopDriver implements LoopDriver
 {
