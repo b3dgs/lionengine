@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.platform.awt;
+package com.b3dgs.lionengine.platform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,22 +28,22 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * Test of {@link AwtWorkerPool}, headless.
+ * Test of {@link ThreadWorkerPool}.
  */
-final class AwtWorkerPoolTest
+final class ThreadWorkerPoolTest
 {
     /** Longest wait for the tasks, in seconds. */
     private static final long TIMEOUT = 10L;
 
     /**
-     * Tasks run on daemon workers named after the engine; closing rejects later submissions.
+     * Tasks run on daemon workers named after the engine; closing refuses later submissions, also twice.
      *
      * @throws InterruptedException If interrupted while waiting for the tasks.
      */
     @Test
     void testSubmitAndClose() throws InterruptedException
     {
-        final AwtWorkerPool pool = new AwtWorkerPool(2);
+        final ThreadWorkerPool pool = new ThreadWorkerPool(2);
         final List<String> names = new CopyOnWriteArrayList<>();
         final CountDownLatch done = new CountDownLatch(3);
 
@@ -70,7 +70,22 @@ final class AwtWorkerPoolTest
         assertThrows(IllegalArgumentException.class, () -> pool.submit(null));
 
         pool.close();
+        pool.close();
 
         assertThrows(IllegalStateException.class, () -> pool.submit(() -> names.add("closed")));
+    }
+
+    /**
+     * A pool needs at least one worker.
+     */
+    @Test
+    void testWorkers()
+    {
+        assertThrows(IllegalArgumentException.class, () -> new ThreadWorkerPool(0));
+        assertThrows(IllegalArgumentException.class, () -> new ThreadWorkerPool(-1));
+
+        final ThreadWorkerPool pool = new ThreadWorkerPool(1);
+        assertEquals(1, pool.getWorkerCount());
+        pool.close();
     }
 }

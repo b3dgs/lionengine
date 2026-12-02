@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import java.util.Arrays;
+
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -69,7 +71,9 @@ final class LwjglInput
      */
     void add(LwjglInputListener listener)
     {
-        listeners = LwjglListeners.add(listeners, listener);
+        final LwjglInputListener[] added = Arrays.copyOf(listeners, listeners.length + 1);
+        added[listeners.length] = listener;
+        listeners = added;
     }
 
     /**

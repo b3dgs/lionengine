@@ -159,7 +159,7 @@ final class LwjglInputTest
         final List<PlatformEvent.Kind> kinds = new ArrayList<>();
         for (final InboxEvent event : inbox.getPosted().subList(posted, inbox.getPosted().size()))
         {
-            kinds.add(((LwjglEvent) event).getKind());
+            kinds.add(((PlatformEvent) event).getKind());
         }
         assertEquals(List.of(PlatformEvent.Kind.FOCUS_LOST, PlatformEvent.Kind.FOCUS_GAINED), kinds);
         platform.close();

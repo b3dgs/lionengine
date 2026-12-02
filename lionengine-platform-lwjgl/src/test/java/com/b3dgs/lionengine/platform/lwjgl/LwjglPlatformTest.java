@@ -525,57 +525,6 @@ final class LwjglPlatformTest
     }
 
     /**
-     * The worker pool runs the tasks on its daemon workers and refuses them once closed.
-     *
-     * @throws InterruptedException If interrupted.
-     */
-    @Test
-    void testWorkerPool() throws InterruptedException
-    {
-        final LwjglWorkerPool pool = new LwjglWorkerPool(2);
-        final CountDownLatch done = new CountDownLatch(1);
-        final AtomicReference<Thread> worker = new AtomicReference<>();
-        pool.submit(() ->
-        {
-            worker.set(Thread.currentThread());
-            done.countDown();
-        });
-        assertTrue(done.await(TIMEOUT, TimeUnit.SECONDS));
-        assertTrue(worker.get().getName().startsWith("lionengine-worker-"));
-        assertTrue(worker.get().isDaemon());
-        assertEquals(2, pool.getWorkerCount());
-        assertThrows(IllegalArgumentException.class, () -> pool.submit(null));
-
-        pool.close();
-        assertThrows(IllegalStateException.class, () -> pool.submit(() ->
-        {
-            // Never run: the pool is closed.
-        }));
-    }
-
-    /**
-     * Listener arrays are replaced at each change; removing an absent listener keeps the array.
-     */
-    @Test
-    void testListeners()
-    {
-        final String[] none = new String[0];
-        final String[] one = LwjglListeners.add(none, "a");
-        final String[] two = LwjglListeners.add(one, "b");
-
-        assertArrayEquals(new String[]
-        {
-            "a", "b"
-        }, two);
-        assertArrayEquals(new String[]
-        {
-            "b"
-        }, LwjglListeners.remove(two, "a"));
-        assertSame(two, LwjglListeners.remove(two, "c"));
-        assertArrayEquals(new String[0], LwjglListeners.remove(one, "a"));
-    }
-
-    /**
      * Loop driver that delivers the inbox before each iteration, as the game loop does, and can fail.
      */
     private static final class DeliveringDriver implements LoopDriver

@@ -57,6 +57,7 @@ Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-s
 2. Render backend contract, `CommandBuffer`, `Viewport`, textures, backend attachment on `Platform`; recording backend in `test-support` (`REQ-SPRITE-010`).
 3. `platform-awt` window and loop thread; `render-awt` implementing the render backend contract, presenting the logical frame with the scaling function; desktop example (`REQ-PLATFORM-001`).
 4. `WindowAppearance` capability: the title and the icon of the desktop window (`REQ-PLATFORM-003`, [ADR-0139](../decisions/0139-window-appearance-capability-title-and-icon.md)), done 2026-12-01.
+5. Shared platform support types in `platform-api`: `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent` with `PlatformEventHandler`, used by every platform in place of its own copy (`REQ-PLATFORM-001`, `REQ-PLATFORM-002`, [ADR-0154](../decisions/0154-shared-platform-support-types-in-platform-api.md)), done 2026-12-02. Files to read for a new platform: the three types, `AwtSupport` (how a platform groups them) and the example `PlatformSupportExample`.
 
 Order changed by the owner on 2026-11-24: the render backend contract comes before the AWT frontend, because the recording backend of batch 1 and `render-awt` of batch 2, as first written, both needed it; nothing temporary is written.
 
@@ -108,6 +109,7 @@ Batches 1 to 3 are implemented. Names and details chosen by the batches, within 
 - Platform tests (tag `platform`, profile `platform-tests`, [`../testing.md`](../testing.md)): the `PlatformContract` suite bound on `AwtPlatform` with a real window (close, background and foreground dispatched as AWT window events, resize by resizing the window), the window and runtime-thread tests, a screen capture of a presented frame (`AwtRenderBackendWindowTest`), and the desktop example. The other tests of the two modules are headless.
 - Desktop example: `MovingRectangleDesktop` shows `MovingRectangle` in a window; closing the window stops the game. The examples module is compiled at the Java 25 level because the desktop modules are (ADR-0044); it is never part of an Android build.
 - Gaps found by the batch: no window title or icon in the configuration (closed by ADR-0139, the `WindowAppearance` capability, 2026-12-01); no initial window size other than the logical frame (the window is resizable; closed by display-modes batch 5, ADR-0102); a desktop game needs nine objects to be wired by hand (`composition` will do it).
+- Batch 5 (2026-12-02, ADR-0154, decision packet of issue #1052): the worker pool, the listener lists and the posted event exist once, in `platform-api`; `AwtWorkerPool`, `AwtEvent`, `LwjglWorkerPool`, `LwjglEvent`, `LwjglListeners`, `AndroidWorkerPool` and `AndroidEvent` are gone, and `HeadlessPlatform` takes the listener lists. No behavior changed: `PlatformContract` passes unchanged. Example `PlatformSupportExample`. Left to [`input.md`](input.md) batch 8: the pointer conversion, three identical classes in the input adapters.
 
 ## Acceptance criteria
 
