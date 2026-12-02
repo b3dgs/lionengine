@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.awt.AWTException;
 import java.awt.Canvas;
@@ -49,6 +48,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.PlatformTests;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
@@ -232,7 +232,7 @@ final class InputDesktopTest
     @Test
     void testWindow() throws AWTException, InterruptedException, InvocationTargetException
     {
-        assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
         final InputDesktop.Game game = InputDesktop.create(new Log());
         final Canvas canvas = game.platform().getCapability(AwtSurface.class).getCanvas();
         final Thread thread = new Thread(game::run);

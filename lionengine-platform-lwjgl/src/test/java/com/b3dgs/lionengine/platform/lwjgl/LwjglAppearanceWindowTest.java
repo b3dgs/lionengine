@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.Arrays;
 
@@ -28,6 +27,7 @@ import org.lwjgl.glfw.GLFW;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
+import com.b3dgs.lionengine.PlatformTests;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 
@@ -54,7 +54,7 @@ final class LwjglAppearanceWindowTest
     static void requireDisplay()
     {
         final String failure = LwjglFixtures.getDisplayFailure();
-        assumeTrue(failure.isEmpty(), failure);
+        PlatformTests.require(failure.isEmpty(), failure);
     }
 
     /**

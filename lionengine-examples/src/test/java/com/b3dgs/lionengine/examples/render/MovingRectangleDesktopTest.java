@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.examples.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.awt.Canvas;
 import java.awt.Container;
@@ -36,6 +35,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.PlatformTests;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.runtime.LoopState;
@@ -65,7 +65,7 @@ final class MovingRectangleDesktopTest
     @BeforeAll
     static void requireDisplay()
     {
-        assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
     }
 
     /**

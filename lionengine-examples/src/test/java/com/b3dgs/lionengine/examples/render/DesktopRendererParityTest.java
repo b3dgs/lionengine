@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.lwjgl.opengl.GL11C;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.PlatformTests;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -559,7 +560,7 @@ final class DesktopRendererParityTest
     @Test
     void testSamePixels() throws IOException
     {
-        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
         final StringBuilder awtRun = new StringBuilder();
         final StringBuilder glRun = new StringBuilder();
         final List<int[]> awt = runAwt(awtRun);

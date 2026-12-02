@@ -194,12 +194,29 @@
         </plugins>
     </build>
     <profiles>
-        <!-- Runs the platform tests too (docs/testing.md): needs a display, for example xvfb-run on Linux. -->
+        <!-- Runs the platform tests too (docs/testing.md): needs a display, for example xvfb-run on Linux; without
+             one they fail. -->
         <profile>
             <id>platform-tests</id>
             <properties>
                 <excludedGroups>audio-device,gamepad-device,benchmark</excludedGroups>
             </properties>
+            <!-- A platform test that cannot run (no display, no window system) fails instead of being skipped, so
+                 that a job with a broken display is red (PlatformTests of the core test JAR). -->
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <artifactId>maven-surefire-plugin</artifactId>
+                            <configuration>
+                                <systemPropertyVariables>
+                                    <lionengine.platform.required>true</lionengine.platform.required>
+                                </systemPropertyVariables>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+            </build>
         </profile>
         <!-- Runs every test but those needing a gamepad, those needing a sound device too (docs/testing.md,
              ADR-0070): a desktop with a sound device and a display, never CI. -->
