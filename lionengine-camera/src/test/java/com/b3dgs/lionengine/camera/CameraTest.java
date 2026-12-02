@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.camera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -460,6 +462,57 @@ final class CameraTest
         assertRefused(camera, () -> camera.getViewRectangle(alpha), message);
         assertRefused(camera, () -> camera.getPixelX(alpha), message);
         assertRefused(camera, () -> camera.getPixelY(alpha), message);
+        final CameraView view = camera.getView();
+        assertRefused(camera, () -> view.getScale(alpha), message);
+        assertRefused(camera, () -> view.getOffsetX(alpha), message);
+        assertRefused(camera, () -> view.getOffsetY(alpha), message);
+        assertRefused(camera, () -> view.getPickingOffsetX(alpha), message);
+        assertRefused(camera, () -> view.getPickingOffsetY(alpha), message);
+        assertRefused(camera, () -> view.getLeft(alpha), message);
+        assertRefused(camera, () -> view.getBottom(alpha), message);
+        assertRefused(camera, () -> view.getWidth(alpha), message);
+        assertRefused(camera, () -> view.getHeight(alpha), message);
+    }
+
+    /**
+     * The primitive reads of {@link CameraView} give the components of the view transform and of the view rectangle bit for bit, with and
+     * without the shake, while scrolling, zooming and shaking (ADR-0156).
+     *
+     * @param alpha The factor.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        0.0, 0.25, 0.5, 0.75, 1.0
+    })
+    void testPrimitiveReads(double alpha)
+    {
+        final Camera camera = create();
+        camera.setPosition(2.0, 3.0);
+        camera.shake(0.5, 30.0, 10.0);
+        camera.update(1.0 / 60.0);
+        camera.capture();
+        camera.translate(1.5, -0.75);
+        camera.setZoom(2.0);
+        camera.update(1.0 / 60.0);
+        final ViewTransform shaken = camera.getViewTransform(alpha, true);
+        final ViewTransform steady = camera.getViewTransform(alpha, false);
+        final ViewRectangle rectangle = camera.getViewRectangle(alpha);
+
+        final CameraView view = camera.getView();
+
+        assertTrue(camera.isShaking());
+        assertSame(view, camera.getView());
+        assertNotEquals(shaken, steady);
+        assertEquals(shaken.scale(), view.getScale(alpha));
+        assertEquals(shaken.offsetX(), view.getOffsetX(alpha));
+        assertEquals(shaken.offsetY(), view.getOffsetY(alpha));
+        assertEquals(steady.offsetX(), view.getPickingOffsetX(alpha));
+        assertEquals(steady.offsetY(), view.getPickingOffsetY(alpha));
+        assertEquals(rectangle.x(), view.getLeft(alpha));
+        assertEquals(rectangle.y(), view.getBottom(alpha));
+        assertEquals(rectangle.width(), view.getWidth(alpha));
+        assertEquals(rectangle.height(), view.getHeight(alpha));
     }
 
     /**

@@ -1,0 +1,269 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render;
+
+/**
+ * One entry read from a {@link CommandBuffer}, for a render backend: every value of the entry, copied by
+ * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026).
+ *
+ * <p>
+ * A backend keeps one instance and reads each entry of the frame into it, in drawing order, instead of calling one
+ * checked getter of the buffer per value. The values are those of the getters of the buffer for the same entry; they
+ * are meaningless before the first read. Not thread-safe: owned by the backend that reads the frame.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class RenderCommand
+{
+    /** The texture handle. */
+    int texture;
+    /** The left edge of the source rectangle, in texels. */
+    int sourceX;
+    /** The top edge of the source rectangle, in texels. */
+    int sourceY;
+    /** The width of the source rectangle, in texels. */
+    int sourceWidth;
+    /** The height of the source rectangle, in texels. */
+    int sourceHeight;
+    /** The horizontal position of the pivot, in logical-frame pixels of the viewport. */
+    float x;
+    /** The vertical position of the pivot, in logical-frame pixels of the viewport. */
+    float y;
+    /** The horizontal scale. */
+    float scaleX;
+    /** The vertical scale. */
+    float scaleY;
+    /** The rotation about the pivot, in degrees. */
+    float rotation;
+    /** The horizontal pivot, in texels from the left edge of the source rectangle. */
+    float pivotX;
+    /** The vertical pivot, in texels from the top edge of the source rectangle. */
+    float pivotY;
+    /** The tint, as ARGB. */
+    int tint;
+    /** The opacity. */
+    float alpha;
+    /** The layer. */
+    int layer;
+    /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
+    int viewportX;
+    /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
+    int viewportY;
+    /** The width of the viewport in pixels, the logical frame width for the whole frame. */
+    int viewportWidth;
+    /** The height of the viewport in pixels, the logical frame height for the whole frame. */
+    int viewportHeight;
+
+    /**
+     * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)}.
+     */
+    public RenderCommand()
+    {
+        super();
+    }
+
+    /**
+     * Returns the texture handle.
+     *
+     * @return The texture handle.
+     */
+    public int getTexture()
+    {
+        return texture;
+    }
+
+    /**
+     * Returns the left edge of the source rectangle, in texels.
+     *
+     * @return The left edge of the source rectangle, in texels.
+     */
+    public int getSourceX()
+    {
+        return sourceX;
+    }
+
+    /**
+     * Returns the top edge of the source rectangle, in texels.
+     *
+     * @return The top edge of the source rectangle, in texels.
+     */
+    public int getSourceY()
+    {
+        return sourceY;
+    }
+
+    /**
+     * Returns the width of the source rectangle, in texels.
+     *
+     * @return The width of the source rectangle, in texels.
+     */
+    public int getSourceWidth()
+    {
+        return sourceWidth;
+    }
+
+    /**
+     * Returns the height of the source rectangle, in texels.
+     *
+     * @return The height of the source rectangle, in texels.
+     */
+    public int getSourceHeight()
+    {
+        return sourceHeight;
+    }
+
+    /**
+     * Returns the horizontal position of the pivot, in logical-frame pixels of the viewport.
+     *
+     * @return The horizontal position of the pivot, in logical-frame pixels of the viewport.
+     */
+    public float getX()
+    {
+        return x;
+    }
+
+    /**
+     * Returns the vertical position of the pivot, in logical-frame pixels of the viewport.
+     *
+     * @return The vertical position of the pivot, in logical-frame pixels of the viewport.
+     */
+    public float getY()
+    {
+        return y;
+    }
+
+    /**
+     * Returns the horizontal scale.
+     *
+     * @return The horizontal scale.
+     */
+    public float getScaleX()
+    {
+        return scaleX;
+    }
+
+    /**
+     * Returns the vertical scale.
+     *
+     * @return The vertical scale.
+     */
+    public float getScaleY()
+    {
+        return scaleY;
+    }
+
+    /**
+     * Returns the rotation about the pivot, in degrees.
+     *
+     * @return The rotation about the pivot, in degrees.
+     */
+    public float getRotation()
+    {
+        return rotation;
+    }
+
+    /**
+     * Returns the horizontal pivot, in texels from the left edge of the source rectangle.
+     *
+     * @return The horizontal pivot, in texels from the left edge of the source rectangle.
+     */
+    public float getPivotX()
+    {
+        return pivotX;
+    }
+
+    /**
+     * Returns the vertical pivot, in texels from the top edge of the source rectangle.
+     *
+     * @return The vertical pivot, in texels from the top edge of the source rectangle.
+     */
+    public float getPivotY()
+    {
+        return pivotY;
+    }
+
+    /**
+     * Returns the tint, as ARGB.
+     *
+     * @return The tint, as ARGB.
+     */
+    public int getTint()
+    {
+        return tint;
+    }
+
+    /**
+     * Returns the opacity.
+     *
+     * @return The opacity.
+     */
+    public float getAlpha()
+    {
+        return alpha;
+    }
+
+    /**
+     * Returns the layer.
+     *
+     * @return The layer.
+     */
+    public int getLayer()
+    {
+        return layer;
+    }
+
+    /**
+     * Returns the left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame.
+     *
+     * @return The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame.
+     */
+    public int getViewportX()
+    {
+        return viewportX;
+    }
+
+    /**
+     * Returns the top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame.
+     *
+     * @return The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame.
+     */
+    public int getViewportY()
+    {
+        return viewportY;
+    }
+
+    /**
+     * Returns the width of the viewport in pixels, the logical frame width for the whole frame.
+     *
+     * @return The width of the viewport in pixels, the logical frame width for the whole frame.
+     */
+    public int getViewportWidth()
+    {
+        return viewportWidth;
+    }
+
+    /**
+     * Returns the height of the viewport in pixels, the logical frame height for the whole frame.
+     *
+     * @return The height of the viewport in pixels, the logical frame height for the whole frame.
+     */
+    public int getViewportHeight()
+    {
+        return viewportHeight;
+    }
+}

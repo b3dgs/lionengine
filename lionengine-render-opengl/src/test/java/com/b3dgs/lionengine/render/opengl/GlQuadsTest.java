@@ -26,6 +26,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
@@ -84,6 +85,19 @@ final class GlQuadsTest
     private final GlQuads quads = new GlQuads(2);
 
     /**
+     * Reads the entry at a rank of the commands.
+     *
+     * @param rank The rank in drawing order.
+     * @return The entry read.
+     */
+    private RenderCommand read(int rank)
+    {
+        final RenderCommand command = new RenderCommand();
+        commands.read(rank, command);
+        return command;
+    }
+
+    /**
      * The source rectangle is drawn at the position, with the texture coordinates of the rectangle and the default
      * color.
      */
@@ -92,7 +106,7 @@ final class GlQuadsTest
     {
         commands.add(1, 1, 0, 2, 2).position(10.0F, 20.0F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
 
         assertEquals(1, quads.size());
         assertArrayEquals(new float[]
@@ -124,7 +138,7 @@ final class GlQuadsTest
     {
         commands.add(1, 0, 0, 4, 2).position(50.0F, 60.0F).pivot(2.0F, 1.0F).scale(2.0F, 3.0F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
 
         assertArrayEquals(new float[]
         {
@@ -140,7 +154,7 @@ final class GlQuadsTest
     {
         commands.add(1, 0, 0, 4, 2).position(50.0F, 60.0F).scale(-1.0F, 1.0F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
 
         assertArrayEquals(new float[]
         {
@@ -156,7 +170,7 @@ final class GlQuadsTest
     {
         commands.add(1, 0, 0, 4, 2).position(10.0F, 10.0F).rotation(90.0F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
 
         assertArrayEquals(new float[]
         {
@@ -173,7 +187,7 @@ final class GlQuadsTest
     {
         commands.add(1, 0, 0, 4, 2).position(10.5F, 20.25F).pivot(1.0F, 1.0F).scale(2.0F, 3.0F).rotation(0.0F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
 
         assertArrayEquals(new float[]
         {
@@ -191,8 +205,8 @@ final class GlQuadsTest
         commands.add(1, 0, 0, 4, 2).position(10.0F, 10.0F);
         commands.add(1, 0, 0, 4, 2).position(10.0F, 10.0F).rotation(90.0F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
-        assertTrue(quads.add(commands, commands.getEntry(1), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
+        assertTrue(quads.add(read(1), 4, 2));
 
         assertEquals(14.0F, positions(quads, 0)[2], 0.0F);
         assertEquals(10.0F, positions(quads, 1)[2], EPSILON);
@@ -208,7 +222,7 @@ final class GlQuadsTest
         commands.setViewport(new Viewport(5, 7, 100, 100));
         commands.add(1, 0, 0, 1, 1).position(1.0F, 2.0F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
 
         assertArrayEquals(new float[]
         {
@@ -226,8 +240,8 @@ final class GlQuadsTest
         commands.add(1, -1, -1, 4, 2);
         commands.add(1, 4, 0, 2, 2);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
-        assertFalse(quads.add(commands, commands.getEntry(1), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
+        assertFalse(quads.add(read(1), 4, 2));
 
         assertEquals(1, quads.size());
         assertArrayEquals(new float[]
@@ -252,7 +266,7 @@ final class GlQuadsTest
     {
         commands.add(1, 0, 0, 1, 1).tint(0x80FF4000).alpha(0.5F);
 
-        assertTrue(quads.add(commands, commands.getEntry(0), 4, 2));
+        assertTrue(quads.add(read(0), 4, 2));
 
         final float[] expected = new float[GlQuads.VERTICES_PER_QUAD];
         Arrays.fill(expected, 1.0F);
@@ -275,8 +289,8 @@ final class GlQuadsTest
         commands.add(1, 0, 0, 1, 1).position(1.0F, 0.0F);
         assertFalse(quads.isFull());
 
-        quads.add(commands, commands.getEntry(0), 4, 2);
-        quads.add(commands, commands.getEntry(1), 4, 2);
+        quads.add(read(0), 4, 2);
+        quads.add(read(1), 4, 2);
 
         assertTrue(quads.isFull());
         assertEquals(1.0F, positions(quads, 1)[0], EPSILON);

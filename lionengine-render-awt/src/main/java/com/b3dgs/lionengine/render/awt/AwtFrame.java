@@ -25,6 +25,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.RescaleOp;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Logical frame of the AWT renderer: an image of the logical frame size on which the render commands are drawn
@@ -65,6 +66,8 @@ final class AwtFrame
     private final BufferedImage image;
     /** Graphics of the image, kept for the life of the frame. */
     private final Graphics2D graphics;
+    /** Entry being drawn, read once from the commands (ADR-0156). */
+    private final RenderCommand command = new RenderCommand();
     /** Transform of the entry being drawn. */
     private final AffineTransform transform = new AffineTransform();
     /** Identity transform. */
@@ -125,41 +128,39 @@ final class AwtFrame
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
         {
-            final int entry = commands.getEntry(rank);
-            final BufferedImage texture = textures.getImage(commands.getTexture(entry));
+            commands.read(rank, command);
+            final BufferedImage texture = textures.getImage(command.getTexture());
             if (texture != null)
             {
-                drawEntry(commands, entry, texture);
+                drawEntry(texture);
             }
         }
     }
 
     /**
-     * Draws one entry.
+     * Draws the entry read.
      *
-     * @param commands The render commands.
-     * @param entry The entry index.
      * @param texture The image of its texture.
      */
-    private void drawEntry(CommandBuffer commands, int entry, BufferedImage texture)
+    private void drawEntry(BufferedImage texture)
     {
-        final int viewportX = commands.getViewportX(entry);
-        final int viewportY = commands.getViewportY(entry);
+        final int viewportX = command.getViewportX();
+        final int viewportY = command.getViewportY();
         graphics.setTransform(identity);
-        clip(viewportX, viewportY, commands.getViewportWidth(entry), commands.getViewportHeight(entry));
-        transform.setToTranslation(viewportX + (double) commands.getX(entry),
-                                   viewportY + (double) commands.getY(entry));
-        transform.rotate(-Math.toRadians(commands.getRotation(entry)));
-        transform.scale(commands.getScaleX(entry), commands.getScaleY(entry));
-        transform.translate(-commands.getPivotX(entry), -commands.getPivotY(entry));
+        clip(viewportX, viewportY, command.getViewportWidth(), command.getViewportHeight());
+        transform.setToTranslation(viewportX + (double) command.getX(),
+                                   viewportY + (double) command.getY());
+        transform.rotate(-Math.toRadians(command.getRotation()));
+        transform.scale(command.getScaleX(), command.getScaleY());
+        transform.translate(-command.getPivotX(), -command.getPivotY());
         graphics.setTransform(transform);
 
-        final int argb = commands.getTint(entry);
-        graphics.setComposite(composite((float) (commands.getAlpha(entry) * ((argb >>> ALPHA_SHIFT) / CHANNEL_MAX))));
-        final int sourceX = commands.getSourceX(entry);
-        final int sourceY = commands.getSourceY(entry);
-        final int sourceWidth = commands.getSourceWidth(entry);
-        final int sourceHeight = commands.getSourceHeight(entry);
+        final int argb = command.getTint();
+        graphics.setComposite(composite((float) (command.getAlpha() * ((argb >>> ALPHA_SHIFT) / CHANNEL_MAX))));
+        final int sourceX = command.getSourceX();
+        final int sourceY = command.getSourceY();
+        final int sourceWidth = command.getSourceWidth();
+        final int sourceHeight = command.getSourceHeight();
         if ((argb & RGB) == RGB)
         {
             graphics.drawImage(texture,
