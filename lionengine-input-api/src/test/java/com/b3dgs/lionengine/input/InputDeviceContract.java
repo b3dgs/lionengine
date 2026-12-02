@@ -52,6 +52,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * conversion of its positions at delivery, its exit, its detachment and positions posted from another thread; the
  * tests of a capability the device lacks are skipped.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class InputDeviceContract
 {

@@ -23,6 +23,7 @@ import java.nio.FloatBuffer;
 import java.nio.ShortBuffer;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Sprite pass of the OpenGL renderer: draws the entries of a command buffer on the logical frame, a render target of
@@ -89,6 +90,8 @@ final class GlSprites
 
     /** Quads of the batch being written. */
     private final GlQuads quads = new GlQuads(BATCH_QUADS);
+    /** Entry being drawn, read from the render commands with one check per entry. */
+    private final RenderCommand command = new RenderCommand();
     /** Logical frame. */
     private final GlTarget frame = new GlTarget();
     /** Vertex values sent to the vertex buffer. */
@@ -168,7 +171,8 @@ final class GlSprites
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
         {
-            add(gl, commands, commands.getEntry(rank), textures, current);
+            commands.read(rank, command);
+            add(gl, textures, current);
         }
         flush(gl);
         gl.glDisable(GlValues.SCISSOR_TEST);
@@ -201,18 +205,16 @@ final class GlSprites
     }
 
     /**
-     * Adds an entry to the batch, drawing the batch first when the entry needs another texture or viewport, or when
-     * it is full.
+     * Adds the entry read to the batch, drawing the batch first when the entry needs another texture or viewport, or
+     * when it is full.
      *
      * @param gl The binding.
-     * @param commands The render commands.
-     * @param entry The entry index.
      * @param textures The textures.
      * @param current The generation of the current context.
      */
-    private void add(Gl gl, CommandBuffer commands, int entry, GlTextures textures, int current)
+    private void add(Gl gl, GlTextures textures, int current)
     {
-        final int handle = commands.getTexture(entry);
+        final int handle = command.getTexture();
         if (handle != texture)
         {
             flush(gl);
@@ -221,8 +223,8 @@ final class GlSprites
         }
         if (drawable)
         {
-            clip(gl, commands, entry);
-            if (quads.add(commands, entry, textures.getWidth(handle), textures.getHeight(handle)) && quads.isFull())
+            clip(gl);
+            if (quads.add(command, textures.getWidth(handle), textures.getHeight(handle)) && quads.isFull())
             {
                 flush(gl);
             }
@@ -230,18 +232,16 @@ final class GlSprites
     }
 
     /**
-     * Clips the following quads to the viewport of an entry, unless it is the viewport of the batch.
+     * Clips the following quads to the viewport of the entry read, unless it is the viewport of the batch.
      *
      * @param gl The binding.
-     * @param commands The render commands.
-     * @param entry The entry index.
      */
-    private void clip(Gl gl, CommandBuffer commands, int entry)
+    private void clip(Gl gl)
     {
-        final int x = commands.getViewportX(entry);
-        final int y = commands.getViewportY(entry);
-        final int viewWidth = commands.getViewportWidth(entry);
-        final int viewHeight = commands.getViewportHeight(entry);
+        final int x = command.getViewportX();
+        final int y = command.getViewportY();
+        final int viewWidth = command.getViewportWidth();
+        final int viewHeight = command.getViewportHeight();
         if (x != viewportX || y != viewportY || viewWidth != viewportWidth || viewHeight != viewportHeight)
         {
             flush(gl);

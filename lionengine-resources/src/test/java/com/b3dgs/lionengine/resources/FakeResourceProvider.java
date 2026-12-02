@@ -35,6 +35,8 @@ import java.util.Set;
  * {@link ResourceException.Reason#INACCESSIBLE} path, and {@link #getUnclosed()} tells whether the code under test
  * closed every stream it opened. Published in the {@code resources} test JAR. Thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class FakeResourceProvider implements ResourceProvider
 {

@@ -20,6 +20,8 @@ package com.b3dgs.lionengine.platform;
  * Fake {@link MulticastLock} for the tests of a game on the JVM (ADR-0110): set on the headless platform with
  * {@code setCapability(MulticastLock.class, lock)}, it records the hold, so that a test checks that the game holds the
  * lock while it hosts a server and releases it after. Published in the {@code platform-api} test JAR.
+ *
+ * @since 11.0.0
  */
 public final class FakeMulticastLock implements MulticastLock
 {

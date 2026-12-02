@@ -55,6 +55,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * platform, injecting events as its own threads would, and running one frame on its runtime thread. The suite starts
  * the platform with a loop driver that delivers the inbox at the start of each iteration, as the game loop does.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class PlatformContract
 {

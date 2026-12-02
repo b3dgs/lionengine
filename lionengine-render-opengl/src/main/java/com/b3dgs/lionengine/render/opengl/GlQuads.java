@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
-import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Vertices of the entries of a command buffer, as drawn by the sprite program (ADR-0026, ADR-0114,
@@ -96,28 +96,27 @@ final class GlQuads
     /**
      * Adds the quad of an entry, unless its source rectangle has no part inside its texture.
      *
-     * @param commands The render commands.
-     * @param entry The entry index.
+     * @param command The entry read from the render commands.
      * @param textureWidth The width of its texture in pixels.
      * @param textureHeight The height of its texture in pixels.
      * @return {@code true} if a quad was added.
      */
-    boolean add(CommandBuffer commands, int entry, int textureWidth, int textureHeight)
+    boolean add(RenderCommand command, int textureWidth, int textureHeight)
     {
-        final int sourceX = commands.getSourceX(entry);
-        final int sourceY = commands.getSourceY(entry);
+        final int sourceX = command.getSourceX();
+        final int sourceY = command.getSourceY();
         final int left = Math.max(sourceX, 0);
         final int top = Math.max(sourceY, 0);
-        final int right = Math.min(sourceX + commands.getSourceWidth(entry), textureWidth);
-        final int bottom = Math.min(sourceY + commands.getSourceHeight(entry), textureHeight);
+        final int right = Math.min(sourceX + command.getSourceWidth(), textureWidth);
+        final int bottom = Math.min(sourceY + command.getSourceHeight(), textureHeight);
         final boolean inside = left < right && top < bottom;
         if (inside)
         {
-            place(commands, entry);
-            final double scaleX = commands.getScaleX(entry);
-            final double scaleY = commands.getScaleY(entry);
-            final double pivotX = sourceX + (double) commands.getPivotX(entry);
-            final double pivotY = sourceY + (double) commands.getPivotY(entry);
+            place(command);
+            final double scaleX = command.getScaleX();
+            final double scaleY = command.getScaleY();
+            final double pivotX = sourceX + (double) command.getPivotX();
+            final double pivotY = sourceY + (double) command.getPivotY();
             final double x0 = (left - pivotX) * scaleX;
             final double x1 = (right - pivotX) * scaleX;
             final double y0 = (top - pivotY) * scaleY;
@@ -131,7 +130,7 @@ final class GlQuads
             vertex(base + TOP_RIGHT * FLOATS_PER_VERTEX, x1, y0, s1, t0);
             vertex(base + BOTTOM_RIGHT * FLOATS_PER_VERTEX, x1, y1, s1, t1);
             vertex(base + BOTTOM_LEFT * FLOATS_PER_VERTEX, x0, y1, s0, t1);
-            color(base, commands.getTint(entry), commands.getAlpha(entry));
+            color(base, command.getTint(), command.getAlpha());
             size++;
         }
         return inside;
@@ -141,12 +140,11 @@ final class GlQuads
      * Reads the rotation and the pivot position of an entry. An entry with no rotation takes the cosine 1 and the
      * sine 0 without any trigonometric call.
      *
-     * @param commands The render commands.
-     * @param entry The entry index.
+     * @param command The entry read from the render commands.
      */
-    private void place(CommandBuffer commands, int entry)
+    private void place(RenderCommand command)
     {
-        final float rotation = commands.getRotation(entry);
+        final float rotation = command.getRotation();
         if (Float.compare(rotation, 0.0F) == 0)
         {
             cos = 1.0;
@@ -158,8 +156,8 @@ final class GlQuads
             cos = Math.cos(radians);
             sin = Math.sin(radians);
         }
-        originX = commands.getViewportX(entry) + (double) commands.getX(entry);
-        originY = commands.getViewportY(entry) + (double) commands.getY(entry);
+        originX = command.getViewportX() + (double) command.getX();
+        originY = command.getViewportY() + (double) command.getY();
     }
 
     /**

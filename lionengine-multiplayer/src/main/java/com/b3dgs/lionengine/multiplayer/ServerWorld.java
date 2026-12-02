@@ -107,7 +107,7 @@ import com.b3dgs.lionengine.network.NetworkServer;
  *
  * @since 11.0.0
  */
-public final class ServerWorld
+public final class ServerWorld implements AutoCloseable
 {
     /** Default snapshot limit, in fragments of a player's connection. */
     public static final int DEFAULT_SNAPSHOT_FRAGMENTS = 64;
@@ -348,6 +348,7 @@ public final class ServerWorld
      * Closes this server world: later updates and changes fail, and the inputs of the clients are no longer listened
      * to. The world and the session stay as they are, owned by the game. Idempotent.
      */
+    @Override
     public void close()
     {
         if (!closed)

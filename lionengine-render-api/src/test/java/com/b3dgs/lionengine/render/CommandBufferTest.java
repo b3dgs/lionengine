@@ -228,6 +228,77 @@ final class CommandBufferTest
     }
 
     /**
+     * A read fills the holder with the values the getters give for the entry of the same rank, the viewport and the
+     * whole frame included (ADR-0156).
+     */
+    @Test
+    void testRead()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        buffer.add(TEXTURE, 1, 2, SIZE, SIZE + 1).layer(5);
+        buffer.setViewport(new Viewport(4, 14, 100, 50));
+        buffer.add(TEXTURE + 1, 3, 4, SIZE + 2, SIZE + 3)
+              .position(VALUE, -VALUE)
+              .scale(2.0F, 3.0F)
+              .rotation(90.0F)
+              .pivot(4.0F, 5.0F)
+              .tint(0x80112233)
+              .alpha(0.5F)
+              .layer(-1);
+        final RenderCommand command = new RenderCommand();
+
+        for (int rank = 0; rank < buffer.size(); rank++)
+        {
+            buffer.read(rank, command);
+            assertRead(buffer, buffer.getEntry(rank), command);
+        }
+        buffer.read(0, command);
+        assertEquals(TEXTURE + 1, command.getTexture());
+        assertEquals(4, command.getViewportX());
+        assertEquals(100, command.getViewportWidth());
+        buffer.read(1, command);
+        assertEquals(TEXTURE, command.getTexture());
+        assertEquals(0, command.getViewportX());
+        assertEquals(0, command.getViewportY());
+        assertEquals(WIDTH, command.getViewportWidth());
+        assertEquals(HEIGHT, command.getViewportHeight());
+
+        assertThrows(IllegalArgumentException.class, () -> buffer.read(0, null));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.read(2, command));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.read(-1, command));
+    }
+
+    /**
+     * Checks a holder against the getters of an entry.
+     *
+     * @param buffer The buffer.
+     * @param entry The entry index.
+     * @param command The holder read at the rank of the entry.
+     */
+    private static void assertRead(CommandBuffer buffer, int entry, RenderCommand command)
+    {
+        assertEquals(buffer.getTexture(entry), command.getTexture());
+        assertEquals(buffer.getSourceX(entry), command.getSourceX());
+        assertEquals(buffer.getSourceY(entry), command.getSourceY());
+        assertEquals(buffer.getSourceWidth(entry), command.getSourceWidth());
+        assertEquals(buffer.getSourceHeight(entry), command.getSourceHeight());
+        assertEquals(buffer.getX(entry), command.getX());
+        assertEquals(buffer.getY(entry), command.getY());
+        assertEquals(buffer.getScaleX(entry), command.getScaleX());
+        assertEquals(buffer.getScaleY(entry), command.getScaleY());
+        assertEquals(buffer.getRotation(entry), command.getRotation());
+        assertEquals(buffer.getPivotX(entry), command.getPivotX());
+        assertEquals(buffer.getPivotY(entry), command.getPivotY());
+        assertEquals(buffer.getTint(entry), command.getTint());
+        assertEquals(buffer.getAlpha(entry), command.getAlpha());
+        assertEquals(buffer.getLayer(entry), command.getLayer());
+        assertEquals(buffer.getViewportX(entry), command.getViewportX());
+        assertEquals(buffer.getViewportY(entry), command.getViewportY());
+        assertEquals(buffer.getViewportWidth(entry), command.getViewportWidth());
+        assertEquals(buffer.getViewportHeight(entry), command.getViewportHeight());
+    }
+
+    /**
      * The capacity doubles when full and is kept by a clear; entries survive the growth.
      */
     @Test
@@ -276,7 +347,7 @@ final class CommandBufferTest
     }
 
     /**
-     * Frames that fit the capacity allocate nothing, sorting and viewports included (ADR-0019), measured in
+     * Frames that fit the capacity allocate nothing, sorting, viewports and reads included (ADR-0019), measured in
      * steady state by {@link AllocationMeasure}.
      */
     @Test
@@ -284,10 +355,11 @@ final class CommandBufferTest
     {
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
         final Viewport viewport = new Viewport(0, 0, 160, 120);
+        final RenderCommand command = new RenderCommand();
         final long[] checksum = new long[1];
-        frames(buffer, viewport);
+        frames(buffer, viewport, command);
 
-        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(buffer, viewport),
+        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(buffer, viewport, command),
                                                              ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
@@ -299,9 +371,10 @@ final class CommandBufferTest
      *
      * @param buffer The buffer.
      * @param viewport The viewport set in the middle of each frame.
+     * @param command The holder each entry is read into.
      * @return A checksum of what was read.
      */
-    private static long frames(CommandBuffer buffer, Viewport viewport)
+    private static long frames(CommandBuffer buffer, Viewport viewport, RenderCommand command)
     {
         long checksum = 0L;
         for (int frame = 0; frame < 1000; frame++)
@@ -319,6 +392,8 @@ final class CommandBufferTest
             {
                 final int entry = buffer.getEntry(rank);
                 checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry);
+                buffer.read(rank, command);
+                checksum += command.getTexture() + command.getViewportWidth();
             }
         }
         return checksum;

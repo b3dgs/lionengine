@@ -47,6 +47,8 @@ import com.sun.management.ThreadMXBean;
  * compilation, so a single warm-up query is not enough for a provider of several methods; a provider that allocates
  * in each query never has a round without allocation and fails the measure (ADR-0030).
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class ShapeQueryContract
 {

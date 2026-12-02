@@ -50,6 +50,8 @@ import com.b3dgs.lionengine.InboxSpy;
  * rounding the duration and each advance up to its buffers, and mixing one buffer ahead, passes; how the gain ramps is
  * checked by each backend.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class AudioBackendContract
 {

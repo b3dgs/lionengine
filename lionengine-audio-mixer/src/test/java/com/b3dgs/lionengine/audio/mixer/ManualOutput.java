@@ -27,6 +27,8 @@ import java.util.concurrent.TimeUnit;
  * the granted buffers are written and the mixing thread mixed the next one and waits again, so that every end posted
  * by then is in the inbox. In free-running mode the writes return at once. Thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class ManualOutput implements MixOutput
 {

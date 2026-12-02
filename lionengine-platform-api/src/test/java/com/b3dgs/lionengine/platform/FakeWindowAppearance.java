@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.platform;
 /**
  * Fake window appearance for the tests of the code that sets a title and an icon: it keeps what it is given (ADR-0045,
  * ADR-0139). Register it on a headless platform as the capability {@link WindowAppearance}.
+ *
+ * @since 11.0.0
  */
 public final class FakeWindowAppearance implements WindowAppearance
 {

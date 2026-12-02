@@ -160,6 +160,8 @@ public final class Camera
     private final CameraShake shake = new CameraShake();
     /** The follow. */
     private final CameraFollow follow = new CameraFollow();
+    /** The primitive reads of the view. */
+    private final CameraView view = new CameraView(this);
     /** The bounds. */
     private final CameraBounds bounds = new CameraBounds();
 
@@ -187,31 +189,35 @@ public final class Camera
      * @param alpha The presentation factor, in [0, 1].
      * @return The pixels of the logical frame per meter.
      */
-    private double getFrameScale(double alpha)
+    double getFrameScale(double alpha)
     {
         return frameWidth / viewWidth * CameraMath.interpolate(previousZoom, zoom, alpha);
     }
 
     /**
-     * Returns a coordinate of the center of a frame, weighted by the zoom while it changes (ADR-0093).
+     * Returns the horizontal coordinate of the center of a frame, weighted by the zoom while it changes (ADR-0093).
      *
-     * @param previous The coordinate at the step start, in meters.
-     * @param current The current coordinate, in meters.
      * @param alpha The presentation factor, in [0, 1].
-     * @return The coordinate of the frame, in meters.
+     * @param includeShake {@code true} to add the shake offset of the frame.
+     * @return The horizontal coordinate of the frame center, in meters.
      */
-    private double getFrameCenter(double previous, double current, double alpha)
+    double getFrameCenterX(double alpha, boolean includeShake)
     {
-        return CameraMath.frameCenter(previous, current, previousZoom, zoom, alpha);
+        final double center = CameraMath.frameCenter(previousX, x, previousZoom, zoom, alpha);
+        return includeShake ? center + shake.getOffsetX(alpha) : center;
     }
 
     /**
-     * Captures the current position as the position of the step start, without the zoom: the cut of a snap.
+     * Returns the vertical coordinate of the center of a frame, weighted by the zoom while it changes (ADR-0093).
+     *
+     * @param alpha The presentation factor, in [0, 1].
+     * @param includeShake {@code true} to add the shake offset of the frame.
+     * @return The vertical coordinate of the frame center, in meters, Y up.
      */
-    private void capturePosition()
+    double getFrameCenterY(double alpha, boolean includeShake)
     {
-        previousX = x;
-        previousY = y;
+        final double center = CameraMath.frameCenter(previousY, y, previousZoom, zoom, alpha);
+        return includeShake ? center + shake.getOffsetY(alpha) : center;
     }
 
     /**
@@ -421,7 +427,8 @@ public final class Camera
      */
     public void capture()
     {
-        capturePosition();
+        previousX = x;
+        previousY = y;
         previousZoom = zoom;
         shake.capture();
     }
@@ -435,6 +442,17 @@ public final class Camera
     public CameraFollow getFollow()
     {
         return follow;
+    }
+
+    /**
+     * Returns the view of the camera read as primitives: the scale, the offsets and the rectangle of a frame, without
+     * a value per call (ADR-0156). The same instance for the life of the camera.
+     *
+     * @return The primitive reads of the view.
+     */
+    public CameraView getView()
+    {
+        return view;
     }
 
     /**
@@ -566,7 +584,8 @@ public final class Camera
         clampToBounds();
         if (follow.isCut())
         {
-            capturePosition();
+            previousX = x;
+            previousY = y;
         }
         shake.update(stepSeconds);
     }
@@ -588,7 +607,8 @@ public final class Camera
         {
             setPosition(follow.getPointX(), follow.getPointY());
             clampToBounds();
-            capturePosition();
+            previousX = x;
+            previousY = y;
         }
     }
 
@@ -860,9 +880,9 @@ public final class Camera
     {
         CameraMath.checkAlpha(alpha);
         final double scale = getFrameScale(alpha);
-        final double centerX = getFrameCenter(previousX, x, alpha) + (includeShake ? shake.getOffsetX(alpha) : 0.0);
-        final double centerY = getFrameCenter(previousY, y, alpha) + (includeShake ? shake.getOffsetY(alpha) : 0.0);
-        return new ViewTransform(scale, frameWidth * HALF - centerX * scale, frameHeight * HALF + centerY * scale);
+        return new ViewTransform(scale,
+                                 frameWidth * HALF - getFrameCenterX(alpha, includeShake) * scale,
+                                 frameHeight * HALF + getFrameCenterY(alpha, includeShake) * scale);
     }
 
     /**
@@ -880,8 +900,8 @@ public final class Camera
         final double scale = getFrameScale(alpha);
         final double width = frameWidth / scale;
         final double height = frameHeight / scale;
-        return new ViewRectangle(getFrameCenter(previousX, x, alpha) + shake.getOffsetX(alpha) - width * HALF,
-                                 getFrameCenter(previousY, y, alpha) + shake.getOffsetY(alpha) - height * HALF,
+        return new ViewRectangle(getFrameCenterX(alpha, true) - width * HALF,
+                                 getFrameCenterY(alpha, true) - height * HALF,
                                  width,
                                  height);
     }
@@ -902,8 +922,7 @@ public final class Camera
     public int getPixelX(double alpha)
     {
         CameraMath.checkAlpha(alpha);
-        final double centerX = getFrameCenter(previousX, x, alpha) + shake.getOffsetX(alpha);
-        return (int) Math.floor(centerX * getFrameScale(alpha) - frameWidth * HALF);
+        return (int) Math.floor(getFrameCenterX(alpha, true) * getFrameScale(alpha) - frameWidth * HALF);
     }
 
     /**
@@ -918,7 +937,6 @@ public final class Camera
     public int getPixelY(double alpha)
     {
         CameraMath.checkAlpha(alpha);
-        final double centerY = getFrameCenter(previousY, y, alpha) + shake.getOffsetY(alpha);
-        return (int) Math.floor(centerY * getFrameScale(alpha) - frameHeight * HALF);
+        return (int) Math.floor(getFrameCenterY(alpha, true) * getFrameScale(alpha) - frameHeight * HALF);
     }
 }

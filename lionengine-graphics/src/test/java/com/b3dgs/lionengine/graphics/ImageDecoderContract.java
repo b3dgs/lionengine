@@ -48,6 +48,8 @@ import org.junit.jupiter.api.Test;
  * {@link IOException}, invalid content as {@link ImageDecodingException}, the pixel limit given at creation, and
  * decoding on several threads at once.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class ImageDecoderContract
 {

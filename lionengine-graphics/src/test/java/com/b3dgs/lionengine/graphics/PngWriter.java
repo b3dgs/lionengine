@@ -36,6 +36,8 @@ import java.util.zip.DeflaterOutputStream;
  * the image, one value per sample, row-major: one sample per pixel for grayscale and palette images (the palette
  * index), two for grayscale with alpha, three for RGB, four for RGBA.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class PngWriter
 {

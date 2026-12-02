@@ -48,6 +48,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * at the next poll ({@link #isImmediate()}) is polled once; another one is polled until the datagram arrives, at most
  * five seconds, and polled during 0.1 s where nothing must arrive.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class TransportContract
 {

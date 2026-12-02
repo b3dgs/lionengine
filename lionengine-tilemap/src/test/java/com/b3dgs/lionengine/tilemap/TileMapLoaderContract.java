@@ -59,6 +59,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * sheet and the cache no image; the refused arguments, released group and other thread, before any resource is read;
  * the closing of every stream; and the rendering of a loaded map.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class TileMapLoaderContract
 {
