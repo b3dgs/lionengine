@@ -30,13 +30,13 @@ A feature page is the entry point of an implementation batch: it restates every 
 | 4 | [`android-frontend.md`](android-frontend.md) | `render-opengl`, `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `audio-mixer`), `android/examples`, `android/showcase` | REQ-FE-001 to REQ-FE-003, REQ-PLATFORM-002, REQ-RES-002, REQ-SPRITE-009, REQ-IN-002, REQ-AUDIO-001 to REQ-AUDIO-003, REQ-PERF-002 and REQ-ECS-009 on Android |
 | 5 | [`network.md`](network.md) | `network` | REQ-NET-* |
 | 5 | [`multiplayer.md`](multiplayer.md) | `multiplayer`, `traits` | REQ-MP-004 to REQ-MP-015, REQ-STD-011 |
-| 5–6 | [`review-follow-ups.md`](review-follow-ups.md) (`PROPOSED`) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/` | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
+| 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/` | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
 
 ## Batch status
 
 Where the implementation stands, batch by batch: the numbers are those of the "Batches" section of each page. Every batch updates its row in the pull request that implements it, so the merged table always tells the next agent where to start. Details of a finished batch are in the "State" section of its page. A row holds only the batch numbers with their date and ADR or pull request: what a batch delivered is written once, in that "State" section, never here.
 
-Next batch: [`review-follow-ups.md`](review-follow-ups.md) batch 1 (the audio mixer without a lock held while mixing; the page is `PROPOSED`: the owner validates its list first). Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the runs on a Mac (`OQ-189`, `OQ-190`).
+Next batch: [`review-follow-ups.md`](review-follow-ups.md) batch 2 (the OpenGL batch path; its desktop part first, the device measure by the owner). Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the runs on a Mac (`OQ-189`, `OQ-190`).
 
 | Phase | Page | Batches | Done | Remaining |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Next batch: [`review-follow-ups.md`](review-follow-ups.md) batch 1 (the audio mi
 | 4 | [`platform-lwjgl.md`](platform-lwjgl.md) | 3 | 1 (2026-12-01, ADR-0124), 2 (2026-12-01, ADR-0127), 3 (2026-12-01, ADR-0129); the showcase on it (2026-12-01, ADR-0138, ADR-0143) | none; macOS waits for `OQ-190` |
 | 5 | [`network.md`](network.md) | 7 | 1 (2026-11-30, ADR-0100), 2 (2026-11-30, ADR-0101), 3 (2026-11-30, ADR-0103), 4 (2026-11-30, ADR-0106), 5 (2026-11-30, ADR-0108), 6 (2026-11-30, ADR-0109), 7 (2026-12-01, ADR-0110) | none |
 | 5 | [`multiplayer.md`](multiplayer.md) | 7 | 1 (2026-12-01, ADR-0113), 2 (2026-12-01, ADR-0115), 3 (2026-12-01, ADR-0118), 4 (2026-12-01, ADR-0123), 5 (2026-12-01, ADR-0125), 6 (2026-12-01, ADR-0128), 7 (2026-12-01, ADR-0130) | none |
-| 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | none (proposed by the review of 2026-12-01, to be validated by the owner) | 1 to 10, independent; first: 1 (the audio mixer lock) |
+| 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160) | 2 to 10, independent |
 
 Every page here is summarized for readers in [`../engine-features.md`](../engine-features.md); a batch that changes a capability updates that summary too (checked by `scripts/check-docs.py` for links).
 
