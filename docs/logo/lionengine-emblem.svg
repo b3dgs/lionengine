@@ -1,57 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 320" width="320" height="320" role="img" aria-labelledby="t">
-  <title id="t">LionEngine logo proposal 3: gear emblem</title>
-  <defs>
-    <path id="arcTop" d="M 44,160 A 116,116 0 0 1 276,160"/>
-    <path id="arcBottom" d="M 30,160 A 130,130 0 0 0 290,160"/>
-  </defs>
-    <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(0.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(22.5)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(45.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(67.5)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(90.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(112.5)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(135.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(157.5)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(180.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(202.5)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(225.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(247.5)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(270.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(292.5)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(315.0)" fill="#F57C00"/>
-  <rect x="-13" y="-156" width="26" height="30" rx="4" transform="translate(160,160) rotate(337.5)" fill="#F57C00"/>
-  <circle cx="160" cy="160" r="138" fill="#F57C00"/>
-  <circle cx="160" cy="160" r="130" fill="#1A1A1A"/>
-  <circle cx="160" cy="160" r="98" fill="none" stroke="#FFC107" stroke-width="2"/>
-  <g transform="translate(0,6) scale(0.86)" transform-origin="160 160">
-    <circle cx="160.0" cy="76.0" r="22" fill="#F57C00"/>
-  <circle cx="193.8" cy="83.7" r="22" fill="#F57C00"/>
-  <circle cx="221.0" cy="105.4" r="22" fill="#F57C00"/>
-  <circle cx="236.0" cy="136.6" r="22" fill="#F57C00"/>
-  <circle cx="236.0" cy="171.4" r="22" fill="#F57C00"/>
-  <circle cx="221.0" cy="202.6" r="22" fill="#F57C00"/>
-  <circle cx="193.8" cy="224.3" r="22" fill="#F57C00"/>
-  <circle cx="160.0" cy="232.0" r="22" fill="#F57C00"/>
-  <circle cx="126.2" cy="224.3" r="22" fill="#F57C00"/>
-  <circle cx="99.0" cy="202.6" r="22" fill="#F57C00"/>
-  <circle cx="84.0" cy="171.4" r="22" fill="#F57C00"/>
-  <circle cx="84.0" cy="136.6" r="22" fill="#F57C00"/>
-  <circle cx="99.0" cy="105.4" r="22" fill="#F57C00"/>
-  <circle cx="126.2" cy="83.7" r="22" fill="#F57C00"/>
-  <circle cx="160" cy="154" r="74" fill="#E65100"/>
-  <circle cx="114" cy="102" r="18" fill="#FFC107"/>
-  <circle cx="206" cy="102" r="18" fill="#FFC107"/>
-  <circle cx="114" cy="102" r="9" fill="#E65100"/>
-  <circle cx="206" cy="102" r="9" fill="#E65100"/>
-  <path d="M 108,130 Q 160,82 212,130 L 204,180 Q 160,234 116,180 Z" fill="#FFC107"/>
-  <ellipse cx="160" cy="186" rx="26" ry="22" fill="#FFF3D0"/>
-  <path d="M 148,170 L 172,170 L 160,184 Z" fill="#3E2723"/>
-  <path d="M 160,184 L 160,194 M 148,200 Q 154,204 160,194 Q 166,204 172,200" fill="none" stroke="#3E2723" stroke-width="3" stroke-linecap="round"/>
-  <path d="M 124,146 l 20,6 l -18,6 Z" fill="#1A1A1A"/>
-  <path d="M 196,146 l -20,6 l 18,6 Z" fill="#1A1A1A"/>
-  </g>
-  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" fill="#FFFFFF" text-anchor="middle">
-    <text font-size="26" letter-spacing="5"><textPath xlink:href="#arcTop" href="#arcTop" startOffset="50%">LIONENGINE</textPath></text>
-    <text font-size="15" letter-spacing="4" fill="#29B6F6"><textPath xlink:href="#arcBottom" href="#arcBottom" startOffset="50%">JAVA 2D GAME ENGINE</textPath></text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 508" width="460" height="508" role="img" aria-labelledby="t">
+<title id="t">LionEngine logo proposal: shield emblem with the roaring lion</title>
+<defs>
+<linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB300"/><stop offset="1" stop-color="#E65100"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFD8DC"/></linearGradient>
+</defs>
+<polygon points="230,8 60,8 20,60 20,300 70,400 230,500 230,500 390,400 440,300 440,60 400,8 230,8" fill="#14110F" stroke="#F57C00" stroke-width="14" stroke-linejoin="miter"/>
+<polygon points="230,30 72,30 42,68 42,294 86,384 230,474 230,474 374,384 418,294 418,68 388,30 230,30" fill="none" stroke="#FFC107" stroke-width="3"/>
+<g transform="translate(60,34) scale(0.85)">
+<polygon points="200,4 176,44 148,0 128,54 92,18 90,86 46,56 64,136 14,116 52,196 2,192 60,258 10,268 86,312 40,334 128,352 92,380 176,376 150,398 200,400 200,400 250,398 224,376 308,380 272,352 360,334 314,312 390,268 340,258 398,192 348,196 386,116 336,136 354,56 310,86 308,18 272,54 252,0 224,44 200,4" fill="#B93A0A" stroke="#14110F" stroke-width="10" stroke-linejoin="miter"/>
+<polygon points="200,36 182,62 160,30 140,70 116,46 106,98 80,80 84,142 52,128 76,196 40,192 84,250 48,256 106,296 76,312 142,332 116,352 184,356 160,376 200,384 200,384 240,376 216,356 284,352 258,332 324,312 294,296 352,256 316,250 360,192 324,196 348,128 316,142 320,80 294,98 284,46 260,70 240,30 218,62 200,36" fill="#F57C00"/>
+<polygon points="150,40 120,74 136,100 160,70" fill="#FF9E1B"/>
+<polygon points="240,70 264,100 280,74 250,40" fill="#FF9E1B"/>
+<polygon points="70,110 62,170 88,200 96,140" fill="#FF9E1B"/>
+<polygon points="304,140 312,200 338,170 330,110" fill="#FF9E1B"/>
+<polygon points="64,236 92,290 120,296 96,240" fill="#FF9E1B"/>
+<polygon points="304,240 280,296 308,290 336,236" fill="#FF9E1B"/>
+<polygon points="200,48 184,80 200,104 216,80" fill="#FF9E1B"/>
+<g transform="translate(0,-16)">
+<polygon points="126,136 96,70 156,102" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
+<polygon points="244,102 304,70 274,136" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
+<polygon points="124,118 108,88 142,106" fill="#B93A0A"/>
+<polygon points="258,106 292,88 276,118" fill="#B93A0A"/>
+<polygon points="200,96 148,104 112,150 104,214 126,272 156,304 200,318 200,318 244,304 274,272 296,214 288,150 252,104 200,96" fill="#14110F" stroke="#14110F" stroke-width="12" stroke-linejoin="miter"/>
+<polygon points="200,96 148,104 112,150 104,214 126,272 156,304 200,318 200,96" fill="#FFC107"/>
+<polygon points="200,318 244,304 274,272 296,214 288,150 252,104 200,96 200,318" fill="#F2A900"/>
+<polygon points="200,100 182,136 200,176 218,136" fill="#FF9E1B"/>
+<polygon points="104,214 126,272 156,304 150,262" fill="#F2A900"/>
+<polygon points="250,262 244,304 274,272 296,214" fill="#DB9400"/>
+<polygon points="110,228 140,238 112,240" fill="#14110F"/>
+<polygon points="288,240 260,238 290,228" fill="#14110F"/>
+<polygon points="118,250 144,254 122,262" fill="#14110F"/>
+<polygon points="278,262 256,254 282,250" fill="#14110F"/>
+<polygon points="197,200 170,170 116,136 106,152 158,186 192,216" fill="#14110F"/>
+<polygon points="208,216 242,186 294,152 284,136 230,170 203,200" fill="#14110F"/>
+<polygon points="188,218 158,188 116,160 124,192 164,224" fill="#FFFFFF"/>
+<polygon points="236,224 276,192 284,160 242,188 212,218" fill="#FFFFFF"/>
+<polygon points="150,184 164,196 160,220 146,210" fill="#14110F"/>
+<polygon points="254,210 240,220 236,196 250,184" fill="#14110F"/>
+<polygon points="190,208 210,208 224,262 176,262" fill="#F3DDA8"/>
+<polygon points="190,208 200,208 200,262 176,262" fill="#FFF1CC"/>
+<polygon points="168,258 232,258 222,276 200,292 178,276" fill="#14110F"/>
+<polygon points="200,292 178,276 150,266 136,296 160,320 200,312" fill="#FFF1CC"/>
+<polygon points="200,312 240,320 264,296 250,266 222,276 200,292" fill="#F3DDA8"/>
+<polygon points="150,284 146,290 152,292" fill="#14110F"/>
+<polygon points="248,292 254,290 250,284" fill="#14110F"/>
+<polygon points="162,296 158,302 164,304" fill="#14110F"/>
+<polygon points="236,304 242,302 238,296" fill="#14110F"/>
+<polygon points="158,316 200,308 242,316 232,362 200,374 168,362" fill="#14110F"/>
+<polygon points="178,346 200,338 222,346 214,366 200,370 186,366" fill="#C62828"/>
+<polygon points="162,317 180,314 174,346" fill="#FFFFFF"/>
+<polygon points="226,346 220,314 238,317" fill="#FFFFFF"/>
+<polygon points="184,313 196,311 191,326" fill="#FFFFFF"/>
+<polygon points="209,326 204,311 216,313" fill="#FFFFFF"/>
+<polygon points="174,362 184,344 190,366" fill="#FFFFFF"/>
+<polygon points="210,366 216,344 226,362" fill="#FFFFFF"/>
+<polygon points="200,372 170,364 164,374 184,390 200,393 200,393 216,390 236,374 230,364 200,372" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
+</g>
+</g>
+<polygon points="6,372 454,372 432,404 454,436 6,436 28,404" fill="#14110F" stroke="#F57C00" stroke-width="8" stroke-linejoin="miter"/>
+<g transform="translate(106.2,387) scale(0.34)">
+<path d="M 0 0 L 24 0 L 24 76 L 68 76 L 68 100 L 0 100 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<path d="M 84 0 L 108 0 L 108 100 L 84 100 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<path d="M 132 0 L 178 0 L 192 14 L 192 86 L 178 100 L 132 100 L 118 86 L 118 14 Z M 148 24 L 162 24 L 168 30 L 168 70 L 162 76 L 148 76 L 142 70 L 142 30 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<path d="M 202 0 L 226 0 L 256 62 L 256 0 L 280 0 L 280 100 L 256 100 L 226 38 L 226 100 L 202 100 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<g transform="translate(292,0)">
+<path d="M 0 0 L 66 0 L 66 24 L 24 24 L 24 39.0 L 54 39.0 L 54 61.0 L 24 61.0 L 24 76 L 66 76 L 66 100 L 0 100 Z" fill="#FF9E1B" fill-rule="evenodd"/>
+<path d="M 76 0 L 100 0 L 130 62 L 130 0 L 154 0 L 154 100 L 130 100 L 100 38 L 100 100 L 76 100 Z" fill="#FF9E1B" fill-rule="evenodd"/>
+<path d="M 178 0 L 238 0 L 238 24 L 194 24 L 188 30 L 188 70 L 194 76 L 214 76 L 214 64.0 L 199.0 64.0 L 199.0 40.0 L 238 40.0 L 238 86 L 224 100 L 178 100 L 164 86 L 164 14 Z" fill="#FF9E1B" fill-rule="evenodd"/>
+<path d="M 248 0 L 272 0 L 272 100 L 248 100 Z" fill="#FF9E1B" fill-rule="evenodd"/>
+<path d="M 282 0 L 306 0 L 336 62 L 336 0 L 360 0 L 360 100 L 336 100 L 306 38 L 306 100 L 282 100 Z" fill="#FF9E1B" fill-rule="evenodd"/>
+<path d="M 370 0 L 436 0 L 436 24 L 394 24 L 394 39.0 L 424 39.0 L 424 61.0 L 394 61.0 L 394 76 L 436 76 L 436 100 L 370 100 Z" fill="#FF9E1B" fill-rule="evenodd"/>
+</g>
+</g>
 </svg>
