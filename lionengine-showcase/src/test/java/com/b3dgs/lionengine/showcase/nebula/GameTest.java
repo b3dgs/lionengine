@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
@@ -636,14 +637,17 @@ final class GameTest
     }
 
     /**
-     * Pausing the sounds pauses the output of the audio backend, resuming them resumes it; each frame is measured.
+     * The application going to the background pauses the output of the audio backend, coming back resumes it
+     * (ADR-0147, ADR-0152); each frame is measured.
      */
     @Test
     void testAudioPausedAndFrameTimes()
     {
-        game.setAudioPaused(true);
+        platform.post(PlatformEvent.Kind.BACKGROUND);
+        frames(1);
         assertTrue(audio.isOutputPaused());
-        game.setAudioPaused(false);
+        platform.post(PlatformEvent.Kind.FOREGROUND);
+        frames(1);
         assertFalse(audio.isOutputPaused());
         final long count = game.getFrameTimes().getCount();
 

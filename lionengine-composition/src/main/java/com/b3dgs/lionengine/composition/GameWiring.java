@@ -38,9 +38,10 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * {@link SceneManager} and the {@link CommandBuffer} of the logical frame of the platform. The update callback of the
  * loop advances every input state added with {@link #addInput(InputState)}, in the order they were added, then updates
  * the scene manager; the render callback clears the command buffer, renders the scene manager into it and presents it
- * through the backend. The game creates its input adapters, audio backend and loaders with {@link #getInbox()} (step
- * 4), adds its input states, attaches its audio system with {@link #attachAudio(Audio)}, then calls
- * {@link #start(Scene)} with its first scene.
+ * through the backend. An optional {@link LoopHook} set with {@link #setLoopHook(LoopHook)} is called at the start of
+ * each step, before the input states advance, and around each render (ADR-0152). The game creates its input
+ * adapters, audio backend and loaders with {@link #getInbox()} (step 4), adds its input states, attaches its audio
+ * system with {@link #attachAudio(Audio)}, then calls {@link #start(Scene)} with its first scene.
  * </p>
  *
  * <p>
@@ -63,36 +64,44 @@ public final class GameWiring
     private static final String ERROR_STARTED = "The game is already started";
 
     /**
-     * Runs one step: advances the input states, then updates the scenes.
+     * Runs one step: calls the hook, advances the input states, then updates the scenes.
      *
+     * @param hook The loop hook slot.
      * @param inputs The input states, in their order.
      * @param scenes The scene manager.
      * @param stepSeconds The step in seconds.
      */
-    private static void update(InputStates inputs, SceneManager scenes, double stepSeconds)
+    private static void update(LoopHookSlot hook, InputStates inputs, SceneManager scenes, double stepSeconds)
     {
+        hook.get().beforeStep();
         inputs.advance();
         scenes.update(stepSeconds);
     }
 
     /**
-     * Renders one frame: clears the commands, renders the scenes into them, then presents them.
+     * Renders one frame: calls the hook, clears the commands, renders the scenes into them, presents them, then calls
+     * the same hook again.
      *
+     * @param hook The loop hook slot.
      * @param commands The command buffer of the frame.
      * @param scenes The scene manager.
      * @param backend The render backend.
      * @param alpha The presentation factor.
      * @param unscaledDeltaSeconds The real time since the previous render, in seconds.
      */
-    private static void render(CommandBuffer commands,
+    private static void render(LoopHookSlot hook,
+                               CommandBuffer commands,
                                SceneManager scenes,
                                RenderBackend backend,
                                double alpha,
                                double unscaledDeltaSeconds)
     {
+        final LoopHook current = hook.get();
+        current.beforeRender();
         commands.clear();
         scenes.render(alpha, unscaledDeltaSeconds);
         backend.present(commands);
+        current.afterRender();
     }
 
     /** The platform of the game. */
@@ -103,6 +112,8 @@ public final class GameWiring
     private final SceneManager scenes = new SceneManager();
     /** The input states advanced at each step, in their order. */
     private final InputStates inputs = new InputStates();
+    /** The loop hook, called around each step and each render. */
+    private final LoopHookSlot hookSlot = new LoopHookSlot();
     /** The game loop. */
     private final GameLoop loop;
     /** The background audio pause attached by {@link #attachAudio(Audio)}, {@code null} if none. */
@@ -154,11 +165,12 @@ public final class GameWiring
                                                        commandCapacity);
         final SceneManager manager = scenes;
         final InputStates states = inputs;
+        final LoopHookSlot slot = hookSlot;
         loop = new GameLoop(config,
                             clock,
                             log,
-                            step -> update(states, manager, step),
-                            (alpha, delta) -> render(buffer, manager, backend, alpha, delta));
+                            step -> update(slot, states, manager, step),
+                            (alpha, delta) -> render(slot, buffer, manager, backend, alpha, delta));
         platform.attach(backend);
         this.platform = platform;
         commands = buffer;
@@ -183,6 +195,18 @@ public final class GameWiring
     public void removeInput(InputState state)
     {
         inputs.remove(state);
+    }
+
+    /**
+     * Sets the loop hook, called at the start of each step, before the input states advance, and before and after each
+     * render, from the next step or render; it replaces the hook set before (ADR-0152). Without a call, no hook runs.
+     *
+     * @param hook The loop hook (never {@code null}).
+     * @throws IllegalArgumentException If {@code hook} is {@code null}.
+     */
+    public void setLoopHook(LoopHook hook)
+    {
+        hookSlot.set(hook);
     }
 
     /**

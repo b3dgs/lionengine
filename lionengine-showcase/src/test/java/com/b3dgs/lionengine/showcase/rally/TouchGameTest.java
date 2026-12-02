@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -173,15 +174,18 @@ final class TouchGameTest
     }
 
     /**
-     * Pausing the sounds pauses the output of the audio backend, resuming them resumes it.
+     * The application going to the background pauses the output of the audio backend, coming back resumes it
+     * (ADR-0147, ADR-0152).
      */
     @Test
     void testAudioPaused()
     {
-        game.setAudioPaused(true);
+        platform.post(PlatformEvent.Kind.BACKGROUND);
+        frames(1);
         assertTrue(audio.isOutputPaused());
 
-        game.setAudioPaused(false);
+        platform.post(PlatformEvent.Kind.FOREGROUND);
+        frames(1);
         assertFalse(audio.isOutputPaused());
     }
 }

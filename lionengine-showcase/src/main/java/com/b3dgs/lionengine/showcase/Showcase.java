@@ -52,7 +52,8 @@ public interface Showcase
     Inbox getInbox();
 
     /**
-     * Attaches the audio backend and loads the sounds, before the start.
+     * Attaches the audio backend and loads the sounds, before the start; the sounds pause while the application is in
+     * the background and resume when it comes back (ADR-0147, ADR-0152).
      *
      * @param backend The audio backend, {@code null} to play silently.
      */
@@ -86,15 +87,6 @@ public interface Showcase
     {
         // A game played with the pointer alone, such as a paddle following the finger, adds nothing.
     }
-
-    /**
-     * Pauses or resumes the output of the sounds of the game, as the application goes to the background and comes
-     * back (ADR-0117 decision 3, ADR-0145): a frontend calls it while the loop is paused, so that the audio system is
-     * never used by two threads at once. Does nothing without an audio backend.
-     *
-     * @param paused {@code true} to pause the output, {@code false} to resume it.
-     */
-    void setAudioPaused(boolean paused);
 
     /**
      * Returns the time of the last frames of the loop, read on the runtime thread (REQ-PERF-002, ADR-0145).

@@ -40,25 +40,25 @@ import com.b3dgs.lionengine.showcase.Showcase;
 
 /**
  * Runs a game of the showcase on an Android device: the wiring of {@code DesktopLauncher} for Android (REQ-DOC-001,
- * ADR-0117, ADR-0145).
+ * ADR-0117, ADR-0145, ADR-0152).
  *
  * <p>
  * Each game has its activity, a subclass naming its asset folder, its logical frame and its creation. In
  * {@code onCreate}: the platform in a full window ({@link DisplayOptions#initialRequest(ScreenMode, int, int)}), its
- * OpenGL ES renderer, the game over an {@link AssetProvider} rooted at the folder of the game, whose files the task
- * {@code showcaseAssets} copied from the desktop resources, an {@link AndroidInput} attached to the input state of the
- * game with its first two gamepad slots as the gamepads of the players, the touch controls and the CRT setting of the
- * game, and the {@link AndroidAudioBackend} on the inbox of the loop; without an audio track the game plays silently.
- * The game then runs on the GL thread; the back key goes back in the menus and quits from the main menu, the game
- * stopping its loop, which finishes the activity.
+ * OpenGL ES renderer, which the game attaches to the platform, the game over an {@link AssetProvider} rooted at the
+ * folder of the game, whose files the task {@code showcaseAssets} copied from the desktop resources, an
+ * {@link AndroidInput} attached to the input state of the game with its first two gamepad slots as the gamepads of the
+ * players, the touch controls and the CRT setting of the game, and the {@link AndroidAudioBackend} on the inbox of the
+ * loop; without an audio track the game plays silently. The game then runs on the GL thread; the back key goes back in
+ * the menus and quits from the main menu, the game stopping its loop, which finishes the activity.
  * </p>
  *
  * <p>
- * Background: the activity pauses the sounds of the game when it is paused and resumes them when it is resumed
- * ({@link Showcase#setAudioPaused(boolean)}, ADR-0117 decision 3, {@code OQ-191}), after {@code super.onPause()} and
- * before {@code super.onResume()}, while the platform has parked the loop, so that the audio system is never used by
- * two threads at once. No game of the showcase uses the network, so none holds the multicast lock (ADR-0117
- * decision 1). The game is released and the audio backend closed in {@code onDestroy}, once the loop has stopped.
+ * Background: the activity overrides neither {@code onPause} nor {@code onResume}; the game wires its audio system with
+ * the background audio pause of {@code composition} ({@code GameWiring.attachAudio}, ADR-0147, ADR-0152), which the
+ * platform tells on the GL thread before {@code onPause} returns and after the resume. No game of the showcase uses the
+ * network, so none holds the multicast lock (ADR-0117 decision 1). The game is released and the audio backend closed in
+ * {@code onDestroy}, once the loop has stopped.
  * </p>
  *
  * @since 11.0.0
@@ -87,8 +87,6 @@ public abstract class ShowcaseActivity extends Activity
     private Showcase game;
     /** The audio backend, {@code null} without an audio track. */
     private AndroidAudioBackend audio;
-    /** {@code true} while the activity paused the sounds. */
-    private boolean audioPaused;
 
     /**
      * Creates the activity of a game.
@@ -108,7 +106,7 @@ public abstract class ShowcaseActivity extends Activity
     /**
      * Creates the game.
      *
-     * @param platform The platform, with the render backend attached, not started.
+     * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
      * @param resources The resources serving the files of the game from the assets.
      * @param log The log of the game.
@@ -136,7 +134,6 @@ public abstract class ShowcaseActivity extends Activity
                                                              log.getSink());
         final Resources resources = new Resources(new AssetProvider(getAssets(), folder));
         final GlRenderBackend renderer = new GlRenderBackend(platform, resources);
-        platform.attach(renderer);
         final Showcase created = create(platform, renderer, resources, log);
         final AndroidInput input = new AndroidInput(platform, created.getInbox());
         input.attach(created.getInput());
@@ -170,30 +167,7 @@ public abstract class ShowcaseActivity extends Activity
         return backend;
     }
 
-    /**
-     * Pauses the sounds of the game once the platform has paused the loop.
-     */
-    @Override
-    protected void onPause()
-    {
-        super.onPause();
-        game.setAudioPaused(true);
-        audioPaused = true;
-    }
 
-    /**
-     * Resumes the sounds of the game before the platform resumes the loop.
-     */
-    @Override
-    protected void onResume()
-    {
-        if (audioPaused)
-        {
-            game.setAudioPaused(false);
-            audioPaused = false;
-        }
-        super.onResume();
-    }
 
     /**
      * Releases the game once the activity finishes, which stops its music and releases its images and sounds, then

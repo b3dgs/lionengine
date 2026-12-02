@@ -161,6 +161,43 @@ final class GameWiringTest
     }
 
     /**
+     * The loop hook is called before the input states advance and around each render, the frame presented before its
+     * last call; a replaced hook is no longer called (ADR-0152).
+     */
+    @Test
+    void testLoopHook()
+    {
+        final InputState input = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build());
+        wiring.addInput(input);
+        final RecordingScene scene = new RecordingScene(wiring, input);
+        wiring.setLoopHook(new RecordingHook(scene.getEvents(), input, backend));
+        wiring.start(scene);
+        // The first iteration starts the clock: no step yet.
+        frame();
+        input.press(Key.SPACE);
+
+        frame();
+        wiring.setLoopHook(new LoopHook()
+        {
+            // Every call does nothing.
+        });
+        frame();
+
+        assertEquals(List.of("before render 0",
+                             "enter",
+                             "render",
+                             "after render 1",
+                             "before step released",
+                             "update pressed",
+                             "before render 1",
+                             "render",
+                             "after render 2",
+                             "update held",
+                             "render"),
+                     scene.getEvents());
+    }
+
+    /**
      * The attached audio system is paused in the background until the wiring is closed.
      */
     @Test
@@ -205,6 +242,7 @@ final class GameWiringTest
         wiring.addInput(input);
         assertThrows(IllegalArgumentException.class, () -> wiring.addInput(input));
         assertThrows(IllegalArgumentException.class, () -> wiring.attachAudio(null));
+        assertThrows(IllegalArgumentException.class, () -> wiring.setLoopHook(null));
         final Audio audio = new Audio(new FakeAudioBackend(wiring.getInbox()));
         wiring.attachAudio(audio);
         assertThrows(IllegalStateException.class, () -> wiring.attachAudio(audio));
@@ -216,12 +254,16 @@ final class GameWiringTest
     }
 
     /**
-     * An iteration of the wiring, its input advance, its scene update, render and present, allocates nothing.
+     * An iteration of the wiring, its loop hook, its input advance, its scene update, render and present, allocates nothing.
      */
     @Test
     void testNoAllocation()
     {
         wiring.addInput(new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build()));
+        wiring.setLoopHook(new LoopHook()
+        {
+            // Every call does nothing.
+        });
         wiring.start(new RecordingScene(wiring, null));
         frame();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
@@ -244,6 +286,51 @@ final class GameWiringTest
         }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < baseline + ALLOCATION_TOLERANCE, "Allocated " + allocated + ", baseline " + baseline);
+    }
+
+    /**
+     * Loop hook recording its calls with the state of the input before it advances and the presented frame count.
+     */
+    private static final class RecordingHook implements LoopHook
+    {
+        /** The events, shared with the scene. */
+        private final List<String> events;
+        /** The input state of the wiring. */
+        private final InputState input;
+        /** The render backend. */
+        private final RecordingBackend backend;
+
+        /**
+         * Creates the hook.
+         *
+         * @param events The events, shared with the scene.
+         * @param input The input state of the wiring.
+         * @param backend The render backend.
+         */
+        RecordingHook(List<String> events, InputState input, RecordingBackend backend)
+        {
+            this.events = events;
+            this.input = input;
+            this.backend = backend;
+        }
+
+        @Override
+        public void beforeStep()
+        {
+            events.add(input.isDown(JUMP) ? "before step down" : "before step released");
+        }
+
+        @Override
+        public void beforeRender()
+        {
+            events.add("before render " + backend.getFrameCount());
+        }
+
+        @Override
+        public void afterRender()
+        {
+            events.add("after render " + backend.getFrameCount());
+        }
     }
 
     /**

@@ -44,7 +44,6 @@ final class AwtDesktop
                                                      DisplayOptions.initialRequest(width, height),
                                                      log.getSink());
         final AwtRenderBackend renderer = new AwtRenderBackend(platform);
-        platform.attach(renderer);
         final Showcase game = factory.create(platform, renderer, log);
         final AwtInput input = new AwtInput(platform, game.getInbox());
         input.attach(game.getInput());
