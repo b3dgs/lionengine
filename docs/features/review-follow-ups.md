@@ -1,6 +1,6 @@
 # Feature: review follow-ups (2026-12-01)
 
-**Status: PROPOSED** (batches written by the full review of 2026-12-01, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md); the owner validates the list, drops a batch or reorders it)
+**Status: VALIDATED** (batches written by the full review of 2026-12-01, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md); the owner started them on 2026-12-02)
 
 - Owner: project owner
 - Roadmap phase: between Phase 5 and Phase 6 (hardening before the first game)
@@ -59,9 +59,9 @@ No new module dependency and no new library.
 - Integration tests: `DesktopRendererParityTest` unchanged for batches 2 and 3.
 - Platform/performance tests: the measures of batches 1 to 3 recorded in [`../testing.md`](../testing.md).
 
-## State (2026-12-01)
+## State (2026-12-02)
 
-No batch done. The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
+Batch 1 done (2026-12-02, [ADR-0160](../decisions/0160-mixer-lock-released-while-a-voice-is-read.md)): the mixing thread releases the lock of the mixer while it reads a voice; the `stop` and the `pause` of the voice being read, `pauseOutput` and `close` still wait for that read, as the `PcmStream` contract requires, which the batch text did not foresee for the pauses. Measure: with the mixing thread held inside a stream, the controls returned only when the stream did before; they now return at once (`SoftwareMixerStallTest`). The allocation test of `mix` already existed (`SoftwareMixerTest`). The other batches are not done. The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
 
 ## Acceptance criteria
 
