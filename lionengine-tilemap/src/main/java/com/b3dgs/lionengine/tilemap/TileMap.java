@@ -73,7 +73,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * y + height - (ty + 1) * tileHeight)} relative to the viewport, Y down (ADR-0029: the Y flip). Rendering reads the
  * cells and never changes the map; it visits only the cells of the range, so its cost depends on the rectangle and
  * the margin, never on the size of the map, and it allocates nothing once the command buffer fits the frame
- * (ADR-0019).
+ * (ADR-0019). A map whose views show many tiles can be drawn by cached chunks instead, one command per chunk:
+ * {@link TileMapChunks} (ADR-0158).
  * </p>
  *
  * <p>
@@ -163,6 +164,8 @@ public final class TileMap implements ShapeQuery
     private int layer;
     /** {@code true} once closed. */
     private boolean closed;
+    /** Cached chunks of the map, {@code null} without them. */
+    private TileMapChunks chunks;
     /** The tile-changed listener, {@code null} if none. */
     private TileChangedListener listener;
     /** {@code true} while the listener is called. */
@@ -756,9 +759,32 @@ public final class TileMap implements ShapeQuery
         if (!closed)
         {
             checkNotDispatching();
+            if (chunks != null)
+            {
+                chunks.close();
+            }
             tileset.release();
             closed = true;
         }
+    }
+
+    /**
+     * Attaches or detaches the cached chunks of the map, told of each changed cell and closed with the map (ADR-0158).
+     *
+     * @param chunks The chunks, {@code null} to detach them.
+     * @throws IllegalStateException If the map is closed, or chunks are given while the map already has some.
+     */
+    void setChunks(TileMapChunks chunks)
+    {
+        if (chunks != null)
+        {
+            checkOpen();
+            if (this.chunks != null)
+            {
+                throw new IllegalStateException("Tile map already has chunks");
+            }
+        }
+        this.chunks = chunks;
     }
 
     /**
@@ -942,6 +968,10 @@ public final class TileMap implements ShapeQuery
         if (old != tile)
         {
             cells[index] = tile;
+            if (chunks != null)
+            {
+                chunks.invalidate(tx, ty);
+            }
             if (current != null)
             {
                 dispatching = true;
@@ -967,7 +997,7 @@ public final class TileMap implements ShapeQuery
      * @param x The left edge of the visible rectangle, in map pixels.
      * @param screenY The vertical position of the top edge of the row, relative to the viewport, Y down.
      */
-    private void renderRow(CommandBuffer commands, int ty, int firstColumn, int lastColumn, int x, long screenY)
+    void renderRow(CommandBuffer commands, int ty, int firstColumn, int lastColumn, int x, long screenY)
     {
         final SpriteSheet sheet = tileset.getSheet();
         final int texture = sheet.getImage().getTexture();
