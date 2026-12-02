@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 392" width="1150" height="392" role="img" aria-labelledby="t">
+<title id="t">LionEngine logo proposal: roaring lion and angular wordmark</title>
+<defs>
+<linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB300"/><stop offset="1" stop-color="#E65100"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFD8DC"/></linearGradient>
+</defs>
+<polygon points="170,104 1128,104 1086,312 128,312" fill="#29B6F6"/>
+<polygon points="180,92 1140,92 1096,300 136,300" fill="#14110F"/>
+<polygon points="690,258 1070,244 1066,258 690,268" fill="#29B6F6"/>
+<polygon points="800,274 1062,266 1060,274 800,280" fill="#29B6F6" opacity="0.55"/>
+<g transform="translate(436,134) scale(0.86) skewX(-12)">
+<path d="M 0 0 L 24 0 L 24 76 L 68 76 L 68 100 L 0 100 Z" fill="url(#steel)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 86 0 L 110 0 L 110 100 L 86 100 Z" fill="url(#steel)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 136 0 L 182 0 L 196 14 L 196 86 L 182 100 L 136 100 L 122 86 L 122 14 Z M 152 24 L 166 24 L 172 30 L 172 70 L 166 76 L 152 76 L 146 70 L 146 30 Z" fill="url(#steel)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 208 0 L 232 0 L 262 62 L 262 0 L 286 0 L 286 100 L 262 100 L 232 38 L 232 100 L 208 100 Z" fill="url(#steel)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<g transform="translate(302,0)">
+<path d="M 0 0 L 66 0 L 66 24 L 24 24 L 24 39.0 L 54 39.0 L 54 61.0 L 24 61.0 L 24 76 L 66 76 L 66 100 L 0 100 Z" fill="url(#fire)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 78 0 L 102 0 L 132 62 L 132 0 L 156 0 L 156 100 L 132 100 L 102 38 L 102 100 L 78 100 Z" fill="url(#fire)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 182 0 L 242 0 L 242 24 L 198 24 L 192 30 L 192 70 L 198 76 L 218 76 L 218 64.0 L 203.0 64.0 L 203.0 40.0 L 242 40.0 L 242 86 L 228 100 L 182 100 L 168 86 L 168 14 Z" fill="url(#fire)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 254 0 L 278 0 L 278 100 L 254 100 Z" fill="url(#fire)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 290 0 L 314 0 L 344 62 L 344 0 L 368 0 L 368 100 L 344 100 L 314 38 L 314 100 L 290 100 Z" fill="url(#fire)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+<path d="M 380 0 L 446 0 L 446 24 L 404 24 L 404 39.0 L 434 39.0 L 434 61.0 L 404 61.0 L 404 76 L 446 76 L 446 100 L 380 100 Z" fill="url(#fire)" fill-rule="evenodd" stroke="#14110F" stroke-width="10" stroke-linejoin="miter" paint-order="stroke"/>
+</g>
+</g>
+<g transform="translate(8,4) scale(0.94)">
+<polygon points="200,4 176,44 148,0 128,54 92,18 90,86 46,56 64,136 14,116 52,196 2,192 60,258 10,268 86,312 40,334 128,352 92,380 176,376 150,398 200,400 200,400 250,398 224,376 308,380 272,352 360,334 314,312 390,268 340,258 398,192 348,196 386,116 336,136 354,56 310,86 308,18 272,54 252,0 224,44 200,4" fill="#B93A0A" stroke="#14110F" stroke-width="10" stroke-linejoin="miter"/>
+<polygon points="200,36 182,62 160,30 140,70 116,46 106,98 80,80 84,142 52,128 76,196 40,192 84,250 48,256 106,296 76,312 142,332 116,352 184,356 160,376 200,384 200,384 240,376 216,356 284,352 258,332 324,312 294,296 352,256 316,250 360,192 324,196 348,128 316,142 320,80 294,98 284,46 260,70 240,30 218,62 200,36" fill="#F57C00"/>
+<polygon points="150,40 120,74 136,100 160,70" fill="#FF9E1B"/>
+<polygon points="240,70 264,100 280,74 250,40" fill="#FF9E1B"/>
+<polygon points="70,110 62,170 88,200 96,140" fill="#FF9E1B"/>
+<polygon points="304,140 312,200 338,170 330,110" fill="#FF9E1B"/>
+<polygon points="64,236 92,290 120,296 96,240" fill="#FF9E1B"/>
+<polygon points="304,240 280,296 308,290 336,236" fill="#FF9E1B"/>
+<polygon points="200,48 184,80 200,104 216,80" fill="#FF9E1B"/>
+<g transform="translate(0,-16)">
+<polygon points="126,136 96,70 156,102" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
+<polygon points="244,102 304,70 274,136" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
+<polygon points="124,118 108,88 142,106" fill="#B93A0A"/>
+<polygon points="258,106 292,88 276,118" fill="#B93A0A"/>
+<polygon points="200,96 148,104 112,150 104,214 126,272 156,304 200,318 200,318 244,304 274,272 296,214 288,150 252,104 200,96" fill="#14110F" stroke="#14110F" stroke-width="12" stroke-linejoin="miter"/>
+<polygon points="200,96 148,104 112,150 104,214 126,272 156,304 200,318 200,96" fill="#FFC107"/>
+<polygon points="200,318 244,304 274,272 296,214 288,150 252,104 200,96 200,318" fill="#F2A900"/>
+<polygon points="200,100 182,136 200,176 218,136" fill="#FF9E1B"/>
+<polygon points="104,214 126,272 156,304 150,262" fill="#F2A900"/>
+<polygon points="250,262 244,304 274,272 296,214" fill="#DB9400"/>
+<polygon points="110,228 140,238 112,240" fill="#14110F"/>
+<polygon points="288,240 260,238 290,228" fill="#14110F"/>
+<polygon points="118,250 144,254 122,262" fill="#14110F"/>
+<polygon points="278,262 256,254 282,250" fill="#14110F"/>
+<polygon points="197,200 170,170 116,136 106,152 158,186 192,216" fill="#14110F"/>
+<polygon points="208,216 242,186 294,152 284,136 230,170 203,200" fill="#14110F"/>
+<polygon points="188,218 158,188 116,160 124,192 164,224" fill="#FFFFFF"/>
+<polygon points="236,224 276,192 284,160 242,188 212,218" fill="#FFFFFF"/>
+<polygon points="150,184 164,196 160,220 146,210" fill="#14110F"/>
+<polygon points="254,210 240,220 236,196 250,184" fill="#14110F"/>
+<polygon points="190,208 210,208 224,262 176,262" fill="#F3DDA8"/>
+<polygon points="190,208 200,208 200,262 176,262" fill="#FFF1CC"/>
+<polygon points="168,258 232,258 222,276 200,292 178,276" fill="#14110F"/>
+<polygon points="200,292 178,276 150,266 136,296 160,320 200,312" fill="#FFF1CC"/>
+<polygon points="200,312 240,320 264,296 250,266 222,276 200,292" fill="#F3DDA8"/>
+<polygon points="150,284 146,290 152,292" fill="#14110F"/>
+<polygon points="248,292 254,290 250,284" fill="#14110F"/>
+<polygon points="162,296 158,302 164,304" fill="#14110F"/>
+<polygon points="236,304 242,302 238,296" fill="#14110F"/>
+<polygon points="158,316 200,308 242,316 232,362 200,374 168,362" fill="#14110F"/>
+<polygon points="178,346 200,338 222,346 214,366 200,370 186,366" fill="#C62828"/>
+<polygon points="162,317 180,314 174,346" fill="#FFFFFF"/>
+<polygon points="226,346 220,314 238,317" fill="#FFFFFF"/>
+<polygon points="184,313 196,311 191,326" fill="#FFFFFF"/>
+<polygon points="209,326 204,311 216,313" fill="#FFFFFF"/>
+<polygon points="174,362 184,344 190,366" fill="#FFFFFF"/>
+<polygon points="210,366 216,344 226,362" fill="#FFFFFF"/>
+<polygon points="200,372 170,364 164,374 184,390 200,393 200,393 216,390 236,374 230,364 200,372" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
+</g>
+</g>
+</svg>
