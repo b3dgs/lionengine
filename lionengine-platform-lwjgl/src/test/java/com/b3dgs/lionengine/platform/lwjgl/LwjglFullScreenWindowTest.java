@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -57,6 +58,8 @@ final class LwjglFullScreenWindowTest
     private static final int HEIGHT = 240;
     /** Time given to the window system to apply a screen mode, in nanoseconds. */
     private static final long TIMEOUT_NANOS = 5_000_000_000L;
+    /** Pause between two attempts to start GLFW, in nanoseconds. */
+    private static final long RETRY_NANOS = 50_000_000L;
 
     /**
      * Skips the test where GLFW cannot start.
@@ -102,6 +105,36 @@ final class LwjglFullScreenWindowTest
     private static DisplayRequest request(ScreenMode mode, DisplayMode displayMode)
     {
         return new DisplayRequest(mode, displayMode, null, ScalingPolicy.FIT, List.of());
+    }
+
+    /**
+     * Starts GLFW again after the platform closed, trying until the window system answers, for at most the timeout.
+     * An immediate start failed twice on the CI with "Failed to detect any supported platform": under
+     * {@code xvfb-run} the platform is the only client of the X server, which resets when its last client leaves and
+     * accepts no connection meanwhile.
+     *
+     * @param glfw The GLFW calls.
+     */
+    private static void init(LwjglGlfw glfw)
+    {
+        final long start = System.nanoTime();
+        boolean started = false;
+        while (!started)
+        {
+            try
+            {
+                glfw.init();
+                started = true;
+            }
+            catch (final IllegalStateException exception)
+            {
+                if (System.nanoTime() - start > TIMEOUT_NANOS)
+                {
+                    throw exception;
+                }
+                LockSupport.parkNanos(RETRY_NANOS);
+            }
+        }
     }
 
     /**
@@ -154,7 +187,7 @@ final class LwjglFullScreenWindowTest
             platform.close();
         }
         final LwjglGlfw glfw = new LwjglGlfw();
-        glfw.init();
+        init(glfw);
         try
         {
             assertEquals(desktop, glfw.getVideoMode());
