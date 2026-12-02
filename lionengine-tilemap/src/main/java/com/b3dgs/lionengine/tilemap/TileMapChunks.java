@@ -29,7 +29,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * An opt-in for maps whose views show many tiles. The game creates it once for a map
- * ({@link #create(TileMap, TextureStore, int, int)}) with the texture store of its render backend, a chunk size in tiles and the largest number of chunks kept, then calls
+ * ({@link #create(TileMap, TextureStore, int, int)}) with the texture store of its render backend, a chunk size in
+ * tiles and the largest number of chunks kept, then calls
  * {@link #render(CommandBuffer, int, int, int, int)} each frame in place of
  * {@link TileMap#render(CommandBuffer, int, int, int, int)}, with the same visible rectangle; both draw the same
  * pixels at the layer of the map. The map is cut in squares of {@link #getChunkTiles()} tiles from its bottom-left
