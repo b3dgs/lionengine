@@ -153,6 +153,19 @@ public abstract class ShowcaseGame implements Showcase
     }
 
     /**
+     * Slows down or speeds up the update steps of the game, for a slow motion: the loop runs fewer or more steps for
+     * the same real time, each with the same constant step, and the frames keep their rate.
+     *
+     * @param scale The time scale, {@code 1} for the normal speed, within the range of the loop
+     *            ({@link GameLoop#setTimeScale(double)}).
+     * @throws IllegalArgumentException If the scale is outside the range of the loop.
+     */
+    public final void setTimeScale(double scale)
+    {
+        loop.setTimeScale(scale);
+    }
+
+    /**
      * Returns the render commands of the frame.
      *
      * @return The commands.

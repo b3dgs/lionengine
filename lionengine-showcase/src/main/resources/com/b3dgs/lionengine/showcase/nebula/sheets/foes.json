@@ -1,0 +1,27 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The drone: four frames of 32 by 32 pixels; the template wasp maps its three shell colors.",
+  "image": "images/foes.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "animations": {
+    "drone": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameDuration": 0.09,
+      "loop": "loop"
+    }
+  },
+  "templates": {
+    "wasp": {
+      "#40C8BE": "#E84854",
+      "#1C7882": "#8C2038",
+      "#AAF4E6": "#FFAAA0"
+    }
+  }
+}

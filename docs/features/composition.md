@@ -56,7 +56,7 @@
 
 ### Showcase port (batch 5, ADR-0146 decision 4)
 
-- The three showcase games (Neon Rally, Pearl Puff, Fox Hop) use the `composition` wiring and, where they fit, its views and scene content; their behavior and their tests stay unchanged.
+- The showcase games (Neon Rally, Pearl Puff, Fox Hop, and Star Moth, added after this page, ADR-0148 decision 10) use the `composition` wiring and, where they fit, its views and scene content; their behavior and their tests stay unchanged.
 - `Showcase.setAudioPaused` and the `onPause` and `onResume` code of `ShowcaseActivity` are removed: the background audio pause of batch 1 replaces them (ADR-0145 decision 4 ends).
 
 ## Envisaged APIs / contracts

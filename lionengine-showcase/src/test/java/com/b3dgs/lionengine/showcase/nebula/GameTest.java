@@ -1,0 +1,732 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.nebula;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.FakeAudioBackend;
+import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.FakeDevice;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputDevice;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordedCommand;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.traits.Transformable;
+
+/**
+ * Headless tests of the whole game, through the platform, the loop, the scenes, the input state and the fake audio
+ * backend: the menu and its options, the display, the mouse, a flight with the keys, the pointer and a gamepad, the
+ * pause, a shield lost with the shake, the flash and the slow motion, the flight lost with the zoom, the nebula
+ * crossed and the best score, the loop on another thread, the run and the quit (REQ-DOC-001, ADR-0148).
+ */
+final class GameTest
+{
+    /** One frame at 60 frames per second, in nanoseconds. */
+    private static final long FRAME = 16_666_667L;
+    /** Frames per second. */
+    private static final int SECOND = 60;
+    /** Seed of the waves. */
+    private static final long SEED = 3L;
+    /** Middle of the row of the shields in the menu, the second one. */
+    private static final double SHIELDS_ROW_Y = 110.0 + 24.0 + 6.0;
+    /** A display mode of the monitor. */
+    private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
+    /** Index of the gamepad slot. */
+    private static final int PAD = 1;
+
+    /** The time of the clock, in nanoseconds. */
+    private final long[] now = new long[1];
+    /** The platform. */
+    private HeadlessPlatform platform;
+    /** The renderer, which implements the CRT. */
+    private RecordingBackend renderer;
+    /** The audio backend. */
+    private FakeAudioBackend audio;
+    /** The game. */
+    private Game game;
+    /** The gamepad slot, disconnected. */
+    private FakeDevice pad;
+
+    /**
+     * Creates the test.
+     */
+    GameTest()
+    {
+        super();
+    }
+
+    /**
+     * Creates a platform with its renderer attached.
+     *
+     * @param backend The renderer.
+     * @return The platform.
+     */
+    private static HeadlessPlatform platform(RecordingBackend backend)
+    {
+        final HeadlessPlatform created = new HeadlessPlatform(Game.WIDTH,
+                                                              Game.HEIGHT,
+                                                              DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
+                                                              new Log().getSink());
+        created.setDisplayModes(List.of(MODE));
+        created.attach(backend);
+        return created;
+    }
+
+    /**
+     * Creates and starts the game on the headless platform, the menu shown, with the CRT offered and a gamepad slot.
+     */
+    @BeforeEach
+    void start()
+    {
+        renderer = new RecordingBackend(OutputFilter.CRT);
+        platform = platform(renderer);
+        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game.enableCrt();
+        audio = new FakeAudioBackend(game.getInbox());
+        game.attach(audio);
+        pad = new FakeDevice(game.getInbox(), new InputState(new BindingsBuilder().build()), PAD, false);
+        game.attachGamepads(List.<InputDevice>of(pad));
+        game.start();
+        frames(2);
+    }
+
+    /**
+     * Closes the game.
+     */
+    @AfterEach
+    void close()
+    {
+        if (game != null)
+        {
+            game.close();
+        }
+    }
+
+    /**
+     * Runs frames.
+     *
+     * @param count The frames.
+     */
+    private void frames(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            now[0] += FRAME;
+            platform.iterate();
+            audio.advance(FakeAudioBackend.PULL_FRAMES);
+        }
+    }
+
+    /**
+     * Presses and releases a key or a button.
+     *
+     * @param code The code.
+     */
+    private void tap(int code)
+    {
+        final InputState input = game.getInput();
+        input.press(code);
+        frames(1);
+        input.release(code);
+        frames(1);
+    }
+
+    /**
+     * Presses and releases a key several times.
+     *
+     * @param code The code.
+     * @param times The times.
+     */
+    private void tap(int code, int times)
+    {
+        for (int i = 0; i < times; i++)
+        {
+            tap(code);
+        }
+    }
+
+    /**
+     * Returns the menu shown.
+     *
+     * @return The menu.
+     */
+    private MenuScene menu()
+    {
+        return assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+    }
+
+    /**
+     * Returns the flight shown.
+     *
+     * @return The scene of the flight.
+     */
+    private PlayScene scene()
+    {
+        return assertInstanceOf(PlayScene.class, game.getScenes().getActive());
+    }
+
+    /**
+     * Starts a flight from the menu, waits for the end of the ready pause, then stops the waves and keeps the nebula
+     * from being crossed: a rock stays far away, out of reach.
+     *
+     * @return The stage.
+     */
+    private Stage play()
+    {
+        tap(Key.ENTER);
+        final Stage stage = scene().getStage();
+        frames((int) (Tuning.READY_TIME * SECOND) + 2);
+        assertEquals(Phase.FLYING, stage.getPhase());
+        stage.getSky().addFoe(Kind.ROCK, 100.0, 5.0, 0.0, 0.0);
+        stage.setTime(Tuning.FLIGHT_TIME);
+        frames(1);
+        return stage;
+    }
+
+    /**
+     * Returns the position of the moth of a flight.
+     *
+     * @param stage The stage.
+     * @return The position.
+     */
+    private static Transformable moth(Stage stage)
+    {
+        return stage.getSky().getPosition(stage.getSky().getMoth());
+    }
+
+    /**
+     * Returns where the moth was drawn in the last frame.
+     *
+     * @return The horizontal position of its sprite, in pixels of the frame.
+     */
+    private float drawnMoth()
+    {
+        float x = Float.NaN;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            if (command.getLayer() == View.MOTH_LAYER)
+            {
+                x = command.getX();
+            }
+        }
+        return x;
+    }
+
+    /**
+     * The menu is shown at the start, in a window twice the frame, with the music streaming; a choice plays its sound.
+     */
+    @Test
+    void testMenu()
+    {
+        assertEquals(MenuEntry.PLAY, menu().getChosen());
+        assertEquals(Game.WIDTH * 2, platform.getSurfaceWidth());
+        assertFalse(renderer.getLastFrame().isEmpty());
+        assertEquals(1, audio.getStreams().size());
+        final int played = audio.getPlayed().size();
+
+        tap(Key.DOWN);
+
+        assertEquals(MenuEntry.SHIELDS, menu().getChosen());
+        assertEquals(played + 1, audio.getPlayed().size());
+
+        tap(Key.UP, 2);
+        assertEquals(MenuEntry.QUIT, menu().getChosen());
+    }
+
+    /**
+     * The options change the shields, the CRT and the volumes, each shown as its value; play has no value to change.
+     */
+    @Test
+    void testOptions()
+    {
+        final MenuScene menu = menu();
+        final int played = audio.getPlayed().size();
+        tap(Key.RIGHT);
+        assertEquals(played, audio.getPlayed().size());
+        assertEquals("", menu.getValue(MenuEntry.PLAY.ordinal()));
+        assertEquals(MenuEntry.PLAY.getLabel(), menu.getLabel(MenuEntry.PLAY.ordinal()));
+
+        tap(Key.DOWN);
+        tap(Key.RIGHT, 2);
+        assertEquals(Tuning.MAX_SHIELDS, game.getSettings().getShields());
+        assertEquals("5", menu.getValue(MenuEntry.SHIELDS.ordinal()));
+        tap(Key.ENTER);
+        assertEquals(1, game.getSettings().getShields());
+        tap(Key.LEFT);
+        assertEquals(Tuning.MAX_SHIELDS, game.getSettings().getShields());
+
+        tap(Key.DOWN, 3);
+        assertEquals(MenuEntry.CRT, menu.getChosen());
+        assertEquals("OFF", menu.getValue(MenuEntry.CRT.ordinal()));
+        tap(Key.RIGHT);
+        assertTrue(game.getDisplay().isCrtOn());
+        assertEquals("ON", menu.getValue(MenuEntry.CRT.ordinal()));
+
+        tap(Key.DOWN);
+        tap(Key.LEFT);
+        assertEquals(5, game.getSettings().getMusic());
+        assertEquals("5", menu.getValue(MenuEntry.MUSIC.ordinal()));
+        tap(Key.DOWN);
+        tap(Key.RIGHT, 3);
+        assertEquals(0, game.getSettings().getEffects());
+        assertEquals("0", menu.getValue(MenuEntry.EFFECTS.ordinal()));
+    }
+
+    /**
+     * The display option switches to full screen in the display mode of the monitor; in a full window the resolution
+     * does not apply and is skipped.
+     */
+    @Test
+    void testDisplay()
+    {
+        final MenuScene menu = menu();
+        tap(Key.DOWN, 2);
+        assertEquals(MenuEntry.DISPLAY, menu.getChosen());
+        assertEquals(game.getDisplay().getScreenLabel(), menu.getValue(MenuEntry.DISPLAY.ordinal()));
+        assertEquals(game.getDisplay().getResolutionLabel(), menu.getValue(MenuEntry.RESOLUTION.ordinal()));
+
+        tap(Key.RIGHT);
+        assertFalse(menu.isActive(MenuEntry.RESOLUTION.ordinal()));
+        tap(Key.DOWN);
+        assertEquals(MenuEntry.CRT, menu.getChosen());
+
+        tap(Key.UP);
+        tap(Key.RIGHT);
+        assertEquals(ScreenMode.FULL_SCREEN, platform.getEffectiveResult().effective().screenMode());
+        tap(Key.DOWN);
+        assertEquals(MenuEntry.RESOLUTION, menu.getChosen());
+        tap(Key.RIGHT);
+        assertTrue(menu.isActive(MenuEntry.RESOLUTION.ordinal()));
+    }
+
+    /**
+     * The mouse chooses the option under the pointer and a click activates it.
+     */
+    @Test
+    void testMouse()
+    {
+        final InputState input = game.getInput();
+        input.setPointer(0, Game.WIDTH / 2.0, SHIELDS_ROW_Y, true);
+        frames(2);
+        assertEquals(MenuEntry.SHIELDS, menu().getChosen());
+
+        tap(PointerButton.LEFT);
+
+        assertEquals(Tuning.DEFAULT_SHIELDS + 1, game.getSettings().getShields());
+    }
+
+    /**
+     * Without CRT on the platform, the menu lists no CRT option.
+     */
+    @Test
+    void testNoCrt()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final HeadlessPlatform other = platform(backend);
+        final Game plain = Game.create(other, backend, () -> now[0], new Log());
+        plain.start();
+        other.iterate();
+        final MenuScene menu = assertInstanceOf(MenuScene.class, plain.getScenes().getActive());
+
+        assertEquals(MenuEntry.values().length - 1, menu.size());
+        for (int i = 0; i < menu.size(); i++)
+        {
+            assertNotEquals(MenuEntry.CRT.getLabel(), menu.getLabel(i));
+        }
+        plain.close();
+    }
+
+    /**
+     * A flight starts with the shields of the settings; the arrows move the moth and the space bar fires, with its
+     * sound.
+     */
+    @Test
+    void testPlay()
+    {
+        final Stage stage = play();
+        assertEquals(Tuning.DEFAULT_SHIELDS, stage.getShields());
+        final double x = moth(stage).getX();
+        final double y = moth(stage).getY();
+        final int played = audio.getPlayed().size();
+
+        game.getInput().press(Key.RIGHT);
+        game.getInput().press(Key.UP);
+        game.getInput().press(Key.SPACE);
+        frames(SECOND / 2);
+
+        assertTrue(moth(stage).getX() > x + 3.0);
+        assertTrue(moth(stage).getY() > y + 3.0);
+        assertTrue(stage.getSky().getShotQuery().getCount() > 0);
+        assertTrue(audio.getPlayed().size() > played);
+    }
+
+    /**
+     * While the button of the pointer is held, the moth follows the moves of the pointer and fires.
+     */
+    @Test
+    void testDrag()
+    {
+        final Stage stage = play();
+        final InputState input = game.getInput();
+        final double x = moth(stage).getX();
+        final double y = moth(stage).getY();
+        input.setPointer(0, 300.0, 200.0, true);
+        frames(1);
+        input.setPointer(0, 364.0, 200.0, true);
+        frames(2);
+        assertEquals(x, moth(stage).getX(), 1.0e-9);
+
+        input.press(PointerButton.LEFT);
+        frames(1);
+        input.setPointer(0, 396.0, 168.0, true);
+        frames(2);
+        input.setPointer(0, 428.0, 136.0, true);
+        frames(2);
+        assertTrue(moth(stage).getX() < x + 2.0);
+        frames(4);
+
+        assertEquals(x + 2.0, moth(stage).getX(), 1.0e-9);
+        assertEquals(y + 2.0, moth(stage).getY(), 1.0e-9);
+        assertTrue(stage.getSky().getShotQuery().getCount() > 0);
+
+        input.setPointer(0, 524.0, 136.0, true);
+        frames(1);
+        input.release(PointerButton.LEFT);
+        frames(4);
+        assertTrue(moth(stage).getX() < x + 3.0);
+    }
+
+    /**
+     * A drag of the pointer made while the flight is paused is not followed once it resumes.
+     */
+    @Test
+    void testDragWhilePaused()
+    {
+        final Stage stage = play();
+        final InputState input = game.getInput();
+        input.setPointer(0, 300.0, 200.0, true);
+        input.press(PointerButton.LEFT);
+        frames(2);
+        tap(Key.P);
+        assertTrue(scene().isPaused());
+        final double x = moth(stage).getX();
+
+        input.setPointer(0, 500.0, 200.0, true);
+        frames(2);
+        tap(Key.P);
+        frames(4);
+
+        assertFalse(scene().isPaused());
+        assertEquals(x, moth(stage).getX(), 1.0e-9);
+    }
+
+    /**
+     * A gamepad plugged in drives the menu, moves the moth with its stick, fires and pauses.
+     */
+    @Test
+    void testGamepad()
+    {
+        pad.connect();
+        frames(1);
+        pad.tap(GamepadButton.DPAD_DOWN);
+        frames(2);
+        assertEquals(MenuEntry.SHIELDS, menu().getChosen());
+        pad.tap(GamepadButton.DPAD_UP);
+        frames(2);
+        pad.tap(GamepadButton.A);
+        frames(2);
+        final Stage stage = scene().getStage();
+        frames((int) (Tuning.READY_TIME * SECOND) + 2);
+        final double x = moth(stage).getX();
+        final double y = moth(stage).getY();
+
+        pad.axis(GamepadAxis.LEFT_X, 0.5);
+        pad.axis(GamepadAxis.LEFT_Y, 1.0);
+        pad.press(GamepadButton.A);
+        frames(SECOND / 2);
+
+        assertTrue(moth(stage).getX() > x + 1.0);
+        assertTrue(moth(stage).getX() < x + 3.0);
+        assertTrue(moth(stage).getY() < y - 3.0);
+        assertTrue(stage.getSky().getShotQuery().getCount() > 0);
+
+        pad.tap(GamepadButton.START);
+        frames(2);
+        assertTrue(scene().isPaused());
+        pad.tap(GamepadButton.B);
+        frames(2);
+        assertEquals(MenuEntry.PLAY, menu().getChosen());
+    }
+
+    /**
+     * {@code P} pauses and resumes; a paused flight is drawn where it stopped, whatever the time between two frames;
+     * {@code ESCAPE} goes back to the menu.
+     */
+    @Test
+    void testPause()
+    {
+        final Stage stage = play();
+        game.getInput().press(Key.RIGHT);
+        tap(Key.P);
+        assertTrue(scene().isPaused());
+        final double x = moth(stage).getX();
+        frames(SECOND);
+        assertEquals(x, moth(stage).getX());
+        final float drawn = drawnMoth();
+        assertEquals(x * Game.WIDTH / Tuning.WIDTH, drawn, 0.01);
+        now[0] += FRAME / 2;
+        platform.iterate();
+        assertEquals(drawn, drawnMoth());
+
+        tap(Key.P);
+        frames(2);
+        assertFalse(scene().isPaused());
+        assertTrue(moth(stage).getX() > x);
+
+        tap(Key.ESCAPE);
+        assertEquals(MenuEntry.PLAY, menu().getChosen());
+    }
+
+    /**
+     * A shield lost shakes the camera, flashes the screen and slows the time of the game down for a moment.
+     */
+    @Test
+    void testHurt()
+    {
+        final Stage stage = play();
+        final PlayScene scene = scene();
+        stage.getSky().addFoe(Kind.PEBBLE, moth(stage).getX(), moth(stage).getY(), 0.0, 0.0);
+        frames(2);
+
+        assertEquals(Tuning.DEFAULT_SHIELDS - 1, stage.getShields());
+        assertTrue(scene.getCamera().isShaking());
+        assertTrue(game.getAssets().getFlash().isActive());
+        assertTrue(scene.isSlow());
+        final double safe = stage.getSafe();
+
+        frames(12);
+        assertTrue(scene.isSlow());
+        assertTrue(safe - stage.getSafe() < 0.1);
+
+        frames((int) (Tuning.HURT_SLOW_TIME * SECOND));
+        assertFalse(scene.isSlow());
+        final double normal = stage.getSafe();
+        frames(12);
+        assertEquals(0.2, normal - stage.getSafe(), 0.02);
+    }
+
+    /**
+     * The last shield lost zooms the camera on the moth in a slow motion; once the end was shown, {@code ENTER} goes
+     * back to the menu, which shows the best score.
+     */
+    @Test
+    void testLost()
+    {
+        game.getSettings().changeShields(-2);
+        final Stage stage = play();
+        final PlayScene scene = scene();
+        final Transformable moth = moth(stage);
+        stage.getSky().addSpark(moth.getX(), moth.getY());
+        frames(2);
+        stage.getSky().addSpark(moth.getX(), moth.getY());
+        frames(2);
+        stage.getSky().addSpark(moth.getX(), moth.getY());
+        frames(2);
+        assertEquals(Tuning.SPARK_POINTS, stage.getScore());
+        stage.getSky().addFoe(Kind.PEBBLE, moth.getX(), moth.getY(), 0.0, 0.0);
+        frames(2);
+
+        assertEquals(Phase.LOST, stage.getPhase());
+        assertTrue(scene.getCamera().isZooming());
+        assertEquals(Tuning.OVER_ZOOM, scene.getCamera().getZoomTarget());
+        assertTrue(scene.isSlow());
+        tap(Key.ENTER);
+        assertEquals(scene, game.getScenes().getActive());
+
+        frames(4 * SECOND);
+        assertTrue(stage.isOver());
+        assertFalse(scene.isSlow());
+        assertEquals(Tuning.OVER_ZOOM, scene.getCamera().getZoom(), 1.0e-9);
+        tap(Key.ENTER);
+
+        menu();
+        assertEquals(Tuning.SPARK_POINTS, game.getBest());
+
+        tap(Key.ENTER);
+        assertEquals(1.0, scene.getCamera().getZoom());
+        assertEquals(Tuning.WIDTH / 2.0, scene.getCamera().getX());
+        assertEquals(0, stage.getScore());
+    }
+
+    /**
+     * Leaving a flight during its slow motion gives the game its speed back.
+     */
+    @Test
+    void testLeftWhileSlow()
+    {
+        final Stage stage = play();
+        stage.getSky().addFoe(Kind.PEBBLE, moth(stage).getX(), moth(stage).getY(), 0.0, 0.0);
+        frames(2);
+        final PlayScene scene = scene();
+        assertTrue(scene.isSlow());
+
+        tap(Key.ESCAPE);
+        frames(3);
+
+        menu();
+        assertFalse(scene.isSlow());
+    }
+
+    /**
+     * Once the waves are over and the sky empty, the nebula is crossed; after a moment a click goes back to the
+     * menu, and the score is the best one.
+     */
+    @Test
+    void testCrossed()
+    {
+        tap(Key.ENTER);
+        final Stage stage = scene().getStage();
+        frames((int) (Tuning.READY_TIME * SECOND) + 2);
+        stage.setTime(Tuning.FLIGHT_TIME);
+        frames(2);
+        assertEquals(Phase.CROSSED, stage.getPhase());
+
+        frames((int) (Tuning.END_TIME * SECOND) + 2);
+        tap(PointerButton.LEFT);
+
+        menu();
+        assertEquals(Tuning.DEFAULT_SHIELDS * Tuning.SHIELD_POINTS, game.getBest());
+    }
+
+    /**
+     * Pausing the sounds pauses the output of the audio backend, resuming them resumes it; each frame is measured.
+     */
+    @Test
+    void testAudioPausedAndFrameTimes()
+    {
+        game.setAudioPaused(true);
+        assertTrue(audio.isOutputPaused());
+        game.setAudioPaused(false);
+        assertFalse(audio.isOutputPaused());
+        final long count = game.getFrameTimes().getCount();
+
+        frames(3);
+
+        assertEquals(count + 3, game.getFrameTimes().getCount());
+    }
+
+    /**
+     * The game runs on another thread than the one that loaded it, as the desktop loop does: a flight with its waves,
+     * the moth weaving and firing.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testRuntimeThread() throws InterruptedException
+    {
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+        final Thread runtime = new Thread(() ->
+        {
+            tap(Key.ENTER);
+            game.getInput().press(Key.SPACE);
+            for (int i = 0; i < 12; i++)
+            {
+                game.getInput().press(i % 2 == 0 ? Key.UP : Key.DOWN);
+                frames(SECOND);
+                game.getInput().release(i % 2 == 0 ? Key.UP : Key.DOWN);
+            }
+            tap(Key.ESCAPE);
+            tap(Key.ENTER);
+            frames(SECOND);
+        });
+        runtime.setUncaughtExceptionHandler((thread, exception) -> failure.set(exception));
+        runtime.start();
+        runtime.join();
+
+        assertNull(failure.get());
+    }
+
+    /**
+     * Running a game on the headless platform starts it and releases it at once.
+     */
+    @Test
+    void testRun()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final Game second = Game.create(platform(backend), backend, () -> now[0], new Log());
+        final int texture = second.getAssets().getWhite().getTexture();
+        final int wasp = second.getAssets().getWasp().getTexture();
+
+        second.run();
+
+        assertNull(second.getScenes().getActive());
+        assertFalse(backend.isAlive(texture));
+        assertFalse(backend.isAlive(wasp));
+    }
+
+    /**
+     * {@code QUIT} stops the loop, as {@code ESCAPE} in the menu; closing the game releases its textures.
+     */
+    @Test
+    void testQuit()
+    {
+        final int texture = game.getAssets().getWhite().getTexture();
+        tap(Key.UP);
+        assertEquals(MenuEntry.QUIT, menu().getChosen());
+        game.getInput().press(Key.ENTER);
+        frames(1);
+        assertThrows(IllegalStateException.class, platform::iterate);
+
+        game.close();
+        game = null;
+        assertFalse(renderer.isAlive(texture));
+
+        final RecordingBackend backend = new RecordingBackend();
+        final HeadlessPlatform other = platform(backend);
+        final Game second = Game.create(other, backend, () -> now[0], new Log());
+        second.start();
+        other.iterate();
+        second.getInput().press(Key.ESCAPE);
+        now[0] += FRAME;
+        other.iterate();
+        assertThrows(IllegalStateException.class, other::iterate);
+        second.close();
+    }
+}

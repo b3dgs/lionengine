@@ -1,6 +1,6 @@
 /*
- * Android showcase (ADR-0145, REQ-DOC-001): an application whose activities run the showcase games Neon Rally, Pearl
- * Puff and Fox Hop on an Android device, played by touch, keys or gamepads, with the Android platform
+ * Android showcase (ADR-0145, ADR-0148, REQ-DOC-001): an application whose activities run the showcase games Neon Rally,
+ * Pearl Puff, Fox Hop and Star Moth on an Android device, played by touch, keys or gamepads, with the Android platform
  * (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the asset provider (resources-android), the input
  * (input-android) and the audio backend (audio-android). The game code is the same source as on the desktop: the task
  * sharedShowcase copies the sources of lionengine-showcase, its desktop launchers excepted, into the generated sources
@@ -106,6 +106,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/rally/NeonRally.java",
             "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
+            "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
         ),
     )
     forbidden.set(
@@ -127,10 +128,11 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF and MEADOW, with their provenance entries.
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW and NEBULA, with their provenance entries.
     folders.put("rally", "com/b3dgs/lionengine/showcase/rally")
     folders.put("reef", "com/b3dgs/lionengine/showcase/reef")
     folders.put("meadow", "com/b3dgs/lionengine/showcase/meadow")
+    folders.put("nebula", "com/b3dgs/lionengine/showcase/nebula")
     output.set(layout.buildDirectory.dir("generated/showcaseAssets"))
 }
 

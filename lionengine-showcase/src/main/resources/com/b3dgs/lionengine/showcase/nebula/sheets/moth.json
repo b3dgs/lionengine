@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The moth: four frames of 48 by 32 pixels, its wings beating.",
+  "image": "images/moth.png",
+  "cellWidth": 48,
+  "cellHeight": 32,
+  "animations": {
+    "fly": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameDuration": 0.07,
+      "loop": "loop"
+    }
+  }
+}
