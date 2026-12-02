@@ -37,40 +37,38 @@
 <polygon points="244,102 304,70 274,136" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
 <polygon points="124,118 108,88 142,106" fill="#B93A0A"/>
 <polygon points="258,106 292,88 276,118" fill="#B93A0A"/>
-<polygon points="200,96 148,104 112,150 104,214 126,272 156,304 200,318 200,318 244,304 274,272 296,214 288,150 252,104 200,96" fill="#14110F" stroke="#14110F" stroke-width="12" stroke-linejoin="miter"/>
-<polygon points="200,96 148,104 112,150 104,214 126,272 156,304 200,318 200,96" fill="#FFC107"/>
-<polygon points="200,318 244,304 274,272 296,214 288,150 252,104 200,96 200,318" fill="#F2A900"/>
+<polygon points="200,96 148,104 112,150 104,214 122,276 146,322 166,352 186,362 200,362 200,362 214,362 234,352 254,322 278,276 296,214 288,150 252,104 200,96" fill="#14110F" stroke="#14110F" stroke-width="12" stroke-linejoin="miter"/>
+<polygon points="200,96 148,104 112,150 104,214 122,276 146,322 166,352 186,362 200,362 200,96" fill="#FFC107"/>
+<polygon points="200,362 214,362 234,352 254,322 278,276 296,214 288,150 252,104 200,96 200,362" fill="#F2A900"/>
 <polygon points="200,100 182,136 200,176 218,136" fill="#FF9E1B"/>
-<polygon points="104,214 126,272 156,304 150,262" fill="#F2A900"/>
-<polygon points="250,262 244,304 274,272 296,214" fill="#DB9400"/>
+<polygon points="104,214 122,276 146,322 166,352 164,300 148,262" fill="#F2A900"/>
+<polygon points="252,262 236,300 234,352 254,322 278,276 296,214" fill="#DB9400"/>
 <polygon points="110,228 140,238 112,240" fill="#14110F"/>
 <polygon points="288,240 260,238 290,228" fill="#14110F"/>
 <polygon points="118,250 144,254 122,262" fill="#14110F"/>
 <polygon points="278,262 256,254 282,250" fill="#14110F"/>
-<polygon points="197,200 170,170 116,136 106,152 158,186 192,216" fill="#14110F"/>
-<polygon points="208,216 242,186 294,152 284,136 230,170 203,200" fill="#14110F"/>
-<polygon points="188,218 158,188 116,160 124,192 164,224" fill="#FFFFFF"/>
-<polygon points="236,224 276,192 284,160 242,188 212,218" fill="#FFFFFF"/>
-<polygon points="150,184 164,196 160,220 146,210" fill="#14110F"/>
-<polygon points="254,210 240,220 236,196 250,184" fill="#14110F"/>
+<polygon points="197,202 170,174 116,144 108,160 158,190 192,218" fill="#14110F"/>
+<polygon points="208,218 242,190 292,160 284,144 230,174 203,202" fill="#14110F"/>
+<polygon points="188,220 158,192 118,166 126,196 164,226" fill="#FFFFFF"/>
+<polygon points="236,226 274,196 282,166 242,192 212,220" fill="#FFFFFF"/>
+<polygon points="150,188 164,198 160,222 146,212" fill="#14110F"/>
+<polygon points="254,212 240,222 236,198 250,188" fill="#14110F"/>
 <polygon points="190,208 210,208 224,262 176,262" fill="#F3DDA8"/>
 <polygon points="190,208 200,208 200,262 176,262" fill="#FFF1CC"/>
 <polygon points="168,258 232,258 222,276 200,292 178,276" fill="#14110F"/>
-<polygon points="200,292 178,276 150,266 136,296 160,320 200,312" fill="#FFF1CC"/>
-<polygon points="200,312 240,320 264,296 250,266 222,276 200,292" fill="#F3DDA8"/>
+<polygon points="200,292 178,276 150,266 134,298 158,322 200,312" fill="#FFF1CC"/>
+<polygon points="200,312 242,322 266,298 250,266 222,276 200,292" fill="#F3DDA8"/>
 <polygon points="150,284 146,290 152,292" fill="#14110F"/>
 <polygon points="248,292 254,290 250,284" fill="#14110F"/>
 <polygon points="162,296 158,302 164,304" fill="#14110F"/>
 <polygon points="236,304 242,302 238,296" fill="#14110F"/>
-<polygon points="158,316 200,308 242,316 232,362 200,374 168,362" fill="#14110F"/>
-<polygon points="178,346 200,338 222,346 214,366 200,370 186,366" fill="#C62828"/>
-<polygon points="162,317 180,314 174,346" fill="#FFFFFF"/>
-<polygon points="226,346 220,314 238,317" fill="#FFFFFF"/>
-<polygon points="184,313 196,311 191,326" fill="#FFFFFF"/>
-<polygon points="209,326 204,311 216,313" fill="#FFFFFF"/>
-<polygon points="174,362 184,344 190,366" fill="#FFFFFF"/>
-<polygon points="210,366 216,344 226,362" fill="#FFFFFF"/>
-<polygon points="200,372 170,364 164,374 184,390 200,393 200,393 216,390 236,374 230,364 200,372" fill="#F2A900" stroke="#14110F" stroke-width="6" stroke-linejoin="miter"/>
+<polygon points="196,290 204,290 204,312 196,312" fill="#14110F"/>
+<polygon points="200,306 172,318 150,310 144,318 172,331 200,320" fill="#14110F"/>
+<polygon points="200,320 228,331 256,318 250,310 228,318 200,306" fill="#14110F"/>
+<polygon points="166,327 180,323 176,340" fill="#FFFFFF" stroke="#14110F" stroke-width="3" stroke-linejoin="miter"/>
+<polygon points="224,340 220,323 234,327" fill="#FFFFFF" stroke="#14110F" stroke-width="3" stroke-linejoin="miter"/>
+<polygon points="200,322 184,328 180,344 200,352" fill="#FFF1CC"/>
+<polygon points="200,322 216,328 220,344 200,352" fill="#F3DDA8"/>
 </g>
 </g>
 </svg>
