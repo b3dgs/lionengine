@@ -1,10 +1,10 @@
 # Logo proposals
 
-**Status: PROPOSED — nine logo proposals for version 11, drawn as SVG. None replaces [`../../logo.png`](../../logo.png): the owner picks one, asks for changes or keeps the current logo.**
+**Status: PROPOSED — fourteen logo proposals for version 11, drawn as SVG. None replaces [`../../logo.png`](../../logo.png): the owner picks one, asks for changes or keeps the current logo.**
 
-Third round (2026-12-02, at the owner's request): the lion is fierce but composed, its mouth closed on a firm line with the tips of two fangs showing instead of the open roar of the second round, and the proposals now cover several styles, from a team-mascot head to a flat profile, line art, a low-polygon badge, a minimal icon and a wordmark without a lion. The earlier rounds are in the git history of this folder.
+Third round (2026-12-02, at the owner's request): the lion is fierce but composed, its mouth closed on a firm line with the tips of two fangs showing instead of the open roar of the second round, and the proposals now cover several styles, from a team-mascot head to a flat profile, line art, a low-polygon badge, a minimal icon and a wordmark without a lion. The earlier rounds are in the git history of this folder. A fourth round (same day, "something different to compare") adds five directions that leave the angular mascot behind: curves, one color, a stencil, another palette, and a mark without a face.
 
-All of them keep the colors of the current logo (yellow `#FFC107`, orange `#F57C00`, near-black `#14110F`, blue `#29B6F6`) and are plain SVG: shapes only, no font, no embedded image, no external file. The lettering is drawn as shapes, so it looks the same on every machine.
+All of them but number 13 keep the colors of the current logo (yellow `#FFC107`, orange `#F57C00`, near-black `#14110F`, blue `#29B6F6`), and all are plain SVG: shapes only, no font, no embedded image, no external file. The lettering is drawn as shapes, so it looks the same on every machine.
 
 ## The mascot and its uses
 
@@ -25,6 +25,16 @@ All of them keep the colors of the current logo (yellow `#FFC107`, orange `#F57C
 | 8 | Minimal icon | <img src="lionengine-crown.svg" height="140" alt="Black mane like a crown around a yellow face on an orange rounded square"/> | The fewest shapes, the mane read as a crown: application icon and favicon, readable at 32 pixels |
 | 9 | Claw mark | <img src="lionengine-claws.svg" height="80" alt="Three claw slashes beside the LionEngine wordmark on a dark plate"/> | No lion at all: three claw slashes and the slanted name, for a narrow banner or a title bar |
 
+## Different directions
+
+| # | Proposal | Preview | Style and use |
+|---|---|---|---|
+| 10 | Rounded | <img src="lionengine-rounded.svg" height="130" alt="Round lion face with a scalloped mane beside rounded monoline lettering"/> | Circles and curves only, a stern look on a friendly face, rounded monoline lettering in navy and orange: the opposite of the angular mascot, for a wider audience |
+| 11 | Negative space | <img src="lionengine-negative.svg" height="170" alt="Orange sun whose disc holds a lion face cut out in white, the name beneath"/> | One color: a sun whose disc is the mane, the face cut out of it; stacked with the name; prints in a single ink |
+| 12 | Stencil | <img src="lionengine-stencil.svg" height="170" alt="Lion face made of black blades with orange eyes, the name beneath"/> | Bold black blades like a stencil or a tattoo, orange eyes only: the most severe of the set |
+| 13 | Retro sun | <img src="lionengine-synthwave.svg" height="180" alt="Dark lion head with neon edges in front of a striped retro sun over a grid"/> | Another palette (night purple, pink, cyan): a striped sun as the mane, neon lines, a perspective grid; the mood of the Neon Rally showcase |
+| 14 | Pixel paw | <img src="lionengine-paw.svg" height="130" alt="Paw print made of four pixels with claws and a hexagon pad holding a play triangle"/> | No face: a paw whose toes are pixels and whose pad is a hexagon with a play triangle ("2D", "engine", "play"), beside the upright name |
+
 ## Files
 
 - [`lionengine-horizontal.svg`](lionengine-horizontal.svg)
@@ -36,6 +46,11 @@ All of them keep the colors of the current logo (yellow `#FFC107`, orange `#F57C
 - [`lionengine-hexagon.svg`](lionengine-hexagon.svg)
 - [`lionengine-crown.svg`](lionengine-crown.svg)
 - [`lionengine-claws.svg`](lionengine-claws.svg)
+- [`lionengine-rounded.svg`](lionengine-rounded.svg)
+- [`lionengine-negative.svg`](lionengine-negative.svg)
+- [`lionengine-stencil.svg`](lionengine-stencil.svg)
+- [`lionengine-synthwave.svg`](lionengine-synthwave.svg)
+- [`lionengine-paw.svg`](lionengine-paw.svg)
 
 ## Provenance and license
 
