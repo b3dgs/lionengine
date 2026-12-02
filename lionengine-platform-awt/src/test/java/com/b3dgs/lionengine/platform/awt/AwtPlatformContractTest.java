@@ -32,7 +32,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 
-import com.b3dgs.lionengine.PlatformTests;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformContract;
@@ -57,7 +57,7 @@ final class AwtPlatformContractTest extends PlatformContract
     @BeforeAll
     static void requireDisplay()
     {
-        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
     }
 
     /** Time given to the window system to apply a size, in nanoseconds. */

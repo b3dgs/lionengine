@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.PlatformTests;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.runtime.LoopState;
@@ -65,7 +65,7 @@ final class MovingRectangleDesktopTest
     @BeforeAll
     static void requireDisplay()
     {
-        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
     }
 
     /**

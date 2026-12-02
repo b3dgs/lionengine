@@ -28,10 +28,10 @@ import org.opentest4j.AssertionFailedError;
 import org.opentest4j.TestAbortedException;
 
 /**
- * Tests of {@link PlatformTests}: a platform test that cannot run is skipped by default and fails when the platform
+ * Tests of {@link PlatformRequirement}: a platform test that cannot run is skipped by default and fails when the platform
  * tests are required (docs/testing.md).
  */
-final class PlatformTestsTest
+final class PlatformRequirementTest
 {
     /** The reason given by the tests. */
     private static final String REASON = "no display";
@@ -42,7 +42,7 @@ final class PlatformTestsTest
     /**
      * Creates the test.
      */
-    PlatformTestsTest()
+    PlatformRequirementTest()
     {
         super();
     }
@@ -53,7 +53,7 @@ final class PlatformTestsTest
     @BeforeEach
     void keep()
     {
-        before = System.getProperty(PlatformTests.REQUIRED_PROPERTY);
+        before = System.getProperty(PlatformRequirement.REQUIRED_PROPERTY);
     }
 
     /**
@@ -64,11 +64,11 @@ final class PlatformTestsTest
     {
         if (before == null)
         {
-            System.clearProperty(PlatformTests.REQUIRED_PROPERTY);
+            System.clearProperty(PlatformRequirement.REQUIRED_PROPERTY);
         }
         else
         {
-            System.setProperty(PlatformTests.REQUIRED_PROPERTY, before);
+            System.setProperty(PlatformRequirement.REQUIRED_PROPERTY, before);
         }
     }
 
@@ -78,10 +78,10 @@ final class PlatformTestsTest
     @Test
     void testAvailable()
     {
-        System.clearProperty(PlatformTests.REQUIRED_PROPERTY);
-        assertDoesNotThrow(() -> PlatformTests.require(true, REASON));
-        System.setProperty(PlatformTests.REQUIRED_PROPERTY, Boolean.TRUE.toString());
-        assertDoesNotThrow(() -> PlatformTests.require(true, REASON));
+        System.clearProperty(PlatformRequirement.REQUIRED_PROPERTY);
+        assertDoesNotThrow(() -> PlatformRequirement.require(true, REASON));
+        System.setProperty(PlatformRequirement.REQUIRED_PROPERTY, Boolean.TRUE.toString());
+        assertDoesNotThrow(() -> PlatformRequirement.require(true, REASON));
     }
 
     /**
@@ -90,10 +90,10 @@ final class PlatformTestsTest
     @Test
     void testSkipped()
     {
-        System.clearProperty(PlatformTests.REQUIRED_PROPERTY);
+        System.clearProperty(PlatformRequirement.REQUIRED_PROPERTY);
 
         final TestAbortedException skipped = assertThrows(TestAbortedException.class,
-                                                          () -> PlatformTests.require(false, REASON));
+                                                          () -> PlatformRequirement.require(false, REASON));
 
         assertTrue(skipped.getMessage().contains(REASON), skipped.getMessage());
     }
@@ -104,10 +104,10 @@ final class PlatformTestsTest
     @Test
     void testRequired()
     {
-        System.setProperty(PlatformTests.REQUIRED_PROPERTY, Boolean.TRUE.toString());
+        System.setProperty(PlatformRequirement.REQUIRED_PROPERTY, Boolean.TRUE.toString());
 
         final AssertionFailedError failed = assertThrows(AssertionFailedError.class,
-                                                         () -> PlatformTests.require(false, REASON));
+                                                         () -> PlatformRequirement.require(false, REASON));
 
         assertEquals("Platform tests are required (lionengine.platform.required) but cannot run: no display",
                      failed.getMessage());

@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Assumptions;
  * skipped.
  * </p>
  */
-public final class PlatformTests
+public final class PlatformRequirement
 {
     /** System property set by the {@code platform-tests} profile: a missing display fails the test. */
     public static final String REQUIRED_PROPERTY = "lionengine.platform.required";
@@ -54,7 +54,7 @@ public final class PlatformTests
     /**
      * Private constructor.
      */
-    private PlatformTests()
+    private PlatformRequirement()
     {
         throw new UnsupportedOperationException();
     }

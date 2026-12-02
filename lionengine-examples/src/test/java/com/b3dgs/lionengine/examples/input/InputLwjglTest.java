@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.PlatformTests;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.runtime.LoopState;
 
 /**
@@ -91,7 +91,7 @@ final class InputLwjglTest
     @Test
     void testWindow() throws AWTException, InterruptedException
     {
-        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display for the robot");
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display for the robot");
         final List<String> lines = new CopyOnWriteArrayList<>();
         final Log log = new Log((level, message, error) -> lines.add(message.toString()));
         log.setLevel(LogLevel.INFO);

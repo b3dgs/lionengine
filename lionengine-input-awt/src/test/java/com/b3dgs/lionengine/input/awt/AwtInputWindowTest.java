@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.PlatformTests;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.BindingsBuilder;
@@ -100,7 +100,7 @@ final class AwtInputWindowTest
     @BeforeAll
     static void requireDisplay()
     {
-        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
     }
 
     /**

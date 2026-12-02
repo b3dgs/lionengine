@@ -32,7 +32,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
-import com.b3dgs.lionengine.PlatformTests;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
@@ -68,7 +68,7 @@ final class LwjglFullScreenWindowTest
     static void requireDisplay()
     {
         final String failure = LwjglFixtures.getDisplayFailure();
-        PlatformTests.require(failure.isEmpty(), failure);
+        PlatformRequirement.require(failure.isEmpty(), failure);
     }
 
     /**

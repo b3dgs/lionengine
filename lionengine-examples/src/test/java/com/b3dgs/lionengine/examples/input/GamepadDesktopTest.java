@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.PlatformTests;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -272,7 +272,7 @@ final class GamepadDesktopTest
     @Test
     void testWindow() throws InterruptedException, InvocationTargetException
     {
-        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
         final Log log = new Log();
         try (GamepadDesktop.Game game = GamepadDesktop.create(log))
         {

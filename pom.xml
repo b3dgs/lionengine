@@ -202,7 +202,7 @@
                 <excludedGroups>audio-device,gamepad-device,benchmark</excludedGroups>
             </properties>
             <!-- A platform test that cannot run (no display, no window system) fails instead of being skipped, so
-                 that a job with a broken display is red (PlatformTests of the core test JAR). -->
+                 that a job with a broken display is red (PlatformRequirement of the core test JAR). -->
             <build>
                 <pluginManagement>
                     <plugins>

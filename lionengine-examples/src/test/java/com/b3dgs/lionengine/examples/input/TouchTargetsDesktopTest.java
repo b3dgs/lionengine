@@ -43,7 +43,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.PlatformTests;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
@@ -178,7 +178,7 @@ final class TouchTargetsDesktopTest
     @Test
     void testWindow() throws AWTException, InterruptedException, InvocationTargetException
     {
-        PlatformTests.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
         final TouchTargetsDesktop.Game game = TouchTargetsDesktop.create(new Log());
         final Canvas canvas = game.platform().getCapability(AwtSurface.class).getCanvas();
         final Thread thread = new Thread(game::run);
