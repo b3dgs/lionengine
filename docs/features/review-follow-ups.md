@@ -71,6 +71,8 @@ Batch 5 done (2026-12-02): `PlatformRequirement.require(available, reason)` of t
 
 Batch 9 dropped (2026-12-02): the allocation tests it asked for exist, inside the test class of each type rather than in a class of their own (`CommandBufferTest`, `SpriteTest`, `BitmapFontTest` and `InputStateLoopTest` each have a steady-state allocation test, `TileMapAllocationTest` covers the map, `SoftwareMixerTest` the mixer, `GlRenderBackendTest` the OpenGL renderer); the review finding P12 was wrong. Only `AwtFrame.draw` has none: batch 3 adds it.
 
+Batch 6 done (2026-12-02): `AwtRenderBackendWindowTest` no longer waits for a screen location nor reads a `Robot` capture; the renderer draws through `FrameRecorder`, a recording buffer strategy on the graphics configuration of the real window, and the test reads the last frame shown once the loop stopped. No `Robot` is left in `render-awt`.
+
 The other batches are not done. The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
 
 ## Acceptance criteria
