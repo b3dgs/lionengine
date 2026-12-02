@@ -125,7 +125,7 @@ Implementation modules (`platform-*`, `render-*`, `resources-*`, `audio-*`, `gra
 
 ## 4. Startup wiring
 
-Nothing is discovered (ADR-0020); the application, or `composition`, wires the engine in this order (ADR-0040, ADR-0046, ADR-0047). `GameWiring` of `composition` does the steps 2, 3 (attaching the backend and handing the inbox), 5 and 6 for the game, which creates the platform, does step 1 and does step 4 with `GameWiring.getInbox()` (ADR-0151); its optional `LoopHook` runs game code at the start of each step and around each render (ADR-0152):
+Nothing is discovered (ADR-0020); the application, or `composition`, wires the engine in this order (ADR-0040, ADR-0046, ADR-0047). `GameWiring` of `composition` does the steps 2, 3 (attaching the backend and handing the inbox), 5 and 6 for the game, which creates the platform, does step 1 and does step 4 with `GameWiring.getInbox()` (ADR-0151); its optional `LoopHook` runs game code at the start of each step and around each render (ADR-0153):
 
 1. Build `Resources` with its ordered providers; create the registries and register the factories.
 2. Create the `GameLoop` with its `LoopConfig` and its update and render callbacks.

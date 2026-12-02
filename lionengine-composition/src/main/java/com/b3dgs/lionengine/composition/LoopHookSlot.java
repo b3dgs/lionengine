@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.composition;
 
 /**
- * The loop hook of a {@link GameWiring}, read by its callbacks at each step and each render (ADR-0152). Used on the
+ * The loop hook of a {@link GameWiring}, read by its callbacks at each step and each render (ADR-0153). Used on the
  * runtime thread only.
  */
 final class LoopHookSlot

@@ -160,7 +160,7 @@ public final class GameSounds
 
     /**
      * Returns the audio system of the sounds, which the game attaches to its wiring so that it pauses in the background
-     * (ADR-0147, ADR-0152).
+     * (ADR-0147, ADR-0153).
      *
      * @return The audio system, {@code null} without an audio backend.
      */

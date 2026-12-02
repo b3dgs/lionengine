@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.showcase.Showcase;
 
 /**
  * Runs a game of the showcase on an Android device: the wiring of {@code DesktopLauncher} for Android (REQ-DOC-001,
- * ADR-0117, ADR-0145, ADR-0152).
+ * ADR-0117, ADR-0145, ADR-0153).
  *
  * <p>
  * Each game has its activity, a subclass naming its asset folder, its logical frame and its creation. In
@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.showcase.Showcase;
  *
  * <p>
  * Background: the activity overrides neither {@code onPause} nor {@code onResume}; the game wires its audio system with
- * the background audio pause of {@code composition} ({@code GameWiring.attachAudio}, ADR-0147, ADR-0152), which the
+ * the background audio pause of {@code composition} ({@code GameWiring.attachAudio}, ADR-0147, ADR-0153), which the
  * platform tells on the GL thread before {@code onPause} returns and after the resume. No game of the showcase uses the
  * network, so none holds the multicast lock (ADR-0117 decision 1). The game is released and the audio backend closed in
  * {@code onDestroy}, once the loop has stopped.

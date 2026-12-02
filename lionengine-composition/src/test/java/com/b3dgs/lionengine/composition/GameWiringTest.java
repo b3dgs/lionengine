@@ -162,7 +162,7 @@ final class GameWiringTest
 
     /**
      * The loop hook is called before the input states advance and around each render, the frame presented before its
-     * last call; a replaced hook is no longer called (ADR-0152).
+     * last call; a replaced hook is no longer called (ADR-0153).
      */
     @Test
     void testLoopHook()

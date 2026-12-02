@@ -638,7 +638,7 @@ final class GameTest
 
     /**
      * The application going to the background pauses the output of the audio backend, coming back resumes it
-     * (ADR-0147, ADR-0152); each frame is measured.
+     * (ADR-0147, ADR-0153); each frame is measured.
      */
     @Test
     void testAudioPausedAndFrameTimes()

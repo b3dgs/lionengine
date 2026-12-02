@@ -175,7 +175,7 @@ final class TouchGameTest
 
     /**
      * The application going to the background pauses the output of the audio backend, coming back resumes it
-     * (ADR-0147, ADR-0152).
+     * (ADR-0147, ADR-0153).
      */
     @Test
     void testAudioPaused()

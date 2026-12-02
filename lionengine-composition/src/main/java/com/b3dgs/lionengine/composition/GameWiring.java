@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * loop advances every input state added with {@link #addInput(InputState)}, in the order they were added, then updates
  * the scene manager; the render callback clears the command buffer, renders the scene manager into it and presents it
  * through the backend. An optional {@link LoopHook} set with {@link #setLoopHook(LoopHook)} is called at the start of
- * each step, before the input states advance, and around each render (ADR-0152). The game creates its input
+ * each step, before the input states advance, and around each render (ADR-0153). The game creates its input
  * adapters, audio backend and loaders with {@link #getInbox()} (step 4), adds its input states, attaches its audio
  * system with {@link #attachAudio(Audio)}, then calls {@link #start(Scene)} with its first scene.
  * </p>
@@ -199,7 +199,7 @@ public final class GameWiring
 
     /**
      * Sets the loop hook, called at the start of each step, before the input states advance, and before and after each
-     * render, from the next step or render; it replaces the hook set before (ADR-0152). Without a call, no hook runs.
+     * render, from the next step or render; it replaces the hook set before (ADR-0153). Without a call, no hook runs.
      *
      * @param hook The loop hook (never {@code null}).
      * @throws IllegalArgumentException If {@code hook} is {@code null}.

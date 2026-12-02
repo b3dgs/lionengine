@@ -1,4 +1,4 @@
-# ADR-0152 — Composition batch 5: the showcase on the game wiring and the loop hook
+# ADR-0153 — Composition batch 5: the showcase on the game wiring and the loop hook
 
 - Status: ACCEPTED
 - Date: 2026-12-02

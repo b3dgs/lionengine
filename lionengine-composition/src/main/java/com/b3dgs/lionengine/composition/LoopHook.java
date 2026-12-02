@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.composition;
 
 /**
  * Optional calls of a {@link GameWiring} around the work of each loop iteration, for example to measure the time of a
- * frame or to read input the game derives from its input states (ADR-0152).
+ * frame or to read input the game derives from its input states (ADR-0153).
  *
  * <p>
  * Called on the runtime thread: {@link #beforeStep()} at the start of each update step, before the input states of

@@ -53,7 +53,7 @@ public interface Showcase
 
     /**
      * Attaches the audio backend and loads the sounds, before the start; the sounds pause while the application is in
-     * the background and resume when it comes back (ADR-0147, ADR-0152).
+     * the background and resume when it comes back (ADR-0147, ADR-0153).
      *
      * @param backend The audio backend, {@code null} to play silently.
      */

@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * The frame of a game of the showcase on any platform: its render commands, its display options, its scenes (a menu
- * and a game) and its loop, wired by the {@link GameWiring} of {@code composition} (ADR-0104, ADR-0112, ADR-0152).
+ * and a game) and its loop, wired by the {@link GameWiring} of {@code composition} (ADR-0104, ADR-0112, ADR-0153).
  *
  * <p>
  * Each update step first measures the frame and runs the input of the game (it advances its input state), through the
