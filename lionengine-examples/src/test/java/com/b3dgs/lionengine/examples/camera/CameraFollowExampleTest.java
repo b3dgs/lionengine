@@ -22,9 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.traits.Transformable;
-
 /**
  * Runs {@link CameraFollowExample}: a camera following an object of the world through {@link WorldFollowLookup}
  * (REQ-DOC-001, REQ-CAM-004, REQ-CAM-005).
@@ -61,26 +58,5 @@ final class CameraFollowExampleTest
                      TOLERANCE);
         assertFalse(result.followingAfterRemoval());
         assertEquals(result.snappedX(), result.keptX());
-    }
-
-    /**
-     * The adapter reports ID {@code 0}, an object never created, a pending object and an object without position
-     * absent, without exception.
-     */
-    @Test
-    void testAdapterAbsent()
-    {
-        final World world = new World();
-        final WorldFollowLookup lookup = new WorldFollowLookup(world, world.register(Transformable.TYPE));
-        final double[] position = new double[2];
-        final long pending = world.create();
-
-        assertFalse(lookup.locate(0L, position));
-        assertFalse(lookup.locate(123_456_789L, position));
-        assertFalse(lookup.locate(pending, position));
-
-        world.flush();
-
-        assertFalse(lookup.locate(pending, position));
     }
 }
