@@ -19,7 +19,7 @@ Done (ADR-0001 to ADR-0053):
 
 Done, in this order (item 3, the Android/DEX job, on 2026-11-25, see [`features/build-skeleton.md`](features/build-skeleton.md), "State"):
 1. build skeleton ([`features/build-skeleton.md`](features/build-skeleton.md), ADR-0042): declare the modules of `architecture/modules.md` as Maven modules with empty `package-info.java`, package tree verified by `radial-encapsulation-maven-plugin`, JUnit 6 (ADR-0050), Javadoc with doclint failing on warnings (REQ-CORE-003), coverage, exact build and test commands recorded in `README.md` and `AGENTS.md`;
-2. CI: Linux build and tests, Windows and macOS as non-blocking jobs (REQ-SUPPORT-001), documentation check, API index and asset provenance checks (REQ-DOC-005, REQ-DOC-006);
+2. CI: Linux build and tests, Windows and macOS as non-blocking jobs, blocking and claimed supported since 2026-12-02 (REQ-SUPPORT-001, ADR-0151), documentation check, API index and asset provenance checks (REQ-DOC-005, REQ-DOC-006);
 3. Android/DEX verification job and the record of the verified Java features at API 21, with shared code at Java 21 (ADR-0044);
 4. contract skeleton ([`features/contract-skeleton.md`](features/contract-skeleton.md), ADR-0049): declare the cross-module contracts of [`architecture/interfaces.md`](architecture/interfaces.md) in `core`, `runtime`, `resources`, `render-api` and `platform-api`, with complete Javadoc and no behavior beyond value types.
 
