@@ -183,6 +183,19 @@ public abstract class TransportContract
     }
 
     /**
+     * Waits until a datagram just sent has reached the queue of its receiver, without polling it: nothing for an
+     * immediate transport, the short wait otherwise. A datagram still on its way when its receiver closes would reach
+     * the next transport opened on the same port (seen on macOS, where the loopback delivers after the send returns).
+     */
+    protected final void settle()
+    {
+        if (!isImmediate())
+        {
+            LockSupport.parkNanos(GRACE);
+        }
+    }
+
+    /**
      * Asserts that nothing arrives: one poll for an immediate transport, polls during a short wait otherwise.
      *
      * @param transport The transport.
@@ -477,6 +490,7 @@ public abstract class TransportContract
         final NetReader reader = new NetReader(UdpTransport.DEFAULT_MAX_PAYLOAD);
         final NetWriter writer = datagram(VALUE);
         a.send(writer, local);
+        settle();
 
         b.close();
         b.close();
