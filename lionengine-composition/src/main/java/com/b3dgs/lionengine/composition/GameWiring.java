@@ -1,0 +1,284 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.composition;
+
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.runtime.GameLoop;
+import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.runtime.SceneManager;
+
+/**
+ * The loop wiring of a game: the steps 2 to 6 of the startup wiring done for the game (ADR-0040, ADR-0151,
+ * {@code interfaces.md} section 4, REQ-SCENE-001, REQ-RT-001).
+ *
+ * <p>
+ * The constructor attaches the render backend to the platform and creates the {@link GameLoop}, its
+ * {@link SceneManager} and the {@link CommandBuffer} of the logical frame of the platform. The update callback of the
+ * loop advances every input state added with {@link #addInput(InputState)}, in the order they were added, then updates
+ * the scene manager; the render callback clears the command buffer, renders the scene manager into it and presents it
+ * through the backend. The game creates its input adapters, audio backend and loaders with {@link #getInbox()} (step
+ * 4), adds its input states, attaches its audio system with {@link #attachAudio(Audio)}, then calls
+ * {@link #start(Scene)} with its first scene.
+ * </p>
+ *
+ * <p>
+ * Ownership: the game owns the platform, the render backend, the resources, the audio system and every loaded image,
+ * map and sound, and releases them itself; this wiring holds references only. {@link #close()} leaves the scenes and
+ * removes the {@link BackgroundAudioPause} it attached, the only things it created that outlive a frame.
+ * </p>
+ *
+ * <p>
+ * Threads: created on the thread that creates the platform, before the loop starts; every other method is called on
+ * that thread before {@link #start(Scene)}, or on the runtime thread (ADR-0018). The loop callbacks allocate nothing of
+ * their own.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class GameWiring
+{
+    /** Error of a call after the start. */
+    private static final String ERROR_STARTED = "The game is already started";
+
+    /**
+     * Runs one step: advances the input states, then updates the scenes.
+     *
+     * @param inputs The input states, in their order.
+     * @param scenes The scene manager.
+     * @param stepSeconds The step in seconds.
+     */
+    private static void update(InputStates inputs, SceneManager scenes, double stepSeconds)
+    {
+        inputs.advance();
+        scenes.update(stepSeconds);
+    }
+
+    /**
+     * Renders one frame: clears the commands, renders the scenes into them, then presents them.
+     *
+     * @param commands The command buffer of the frame.
+     * @param scenes The scene manager.
+     * @param backend The render backend.
+     * @param alpha The presentation factor.
+     * @param unscaledDeltaSeconds The real time since the previous render, in seconds.
+     */
+    private static void render(CommandBuffer commands,
+                               SceneManager scenes,
+                               RenderBackend backend,
+                               double alpha,
+                               double unscaledDeltaSeconds)
+    {
+        commands.clear();
+        scenes.render(alpha, unscaledDeltaSeconds);
+        backend.present(commands);
+    }
+
+    /** The platform of the game. */
+    private final Platform platform;
+    /** The command buffer of the frame. */
+    private final CommandBuffer commands;
+    /** The scene manager. */
+    private final SceneManager scenes = new SceneManager();
+    /** The input states advanced at each step, in their order. */
+    private final InputStates inputs = new InputStates();
+    /** The game loop. */
+    private final GameLoop loop;
+    /** The background audio pause attached by {@link #attachAudio(Audio)}, {@code null} if none. */
+    private BackgroundAudioPause audioPause;
+    /** {@code true} once started. */
+    private boolean started;
+
+    /**
+     * Creates the wiring with the default loop configuration ({@link LoopConfig#DEFAULT}) and the time of
+     * {@code System.nanoTime}.
+     *
+     * @param platform The platform of the game, configured and not started (never {@code null}).
+     * @param backend The render backend of the platform (never {@code null}).
+     * @param commandCapacity The initial capacity of the command buffer, in entries (positive).
+     * @param log The log of the loop (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null} or the capacity is not positive.
+     * @throws IllegalStateException If the platform is started.
+     */
+    public GameWiring(Platform platform, RenderBackend backend, int commandCapacity, Log log)
+    {
+        this(platform, backend, commandCapacity, LoopConfig.DEFAULT, System::nanoTime, log);
+    }
+
+    /**
+     * Creates the wiring with its loop configuration and time source, for example a controllable clock in tests.
+     *
+     * @param platform The platform of the game, configured and not started (never {@code null}).
+     * @param backend The render backend of the platform (never {@code null}).
+     * @param commandCapacity The initial capacity of the command buffer, in entries (positive).
+     * @param config The loop configuration (never {@code null}).
+     * @param clock The time source of the loop (never {@code null}).
+     * @param log The log of the loop (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null} or the capacity is not positive.
+     * @throws IllegalStateException If the platform is started.
+     */
+    public GameWiring(Platform platform,
+                      RenderBackend backend,
+                      int commandCapacity,
+                      LoopConfig config,
+                      Clock clock,
+                      Log log)
+    {
+        if (platform == null || backend == null)
+        {
+            throw new IllegalArgumentException("Platform and backend must not be null");
+        }
+        final CommandBuffer buffer = new CommandBuffer(platform.getLogicalWidth(),
+                                                       platform.getLogicalHeight(),
+                                                       commandCapacity);
+        final SceneManager manager = scenes;
+        final InputStates states = inputs;
+        loop = new GameLoop(config,
+                            clock,
+                            log,
+                            step -> update(states, manager, step),
+                            (alpha, delta) -> render(buffer, manager, backend, alpha, delta));
+        platform.attach(backend);
+        this.platform = platform;
+        commands = buffer;
+    }
+
+    /**
+     * Adds an input state, advanced at the start of each step, after the input states added before it.
+     *
+     * @param state The input state, of a {@link com.b3dgs.lionengine.input.Player} for example (never {@code null}).
+     * @throws IllegalArgumentException If {@code state} is {@code null} or already added.
+     */
+    public void addInput(InputState state)
+    {
+        inputs.add(state);
+    }
+
+    /**
+     * Removes an input state, no longer advanced from the next step. No effect if not added.
+     *
+     * @param state The input state.
+     */
+    public void removeInput(InputState state)
+    {
+        inputs.remove(state);
+    }
+
+    /**
+     * Attaches the audio system of the game: a {@link BackgroundAudioPause} pauses it while the application is in the
+     * background, until {@link #close()} removes it (ADR-0147).
+     *
+     * @param audio The audio system of the game, created over an audio backend given {@link #getInbox()} (never
+     *            {@code null}).
+     * @throws IllegalArgumentException If {@code audio} is {@code null}.
+     * @throws IllegalStateException If an audio system is already attached.
+     */
+    public void attachAudio(Audio audio)
+    {
+        if (audioPause != null)
+        {
+            throw new IllegalStateException("An audio system is already attached");
+        }
+        audioPause = BackgroundAudioPause.attach(platform, audio);
+    }
+
+    /**
+     * Sets the first scene, then starts the platform with the loop and its inbox (step 6). Whether this call returns at
+     * once or when the loop stops depends on the platform ({@link Platform#start(com.b3dgs.lionengine.LoopDriver,
+     * Inbox)}).
+     *
+     * @param first The first scene, entered at the first frame boundary (never {@code null}).
+     * @throws IllegalArgumentException If {@code first} is {@code null}.
+     * @throws IllegalStateException If already started.
+     */
+    public void start(Scene first)
+    {
+        if (first == null)
+        {
+            throw new IllegalArgumentException("First scene must not be null");
+        }
+        if (started)
+        {
+            throw new IllegalStateException(ERROR_STARTED);
+        }
+        started = true;
+        scenes.switchTo(first);
+        platform.start(loop, loop.getInbox());
+    }
+
+    /**
+     * Leaves every scene of the stack and removes the background audio pause; meant for the end of the game, once the
+     * loop has stopped, outside any update and render. Releases nothing the game owns. Idempotent.
+     */
+    public void close()
+    {
+        scenes.clear();
+        if (audioPause != null)
+        {
+            audioPause.detach();
+            audioPause = null;
+        }
+    }
+
+    /**
+     * Returns the inbox of the loop, for the input adapters, the audio backend and the loaders (step 4).
+     *
+     * @return The inbox (never {@code null}).
+     */
+    public Inbox getInbox()
+    {
+        return loop.getInbox();
+    }
+
+    /**
+     * Returns the game loop, for its time scale, its stop and its lag reports.
+     *
+     * @return The loop (never {@code null}).
+     */
+    public GameLoop getLoop()
+    {
+        return loop;
+    }
+
+    /**
+     * Returns the scene manager, to switch scenes and push overlays.
+     *
+     * @return The scene manager (never {@code null}).
+     */
+    public SceneManager getScenes()
+    {
+        return scenes;
+    }
+
+    /**
+     * Returns the command buffer of the frame, cleared before each render and presented after it; the scenes add their
+     * commands to it.
+     *
+     * @return The command buffer, the size of the logical frame of the platform (never {@code null}).
+     */
+    public CommandBuffer getCommands()
+    {
+        return commands;
+    }
+}
