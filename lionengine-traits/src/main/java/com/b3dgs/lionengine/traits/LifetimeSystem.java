@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 
@@ -64,7 +65,7 @@ public final class LifetimeSystem implements GameSystem
     /** The world. */
     private final World world;
     /** The lifetimes. */
-    private final TraitStorage<Lifetime> lifetimes;
+    private final TraitReader<Lifetime> lifetimes;
     /** The expiring objects. */
     private final Query expiring;
 
@@ -97,11 +98,11 @@ public final class LifetimeSystem implements GameSystem
         MovementSystem.check(world, lifetimes, "Lifetime");
         MovementSystem.checkExcluded(excluded);
         this.world = world;
-        this.lifetimes = lifetimes;
         expiring = world.createQuery(new TraitStorage<?>[]
         {
             lifetimes
         }, excluded);
+        this.lifetimes = lifetimes.createReader(expiring);
     }
 
     /**
@@ -125,10 +126,9 @@ public final class LifetimeSystem implements GameSystem
         final int count = expiring.getCount();
         for (int i = 0; i < count; i++)
         {
-            final long id = expiring.getId(i);
-            if (lifetimes.get(id).countDown(stepSeconds))
+            if (lifetimes.get(i).countDown(stepSeconds))
             {
-                world.remove(id);
+                world.remove(expiring.getId(i));
             }
         }
     }

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
@@ -72,11 +73,11 @@ final class TilePushOut
     private static final double HALF = 0.5;
 
     /** The transformables. */
-    private final TraitStorage<Transformable> transformables;
+    private final TraitReader<Transformable> transformables;
     /** The collidables. */
-    private final TraitStorage<Collidable> collidables;
+    private final TraitReader<Collidable> collidables;
     /** The movables. */
-    private final TraitStorage<Movable> movables;
+    private final TraitReader<Movable> movables;
     /** The jumpables. */
     private final TraitStorage<Jumpable> jumpables;
     /** The pushed objects. */
@@ -119,14 +120,14 @@ final class TilePushOut
     {
         MovementSystem.check(world, movables, "Movable");
         MovementSystem.check(world, jumpables, "Jumpable");
-        this.transformables = transformables;
-        this.collidables = collidables;
-        this.movables = movables;
         this.jumpables = jumpables;
         pushed = world.createQuery(new TraitStorage<?>[]
         {
             transformables, collidables, movables
         }, excluded);
+        this.transformables = transformables.createReader(pushed);
+        this.collidables = collidables.createReader(pushed);
+        this.movables = movables.createReader(pushed);
     }
 
     /**
@@ -195,12 +196,12 @@ final class TilePushOut
         final int count = pushed.getCount();
         for (int i = 0; i < count; i++)
         {
-            final long id = pushed.getId(i);
-            final Collidable collidable = collidables.get(id);
+            final Collidable collidable = collidables.get(i);
             if (!collidable.isTrigger())
             {
-                final Transformable transformable = transformables.get(id);
-                final Movable movable = movables.get(id);
+                final long id = pushed.getId(i);
+                final Transformable transformable = transformables.get(i);
+                final Movable movable = movables.get(i);
                 pushX(id, transformable, collidable, movable);
                 final boolean grounded = pushY(id, transformable, collidable, movable);
                 if (jumpables.has(id))

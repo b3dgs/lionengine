@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
@@ -133,9 +134,9 @@ public final class CollisionSystem implements GameSystem
     private static final CollisionListener[] NO_LISTENERS = new CollisionListener[0];
 
     /** The transformables. */
-    private final TraitStorage<Transformable> transformables;
+    private final TraitReader<Transformable> transformables;
     /** The collidables. */
-    private final TraitStorage<Collidable> collidables;
+    private final TraitReader<Collidable> collidables;
     /** The colliding objects. */
     private final Query colliding;
     /** The broad phase. */
@@ -303,12 +304,12 @@ public final class CollisionSystem implements GameSystem
         MovementSystem.checkExcluded(excluded);
         final int capacity = Math.max(collidables.getCapacity(), 1);
         broadPhase = new BroadPhase(cellSize, capacity);
-        this.transformables = transformables;
-        this.collidables = collidables;
         colliding = world.createQuery(new TraitStorage<?>[]
         {
             transformables, collidables
         }, excluded);
+        this.transformables = transformables.createReader(colliding);
+        this.collidables = collidables.createReader(colliding);
         ids = new long[capacity];
         pairs = new PairList(capacity);
         found = new PairList(capacity);
@@ -526,10 +527,12 @@ public final class CollisionSystem implements GameSystem
         found.clear();
         for (int i = 0; i < candidates; i++)
         {
-            final long a = ids[broadPhase.getFirst(i)];
-            final long b = ids[broadPhase.getSecond(i)];
-            if (collidables.get(a).accepts(collidables.get(b)))
+            final int first = broadPhase.getFirst(i);
+            final int second = broadPhase.getSecond(i);
+            if (collidables.get(first).accepts(collidables.get(second)))
             {
+                final long a = ids[first];
+                final long b = ids[second];
                 found.add(Math.min(a, b), Math.max(a, b));
             }
         }
@@ -555,9 +558,8 @@ public final class CollisionSystem implements GameSystem
         }
         for (int i = 0; i < count; i++)
         {
-            final long id = colliding.getId(i);
-            ids[i] = id;
-            collidables.get(id).toBox(transformables.get(id), box);
+            ids[i] = colliding.getId(i);
+            collidables.get(i).toBox(transformables.get(i), box);
             broadPhase.add(box);
         }
     }

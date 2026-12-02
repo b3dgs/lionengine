@@ -43,6 +43,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 5. Random source (`REQ-DET-003`).
 6. Benchmark and allocation check at 1,000 objects × 4 traits; primitive arrays for `Transformable` and `Movable` only if the budget is missed (`REQ-ECS-009`).
 7. Object definition files (ADR-0117): a trait factory registry per world (trait registry id to a factory reading its parameter object) and an object factory reading a `lionengine.object` file through the strict JSON reader of `core`, queuing the create and one add per trait for the next flush; unknown id, duplicate registration, invalid parameter and unread field fail as `REQ-RT-007`, `REQ-DEF-001` and `REQ-DEF-002` state (ADR-0032). The signatures are proposed by the batch. The standard factories come with `standard-traits.md` batch 8. Done on 2026-12-01 (ADR-0134).
+8. Trait reader over a query: the access of a system validated once (`REQ-ECS-005`, `REQ-ECS-009`, [ADR-0157](../decisions/0157-trait-reader-over-a-query.md)), done 2026-12-02.
 
 ## State (2026-12-01)
 
@@ -105,7 +106,15 @@ Batch 7 (2026-12-01), the trait factory registry and the object definition files
 - The contract suite `TraitFactoryContract<T>` of the `ecs` test JAR, bound by every trait factory (every parameter, the defaults, an unknown parameter, a comment, each invalid parameter, a reusable definition, no allocation); `ecs` binds it with a test factory, `standard-traits` batch 8 with each standard factory (done, ADR-0137).
 - Tests: `TraitFactoryRegistryTest`, `ObjectDefinitionTest`, `HealthFactoryContractTest`, `ObjectDefinitionExampleTest`; the device test `EcsTest.testObjectDefinition`.
 
-Batches 1 to 7 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
+Batch 8 (2026-12-02), the trait reader, from the owner's answer to `OQ-197` point 3 ([`ADR-0157`](../decisions/0157-trait-reader-over-a-query.md)); the example `PatrolSystem` uses it.
+
+- `TraitStorage.createReader(Query query)` returns a `TraitReader<T>` after checking once that the query is of the same world and includes the trait type of the storage (`null`, another world, an excluded type or a type the query does not name: `IllegalArgumentException`). Created once, with the query; valid for the life of the world.
+- `TraitReader.get(int position)` returns the trait of the object at a position of the query, the instance `storage.get(query.getId(position))` returns, without checking the object again; a position outside `[0, getCount())` is refused. `getQuery()` gives the query. No allocation. A listener may read during a flush.
+- `TraitStorage.get(long)` and `has(long)` stay the checked access by ID.
+- The standard systems read through readers (`standard-traits.md`). Measure on the desktop reference, median of three runs: the standard step goes from 31.9 to 24.3 µs at 1,000 objects × 4 traits and from 505.2 to 389.8 µs at 10,000; the collision and tile steps do not move (ADR-0157 has the table).
+- Tests: `TraitReaderTest` (the same instances as the checked access across flushes, the refusals, a position outside, a listener reading during a flush), `QueryAllocationTest` (reads through a reader), `PatrolExampleTest`.
+
+Batches 1 to 8 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
 
 ## Lifecycle and concurrency
 

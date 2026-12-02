@@ -56,6 +56,8 @@ final class QueryAllocationTest
     private final Query armored = world.createQuery(health, armor);
     /** The query of {@code health} without {@code stunned}. */
     private final Query active = world.createQuery(new TraitStorage<?>[] {health}, new TraitStorage<?>[] {stunned});
+    /** The reader of the first trait of the active objects (ADR-0157). */
+    private final TraitReader<Health> activeHealth = health.createReader(active);
     /** The sorted copy buffer. */
     private final long[] buffer = new long[OBJECTS];
     /** The checksum of the iterations, so that they are not optimized away. */
@@ -100,6 +102,7 @@ final class QueryAllocationTest
             for (int i = 0; i < active.getCount(); i++)
             {
                 sum += health.get(active.getId(i)).points;
+                sum += activeHealth.get(i).points;
             }
             for (int i = 0; i < armored.getCount(); i++)
             {

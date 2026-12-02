@@ -36,8 +36,10 @@ import java.util.Arrays;
  * </p>
  *
  * <p>
- * <b>Iteration.</b> Iterate with an index loop from {@code 0} to {@link #getCount()} over {@link #getId(int)}: it
- * allocates nothing. The list changes only at the flush, so structural changes requested inside the loop
+ * <b>Iteration.</b> Iterate with an index loop from {@code 0} to {@link #getCount()} over {@link #getId(int)}, or
+ * over the same positions of a {@link TraitReader} of each included trait type
+ * ({@link TraitStorage#createReader(Query)}), which reads a trait without checking the object again: it allocates
+ * nothing. The list changes only at the flush, so structural changes requested inside the loop
  * ({@link World#create()}, {@link World#remove(long)}, {@link TraitStorage#add(long)},
  * {@link TraitStorage#remove(long)}) are recorded and the iteration stays valid: every object listed at the start is
  * visited once, even if its removal is requested. Do not call {@link World#flush()} inside the loop. The order is
@@ -151,6 +153,18 @@ public final class Query
         System.arraycopy(ids, 0, buffer, 0, count);
         sort(buffer, count);
         return count;
+    }
+
+    /**
+     * Tells whether a trait type is in the include set, so that every listed object has a trait of it.
+     *
+     * @param typeId The type ID.
+     * @return {@code true} if the type is included.
+     */
+    boolean includes(int typeId)
+    {
+        final int word = typeId >>> WORD_SHIFT;
+        return word < include.length && (include[word] & 1L << typeId) != 0L;
     }
 
     /**
