@@ -325,12 +325,14 @@ public final class TileMapChunks
         if (slot >= 0)
         {
             used[slot] = frame;
+            final long screenX = (long) firstTx * map.getTileWidth() - x;
+            final long screenY = top - (lastTy + 1L) * tileHeight;
             commands.add(handles[slot],
                          0,
                          0,
                          (lastTx - firstTx + 1) * map.getTileWidth(),
                          (lastTy - firstTy + 1) * tileHeight)
-                    .position((long) firstTx * map.getTileWidth() - x, top - (lastTy + 1L) * tileHeight)
+                    .position((float) screenX, (float) screenY)
                     .layer(map.getLayer());
         }
         else if (slot == NONE)
