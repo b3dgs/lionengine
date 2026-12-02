@@ -60,6 +60,10 @@ Code pitfalls met before (all modules):
   coupling: drop a convenience type such as a config object), more than 3 boolean operators in one expression
   (a small private predicate; a bitwise `&` or `|` inside the expression counts too, so name such a test in a local
   `final boolean`).
+- Class fan-out and data abstraction coupling (composition batch 1, 2026-12-02): fan-out counts the types of fields,
+  parameters, locals and return values, not a class literal (`GlContext.class`) nor the class of a static call; data
+  abstraction coupling counts each `new X[0]` too. A platform near the limits moves its listener arrays to a holder
+  class (`LwjglListeners`) and its capability lookup to the class that owns the capabilities.
 - Start each new Java file from the first 16 lines of an existing one: the license header has lines ending in
   `" * "` with a trailing space, which a generated file easily loses (checkstyle `HeaderCheck` then fails on line 3).
 - An allocation test measures with `AllocationMeasure.steadyState(round, tolerance)` of the `core` test JAR

@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.platform.android;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import android.app.Activity;
 import android.os.Looper;
@@ -30,6 +32,7 @@ import android.view.ViewParent;
 import android.view.WindowManager;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
@@ -39,6 +42,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
+import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.MulticastLock;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -50,8 +54,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
 
 /**
  * Platform of an Android activity, rendering with OpenGL ES 2.0 (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040,
- * ADR-0043, ADR-0046, ADR-0052, ADR-0114, ADR-0144, REQ-FE-001, REQ-FE-002, REQ-RT-008, REQ-PLATFORM-002,
- * REQ-DISPLAY-001 to REQ-DISPLAY-008).
+ * ADR-0043, ADR-0046, ADR-0052, ADR-0114, ADR-0144, ADR-0146, ADR-0147, REQ-FE-001, REQ-FE-002, REQ-RT-008,
+ * REQ-PLATFORM-002, REQ-DISPLAY-001 to REQ-DISPLAY-008).
  *
  * <p>
  * The game keeps its own activity, of any base class. In its {@code onCreate}, on the main thread, it creates the
@@ -64,9 +68,15 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * </p>
  *
  * <p>
- * Lifecycle: when the activity is paused the loop is paused and the GL thread stops, so the loop does not run in the
- * background (no background frame rate, ADR-0052); when it resumes, the loop resumes without catching up the time
- * spent. Focus changes are posted as focus events, told to the {@link FocusListener}s on the GL thread (ADR-0121). The
+ * Lifecycle (ADR-0146): when the activity is paused, inside its {@code super.onPause()}, the platform posts the
+ * background event and waits, at most 200 ms, until the GL thread has delivered it: the loop is paused and the
+ * {@link LifecycleListener}s are told on the GL thread before {@code onPause} returns; then the GL thread stops, so the
+ * loop does not run in the background (no background frame rate, ADR-0052). When the bound passes, or when no loop
+ * runs (no surface yet, the loop stopped), a warning is logged, the GL thread stops at once and the event is delivered
+ * after the resume, before the foreground event. When the activity resumes, the GL thread runs again and the
+ * foreground event, posted only after a background event, is delivered by its next iteration, the loop resuming
+ * without catching up the time spent. Focus changes are posted as focus events, told to the {@link FocusListener}s on
+ * the GL thread (ADR-0121). The
  * back key (or the back callback from API 33) is a close request: the loop stops unless a {@link CloseListener} vetoes
  * it. When the loop stops, the platform finishes the activity; when the activity is destroyed, the platform stops the
  * loop, ends the GL thread (the surface is detached, which ends it, and the platform waits for it) and closes its
@@ -111,6 +121,11 @@ public final class AndroidPlatform implements Platform
     private static final int WORKERS = 1;
     /** Longest wait for the end of the GL thread when the activity is destroyed, in milliseconds. */
     private static final long END_MILLIS = 2000L;
+    /**
+     * Longest wait in {@code onPause} for the delivery of the background event on the GL thread, in milliseconds: below
+     * the 500 ms the system allows an activity pause (ADR-0146).
+     */
+    private static final long BACKGROUND_MILLIS = 200L;
     /** Message of a second start. */
     private static final String ERROR_STARTED = "Android platform already started";
     /** Message of a call from another thread than the main thread. */
@@ -129,12 +144,35 @@ public final class AndroidPlatform implements Platform
         }
     }
 
+    /**
+     * Waits until a latch is released, at most {@value #BACKGROUND_MILLIS} ms; an interruption ends the wait and is
+     * kept.
+     *
+     * @param latch The latch.
+     * @return {@code true} if it was released in time.
+     */
+    private static boolean await(CountDownLatch latch)
+    {
+        boolean released = false;
+        try
+        {
+            released = latch.await(BACKGROUND_MILLIS, TimeUnit.MILLISECONDS);
+        }
+        catch (final InterruptedException exception)
+        {
+            Thread.currentThread().interrupt();
+        }
+        return released;
+    }
+
     /** Close listeners. */
     private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
     /** Input listeners, in the order they were added; main thread. */
     private final List<AndroidInputListener> inputListeners = new ArrayList<>();
     /** Focus listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
     private final List<FocusListener> focusListeners = new CopyOnWriteArrayList<>();
+    /** Lifecycle listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
+    private final List<LifecycleListener> lifecycleListeners = new CopyOnWriteArrayList<>();
     /** Loading workers. */
     private final AndroidWorkerPool workerPool = new AndroidWorkerPool(WORKERS);
     /** Renderer of the surface and GL context capability. */
@@ -179,6 +217,8 @@ public final class AndroidPlatform implements Platform
     private volatile Inbox inbox;
     /** Whether the loop stopped; written on the GL thread. */
     private volatile boolean stopped;
+    /** Whether a background event was posted and no foreground event since; main thread. */
+    private boolean background;
     /** Last surface width reported by the GL thread. */
     private volatile int surfaceWidth;
     /** Last surface height reported by the GL thread. */
@@ -399,12 +439,22 @@ public final class AndroidPlatform implements Platform
                     display.post(inbox);
                 }
             }
+            case BACKGROUND ->
+            {
+                driver.pause();
+                deliverLifecycle(false);
+            }
+            case FOREGROUND ->
+            {
+                driver.resume();
+                deliverLifecycle(true);
+            }
             case CLOSE_REQUESTED -> close();
             case FOCUS_GAINED -> deliverFocus(true);
             case FOCUS_LOST -> deliverFocus(false);
             default ->
             {
-                // Background and foreground are applied on the main thread; context events are informative.
+                // Context events are informative.
             }
         }
     }
@@ -423,24 +473,84 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
-     * Resumes the loop and the GL thread, when the activity is resumed.
+     * Tells the lifecycle listeners, in the order they were added, that the application went to the background or came
+     * back.
+     *
+     * @param foreground {@code true} if the application came back to the foreground.
+     */
+    private void deliverLifecycle(boolean foreground)
+    {
+        for (final LifecycleListener listener : lifecycleListeners)
+        {
+            listener.onForegroundChanged(foreground);
+        }
+    }
+
+    /**
+     * Resumes the loop and the GL thread when the activity is resumed, then posts the foreground event if a background
+     * event was posted, on the main thread. The loop does not catch up the time spent away.
      */
     void resumed()
     {
         driver.resume();
         view.onResume();
         screen.applyBars();
-        post(PlatformEvent.Kind.FOREGROUND);
+        if (background)
+        {
+            background = false;
+            post(PlatformEvent.Kind.FOREGROUND);
+        }
     }
 
     /**
-     * Pauses the loop and the GL thread, when the activity is paused.
+     * Delivers the background event on the GL thread, then pauses the loop and parks the GL thread, when the activity
+     * is paused, on the main thread (ADR-0146): the wait for the delivery is bounded by {@value #BACKGROUND_MILLIS} ms.
      */
     void paused()
     {
+        final CountDownLatch delivered = new CountDownLatch(1);
+        final boolean posted = inbox.post(new AndroidEvent(this,
+                                                           PlatformEvent.Kind.BACKGROUND,
+                                                           surfaceWidth,
+                                                           surfaceHeight,
+                                                           delivered));
+        background = posted;
+        awaitBackground(posted, delivered);
         driver.pause();
         view.onPause();
-        post(PlatformEvent.Kind.BACKGROUND);
+    }
+
+    /**
+     * Waits until the GL thread has delivered the background event, at most {@value #BACKGROUND_MILLIS} ms, on the main
+     * thread; logs a warning when it was not delivered: the event was refused, no loop runs (no surface yet, the loop
+     * stopped), or the bound passed. An event posted but not delivered stays in the inbox until the resume.
+     *
+     * @param posted {@code true} if the inbox accepted the event.
+     * @param delivered The latch released by the delivery.
+     */
+    private void awaitBackground(boolean posted, CountDownLatch delivered)
+    {
+        final String reason;
+        if (!posted)
+        {
+            reason = "refused by the full inbox";
+        }
+        else if (stopped || renderer.getThread() == null)
+        {
+            reason = "not delivered before the pause: no loop runs";
+        }
+        else if (await(delivered))
+        {
+            reason = null;
+        }
+        else
+        {
+            reason = "not delivered within " + BACKGROUND_MILLIS + " ms";
+        }
+        if (reason != null)
+        {
+            logSink.write(LogLevel.WARNING, "Background event " + reason + ", the GL thread is paused", null);
+        }
     }
 
     /**
@@ -700,6 +810,22 @@ public final class AndroidPlatform implements Platform
     public void removeFocusListener(FocusListener listener)
     {
         focusListeners.remove(listener);
+    }
+
+    @Override
+    public void addLifecycleListener(LifecycleListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Lifecycle listener must not be null");
+        }
+        lifecycleListeners.add(listener);
+    }
+
+    @Override
+    public void removeLifecycleListener(LifecycleListener listener)
+    {
+        lifecycleListeners.remove(listener);
     }
 
     @Override

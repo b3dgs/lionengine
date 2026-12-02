@@ -6,7 +6,7 @@
 - Affected modules: `composition`; `platform-api`, `platform-awt`, `platform-lwjgl`, `platform-android` and `test-support` for the lifecycle listener (batch 1); `lionengine-examples`, `android/examples`; `lionengine-showcase` and `android/showcase` (batch 5)
 - Requirements: `REQ-PLATFORM-002`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011` (master pause), `REQ-MAP-005`, `REQ-MAP-008`, `REQ-DOC-001`, `REQ-DOC-002`
 - Applicable ADRs: `ADR-0018`, `ADR-0021`, `ADR-0029`, `ADR-0031` (sections 3 and 4), `ADR-0040`, `ADR-0048`, `ADR-0069`, `ADR-0083`, `ADR-0090`, `ADR-0092`, `ADR-0117` (decision 3), `ADR-0121`, `ADR-0136`, `ADR-0145` (decision 4), `ADR-0146`
-- Open questions involved: `OQ-191`, resolved by ADR-0146 decision 1
+- Open questions involved: `OQ-191`, resolved by ADR-0146 decision 1 and delivered by batch 1 (ADR-0147)
 
 ## Objective
 
@@ -26,8 +26,8 @@
 
 - `platform-api` gains `LifecycleListener`, a functional interface shaped as `FocusListener` (ADR-0121): `void onForegroundChanged(boolean foreground)`, `false` when the application goes to the background, `true` when it comes back. `Platform.addLifecycleListener(LifecycleListener)` and `removeLifecycleListener(LifecycleListener)` register and remove one; registration follows the listener rules of `core` (REQ-RT-002: a change during a delivery applies from the next one).
 - Every platform tells its listeners on the runtime thread, in the order they were added, when it delivers a `BACKGROUND` or `FOREGROUND` platform event, after applying the event itself: the loop paused on `BACKGROUND` and resumed on `FOREGROUND` (ADR-0031 section 4, `REQ-PLATFORM-002`). AWT and LWJGL post the events from the window iconify and restore (their background rate of 10 frames per second unchanged); `HeadlessPlatform` from its injected events.
-- `AndroidPlatform` order (`OQ-191`): `paused()`, on the main thread inside `super.onPause()`, posts `BACKGROUND`, waits until the GL thread has delivered it (one more loop iteration), then parks the GL thread (`GLSurfaceView.onPause`). The wait is bounded by **200 ms** (below the 500 ms the system allows an activity pause). When the bound passes, or when no loop is running (no surface yet, the loop stopped), the platform logs a warning and parks the GL thread at once; the event stays in the inbox and is delivered after the resume, before `FOREGROUND`. `resumed()` keeps its order: the GL thread resumes, `FOREGROUND` is posted and delivered by the first iteration after the resume, the loop not catching up the time spent away. The two events always reach the listeners in the order they happened, each exactly once.
-- `composition` gives a lifecycle listener over the game's `Audio` (ADR-0117 decision 3), registered by a static factory over a `Platform` and an `Audio` and removable: on the background it records whether the master pause was already set, then calls `Audio.setMasterPaused(true)`; on the foreground it calls `setMasterPaused(false)` only if the master pause was not set before the background, so audio paused by the game itself (a pause menu) stays paused on return. It allocates nothing per event and runs on the runtime thread, as `Audio` requires (ADR-0018).
+- `AndroidPlatform` order (`OQ-191`): `paused()`, on the main thread inside `super.onPause()`, posts `BACKGROUND`, waits until the GL thread has delivered it (one more loop iteration; a latch released by the delivery, ADR-0147 decision 2), then parks the GL thread (`GLSurfaceView.onPause`). The wait is bounded by **200 ms** (below the 500 ms the system allows an activity pause). When the bound passes, or when no loop is running (no surface yet, the loop stopped), the platform logs a warning and parks the GL thread at once; the event stays in the inbox and is delivered after the resume, before `FOREGROUND`. `resumed()` keeps its order: the GL thread resumes, `FOREGROUND` is posted and delivered by the first iteration after the resume, the loop not catching up the time spent away. The two events always reach the listeners in the order they happened, each exactly once; `FOREGROUND` is posted only after a `BACKGROUND`, so the resume that follows the start tells nothing (ADR-0147 decision 3).
+- `composition` gives a lifecycle listener over the game's `Audio` (ADR-0117 decision 3), `BackgroundAudioPause` (ADR-0147 decision 1), registered by a static factory over a `Platform` and an `Audio` (`attach`) and removable (`detach`): on the background it records whether the master pause was already set, then calls `Audio.setMasterPaused(true)`; on the foreground it calls `setMasterPaused(false)` only if the master pause was not set before the background, so audio paused by the game itself (a pause menu) stays paused on return. It allocates nothing per event and runs on the runtime thread, as `Audio` requires (ADR-0018).
 - The example `SoundCheckAndroid` replaces its `onPause` and `onResume` calls by this listener; the showcase keeps its own until batch 5.
 
 ### Views and split screen (batch 2, ADR-0031 section 3)
@@ -61,8 +61,8 @@
 
 ## Envisaged APIs / contracts
 
-- `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1, names reviewed in the pull request of batch 1).
-- `composition`: the background audio pause listener (batch 1); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
+- `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1; delivered by batch 1).
+- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
 
 ## Batches (order)
 
@@ -81,7 +81,7 @@
 ## Units and Android/DEX compatibility
 
 - Positions in meters (Y up) in the world and the camera, pixels of the logical frame (Y down) for viewports; time in seconds (ADR-0013, ADR-0014).
-- `composition` is a shared module: compiled at the Android level (API 21, Java 21 with desugaring, lint `NewApi` as an error), no Android type. The `AndroidPlatform` change uses only `GLSurfaceView.queueEvent` and a bounded wait available at API 21 (`CountDownLatch.await(long, TimeUnit)`, API 1). No new dependency.
+- `composition` is a shared module: compiled at the Android level (API 21, Java 21 with desugaring, lint `NewApi` as an error), no Android type. The `AndroidPlatform` change uses only a bounded wait available at API 21 (`CountDownLatch.await(long, TimeUnit)`, API 1, ADR-0147 decision 2). No new dependency.
 
 ## Dependencies
 
@@ -96,14 +96,16 @@
 
 ## State
 
-Page written on 2026-12-02 (ADR-0146); no batch done yet. Next: batch 1.
+Page written on 2026-12-02 (ADR-0146).
+
+Batch 1 (2026-12-02, ADR-0147): `LifecycleListener` and `Platform.addLifecycleListener`, `removeLifecycleListener` in `platform-api`, told by `AwtPlatform`, `LwjglPlatform`, `HeadlessPlatform` and `AndroidPlatform` after the event is applied; on Android `BACKGROUND` delivered before `onPause` returns (a latch released by the delivery, at most 200 ms, the warning and the delivery after the resume otherwise) and `FOREGROUND` posted only after a `BACKGROUND`; `BackgroundAudioPause` (`attach`, `detach`), the first public type of `composition`, whose Javadoc is now built; `SoundCheckAndroid` on it, without `onPause` and `onResume`. Tests: `PlatformContract.testLifecycleListener` on the headless, AWT and LWJGL platforms (the last two as platform tests, and `LwjglPlatformContractTest` over the fake GLFW), `LwjglPlatformTest.testWindowEvents`, `BackgroundAudioPauseTest` (pause, resume, the game's own pause kept, unpaired events, detach, no allocation), and the device test `AndroidPlatformTest.testLifecycleOrder` on API 21 (run by the `android` CI job; the container has no emulator, the logic of the two Android paths was checked once on the JVM against a `GameLoop`). Gaps: none. Next: batch 2 (`View` and split screen) or batch 3 (camera follow adapter), independent of each other.
 
 ## Acceptance criteria
 
-- [ ] Requirements covered.
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
+- [ ] Requirements covered (batch 1: `REQ-PLATFORM-002`, `REQ-RT-002`, `REQ-AUDIO-011`).
+- [ ] API reviewed in the pull request (batch 1: `LifecycleListener`, `BackgroundAudioPause`).
+- [ ] Automated tests added and passing (batch 1 done).
+- [x] Complete Javadoc (`composition` Javadoc built from batch 1).
 - [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [ ] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.

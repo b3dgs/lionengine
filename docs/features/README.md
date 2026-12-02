@@ -36,7 +36,7 @@ A feature page is the entry point of an implementation batch: it restates every 
 
 Where the implementation stands, batch by batch: the numbers are those of the "Batches" section of each page. Every batch updates its row in the pull request that implements it, so the merged table always tells the next agent where to start. Details of a finished batch are in the "State" section of its page. A row holds only the batch numbers with their date and ADR or pull request: what a batch delivered is written once, in that "State" section, never here.
 
-Next batch: [`composition.md`](composition.md) batch 1 (the lifecycle listener of `platform-api`, `BACKGROUND` delivered on Android before the loop parks, and the background audio pause of `composition`; ADR-0146, closes `OQ-191`). Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the runs on a Mac (`OQ-189`, `OQ-190`).
+Next batch: [`composition.md`](composition.md) batch 2 (`View`, a camera and a viewport, and the split-screen rendering; ADR-0146 decision 5); batch 3 (the camera follow adapter) is independent of it. Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the runs on a Mac (`OQ-189`, `OQ-190`).
 
 | Phase | Page | Batches | Done | Remaining |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ Next batch: [`composition.md`](composition.md) batch 1 (the lifecycle listener o
 | 3 | [`ecs.md`](ecs.md) | 7 | 1 (2026-11-27, ADR-0074), 2 (2026-11-27, ADR-0075), 3 (2026-11-27, ADR-0076), 4 (2026-11-27, ADR-0077), 5 (2026-11-27, ADR-0078), 6 (2026-11-27, ADR-0079), 7 (2026-12-01, ADR-0134) | none (the Android benchmark, ADR-0145, is run by the owner on the reference device) |
 | 3 | [`standard-traits.md`](standard-traits.md) | 9 | 1 (2026-11-28, ADR-0080), 2 (2026-11-28, ADR-0081), 3 (2026-11-28, ADR-0082), 4 (2026-11-28, ADR-0083), 5 (2026-11-28, ADR-0084), 6 (2026-11-28, ADR-0085), 7 (with batches 1 to 5), 8 (2026-12-01, ADR-0137), 9 (2026-12-01, ADR-0136) | none |
 | 3 | [`tile-map.md`](tile-map.md) | 7 | 1 (2026-11-28, ADR-0086), 2 (2026-11-28, ADR-0087), 3 (2026-11-28, ADR-0088), 4 (2026-11-29, ADR-0089), 5 (2026-11-29, ADR-0090), 6 (2026-12-01, ADR-0132), 7 (2026-12-01, ADR-0136) | none; slopes wait for a game need (ADR-0034) |
-| 3 | [`composition.md`](composition.md) | 5 | none (page written 2026-12-02, ADR-0146) | 1 to 5; first: 1 (lifecycle listener and background audio pause) |
+| 3 | [`composition.md`](composition.md) | 5 | 1 (2026-12-02, ADR-0147) | 2 to 5; next: 2 (views and split screen) or 3 (follow adapter) |
 | 3 | [`camera.md`](camera.md) | 5 | 1 (2026-11-29, ADR-0091), 2 (2026-11-29, ADR-0092), 3 (2026-11-29, ADR-0093), 4 (2026-11-30, ADR-0094), 5 (2026-11-30, ADR-0095) | none; rotation deferred (ADR-0029) |
 | 3–4 | [`input.md`](input.md) | 7 | 1 (2026-11-30, ADR-0096), 2 (2026-11-30, ADR-0097), 3 (2026-11-30, ADR-0098), 4 (2026-11-30, ADR-0099), 5 (2026-12-01, ADR-0122), 6 (2026-11-30, ADR-0111), 7 (2026-12-01, ADR-0121) | none |
 | 4 | [`pathfinding.md`](pathfinding.md) | 1 | 1 (2026-12-01, ADR-0141) | none; multi-source and conditional searches stay in the game |

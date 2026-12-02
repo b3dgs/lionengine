@@ -1,8 +1,8 @@
 /*
- * Android examples (ADR-0114, ADR-0116, ADR-0122, ADR-0126, REQ-DOC-001): an application whose activities run the
- * engine examples on an Android device, with the Android platform (platform-android), the OpenGL ES 2.0 renderer
- * (render-opengl), the asset provider (resources-android), the image decoder (graphics-android), the input
- * (input-android) and the audio backend (audio-android). The scene of an example is the same source as
+ * Android examples (ADR-0114, ADR-0116, ADR-0122, ADR-0126, ADR-0146, REQ-DOC-001): an application whose activities
+ * run the engine examples on an Android device, with the Android platform (platform-android), the OpenGL ES 2.0
+ * renderer (render-opengl), the asset provider (resources-android), the image decoder (graphics-android), the input
+ * (input-android), the audio backend (audio-android) and its pause in the background (composition). The scene of an example is the same source as
  * on the desktop: the task sharedExamples copies it from lionengine-examples into the generated sources of this
  * application, and the task sharedAssets copies its files, packaged with the classes on the desktop, into the generated
  * assets, so that one game code and one set of files run on both platforms. It depends on the engine modules installed
@@ -140,5 +140,6 @@ dependencies {
     implementation(project(":input-android"))
     implementation(project(":audio-android"))
     implementation("com.b3dgs.lionengine:lionengine-runtime:$engineVersion")
+    implementation("com.b3dgs.lionengine:lionengine-composition:$engineVersion")
     implementation("com.b3dgs.lionengine:lionengine-audio-codec-ogg:$engineVersion")
 }

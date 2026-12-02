@@ -14,9 +14,6 @@
     <description>Optional ready-made scene composition</description>
     <properties>
         <radial.base-package>com.b3dgs.lionengine.composition</radial.base-package>
-        <!-- No public type yet: javadoc refuses an empty module. The batch that adds the first public type
-             removes this property (REQ-CORE-003). -->
-        <maven.javadoc.skip>true</maven.javadoc.skip>
     </properties>
     <dependencies>
         <dependency>
@@ -73,6 +70,28 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-render-api</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0045: the fake audio backend of the audio-api test JAR, the allocation measure of the core test JAR
+             and the headless platform of test-support. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-test-support</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

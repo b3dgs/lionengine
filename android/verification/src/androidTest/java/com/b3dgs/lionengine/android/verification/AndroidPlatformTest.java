@@ -19,12 +19,16 @@ package com.b3dgs.lionengine.android.verification;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -63,7 +67,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * paused and running again once resumed, the focus lost to the activity shown over it told to the focus listener on the
  * GL thread, a close request vetoed then accepted with the back key, the activity finished by the platform, and its GL
  * thread ended once the activity is destroyed, so that an object confined to the GL thread is handed to another thread
- * (ADR-0119). The pixels are those of the JVM checks of the renderer against the AWT renderer.
+ * (ADR-0119); the background told to the lifecycle listener on the GL thread before {@code onPause} returns and the
+ * foreground after the resume, in order (ADR-0146, OQ-191). The pixels are those of the JVM checks of the renderer
+ * against the AWT renderer.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidPlatformTest
@@ -171,6 +177,37 @@ public final class AndroidPlatformTest
     }
 
     /**
+     * The background is told to the lifecycle listener on the GL thread before the {@code onPause} of the activity
+     * returns, then the GL thread is parked; the foreground is told once the activity is resumed; each once, in order,
+     * and nothing at the launch (ADR-0146, OQ-191, REQ-PLATFORM-002).
+     */
+    @Test
+    public void testLifecycleOrder()
+    {
+        final Game game = new Game();
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(waitFor(() -> game.frames.get() >= 3));
+            assertTrue(game.lifecycle.toString(), game.lifecycle.isEmpty());
+
+            scenario.moveToState(Lifecycle.State.STARTED);
+            assertEquals(Collections.singletonList(Boolean.FALSE), game.lifecycle);
+            assertSame(game.glThread, game.lifecycleThread);
+            final int paused = game.frames.get();
+            SystemClock.sleep(POLL * 10);
+            assertEquals(paused, game.frames.get());
+
+            scenario.moveToState(Lifecycle.State.RESUMED);
+            assertTrue(waitFor(() -> game.lifecycle.size() >= 2));
+            assertTrue(waitFor(() -> game.frames.get() > paused + 2));
+            final List<Boolean> expected = Arrays.asList(Boolean.FALSE, Boolean.TRUE);
+            assertEquals(expected, game.lifecycle);
+            assertSame(game.glThread, game.lifecycleThread);
+        }
+    }
+
+    /**
      * The arguments and the thread of the creation are checked; the capabilities, the worker pool and the display of a
      * platform not started yet are those of the documentation.
      */
@@ -240,6 +277,8 @@ public final class AndroidPlatformTest
         final AtomicInteger closeRequests = new AtomicInteger();
         /** Focus losses told to the focus listener. */
         final AtomicInteger focusLost = new AtomicInteger();
+        /** Changes told to the lifecycle listener, {@code false} for the background, in order. */
+        final List<Boolean> lifecycle = new CopyOnWriteArrayList<>();
         /** Object confined to the GL thread by the render callback, like a cache of the game. */
         final ThreadConfinement confinement = new ThreadConfinement("Game");
         /** Colors read at the center of each quarter of the presented frame. */
@@ -272,6 +311,8 @@ public final class AndroidPlatformTest
         volatile ScreenMode screenMode;
         /** Name of the thread of the last focus change. */
         volatile String focusThread;
+        /** Thread of the last lifecycle change. */
+        volatile Thread lifecycleThread;
 
         /**
          * Creates the game.
@@ -305,6 +346,11 @@ public final class AndroidPlatformTest
                 {
                     focusLost.incrementAndGet();
                 }
+            });
+            platform.addLifecycleListener(foreground ->
+            {
+                lifecycleThread = Thread.currentThread();
+                lifecycle.add(Boolean.valueOf(foreground));
             });
             loop = new GameLoop(LoopConfig.DEFAULT, new Log(sink), step ->
             {

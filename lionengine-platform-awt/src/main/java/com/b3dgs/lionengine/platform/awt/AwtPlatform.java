@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.platform.awt;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
 
 import com.b3dgs.lionengine.Inbox;
@@ -31,6 +30,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
+import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * Desktop platform with the JDK AWT: a window on the default monitor, the loop on a dedicated thread, AWT events
- * converted into platform events (ADR-0008, ADR-0018, ADR-0022, ADR-0031, ADR-0040, ADR-0043, ADR-0046,
+ * converted into platform events (ADR-0008, ADR-0018, ADR-0022, ADR-0031, ADR-0040, ADR-0043, ADR-0046, ADR-0146,
  * REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-FE-002, REQ-RT-008).
  *
  * <p>
@@ -61,9 +61,10 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * <p>
  * Events: closing the window is a close request, which stops the loop unless a close listener vetoes it (listeners are
  * asked in the order they were added, until the first veto); iconifying the window goes to the background, which
- * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; the
- * focus of the window gives the focus events, told to the focus listeners in the order they were added (ADR-0121); a
- * resize of the canvas changes the surface, never the logical frame.
+ * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; both
+ * are then told to the lifecycle listeners in the order they were added (ADR-0146); the focus of the window gives the
+ * focus events, told to the focus listeners in the order they were added (ADR-0121); a resize of the canvas changes the
+ * surface, never the logical frame.
  * </p>
  *
  * <p>
@@ -97,8 +98,12 @@ public final class AwtPlatform implements Platform
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
     /** Error message of a second start, or an attachment after the start. */
     private static final String ERROR_STARTED = "AWT platform already started";
+    /** No close listener. */
+    private static final CloseListener[] NO_CLOSE_LISTENER = new CloseListener[0];
     /** No focus listener. */
     private static final FocusListener[] NO_FOCUS_LISTENER = new FocusListener[0];
+    /** No lifecycle listener. */
+    private static final LifecycleListener[] NO_LIFECYCLE_LISTENER = new LifecycleListener[0];
 
     /**
      * Computes the deadline of the next frame. A frame late by more than one period starts a new schedule instead of
@@ -119,6 +124,45 @@ public final class AwtPlatform implements Platform
         return next;
     }
 
+    /**
+     * Returns a copy of listeners with one more at the end; the given array is not modified, so that a change made
+     * during a delivery takes effect after it.
+     *
+     * @param <T> The listener type.
+     * @param listeners The listeners.
+     * @param listener The listener to add.
+     * @return The new array.
+     */
+    private static <T> T[] added(T[] listeners, T listener)
+    {
+        final T[] added = Arrays.copyOf(listeners, listeners.length + 1);
+        added[listeners.length] = listener;
+        return added;
+    }
+
+    /**
+     * Returns a copy of listeners without the first occurrence of one, or the same array if it is not there; the given
+     * array is not modified.
+     *
+     * @param <T> The listener type.
+     * @param listeners The listeners.
+     * @param listener The listener to remove.
+     * @return The new array, or {@code listeners} if unchanged.
+     */
+    private static <T> T[] removed(T[] listeners, T listener)
+    {
+        for (int i = 0; i < listeners.length; i++)
+        {
+            if (listeners[i] == listener)
+            {
+                final T[] removed = Arrays.copyOf(listeners, listeners.length - 1);
+                System.arraycopy(listeners, i + 1, removed, i, listeners.length - i - 1);
+                return removed;
+            }
+        }
+        return listeners;
+    }
+
     /** System property of the Direct3D pipeline of Java2D on Windows. */
     private static final String D3D = "sun.java2d.d3d";
 
@@ -135,13 +179,21 @@ public final class AwtPlatform implements Platform
         }
     }
 
-    /** Close listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
-    private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
+    /**
+     * Close listeners; replaced, never modified, so that a change during a delivery takes effect after it. Changed and
+     * read on the runtime thread, or on the application thread before the start.
+     */
+    private CloseListener[] closeListeners = NO_CLOSE_LISTENER;
     /**
      * Focus listeners; replaced, never modified, so that a change during a delivery takes effect after it. Changed and
      * read on the runtime thread, or on the application thread before the start.
      */
     private FocusListener[] focusListeners = NO_FOCUS_LISTENER;
+    /**
+     * Lifecycle listeners; replaced, never modified, so that a change during a delivery takes effect after it. Changed
+     * and read on the runtime thread, or on the application thread before the start.
+     */
+    private LifecycleListener[] lifecycleListeners = NO_LIFECYCLE_LISTENER;
     /** Worker pool. */
     private final AwtWorkerPool workerPool = new AwtWorkerPool(WORKERS);
     /** Surface capability. */
@@ -257,11 +309,13 @@ public final class AwtPlatform implements Platform
             {
                 background = true;
                 driver.pause();
+                lifecycleChanged(false);
             }
             case FOREGROUND ->
             {
                 background = false;
                 driver.resume();
+                lifecycleChanged(true);
             }
             case CLOSE_REQUESTED -> requestClose();
             case FOCUS_GAINED -> focusChanged(true);
@@ -284,6 +338,20 @@ public final class AwtPlatform implements Platform
         for (int i = 0; i < current.length; i++)
         {
             current[i].onFocusChanged(focused);
+        }
+    }
+
+    /**
+     * Tells the lifecycle listeners, in the order they were added, that the window went to the background or came back.
+     *
+     * @param foreground {@code true} if the window came back to the foreground.
+     */
+    private void lifecycleChanged(boolean foreground)
+    {
+        final LifecycleListener[] current = lifecycleListeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            current[i].onForegroundChanged(foreground);
         }
     }
 
@@ -417,7 +485,8 @@ public final class AwtPlatform implements Platform
      */
     private void requestClose()
     {
-        for (final CloseListener listener : listeners)
+        final CloseListener[] current = closeListeners;
+        for (final CloseListener listener : current)
         {
             if (!listener.onCloseRequested())
             {
@@ -536,13 +605,13 @@ public final class AwtPlatform implements Platform
         {
             throw new IllegalArgumentException("Close listener must not be null");
         }
-        listeners.add(listener);
+        closeListeners = added(closeListeners, listener);
     }
 
     @Override
     public void removeCloseListener(CloseListener listener)
     {
-        listeners.remove(listener);
+        closeListeners = removed(closeListeners, listener);
     }
 
     @Override
@@ -564,25 +633,29 @@ public final class AwtPlatform implements Platform
         {
             throw new IllegalArgumentException("Focus listener must not be null");
         }
-        final FocusListener[] added = Arrays.copyOf(focusListeners, focusListeners.length + 1);
-        added[focusListeners.length] = listener;
-        focusListeners = added;
+        focusListeners = added(focusListeners, listener);
     }
 
     @Override
     public void removeFocusListener(FocusListener listener)
     {
-        for (int i = 0; i < focusListeners.length; i++)
+        focusListeners = removed(focusListeners, listener);
+    }
+
+    @Override
+    public void addLifecycleListener(LifecycleListener listener)
+    {
+        if (listener == null)
         {
-            if (focusListeners[i] == listener)
-            {
-                final FocusListener[] removed = new FocusListener[focusListeners.length - 1];
-                System.arraycopy(focusListeners, 0, removed, 0, i);
-                System.arraycopy(focusListeners, i + 1, removed, i, focusListeners.length - i - 1);
-                focusListeners = removed;
-                return;
-            }
+            throw new IllegalArgumentException("Lifecycle listener must not be null");
         }
+        lifecycleListeners = added(lifecycleListeners, listener);
+    }
+
+    @Override
+    public void removeLifecycleListener(LifecycleListener listener)
+    {
+        lifecycleListeners = removed(lifecycleListeners, listener);
     }
 
     /**
