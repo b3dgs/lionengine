@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.platform.android;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -46,8 +45,12 @@ import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.MulticastLock;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.platform.PlatformEventHandler;
+import com.b3dgs.lionengine.platform.PlatformListeners;
+import com.b3dgs.lionengine.platform.PostedPlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -165,16 +168,14 @@ public final class AndroidPlatform implements Platform
         return released;
     }
 
-    /** Close listeners. */
-    private final List<CloseListener> listeners = new CopyOnWriteArrayList<>();
+    /** Close, focus and lifecycle listeners: changed on any thread, told on the runtime thread. */
+    private final PlatformListeners listeners = new PlatformListeners();
+    /** Applies the delivered events. */
+    private final PlatformEventHandler handler = this::deliver;
     /** Input listeners, in the order they were added; main thread. */
     private final List<AndroidInputListener> inputListeners = new ArrayList<>();
-    /** Focus listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
-    private final List<FocusListener> focusListeners = new CopyOnWriteArrayList<>();
-    /** Lifecycle listeners; iterated over a snapshot, so that a change during a delivery takes effect after it. */
-    private final List<LifecycleListener> lifecycleListeners = new CopyOnWriteArrayList<>();
     /** Loading workers. */
-    private final AndroidWorkerPool workerPool = new AndroidWorkerPool(WORKERS);
+    private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
     /** Renderer of the surface and GL context capability. */
     private final AndroidRenderer renderer = new AndroidRenderer();
     /** Activity of the platform. */
@@ -354,7 +355,7 @@ public final class AndroidPlatform implements Platform
      */
     void post(PlatformEvent.Kind kind)
     {
-        inbox.post(new AndroidEvent(this, kind, surfaceWidth, surfaceHeight));
+        inbox.post(new PostedPlatformEvent(handler, kind, surfaceWidth, surfaceHeight));
     }
 
     /**
@@ -424,11 +425,30 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
+     * Applies an event on the runtime thread, then releases a latch, even when the delivery fails: the main thread
+     * awaits it before it parks the GL thread (ADR-0146).
+     *
+     * @param event The event.
+     * @param delivered Released once the event is delivered.
+     */
+    private void deliverAndRelease(PlatformEvent event, CountDownLatch delivered)
+    {
+        try
+        {
+            deliver(event);
+        }
+        finally
+        {
+            delivered.countDown();
+        }
+    }
+
+    /**
      * Applies an event on the runtime thread.
      *
      * @param event The event.
      */
-    void deliver(AndroidEvent event)
+    private void deliver(PlatformEvent event)
     {
         switch (event.getKind())
         {
@@ -442,47 +462,20 @@ public final class AndroidPlatform implements Platform
             case BACKGROUND ->
             {
                 driver.pause();
-                deliverLifecycle(false);
+                listeners.lifecycleChanged(false);
             }
             case FOREGROUND ->
             {
                 driver.resume();
-                deliverLifecycle(true);
+                listeners.lifecycleChanged(true);
             }
             case CLOSE_REQUESTED -> close();
-            case FOCUS_GAINED -> deliverFocus(true);
-            case FOCUS_LOST -> deliverFocus(false);
+            case FOCUS_GAINED -> listeners.focusChanged(true);
+            case FOCUS_LOST -> listeners.focusChanged(false);
             default ->
             {
                 // Context events are informative.
             }
-        }
-    }
-
-    /**
-     * Tells the focus listeners, in the order they were added, that the window gained or lost the focus.
-     *
-     * @param focused {@code true} if the window gained the focus.
-     */
-    private void deliverFocus(boolean focused)
-    {
-        for (final FocusListener listener : focusListeners)
-        {
-            listener.onFocusChanged(focused);
-        }
-    }
-
-    /**
-     * Tells the lifecycle listeners, in the order they were added, that the application went to the background or came
-     * back.
-     *
-     * @param foreground {@code true} if the application came back to the foreground.
-     */
-    private void deliverLifecycle(boolean foreground)
-    {
-        for (final LifecycleListener listener : lifecycleListeners)
-        {
-            listener.onForegroundChanged(foreground);
         }
     }
 
@@ -509,11 +502,10 @@ public final class AndroidPlatform implements Platform
     void paused()
     {
         final CountDownLatch delivered = new CountDownLatch(1);
-        final boolean posted = inbox.post(new AndroidEvent(this,
-                                                           PlatformEvent.Kind.BACKGROUND,
-                                                           surfaceWidth,
-                                                           surfaceHeight,
-                                                           delivered));
+        final boolean posted = inbox.post(new PostedPlatformEvent(event -> deliverAndRelease(event, delivered),
+                                                                  PlatformEvent.Kind.BACKGROUND,
+                                                                  surfaceWidth,
+                                                                  surfaceHeight));
         background = posted;
         awaitBackground(posted, delivered);
         driver.pause();
@@ -681,14 +673,10 @@ public final class AndroidPlatform implements Platform
      */
     private void close()
     {
-        for (final CloseListener listener : listeners)
+        if (listeners.isCloseAccepted())
         {
-            if (!listener.onCloseRequested())
-            {
-                return;
-            }
+            driver.stop();
         }
-        driver.stop();
     }
 
     @Override
@@ -783,49 +771,37 @@ public final class AndroidPlatform implements Platform
     @Override
     public void addCloseListener(CloseListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Close listener must not be null");
-        }
-        listeners.add(listener);
+        listeners.addClose(listener);
     }
 
     @Override
     public void removeCloseListener(CloseListener listener)
     {
-        listeners.remove(listener);
+        listeners.removeClose(listener);
     }
 
     @Override
     public void addFocusListener(FocusListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Focus listener must not be null");
-        }
-        focusListeners.add(listener);
+        listeners.addFocus(listener);
     }
 
     @Override
     public void removeFocusListener(FocusListener listener)
     {
-        focusListeners.remove(listener);
+        listeners.removeFocus(listener);
     }
 
     @Override
     public void addLifecycleListener(LifecycleListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Lifecycle listener must not be null");
-        }
-        lifecycleListeners.add(listener);
+        listeners.addLifecycle(listener);
     }
 
     @Override
     public void removeLifecycleListener(LifecycleListener listener)
     {
-        lifecycleListeners.remove(listener);
+        listeners.removeLifecycle(listener);
     }
 
     @Override

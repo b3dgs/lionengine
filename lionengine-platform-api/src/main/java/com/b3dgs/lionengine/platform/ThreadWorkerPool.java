@@ -14,9 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.platform.lwjgl;
+package com.b3dgs.lionengine.platform;
 
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -27,26 +26,57 @@ import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.WorkerTask;
 
 /**
- * Loading worker pool of the LWJGL platform: daemon threads named {@code lionengine-worker-N}, started at the first
- * submissions, closed with the loop (ADR-0019, ADR-0031, ADR-0040).
+ * Loading worker pool on a fixed number of threads, shared by the platforms that run their workers on plain Java
+ * threads: the AWT, LWJGL and Android platforms (ADR-0019, ADR-0031, ADR-0040, ADR-0153, REQ-RT-004, REQ-RT-010).
+ *
+ * <p>
+ * Daemon threads named {@code lionengine-worker-1}, {@code lionengine-worker-2}, and so on, started at the first
+ * submissions, never before; tasks start in submission order. The platform that creates the pool owns it and closes
+ * it when its loop ends: this class starts no thread on its own, only for the platform that submits to it.
+ * </p>
+ *
+ * <p>
+ * Threads: {@link #submit(WorkerTask)} from any thread; {@link #close()} from the thread that owns the platform.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class LwjglWorkerPool implements WorkerPool
+public final class ThreadWorkerPool implements WorkerPool
 {
     /** Prefix of the worker thread names. */
-    private static final String PREFIX = "lionengine-worker-";
-
-    /** Number of workers. */
-    private final int workers;
-    /** Executor of the tasks. */
-    private final ExecutorService executor;
+    private static final String THREAD_PREFIX = "lionengine-worker-";
 
     /**
-     * Creates the pool; its threads start with the first submissions.
+     * Creates a daemon worker thread.
+     *
+     * @param task The task of the thread.
+     * @param threads The number of the last worker thread, increased.
+     * @return The thread, not started.
+     */
+    private static Thread newThread(Runnable task, AtomicInteger threads)
+    {
+        final Thread thread = new Thread(task, THREAD_PREFIX + threads.incrementAndGet());
+        thread.setDaemon(true);
+        return thread;
+    }
+
+    /** Executor of the tasks. */
+    private final ThreadPoolExecutor executor;
+    /** Number of workers. */
+    private final int workers;
+
+    /**
+     * Creates the pool; no thread is started before the first submission.
      *
      * @param workers The number of workers (positive).
+     * @throws IllegalArgumentException If {@code workers} is not positive.
      */
-    LwjglWorkerPool(int workers)
+    public ThreadWorkerPool(int workers)
     {
+        if (workers <= 0)
+        {
+            throw new IllegalArgumentException("Workers must be positive: " + workers);
+        }
         this.workers = workers;
         final AtomicInteger threads = new AtomicInteger();
         executor = new ThreadPoolExecutor(workers,
@@ -58,23 +88,10 @@ final class LwjglWorkerPool implements WorkerPool
     }
 
     /**
-     * Creates a daemon worker thread.
-     *
-     * @param task The task of the thread.
-     * @param threads The number of the last worker thread, increased.
-     * @return The thread, not started.
-     */
-    private static Thread newThread(Runnable task, AtomicInteger threads)
-    {
-        final Thread thread = new Thread(task, PREFIX + threads.incrementAndGet());
-        thread.setDaemon(true);
-        return thread;
-    }
-
-    /**
      * Closes the pool: the queued tasks are dropped and the running ones interrupted; later submissions are refused.
+     * Nothing if already closed.
      */
-    void close()
+    public void close()
     {
         executor.shutdownNow();
     }
@@ -97,7 +114,7 @@ final class LwjglWorkerPool implements WorkerPool
         }
         catch (final RejectedExecutionException exception)
         {
-            throw new IllegalStateException("The worker pool is closed", exception);
+            throw new IllegalStateException("The pool is closed", exception);
         }
     }
 

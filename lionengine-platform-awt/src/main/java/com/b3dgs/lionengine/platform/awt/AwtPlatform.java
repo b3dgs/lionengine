@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.platform.awt;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 
@@ -98,12 +97,6 @@ public final class AwtPlatform implements Platform
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
     /** Error message of a second start, or an attachment after the start. */
     private static final String ERROR_STARTED = "AWT platform already started";
-    /** No close listener. */
-    private static final CloseListener[] NO_CLOSE_LISTENER = new CloseListener[0];
-    /** No focus listener. */
-    private static final FocusListener[] NO_FOCUS_LISTENER = new FocusListener[0];
-    /** No lifecycle listener. */
-    private static final LifecycleListener[] NO_LIFECYCLE_LISTENER = new LifecycleListener[0];
 
     /**
      * Computes the deadline of the next frame. A frame late by more than one period starts a new schedule instead of
@@ -124,45 +117,6 @@ public final class AwtPlatform implements Platform
         return next;
     }
 
-    /**
-     * Returns a copy of listeners with one more at the end; the given array is not modified, so that a change made
-     * during a delivery takes effect after it.
-     *
-     * @param <T> The listener type.
-     * @param listeners The listeners.
-     * @param listener The listener to add.
-     * @return The new array.
-     */
-    private static <T> T[] added(T[] listeners, T listener)
-    {
-        final T[] added = Arrays.copyOf(listeners, listeners.length + 1);
-        added[listeners.length] = listener;
-        return added;
-    }
-
-    /**
-     * Returns a copy of listeners without the first occurrence of one, or the same array if it is not there; the given
-     * array is not modified.
-     *
-     * @param <T> The listener type.
-     * @param listeners The listeners.
-     * @param listener The listener to remove.
-     * @return The new array, or {@code listeners} if unchanged.
-     */
-    private static <T> T[] removed(T[] listeners, T listener)
-    {
-        for (int i = 0; i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                final T[] removed = Arrays.copyOf(listeners, listeners.length - 1);
-                System.arraycopy(listeners, i + 1, removed, i, listeners.length - i - 1);
-                return removed;
-            }
-        }
-        return listeners;
-    }
-
     /** System property of the Direct3D pipeline of Java2D on Windows. */
     private static final String D3D = "sun.java2d.d3d";
 
@@ -179,23 +133,8 @@ public final class AwtPlatform implements Platform
         }
     }
 
-    /**
-     * Close listeners; replaced, never modified, so that a change during a delivery takes effect after it. Changed and
-     * read on the runtime thread, or on the application thread before the start.
-     */
-    private CloseListener[] closeListeners = NO_CLOSE_LISTENER;
-    /**
-     * Focus listeners; replaced, never modified, so that a change during a delivery takes effect after it. Changed and
-     * read on the runtime thread, or on the application thread before the start.
-     */
-    private FocusListener[] focusListeners = NO_FOCUS_LISTENER;
-    /**
-     * Lifecycle listeners; replaced, never modified, so that a change during a delivery takes effect after it. Changed
-     * and read on the runtime thread, or on the application thread before the start.
-     */
-    private LifecycleListener[] lifecycleListeners = NO_LIFECYCLE_LISTENER;
-    /** Worker pool. */
-    private final AwtWorkerPool workerPool = new AwtWorkerPool(WORKERS);
+    /** Listeners, worker pool and posted events. */
+    private final AwtSupport support = new AwtSupport(WORKERS, this::deliver);
     /** Surface capability. */
     private final AwtSurface surface;
     /** Log sink. */
@@ -278,7 +217,7 @@ public final class AwtPlatform implements Platform
      */
     void post(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
     {
-        inbox.post(new AwtEvent(this, kind, surfaceWidth, surfaceHeight));
+        support.post(inbox, kind, surfaceWidth, surfaceHeight);
     }
 
     /**
@@ -300,7 +239,7 @@ public final class AwtPlatform implements Platform
      *
      * @param event The event.
      */
-    void deliver(AwtEvent event)
+    private void deliver(PlatformEvent event)
     {
         switch (event.getKind())
         {
@@ -309,49 +248,21 @@ public final class AwtPlatform implements Platform
             {
                 background = true;
                 driver.pause();
-                lifecycleChanged(false);
+                support.getListeners().lifecycleChanged(false);
             }
             case FOREGROUND ->
             {
                 background = false;
                 driver.resume();
-                lifecycleChanged(true);
+                support.getListeners().lifecycleChanged(true);
             }
             case CLOSE_REQUESTED -> requestClose();
-            case FOCUS_GAINED -> focusChanged(true);
-            case FOCUS_LOST -> focusChanged(false);
+            case FOCUS_GAINED -> support.getListeners().focusChanged(true);
+            case FOCUS_LOST -> support.getListeners().focusChanged(false);
             default ->
             {
                 // Context events: nothing to apply on the platform.
             }
-        }
-    }
-
-    /**
-     * Tells the focus listeners, in the order they were added, that the window gained or lost the focus.
-     *
-     * @param focused {@code true} if the window gained the focus.
-     */
-    private void focusChanged(boolean focused)
-    {
-        final FocusListener[] current = focusListeners;
-        for (int i = 0; i < current.length; i++)
-        {
-            current[i].onFocusChanged(focused);
-        }
-    }
-
-    /**
-     * Tells the lifecycle listeners, in the order they were added, that the window went to the background or came back.
-     *
-     * @param foreground {@code true} if the window came back to the foreground.
-     */
-    private void lifecycleChanged(boolean foreground)
-    {
-        final LifecycleListener[] current = lifecycleListeners;
-        for (int i = 0; i < current.length; i++)
-        {
-            current[i].onForegroundChanged(foreground);
         }
     }
 
@@ -376,7 +287,7 @@ public final class AwtPlatform implements Platform
      */
     void close()
     {
-        workerPool.close();
+        support.getWorkerPool().close();
         window.dispose();
     }
 
@@ -485,15 +396,10 @@ public final class AwtPlatform implements Platform
      */
     private void requestClose()
     {
-        final CloseListener[] current = closeListeners;
-        for (final CloseListener listener : current)
+        if (support.getListeners().isCloseAccepted())
         {
-            if (!listener.onCloseRequested())
-            {
-                return;
-            }
+            driver.stop();
         }
-        driver.stop();
     }
 
     @Override
@@ -589,7 +495,7 @@ public final class AwtPlatform implements Platform
     @Override
     public WorkerPool getWorkerPool()
     {
-        return workerPool;
+        return support.getWorkerPool();
     }
 
     @Override
@@ -601,17 +507,13 @@ public final class AwtPlatform implements Platform
     @Override
     public void addCloseListener(CloseListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Close listener must not be null");
-        }
-        closeListeners = added(closeListeners, listener);
+        support.getListeners().addClose(listener);
     }
 
     @Override
     public void removeCloseListener(CloseListener listener)
     {
-        closeListeners = removed(closeListeners, listener);
+        support.getListeners().removeClose(listener);
     }
 
     @Override
@@ -629,33 +531,25 @@ public final class AwtPlatform implements Platform
     @Override
     public void addFocusListener(FocusListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Focus listener must not be null");
-        }
-        focusListeners = added(focusListeners, listener);
+        support.getListeners().addFocus(listener);
     }
 
     @Override
     public void removeFocusListener(FocusListener listener)
     {
-        focusListeners = removed(focusListeners, listener);
+        support.getListeners().removeFocus(listener);
     }
 
     @Override
     public void addLifecycleListener(LifecycleListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Lifecycle listener must not be null");
-        }
-        lifecycleListeners = added(lifecycleListeners, listener);
+        support.getListeners().addLifecycle(listener);
     }
 
     @Override
     public void removeLifecycleListener(LifecycleListener listener)
     {
-        lifecycleListeners = removed(lifecycleListeners, listener);
+        support.getListeners().removeLifecycle(listener);
     }
 
     /**

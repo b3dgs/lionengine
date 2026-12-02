@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.platform.PlatformEventHandler;
+import com.b3dgs.lionengine.platform.PostedPlatformEvent;
 
 /**
  * Converter of the window events of GLFW into platform events posted to the inbox of the loop (ADR-0018, ADR-0124): a
@@ -34,6 +36,8 @@ final class LwjglEvents implements Glfw.Receiver
     private final Inbox inbox;
     /** Input of the window. */
     private final LwjglInput input;
+    /** Applies the delivered events on the platform. */
+    private final PlatformEventHandler handler;
 
     /**
      * Creates the converter of a started platform.
@@ -47,6 +51,7 @@ final class LwjglEvents implements Glfw.Receiver
         this.platform = platform;
         this.inbox = inbox;
         this.input = input;
+        handler = event -> platform.deliver(event.getKind(), event.getSurfaceWidth(), event.getSurfaceHeight());
     }
 
     /**
@@ -58,7 +63,7 @@ final class LwjglEvents implements Glfw.Receiver
      */
     void post(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
     {
-        inbox.post(new LwjglEvent(platform, kind, surfaceWidth, surfaceHeight));
+        inbox.post(new PostedPlatformEvent(handler, kind, surfaceWidth, surfaceHeight));
     }
 
     /**

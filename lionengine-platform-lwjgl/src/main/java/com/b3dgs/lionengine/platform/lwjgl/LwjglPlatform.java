@@ -31,8 +31,10 @@ import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.platform.PlatformListeners;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
@@ -103,9 +105,9 @@ public final class LwjglPlatform implements Platform
     private static final String ERROR_STARTED = "LWJGL platform already started";
 
     /** Close, focus and lifecycle listeners. */
-    private final LwjglListeners listeners = new LwjglListeners();
+    private final PlatformListeners listeners = new PlatformListeners();
     /** Worker pool. */
-    private final LwjglWorkerPool workerPool = new LwjglWorkerPool(WORKERS);
+    private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
     /** Scratch surface size. */
     private final int[] surface = new int[2];
     /** GLFW. */

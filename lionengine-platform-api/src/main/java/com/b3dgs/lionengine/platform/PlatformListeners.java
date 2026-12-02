@@ -14,20 +14,30 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.platform.lwjgl;
+package com.b3dgs.lionengine.platform;
 
 import java.util.Arrays;
-
-import com.b3dgs.lionengine.platform.CloseListener;
-import com.b3dgs.lionengine.platform.FocusListener;
-import com.b3dgs.lionengine.platform.LifecycleListener;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Listeners of the LWJGL platform: the close, focus and lifecycle listeners, told on the loop thread in the order they
- * were added. The arrays are replaced at each change and never modified, so that a change made during a delivery
- * takes effect after it (ADR-0060, ADR-0121, ADR-0146).
+ * Close, focus and lifecycle listeners of a platform, told in the order they were added: the registration every
+ * platform implementation shares (ADR-0060, ADR-0121, ADR-0146, ADR-0153).
+ *
+ * <p>
+ * Each list is an array replaced at each change and never modified, so that a listener added or removed during a
+ * delivery takes effect after it, and a delivery allocates nothing. A platform keeps one instance, forwards its
+ * {@code add} and {@code remove} methods to it and calls the delivery methods from the thread that delivers its
+ * events.
+ * </p>
+ *
+ * <p>
+ * Threads: the listeners may be added and removed from any thread, also during a delivery on another one; a delivery
+ * tells the listeners registered when it starts.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class LwjglListeners
+public final class PlatformListeners
 {
     /** No close listener. */
     private static final CloseListener[] NO_CLOSE_LISTENER = new CloseListener[0];
@@ -44,7 +54,7 @@ final class LwjglListeners
      * @param listener The listener to add.
      * @return The new array.
      */
-    static <T> T[] add(T[] listeners, T listener)
+    static <T> T[] added(T[] listeners, T listener)
     {
         final T[] added = Arrays.copyOf(listeners, listeners.length + 1);
         added[listeners.length] = listener;
@@ -59,7 +69,7 @@ final class LwjglListeners
      * @param listener The listener to remove.
      * @return The new array, or {@code listeners} if unchanged.
      */
-    static <T> T[] remove(T[] listeners, T listener)
+    static <T> T[] removed(T[] listeners, T listener)
     {
         for (int i = 0; i < listeners.length; i++)
         {
@@ -73,17 +83,19 @@ final class LwjglListeners
         return listeners;
     }
 
+    /** Lock of the changes. */
+    private final Object lock = new Object();
     /** Close listeners. */
-    private CloseListener[] close = NO_CLOSE_LISTENER;
+    private final AtomicReference<CloseListener[]> close = new AtomicReference<>(NO_CLOSE_LISTENER);
     /** Focus listeners. */
-    private FocusListener[] focus = NO_FOCUS_LISTENER;
+    private final AtomicReference<FocusListener[]> focus = new AtomicReference<>(NO_FOCUS_LISTENER);
     /** Lifecycle listeners. */
-    private LifecycleListener[] lifecycle = NO_LIFECYCLE_LISTENER;
+    private final AtomicReference<LifecycleListener[]> lifecycle = new AtomicReference<>(NO_LIFECYCLE_LISTENER);
 
     /**
      * Creates the listeners of a platform, none added.
      */
-    LwjglListeners()
+    public PlatformListeners()
     {
         super();
     }
@@ -94,13 +106,16 @@ final class LwjglListeners
      * @param listener The listener (never {@code null}).
      * @throws IllegalArgumentException If {@code listener} is {@code null}.
      */
-    void addClose(CloseListener listener)
+    public void addClose(CloseListener listener)
     {
         if (listener == null)
         {
             throw new IllegalArgumentException("Close listener must not be null");
         }
-        close = add(close, listener);
+        synchronized (lock)
+        {
+            close.set(added(close.get(), listener));
+        }
     }
 
     /**
@@ -108,9 +123,12 @@ final class LwjglListeners
      *
      * @param listener The listener.
      */
-    void removeClose(CloseListener listener)
+    public void removeClose(CloseListener listener)
     {
-        close = remove(close, listener);
+        synchronized (lock)
+        {
+            close.set(removed(close.get(), listener));
+        }
     }
 
     /**
@@ -118,9 +136,9 @@ final class LwjglListeners
      *
      * @return {@code true} if no listener vetoed the close.
      */
-    boolean isCloseAccepted()
+    public boolean isCloseAccepted()
     {
-        final CloseListener[] current = close;
+        final CloseListener[] current = close.get();
         boolean accepted = true;
         for (int i = 0; i < current.length && accepted; i++)
         {
@@ -135,13 +153,16 @@ final class LwjglListeners
      * @param listener The listener (never {@code null}).
      * @throws IllegalArgumentException If {@code listener} is {@code null}.
      */
-    void addFocus(FocusListener listener)
+    public void addFocus(FocusListener listener)
     {
         if (listener == null)
         {
             throw new IllegalArgumentException("Focus listener must not be null");
         }
-        focus = add(focus, listener);
+        synchronized (lock)
+        {
+            focus.set(added(focus.get(), listener));
+        }
     }
 
     /**
@@ -149,19 +170,22 @@ final class LwjglListeners
      *
      * @param listener The listener.
      */
-    void removeFocus(FocusListener listener)
+    public void removeFocus(FocusListener listener)
     {
-        focus = remove(focus, listener);
+        synchronized (lock)
+        {
+            focus.set(removed(focus.get(), listener));
+        }
     }
 
     /**
-     * Tells the focus listeners, in the order they were added, that the window gained or lost the focus.
+     * Tells the focus listeners, in the order they were added, that the application gained or lost the focus.
      *
-     * @param focused {@code true} if the window gained the focus.
+     * @param focused {@code true} if the application gained the focus.
      */
-    void focusChanged(boolean focused)
+    public void focusChanged(boolean focused)
     {
-        final FocusListener[] current = focus;
+        final FocusListener[] current = focus.get();
         for (int i = 0; i < current.length; i++)
         {
             current[i].onFocusChanged(focused);
@@ -174,13 +198,16 @@ final class LwjglListeners
      * @param listener The listener (never {@code null}).
      * @throws IllegalArgumentException If {@code listener} is {@code null}.
      */
-    void addLifecycle(LifecycleListener listener)
+    public void addLifecycle(LifecycleListener listener)
     {
         if (listener == null)
         {
             throw new IllegalArgumentException("Lifecycle listener must not be null");
         }
-        lifecycle = add(lifecycle, listener);
+        synchronized (lock)
+        {
+            lifecycle.set(added(lifecycle.get(), listener));
+        }
     }
 
     /**
@@ -188,20 +215,23 @@ final class LwjglListeners
      *
      * @param listener The listener.
      */
-    void removeLifecycle(LifecycleListener listener)
+    public void removeLifecycle(LifecycleListener listener)
     {
-        lifecycle = remove(lifecycle, listener);
+        synchronized (lock)
+        {
+            lifecycle.set(removed(lifecycle.get(), listener));
+        }
     }
 
     /**
-     * Tells the lifecycle listeners, in the order they were added, that the window went to the background or came
-     * back.
+     * Tells the lifecycle listeners, in the order they were added, that the application went to the background or
+     * came back.
      *
-     * @param foreground {@code true} if the window came back to the foreground.
+     * @param foreground {@code true} if the application came back to the foreground.
      */
-    void lifecycleChanged(boolean foreground)
+    public void lifecycleChanged(boolean foreground)
     {
-        final LifecycleListener[] current = lifecycle;
+        final LifecycleListener[] current = lifecycle.get();
         for (int i = 0; i < current.length; i++)
         {
             current[i].onForegroundChanged(foreground);
