@@ -25,7 +25,7 @@ Every public class, interface, enum, record, constructor and method must have us
 - `@param` for every parameter;
 - `@return` for every returned value;
 - `@throws` for contractual exceptions;
-- `@since` for APIs introduced in a version;
+- `@since` for APIs introduced in a version, the public fixtures and contract suites of the test JARs included (ADR-0155);
 - `@deprecated` with alternative and removal timeline where relevant;
 - `@see` for related contracts.
 

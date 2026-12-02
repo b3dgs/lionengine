@@ -27,6 +27,8 @@ import java.util.Deque;
  * task waits until {@link #runNext()} or {@link #runAll()} runs it on the calling thread, so the order of completions
  * is chosen by the test. Published in the {@code core} test JAR. Not thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class FakeWorkerPool implements WorkerPool
 {

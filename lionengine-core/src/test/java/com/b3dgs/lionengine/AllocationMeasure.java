@@ -38,6 +38,8 @@ import com.sun.management.ThreadMXBean;
  * A round must be repeatable: it runs at least twice, and up to {@value #WARM_UP_ROUNDS} plus {@value #MEASURES} times.
  * A test that checks the results of the measured work records them in the round and asserts them after the measure.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class AllocationMeasure
 {

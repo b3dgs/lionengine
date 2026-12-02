@@ -27,6 +27,8 @@ import java.util.List;
  * Follows the {@link Inbox} contract (bounded, first-in first-out, events posted during a delivery wait for the next
  * one) and keeps every accepted event for assertions. Published in the {@code core} test JAR. Posting is thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class InboxSpy implements Inbox
 {

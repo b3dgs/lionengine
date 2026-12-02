@@ -50,6 +50,7 @@ import com.b3dgs.lionengine.JsonReader;
  * </ul>
  *
  * @param <T> The trait class.
+ * @since 11.0.0
  */
 public abstract class TraitFactoryContract<T>
 {

@@ -23,6 +23,8 @@ package com.b3dgs.lionengine.runtime;
  * Published in the {@code runtime} test JAR and reused by {@code test-support}. Not thread-safe: the test thread
  * moves it and the loop reads it on the same thread.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class ControllableClock implements Clock
 {

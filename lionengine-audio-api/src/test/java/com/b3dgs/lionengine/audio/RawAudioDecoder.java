@@ -31,6 +31,8 @@ import java.util.Arrays;
  * ({@code byte}), the frame count ({@code int}), then the 16-bit samples ({@code short}), interleaved by frame.
  * Thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class RawAudioDecoder implements AudioDecoder
 {
