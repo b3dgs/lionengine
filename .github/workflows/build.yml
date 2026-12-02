@@ -1,14 +1,17 @@
 # Build and structural checks of the engine (features/build-skeleton.md, ADR-0012, ADR-0042, ADR-0044, ADR-0045).
 # The linux job also runs the platform tests (tag "platform", profile platform-tests, docs/testing.md) on the virtual
 # display of xvfb-run, with OpenGL through Mesa llvmpipe for the LWJGL platform (ADR-0124), and the SonarCloud analysis
-# in the same build when the token is available; the desktop jobs run the default build without them.
+# in the same build when the token is available; the desktop jobs (Windows and macOS, blocking since ADR-0152) run
+# the default build without them.
 # The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
 # and agent instructions only (docs/, .claude/, local-agents/ and root Markdown files, the list of the paths-ignore
 # below and of the detection in auto-merge-agent-prs.yml: keep both the same) starts no build.
 # The android job runs the Android/DEX verification of the
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmark job is the non-blocking trend
-# job of the benchmarks (tag "benchmark", profile benchmark, ADR-0030, ADR-0034, ADR-0079).
-# The merge job squash-merges the pull request of an agent once linux and android pass (docs/change-process.md).
+# job of the benchmarks (tag "benchmark", profile benchmark, ADR-0030, ADR-0034, ADR-0079), run on the branch after
+# each merge and by hand, not on pull requests (ADR-0152).
+# The merge job squash-merges the pull request of an agent once linux, android and both desktop jobs pass
+# (docs/change-process.md).
 # Java and Maven are set up by the local action .github/actions/setup-build.
 # Actions are pinned to the commits used by the master workflow ci-cd.yml.
 name: build
@@ -110,7 +113,8 @@ jobs:
         run: python3 -I scripts/check-provenance.py
 
   desktop:
-    # Non-blocking until green, then claimed supported (REQ-SUPPORT-001, ADR-0031).
+    # Blocking since ADR-0152: Windows and macOS are claimed supported (REQ-SUPPORT-001), the headless build and
+    # tests having been green on both; a failure here fails the run and keeps the merge job from merging.
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +122,6 @@ jobs:
           - windows-latest
           - macos-latest
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
     if: ${{ !inputs.after_merge }}
     steps:
       - name: Checkout
@@ -235,7 +238,9 @@ jobs:
     # Non-blocking trend job (ADR-0030, decision 3; ADR-0034; ADR-0079): runs the benchmarks only (tag "benchmark") on
     # the desktop reference, this standard Linux runner, and checks their time budgets (REQ-ECS-009: median step at
     # or under 1 ms for 1,000 objects x 4 traits). A missed budget marks this job only; the report goes to the job
-    # summary and to an artifact kept per run, the trend.
+    # summary and to an artifact kept per run, the trend. Not on pull requests (ADR-0152): the trend is the one of
+    # the branch, measured after each merge (push or dispatch), and of a run started by hand on any branch.
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -275,11 +280,11 @@ jobs:
 
   merge:
     # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
-    # the linux job (build, tests, Sonar quality gate, documentation and structural checks) and the android job
-    # passed on its merge result; the desktop and benchmark jobs are not waited for. A pull request of documentation
+    # the linux job (build, tests, Sonar quality gate, documentation and structural checks), the android job and the
+    # two desktop jobs (Windows and macOS, ADR-0152) passed on its merge result. A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
     # and a draft made ready. Keep the allow-list the same as in auto-merge-agent-prs.yml.
-    needs: [linux, android]
+    needs: [linux, android, desktop]
     if: >
       github.event_name == 'pull_request' &&
       !github.event.pull_request.draft &&

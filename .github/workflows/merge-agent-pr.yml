@@ -1,5 +1,5 @@
 # Squash-merge of one agent pull request, called by the two workflows that decide when it may be merged:
-# - build.yml, job "merge", once the linux and android jobs passed on the merge result (a pull request that changes
+# - build.yml, job "merge", once the linux, android and desktop jobs passed on the merge result (a pull request that changes
 #   more than documentation);
 # - auto-merge-agent-prs.yml, job "merge", for a pull request of documentation only, a local/* pull request on its
 #   label and a draft made ready.
