@@ -150,7 +150,7 @@ Works now: a camera over a world measured in meters: the game says how many mete
 - The camera follows an object of the world by its ID, without game code joining them.
 - A ready-made scene: a world, its views, a tile map with its collision, a scrolling background and music, wired to the loop for the game.
 
-Works now: sounds pause in the background and resume on return, on every platform, with one call (`BackgroundAudioPause`, example `SoundCheckAndroid`), and any game can be told when the application goes to the background and comes back; on Android it is told before the activity stops (ADR-0146, ADR-0147). The views, the camera follow and the ready-made scene are specified, not implemented: until then a game wires them itself, as the showcase does.
+Works now: sounds pause in the background and resume on return, on every platform, with one call (`BackgroundAudioPause`, example `SoundCheckAndroid`), and any game can be told when the application goes to the background and comes back; on Android it is told before the activity stops (ADR-0146, ADR-0147). Several views of the same world work now, each with its own camera and clipped to its part of the frame: split screen side by side, stacked or in four quarters, or a picture in picture, the render code receiving the view's transform and never the camera (`View`, `Views`, `SplitLayout`, example `SplitScreenExample`, ADR-0149). The camera follow of a world object and the ready-made scene are specified, not implemented: until then a game wires them itself, as the showcase does.
 
 ## Input
 
@@ -180,7 +180,7 @@ Works now: desktop through Java AWT (a window, the loop on its own thread, event
 
 [`features/network.md`](features/network.md), [`features/multiplayer.md`](features/multiplayer.md)
 
-- Local multiplayer and split screen are covered by views and input players above (input players work now, example `PlayersExample`; the split-screen views come with the scene composition).
+- Local multiplayer and split screen are covered by views and input players above (both work now: examples `PlayersExample` and `SplitScreenExample`).
 - Host a game on one machine and let others join by IP address and port with a player name; the host plays too, no dedicated server needed. A dedicated server can also run without a window.
 - Every machine sees the same list of players with their ping and game-defined details (team, color, ready); the host can kick a player or close the game to newcomers.
 - A built-in chat, to everyone or to one player, with a filter and flood protection.
