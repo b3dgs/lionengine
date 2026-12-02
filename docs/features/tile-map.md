@@ -40,10 +40,11 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 5. Tile collision through the `physics` shape query (`REQ-MAP-008`).
 6. One-way platform tiles, found by a platform query and landed on by the push-out of the standard traits (`REQ-MAP-009`, ADR-0132), added at the owner's request for the platform game of the showcase.
 7. Object layers of Tiled maps read with the tile layer (`REQ-MAP-010`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
+8. Cached chunks, an opt-in rendering with one command per chunk (`REQ-MAP-005`, [ADR-0158](../decisions/0158-cached-tile-map-chunks-baked-into-textures.md)), from the owner's answers to `OQ-197` of 2026-12-02.
 
 ## State (2026-12-01)
 
-Batches 1 to 7 are done.
+Batches 1 to 8 are done.
 
 Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference and its release, with the example `TileMapExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0086](../decisions/0086-tile-map-grid-tileset-handle-and-close.md) (owner answers and delegation of the batch):
 
@@ -97,6 +98,16 @@ Batch 7 (2026-12-01), Tiled object layers, with the example `TiledObjectsExample
 - `TiledMapLoader.loadLevel(group, key)` returns `TiledLevel(map, objects)` with `getObjects(type)`; `load` is unchanged and ignores object layers.
 - `TiledObject(name, type, x, y, width, height, properties)` in tiles of the map from its bottom-left corner, Y up: rectangles, points (size `0`), tile objects (`gid`, anchored at their bottom in Tiled), ellipses (their bounds); `type` or the `class` of Tiled 1.9; properties as text; `getCenterX`, `getCenterY`, `getProperty`. Every object layer at the top level, in order; polygons, polylines, texts, rotations, negative sizes and properties of another kind refused, before the tileset enters the group.
 - Tests: `TiledLevelTest`, `TiledObjectsExampleTest`; device test `TileMapTest.testLoadLevel`.
+
+Batch 8 (2026-12-02), cached chunks, with the example `TileMapChunksExample` and its API-index row. The details follow [ADR-0158](../decisions/0158-cached-tile-map-chunks-baked-into-textures.md).
+
+- `TileMapChunks`, a final class: `TileMapChunks.create(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)`, one per map, both numbers positive and given by the game (no default). The map is cut in squares of `chunkTiles` tiles from its bottom-left cell, the right and top chunks smaller.
+- `render(CommandBuffer commands, int x, int y, int width, int height)` takes the rectangle of `TileMap.render` and draws the same pixels: one command per chunk that intersects the rectangle and holds a tile, the whole chunk as one texture, at the layer of the map; the render margin is not used.
+- A chunk is baked at the first frame that shows it (the tile pixels copied from the tileset image, empty cells transparent, `TextureStore.create`), and again after a change of one of its cells; a chunk without tile takes no texture.
+- At most `maxChunks` chunks are baked: the one drawn longest ago is dropped for a new one, and a frame that shows more chunks than the limit draws the others tile by tile. `getBakedCount()` tells how many hold a texture.
+- Memory: 8 bytes per pixel of each baked chunk (the texture and the array shared with the backend). The arrays are reused; drawing baked chunks allocates nothing.
+- `close()` releases the textures and detaches; `TileMap.close()` closes the chunks of the map. `TileMap.render` and its contract are unchanged.
+- Tests: `TileMapChunksTest` (the same picture as the tiles for 14 views inside, across and outside the map; one command per chunk and the chunk sizes; changes, emptied and filled chunks; the limit and the fallback; refusals; closing; no allocation once baked), `TileMapChunksExampleTest`. Not measured on a phone.
 
 ## Lifecycle and concurrency
 
