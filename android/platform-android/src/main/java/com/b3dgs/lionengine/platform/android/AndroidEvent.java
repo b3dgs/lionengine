@@ -16,11 +16,14 @@
  */
 package com.b3dgs.lionengine.platform.android;
 
+import java.util.concurrent.CountDownLatch;
+
 import com.b3dgs.lionengine.platform.PlatformEvent;
 
 /**
  * Lifecycle event of the Android platform, created on the main thread or the GL thread and delivered on the runtime
- * thread, which is the GL thread. Immutable, so that a thread never changes an event another one reads.
+ * thread, which is the GL thread. Immutable, so that a thread never changes an event another one reads; the background
+ * event releases a latch once delivered, which the main thread awaits before it parks the GL thread (ADR-0146).
  */
 final class AndroidEvent implements PlatformEvent
 {
@@ -32,6 +35,8 @@ final class AndroidEvent implements PlatformEvent
     private final int surfaceWidth;
     /** Surface height after the event, in device pixels. */
     private final int surfaceHeight;
+    /** Released once the event is delivered, {@code null} if nobody waits for it. */
+    private final CountDownLatch delivered;
 
     /**
      * Creates an event.
@@ -43,10 +48,26 @@ final class AndroidEvent implements PlatformEvent
      */
     AndroidEvent(AndroidPlatform platform, Kind kind, int surfaceWidth, int surfaceHeight)
     {
+        this(platform, kind, surfaceWidth, surfaceHeight, null);
+    }
+
+    /**
+     * Creates an event that releases a latch once delivered.
+     *
+     * @param platform The platform that applies it.
+     * @param kind The kind of event.
+     * @param surfaceWidth The surface width after the event, in device pixels.
+     * @param surfaceHeight The surface height after the event, in device pixels.
+     * @param delivered Released once the event is delivered, whether its delivery succeeded or failed; {@code null} if
+     *            nobody waits for it.
+     */
+    AndroidEvent(AndroidPlatform platform, Kind kind, int surfaceWidth, int surfaceHeight, CountDownLatch delivered)
+    {
         this.platform = platform;
         this.kind = kind;
         this.surfaceWidth = surfaceWidth;
         this.surfaceHeight = surfaceHeight;
+        this.delivered = delivered;
     }
 
     @Override
@@ -67,9 +88,26 @@ final class AndroidEvent implements PlatformEvent
         return surfaceHeight;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Then releases the latch of the event, if any, even when the delivery fails.
+     * </p>
+     */
     @Override
     public void deliver()
     {
-        platform.deliver(this);
+        try
+        {
+            platform.deliver(this);
+        }
+        finally
+        {
+            if (delivered != null)
+            {
+                delivered.countDown();
+            }
+        }
     }
 }

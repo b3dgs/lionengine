@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * The platform object: window or surface, loop thread, lifecycle and focus events, capabilities and display state
- * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0121, REQ-FE-001, REQ-RT-008, REQ-PLATFORM-002).
+ * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0121, ADR-0146, REQ-FE-001, REQ-RT-008,
+ * REQ-PLATFORM-002).
  *
  * <p>
  * The application creates the platform with its configuration (logical frame size, initial display request, log
@@ -152,6 +153,26 @@ public interface Platform
      * @param listener The listener.
      */
     void removeFocusListener(FocusListener listener);
+
+    /**
+     * Adds a lifecycle listener, called on the runtime thread at the inbox delivery of each
+     * {@link PlatformEvent.Kind#BACKGROUND} and {@link PlatformEvent.Kind#FOREGROUND} event of this platform, once the
+     * platform applied it: the loop paused on the background, resumed on the foreground (ADR-0146, REQ-PLATFORM-002).
+     * Listeners are called in the order they were added; a listener added or removed during a delivery takes effect
+     * after it (REQ-RT-002). Nothing is delivered before the start, and a platform posts a foreground event only
+     * after a background event.
+     *
+     * @param listener The listener (never {@code null}).
+     * @throws IllegalArgumentException If {@code listener} is {@code null}.
+     */
+    void addLifecycleListener(LifecycleListener listener);
+
+    /**
+     * Removes a lifecycle listener; no effect if it was not added.
+     *
+     * @param listener The listener.
+     */
+    void removeLifecycleListener(LifecycleListener listener);
 
     /**
      * Tells whether the platform can apply a screen mode (ADR-0060). The answer does not change while the platform

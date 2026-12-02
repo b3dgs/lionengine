@@ -304,7 +304,8 @@ final class LwjglPlatformTest
 
     /**
      * The window events become platform events: iconified goes to the background, which pauses the loop and slows it
-     * to 10 Hz, restored comes back; the focus is told to the focus listeners; a removed listener is not called.
+     * to 10 Hz, restored comes back, each told to the lifecycle listeners once the loop is paused or resumed; the focus
+     * is told to the focus listeners; a removed listener is not called (ADR-0121, ADR-0146).
      */
     @Test
     void testWindowEvents()
@@ -318,6 +319,8 @@ final class LwjglPlatformTest
         platform.removeFocusListener(removed);
         platform.removeCloseListener(() -> true);
         final DeliveringDriver driver = new DeliveringDriver();
+        final List<String> lifecycle = new ArrayList<>();
+        platform.addLifecycleListener(foreground -> lifecycle.add(foreground + " " + driver.manual.isPauseRequested()));
         platform.start(driver, driver.inbox);
 
         glfw.getReceiver().onIconify(true);
@@ -325,12 +328,14 @@ final class LwjglPlatformTest
         platform.iterate();
         assertTrue(driver.manual.isPauseRequested());
         assertEquals(List.of(Boolean.FALSE), focus);
+        assertEquals(List.of("false true"), lifecycle);
 
         glfw.getReceiver().onIconify(false);
         glfw.getReceiver().onFocus(true);
         platform.iterate();
         assertFalse(driver.manual.isPauseRequested());
         assertEquals(List.of(Boolean.FALSE, Boolean.TRUE), focus);
+        assertEquals(List.of("false true", "true false"), lifecycle);
         platform.close();
     }
 

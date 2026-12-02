@@ -28,19 +28,18 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
+import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.opengl.GlContext;
 
 /**
  * Desktop platform with GLFW and OpenGL 2.1 through LWJGL: a window on the primary monitor with an OpenGL context, the
  * loop on the thread that starts it, GLFW events converted into platform events, and the {@code GlContext} capability
  * for the {@code render-opengl} renderer (ADR-0018, ADR-0040, ADR-0043, ADR-0046, ADR-0114, ADR-0124, ADR-0127,
- * REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-002, REQ-DISPLAY-003,
+ * ADR-0146, REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-002, REQ-DISPLAY-003,
  * REQ-IN-002).
  *
  * <p>
@@ -55,7 +54,7 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * <p>
  * Window: a resizable window without title, its content starting at the effective window size (the logical frame size
  * unless the request gives one, ADR-0102); sizes are reported in device pixels, the framebuffer of GLFW (ADR-0043). The
- * context is OpenGL 2.1 (GLSL 1.20), with framebuffer objects, current on the loop thread, which the {@link GlContext}
+ * context is OpenGL 2.1 (GLSL 1.20), with framebuffer objects, current on the loop thread, which the {@code GlContext}
  * capability gives to the renderer; it is never lost while the window lives. Each frame handles the window events,
  * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization;
  * a frame lasts at least one refresh period of the video mode in effect (60 Hz when unknown), so the loop is paced
@@ -65,10 +64,10 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * <p>
  * Events: closing the window is a close request, which stops the loop unless a close listener vetoes it (listeners are
  * asked in the order they were added, until the first veto); iconifying the window goes to the background, which
- * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; the
- * focus of the window gives the focus events, told to the focus listeners in the order they were added (ADR-0121); a
- * resize of the framebuffer changes the surface, never the logical frame. The first surface size is posted as a resize
- * at the start.
+ * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; both
+ * are then told to the lifecycle listeners in the order they were added (ADR-0146); the focus of the window gives the
+ * focus events, told to the focus listeners in the order they were added (ADR-0121); a resize of the framebuffer
+ * changes the surface, never the logical frame. The first surface size is posted as a resize at the start.
  * </p>
  *
  * <p>
@@ -102,15 +101,9 @@ public final class LwjglPlatform implements Platform
     private static final int WORKERS = 2;
     /** Error message of a second start, or an attachment after the start. */
     private static final String ERROR_STARTED = "LWJGL platform already started";
-    /** No close listener. */
-    private static final CloseListener[] NO_CLOSE_LISTENER = new CloseListener[0];
-    /** No focus listener. */
-    private static final FocusListener[] NO_FOCUS_LISTENER = new FocusListener[0];
 
-    /** Close listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
-    private CloseListener[] closeListeners = NO_CLOSE_LISTENER;
-    /** Focus listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
-    private FocusListener[] focusListeners = NO_FOCUS_LISTENER;
+    /** Close, focus and lifecycle listeners. */
+    private final LwjglListeners listeners = new LwjglListeners();
     /** Worker pool. */
     private final LwjglWorkerPool workerPool = new LwjglWorkerPool(WORKERS);
     /** Scratch surface size. */
@@ -123,8 +116,6 @@ public final class LwjglPlatform implements Platform
     private final int logicalWidth;
     /** Logical frame height in pixels. */
     private final int logicalHeight;
-    /** Thread that created the platform, the only one that may start it. */
-    private final Thread owner;
     /** Display state. */
     private final LwjglDisplay display;
     /** Window and its context. */
@@ -190,7 +181,6 @@ public final class LwjglPlatform implements Platform
         this.logSink = logSink;
         this.glfw = glfw;
         this.manual = manual;
-        owner = Thread.currentThread();
         final int[] area = new int[LwjglWindow.AREA_LENGTH];
         final DisplayMode monitor;
         final List<DisplayMode> modes;
@@ -225,19 +215,32 @@ public final class LwjglPlatform implements Platform
             {
                 background = true;
                 driver.pause();
+                listeners.lifecycleChanged(false);
             }
             case FOREGROUND ->
             {
                 background = false;
                 driver.resume();
+                listeners.lifecycleChanged(true);
             }
             case CLOSE_REQUESTED -> requestClose();
-            case FOCUS_GAINED -> focusChanged(true);
-            case FOCUS_LOST -> focusChanged(false);
+            case FOCUS_GAINED -> listeners.focusChanged(true);
+            case FOCUS_LOST -> listeners.focusChanged(false);
             default ->
             {
                 // Context events: a GLFW context is never lost, nothing to apply.
             }
+        }
+    }
+
+    /**
+     * Asks the close listeners, in the order they were added, until the first veto; stops the loop without veto.
+     */
+    private void requestClose()
+    {
+        if (listeners.isCloseAccepted())
+        {
+            driver.stop();
         }
     }
 
@@ -253,36 +256,6 @@ public final class LwjglPlatform implements Platform
         {
             display.post(inbox);
         }
-    }
-
-    /**
-     * Tells the focus listeners, in the order they were added, that the window gained or lost the focus.
-     *
-     * @param focused {@code true} if the window gained the focus.
-     */
-    private void focusChanged(boolean focused)
-    {
-        final FocusListener[] current = focusListeners;
-        for (int i = 0; i < current.length; i++)
-        {
-            current[i].onFocusChanged(focused);
-        }
-    }
-
-    /**
-     * Asks the close listeners, in the order they were added, until the first veto; stops the loop without veto.
-     */
-    private void requestClose()
-    {
-        final CloseListener[] current = closeListeners;
-        for (int i = 0; i < current.length; i++)
-        {
-            if (!current[i].onCloseRequested())
-            {
-                return;
-            }
-        }
-        driver.stop();
     }
 
     /**
@@ -391,7 +364,7 @@ public final class LwjglPlatform implements Platform
      *
      * @return The receiver, {@code null} before the start.
      */
-    Glfw.Receiver getReceiver()
+    LwjglEvents getReceiver()
     {
         return events;
     }
@@ -399,26 +372,13 @@ public final class LwjglPlatform implements Platform
     @Override
     public <T> T getCapability(Class<T> type)
     {
-        final T capability;
-        if (GlContext.class.equals(type))
-        {
-            capability = type.cast(window.getContext());
-        }
-        else if (WindowAppearance.class.equals(type))
-        {
-            capability = type.cast(window.getAppearance());
-        }
-        else
-        {
-            capability = null;
-        }
-        return capability;
+        return window.getCapability(type);
     }
 
     @Override
     public boolean hasCapability(Class<?> type)
     {
-        return GlContext.class.equals(type) || WindowAppearance.class.equals(type);
+        return window.getCapability(type) != null;
     }
 
     /**
@@ -446,7 +406,7 @@ public final class LwjglPlatform implements Platform
         {
             throw new IllegalStateException(ERROR_STARTED);
         }
-        if (Thread.currentThread() != owner)
+        if (!window.isOwnerThread())
         {
             throw new IllegalStateException("The LWJGL platform is started on the thread that created it");
         }
@@ -531,17 +491,13 @@ public final class LwjglPlatform implements Platform
     @Override
     public void addCloseListener(CloseListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Close listener must not be null");
-        }
-        closeListeners = LwjglListeners.add(closeListeners, listener);
+        listeners.addClose(listener);
     }
 
     @Override
     public void removeCloseListener(CloseListener listener)
     {
-        closeListeners = LwjglListeners.remove(closeListeners, listener);
+        listeners.removeClose(listener);
     }
 
     /**
@@ -583,17 +539,25 @@ public final class LwjglPlatform implements Platform
     @Override
     public void addFocusListener(FocusListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Focus listener must not be null");
-        }
-        focusListeners = LwjglListeners.add(focusListeners, listener);
+        listeners.addFocus(listener);
     }
 
     @Override
     public void removeFocusListener(FocusListener listener)
     {
-        focusListeners = LwjglListeners.remove(focusListeners, listener);
+        listeners.removeFocus(listener);
+    }
+
+    @Override
+    public void addLifecycleListener(LifecycleListener listener)
+    {
+        listeners.addLifecycle(listener);
+    }
+
+    @Override
+    public void removeLifecycleListener(LifecycleListener listener)
+    {
+        listeners.removeLifecycle(listener);
     }
 
     /**

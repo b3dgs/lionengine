@@ -16,7 +16,8 @@
  */
 
 /**
- * Optional ready-made scene composition: world, views, tile map, background, music, camera follow adapter and loop
- * wiring; nothing depends on it.
+ * Optional ready-made scene composition: world, views, tile map, background, music, camera follow adapter, the audio
+ * paused in the background ({@link com.b3dgs.lionengine.composition.BackgroundAudioPause}) and loop wiring; nothing
+ * depends on it.
  */
 package com.b3dgs.lionengine.composition;

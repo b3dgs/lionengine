@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.testsupport;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -33,6 +34,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
+import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -40,7 +42,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
- * Platform without window, driven by the test, for headless tests of the engine and of games (ADR-0045,
+ * Platform without window, driven by the test, for headless tests of the engine and of games (ADR-0045, ADR-0146,
  * REQ-TEST-001, REQ-FE-001, REQ-RT-008, REQ-PLATFORM-002).
  *
  * <p>
@@ -52,7 +54,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * </p>
  *
  * <p>
- * Behavior: going to the background pauses the loop and coming back resumes it; a close request stops it unless a close
+ * Behavior: going to the background pauses the loop and coming back resumes it, then each is told to the lifecycle
+ * listeners in the order they were added, as the test posted them (ADR-0146); a close request stops it unless a close
  * listener vetoes it (listeners are asked in the order they were added, and the first veto ends the request); a focus
  * change posted with {@link #post(PlatformEvent.Kind)} is told to the focus listeners in the order they were added
  * (ADR-0121); a resize changes the surface, never the logical frame. The display mode of its imaginary monitor has the
@@ -80,6 +83,47 @@ public final class HeadlessPlatform implements Platform
     private static final CloseListener[] NO_LISTENER = new CloseListener[0];
     /** No focus listener. */
     private static final FocusListener[] NO_FOCUS_LISTENER = new FocusListener[0];
+    /** No lifecycle listener. */
+    private static final LifecycleListener[] NO_LIFECYCLE_LISTENER = new LifecycleListener[0];
+
+    /**
+     * Returns a copy of listeners with one more at the end; the given array is not modified, so that a change made
+     * during a delivery takes effect after it.
+     *
+     * @param <T> The listener type.
+     * @param listeners The listeners.
+     * @param listener The listener to add.
+     * @return The new array.
+     */
+    private static <T> T[] added(T[] listeners, T listener)
+    {
+        final T[] added = Arrays.copyOf(listeners, listeners.length + 1);
+        added[listeners.length] = listener;
+        return added;
+    }
+
+    /**
+     * Returns a copy of listeners without the first occurrence of one, or the same array if it is not there; the given
+     * array is not modified.
+     *
+     * @param <T> The listener type.
+     * @param listeners The listeners.
+     * @param listener The listener to remove.
+     * @return The new array, or {@code listeners} if unchanged.
+     */
+    private static <T> T[] removed(T[] listeners, T listener)
+    {
+        for (int i = 0; i < listeners.length; i++)
+        {
+            if (listeners[i] == listener)
+            {
+                final T[] removed = Arrays.copyOf(listeners, listeners.length - 1);
+                System.arraycopy(listeners, i + 1, removed, i, listeners.length - i - 1);
+                return removed;
+            }
+        }
+        return listeners;
+    }
 
     /** Capabilities by type. */
     private final Map<Class<?>, Object> capabilities = new HashMap<>();
@@ -97,6 +141,8 @@ public final class HeadlessPlatform implements Platform
     private CloseListener[] listeners = NO_LISTENER;
     /** Focus listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
     private FocusListener[] focusListeners = NO_FOCUS_LISTENER;
+    /** Lifecycle listeners; replaced, never modified, so that a change during a delivery takes effect after it. */
+    private LifecycleListener[] lifecycleListeners = NO_LIFECYCLE_LISTENER;
     /** Display state. */
     private final HeadlessDisplay display;
     /** Request applied at the next frame boundary, {@code null} if none. */
@@ -306,9 +352,11 @@ public final class HeadlessPlatform implements Platform
                 break;
             case BACKGROUND:
                 driver.pause();
+                lifecycleChanged(false);
                 break;
             case FOREGROUND:
                 driver.resume();
+                lifecycleChanged(true);
                 break;
             case CLOSE_REQUESTED:
                 if (isCloseAccepted())
@@ -339,6 +387,21 @@ public final class HeadlessPlatform implements Platform
         for (final FocusListener listener : current)
         {
             listener.onFocusChanged(focused);
+        }
+    }
+
+    /**
+     * Tells the lifecycle listeners, in the order they were added, that the application went to the background or came
+     * back.
+     *
+     * @param foreground {@code true} if the application came back to the foreground.
+     */
+    private void lifecycleChanged(boolean foreground)
+    {
+        final LifecycleListener[] current = lifecycleListeners;
+        for (final LifecycleListener listener : current)
+        {
+            listener.onForegroundChanged(foreground);
         }
     }
 
@@ -434,26 +497,13 @@ public final class HeadlessPlatform implements Platform
         {
             throw new IllegalArgumentException("Close listener must not be null");
         }
-        final CloseListener[] added = new CloseListener[listeners.length + 1];
-        System.arraycopy(listeners, 0, added, 0, listeners.length);
-        added[listeners.length] = listener;
-        listeners = added;
+        listeners = added(listeners, listener);
     }
 
     @Override
     public void removeCloseListener(CloseListener listener)
     {
-        for (int i = 0; i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                final CloseListener[] removed = new CloseListener[listeners.length - 1];
-                System.arraycopy(listeners, 0, removed, 0, i);
-                System.arraycopy(listeners, i + 1, removed, i, listeners.length - i - 1);
-                listeners = removed;
-                return;
-            }
-        }
+        listeners = removed(listeners, listener);
     }
 
     @Override
@@ -463,26 +513,29 @@ public final class HeadlessPlatform implements Platform
         {
             throw new IllegalArgumentException("Focus listener must not be null");
         }
-        final FocusListener[] added = new FocusListener[focusListeners.length + 1];
-        System.arraycopy(focusListeners, 0, added, 0, focusListeners.length);
-        added[focusListeners.length] = listener;
-        focusListeners = added;
+        focusListeners = added(focusListeners, listener);
     }
 
     @Override
     public void removeFocusListener(FocusListener listener)
     {
-        for (int i = 0; i < focusListeners.length; i++)
+        focusListeners = removed(focusListeners, listener);
+    }
+
+    @Override
+    public void addLifecycleListener(LifecycleListener listener)
+    {
+        if (listener == null)
         {
-            if (focusListeners[i] == listener)
-            {
-                final FocusListener[] removed = new FocusListener[focusListeners.length - 1];
-                System.arraycopy(focusListeners, 0, removed, 0, i);
-                System.arraycopy(focusListeners, i + 1, removed, i, focusListeners.length - i - 1);
-                focusListeners = removed;
-                return;
-            }
+            throw new IllegalArgumentException("Lifecycle listener must not be null");
         }
+        lifecycleListeners = added(lifecycleListeners, listener);
+    }
+
+    @Override
+    public void removeLifecycleListener(LifecycleListener listener)
+    {
+        lifecycleListeners = removed(lifecycleListeners, listener);
     }
 
     @Override

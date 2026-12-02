@@ -19,7 +19,9 @@ package com.b3dgs.lionengine.examples.platform;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -89,13 +91,17 @@ final class HeadlessGameTest
     }
 
     /**
-     * The game updates while in the foreground, only renders in the background, and stops when the player confirms
-     * the close; the level is then exited and disposed.
+     * The game updates while in the foreground, only renders in the background, is told when it goes to the background
+     * and comes back (a {@code LifecycleListener}, ADR-0146), and stops when the player confirms the close; the level
+     * is then exited and disposed.
      */
     @Test
     void testLifecycle()
     {
         scenes.switchTo(level);
+        // The game is told when the application goes to the background and comes back, to pause its sounds or save.
+        final List<Boolean> foreground = new ArrayList<>();
+        platform.addLifecycleListener(foreground::add);
         platform.start(loop, loop.getInbox());
         platform.iterate();
         run(60);
@@ -107,11 +113,13 @@ final class HeadlessGameTest
         run(30);
         assertEquals(61, level.updates);
         assertEquals(LoopState.PAUSED, loop.getState());
+        assertEquals(List.of(Boolean.FALSE), foreground);
 
         // The resume applies one frame after its delivery and discards the time spent in the background: no catch-up.
         platform.post(PlatformEvent.Kind.FOREGROUND);
         run(30);
         assertEquals(89, level.updates);
+        assertEquals(List.of(Boolean.FALSE, Boolean.TRUE), foreground);
 
         final boolean[] asked = new boolean[1];
         platform.addCloseListener(() ->

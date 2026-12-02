@@ -125,6 +125,8 @@ final class LwjglWindow
     private final LwjglContext context;
     /** Input of the window, given its scale when it opens. */
     private final LwjglInput input = new LwjglInput();
+    /** Thread that created the window, the only one that may open it: GLFW is used on one thread. */
+    private final Thread owner = Thread.currentThread();
     /** Window, {@link #NONE} until opened and once closed. */
     private long handle;
     /** Device pixels per screen coordinate, horizontally. */
@@ -152,6 +154,16 @@ final class LwjglWindow
         this.area = area.clone();
         this.monitor = monitor;
         context = new LwjglContext(glfw);
+    }
+
+    /**
+     * Tells whether the calling thread is the one that created the window, the only one that may open it.
+     *
+     * @return {@code true} on the thread that created the window.
+     */
+    boolean isOwnerThread()
+    {
+        return Thread.currentThread() == owner;
     }
 
     /**
@@ -187,16 +199,6 @@ final class LwjglWindow
             change(mode, target);
         }
         return glfw.getVideoMode();
-    }
-
-    /**
-     * Returns the title and the icon of the window.
-     *
-     * @return The appearance, usable before the window opens.
-     */
-    WindowAppearance getAppearance()
-    {
-        return appearance;
     }
 
     /**
@@ -397,13 +399,28 @@ final class LwjglWindow
     }
 
     /**
-     * Returns the context capability of the window.
+     * Returns a capability of the window: its {@link GlContext} or its {@link WindowAppearance}.
      *
-     * @return The context.
+     * @param <T> The capability type.
+     * @param type The capability type.
+     * @return The capability, {@code null} for another type.
      */
-    GlContext getContext()
+    <T> T getCapability(Class<T> type)
     {
-        return context;
+        final T capability;
+        if (GlContext.class.equals(type))
+        {
+            capability = type.cast(context);
+        }
+        else if (WindowAppearance.class.equals(type))
+        {
+            capability = type.cast(appearance);
+        }
+        else
+        {
+            capability = null;
+        }
+        return capability;
     }
 
     /**

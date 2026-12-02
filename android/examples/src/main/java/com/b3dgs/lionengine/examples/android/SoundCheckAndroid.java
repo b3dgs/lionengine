@@ -25,6 +25,7 @@ import android.os.Bundle;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.android.AndroidAudioBackend;
+import com.b3dgs.lionengine.composition.BackgroundAudioPause;
 import com.b3dgs.lionengine.examples.audio.SoundCheck;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -42,7 +43,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 /**
  * Plays {@link SoundCheck} on an Android device: a looping OGG Vorbis music and a WAV chime read from the assets of
  * the application, on the {@link AndroidAudioBackend}, with the Android platform and the OpenGL ES 2.0 renderer
- * (REQ-AUDIO-001, REQ-AUDIO-002, REQ-AUDIO-003, REQ-DOC-001, ADR-0117, ADR-0126).
+ * (REQ-AUDIO-001, REQ-AUDIO-002, REQ-AUDIO-003, REQ-AUDIO-011, REQ-DOC-001, ADR-0117, ADR-0126, ADR-0146).
  *
  * <p>
  * The scene is the one of the desktop example {@code SoundCheckDesktop}, unchanged, and so are its sounds: the task
@@ -54,11 +55,12 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * </p>
  *
  * <p>
- * Background: the activity pauses the output of the audio system when it is paused and resumes it when it is resumed
- * ({@link Audio#setMasterPaused(boolean)}, ADR-0117), so that nothing plays in the background and the backend gives
- * the audio focus up. It does so after {@code super.onPause()} and before {@code super.onResume()}, when the platform
- * has parked the loop on the GL thread, so that the audio system, used on the runtime thread, is never used by two
- * threads at once. The scene and the audio backend are released in {@code onDestroy}, once the loop has stopped.
+ * Background: a {@link BackgroundAudioPause} of {@code composition} pauses the output of the audio system when the
+ * application goes to the background and resumes it when it comes back ({@link Audio#setMasterPaused(boolean)},
+ * ADR-0117, ADR-0146), so that nothing plays in the background and the backend gives the audio focus up. It is a
+ * lifecycle listener of the platform, told on the GL thread, the thread of the audio system: the activity overrides
+ * neither {@code onPause} nor {@code onResume}. The scene and the audio backend are released in {@code onDestroy},
+ * once the loop has stopped.
  * </p>
  *
  * @since 11.0.0
@@ -70,12 +72,8 @@ public final class SoundCheckAndroid extends Activity
 
     /** The scenes, the sound check being active once the loop has started. */
     private SceneManager scenes;
-    /** The audio system of the scene. */
-    private Audio audio;
     /** The audio backend, closed when the activity finishes. */
     private AndroidAudioBackend audioBackend;
-    /** {@code true} while the activity paused the output of the audio system. */
-    private boolean audioPaused;
 
     /**
      * Creates the activity.
@@ -86,8 +84,8 @@ public final class SoundCheckAndroid extends Activity
     }
 
     /**
-     * Creates the platform, its renderer, the loop, the audio backend on its inbox, the scene over the assets, and
-     * starts the game.
+     * Creates the platform, its renderer, the loop, the audio backend on its inbox and its pause in the background, the
+     * scene over the assets, and starts the game.
      *
      * @param state The saved state, unused: the game starts again.
      */
@@ -118,35 +116,11 @@ public final class SoundCheckAndroid extends Activity
             backend.present(commands);
         });
         audioBackend = new AndroidAudioBackend(this, loop.getInbox());
-        audio = new Audio(audioBackend);
+        final Audio audio = new Audio(audioBackend);
+        BackgroundAudioPause.attach(platform, audio);
         manager.switchTo(new SoundCheck(audio, resources, backend.getTextureStore(), commands));
         scenes = manager;
         platform.start(loop, loop.getInbox());
-    }
-
-    /**
-     * Pauses the output of the audio system once the platform has paused the loop.
-     */
-    @Override
-    protected void onPause()
-    {
-        super.onPause();
-        audio.setMasterPaused(true);
-        audioPaused = true;
-    }
-
-    /**
-     * Resumes the output of the audio system before the platform resumes the loop.
-     */
-    @Override
-    protected void onResume()
-    {
-        if (audioPaused)
-        {
-            audio.setMasterPaused(false);
-            audioPaused = false;
-        }
-        super.onResume();
     }
 
     /**

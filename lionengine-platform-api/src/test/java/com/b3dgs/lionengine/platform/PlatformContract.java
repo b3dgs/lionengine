@@ -47,8 +47,8 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Contract suite of {@link Platform} (ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0045, ADR-0046, ADR-0121, REQ-FE-001,
- * REQ-FE-003, REQ-RT-008, REQ-PLATFORM-002, REQ-DISPLAY-007, REQ-IN-005).
+ * Contract suite of {@link Platform} (ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0045, ADR-0046, ADR-0121, ADR-0146,
+ * REQ-FE-001, REQ-FE-003, REQ-RT-002, REQ-RT-008, REQ-PLATFORM-002, REQ-DISPLAY-007, REQ-IN-005).
  *
  * <p>
  * Published in the {@code platform-api} test JAR: every platform binds it by extending this class, creating a
@@ -296,6 +296,54 @@ public abstract class PlatformContract
         assertFalse(calls.contains("removed"));
         assertFalse(driver.manual.isPauseRequested());
         assertThrows(IllegalArgumentException.class, () -> platform.addFocusListener(null));
+    }
+
+    /**
+     * Background and foreground events are told to the lifecycle listeners at the iteration that delivers them, once the
+     * platform applied them (the loop paused, then resumed), in the order the listeners were added; a removed listener
+     * is not called, and a listener added during a delivery is called from the next one (ADR-0146, REQ-PLATFORM-002,
+     * REQ-RT-002).
+     */
+    @Test
+    void testLifecycleListener()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = start(driver);
+        final List<String> calls = new ArrayList<>();
+        final LifecycleListener removed = foreground -> calls.add("removed");
+        final LifecycleListener late = foreground -> calls.add("late " + foreground);
+        final AtomicInteger added = new AtomicInteger();
+        platform.addLifecycleListener(foreground ->
+        {
+            calls.add("first " + foreground + " paused " + driver.manual.isPauseRequested());
+            if (added.getAndIncrement() == 0)
+            {
+                platform.addLifecycleListener(late);
+            }
+        });
+        platform.addLifecycleListener(foreground -> calls.add("second " + foreground));
+        platform.addLifecycleListener(removed);
+        platform.removeLifecycleListener(removed);
+        platform.removeLifecycleListener(removed);
+        platform.removeLifecycleListener(null);
+        frame(platform);
+        assertTrue(calls.isEmpty());
+
+        post(platform, PlatformEvent.Kind.BACKGROUND);
+        assertTrue(calls.isEmpty());
+        frame(platform);
+        assertEquals(List.of("first false paused true", "second false"), calls);
+
+        post(platform, PlatformEvent.Kind.FOREGROUND);
+        frame(platform);
+        assertEquals(List.of("first false paused true",
+                             "second false",
+                             "first true paused false",
+                             "second true",
+                             "late true"),
+                     calls);
+        assertFalse(driver.manual.isPauseRequested());
+        assertThrows(IllegalArgumentException.class, () -> platform.addLifecycleListener(null));
     }
 
     /**
