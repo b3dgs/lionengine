@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.platform;
 
 /**
  * Receiver of the platform events of a {@link PostedPlatformEvent}: the platform itself, which applies each event on
- * the runtime thread when the inbox delivers it (ADR-0040, ADR-0153).
+ * the runtime thread when the inbox delivers it (ADR-0040, ADR-0154).
  *
  * @since 11.0.0
  */

@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 
 /**
  * Shared platform support of the AWT platform: its listeners, its worker pool and the events it posts, on the types
- * every platform uses (ADR-0153).
+ * every platform uses (ADR-0154).
  */
 final class AwtSupport
 {

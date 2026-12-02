@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Close, focus and lifecycle listeners of a platform, told in the order they were added: the registration every
- * platform implementation shares (ADR-0060, ADR-0121, ADR-0146, ADR-0153).
+ * platform implementation shares (ADR-0060, ADR-0121, ADR-0146, ADR-0154).
  *
  * <p>
  * Each list is an array replaced at each change and never modified, so that a listener added or removed during a

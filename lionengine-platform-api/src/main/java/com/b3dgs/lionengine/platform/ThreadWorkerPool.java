@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.WorkerTask;
 
 /**
  * Loading worker pool on a fixed number of threads, shared by the platforms that run their workers on plain Java
- * threads: the AWT, LWJGL and Android platforms (ADR-0019, ADR-0031, ADR-0040, ADR-0153, REQ-RT-004, REQ-RT-010).
+ * threads: the AWT, LWJGL and Android platforms (ADR-0019, ADR-0031, ADR-0040, ADR-0154, REQ-RT-004, REQ-RT-010).
  *
  * <p>
  * Daemon threads named {@code lionengine-worker-1}, {@code lionengine-worker-2}, and so on, started at the first

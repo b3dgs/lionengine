@@ -24,7 +24,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Runs {@link PlatformSupportExample} (REQ-DOC-001, ADR-0153).
+ * Runs {@link PlatformSupportExample} (REQ-DOC-001, ADR-0154).
  */
 final class PlatformSupportExampleTest
 {

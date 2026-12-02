@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.platform.PostedPlatformEvent;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 
 /**
- * Shows the three pieces every platform implementation shares (ADR-0153): the listener lists, the event a platform
+ * Shows the three pieces every platform implementation shares (ADR-0154): the listener lists, the event a platform
  * posts to the inbox, and the loading worker pool.
  *
  * <p>

@@ -1,4 +1,4 @@
-# ADR-0153 — Shared platform support types in `platform-api`: worker pool, listener lists and posted event
+# ADR-0154 — Shared platform support types in `platform-api`: worker pool, listener lists and posted event
 
 - Status: ACCEPTED
 - Date: 2026-12-02

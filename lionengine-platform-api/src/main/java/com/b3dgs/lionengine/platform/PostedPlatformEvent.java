@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.platform;
 
 /**
  * Immutable platform event that hands itself to a {@link PlatformEventHandler} when the inbox delivers it: the event
- * every platform posts from its own threads (ADR-0018, ADR-0040, ADR-0153, REQ-PLATFORM-002).
+ * every platform posts from its own threads (ADR-0018, ADR-0040, ADR-0154, REQ-PLATFORM-002).
  *
  * <p>
  * Created on the thread that sees the change (the window toolkit thread, the main thread of an application) and

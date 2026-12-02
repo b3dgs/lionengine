@@ -158,16 +158,14 @@ final class Sounds
     }
 
     /**
-     * Pauses or resumes the output of the sounds (ADR-0117 decision 3, ADR-0145); nothing without an audio backend.
+     * Returns the audio system of the sounds, which the game attaches to its wiring so that it pauses in the background
+     * (ADR-0147, ADR-0153).
      *
-     * @param paused {@code true} to pause the output, {@code false} to resume it.
+     * @return The audio system, {@code null} without an audio backend.
      */
-    void setPaused(boolean paused)
+    Audio getAudio()
     {
-        if (audio != null)
-        {
-            audio.setMasterPaused(paused);
-        }
+        return audio;
     }
 
     /**

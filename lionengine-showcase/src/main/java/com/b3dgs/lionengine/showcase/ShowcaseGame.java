@@ -18,6 +18,9 @@ package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.composition.GameWiring;
+import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -30,87 +33,67 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * The frame of a game of the showcase on any platform: its render commands, its display options, its scenes (a menu
- * and a game) and its loop (ADR-0104, ADR-0112).
+ * and a game) and its loop, wired by the {@link GameWiring} of {@code composition} (ADR-0104, ADR-0112, ADR-0153).
  *
  * <p>
- * Each update step first runs the input of the game (it advances its input state), then updates the active scene;
- * each frame clears the render commands, lets the scene add its own, and presents them. A game extends this class with
- * what it shares between its scenes (settings, input, images, sounds), creates its scenes, then
- * {@link #open(RenderBackend, Clock, Log, Runnable, Scene, Scene)} the loop with the menu active. Runtime thread only,
- * but for the creation and {@link #close()}, on the thread that runs the platform.
+ * Each update step first measures the frame and runs the input of the game (it advances its input state), through the
+ * {@link LoopHook} of the wiring, then updates the active scene; each frame clears the render commands, lets the scene
+ * add its own, and presents them, the hook measuring it. A game extends this class with what it shares between its
+ * scenes (settings, input, images, sounds), creates its scenes, then {@link #open(Runnable, Scene, Scene)} with them;
+ * the menu is active once the loop starts. The audio system of the game, attached with {@link #attachAudio(Audio)},
+ * pauses while the application is in the background (ADR-0147). Runtime thread only, but for the creation and
+ * {@link #close()}, on the thread that runs the platform.
  * </p>
  *
  * @since 11.0.0
  */
 public abstract class ShowcaseGame implements Showcase
 {
-    /** The platform. */
-    private final Platform platform;
-    /** Render commands of the frame. */
-    private final CommandBuffer commands;
+    /** The loop wiring. */
+    private final GameWiring wiring;
     /** Display options. */
     private final DisplayOptions display;
-    /** The render backend, once open. */
-    private RenderBackend renderer;
-    /** Scenes of the game. */
-    private final SceneManager scenes = new SceneManager();
+    /** The render backend. */
+    private final RenderBackend renderer;
+    /** The time of the last frames. */
+    private final FrameTimes frames;
     /** Text drawer, once the font is set. */
     private GameText text;
-    /** The loop, once open. */
-    private GameLoop loop;
     /** The menu, once open. */
     private Scene menu;
     /** The game scene, once open. */
     private Scene match;
-    /** The time of the last frames, once open. */
-    private FrameTimes frames;
 
     /**
-     * Creates the frame of a game.
+     * Creates the frame of a game: attaches the render backend to the platform and creates the loop, its scenes and the
+     * render commands of the logical frame of the platform.
      *
-     * @param platform The platform, with the render backend attached, not started.
-     * @param width The logical frame width, in pixels.
-     * @param height The logical frame height, in pixels.
+     * @param platform The platform, its logical frame the frame of the game, not started.
+     * @param renderer The render backend of the platform.
      * @param capacity The initial capacity of the render commands, above the busiest frame.
+     * @param clock The clock of the loop and of the frame times.
+     * @param log The log of the game.
      */
-    protected ShowcaseGame(Platform platform, int width, int height, int capacity)
+    protected ShowcaseGame(Platform platform, RenderBackend renderer, int capacity, Clock clock, Log log)
     {
-        this.platform = platform;
-        commands = new CommandBuffer(width, height, capacity);
-        display = new DisplayOptions(platform, width, height);
+        wiring = new GameWiring(platform, renderer, capacity, LoopConfig.DEFAULT, clock, log);
+        display = new DisplayOptions(platform, platform.getLogicalWidth(), platform.getLogicalHeight());
+        this.renderer = renderer;
+        frames = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
     }
 
     /**
-     * Creates the loop, the menu active once it starts.
+     * Sets the input and the scenes of the game, the menu active once the loop starts.
      *
-     * @param renderer The render backend.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
      * @param input The input of the game, run first at each update step.
      * @param menu The menu.
      * @param match The game scene.
      */
-    protected final void open(RenderBackend renderer, Clock clock, Log log, Runnable input, Scene menu, Scene match)
+    protected final void open(Runnable input, Scene menu, Scene match)
     {
-        this.renderer = renderer;
-        final FrameTimes times = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
-        frames = times;
-        loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-        {
-            times.begin();
-            input.run();
-            scenes.update(step);
-        }, (alpha, delta) ->
-        {
-            times.begin();
-            commands.clear();
-            scenes.render(alpha, delta);
-            renderer.present(commands);
-            times.end();
-        });
+        wiring.setLoopHook(new FrameHook(frames, input));
         this.menu = menu;
         this.match = match;
-        scenes.switchTo(menu);
     }
 
     /**
@@ -120,7 +103,21 @@ public abstract class ShowcaseGame implements Showcase
      */
     protected final void setFont(BitmapFont font)
     {
-        text = new GameText(font, commands);
+        text = new GameText(font, wiring.getCommands());
+    }
+
+    /**
+     * Attaches the audio system of the game, paused while the application is in the background (ADR-0147); called once,
+     * from {@link #attach(com.b3dgs.lionengine.audio.AudioBackend)}.
+     *
+     * @param audio The audio system, {@code null} without an audio backend (nothing is attached).
+     */
+    protected final void attachAudio(Audio audio)
+    {
+        if (audio != null)
+        {
+            wiring.attachAudio(audio);
+        }
     }
 
     /**
@@ -133,7 +130,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     public final void showMenu()
     {
-        scenes.switchTo(menu);
+        wiring.getScenes().switchTo(menu);
     }
 
     /**
@@ -141,7 +138,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     public final void showMatch()
     {
-        scenes.switchTo(match);
+        wiring.getScenes().switchTo(match);
     }
 
     /**
@@ -149,7 +146,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     public final void quit()
     {
-        loop.stop();
+        wiring.getLoop().stop();
     }
 
     /**
@@ -162,7 +159,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     public final void setTimeScale(double scale)
     {
-        loop.setTimeScale(scale);
+        wiring.getLoop().setTimeScale(scale);
     }
 
     /**
@@ -172,7 +169,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     public final CommandBuffer getCommands()
     {
-        return commands;
+        return wiring.getCommands();
     }
 
     /**
@@ -202,13 +199,13 @@ public abstract class ShowcaseGame implements Showcase
      */
     public final SceneManager getScenes()
     {
-        return scenes;
+        return wiring.getScenes();
     }
 
     @Override
     public final Inbox getInbox()
     {
-        return loop.getInbox();
+        return wiring.getInbox();
     }
 
     @Override
@@ -226,13 +223,56 @@ public abstract class ShowcaseGame implements Showcase
     @Override
     public final void start()
     {
-        platform.start(loop, loop.getInbox());
+        wiring.start(menu);
     }
 
     @Override
     public final void close()
     {
-        scenes.clear();
+        wiring.close();
         release();
+    }
+
+    /**
+     * The loop hook of a game: measures each frame from its first step, or its render without a step, to the end of its
+     * present, and runs the input of the game before the input states of the wiring advance.
+     */
+    private static final class FrameHook implements LoopHook
+    {
+        /** The frame times. */
+        private final FrameTimes times;
+        /** The input of the game. */
+        private final Runnable input;
+
+        /**
+         * Creates the hook.
+         *
+         * @param times The frame times.
+         * @param input The input of the game, run at each step.
+         */
+        FrameHook(FrameTimes times, Runnable input)
+        {
+            this.times = times;
+            this.input = input;
+        }
+
+        @Override
+        public void beforeStep()
+        {
+            times.begin();
+            input.run();
+        }
+
+        @Override
+        public void beforeRender()
+        {
+            times.begin();
+        }
+
+        @Override
+        public void afterRender()
+        {
+            times.end();
+        }
     }
 }

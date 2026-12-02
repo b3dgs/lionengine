@@ -55,7 +55,6 @@ final class LwjglDesktop
                                                          DisplayOptions.initialRequest(width, height),
                                                          log.getSink());
         final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());
-        platform.attach(renderer);
         final Showcase game = factory.create(platform, renderer, log);
         final GlfwInput input = new GlfwInput(platform, game.getInbox());
         input.attach(game.getInput());
