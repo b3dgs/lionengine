@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * command per chunk instead of one per tile (REQ-MAP-005, REQ-SPRITE-007, ADR-0158).
  *
  * <p>
- * An opt-in for maps whose views show many tiles. The game creates it once for a map with the texture store of its
- * render backend, a chunk size in tiles and the largest number of chunks kept, then calls
+ * An opt-in for maps whose views show many tiles. The game creates it once for a map
+ * ({@link #create(TileMap, TextureStore, int, int)}) with the texture store of its render backend, a chunk size in tiles and the largest number of chunks kept, then calls
  * {@link #render(CommandBuffer, int, int, int, int)} each frame in place of
  * {@link TileMap#render(CommandBuffer, int, int, int, int)}, with the same visible rectangle; both draw the same
  * pixels at the layer of the map. The map is cut in squares of {@link #getChunkTiles()} tiles from its bottom-left
@@ -99,6 +99,33 @@ public final class TileMapChunks
     private boolean closed;
 
     /**
+     * Creates the chunks of a map, not attached yet.
+     *
+     * @param map The map, checked.
+     * @param textures The texture store, checked.
+     * @param chunkTiles The side of a chunk, in tiles, checked.
+     * @param maxChunks The largest number of baked chunks kept, checked.
+     */
+    private TileMapChunks(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)
+    {
+        super();
+
+        this.map = map;
+        this.textures = textures;
+        this.chunkTiles = chunkTiles;
+        columns = count(map.getWidth(), chunkTiles);
+        slots = new int[columns * count(map.getHeight(), chunkTiles)];
+        Arrays.fill(slots, NONE);
+        chunks = new int[maxChunks];
+        Arrays.fill(chunks, NONE);
+        handles = new int[maxChunks];
+        created = new boolean[maxChunks];
+        dirty = new boolean[maxChunks];
+        used = new long[maxChunks];
+        pixels = new int[maxChunks][];
+    }
+
+    /**
      * Creates the chunks of a map and attaches them to it. Nothing is baked yet.
      *
      * @param map The map, open, without chunks yet.
@@ -107,14 +134,13 @@ public final class TileMapChunks
      *            side.
      * @param maxChunks The largest number of baked chunks kept (positive): at least the number a view shows, or the
      *            others are drawn tile by tile.
+     * @return The chunks of the map.
      * @throws IllegalArgumentException If an argument is {@code null}, a number is not positive, or the pixels of a
      *             chunk do not fit an array.
      * @throws IllegalStateException If the map is closed or already has chunks.
      */
-    public TileMapChunks(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)
+    public static TileMapChunks create(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)
     {
-        super();
-
         if (map == null || textures == null)
         {
             throw new IllegalArgumentException("Map or texture store is null");
@@ -130,20 +156,9 @@ public final class TileMapChunks
         {
             throw new IllegalArgumentException("Chunk too large: " + chunkTiles + " tiles");
         }
-        this.map = map;
-        this.textures = textures;
-        this.chunkTiles = chunkTiles;
-        columns = count(map.getWidth(), chunkTiles);
-        slots = new int[columns * count(map.getHeight(), chunkTiles)];
-        Arrays.fill(slots, NONE);
-        chunks = new int[maxChunks];
-        Arrays.fill(chunks, NONE);
-        handles = new int[maxChunks];
-        created = new boolean[maxChunks];
-        dirty = new boolean[maxChunks];
-        used = new long[maxChunks];
-        pixels = new int[maxChunks][];
-        map.setChunks(this);
+        final TileMapChunks chunks = new TileMapChunks(map, textures, chunkTiles, maxChunks);
+        map.setChunks(chunks);
+        return chunks;
     }
 
     /**
@@ -314,8 +329,7 @@ public final class TileMapChunks
                          0,
                          (lastTx - firstTx + 1) * map.getTileWidth(),
                          (lastTy - firstTy + 1) * tileHeight)
-                    .position((float) ((long) firstTx * map.getTileWidth() - x),
-                              (float) (top - (lastTy + 1L) * tileHeight))
+                    .position((long) firstTx * map.getTileWidth() - x, top - (lastTy + 1L) * tileHeight)
                     .layer(map.getLayer());
         }
         else if (slot == NONE)

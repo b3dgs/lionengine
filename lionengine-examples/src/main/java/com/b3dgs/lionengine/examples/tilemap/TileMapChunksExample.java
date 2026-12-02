@@ -105,7 +105,7 @@ public final class TileMapChunksExample
         map.setLayer(TileMapRenderExample.LAYER);
 
         // Once, with the scene: the chunks of the map, baked as the view meets them.
-        final TileMapChunks chunks = new TileMapChunks(map, textures, CHUNK_TILES, MAX_CHUNKS);
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK_TILES, MAX_CHUNKS);
 
         // Each frame: the same rectangle as TileMap.render.
         final CommandBuffer commands = new CommandBuffer(TileMapRenderExample.VIEW_WIDTH,

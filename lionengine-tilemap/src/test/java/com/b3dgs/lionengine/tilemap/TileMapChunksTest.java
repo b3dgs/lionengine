@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -76,6 +77,8 @@ final class TileMapChunksTest
 
     /** The render backend, which keeps the pixels of the textures. */
     private RecordingBackend backend;
+    /** The texture store of the backend. */
+    private TextureStore textures;
     /** The scene's handle on the sheet group. */
     private SheetGroup group;
     /** The map: every cell filled but the chunk column 2 of the bottom chunk row, left empty. */
@@ -105,6 +108,7 @@ final class TileMapChunksTest
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(IMAGE, PngWriter.rgba(IMAGE_WIDTH, IMAGE_HEIGHT, pixels).write());
         backend = new RecordingBackend();
+        textures = backend.getTextureStore();
         group = new SheetGroup(new ImageCache(new Resources(provider), backend));
         group.add(TILES, IMAGE, new SheetGrid(TILE, TILE));
         map = new TileMap(group, TILES, WIDTH, HEIGHT);
@@ -196,7 +200,7 @@ final class TileMapChunksTest
     })
     void testSamePicture(int x, int y)
     {
-        final TileMapChunks chunks = new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS);
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
 
         assertArrayEquals(drawTiles(x, y), drawChunks(chunks, x, y));
         assertArrayEquals(drawTiles(x + 3, y + 2), drawChunks(chunks, x + 3, y + 2));
@@ -209,7 +213,7 @@ final class TileMapChunksTest
     @Test
     void testOneCommandPerChunk()
     {
-        final TileMapChunks chunks = new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS);
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
         map.setLayer(4);
 
         assertEquals(CHUNK, chunks.getChunkTiles());
@@ -254,7 +258,7 @@ final class TileMapChunksTest
     @Test
     void testChanges()
     {
-        final TileMapChunks chunks = new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS);
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
         assertArrayEquals(drawTiles(0, 0), drawChunks(chunks, 0, 0));
         final RenderCommand command = new RenderCommand();
         commands.read(commands.size() - 2, command);
@@ -290,7 +294,7 @@ final class TileMapChunksTest
     @Test
     void testLimit()
     {
-        final TileMapChunks chunks = new TileMapChunks(map, backend.getTextureStore(), CHUNK, 2);
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, 2);
 
         assertArrayEquals(drawTiles(0, 12), drawChunks(chunks, 0, 12));
         // Four chunks shown: two baked, two drawn tile by tile, 9 tiles each.
@@ -310,16 +314,14 @@ final class TileMapChunksTest
     @Test
     void testRefusals()
     {
-        assertThrows(IllegalArgumentException.class, () -> new TileMapChunks(null, backend.getTextureStore(), 1, 1));
-        assertThrows(IllegalArgumentException.class, () -> new TileMapChunks(map, null, 1, 1));
-        assertThrows(IllegalArgumentException.class, () -> new TileMapChunks(map, backend.getTextureStore(), 0, 1));
-        assertThrows(IllegalArgumentException.class, () -> new TileMapChunks(map, backend.getTextureStore(), 1, 0));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new TileMapChunks(map, backend.getTextureStore(), 30_000, 1));
+        assertThrows(IllegalArgumentException.class, () -> TileMapChunks.create(null, textures, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> TileMapChunks.create(map, null, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> TileMapChunks.create(map, textures, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> TileMapChunks.create(map, textures, 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> TileMapChunks.create(map, textures, 30_000, 1));
 
-        final TileMapChunks chunks = new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS);
-        assertThrows(IllegalStateException.class,
-                     () -> new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS));
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
+        assertThrows(IllegalStateException.class, () -> TileMapChunks.create(map, textures, CHUNK, CHUNKS));
         assertThrows(IllegalArgumentException.class, () -> chunks.render(null, 0, 0, VIEW_WIDTH, VIEW_HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> chunks.render(commands, 0, 0, 0, VIEW_HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> chunks.render(commands, 0, 0, VIEW_WIDTH, 0));
@@ -333,7 +335,7 @@ final class TileMapChunksTest
     @Test
     void testClose()
     {
-        final TileMapChunks chunks = new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS);
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
         drawChunks(chunks, 0, 0);
         final RenderCommand command = new RenderCommand();
         commands.read(0, command);
@@ -348,15 +350,14 @@ final class TileMapChunksTest
         assertThrows(IllegalStateException.class, () -> chunks.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT));
         map.set(0, 0, 1);
 
-        final TileMapChunks again = new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS);
+        final TileMapChunks again = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
         assertArrayEquals(drawTiles(0, 0), drawChunks(again, 0, 0));
         commands.read(0, command);
         final int other = command.getTexture();
         map.close();
         assertTrue(again.isClosed());
         assertFalse(backend.isAlive(other));
-        assertThrows(IllegalStateException.class,
-                     () -> new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS));
+        assertThrows(IllegalStateException.class, () -> TileMapChunks.create(map, textures, CHUNK, CHUNKS));
     }
 
     /**
@@ -365,7 +366,7 @@ final class TileMapChunksTest
     @Test
     void testBakedFramesAllocateNothing()
     {
-        final TileMapChunks chunks = new TileMapChunks(map, backend.getTextureStore(), CHUNK, CHUNKS);
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
         final long[] total = new long[1];
         frames(chunks);
 

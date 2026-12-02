@@ -101,7 +101,7 @@ Batch 7 (2026-12-01), Tiled object layers, with the example `TiledObjectsExample
 
 Batch 8 (2026-12-02), cached chunks, with the example `TileMapChunksExample` and its API-index row. The details follow [ADR-0158](../decisions/0158-cached-tile-map-chunks-baked-into-textures.md).
 
-- `TileMapChunks`, a final class: `new TileMapChunks(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)`, one per map, both numbers positive and given by the game (no default). The map is cut in squares of `chunkTiles` tiles from its bottom-left cell, the right and top chunks smaller.
+- `TileMapChunks`, a final class: `TileMapChunks.create(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)`, one per map, both numbers positive and given by the game (no default). The map is cut in squares of `chunkTiles` tiles from its bottom-left cell, the right and top chunks smaller.
 - `render(CommandBuffer commands, int x, int y, int width, int height)` takes the rectangle of `TileMap.render` and draws the same pixels: one command per chunk that intersects the rectangle and holds a tile, the whole chunk as one texture, at the layer of the map; the render margin is not used.
 - A chunk is baked at the first frame that shows it (the tile pixels copied from the tileset image, empty cells transparent, `TextureStore.create`), and again after a change of one of its cells; a chunk without tile takes no texture.
 - At most `maxChunks` chunks are baked: the one drawn longest ago is dropped for a new one, and a frame that shows more chunks than the limit draws the others tile by tile. `getBakedCount()` tells how many hold a texture.
