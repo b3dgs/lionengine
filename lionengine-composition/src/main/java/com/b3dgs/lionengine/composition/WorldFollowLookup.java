@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.examples.camera;
+package com.b3dgs.lionengine.composition;
 
 import com.b3dgs.lionengine.camera.FollowLookup;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -22,13 +22,15 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The follow adapter of the examples: a {@link FollowLookup} over a world, giving the {@link Transformable} position
- * (the object center, ADR-0034) of an object by its ID (REQ-CAM-004, ADR-0029, ADR-0074, ADR-0092).
+ * The follow adapter: a {@link FollowLookup} over a world, giving the {@link Transformable} position (the object
+ * center in meters, Y up, ADR-0034) of an object by its ID (REQ-CAM-004, ADR-0029, ADR-0074, ADR-0092, ADR-0150).
  *
  * <p>
- * {@code camera} does not depend on {@code ecs}: this class joins them, in the game or, later, in {@code composition}
- * (ADR-0031). It checks the key with {@link World#isAlive(long)}, which never throws, so a removed object, a pending
- * one and a stale ID are reported absent and the camera stops following. Allocates nothing.
+ * {@code camera} does not depend on {@code ecs}: this class joins them (ADR-0031). It checks the key with
+ * {@link World#isAlive(long)}, which never throws, so a removed object, a pending one, a stale ID, an unknown key and
+ * an object without {@link Transformable} are reported absent, writing nothing, and the camera stops following and
+ * keeps its last position. Allocates nothing. Called on the runtime thread only, after the world's systems and flush
+ * (ADR-0092).
  * </p>
  *
  * @since 11.0.0
