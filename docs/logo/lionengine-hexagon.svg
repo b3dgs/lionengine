@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-labelledby="t">
+<title id="t">LionEngine logo proposal: low-polygon hexagon</title>
+<polygon points="200,8 366,104 366,296 200,392 34,296 34,104" fill="#14110F" stroke="#14110F" stroke-width="12" stroke-linejoin="miter"/>
+<polygon points="200,20 117,68 200,92" fill="#B93A0A"/>
+<polygon points="200,20 283,68 200,92" fill="#B93A0A"/>
+<polygon points="117,68 150,104 200,92" fill="#F57C00"/>
+<polygon points="283,68 250,104 200,92" fill="#D9500A"/>
+<polygon points="117,68 44,110 150,104" fill="#D9500A"/>
+<polygon points="283,68 356,110 250,104" fill="#F57C00"/>
+<polygon points="44,110 116,156 150,104" fill="#FF9E1B"/>
+<polygon points="356,110 284,156 250,104" fill="#FF9E1B"/>
+<polygon points="44,110 44,200 116,156" fill="#F57C00"/>
+<polygon points="356,110 356,200 284,156" fill="#B93A0A"/>
+<polygon points="44,200 112,216 116,156" fill="#B93A0A"/>
+<polygon points="356,200 288,216 284,156" fill="#F57C00"/>
+<polygon points="44,200 44,290 112,216" fill="#D9500A"/>
+<polygon points="356,200 356,290 288,216" fill="#D9500A"/>
+<polygon points="44,290 134,270 112,216" fill="#F57C00"/>
+<polygon points="356,290 266,270 288,216" fill="#B93A0A"/>
+<polygon points="44,290 117,332 134,270" fill="#FF9E1B"/>
+<polygon points="356,290 283,332 266,270" fill="#F57C00"/>
+<polygon points="117,332 166,300 134,270" fill="#B93A0A"/>
+<polygon points="283,332 234,300 266,270" fill="#D9500A"/>
+<polygon points="117,332 200,380 166,300" fill="#F57C00"/>
+<polygon points="283,332 200,380 234,300" fill="#FF9E1B"/>
+<polygon points="200,380 200,312 166,300" fill="#D9500A"/>
+<polygon points="200,380 200,312 234,300" fill="#F57C00"/>
+<polygon points="200,92 150,104 200,160" fill="#FFC107"/>
+<polygon points="200,92 250,104 200,160" fill="#F2A900"/>
+<polygon points="150,104 116,156 200,160" fill="#FFCF33"/>
+<polygon points="250,104 284,156 200,160" fill="#E69A00"/>
+<polygon points="116,156 112,216 200,160" fill="#FFC107"/>
+<polygon points="284,156 288,216 200,160" fill="#F2A900"/>
+<polygon points="112,216 200,232 200,160" fill="#FFB703"/>
+<polygon points="288,216 200,232 200,160" fill="#DB9400"/>
+<polygon points="112,216 134,270 200,232" fill="#FFC107"/>
+<polygon points="288,216 266,270 200,232" fill="#F2A900"/>
+<polygon points="134,270 166,300 200,232" fill="#FFCF33"/>
+<polygon points="266,270 234,300 200,232" fill="#E69A00"/>
+<polygon points="166,300 200,312 200,232" fill="#FFC107"/>
+<polygon points="234,300 200,312 200,232" fill="#F2A900"/>
+<polygon points="194,194 132,156 124,172 190,210" fill="#14110F"/>
+<polygon points="210,210 276,172 268,156 206,194" fill="#14110F"/>
+<polygon points="184,212 140,186 146,204 170,218" fill="#FFFFFF"/>
+<polygon points="230,218 254,204 260,186 216,212" fill="#FFFFFF"/>
+<polygon points="200,262 176,250 152,244 146,270 168,292 200,286" fill="#FFF1CC"/>
+<polygon points="200,286 232,292 254,270 248,244 224,250 200,262" fill="#F3DDA8"/>
+<polygon points="172,238 228,238 200,264" fill="#14110F"/>
+<polygon points="197,262 203,262 203,282 197,282" fill="#14110F"/>
+<polygon points="200,278 174,288 158,280 156,288 174,298 200,290" fill="#14110F"/>
+<polygon points="200,290 226,298 244,288 242,280 226,288 200,278" fill="#14110F"/>
+</svg>

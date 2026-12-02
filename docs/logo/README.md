@@ -1,17 +1,39 @@
 # Logo proposals
 
-**Status: PROPOSED — four logo proposals for version 11, drawn as SVG. None replaces [`../../logo.png`](../../logo.png): the owner picks one, asks for changes or keeps the current logo.**
+**Status: PROPOSED — fourteen logo proposals for version 11, drawn as SVG. None replaces [`../../logo.png`](../../logo.png): the owner picks one, asks for changes or keeps the current logo.**
 
-Second round (2026-12-02, at the owner's request for a stronger, more stylish logo with a more aggressive lion): one roaring lion head, angular and outlined like a team mascot, with angry brows, bared fangs and a mane cut like flames, used in every proposal. The first round (a calm pixel lion, a low-polygon lion, a gear emblem and a wordmark with a lion as its "o") is in the git history of this folder.
+Third round (2026-12-02, at the owner's request): the lion is fierce but composed, its mouth closed on a firm line with the tips of two fangs showing instead of the open roar of the second round, and the proposals now cover several styles, from a team-mascot head to a flat profile, line art, a low-polygon badge, a minimal icon and a wordmark without a lion. The earlier rounds are in the git history of this folder. A fourth round (same day, "something different to compare") adds five directions that leave the angular mascot behind: curves, one color, a stencil, another palette, and a mark without a face.
 
-All four keep the colors of the current logo (yellow `#FFC107`, orange `#F57C00`, near-black `#14110F`, blue `#29B6F6`) and are plain SVG: polygons only, no font, no embedded image, no external file. The lettering is drawn as shapes, so it looks the same on every machine.
+All of them but number 13 keep the colors of the current logo (yellow `#FFC107`, orange `#F57C00`, near-black `#14110F`, blue `#29B6F6`), and all are plain SVG: shapes only, no font, no embedded image, no external file. The lettering is drawn as shapes, so it looks the same on every machine.
+
+## The mascot and its uses
 
 | # | Proposal | Preview | Use |
 |---|---|---|---|
-| 1 | Horizontal | <img src="lionengine-horizontal.svg" height="130" alt="Roaring lion head beside the angular LionEngine wordmark on a dark slanted plate"/> | The main logo: the lion, the name in slanted block capitals (steel and fire), blue speed lines; the closest to the current logo, for the README and banners |
-| 2 | Mascot | <img src="lionengine-mascot.svg" height="150" alt="Roaring lion head alone"/> | The head alone: application icon, avatar, favicon, splash screen |
-| 3 | Emblem | <img src="lionengine-emblem.svg" height="170" alt="Roaring lion head on a dark shield with a LionEngine banner"/> | A shield with a banner: stickers, a badge on a game's title screen ("made with") |
-| 4 | Pixel art | <img src="lionengine-pixel.svg" height="110" alt="Pixel-art roaring lion and pixel wordmark"/> | The same lion in 18 × 18 pixels with a pixel wordmark: says "2D games" at first sight |
+| 1 | Horizontal | <img src="lionengine-horizontal.svg" height="130" alt="Lion head beside the angular LionEngine wordmark on a dark slanted plate"/> | The main logo: the lion, the name in slanted block capitals (steel and fire), blue speed lines; the closest to the current logo, for the README and banners |
+| 2 | Mascot | <img src="lionengine-mascot.svg" height="150" alt="Angular lion head with a flame mane, mouth closed"/> | The head alone: avatar, splash screen |
+| 3 | Emblem | <img src="lionengine-emblem.svg" height="170" alt="Lion head on a dark shield with a LionEngine banner"/> | A shield with a banner: stickers, a "made with" badge on a game's title screen |
+| 4 | Pixel art | <img src="lionengine-pixel.svg" height="110" alt="Pixel-art lion and pixel wordmark"/> | The same lion in 18 × 18 pixels with a pixel wordmark: says "2D games" at first sight |
+
+## Other styles
+
+| # | Proposal | Preview | Style and use |
+|---|---|---|---|
+| 5 | Profile | <img src="lionengine-profile.svg" height="130" alt="Flat side profile of a lion beside the upright wordmark"/> | Flat side profile without outline, upright lettering on a light ground: calmer, for documentation and print |
+| 6 | Line art | <img src="lionengine-lineart.svg" height="140" alt="Lion face drawn with amber lines on a dark rounded square"/> | One stroke width, no fill, amber lines on dark with blue eyes: a modern mark that also works in one color |
+| 7 | Hexagon | <img src="lionengine-hexagon.svg" height="140" alt="Low-polygon lion face inside a hexagon"/> | Low-polygon facets in a hexagon: a technical badge, the "engine" side of the name |
+| 8 | Minimal icon | <img src="lionengine-crown.svg" height="140" alt="Black mane like a crown around a yellow face on an orange rounded square"/> | The fewest shapes, the mane read as a crown: application icon and favicon, readable at 32 pixels |
+| 9 | Claw mark | <img src="lionengine-claws.svg" height="80" alt="Three claw slashes beside the LionEngine wordmark on a dark plate"/> | No lion at all: three claw slashes and the slanted name, for a narrow banner or a title bar |
+
+## Different directions
+
+| # | Proposal | Preview | Style and use |
+|---|---|---|---|
+| 10 | Rounded | <img src="lionengine-rounded.svg" height="130" alt="Round lion face with a scalloped mane beside rounded monoline lettering"/> | Circles and curves only, a stern look on a friendly face, rounded monoline lettering in navy and orange: the opposite of the angular mascot, for a wider audience |
+| 11 | Negative space | <img src="lionengine-negative.svg" height="170" alt="Orange sun whose disc holds a lion face cut out in white, the name beneath"/> | One color: a sun whose disc is the mane, the face cut out of it; stacked with the name; prints in a single ink |
+| 12 | Stencil | <img src="lionengine-stencil.svg" height="170" alt="Lion face made of black blades with orange eyes, the name beneath"/> | Bold black blades like a stencil or a tattoo, orange eyes only: the most severe of the set |
+| 13 | Retro sun | <img src="lionengine-synthwave.svg" height="180" alt="Dark lion head with neon edges in front of a striped retro sun over a grid"/> | Another palette (night purple, pink, cyan): a striped sun as the mane, neon lines, a perspective grid; the mood of the Neon Rally showcase |
+| 14 | Pixel paw | <img src="lionengine-paw.svg" height="130" alt="Paw print made of four pixels with claws and a hexagon pad holding a play triangle"/> | No face: a paw whose toes are pixels and whose pad is a hexagon with a play triangle ("2D", "engine", "play"), beside the upright name |
 
 ## Files
 
@@ -19,6 +41,16 @@ All four keep the colors of the current logo (yellow `#FFC107`, orange `#F57C00`
 - [`lionengine-mascot.svg`](lionengine-mascot.svg)
 - [`lionengine-emblem.svg`](lionengine-emblem.svg)
 - [`lionengine-pixel.svg`](lionengine-pixel.svg)
+- [`lionengine-profile.svg`](lionengine-profile.svg)
+- [`lionengine-lineart.svg`](lionengine-lineart.svg)
+- [`lionengine-hexagon.svg`](lionengine-hexagon.svg)
+- [`lionengine-crown.svg`](lionengine-crown.svg)
+- [`lionengine-claws.svg`](lionengine-claws.svg)
+- [`lionengine-rounded.svg`](lionengine-rounded.svg)
+- [`lionengine-negative.svg`](lionengine-negative.svg)
+- [`lionengine-stencil.svg`](lionengine-stencil.svg)
+- [`lionengine-synthwave.svg`](lionengine-synthwave.svg)
+- [`lionengine-paw.svg`](lionengine-paw.svg)
 
 ## Provenance and license
 

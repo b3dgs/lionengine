@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 480" width="440" height="480" role="img" aria-labelledby="t">
+<title id="t">LionEngine logo proposal: negative-space sun lion</title>
+<defs><mask id="cut"><rect width="400" height="400" fill="white"/>
+<circle cx="200" cy="200" r="116" fill="none" stroke="black" stroke-width="10"/>
+<polygon points="190,196 134,164 140,196 176,214" fill="black"/>
+<polygon points="210,196 266,164 260,196 224,214" fill="black"/>
+<polygon points="174,240 226,240 200,270" fill="black"/>
+<polygon points="196,100 204,100 210,232 190,232" fill="black"/>
+<polygon points="200,270 196,270 196,286 166,298 170,308 200,298" fill="black"/>
+<polygon points="200,270 204,270 204,286 234,298 230,308 200,298" fill="black"/>
+</mask></defs>
+<g transform="translate(20,0)">
+<g mask="url(#cut)">
+<circle cx="200" cy="200" r="128" fill="#F57C00"/>
+</g>
+<polygon points="181.7,77.4 200.0,4.0 218.3,77.4" fill="#F57C00"/>
+<polygon points="230.0,79.7 267.4,37.4 263.9,93.7" fill="#F57C00"/>
+<polygon points="273.8,100.3 338.6,61.4 299.7,126.2" fill="#F57C00"/>
+<polygon points="306.3,136.1 362.6,132.6 320.3,170.0" fill="#F57C00"/>
+<polygon points="322.6,181.7 396.0,200.0 322.6,218.3" fill="#F57C00"/>
+<polygon points="320.3,230.0 362.6,267.4 306.3,263.9" fill="#F57C00"/>
+<polygon points="299.7,273.8 338.6,338.6 273.8,299.7" fill="#F57C00"/>
+<polygon points="263.9,306.3 267.4,362.6 230.0,320.3" fill="#F57C00"/>
+<polygon points="218.3,322.6 200.0,396.0 181.7,322.6" fill="#F57C00"/>
+<polygon points="170.0,320.3 132.6,362.6 136.1,306.3" fill="#F57C00"/>
+<polygon points="126.2,299.7 61.4,338.6 100.3,273.8" fill="#F57C00"/>
+<polygon points="93.7,263.9 37.4,267.4 79.7,230.0" fill="#F57C00"/>
+<polygon points="77.4,218.3 4.0,200.0 77.4,181.7" fill="#F57C00"/>
+<polygon points="79.7,170.0 37.4,132.6 93.7,136.1" fill="#F57C00"/>
+<polygon points="100.3,126.2 61.4,61.4 126.2,100.3" fill="#F57C00"/>
+<polygon points="136.1,93.7 132.6,37.4 170.0,79.7" fill="#F57C00"/>
+</g>
+<g transform="translate(33.5,412) scale(0.5)">
+<path d="M 0 0 L 24 0 L 24 76 L 68 76 L 68 100 L 0 100 Z" fill="#14110F" fill-rule="evenodd"/>
+<path d="M 86 0 L 110 0 L 110 100 L 86 100 Z" fill="#14110F" fill-rule="evenodd"/>
+<path d="M 136 0 L 182 0 L 196 14 L 196 86 L 182 100 L 136 100 L 122 86 L 122 14 Z M 152 24 L 166 24 L 172 30 L 172 70 L 166 76 L 152 76 L 146 70 L 146 30 Z" fill="#14110F" fill-rule="evenodd"/>
+<path d="M 208 0 L 232 0 L 262 62 L 262 0 L 286 0 L 286 100 L 262 100 L 232 38 L 232 100 L 208 100 Z" fill="#14110F" fill-rule="evenodd"/>
+<g transform="translate(300,0)">
+<path d="M 0 0 L 66 0 L 66 24 L 24 24 L 24 39.0 L 54 39.0 L 54 61.0 L 24 61.0 L 24 76 L 66 76 L 66 100 L 0 100 Z" fill="#F57C00" fill-rule="evenodd"/>
+<path d="M 78 0 L 102 0 L 132 62 L 132 0 L 156 0 L 156 100 L 132 100 L 102 38 L 102 100 L 78 100 Z" fill="#F57C00" fill-rule="evenodd"/>
+<path d="M 182 0 L 242 0 L 242 24 L 198 24 L 192 30 L 192 70 L 198 76 L 218 76 L 218 64.0 L 203.0 64.0 L 203.0 40.0 L 242 40.0 L 242 86 L 228 100 L 182 100 L 168 86 L 168 14 Z" fill="#F57C00" fill-rule="evenodd"/>
+<path d="M 254 0 L 278 0 L 278 100 L 254 100 Z" fill="#F57C00" fill-rule="evenodd"/>
+<path d="M 290 0 L 314 0 L 344 62 L 344 0 L 368 0 L 368 100 L 344 100 L 314 38 L 314 100 L 290 100 Z" fill="#F57C00" fill-rule="evenodd"/>
+<path d="M 380 0 L 446 0 L 446 24 L 404 24 L 404 39.0 L 434 39.0 L 434 61.0 L 404 61.0 L 404 76 L 446 76 L 446 100 L 380 100 Z" fill="#F57C00" fill-rule="evenodd"/>
+</g>
+</g>
+</svg>

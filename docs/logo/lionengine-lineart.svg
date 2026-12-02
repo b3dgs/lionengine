@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-labelledby="t">
+<title id="t">LionEngine logo proposal: line art</title>
+<rect x="6" y="6" width="388" height="388" rx="64" fill="#14110F"/>
+<polyline points="104,96 128,44 164,84 200,36 236,84 272,44 296,96" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="92,122 48,118 76,164 36,190 74,220 44,262 88,268 78,316 122,300 136,346 170,318" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="308,122 352,118 324,164 364,190 326,220 356,262 312,268 322,316 278,300 264,346 230,318" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="200,86 148,96 114,142 110,208 132,262 164,300 200,314 236,300 268,262 290,208 286,142 252,96" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="184,196 126,164" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="216,196 274,164" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="176,214 142,198" fill="none" stroke="#29B6F6" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="224,214 258,198" fill="none" stroke="#29B6F6" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="176,244 224,244 200,268" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="200,268 200,284" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="164,280 182,290 200,284 218,290 236,280" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="200,86 200,132" fill="none" stroke="#FF9E1B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
