@@ -65,6 +65,8 @@ Batch 1 done (2026-12-02, [ADR-0160](../decisions/0160-mixer-lock-released-while
 
 Batch 4 done (2026-12-02, [ADR-0161](../decisions/0161-pointer-moves-merged-into-one-event-per-pointer.md)): one move event per pointer takes the last position of the moves posted since its last delivery; a move after an exit of its pointer or a connection change is never merged into an earlier one. No document requires the positions in between. Measure: 5,000 moves of two pointers then a press in one frame took 10,001 events, of which the ring of 1,024 dropped most and the press with them; they now take three events and nothing is dropped (`DeviceEventsAnalogTest.testMovesMerged`).
 
+Batch 6 done (2026-12-02): `AwtRenderBackendWindowTest` no longer waits for a screen location nor reads a `Robot` capture; the renderer draws through `FrameRecorder`, a recording buffer strategy on the graphics configuration of the real window, and the test reads the last frame shown once the loop stopped. No `Robot` is left in `render-awt`.
+
 The other batches are not done. The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
 
 ## Acceptance criteria
