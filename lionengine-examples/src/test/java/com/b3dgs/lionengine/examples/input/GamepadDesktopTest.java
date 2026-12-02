@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.awt.Canvas;
 import java.awt.Container;
@@ -45,6 +44,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -272,7 +272,7 @@ final class GamepadDesktopTest
     @Test
     void testWindow() throws InterruptedException, InvocationTargetException
     {
-        assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
         final Log log = new Log();
         try (GamepadDesktop.Game game = GamepadDesktop.create(log))
         {

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.AWTException;
 import java.awt.GraphicsEnvironment;
@@ -37,6 +36,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
+import com.b3dgs.lionengine.PlatformRequirement;
 
 /**
  * The input hook of the LWJGL platform in a real GLFW window (platform test, ADR-0129, REQ-IN-002): keys, mouse buttons
@@ -62,8 +62,8 @@ final class LwjglInputWindowTest
     static void requireDisplay()
     {
         final String failure = LwjglFixtures.getDisplayFailure();
-        assumeTrue(failure.isEmpty(), failure);
-        assumeTrue(!GraphicsEnvironment.isHeadless(), "No display for the robot");
+        PlatformRequirement.require(failure.isEmpty(), failure);
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display for the robot");
     }
 
     /** Calls received by the listener. */

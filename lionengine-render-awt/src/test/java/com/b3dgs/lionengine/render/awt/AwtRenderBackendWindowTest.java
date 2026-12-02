@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.render.awt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.AWTException;
@@ -44,6 +43,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.LoopDriver;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
@@ -73,7 +73,7 @@ final class AwtRenderBackendWindowTest
     @BeforeAll
     static void requireDisplay()
     {
-        assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
     }
 
     /**

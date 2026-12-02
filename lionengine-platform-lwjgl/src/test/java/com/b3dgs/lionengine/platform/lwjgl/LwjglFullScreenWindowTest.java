@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
@@ -33,6 +32,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
@@ -68,7 +68,7 @@ final class LwjglFullScreenWindowTest
     static void requireDisplay()
     {
         final String failure = LwjglFixtures.getDisplayFailure();
-        assumeTrue(failure.isEmpty(), failure);
+        PlatformRequirement.require(failure.isEmpty(), failure);
     }
 
     /**
