@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -844,6 +845,122 @@ final class GlRenderBackendTest
 
         final CustomFilter missing = custom(GLOW, new ResourceKey("shaders/missing.frag"));
         assertThrows(ResourceException.class, () -> backend.register(missing));
+    }
+
+    /**
+     * Returns the expected call writing quads in the sprite vertex buffer.
+     *
+     * @param buffer The vertex buffer.
+     * @param quad The rank of the first quad in the buffer.
+     * @param quads The number of quads.
+     * @return The call.
+     */
+    private static FakeGl.BufferCall write(int buffer, int quad, int quads)
+    {
+        final int bytes = GlQuads.VERTEX_BYTES * GlQuads.VERTICES_PER_QUAD;
+        return new FakeGl.BufferCall(GlValues.ARRAY_BUFFER, buffer, false, quad * bytes, quads * bytes, true);
+    }
+
+    /**
+     * Returns the expected orphaning of the sprite vertex buffer.
+     *
+     * @param buffer The vertex buffer.
+     * @return The call.
+     */
+    private static FakeGl.BufferCall orphan(int buffer)
+    {
+        final int bytes = GlSprites.FRAME_QUADS * GlQuads.VERTEX_BYTES * GlQuads.VERTICES_PER_QUAD;
+        return new FakeGl.BufferCall(GlValues.ARRAY_BUFFER, buffer, true, 0, bytes, false);
+    }
+
+    /**
+     * Each frame orphans the sprite vertex buffer once, then writes each batch after the previous one and draws it
+     * from there: every draw reads its own quads, with the color as normalized bytes (REQ-PERF-002).
+     */
+    @Test
+    void testBufferCallsPerFrame()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        final int first = backend.getTextureStore().create(2, 2, new int[4]);
+        final int second = backend.getTextureStore().create(1, 1, new int[1]);
+        commands.add(first, 0, 0, 2, 2);
+        commands.add(first, 0, 0, 2, 2).position(4.0F, 0.0F);
+        commands.add(second, 0, 0, 1, 1).position(8.0F, 6.0F).tint(0xFF336699).alpha(0.5F).layer(1);
+        commands.add(first, 0, 0, 2, 2).position(10.0F, 12.0F).layer(2);
+        present(platform, backend);
+        gl.clearDraws();
+
+        backend.present(commands);
+
+        final List<FakeGl.BufferCall> calls = gl.getBufferCalls();
+        assertEquals(4, calls.size());
+        final int buffer = calls.get(0).buffer();
+        assertEquals(List.of(orphan(buffer), write(buffer, 0, 2), write(buffer, 2, 1), write(buffer, 3, 1)), calls);
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(12, draws.get(0).count());
+        assertArrayEquals(new float[]
+        {
+            4.0F, 0.0F
+        }, Arrays.copyOfRange(draws.get(0).vertices(), 4 * 8, 4 * 8 + 2), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            8.0F, 6.0F, 0.0F, 0.0F, 0x33 / 255.0F, 0x66 / 255.0F, 0x99 / 255.0F, 128 / 255.0F
+        }, Arrays.copyOf(draws.get(1).vertices(), 8), EPSILON);
+        assertArrayEquals(new float[]
+        {
+            10.0F, 12.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F
+        }, Arrays.copyOf(draws.get(2).vertices(), 8), EPSILON);
+    }
+
+    /**
+     * A frame of more quads than the vertex buffer holds orphans it again when it is full and writes the next batch
+     * from its start.
+     */
+    @Test
+    void testBufferOrphanedWhenFull()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        final int texture = backend.getTextureStore().create(1, 1, new int[1]);
+        final int count = GlSprites.FRAME_QUADS + 10;
+        for (int i = 0; i < count; i++)
+        {
+            final int x = i % WIDTH;
+            final int y = i / WIDTH;
+            commands.add(texture, 0, 0, 1, 1).position((float) x, (float) y);
+        }
+        present(platform, backend);
+        gl.clearDraws();
+
+        backend.present(commands);
+
+        final List<FakeGl.BufferCall> calls = gl.getBufferCalls();
+        final int buffer = calls.get(0).buffer();
+        final int batch = GlSprites.BATCH_QUADS;
+        assertEquals(List.of(orphan(buffer),
+                             write(buffer, 0, batch),
+                             write(buffer, batch, batch),
+                             write(buffer, 2 * batch, batch),
+                             write(buffer, 3 * batch, batch),
+                             orphan(buffer),
+                             write(buffer, 0, 10)),
+                     calls);
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(6, draws.size());
+        assertEquals(10 * 6, draws.get(4).count());
+        final int lastX = GlSprites.FRAME_QUADS % WIDTH;
+        final int lastY = GlSprites.FRAME_QUADS / WIDTH;
+        assertArrayEquals(new float[]
+        {
+            lastX, lastY
+        }, Arrays.copyOf(draws.get(4).vertices(), 2), EPSILON);
+        final int fourthX = 3 * batch % WIDTH;
+        final int fourthY = 3 * batch / WIDTH;
+        assertArrayEquals(new float[]
+        {
+            fourthX, fourthY
+        }, Arrays.copyOf(draws.get(3).vertices(), 2), EPSILON);
     }
 
     /**

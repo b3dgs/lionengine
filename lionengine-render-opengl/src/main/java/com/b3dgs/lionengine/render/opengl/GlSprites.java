@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.render.opengl;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Sprite pass of the OpenGL renderer: draws the entries of a command buffer on the logical frame, a render target of
- * the logical frame size cleared to opaque black (ADR-0026, ADR-0114, REQ-SPRITE-008, REQ-SPRITE-010).
+ * the logical frame size cleared to opaque black (ADR-0026, ADR-0114, REQ-SPRITE-008, REQ-SPRITE-010, REQ-PERF-002).
  *
  * <p>
  * The entries are drawn by ascending layer, then submission order, as quads of {@link GlQuads}, in batches of at most
@@ -37,29 +37,42 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * buffers and the target are made at the first frame of each context. A frame allocates nothing. Thread: the thread of
  * the context.
  * </p>
+ *
+ * <p>
+ * The vertex buffer holds {@link #FRAME_QUADS} quads. Its storage is orphaned (given again without data) once at the
+ * start of each frame, so that the driver never waits for the draws of the previous frame, and each batch is written
+ * after the previous one, at its own offset, then drawn from there through the offset of its first index. A frame of
+ * more quads orphans it again when it is full and goes on from the start.
+ * </p>
  */
 final class GlSprites
 {
     /** Maximum number of quads drawn by one call. */
     static final int BATCH_QUADS = 1024;
+    /** Quads of the vertex buffer, written by the batches of a frame between two orphanings. */
+    static final int FRAME_QUADS = 4 * BATCH_QUADS;
     /** Indices of a quad: two triangles. */
     private static final int INDICES_PER_QUAD = 6;
     /** Bytes of a {@code float}. */
     private static final int FLOAT_BYTES = 4;
+    /** Bytes of the vertices of a quad. */
+    private static final int QUAD_BYTES = GlQuads.VERTEX_BYTES * GlQuads.VERTICES_PER_QUAD;
+    /** Bytes of the vertex buffer. */
+    private static final int VERTEX_BUFFER_BYTES = FRAME_QUADS * QUAD_BYTES;
     /** Bytes of a {@code short}. */
     private static final int SHORT_BYTES = 2;
+    /** Bytes of the indices of a quad. */
+    private static final int QUAD_INDEX_BYTES = INDICES_PER_QUAD * SHORT_BYTES;
     /** Components of a position or a texture coordinate. */
     private static final int PAIR = 2;
     /** Components of a color. */
     private static final int COLOR_COMPONENTS = 4;
     /** Index of the color attribute. */
     private static final int COLOR_ATTRIBUTE = 2;
-    /** Bytes of a vertex. */
-    private static final int STRIDE = GlQuads.FLOATS_PER_VERTEX * FLOAT_BYTES;
     /** Byte offset of the texture coordinate in a vertex. */
-    private static final int TEX_COORD_OFFSET = PAIR * FLOAT_BYTES;
+    private static final int TEX_COORD_OFFSET = GlQuads.TEX_COORD * FLOAT_BYTES;
     /** Byte offset of the color in a vertex. */
-    private static final int COLOR_OFFSET = 2 * PAIR * FLOAT_BYTES;
+    private static final int COLOR_OFFSET = GlQuads.COLOR * FLOAT_BYTES;
     /** Corners of the second triangle of a quad, after the first two corners of the first. */
     private static final int[] CORNERS =
     {
@@ -71,14 +84,14 @@ final class GlSprites
     /**
      * Creates the indices of the quads.
      *
-     * @return The indices, two triangles per quad, from position {@code 0}.
+     * @return The indices, two triangles per quad for each quad of the vertex buffer, from position {@code 0}.
      */
     private static ShortBuffer createIndices()
     {
-        final ShortBuffer indices = ByteBuffer.allocateDirect(BATCH_QUADS * INDICES_PER_QUAD * SHORT_BYTES)
+        final ShortBuffer indices = ByteBuffer.allocateDirect(FRAME_QUADS * INDICES_PER_QUAD * SHORT_BYTES)
                                               .order(ByteOrder.nativeOrder())
                                               .asShortBuffer();
-        for (int quad = 0; quad < BATCH_QUADS; quad++)
+        for (int quad = 0; quad < FRAME_QUADS; quad++)
         {
             for (int i = 0; i < INDICES_PER_QUAD; i++)
             {
@@ -94,10 +107,10 @@ final class GlSprites
     private final RenderCommand command = new RenderCommand();
     /** Logical frame. */
     private final GlTarget frame = new GlTarget();
-    /** Vertex values sent to the vertex buffer. */
-    private final FloatBuffer vertices = ByteBuffer.allocateDirect(BATCH_QUADS * GlQuads.FLOATS_PER_QUAD * FLOAT_BYTES)
-                                                   .order(ByteOrder.nativeOrder())
-                                                   .asFloatBuffer();
+    /** Vertex words of a batch sent to the vertex buffer, in the byte order of {@link GlQuads}. */
+    private final IntBuffer vertices = ByteBuffer.allocateDirect(BATCH_QUADS * QUAD_BYTES)
+                                                 .order(ByteOrder.nativeOrder())
+                                                 .asIntBuffer();
     /** The same values, through the {@link Buffer} methods only (ADR-0044: the covariant overrides need API 34). */
     private final Buffer verticesView = vertices;
     /** Indices of the quads. */
@@ -124,6 +137,8 @@ final class GlSprites
     private int vertexBuffer;
     /** Index buffer. */
     private int indexBuffer;
+    /** Quads written in the vertex buffer since it was last orphaned. */
+    private int written;
     /** Texture handle of the batch, {@link #NO_TEXTURE} at the start of a frame. */
     private int texture;
     /** Whether the texture of the batch can be drawn. */
@@ -202,6 +217,19 @@ final class GlSprites
         gl.glUniform1i(textureLocation, 0);
         gl.glActiveTexture(GlValues.TEXTURE0);
         bindBuffers(gl);
+        orphan(gl);
+    }
+
+    /**
+     * Gives the vertex buffer a new storage without data, so that the following writes never wait for the draws that
+     * read the previous one, and writes the next batch from its start.
+     *
+     * @param gl The binding.
+     */
+    private void orphan(Gl gl)
+    {
+        gl.glBufferData(GlValues.ARRAY_BUFFER, VERTEX_BUFFER_BYTES, null, GlValues.DYNAMIC_DRAW);
+        written = 0;
     }
 
     /**
@@ -259,7 +287,8 @@ final class GlSprites
     }
 
     /**
-     * Draws the quads of the batch and empties it.
+     * Writes the quads of the batch after those already written in the vertex buffer, orphaning it first when they do
+     * not fit, draws them from there and empties the batch.
      *
      * @param gl The binding.
      */
@@ -268,12 +297,20 @@ final class GlSprites
         final int size = quads.size();
         if (size > 0)
         {
-            final int count = size * GlQuads.FLOATS_PER_QUAD;
+            if (written + size > FRAME_QUADS)
+            {
+                orphan(gl);
+            }
+            final int count = size * GlQuads.WORDS_PER_QUAD;
             verticesView.clear();
             vertices.put(quads.getVertices(), 0, count);
             verticesView.position(0);
-            gl.glBufferSubData(GlValues.ARRAY_BUFFER, 0, count * FLOAT_BYTES, vertices);
-            gl.glDrawElements(GlValues.TRIANGLES, size * INDICES_PER_QUAD, GlValues.UNSIGNED_SHORT, 0);
+            gl.glBufferSubData(GlValues.ARRAY_BUFFER, written * QUAD_BYTES, size * QUAD_BYTES, vertices);
+            gl.glDrawElements(GlValues.TRIANGLES,
+                              size * INDICES_PER_QUAD,
+                              GlValues.UNSIGNED_SHORT,
+                              written * QUAD_INDEX_BYTES);
+            written += size;
             quads.clear();
         }
     }
@@ -288,16 +325,21 @@ final class GlSprites
         gl.glBindBuffer(GlValues.ARRAY_BUFFER, vertexBuffer);
         gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, indexBuffer);
         gl.glEnableVertexAttribArray(0);
-        gl.glVertexAttribPointer(0, PAIR, GlValues.FLOAT, false, STRIDE, 0);
+        gl.glVertexAttribPointer(0, PAIR, GlValues.FLOAT, false, GlQuads.VERTEX_BYTES, 0);
         gl.glEnableVertexAttribArray(1);
-        gl.glVertexAttribPointer(1, PAIR, GlValues.FLOAT, false, STRIDE, TEX_COORD_OFFSET);
+        gl.glVertexAttribPointer(1, PAIR, GlValues.FLOAT, false, GlQuads.VERTEX_BYTES, TEX_COORD_OFFSET);
         gl.glEnableVertexAttribArray(COLOR_ATTRIBUTE);
-        gl.glVertexAttribPointer(COLOR_ATTRIBUTE, COLOR_COMPONENTS, GlValues.FLOAT, false, STRIDE, COLOR_OFFSET);
+        gl.glVertexAttribPointer(COLOR_ATTRIBUTE,
+                                 COLOR_COMPONENTS,
+                                 GlValues.UNSIGNED_BYTE,
+                                 true,
+                                 GlQuads.VERTEX_BYTES,
+                                 COLOR_OFFSET);
     }
 
     /**
      * Makes the program, the buffers and the target in a new context; the objects of an older context are gone with
-     * it.
+     * it. The storage of the vertex buffer is given by the orphaning of each frame.
      *
      * @param gl The binding.
      * @param current The generation of the current context.
@@ -313,8 +355,6 @@ final class GlSprites
             textureLocation = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
             gl.glGenBuffers(1, names, 0);
             vertexBuffer = names[0];
-            gl.glBindBuffer(GlValues.ARRAY_BUFFER, vertexBuffer);
-            gl.glBufferData(GlValues.ARRAY_BUFFER, vertices.capacity() * FLOAT_BYTES, null, GlValues.DYNAMIC_DRAW);
             gl.glGenBuffers(1, names, 0);
             indexBuffer = names[0];
             gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, indexBuffer);

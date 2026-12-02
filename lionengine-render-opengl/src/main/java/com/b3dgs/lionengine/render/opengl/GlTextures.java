@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
@@ -29,10 +30,11 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * Each texture keeps the shared pixel array until it is released, as its copy for a context loss (ADR-0047, decision
  * 2). It is uploaded at its first use or at {@link #prepare(int)} when a context is current, and uploaded again at its
- * first use in a new context. The upload converts the straight-alpha {@code 0xAARRGGBB} pixels into RGBA bytes,
- * sampled with nearest-neighbor and clamped to the edges. A texture wider or higher than the maximum size of the
- * context is not uploaded and draws nothing. Handles count from {@code 1} and are never reused, so a released handle
- * never draws another texture. Thread: the runtime thread, where the context is current.
+ * first use in a new context. The upload converts the straight-alpha {@code 0xAARRGGBB} pixels into RGBA words
+ * in a reused array, copies them into the upload buffer with one bulk write, and gives them to the context as RGBA
+ * bytes, sampled with nearest-neighbor and clamped to the edges (REQ-PERF-002). A texture wider or higher than the
+ * maximum size of the context is not uploaded and draws nothing. Handles count from {@code 1} and are never reused, so
+ * a released handle never draws another texture. Thread: the runtime thread, where the context is current.
  * </p>
  */
 final class GlTextures implements TextureStore
@@ -97,8 +99,12 @@ final class GlTextures implements TextureStore
     private int last;
     /** Bytes of the last upload, grown when needed, {@code null} until the first upload. */
     private ByteBuffer upload;
-    /** The same bytes as little-endian words, written by absolute index so that the bytes keep position 0. */
+    /** The same bytes as little-endian words, written in bulk from the start so that the bytes keep position 0. */
     private IntBuffer uploadWords;
+    /** The same words through the {@link Buffer} methods only (ADR-0044: the covariant overrides need API 34). */
+    private Buffer uploadView;
+    /** RGBA words of the last upload, as many as the pixels of the largest texture uploaded. */
+    private int[] converted = new int[0];
     /** Maximum texture size of {@link #maxGeneration}. */
     private int maxSize;
     /** Generation of the context {@link #maxSize} was read in, {@code 0} before. */
@@ -207,12 +213,16 @@ final class GlTextures implements TextureStore
         {
             upload = ByteBuffer.allocateDirect(count * PIXEL_BYTES).order(ByteOrder.LITTLE_ENDIAN);
             uploadWords = upload.asIntBuffer();
+            uploadView = uploadWords;
+            converted = new int[count];
         }
         final int[] argb = pixels[texture];
         for (int i = 0; i < count; i++)
         {
-            uploadWords.put(i, toRgba(argb[i]));
+            converted[i] = toRgba(argb[i]);
         }
+        uploadView.clear();
+        uploadWords.put(converted, 0, count);
         gl.glGenTextures(1, names, 0);
         textures[texture] = names[0];
         generations[texture] = generation;
