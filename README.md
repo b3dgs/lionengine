@@ -1,6 +1,6 @@
 <div align="center">
 
-# <img src="logo.png" height="240" alt="LionEngine"/>
+# <img src="docs/logo/lionengine-vector.svg" height="240" alt="LionEngine"/>
 
 **A Java 2D game engine: one game code base for desktop and Android, testable without a window.**
 
@@ -167,7 +167,7 @@ Reference material:
 - [`docs/templates/BATCH-PROMPT-TEMPLATE.md`](docs/templates/BATCH-PROMPT-TEMPLATE.md) — format of the prompt that starts a batch.
 - [`scripts/check-docs.py`](scripts/check-docs.py) — documentation consistency check (`python3 -I scripts/check-docs.py`).
 - [`docs/decisions/ADR-TEMPLATE.md`](docs/decisions/ADR-TEMPLATE.md) — template for an architecture decision.
-- [`docs/logo/`](docs/logo/README.md) — logo proposals.
+- [`docs/logo/`](docs/logo/README.md) — the logo as vector, and its two compact marks.
 - [`REVIEW_REPORT.md`](REVIEW_REPORT.md) — full review of 2026-12-01: findings, CI metrics, proposed batches and the decisions to double-check.
 
 ### Statuses used in the documents
