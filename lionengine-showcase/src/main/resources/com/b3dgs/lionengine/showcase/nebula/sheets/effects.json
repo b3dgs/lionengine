@@ -1,0 +1,48 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Explosion, orb, spark, bolt and shields, in cells of 32 by 32 pixels.",
+  "image": "images/effects.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "animations": {
+    "burst": {
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "frameDuration": 0.05,
+      "frameDurations": [
+        0.04,
+        0.04,
+        0.05,
+        0.06,
+        0.07,
+        0.09
+      ],
+      "loop": "once"
+    },
+    "orb": {
+      "frames": [
+        6,
+        7
+      ],
+      "frameDuration": 0.1,
+      "loop": "loop"
+    },
+    "spark": {
+      "frames": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "frameDuration": 0.08,
+      "loop": "ping-pong"
+    }
+  }
+}

@@ -17,11 +17,12 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 21) or headless in a test. Version 11 is a rewrite, developed on the branch `rewrite/v11`; the previous engine line stays on `master`.
 
 <p align="center">
-  <img src="docs/images/showcase-fox-hop.png" width="32%" alt="Fox Hop, the platform game of the showcase"/>
-  <img src="docs/images/showcase-pearl-puff.png" width="32%" alt="Pearl Puff, the maze chase of the showcase"/>
-  <img src="docs/images/showcase-neon-rally.png" width="32%" alt="Neon Rally, the ball game of the showcase"/>
+  <img src="docs/images/showcase-fox-hop.png" width="24%" alt="Fox Hop, the platform game of the showcase"/>
+  <img src="docs/images/showcase-star-moth.png" width="24%" alt="Star Moth, the shooter of the showcase"/>
+  <img src="docs/images/showcase-pearl-puff.png" width="24%" alt="Pearl Puff, the maze chase of the showcase"/>
+  <img src="docs/images/showcase-neon-rally.png" width="24%" alt="Neon Rally, the ball game of the showcase"/>
 </p>
-<p align="center"><em>The three games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
+<p align="center"><em>The four games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
 
 ## Why LionEngine
 
@@ -43,7 +44,7 @@ LionEngine is a library, not an editor: you write a game in Java against small e
 | Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
 | Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay |
 | Network | A server as the reference with client prediction and interpolation, player list and chat, local discovery, a simulated bad link for tests |
-| Extras | A distance-map path finder, three small complete games in `lionengine-showcase` |
+| Extras | A distance-map path finder, four small complete games in `lionengine-showcase` |
 
 The detail, area by area, with what works today: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
 
@@ -59,13 +60,13 @@ git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
 cd lionengine && mvn -B -q install -DskipTests
 ```
 
-Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow):
+Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow; Star Moth, a shooter in a nebula):
 
 ```bash
 mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.FoxHop
 ```
 
-The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally` and `com.b3dgs.lionengine.showcase.reef.PearlPuff`. Each one opens in an AWT window; add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the three games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
+The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff` and `com.b3dgs.lionengine.showcase.nebula.StarMoth`. Each one opens in an AWT window; add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the four games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
 
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
@@ -94,7 +95,7 @@ Thirty-five Maven modules (`lionengine-<name>`), plus the Android library module
 | Resource providers | `resources-file`, `resources-memory`, `resources-archive` (planned) | Folders, memory, ZIP archives |
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, image decoding, touch and gamepads, `AudioTrack` |
-| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; three small games |
+| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; four small games |
 
 Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.
 

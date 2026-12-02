@@ -104,6 +104,13 @@ Measured in a 4-processor cloud container (2026-11-28):
   `target/surefire-reports/TEST-*.xml`. With `-q`, a successful run prints nothing.
 - To find exact step numbers or values for an example or a test, write a temporary probe test that dumps the
   state per step into the scratchpad, read it, then delete the probe before committing.
+- A showcase game (Star Moth, 2026-12-02): run only its tests with `-Dtest='**/<package>/*Test'` (a class name alone also
+  matches the other games); in a test, read nothing from a trait after its object was removed (the trait is recycled and
+  reset), flush pending objects with one step before counting them, and give a tap more frames under a time scale below 1
+  (fewer steps per frame). To look at the game, a temporary probe test opens the AWT platform under `xvfb-run -a -s
+  "-screen 0 1400x900x24"`, posts key events to the inbox and saves `java.awt.Robot` screen captures; the pointer of
+  Xvfb sits in the middle of the window and chooses the menu option under it. A new game also needs its launcher in the
+  `desktop` list and its folder in `showcaseAssets` of `android/showcase/build.gradle.kts`.
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).

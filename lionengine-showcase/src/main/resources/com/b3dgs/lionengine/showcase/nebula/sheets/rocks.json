@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The rock and the pebble, each in a cell of 64 by 64 pixels.",
+  "image": "images/rocks.png",
+  "cellWidth": 64,
+  "cellHeight": 64
+}

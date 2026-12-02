@@ -1,0 +1,289 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.nebula;
+
+import java.util.List;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.InputDevice;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.showcase.GameSounds;
+import com.b3dgs.lionengine.showcase.ShowcaseGame;
+
+/**
+ * Star Moth on any platform, and what its scenes share: the settings, the input, the images, the sounds and the
+ * background, over the frame of a {@link ShowcaseGame} (REQ-DOC-001, ADR-0148).
+ *
+ * <p>
+ * The game runs at a logical frame of {@value #WIDTH} by {@value #HEIGHT} pixels, scaled to the window by whole
+ * factors. Each update step first advances the input, then updates the active scene (the menu or a flight). The images
+ * and the sounds are loaded once, here, on the thread that creates the game, and released when the game ends; nothing
+ * the image cache confines to that thread is done while the loop runs. The platform, the render backend, the input
+ * devices and the audio backend are given by the caller: {@link StarMoth} uses the desktop ones, the tests the headless
+ * ones, with the same game code.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class Game extends ShowcaseGame
+{
+    /** Logical frame width in pixels. */
+    public static final int WIDTH = 640;
+    /** Logical frame height in pixels. */
+    public static final int HEIGHT = 360;
+
+    /** Initial capacity of the render commands, above the busiest frame. */
+    private static final int COMMANDS = 1024;
+    /** Events with a sound, by priority. */
+    private static final int[] EVENTS =
+    {
+        Stage.EVENT_LOST,
+        Stage.EVENT_CROSSED,
+        Stage.EVENT_HURT,
+        Stage.EVENT_START,
+        Stage.EVENT_SPARK,
+        Stage.EVENT_BURST,
+        Stage.EVENT_HIT,
+        Stage.EVENT_SHOT
+    };
+    /** Sounds of the events, in the same order. */
+    private static final ResourceKey[] EFFECTS =
+    {
+        Assets.LOST,
+        Assets.CROSSED,
+        Assets.HURT,
+        Assets.START,
+        Assets.SPARK,
+        Assets.BURST,
+        Assets.HIT,
+        Assets.SHOT
+    };
+
+    /**
+     * Creates the game on a platform, with its menu active once the loop starts and its waves drawn from the time.
+     *
+     * @param platform The platform, with the render backend attached, not started.
+     * @param renderer The render backend.
+     * @param clock The clock of the loop.
+     * @param log The log of the game.
+     * @return The game.
+     */
+    public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log)
+    {
+        return create(platform, renderer, Assets.createResources(), clock, log);
+    }
+
+    /**
+     * Creates the game on a platform with its files read from given resources, with its menu active once the loop
+     * starts and its waves drawn from the time: on Android, the assets of the application (ADR-0145).
+     *
+     * @param platform The platform, with the render backend attached, not started.
+     * @param renderer The render backend.
+     * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
+     * @param clock The clock of the loop.
+     * @param log The log of the game.
+     * @return The game.
+     */
+    public static Game create(Platform platform,
+                              RenderBackend renderer,
+                              Resources resources,
+                              Clock clock,
+                              Log log)
+    {
+        return create(platform, renderer, resources, clock, log, clock.nanoTime());
+    }
+
+    /**
+     * Creates the game on a platform with its files read from given resources and the seed of its waves, with its menu
+     * active once the loop starts: the same seed gives the same flights.
+     *
+     * @param platform The platform, with the render backend attached, not started.
+     * @param renderer The render backend.
+     * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
+     * @param clock The clock of the loop.
+     * @param log The log of the game.
+     * @param seed The seed of the waves.
+     * @return The game.
+     */
+    public static Game create(Platform platform,
+                              RenderBackend renderer,
+                              Resources resources,
+                              Clock clock,
+                              Log log,
+                              long seed)
+    {
+        final Game game = new Game(platform, renderer.getTextureStore(), resources);
+        final Runnable input = game.controls::advance;
+        game.open(renderer, clock, log, input, new MenuScene(game), new PlayScene(game, seed));
+        return game;
+    }
+
+    /** Game options. */
+    private final Settings settings = new Settings();
+    /** Input. */
+    private final Controls controls = new Controls();
+    /** Images. */
+    private final Assets assets;
+    /** Sounds. */
+    private final GameSounds sounds;
+    /** Background. */
+    private final Backdrop backdrop;
+    /** Best score of the session. */
+    private int best;
+
+    /**
+     * Creates the game and loads the images.
+     *
+     * @param platform The platform.
+     * @param textures The textures of the render backend.
+     * @param resources The resources of the files.
+     */
+    private Game(Platform platform, TextureStore textures, Resources resources)
+    {
+        super(platform, WIDTH, HEIGHT, COMMANDS);
+        assets = new Assets(resources, textures);
+        sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
+        setFont(assets.getFont());
+        backdrop = new Backdrop(assets, getCommands());
+    }
+
+    @Override
+    public InputState getInput()
+    {
+        return controls.getInput().getState();
+    }
+
+    @Override
+    public void attach(AudioBackend backend)
+    {
+        sounds.attach(backend);
+        applyVolumes();
+    }
+
+    /**
+     * Attaches the first gamepad slot to the player: its left stick or its pad moves the moth, its button {@code A}
+     * fires, and it drives the menu; a gamepad plugged in later simply starts to play (ADR-0138).
+     *
+     * @param slots The gamepad slots, in order; the first one plays, the others are left unattached.
+     */
+    @Override
+    public void attachGamepads(List<InputDevice> slots)
+    {
+        if (!slots.isEmpty())
+        {
+            slots.get(0).attach(getInput());
+        }
+    }
+
+    @Override
+    public void setAudioPaused(boolean paused)
+    {
+        sounds.setPaused(paused);
+    }
+
+    @Override
+    protected void release()
+    {
+        sounds.release();
+        assets.release();
+    }
+
+    /**
+     * Applies the volumes of the settings.
+     */
+    void applyVolumes()
+    {
+        sounds.setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Keeps the best score of the session.
+     *
+     * @param score The score of a flight ended.
+     */
+    void keepBest(int score)
+    {
+        best = Math.max(best, score);
+    }
+
+    /**
+     * Returns the best score of the session.
+     *
+     * @return The best score of the flights ended, {@code 0} before the first one.
+     */
+    int getBest()
+    {
+        return best;
+    }
+
+    /**
+     * Returns the game options.
+     *
+     * @return The settings.
+     */
+    Settings getSettings()
+    {
+        return settings;
+    }
+
+    /**
+     * Returns the input.
+     *
+     * @return The controls.
+     */
+    Controls getControls()
+    {
+        return controls;
+    }
+
+    /**
+     * Returns the images.
+     *
+     * @return The assets.
+     */
+    Assets getAssets()
+    {
+        return assets;
+    }
+
+    /**
+     * Returns the sounds.
+     *
+     * @return The sounds.
+     */
+    GameSounds getSounds()
+    {
+        return sounds;
+    }
+
+    /**
+     * Returns the background.
+     *
+     * @return The backdrop.
+     */
+    Backdrop getBackdrop()
+    {
+        return backdrop;
+    }
+}

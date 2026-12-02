@@ -16,8 +16,8 @@
  * - verification: an application that depends on the installed shared modules and on the Android modules, so that D8
  *   (debug) and R8 (release) process them; its instrumentation tests run on an API 21 emulator;
  * - examples: an application running the engine examples on a device with the Android platform (ADR-0114);
- * - showcase: an application running the showcase games Neon Rally, Pearl Puff and Fox Hop on a device, played by touch
- *   (ADR-0145).
+ * - showcase: an application running the showcase games Neon Rally, Pearl Puff, Fox Hop and Star Moth on a device,
+ *   played by touch (ADR-0145, ADR-0148).
  *
  * Shared modules: the modules of the aggregator pom.xml compiled at the shared level (no jdk.version override,
  * ADR-0044), except lionengine-test-support (test scope only, never shipped). Desktop-only modules set

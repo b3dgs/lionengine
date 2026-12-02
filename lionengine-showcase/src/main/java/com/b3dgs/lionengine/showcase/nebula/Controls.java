@@ -1,0 +1,229 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.nebula;
+
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.input.Bindings;
+import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.showcase.MenuInput;
+
+/**
+ * The input of the game: its actions and their bindings, over the {@link MenuInput} of the showcase.
+ *
+ * <p>
+ * The moth reads two analog actions, from {@code -1} to {@code 1}: the arrows or {@code W A S D} give a full move, the
+ * left stick of a gamepad a move as far as it is pushed, and the largest one wins; the space bar or the button
+ * {@code A} fires while held. The pointer plays too, mouse or finger (ADR-0145): while its button is held, the moth
+ * follows its moves, as far, catching up at its fastest, and fires. The menu keys are fixed: arrows or the pad,
+ * {@code ENTER} or {@code A}, {@code ESCAPE}, {@code B} or the back key of Android; {@code P} or {@code START} pauses
+ * a flight; the pointer chooses and clicks in the menu, and leaves the end of a flight.
+ * </p>
+ */
+final class Controls
+{
+    /** Move right, or left when negative. */
+    static final Action MOVE_X = new Action(0, "moveX", ActionKind.ANALOG);
+    /** Move up, or down when negative. */
+    static final Action MOVE_Y = new Action(1, "moveY", ActionKind.ANALOG);
+    /** Fire. */
+    static final Action FIRE = new Action(2, "fire", ActionKind.DIGITAL);
+    /** Menu: previous option. */
+    static final Action UP = new Action(FIRE.id() + 1, "up", ActionKind.DIGITAL);
+    /** Menu: next option. */
+    static final Action DOWN = new Action(UP.id() + 1, "down", ActionKind.DIGITAL);
+    /** Menu: previous value. */
+    static final Action LEFT = new Action(DOWN.id() + 1, "left", ActionKind.DIGITAL);
+    /** Menu: next value. */
+    static final Action RIGHT = new Action(LEFT.id() + 1, "right", ActionKind.DIGITAL);
+    /** Menu: activate the option; after a flight: back to the menu. */
+    static final Action CONFIRM = new Action(RIGHT.id() + 1, "confirm", ActionKind.DIGITAL);
+    /** Back to the menu, or quit from the menu. */
+    static final Action BACK = new Action(CONFIRM.id() + 1, "back", ActionKind.DIGITAL);
+    /** Pause or resume a flight. */
+    static final Action PAUSE = new Action(BACK.id() + 1, "pause", ActionKind.DIGITAL);
+    /** Button of the pointer: choice in the menu, drag and fire in a flight. */
+    static final Action CLICK = new Action(PAUSE.id() + 1, "click", ActionKind.DIGITAL);
+
+    /** The pointer: the mouse or the first finger. */
+    private static final int POINTER = 0;
+    /** Pixels of the frame per meter of the world. */
+    private static final double PIXELS_PER_METER = Game.WIDTH / Tuning.WIDTH;
+
+    /**
+     * Builds the bindings of the game.
+     *
+     * @return The bindings.
+     */
+    static Bindings bindings()
+    {
+        final BindingsBuilder builder = new BindingsBuilder();
+        builder.bind(MOVE_X, Key.LEFT, -1)
+               .bind(MOVE_X, Key.RIGHT, 1)
+               .bind(MOVE_X, Key.A, -1)
+               .bind(MOVE_X, Key.D, 1)
+               .bind(MOVE_X, GamepadButton.DPAD_LEFT, -1)
+               .bind(MOVE_X, GamepadButton.DPAD_RIGHT, 1)
+               .bind(MOVE_X, GamepadAxis.LEFT_X, 1, Bindings.DEFAULT_DEAD_ZONE)
+               .bind(MOVE_Y, Key.UP, 1)
+               .bind(MOVE_Y, Key.DOWN, -1)
+               .bind(MOVE_Y, Key.W, 1)
+               .bind(MOVE_Y, Key.S, -1)
+               .bind(MOVE_Y, GamepadButton.DPAD_UP, 1)
+               .bind(MOVE_Y, GamepadButton.DPAD_DOWN, -1)
+               .bind(MOVE_Y, GamepadAxis.LEFT_Y, -1, Bindings.DEFAULT_DEAD_ZONE);
+        builder.bind(FIRE, Key.SPACE)
+               .bind(FIRE, GamepadButton.A)
+               .bind(UP, Key.UP)
+               .bind(UP, GamepadButton.DPAD_UP)
+               .bind(DOWN, Key.DOWN)
+               .bind(DOWN, GamepadButton.DPAD_DOWN)
+               .bind(LEFT, Key.LEFT)
+               .bind(LEFT, GamepadButton.DPAD_LEFT)
+               .bind(RIGHT, Key.RIGHT)
+               .bind(RIGHT, GamepadButton.DPAD_RIGHT);
+        return builder.bind(CONFIRM, Key.ENTER)
+                      .bind(CONFIRM, GamepadButton.A)
+                      .bind(BACK, Key.ESCAPE)
+                      .bind(BACK, Key.BACK)
+                      .bind(BACK, GamepadButton.B)
+                      .bind(PAUSE, Key.P)
+                      .bind(PAUSE, GamepadButton.START)
+                      .bind(CLICK, PointerButton.LEFT)
+                      .build();
+    }
+
+    /** Input of the keyboard, the pointer and the gamepad. */
+    private final MenuInput input = new MenuInput(bindings());
+    /** Position of the pointer at the previous step, in logical-frame pixels. */
+    private double lastX;
+    /** Position of the pointer at the previous step, in logical-frame pixels. */
+    private double lastY;
+    /** Horizontal move of the pointer the moth has still to follow, in meters. */
+    private double dragX;
+    /** Vertical move of the pointer the moth has still to follow, in meters, positive up. */
+    private double dragY;
+
+    /**
+     * Creates the input of the game.
+     */
+    Controls()
+    {
+        super();
+    }
+
+    /**
+     * Advances the input state and adds the move of the pointer to the drag the moth follows, once per update step;
+     * a button released forgets the drag.
+     */
+    void advance()
+    {
+        input.advance();
+        final InputState state = input.getState();
+        final double x = state.getPointerX(POINTER);
+        final double y = state.getPointerY(POINTER);
+        final boolean dragging = state.isDown(CLICK) && !state.wasPressed(CLICK);
+        dragX = dragging ? dragX + (x - lastX) / PIXELS_PER_METER : 0.0;
+        dragY = dragging ? dragY + (lastY - y) / PIXELS_PER_METER : 0.0;
+        lastX = x;
+        lastY = y;
+    }
+
+    /**
+     * Forgets the drag still to follow: a flight paused does not follow the pointer, and does not catch up later.
+     */
+    void forgetDrag()
+    {
+        dragX = 0.0;
+        dragY = 0.0;
+    }
+
+    /**
+     * Returns the horizontal move asked for a step, and counts the part of the drag it covers as followed: the keys
+     * or the stick, and the drag of the pointer.
+     *
+     * @param seconds The time of the step, in seconds.
+     * @return The move, in moth speeds, positive to the right.
+     */
+    double takeMoveX(double seconds)
+    {
+        final double follow = follow(dragX, seconds);
+        dragX -= follow * Tuning.MOTH_SPEED * seconds;
+        return input.getState().getValue(MOVE_X) + follow;
+    }
+
+    /**
+     * Returns the vertical move asked for a step, and counts the part of the drag it covers as followed: the keys or
+     * the stick, and the drag of the pointer.
+     *
+     * @param seconds The time of the step, in seconds.
+     * @return The move, in moth speeds, positive up.
+     */
+    double takeMoveY(double seconds)
+    {
+        final double follow = follow(dragY, seconds);
+        dragY -= follow * Tuning.MOTH_SPEED * seconds;
+        return input.getState().getValue(MOVE_Y) + follow;
+    }
+
+    /**
+     * Returns the move that follows a drag in one step: the whole drag if the moth is fast enough, else its fastest.
+     *
+     * @param drag The move of the pointer still to follow, in meters.
+     * @param seconds The time of the step, in seconds.
+     * @return The move, in moth speeds.
+     */
+    private static double follow(double drag, double seconds)
+    {
+        return Math.clamp(drag / (Tuning.MOTH_SPEED * seconds), -Tuning.DRAG_LIMIT, Tuning.DRAG_LIMIT);
+    }
+
+    /**
+     * Tells whether the fire is held: its key or button, or the button of the pointer.
+     *
+     * @return {@code true} while held.
+     */
+    boolean isFire()
+    {
+        return input.getState().isDown(FIRE) || input.getState().isDown(CLICK);
+    }
+
+    /**
+     * Tells whether the end of a flight is left at this step: {@code ENTER}, the button {@code A}, a click or a tap.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasConfirm()
+    {
+        return input.wasPressed(CONFIRM) || input.wasPressed(CLICK);
+    }
+
+    /**
+     * Returns the input of the keyboard, the pointer and the gamepad.
+     *
+     * @return The input.
+     */
+    MenuInput getInput()
+    {
+        return input;
+    }
+}

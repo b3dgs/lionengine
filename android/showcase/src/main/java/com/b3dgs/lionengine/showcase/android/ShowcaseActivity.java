@@ -71,6 +71,8 @@ public abstract class ShowcaseActivity extends Activity
     public static final String REEF = "reef";
     /** Asset folder of Fox Hop. */
     public static final String MEADOW = "meadow";
+    /** Asset folder of Star Moth. */
+    public static final String NEBULA = "nebula";
 
     /** Message logged without an audio track. */
     private static final String NO_SOUND = "No audio track, the game plays silently:";

@@ -12,7 +12,7 @@
     <packaging>jar</packaging>
     <name>LionEngine Showcase</name>
     <description>Complete small games built on the public APIs only, compiled, tested headless and playable on the
-        desktop: Neon Rally, Pearl Puff and Fox Hop</description>
+        desktop: Neon Rally, Pearl Puff, Fox Hop and Star Moth</description>
     <properties>
         <!-- The showcase games run on the desktop modules, whose class files are Java 25 (ADR-0044); they are never
              part of an Android build. -->
