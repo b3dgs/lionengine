@@ -40,6 +40,7 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
@@ -124,7 +125,7 @@ final class GlfwInputWindowTest
     @Test
     void testRobot() throws AWTException, InterruptedException
     {
-        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "No display for the robot");
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display for the robot");
         final LwjglPlatform platform;
         try
         {

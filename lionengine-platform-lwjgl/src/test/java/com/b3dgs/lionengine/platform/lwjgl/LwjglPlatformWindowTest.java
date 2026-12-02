@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +25,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.lwjgl.glfw.GLFW;
 
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformContract;
@@ -56,7 +56,7 @@ final class LwjglPlatformWindowTest extends PlatformContract
     static void requireDisplay()
     {
         final String failure = LwjglFixtures.getDisplayFailure();
-        assumeTrue(failure.isEmpty(), failure);
+        PlatformRequirement.require(failure.isEmpty(), failure);
     }
 
     /** Platforms created by the test. */

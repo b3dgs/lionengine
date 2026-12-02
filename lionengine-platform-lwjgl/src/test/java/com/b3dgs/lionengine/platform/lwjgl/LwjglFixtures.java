@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -28,6 +29,11 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  */
 final class LwjglFixtures
 {
+    /** Time given to the window system to accept GLFW, in nanoseconds. */
+    private static final long START_NANOS = 2_000_000_000L;
+    /** Pause between two attempts to start GLFW, in nanoseconds. */
+    private static final long RETRY_NANOS = 50_000_000L;
+
     /** Tag of the tests that need a display (docs/testing.md). */
     static final String PLATFORM = "platform";
     /** Log sink that ignores the messages. */
@@ -51,22 +57,31 @@ final class LwjglFixtures
 
     /**
      * Tells why GLFW does not start on this system: natives missing, no display, on macOS another thread than the
-     * first one, another platform alive.
+     * first one, another platform alive. It tries for a short while: under {@code xvfb-run} the X server resets when
+     * its last client leaves, which the end of the previous test class is, and accepts no connection meanwhile, so a
+     * single attempt can fail on a working display.
      *
      * @return The reason, empty if a real window can be opened.
      */
     static String getDisplayFailure()
     {
         final LwjglGlfw glfw = new LwjglGlfw();
-        String failure = "";
-        try
+        final long start = System.nanoTime();
+        String failure;
+        do
         {
-            glfw.init();
+            failure = "";
+            try
+            {
+                glfw.init();
+            }
+            catch (final IllegalStateException exception)
+            {
+                failure = String.valueOf(exception.getMessage());
+                LockSupport.parkNanos(RETRY_NANOS);
+            }
         }
-        catch (final IllegalStateException exception)
-        {
-            failure = String.valueOf(exception.getMessage());
-        }
+        while (!failure.isEmpty() && System.nanoTime() - start < START_NANOS);
         glfw.terminate();
         return failure;
     }

@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.awt.Canvas;
 import java.awt.Frame;
@@ -42,6 +41,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.LoopDriver;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -78,7 +78,7 @@ final class AwtPlatformWindowTest
     @BeforeAll
     static void requireDisplay()
     {
-        assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
     }
 
     /** Platform of the test, {@code null} if none. */

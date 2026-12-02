@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.examples.graphics;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.awt.Canvas;
 import java.awt.Container;
@@ -38,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.runtime.LoopState;
 
@@ -69,7 +69,7 @@ final class DesertRunDesktopTest
     @BeforeAll
     static void requireDisplay()
     {
-        assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
     }
 
     /**

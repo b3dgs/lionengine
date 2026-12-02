@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.render.awt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -31,6 +30,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.OutputFilter;
 
@@ -84,7 +84,7 @@ final class AwtPresenterScreenTest
     @Test
     void testBilinearEdges()
     {
-        assumeFalse(GraphicsEnvironment.isHeadless());
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
         final GraphicsConfiguration configuration = GraphicsEnvironment.getLocalGraphicsEnvironment()
                                                                        .getDefaultScreenDevice()
                                                                        .getDefaultConfiguration();
