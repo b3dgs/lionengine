@@ -24,6 +24,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Objects and behaviors](#objects-and-behaviors) | Available | 3 |
 | [Tile maps](#tile-maps) | Available | 3 |
 | [Camera](#camera) | Available | 3 |
+| [Scene composition](#scene-composition) | Specified | 3 |
 | [Input](#input) | Available | 3–4 |
 | [Platforms](#platforms) | In progress | 1–4 |
 | [Multiplayer and network](#multiplayer-and-network) | Available | 5 |
@@ -139,6 +140,17 @@ Works now: a map built in code over a tileset image cut into tiles: tiles are pl
 - Convert between screen and world positions (for mouse or touch picking).
 
 Works now: a camera over a world measured in meters: the game says how many meters the screen shows across, and the camera turns meters into pixels of the screen, with the world's Y up and the screen's Y down handled for it; one tile per meter keeps pixel art crisp. The camera is moved to a place or by a distance, zoomed at once from a quarter to four times (a range the game can change; a zoom outside it stops at the end), and drawing between two updates shows it gliding smoothly, while a cut to a new place can be made without a sweep. Each frame it gives the render code plain values only: the conversion for sprites, the visible area in meters, and the whole-pixel rectangle a tile map draws, so a screen tap converts back to the world point under it; reading them never changes the camera and costs almost no memory churn (example `CameraExample`). The camera follows an object of the world by its ID, rigidly or with a smooth delay that feels the same at 30, 60 or 120 updates per second; switching to another object glides there, a teleport cuts without a sweep, by an explicit call or past a chosen distance; when the followed object is removed the camera stops where it was, without error; no memory churn while following (example `CameraFollowExample`). The zoom can also glide to a new value over a chosen time, at a steady pace or eased in, out or both, arriving at the same moment at any update rate and drawn smoothly between updates; it zooms on the center or towards a chosen point of the world that stays still on the screen (the center while following an object), and a new zoom request takes over from wherever the zoom is (example `CameraZoomExample`). The camera shakes for an explosion or a hit: a strength in meters, a speed and a duration, fading out evenly to a still view; the shake is drawn only, the camera itself never moves, and a screen tap still lands on the world point under it; the same shake looks exactly the same on every platform and at any display rate, a new seed varies it, and a weaker shake during a stronger one is ignored instead of adding up; no memory churn (example `CameraShakeExample`). The camera stays inside the level: given its bounds, it stops at each edge after following and zooming, and centers the view on a level smaller than the screen, while a shake may still show a little past the edge; a dead zone lets the followed object move freely in the middle of the screen, the camera moving only to keep it in the zone, and an offset follows a point ahead of the object, for example where the hero runs to (example `CameraBoundsExample`).
+
+## Scene composition
+
+[`features/composition.md`](features/composition.md)
+
+- Sounds pause by themselves when the application goes to the background and resume when it comes back, a pause the game set itself being kept; on Android the game learns it is going to the background before it stops, so it can also save.
+- Several views of the world, each with its own camera, for split screen (two side by side, two stacked or four quarters).
+- The camera follows an object of the world by its ID, without game code joining them.
+- A ready-made scene: a world, its views, a tile map with its collision, a scrolling background and music, wired to the loop for the game.
+
+Specified (ADR-0146); nothing works yet: until then a game wires these itself, as the showcase does.
 
 ## Input
 

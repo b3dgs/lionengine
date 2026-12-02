@@ -1,0 +1,109 @@
+# Feature: scene composition
+
+- Status: VALIDATED (owner answers of 2026-12-02, [ADR-0146](../decisions/0146-composition-feature-page-lifecycle-listener-android-background-order-and-batches.md))
+- Owner: project owner
+- Roadmap phase: Phase 3, see [`../roadmap.md`](../roadmap.md)
+- Affected modules: `composition`; `platform-api`, `platform-awt`, `platform-lwjgl`, `platform-android` and `test-support` for the lifecycle listener (batch 1); `lionengine-examples`, `android/examples`; `lionengine-showcase` and `android/showcase` (batch 5)
+- Requirements: `REQ-PLATFORM-002`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011` (master pause), `REQ-MAP-005`, `REQ-MAP-008`, `REQ-DOC-001`, `REQ-DOC-002`
+- Applicable ADRs: `ADR-0018`, `ADR-0021`, `ADR-0029`, `ADR-0031` (sections 3 and 4), `ADR-0040`, `ADR-0048`, `ADR-0069`, `ADR-0083`, `ADR-0090`, `ADR-0092`, `ADR-0117` (decision 3), `ADR-0121`, `ADR-0136`, `ADR-0145` (decision 4), `ADR-0146`
+- Open questions involved: `OQ-191`, resolved by ADR-0146 decision 1
+
+## Objective
+
+`composition` is the optional module that saves a game the wiring every game repeats today (`ShowcaseGame`, `ShowcaseActivity`, `DesktopLauncher`): views pairing a camera with a viewport, split screen, the camera following an object of the world, a ready-made scene holding a world, a tile map with its collision, a background and music, and the audio pausing when the application goes to the background. Nothing depends on it (ADR-0031, ADR-0048): a game may keep its own wiring.
+
+## Out of scope
+
+- Visual transitions (a fade is drawn by the game, ADR-0031 section 3, for example with `ScreenFlash` of ADR-0142).
+- A scene registry or lookup by id: the declared flow of `runtime` serves that (ADR-0036).
+- Network sessions: `multiplayer` stays a separate module; nothing in `composition` depends on `network` or `multiplayer`.
+- Camera rotation (deferred, ADR-0029).
+- An Android type in `composition`: it is a shared module (AGENTS.md section 2); the Android side is reached through `platform-api` only.
+
+## Expected behavior
+
+### Lifecycle listener and the background audio pause (batch 1, ADR-0146 decisions 1 and 2)
+
+- `platform-api` gains `LifecycleListener`, a functional interface shaped as `FocusListener` (ADR-0121): `void onForegroundChanged(boolean foreground)`, `false` when the application goes to the background, `true` when it comes back. `Platform.addLifecycleListener(LifecycleListener)` and `removeLifecycleListener(LifecycleListener)` register and remove one; registration follows the listener rules of `core` (REQ-RT-002: a change during a delivery applies from the next one).
+- Every platform tells its listeners on the runtime thread, in the order they were added, when it delivers a `BACKGROUND` or `FOREGROUND` platform event, after applying the event itself: the loop paused on `BACKGROUND` and resumed on `FOREGROUND` (ADR-0031 section 4, `REQ-PLATFORM-002`). AWT and LWJGL post the events from the window iconify and restore (their background rate of 10 frames per second unchanged); `HeadlessPlatform` from its injected events.
+- `AndroidPlatform` order (`OQ-191`): `paused()`, on the main thread inside `super.onPause()`, posts `BACKGROUND`, waits until the GL thread has delivered it (one more loop iteration), then parks the GL thread (`GLSurfaceView.onPause`). The wait is bounded by **200 ms** (below the 500 ms the system allows an activity pause). When the bound passes, or when no loop is running (no surface yet, the loop stopped), the platform logs a warning and parks the GL thread at once; the event stays in the inbox and is delivered after the resume, before `FOREGROUND`. `resumed()` keeps its order: the GL thread resumes, `FOREGROUND` is posted and delivered by the first iteration after the resume, the loop not catching up the time spent away. The two events always reach the listeners in the order they happened, each exactly once.
+- `composition` gives a lifecycle listener over the game's `Audio` (ADR-0117 decision 3), registered by a static factory over a `Platform` and an `Audio` and removable: on the background it records whether the master pause was already set, then calls `Audio.setMasterPaused(true)`; on the foreground it calls `setMasterPaused(false)` only if the master pause was not set before the background, so audio paused by the game itself (a pause menu) stays paused on return. It allocates nothing per event and runs on the runtime thread, as `Audio` requires (ADR-0018).
+- The example `SoundCheckAndroid` replaces its `onPause` and `onResume` calls by this listener; the showcase keeps its own until batch 5.
+
+### Views and split screen (batch 2, ADR-0031 section 3)
+
+- A `View` pairs one `Camera` with one `Viewport` of `render-api` (a rectangle of the logical frame, pixels, origin top-left, Y down). The camera's frame size is the viewport's size: changing the viewport resizes the camera (`Camera.setFrameSize`), from the next frame.
+- Rendering one view: set the viewport on the `CommandBuffer` (it clips and offsets the following commands, positions relative to the viewport), take the camera's `ViewTransform` with the frame's `alpha` (ADR-0029, `REQ-CAM-009`), emit the layers of the view; after the last view, reset the viewport. A view renders nothing outside its viewport.
+- Several views are rendered in the order given, each with its own camera; a scene renders the same world in each.
+- Split layouts (ADR-0146 decision 5): two views side by side, two stacked, or four quarters of the logical frame, each an integer division, the odd pixel to the right or bottom view. A resize never changes the logical frame (ADR-0031 section 4), so the layout does not change with the window.
+- Per-frame paths allocate nothing in steady state (`REQ-RT-006`).
+- The two-view demonstrator of `REQ-MP-001`: two players (`Player` of `input-api`, ADR-0099) each followed by the camera of their view.
+
+### Camera follow adapter (batch 3, ADR-0029, ADR-0092)
+
+- The `FollowLookup` of `camera` over a `World` of `ecs` and its `Transformable` storage of `traits`, today `WorldFollowLookup` of `examples.camera`, moves into `composition` with the same behavior: `locate(key, position)` writes the object center in meters, Y up, at index `0` and `1` and returns `true` for a live object with a `Transformable`; it returns `false` and writes nothing for an absent object, a removed one or a stale ID; it never throws for an unknown key and allocates nothing (`REQ-CAM-004`). The camera then stops following and keeps its last position.
+- `CameraFollowExample` uses it; the copy in `examples.camera` is removed.
+
+### Ready-made scene content (batch 4, ADR-0031 section 3, ADR-0040)
+
+- A `Scene` of `runtime` (`REQ-SCENE-001`: the scene contract knows nothing of the world; `composition` provides the content) that holds a `World`, one or more views, an optional tile map with its collision hand-over, an optional background and an optional music, and that a game extends or configures with its own objects and systems.
+- Step order (ADR-0040, ADR-0092): the input states advance (the update callback of the wiring), each camera captures its position (`capture()`), the world updates (its systems in their slots, then the flush), each camera updates with the step in seconds (the follow target sampled there), the background advances (`ParallaxLayer.advance`).
+- Frame order: for each view, its viewport, the background layers (`ParallaxLayer.render` with the view's scroll), the tile map (`TileMap.render` with the camera's whole-pixel rectangle, `REQ-MAP-005`), then the game's own layers; the render reads state only (`REQ-LOOP-006`).
+- Tile collision: the tile map is the `ShapeQuery` of the `CollisionSystem` (ADR-0083, ADR-0090, `REQ-MAP-008`); a level read with `TiledMapLoader.loadLevel` (ADR-0136) gives the map and its objects.
+- Music: a `LongSound` played on `enter` and stopped on `exit`; the background audio pause of batch 1 registered with the scene's wiring and removed when it is released.
+- Loop wiring (ADR-0040, [`../architecture/interfaces.md`](../architecture/interfaces.md) section 4): the steps 2 to 6 of the startup wiring done for the game, the platform, the render backend, the resources and the audio given by the game, which keeps their ownership.
+- The platformer demonstrator of Phase 3 (a tile map, a player that runs, jumps and collides, a following camera, sounds) is the example of this batch, headless-tested.
+
+### Showcase port (batch 5, ADR-0146 decision 4)
+
+- The three showcase games (Neon Rally, Pearl Puff, Fox Hop) use the `composition` wiring and, where they fit, its views and scene content; their behavior and their tests stay unchanged.
+- `Showcase.setAudioPaused` and the `onPause` and `onResume` code of `ShowcaseActivity` are removed: the background audio pause of batch 1 replaces them (ADR-0145 decision 4 ends).
+
+## Envisaged APIs / contracts
+
+- `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1, names reviewed in the pull request of batch 1).
+- `composition`: the background audio pause listener (batch 1); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
+
+## Batches (order)
+
+1. **Lifecycle listener, Android delivery order, background audio pause** (`REQ-PLATFORM-002`, `REQ-RT-002`, `REQ-AUDIO-011`; closes `OQ-191`). Depends on nothing. Read: this page, "Lifecycle listener and the background audio pause"; ADR-0146 decisions 1 and 2; ADR-0117 decision 3; `Platform`, `FocusListener` and `PlatformContract` (`lionengine-platform-api`), the `deliver` methods of `AwtPlatform`, `LwjglPlatform`, `HeadlessPlatform`, `AndroidPlatform` and `AndroidLifecycle`, `Audio.setMasterPaused`, `SoundCheckAndroid`; the skill's [`pitfalls-android.md`](../../.claude/skills/engine-batch/pitfalls-android.md). Acceptance: the `PlatformContract` lifecycle case passes on every platform; a JVM test of the composition listener (pause, resume, the game's own pause kept); a device test on the API 21 emulator showing `BACKGROUND` told before `onPause` returns and `FOREGROUND` after the resume, in order; `composition` Javadoc built (its `maven.javadoc.skip` removed). Model: Opus, effort `xhigh` (cross-module threading change and the first public API of the module).
+2. **`View` and split screen** (`REQ-MP-001` views, `REQ-CAM-009`, `REQ-RT-006`). Depends on batch 1 (the module's first types). Read: this page, "Views and split screen"; ADR-0031 section 3; ADR-0146 decision 5; `Viewport`, `CommandBuffer` (`setViewport`, `resetViewport`), `Camera`, `ViewTransform`, `TileMap.render`; example `PlayersExample`. Acceptance: tests of the clip and offset of each view on a `RecordingBackend`, the layouts with odd sizes, the camera frame size following the viewport, no allocation per frame (`AllocationMeasure.steadyState`); a two-view, two-player example with its API-index row. Model: Opus, effort `high`.
+3. **Camera follow adapter** (`REQ-CAM-004`). Depends on batch 1. Read: this page, "Camera follow adapter"; ADR-0092; `WorldFollowLookup` and `CameraFollowExample` (`examples.camera`) with its test; `FakeFollowLookup`. Acceptance: the adapter's tests (live, removed, stale and unknown IDs, an object without `Transformable`, no allocation), `CameraFollowExampleTest` passing on it, the example copy removed, the API-index row moved. Model: Sonnet, effort `medium`.
+4. **Ready-made scene content and the platformer demonstrator** (`REQ-SCENE-001`, `REQ-MAP-005`, `REQ-MAP-008`, `REQ-DOC-001`, `REQ-DOC-002`). Depends on batches 1 to 3. Read: this page, "Ready-made scene content"; ADR-0031 section 3, ADR-0040, ADR-0083, ADR-0090, ADR-0136 decision 3; [`../architecture/interfaces.md`](../architecture/interfaces.md) section 4; `Scene`, `SceneManager`, `World`, `CollisionSystem`, `TiledMapLoader`, `ParallaxLayer`, `LongSound`; the Fox Hop game of `lionengine-showcase` (`meadow`) as the closest wiring. Acceptance: tests of the step and frame orders with a manual loop driver, the music on enter and exit, the audio pause registered and removed; the platformer example headless-tested at 30, 60 and 120 steps per second; API-index row; [`../game-development-guide.md`](../game-development-guide.md) names it. Model: Opus, effort `xhigh` (resource ownership and the module's main public API; its question round proposes the shape: a base class to extend or a configured scene).
+5. **Showcase port** (`REQ-DOC-001`). Depends on batch 4. Read: this page, "Showcase port"; ADR-0145 decisions 2 to 4; `ShowcaseGame`, `ShowcaseActivity`, `DesktopLauncher` and the `Game` class of each showcase game. Acceptance: every showcase test and `ShowcaseActivityTest` on the API 21 emulator unchanged and passing; `Showcase.setAudioPaused` and the activity callbacks removed. Model: Opus, effort `high`.
+
+## Lifecycle and concurrency
+
+- Every `composition` type is used on the runtime thread only (ADR-0018, `REQ-RT-001`), but for its creation, done on the thread that creates the platform, before the loop starts.
+- Lifecycle listeners are told on the runtime thread, at the inbox delivery of `BACKGROUND` and `FOREGROUND`. On Android the main thread waits at most 200 ms in `onPause` for that delivery; no listener ever runs on the main thread.
+- Ownership: the game owns the platform, the render backend, the resources, the `Audio` and the loaded images and sounds; `composition` holds references and releases only what it created (its listeners, removed when the scene content is released).
+
+## Units and Android/DEX compatibility
+
+- Positions in meters (Y up) in the world and the camera, pixels of the logical frame (Y down) for viewports; time in seconds (ADR-0013, ADR-0014).
+- `composition` is a shared module: compiled at the Android level (API 21, Java 21 with desugaring, lint `NewApi` as an error), no Android type. The `AndroidPlatform` change uses only `GLSurfaceView.queueEvent` and a bounded wait available at API 21 (`CountDownLatch.await(long, TimeUnit)`, API 1). No new dependency.
+
+## Dependencies
+
+`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048); unchanged. Nothing depends on `composition` but `examples` and, from batch 5, `showcase`. Forbidden: any frontend module, `network`, `multiplayer`.
+
+## Tests
+
+- Unit tests: the background audio pause listener; the split layouts; the follow adapter; the step and frame orders of the scene content.
+- Contract tests: the `PlatformContract` lifecycle case on `AwtPlatform`, `LwjglPlatform` (platform tests) and `HeadlessPlatform`.
+- Integration tests: views over a `RecordingBackend`; the platformer example with a manual loop driver; the showcase games.
+- Platform/performance tests: the Android delivery order on the API 21 emulator; no allocation per step and per frame (`AllocationMeasure.steadyState`).
+
+## State
+
+Page written on 2026-12-02 (ADR-0146); no batch done yet. Next: batch 1.
+
+## Acceptance criteria
+
+- [ ] Requirements covered.
+- [ ] API reviewed in the pull request.
+- [ ] Automated tests added and passing.
+- [ ] Complete Javadoc.
+- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [ ] No forbidden coupling.
+- [ ] Android/DEX compatibility verified.
