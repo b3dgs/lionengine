@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 
@@ -62,9 +63,9 @@ public final class GravitySystem implements GameSystem
     public static final int SLOT = 2000;
 
     /** The movables. */
-    private final TraitStorage<Movable> movables;
+    private final TraitReader<Movable> movables;
     /** The gravities. */
-    private final TraitStorage<Gravity> gravities;
+    private final TraitReader<Gravity> gravities;
     /** The pulled objects. */
     private final Query pulled;
 
@@ -102,12 +103,12 @@ public final class GravitySystem implements GameSystem
         MovementSystem.check(world, movables, "Movable");
         MovementSystem.check(world, gravities, "Gravity");
         MovementSystem.checkExcluded(excluded);
-        this.movables = movables;
-        this.gravities = gravities;
         pulled = world.createQuery(new TraitStorage<?>[]
         {
             movables, gravities
         }, excluded);
+        this.movables = movables.createReader(pulled);
+        this.gravities = gravities.createReader(pulled);
     }
 
     /**
@@ -131,10 +132,9 @@ public final class GravitySystem implements GameSystem
         final int count = pulled.getCount();
         for (int i = 0; i < count; i++)
         {
-            final long id = pulled.getId(i);
-            final Movable movable = movables.get(id);
+            final Movable movable = movables.get(i);
             movable.setVelocity(movable.getVelocityX(),
-                                gravities.get(id).accelerate(movable.getVelocityY(), stepSeconds));
+                                gravities.get(i).accelerate(movable.getVelocityY(), stepSeconds));
         }
     }
 }

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 
@@ -88,9 +89,9 @@ public final class JumpSystem implements GameSystem
     public static final int SLOT = 1000;
 
     /** The movables. */
-    private final TraitStorage<Movable> movables;
+    private final TraitReader<Movable> movables;
     /** The jumpables. */
-    private final TraitStorage<Jumpable> jumpables;
+    private final TraitReader<Jumpable> jumpables;
     /** The jumping objects. */
     private final Query jumping;
 
@@ -128,12 +129,12 @@ public final class JumpSystem implements GameSystem
         MovementSystem.check(world, movables, "Movable");
         MovementSystem.check(world, jumpables, "Jumpable");
         MovementSystem.checkExcluded(excluded);
-        this.movables = movables;
-        this.jumpables = jumpables;
         jumping = world.createQuery(new TraitStorage<?>[]
         {
             movables, jumpables
         }, excluded);
+        this.movables = movables.createReader(jumping);
+        this.jumpables = jumpables.createReader(jumping);
     }
 
     /**
@@ -157,9 +158,8 @@ public final class JumpSystem implements GameSystem
         final int count = jumping.getCount();
         for (int i = 0; i < count; i++)
         {
-            final long id = jumping.getId(i);
-            final Movable movable = movables.get(id);
-            movable.setVelocity(movable.getVelocityX(), jumpables.get(id).update(movable.getVelocityY(), stepSeconds));
+            final Movable movable = movables.get(i);
+            movable.setVelocity(movable.getVelocityX(), jumpables.get(i).update(movable.getVelocityY(), stepSeconds));
         }
     }
 }

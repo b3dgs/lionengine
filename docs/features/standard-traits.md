@@ -55,6 +55,8 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 
 The standard traits are complete: batches 1 to 9 are done (batch 9, ADR-0136, tile contacts and contact side).
 
+Since 2026-12-02 ([ADR-0157](../decisions/0157-trait-reader-over-a-query.md), `OQ-197` point 3) the standard systems read the traits their queries include through a `TraitReader`, by position in the query, instead of the checked access by ID; their constructors, their order and their results are unchanged (the optional `Jumpable` of a pushed object keeps the checked access). The standard step is about a quarter shorter on the desktop reference; the numbers are in the ADR.
+
 
 Batch 1 (2026-11-28), `Transformable`, `Movable`, the previous-position capture and the `Movement` system, with the example `MovementExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0080](../decisions/0080-standard-traits-transformable-movable-capture-and-movement.md) (owner answers and delegation of the batch):
 

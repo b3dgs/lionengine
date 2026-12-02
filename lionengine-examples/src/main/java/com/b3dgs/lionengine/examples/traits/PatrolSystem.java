@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.traits;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.Movable;
@@ -44,7 +45,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
  * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query at construction and allocates nothing per step. Runtime thread only.
+ * {@link #SLOT}. It creates one query and one {@link TraitReader} per trait type at construction, reads the traits by
+ * position in the query, and allocates nothing per step. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -57,11 +59,11 @@ public final class PatrolSystem implements GameSystem
     private static final TraitStorage<?>[] NO_EXCLUDED = new TraitStorage<?>[0];
 
     /** The transformables. */
-    private final TraitStorage<Transformable> transformables;
+    private final TraitReader<Transformable> transformables;
     /** The movables. */
-    private final TraitStorage<Movable> movables;
+    private final TraitReader<Movable> movables;
     /** The patrols. */
-    private final TraitStorage<Patrol> patrols;
+    private final TraitReader<Patrol> patrols;
     /** The patrolling objects. */
     private final Query guards;
 
@@ -107,13 +109,14 @@ public final class PatrolSystem implements GameSystem
         check(movables, "Movable storage");
         check(patrols, "Patrol storage");
         check(excluded, "Excluded trait types");
-        this.transformables = transformables;
-        this.movables = movables;
-        this.patrols = patrols;
         guards = world.createQuery(new TraitStorage<?>[]
         {
             transformables, movables, patrols
         }, excluded);
+        // One reader per trait type of the query: the loop then reads by position, without checking each object again.
+        this.transformables = transformables.createReader(guards);
+        this.movables = movables.createReader(guards);
+        this.patrols = patrols.createReader(guards);
     }
 
     /**
@@ -153,9 +156,8 @@ public final class PatrolSystem implements GameSystem
         final int count = guards.getCount();
         for (int i = 0; i < count; i++)
         {
-            final long id = guards.getId(i);
-            final Movable movable = movables.get(id);
-            movable.setVelocity(patrols.get(id).walk(transformables.get(id).getX()), movable.getVelocityY());
+            final Movable movable = movables.get(i);
+            movable.setVelocity(patrols.get(i).walk(transformables.get(i).getX()), movable.getVelocityY());
         }
     }
 }

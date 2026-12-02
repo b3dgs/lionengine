@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 
@@ -57,7 +58,7 @@ public final class TransformCaptureSystem implements GameSystem
     public static final int SLOT = Integer.MIN_VALUE;
 
     /** The transformables. */
-    private final TraitStorage<Transformable> transformables;
+    private final TraitReader<Transformable> transformables;
     /** The captured objects. */
     private final Query captured;
 
@@ -91,11 +92,11 @@ public final class TransformCaptureSystem implements GameSystem
     {
         MovementSystem.check(world, transformables, "Transformable");
         MovementSystem.checkExcluded(excluded);
-        this.transformables = transformables;
         captured = world.createQuery(new TraitStorage<?>[]
         {
             transformables
         }, excluded);
+        this.transformables = transformables.createReader(captured);
     }
 
     /**
@@ -119,7 +120,7 @@ public final class TransformCaptureSystem implements GameSystem
         final int count = captured.getCount();
         for (int i = 0; i < count; i++)
         {
-            transformables.get(captured.getId(i)).capture();
+            transformables.get(i).capture();
         }
     }
 }

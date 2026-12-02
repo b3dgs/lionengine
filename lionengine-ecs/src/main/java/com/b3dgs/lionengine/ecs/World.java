@@ -320,6 +320,22 @@ public final class World
     }
 
     /**
+     * Tells whether a query was created by this world.
+     *
+     * @param query The query.
+     * @return {@code true} if the query is one of this world.
+     */
+    boolean owns(Query query)
+    {
+        boolean owned = false;
+        for (int i = 0; i < queryCount && !owned; i++)
+        {
+            owned = queries[i] == query;
+        }
+        return owned;
+    }
+
+    /**
      * Returns the number of queries.
      *
      * @return The queries created in this world.

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 
@@ -65,9 +66,9 @@ public final class MovementSystem implements GameSystem
     static final TraitStorage<?>[] NO_EXCLUDED = new TraitStorage<?>[0];
 
     /** The transformables. */
-    private final TraitStorage<Transformable> transformables;
+    private final TraitReader<Transformable> transformables;
     /** The movables. */
-    private final TraitStorage<Movable> movables;
+    private final TraitReader<Movable> movables;
     /** The moved objects. */
     private final Query moved;
 
@@ -105,12 +106,12 @@ public final class MovementSystem implements GameSystem
         check(world, transformables, "Transformable");
         check(world, movables, "Movable");
         checkExcluded(excluded);
-        this.transformables = transformables;
-        this.movables = movables;
         moved = world.createQuery(new TraitStorage<?>[]
         {
             transformables, movables
         }, excluded);
+        this.transformables = transformables.createReader(moved);
+        this.movables = movables.createReader(moved);
     }
 
     /**
@@ -168,10 +169,9 @@ public final class MovementSystem implements GameSystem
         final int count = moved.getCount();
         for (int i = 0; i < count; i++)
         {
-            final long id = moved.getId(i);
-            final Movable movable = movables.get(id);
+            final Movable movable = movables.get(i);
             movable.clamp();
-            transformables.get(id)
+            transformables.get(i)
                           .translate(movable.getVelocityX() * stepSeconds, movable.getVelocityY() * stepSeconds);
         }
     }

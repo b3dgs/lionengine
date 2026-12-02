@@ -43,7 +43,8 @@ import java.util.Arrays;
  * <b>Accessors.</b> {@link #has(long)} and {@link #get(long)} read the state of the last flush. They take an alive
  * object: a pending object fails with {@link IllegalStateException}, a stale or never-valid ID with
  * {@link IllegalArgumentException}. Trait data may be read and changed at any time; only adding and removing traits is
- * deferred. A reference to a trait must not be kept after its removal: the instance is reset and reused.
+ * deferred. A reference to a trait must not be kept after its removal: the instance is reset and reused. A system that
+ * iterates a query reads through a {@link TraitReader} ({@link #createReader(Query)}), which makes these checks once.
  * </p>
  *
  * <p>
@@ -196,6 +197,56 @@ public final class TraitStorage<T>
             throw new IllegalStateException("Object has no trait of type " + typeId + ": " + objectId);
         }
         return dense.get(position);
+    }
+
+    /**
+     * Creates a reader of the traits of this type of the objects of a query, by position in the query, for a system
+     * that iterates (ADR-0157).
+     *
+     * <p>
+     * The query must include the type of this storage: every object it lists is then alive and has the trait, so
+     * {@link TraitReader#get(int)} skips the checks {@link #get(long)} makes at each call. Create the reader once,
+     * with the query, usually at initialization: it allocates the reader, and nothing afterwards. Allowed at any
+     * time.
+     * </p>
+     *
+     * @param query A query of the world of this storage that includes its trait type.
+     * @return The reader, valid for the life of the world.
+     * @throws IllegalArgumentException If the query is {@code null}, belongs to another world, or does not include the
+     *             trait type of this storage (an excluded type, or a type the query does not name).
+     */
+    public TraitReader<T> createReader(Query query)
+    {
+        if (query == null)
+        {
+            throw new IllegalArgumentException("Query is null");
+        }
+        if (!world.owns(query))
+        {
+            throw new IllegalArgumentException("Query of another world");
+        }
+        if (!query.includes(typeId))
+        {
+            throw new IllegalArgumentException("Query does not include trait type " + typeId);
+        }
+        return new TraitReader<>(this, query);
+    }
+
+    /**
+     * Returns the trait of an object listed by a query that includes this type: alive, with the trait, as of the last
+     * flush.
+     *
+     * <p>
+     * The flush updates the storage and the queries of a change together, before or after its listeners, never
+     * between them: a listed object always has its trait here.
+     * </p>
+     *
+     * @param objectId The ID of the object, given by the query.
+     * @return The trait.
+     */
+    T getListed(long objectId)
+    {
+        return dense.get(sparse[ObjectTable.index(objectId)]);
     }
 
     /**
