@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import com.sun.management.ThreadMXBean;
 
 /**
- * Allocation measure of {@link Camera} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
+ * Allocation measure of {@link Camera}, {@link CameraView} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
  * the pixel rectangle, the primitive reads of the view, the conversions, the follow with its smoothing, the snap, the
  * zoom animation, the shake, the bounds clamp, the dead zone and the follow offset allocate nothing (REQ-CAM-001,
  * REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-010, ADR-0091, ADR-0092,
@@ -284,12 +284,15 @@ final class CameraAllocationTest
         final double screenX = transform.toScreenX(camera.getX());
         final double screenY = transform.toScreenY(camera.getY());
         final double picked = transform.toWorldX(screenX) + transform.toWorldY(screenY);
-        final double view = camera.getViewTransformScale(0.5) + camera.getViewTransformOffsetX(0.5, true)
-                            + camera.getViewTransformOffsetY(0.5, false)
-                            + camera.getViewRectangleX(0.5)
-                            + camera.getViewRectangleY(0.5)
-                            + camera.getViewRectangleWidth(0.5)
-                            + camera.getViewRectangleHeight(0.5);
+        final CameraView frame = camera.getView();
+        final double view = frame.getScale(0.5) + frame.getOffsetX(0.5)
+                            + frame.getOffsetY(0.5)
+                            + frame.getPickingOffsetX(0.5)
+                            + frame.getPickingOffsetY(0.5)
+                            + frame.getLeft(0.5)
+                            + frame.getBottom(0.5)
+                            + frame.getWidth(0.5)
+                            + frame.getHeight(0.5);
         return camera.getPixelX(0.5) + (long) camera.getPixelY(0.5)
                + (long) camera.getPixelsPerMeter()
                + (long) picked

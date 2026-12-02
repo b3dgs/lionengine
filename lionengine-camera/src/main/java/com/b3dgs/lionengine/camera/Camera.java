@@ -160,6 +160,8 @@ public final class Camera
     private final CameraShake shake = new CameraShake();
     /** The follow. */
     private final CameraFollow follow = new CameraFollow();
+    /** The primitive reads of the view. */
+    private final CameraView view = new CameraView(this);
     /** The bounds. */
     private final CameraBounds bounds = new CameraBounds();
 
@@ -187,31 +189,35 @@ public final class Camera
      * @param alpha The presentation factor, in [0, 1].
      * @return The pixels of the logical frame per meter.
      */
-    private double getFrameScale(double alpha)
+    double getFrameScale(double alpha)
     {
         return frameWidth / viewWidth * CameraMath.interpolate(previousZoom, zoom, alpha);
     }
 
     /**
-     * Returns a coordinate of the center of a frame, weighted by the zoom while it changes (ADR-0093).
+     * Returns the horizontal coordinate of the center of a frame, weighted by the zoom while it changes (ADR-0093).
      *
-     * @param previous The coordinate at the step start, in meters.
-     * @param current The current coordinate, in meters.
      * @param alpha The presentation factor, in [0, 1].
-     * @return The coordinate of the frame, in meters.
+     * @param includeShake {@code true} to add the shake offset of the frame.
+     * @return The horizontal coordinate of the frame center, in meters.
      */
-    private double getFrameCenter(double previous, double current, double alpha)
+    double getFrameCenterX(double alpha, boolean includeShake)
     {
-        return CameraMath.frameCenter(previous, current, previousZoom, zoom, alpha);
+        final double center = CameraMath.frameCenter(previousX, x, previousZoom, zoom, alpha);
+        return includeShake ? center + shake.getOffsetX(alpha) : center;
     }
 
     /**
-     * Captures the current position as the position of the step start, without the zoom: the cut of a snap.
+     * Returns the vertical coordinate of the center of a frame, weighted by the zoom while it changes (ADR-0093).
+     *
+     * @param alpha The presentation factor, in [0, 1].
+     * @param includeShake {@code true} to add the shake offset of the frame.
+     * @return The vertical coordinate of the frame center, in meters, Y up.
      */
-    private void capturePosition()
+    double getFrameCenterY(double alpha, boolean includeShake)
     {
-        previousX = x;
-        previousY = y;
+        final double center = CameraMath.frameCenter(previousY, y, previousZoom, zoom, alpha);
+        return includeShake ? center + shake.getOffsetY(alpha) : center;
     }
 
     /**
@@ -421,7 +427,8 @@ public final class Camera
      */
     public void capture()
     {
-        capturePosition();
+        previousX = x;
+        previousY = y;
         previousZoom = zoom;
         shake.capture();
     }
@@ -435,6 +442,17 @@ public final class Camera
     public CameraFollow getFollow()
     {
         return follow;
+    }
+
+    /**
+     * Returns the view of the camera read as primitives: the scale, the offsets and the rectangle of a frame, without
+     * a value per call (ADR-0156). The same instance for the life of the camera.
+     *
+     * @return The primitive reads of the view.
+     */
+    public CameraView getView()
+    {
+        return view;
     }
 
     /**
@@ -566,7 +584,8 @@ public final class Camera
         clampToBounds();
         if (follow.isCut())
         {
-            capturePosition();
+            previousX = x;
+            previousY = y;
         }
         shake.update(stepSeconds);
     }
@@ -588,7 +607,8 @@ public final class Camera
         {
             setPosition(follow.getPointX(), follow.getPointY());
             clampToBounds();
-            capturePosition();
+            previousX = x;
+            previousY = y;
         }
     }
 
@@ -858,62 +878,11 @@ public final class Camera
      */
     public ViewTransform getViewTransform(double alpha, boolean includeShake)
     {
-        return new ViewTransform(getViewTransformScale(alpha),
-                                 getViewTransformOffsetX(alpha, includeShake),
-                                 getViewTransformOffsetY(alpha, includeShake));
-    }
-
-    /**
-     * Returns the scale of the view transform of a frame, {@link ViewTransform#scale()} of
-     * {@link #getViewTransform(double)} without the value: the frame width divided by the view width, multiplied by
-     * the zoom interpolated with {@code alpha} (ADR-0156). Reads only; allocates nothing.
-     *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The pixels of the logical frame per meter.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     */
-    public double getViewTransformScale(double alpha)
-    {
         CameraMath.checkAlpha(alpha);
-        return getFrameScale(alpha);
-    }
-
-    /**
-     * Returns the horizontal offset of the view transform of a frame, {@link ViewTransform#offsetX()} of
-     * {@link #getViewTransform(double, boolean)} without the value: {@code frameWidth / 2 - centerX * scale}, so that
-     * {@code screenX = worldX * scale + offsetX} (ADR-0156). Unlike the value, it is not checked: a transform that
-     * overflows {@code double} gives an infinite or NaN offset. Reads only; allocates nothing.
-     *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @param includeShake {@code true} to offset the view by the shake (rendering), {@code false} to ignore it
-     *            (picking).
-     * @return The horizontal offset, in pixels of the logical frame.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     */
-    public double getViewTransformOffsetX(double alpha, boolean includeShake)
-    {
-        CameraMath.checkAlpha(alpha);
-        final double centerX = getFrameCenter(previousX, x, alpha) + (includeShake ? shake.getOffsetX(alpha) : 0.0);
-        return frameWidth * HALF - centerX * getFrameScale(alpha);
-    }
-
-    /**
-     * Returns the vertical offset of the view transform of a frame, {@link ViewTransform#offsetY()} of
-     * {@link #getViewTransform(double, boolean)} without the value: {@code frameHeight / 2 + centerY * scale}, so that
-     * {@code screenY = offsetY - worldY * scale}, Y down on screen (ADR-0156). Not checked, as
-     * {@link #getViewTransformOffsetX(double, boolean)}. Reads only; allocates nothing.
-     *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @param includeShake {@code true} to offset the view by the shake (rendering), {@code false} to ignore it
-     *            (picking).
-     * @return The vertical offset, in pixels of the logical frame.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     */
-    public double getViewTransformOffsetY(double alpha, boolean includeShake)
-    {
-        CameraMath.checkAlpha(alpha);
-        final double centerY = getFrameCenter(previousY, y, alpha) + (includeShake ? shake.getOffsetY(alpha) : 0.0);
-        return frameHeight * HALF + centerY * getFrameScale(alpha);
+        final double scale = getFrameScale(alpha);
+        return new ViewTransform(scale,
+                                 frameWidth * HALF - getFrameCenterX(alpha, includeShake) * scale,
+                                 frameHeight * HALF + getFrameCenterY(alpha, includeShake) * scale);
     }
 
     /**
@@ -927,72 +896,14 @@ public final class Camera
      */
     public ViewRectangle getViewRectangle(double alpha)
     {
-        return new ViewRectangle(getViewRectangleX(alpha),
-                                 getViewRectangleY(alpha),
-                                 getViewRectangleWidth(alpha),
-                                 getViewRectangleHeight(alpha));
-    }
-
-    /**
-     * Returns the left edge of the view rectangle of a frame, {@link ViewRectangle#x()} of
-     * {@link #getViewRectangle(double)} without the value, shake included (ADR-0156). Not checked: a rectangle that
-     * overflows {@code double} gives an infinite or NaN edge. Reads only; allocates nothing.
-     *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The left edge, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     */
-    public double getViewRectangleX(double alpha)
-    {
         CameraMath.checkAlpha(alpha);
-        final double width = frameWidth / getFrameScale(alpha);
-        return getFrameCenter(previousX, x, alpha) + shake.getOffsetX(alpha) - width * HALF;
-    }
-
-    /**
-     * Returns the bottom edge of the view rectangle of a frame, {@link ViewRectangle#y()} of
-     * {@link #getViewRectangle(double)} without the value, shake included (ADR-0156). Not checked, as
-     * {@link #getViewRectangleX(double)}. Reads only; allocates nothing.
-     *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The bottom edge, in meters, Y up.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     */
-    public double getViewRectangleY(double alpha)
-    {
-        CameraMath.checkAlpha(alpha);
-        final double height = frameHeight / getFrameScale(alpha);
-        return getFrameCenter(previousY, y, alpha) + shake.getOffsetY(alpha) - height * HALF;
-    }
-
-    /**
-     * Returns the width of the view rectangle of a frame, {@link ViewRectangle#width()} of
-     * {@link #getViewRectangle(double)} without the value: the frame width divided by the scale of the frame
-     * (ADR-0156). It differs from {@link #getViewWidth()}, the width shown at zoom 1. Reads only; allocates nothing.
-     *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The width, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     */
-    public double getViewRectangleWidth(double alpha)
-    {
-        CameraMath.checkAlpha(alpha);
-        return frameWidth / getFrameScale(alpha);
-    }
-
-    /**
-     * Returns the height of the view rectangle of a frame, {@link ViewRectangle#height()} of
-     * {@link #getViewRectangle(double)} without the value: the frame height divided by the scale of the frame
-     * (ADR-0156). Reads only; allocates nothing.
-     *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The height, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     */
-    public double getViewRectangleHeight(double alpha)
-    {
-        CameraMath.checkAlpha(alpha);
-        return frameHeight / getFrameScale(alpha);
+        final double scale = getFrameScale(alpha);
+        final double width = frameWidth / scale;
+        final double height = frameHeight / scale;
+        return new ViewRectangle(getFrameCenterX(alpha, true) - width * HALF,
+                                 getFrameCenterY(alpha, true) - height * HALF,
+                                 width,
+                                 height);
     }
 
     /**
@@ -1011,8 +922,7 @@ public final class Camera
     public int getPixelX(double alpha)
     {
         CameraMath.checkAlpha(alpha);
-        final double centerX = getFrameCenter(previousX, x, alpha) + shake.getOffsetX(alpha);
-        return (int) Math.floor(centerX * getFrameScale(alpha) - frameWidth * HALF);
+        return (int) Math.floor(getFrameCenterX(alpha, true) * getFrameScale(alpha) - frameWidth * HALF);
     }
 
     /**
@@ -1027,7 +937,6 @@ public final class Camera
     public int getPixelY(double alpha)
     {
         CameraMath.checkAlpha(alpha);
-        final double centerY = getFrameCenter(previousY, y, alpha) + shake.getOffsetY(alpha);
-        return (int) Math.floor(centerY * getFrameScale(alpha) - frameHeight * HALF);
+        return (int) Math.floor(getFrameCenterY(alpha, true) * getFrameScale(alpha) - frameHeight * HALF);
     }
 }

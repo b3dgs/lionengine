@@ -96,8 +96,9 @@ Batch 5 (2026-11-30), bounds clamp, dead zone and follow offset, with the exampl
 
 Batch 6 (2026-12-02), primitive reads of the view, from the owner's answer to `OQ-197` point 4 ([`ADR-0156`](../decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md)); the example `CameraExample` draws with them.
 
-- `getViewTransformScale(alpha)`, `getViewTransformOffsetX(alpha, includeShake)` and `getViewTransformOffsetY(alpha, includeShake)` give the components of `getViewTransform(alpha, includeShake)`: `screenX = worldX * scale + offsetX`, `screenY = offsetY - worldY * scale`.
-- `getViewRectangleX(alpha)`, `getViewRectangleY(alpha)`, `getViewRectangleWidth(alpha)` and `getViewRectangleHeight(alpha)` give the components of `getViewRectangle(alpha)`, shake included. `getViewRectangleWidth(alpha)` is the width shown by the frame, zoom included; `getViewWidth()` stays the width at zoom `1`.
+- `Camera.getView()` gives the `CameraView` of the camera, the same instance for its life.
+- `getScale(alpha)`, `getOffsetX(alpha)` and `getOffsetY(alpha)` give the components of `getViewTransform(alpha)`, shake included: `screenX = worldX * scale + offsetX`, `screenY = offsetY - worldY * scale`. `getPickingOffsetX(alpha)` and `getPickingOffsetY(alpha)` give the offsets of `getViewTransform(alpha, false)`, shake ignored.
+- `getLeft(alpha)`, `getBottom(alpha)`, `getWidth(alpha)` and `getHeight(alpha)` give the components of `getViewRectangle(alpha)`, in meters, shake included. `getWidth(alpha)` is the width shown by the frame, zoom included; `Camera.getViewWidth()` stays the width at zoom `1`.
 - Each is a `double`, the same bits as the record, and allocates nothing: the read for code that runs every frame, since a record per call is an allocation on Android. An `alpha` outside `[0, 1]` is refused. Unlike the records, they do not refuse a view that overflows `double`: the value is then infinite or NaN.
 - The records keep their contract. `composition` still hands a `ViewTransform` to the render code of a view (ADR-0149).
 - Tests: `CameraTest` (`testPrimitiveReads` at five `alpha` values while scrolling, zooming and shaking, with and without the shake; the refused `alpha`), `CameraAllocationTest` (the primitive reads in the 10,000 steps and frames), `CameraExampleTest`.

@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.camera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -460,17 +462,20 @@ final class CameraTest
         assertRefused(camera, () -> camera.getViewRectangle(alpha), message);
         assertRefused(camera, () -> camera.getPixelX(alpha), message);
         assertRefused(camera, () -> camera.getPixelY(alpha), message);
-        assertRefused(camera, () -> camera.getViewTransformScale(alpha), message);
-        assertRefused(camera, () -> camera.getViewTransformOffsetX(alpha, true), message);
-        assertRefused(camera, () -> camera.getViewTransformOffsetY(alpha, false), message);
-        assertRefused(camera, () -> camera.getViewRectangleX(alpha), message);
-        assertRefused(camera, () -> camera.getViewRectangleY(alpha), message);
-        assertRefused(camera, () -> camera.getViewRectangleWidth(alpha), message);
-        assertRefused(camera, () -> camera.getViewRectangleHeight(alpha), message);
+        final CameraView view = camera.getView();
+        assertRefused(camera, () -> view.getScale(alpha), message);
+        assertRefused(camera, () -> view.getOffsetX(alpha), message);
+        assertRefused(camera, () -> view.getOffsetY(alpha), message);
+        assertRefused(camera, () -> view.getPickingOffsetX(alpha), message);
+        assertRefused(camera, () -> view.getPickingOffsetY(alpha), message);
+        assertRefused(camera, () -> view.getLeft(alpha), message);
+        assertRefused(camera, () -> view.getBottom(alpha), message);
+        assertRefused(camera, () -> view.getWidth(alpha), message);
+        assertRefused(camera, () -> view.getHeight(alpha), message);
     }
 
     /**
-     * The primitive reads give the components of the view transform and of the view rectangle bit for bit, with and
+     * The primitive reads of {@link CameraView} give the components of the view transform and of the view rectangle bit for bit, with and
      * without the shake, while scrolling, zooming and shaking (ADR-0156).
      *
      * @param alpha The factor.
@@ -494,16 +499,20 @@ final class CameraTest
         final ViewTransform steady = camera.getViewTransform(alpha, false);
         final ViewRectangle rectangle = camera.getViewRectangle(alpha);
 
+        final CameraView view = camera.getView();
+
         assertTrue(camera.isShaking());
-        assertEquals(shaken.scale(), camera.getViewTransformScale(alpha));
-        assertEquals(shaken.offsetX(), camera.getViewTransformOffsetX(alpha, true));
-        assertEquals(shaken.offsetY(), camera.getViewTransformOffsetY(alpha, true));
-        assertEquals(steady.offsetX(), camera.getViewTransformOffsetX(alpha, false));
-        assertEquals(steady.offsetY(), camera.getViewTransformOffsetY(alpha, false));
-        assertEquals(rectangle.x(), camera.getViewRectangleX(alpha));
-        assertEquals(rectangle.y(), camera.getViewRectangleY(alpha));
-        assertEquals(rectangle.width(), camera.getViewRectangleWidth(alpha));
-        assertEquals(rectangle.height(), camera.getViewRectangleHeight(alpha));
+        assertSame(view, camera.getView());
+        assertNotEquals(shaken, steady);
+        assertEquals(shaken.scale(), view.getScale(alpha));
+        assertEquals(shaken.offsetX(), view.getOffsetX(alpha));
+        assertEquals(shaken.offsetY(), view.getOffsetY(alpha));
+        assertEquals(steady.offsetX(), view.getPickingOffsetX(alpha));
+        assertEquals(steady.offsetY(), view.getPickingOffsetY(alpha));
+        assertEquals(rectangle.x(), view.getLeft(alpha));
+        assertEquals(rectangle.y(), view.getBottom(alpha));
+        assertEquals(rectangle.width(), view.getWidth(alpha));
+        assertEquals(rectangle.height(), view.getHeight(alpha));
     }
 
     /**
