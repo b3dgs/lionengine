@@ -256,15 +256,17 @@ final class MixVoice
     }
 
     /**
-     * Adds frames of the voice, times its gain, to a stereo mix.
+     * Adds frames of the voice, times a gain, to a stereo mix. Called by the mixing thread without the lock of the
+     * mixer, once it claimed the voice: it touches the reading state of the voice only (its position, its window, its
+     * sound), never its controls (gain, fade, pause), which the runtime thread changes meanwhile.
      *
      * @param mix The mix, interleaved stereo.
      * @param count The frames to mix.
+     * @param voiceGain The gain of the voice for these frames, read under the lock.
      * @return {@code true} if the sound ended during these frames.
      */
-    boolean mix(double[] mix, int count)
+    boolean mix(double[] mix, int count, double voiceGain)
     {
-        final double voiceGain = gain;
         boolean ended = false;
         int out = 0;
         while (out < count && !ended)

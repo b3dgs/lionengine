@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.audio.mixer;
 
 import java.util.Arrays;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.audio.AudioBackend;
@@ -54,8 +56,14 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * </p>
  *
  * <p>
- * Threads: the controls are called on the runtime thread, {@link #mix(byte[])} on the mixing thread; both hold one
- * lock, so that once a control returns, the mixing sees it, and a stream is read only under the lock. The listeners
+ * Threads: the controls are called on the runtime thread, {@link #mix(byte[])} on the mixing thread. One lock guards
+ * the voices and their states, and the mixing thread never holds it while it reads a sound: for each voice it takes
+ * the lock to move the fade, read the gain and claim the voice, releases it to read the buffer or pull the stream,
+ * and takes it again to free the voice and post its end. So a control never waits for a stream to decode, with one
+ * exception: {@link #stop(int)} and {@link #pause(int)} of the voice being read at that instant, and
+ * {@link #pauseOutput()} and {@link #close()} while any voice is being read, wait for the end of that read (one
+ * buffer of one voice), because a stream must not be read once its voice is stopped or paused ({@link PcmStream},
+ * ADR-0160). A control that returns is seen by the mixing from the next buffer of its voice. The listeners
  * are set and called on the runtime thread only. Lifecycle: the backend that creates the mixer closes it; once closed,
  * {@link #mix(byte[])} returns {@code false} and a play throws.
  * </p>
@@ -85,8 +93,10 @@ public final class SoftwareMixer implements AudioBackend
         }
     }
 
-    /** The lock of the voices, the pool and the states. */
-    private final Object lock = new Object();
+    /** The lock of the voices, the pool and the states; never held while a voice is mixed. */
+    private final ReentrantLock lock = new ReentrantLock();
+    /** Signaled each time the mixing thread is done with the voice it was mixing. */
+    private final Condition mixed = lock.newCondition();
     /** The inbox receiving the ends. */
     private final Inbox inbox;
     /** The voices, free or playing. */
@@ -119,6 +129,16 @@ public final class SoftwareMixer implements AudioBackend
     private boolean closed;
     /** The last unchecked failure of a stream, for the tests. */
     private RuntimeException streamFailure;
+    /** The voice the mixing thread is mixing outside the lock, {@code null} between two voices. */
+    private MixVoice mixing;
+    /** The failure of the stream of the voice being mixed, mixing thread only. */
+    private RuntimeException mixFailure;
+    /** The number of the voice claimed, mixing thread only. */
+    private int claimedNumber;
+    /** The gain of the voice claimed for its buffer, mixing thread only. */
+    private double claimedGain;
+    /** {@code true} if the fade of the voice claimed reached its target with this buffer, mixing thread only. */
+    private boolean claimedReached;
 
     /**
      * Creates a mixer, open, with every voice free.
@@ -170,9 +190,14 @@ public final class SoftwareMixer implements AudioBackend
      */
     public long getMixedFrames()
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             return mixedFrames;
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -186,20 +211,47 @@ public final class SoftwareMixer implements AudioBackend
      */
     public boolean mix(byte[] target)
     {
-        synchronized (lock)
+        final boolean silent;
+        boolean open;
+        lock.lock();
+        try
         {
-            if (!closed)
-            {
-                Arrays.fill(accumulator, 0.0);
-                if (!outputPaused)
-                {
-                    mixVoices();
-                }
-                write(target);
-                mixedFrames += bufferFrames;
-            }
-            return !closed;
+            open = !closed;
+            silent = outputPaused;
         }
+        finally
+        {
+            lock.unlock();
+        }
+        if (open)
+        {
+            Arrays.fill(accumulator, 0.0);
+            if (!silent)
+            {
+                for (final MixVoice voice : voices)
+                {
+                    mixVoice(voice);
+                }
+            }
+            lock.lock();
+            try
+            {
+                open = !closed;
+                if (open)
+                {
+                    mixedFrames += bufferFrames;
+                }
+            }
+            finally
+            {
+                lock.unlock();
+            }
+            if (open)
+            {
+                write(target);
+            }
+        }
+        return open;
     }
 
     /**
@@ -211,12 +263,17 @@ public final class SoftwareMixer implements AudioBackend
     {
         final int voice;
         final boolean fade;
-        synchronized (lock)
+        lock.lock();
+        try
         {
             voice = end.getVoice();
             fade = end.isFade();
             ends[freeEnds] = end;
             freeEnds++;
+        }
+        finally
+        {
+            lock.unlock();
         }
         if (fade)
         {
@@ -243,9 +300,14 @@ public final class SoftwareMixer implements AudioBackend
      */
     int getEventPoolSize()
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             return ends.length;
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -257,10 +319,15 @@ public final class SoftwareMixer implements AudioBackend
      */
     double getGain(int voice)
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             final MixVoice found = find(voice);
             return found == null ? Double.NaN : found.getGain();
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -271,9 +338,14 @@ public final class SoftwareMixer implements AudioBackend
      */
     RuntimeException getStreamFailure()
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             return streamFailure;
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -303,7 +375,8 @@ public final class SoftwareMixer implements AudioBackend
             throw new IllegalArgumentException("Buffer must not be null");
         }
         checkGain(gain);
-        synchronized (lock)
+        lock.lock();
+        try
         {
             final MixVoice voice = take();
             int number = NO_VOICE;
@@ -315,6 +388,10 @@ public final class SoftwareMixer implements AudioBackend
             }
             return number;
         }
+        finally
+        {
+            lock.unlock();
+        }
     }
 
     @Override
@@ -325,7 +402,8 @@ public final class SoftwareMixer implements AudioBackend
             throw new IllegalArgumentException("Stream must not be null");
         }
         checkGain(gain);
-        synchronized (lock)
+        lock.lock();
+        try
         {
             final MixVoice voice = take();
             int number = NO_VOICE;
@@ -337,19 +415,28 @@ public final class SoftwareMixer implements AudioBackend
             }
             return number;
         }
+        finally
+        {
+            lock.unlock();
+        }
     }
 
     @Override
     public void setGain(int voice, double gain)
     {
         checkGain(gain);
-        synchronized (lock)
+        lock.lock();
+        try
         {
             final MixVoice found = find(voice);
             if (found != null)
             {
                 found.setGain(gain);
             }
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -362,7 +449,8 @@ public final class SoftwareMixer implements AudioBackend
             throw new IllegalArgumentException("Fade duration not finite and not negative: " + seconds);
         }
         final long buffers = Math.max(1L, (long) Math.ceil(seconds * outputRate / bufferFrames));
-        synchronized (lock)
+        lock.lock();
+        try
         {
             final MixVoice found = find(voice);
             if (found != null)
@@ -374,6 +462,10 @@ public final class SoftwareMixer implements AudioBackend
                 }
                 found.fade(gain, buffers);
             }
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -392,50 +484,79 @@ public final class SoftwareMixer implements AudioBackend
     @Override
     public void pauseOutput()
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             outputPaused = !closed;
+            awaitMixed(null);
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
     @Override
     public void resumeOutput()
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             outputPaused = false;
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
     @Override
     public void stop(int voice)
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
-            final MixVoice found = find(voice);
+            MixVoice found = find(voice);
+            if (found != null && found == mixing)
+            {
+                // The mixing thread is reading this voice: its stream must not be read once stop returns.
+                awaitMixed(found);
+                found = find(voice);
+            }
             if (found != null)
             {
                 free(found);
             }
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
     @Override
     public boolean isPlaying(int voice)
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             return find(voice) != null;
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
     @Override
     public void close()
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
             closed = true;
             outputPaused = false;
+            awaitMixed(null);
             for (final MixVoice voice : voices)
             {
                 if (voice.getVoice() != NO_VOICE)
@@ -443,6 +564,10 @@ public final class SoftwareMixer implements AudioBackend
                     free(voice);
                 }
             }
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -454,13 +579,24 @@ public final class SoftwareMixer implements AudioBackend
      */
     private void setPaused(int voice, boolean paused)
     {
-        synchronized (lock)
+        lock.lock();
+        try
         {
-            final MixVoice found = find(voice);
+            MixVoice found = find(voice);
+            if (paused && found != null && found == mixing)
+            {
+                // The mixing thread is reading this voice: a paused stream must not be read once pause returns.
+                awaitMixed(found);
+                found = find(voice);
+            }
             if (found != null)
             {
                 found.setPaused(paused);
             }
+        }
+        finally
+        {
+            lock.unlock();
         }
     }
 
@@ -547,58 +683,128 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Mixes every playing voice that is not paused, moving its fade first, and posts the ends of the voices and of
-     * their fades, under the lock. A voice that ends during the last buffer of its fade posts its end only.
+     * Mixes one voice into the accumulator, if it plays and is not paused: under the lock, moves its fade, reads its
+     * gain and claims it; without the lock, reads its sound, so that a slow stream holds no control back; under the
+     * lock again, frees it if it ended and posts its end or the end of its fade. A voice that ends during the last
+     * buffer of its fade posts its end only.
+     *
+     * @param voice The voice.
      */
-    private void mixVoices()
+    private void mixVoice(MixVoice voice)
     {
-        for (final MixVoice voice : voices)
+        if (claim(voice))
         {
-            final int number = voice.getVoice();
-            if (number != NO_VOICE && !voice.isPaused())
-            {
-                final boolean reached = voice.step();
-                if (reached)
-                {
-                    fading--;
-                }
-                if (mixVoice(voice))
-                {
-                    free(voice);
-                    post(number, false);
-                }
-                else if (reached)
-                {
-                    post(number, true);
-                }
-            }
+            settle(voice, read(voice, claimedGain));
         }
     }
 
     /**
-     * Mixes one voice into the accumulator; a voice whose stream throws an unchecked exception ends there, so that the
-     * mixing thread keeps mixing the other voices (ADR-0072). The frames it added before the failure stay in the
-     * buffer.
+     * Claims a voice for the mixing thread, under the lock, if it plays, is not paused, and the output was not paused
+     * nor the mixer closed since this buffer started: moves its fade and keeps its number and its gain for the buffer.
      *
-     * @param voice The voice, playing and not paused.
+     * @param voice The voice.
+     * @return {@code true} if the voice is claimed and must be read.
+     */
+    private boolean claim(MixVoice voice)
+    {
+        lock.lock();
+        try
+        {
+            final int number = voice.getVoice();
+            final boolean claimed = number != NO_VOICE && !voice.isPaused() && !closed && !outputPaused;
+            if (claimed)
+            {
+                claimedReached = voice.step();
+                if (claimedReached)
+                {
+                    fading--;
+                }
+                claimedNumber = number;
+                claimedGain = voice.getGain();
+                mixing = voice;
+            }
+            return claimed;
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Gives a claimed voice back, under the lock: wakes the controls waiting for it, frees it if it ended and posts
+     * its end, or the end of its fade.
+     *
+     * @param voice The voice read.
+     * @param ended {@code true} if it ended during this buffer.
+     */
+    private void settle(MixVoice voice, boolean ended)
+    {
+        lock.lock();
+        try
+        {
+            mixing = null;
+            mixed.signalAll();
+            if (mixFailure != null)
+            {
+                streamFailure = mixFailure;
+                mixFailure = null;
+            }
+            if (ended)
+            {
+                free(voice);
+                post(claimedNumber, false);
+            }
+            else if (claimedReached)
+            {
+                post(claimedNumber, true);
+            }
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Reads the sound of a claimed voice into the accumulator, without the lock; a voice whose stream throws an
+     * unchecked exception ends there, so that the mixing thread keeps mixing the other voices (ADR-0072). The frames
+     * it added before the failure stay in the buffer.
+     *
+     * @param voice The voice, claimed by the mixing thread.
+     * @param gain The gain of the voice for this buffer.
      * @return {@code true} if the voice ended during this buffer.
      */
-    private boolean mixVoice(MixVoice voice)
+    private boolean read(MixVoice voice, double gain)
     {
         boolean ended;
         try
         {
-            ended = voice.mix(accumulator, bufferFrames);
+            ended = voice.mix(accumulator, bufferFrames, gain);
         }
         // CHECKSTYLE IGNORE LINE: IllegalCatch
         catch (final RuntimeException exception)
         {
             // A failing stream must not end the mixing thread: its voice ends as if its stream had ended (ADR-0072),
             // and the failure is kept for the tests only, since the engine reports its own stream failures.
-            streamFailure = exception;
+            mixFailure = exception;
             ended = true;
         }
         return ended;
+    }
+
+    /**
+     * Waits, under the lock, until the mixing thread is done with a voice, so that its sound is read by no one once
+     * the caller frees or pauses it. Not interruptible: the wait is at most the reading of one buffer of that voice.
+     *
+     * @param voice The voice, {@code null} for any voice.
+     */
+    private void awaitMixed(MixVoice voice)
+    {
+        while (mixing != null && (voice == null || mixing == voice))
+        {
+            mixed.awaitUninterruptibly();
+        }
     }
 
     /**
