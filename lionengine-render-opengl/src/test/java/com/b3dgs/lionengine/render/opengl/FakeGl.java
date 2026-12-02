@@ -18,7 +18,9 @@ package com.b3dgs.lionengine.render.opengl;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,8 +36,11 @@ import java.util.Map;
  * {@code 1}) and whether they were deleted or lost, the image of each texture as RGBA bytes with its filters, the data
  * of each buffer, the source of each shader, the uniform values of each program by name, the attribute indices bound
  * to each program, the bindings (a texture per unit), the enabled capabilities, the viewport, the scissor box, the
- * clear color, and each draw call with a copy of the vertices it read (recording can be turned off for the allocation
- * tests). It can refuse a compilation, a link or a framebuffer, cap
+ * clear color, each draw call with a copy of the vertices it read, and each call giving data to a buffer (recording
+ * can be turned off for the allocation tests). The data of a buffer is kept as bytes in the native order, a new
+ * storage of the same size zeroing the same array so that an orphaning each frame allocates nothing; an indexed
+ * draw decodes its vertices with the attribute pointers {@code 0} to {@code 2} of the sprite program, from the vertex
+ * of its first index. It can refuse a compilation, a link or a framebuffer, cap
  * the texture size, and lose every object as a context loss would. Shaders compile and programs link unless refused;
  * every name of a uniform is active. Single-threaded, as a context.
  * </p>
@@ -72,6 +77,14 @@ public final class FakeGl implements Gl
     private static final int QUAD_VERTICES = 4;
     /** Texture units tracked. */
     private static final int UNITS = 2;
+    /** Vertex attributes tracked, those of the sprite program. */
+    private static final int ATTRIBUTES = 3;
+    /** Mask of an unsigned byte. */
+    private static final int BYTE_MASK = 0xFF;
+    /** Mask of an unsigned short. */
+    private static final int SHORT_MASK = 0xFFFF;
+    /** Maximum value of a normalized unsigned byte. */
+    private static final float BYTE_MAX = 255.0F;
 
     /**
      * A recorded draw call.
@@ -105,6 +118,21 @@ public final class FakeGl implements Gl
         // Values only.
     }
 
+    /**
+     * A recorded call giving data to a buffer.
+     *
+     * @param target The target, {@link GlValues#ARRAY_BUFFER} or {@link GlValues#ELEMENT_ARRAY_BUFFER}.
+     * @param buffer The buffer bound to the target.
+     * @param storage {@code true} for {@code glBufferData} (a new storage), {@code false} for {@code glBufferSubData}.
+     * @param offset The byte offset, {@code 0} for a new storage.
+     * @param size The size in bytes.
+     * @param values {@code true} if data was given, {@code false} for a storage given without data (an orphaning).
+     */
+    public record BufferCall(int target, int buffer, boolean storage, int offset, int size, boolean values)
+    {
+        // Values only.
+    }
+
     /** Kinds by name. */
     private int[] kinds = new int[NAMES];
     /** Lost or deleted names. */
@@ -117,10 +145,8 @@ public final class FakeGl implements Gl
     private byte[][] images = new byte[NAMES][];
     /** Texture magnification filters by name. */
     private int[] filters = new int[NAMES];
-    /** Float data of the buffers by name. */
-    private float[][] floats = new float[NAMES][];
-    /** Short data of the buffers by name. */
-    private short[][] shorts = new short[NAMES][];
+    /** Data of the buffers by name, in the native order, {@code null} without storage. */
+    private ByteBuffer[] buffers = new ByteBuffer[NAMES];
     /** Shader sources by name. */
     private String[] sources = new String[NAMES];
     /** Shader types by name. */
@@ -139,6 +165,16 @@ public final class FakeGl implements Gl
     private final List<float[]> uniformValues = new ArrayList<>();
     /** Recorded draws. */
     private final List<Draw> draws = new ArrayList<>();
+    /** Recorded calls giving data to a buffer. */
+    private final List<BufferCall> bufferCalls = new ArrayList<>();
+    /** Types of the vertex attributes. */
+    private final int[] attributeTypes = new int[ATTRIBUTES];
+    /** Components of the vertex attributes. */
+    private final int[] attributeComponents = new int[ATTRIBUTES];
+    /** Byte offsets of the vertex attributes in a vertex. */
+    private final int[] attributeOffsets = new int[ATTRIBUTES];
+    /** Whether the vertex attributes are normalized. */
+    private final boolean[] attributeNormalized = new boolean[ATTRIBUTES];
     /** Enabled capabilities, {@link #enabledCount} from the start. */
     private final int[] enabled = new int[QUAD_VERTICES];
     /** Viewport. */
@@ -157,6 +193,8 @@ public final class FakeGl implements Gl
     private int unit;
     /** Stride of the attribute {@code 0} in values. */
     private int stride = PRESENT_VERTEX;
+    /** Stride of the attribute {@code 0} in bytes. */
+    private int strideBytes = PRESENT_VERTEX * Float.BYTES;
     /** Bound array buffer. */
     private int arrayBuffer;
     /** Bound element array buffer. */
@@ -263,11 +301,22 @@ public final class FakeGl implements Gl
     }
 
     /**
-     * Forgets the recorded draws and the clear count.
+     * Returns the recorded calls giving data to a buffer.
+     *
+     * @return The calls, in call order.
+     */
+    public List<BufferCall> getBufferCalls()
+    {
+        return bufferCalls;
+    }
+
+    /**
+     * Forgets the recorded draws, the recorded buffer calls and the clear count.
      */
     public void clearDraws()
     {
         draws.clear();
+        bufferCalls.clear();
         clears = 0;
     }
 
@@ -482,8 +531,7 @@ public final class FakeGl implements Gl
             heights = Arrays.copyOf(heights, size);
             images = Arrays.copyOf(images, size);
             filters = Arrays.copyOf(filters, size);
-            floats = Arrays.copyOf(floats, size);
-            shorts = Arrays.copyOf(shorts, size);
+            buffers = Arrays.copyOf(buffers, size);
             sources = Arrays.copyOf(sources, size);
             types = Arrays.copyOf(types, size);
         }
@@ -527,17 +575,6 @@ public final class FakeGl implements Gl
     }
 
     /**
-     * Copies the vertices a draw reads from the bound array buffer.
-     *
-     * @param values The number of values.
-     * @return The copy.
-     */
-    private float[] vertices(int values)
-    {
-        return vertices(0, values);
-    }
-
-    /**
      * Copies the vertices of the bound array buffer from an index.
      *
      * @param from The index of the first value.
@@ -546,13 +583,78 @@ public final class FakeGl implements Gl
      */
     private float[] vertices(int from, int values)
     {
-        final float[] data = floats[arrayBuffer];
+        final ByteBuffer data = buffers[arrayBuffer];
         if (data == null)
         {
             return new float[0];
         }
-        final int start = Math.min(from, data.length);
-        return Arrays.copyOfRange(data, start, Math.min(start + values, data.length));
+        final int length = data.capacity() / Float.BYTES;
+        final int start = Math.min(from, length);
+        final float[] copy = new float[Math.min(start + values, length) - start];
+        for (int i = 0; i < copy.length; i++)
+        {
+            copy[i] = data.getFloat((start + i) * Float.BYTES);
+        }
+        return copy;
+    }
+
+    /**
+     * Decodes the vertices an indexed draw reads, with the attribute pointers of the sprite program, from the vertex of
+     * its first index.
+     *
+     * @param elements The number of indices.
+     * @param indexOffset The byte offset of the first index.
+     * @return The values, {@value #SPRITE_VERTEX} per vertex: position, texture coordinate, color.
+     */
+    private float[] sprites(int elements, int indexOffset)
+    {
+        final ByteBuffer data = buffers[arrayBuffer];
+        final ByteBuffer indices = buffers[elementBuffer];
+        if (data == null || indices == null)
+        {
+            return new float[0];
+        }
+        final int first = indices.getShort(indexOffset) & SHORT_MASK;
+        final int count = elements / QUAD_INDICES * QUAD_VERTICES;
+        final float[] values = new float[count * SPRITE_VERTEX];
+        int value = 0;
+        for (int vertex = first; vertex < first + count; vertex++)
+        {
+            for (int attribute = 0; attribute < ATTRIBUTES; attribute++)
+            {
+                final int base = vertex * strideBytes + attributeOffsets[attribute];
+                for (int component = 0; component < attributeComponents[attribute]; component++)
+                {
+                    values[value] = component(data, attribute, base, component);
+                    value++;
+                }
+            }
+        }
+        return values;
+    }
+
+    /**
+     * Reads a component of a vertex attribute.
+     *
+     * @param data The data of the array buffer.
+     * @param attribute The attribute index.
+     * @param base The byte offset of the attribute in the vertex.
+     * @param component The component rank.
+     * @return The value, a normalized unsigned byte divided by 255.
+     */
+    private float component(ByteBuffer data, int attribute, int base, int component)
+    {
+        final float value;
+        if (attributeTypes[attribute] == GlValues.UNSIGNED_BYTE)
+        {
+            final int read = data.get(base + component) & BYTE_MASK;
+            value = attributeNormalized[attribute] ? read / BYTE_MAX : read;
+        }
+        else
+        {
+            value = data.getFloat(base + component * Float.BYTES);
+        }
+        return value;
     }
 
     /**
@@ -584,24 +686,47 @@ public final class FakeGl implements Gl
      * @param size The size in bytes.
      * @param data The data.
      */
-    private void store(int offset, int size, Buffer data)
+    private void store(ByteBuffer target, int offset, int size, Buffer data)
     {
         if (data instanceof final FloatBuffer values)
         {
-            final int start = offset / Float.BYTES;
             for (int i = 0; i < size / Float.BYTES; i++)
             {
-                floats[arrayBuffer][start + i] = values.get(values.position() + i);
+                target.putFloat(offset + i * Float.BYTES, values.get(values.position() + i));
+            }
+        }
+        else if (data instanceof final IntBuffer values)
+        {
+            for (int i = 0; i < size / Integer.BYTES; i++)
+            {
+                target.putInt(offset + i * Integer.BYTES, values.get(values.position() + i));
             }
         }
         else if (data instanceof final ShortBuffer values)
         {
-            final int start = offset / Short.BYTES;
             for (int i = 0; i < size / Short.BYTES; i++)
             {
-                shorts[elementBuffer][start + i] = values.get(values.position() + i);
+                target.putShort(offset + i * Short.BYTES, values.get(values.position() + i));
             }
         }
+        else if (data instanceof final ByteBuffer values)
+        {
+            for (int i = 0; i < size; i++)
+            {
+                target.put(offset + i, values.get(values.position() + i));
+            }
+        }
+    }
+
+    /**
+     * Returns the buffer bound to a target.
+     *
+     * @param target The target.
+     * @return The buffer name.
+     */
+    private int bound(int target)
+    {
+        return target == GlValues.ARRAY_BUFFER ? arrayBuffer : elementBuffer;
     }
 
     @Override
@@ -658,24 +783,34 @@ public final class FakeGl implements Gl
     @Override
     public void glBufferData(int target, int size, Buffer data, int usage)
     {
-        if (target == GlValues.ARRAY_BUFFER)
+        final int buffer = bound(target);
+        if (buffers[buffer] == null || buffers[buffer].capacity() != size)
         {
-            floats[arrayBuffer] = new float[size / Float.BYTES];
+            buffers[buffer] = ByteBuffer.allocate(size).order(ByteOrder.nativeOrder());
         }
         else
         {
-            shorts[elementBuffer] = new short[size / Short.BYTES];
+            Arrays.fill(buffers[buffer].array(), (byte) 0);
+        }
+        if (recording)
+        {
+            bufferCalls.add(new BufferCall(target, buffer, true, 0, size, data != null));
         }
         if (data != null)
         {
-            store(0, size, data);
+            store(buffers[buffer], 0, size, data);
         }
     }
 
     @Override
     public void glBufferSubData(int target, int offset, int size, Buffer data)
     {
-        store(offset, size, data);
+        final int buffer = bound(target);
+        if (recording)
+        {
+            bufferCalls.add(new BufferCall(target, buffer, false, offset, size, data != null));
+        }
+        store(buffers[buffer], offset, size, data);
     }
 
     @Override
@@ -780,7 +915,7 @@ public final class FakeGl implements Gl
     {
         if (recording)
         {
-            addDraw(mode, elements, vertices(elements / QUAD_INDICES * QUAD_VERTICES * SPRITE_VERTEX));
+            addDraw(mode, elements, sprites(elements, indexOffset));
         }
     }
 
@@ -976,6 +1111,14 @@ public final class FakeGl implements Gl
         if (index == 0)
         {
             this.stride = stride / Float.BYTES;
+            strideBytes = stride;
+        }
+        if (index < ATTRIBUTES)
+        {
+            attributeTypes[index] = type;
+            attributeComponents[index] = components;
+            attributeOffsets[index] = bufferOffset;
+            attributeNormalized[index] = normalized;
         }
     }
 

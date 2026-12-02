@@ -40,3 +40,9 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
 - SDL virtual gamepads (`VirtualGamepad` of the `input-sdl` test JAR) are sampled when SDL updates its gamepads, about
   every millisecond: a press and release set back to back are one unseen state, so a test waits for each change to
   reach the game before the next one (input batch 7).
+- `FakeGl` keeps each buffer as bytes in the native order and decodes an indexed draw with the attribute pointers `0`
+  to `2`, from the vertex of its first index, and records each `glBufferData`/`glBufferSubData` (`getBufferCalls`): a new
+  vertex layout or buffer strategy of the sprite pass needs no change of the fake. Mesa llvmpipe draws on the processor
+  and never waits on a buffer the GPU still reads, so a change aimed at driver synchronization (orphaning, offsets)
+  shows no frame-time change under `xvfb-run`: say so and leave the measure to the device (review follow-ups batch 2,
+  2026-12-02).
