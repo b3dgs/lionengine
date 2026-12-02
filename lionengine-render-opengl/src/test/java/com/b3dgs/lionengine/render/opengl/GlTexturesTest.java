@@ -26,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of {@link GlTextures}: upload at the first use, again after a context loss, release, maximum size (ADR-0047,
- * ADR-0114, REQ-PLATFORM-002).
+ * Tests of {@link GlTextures}: upload at the first use, again after a context loss, release, maximum size, one bulk
+ * write per upload into a reused buffer (ADR-0047, ADR-0114, REQ-PLATFORM-002, REQ-PERF-002).
  */
 final class GlTexturesTest
 {
@@ -75,6 +75,52 @@ final class GlTexturesTest
         {
             0x10, 0x20, 0x30, (byte) 0xFF, (byte) 0xFF, 0x00, 0x01, (byte) 0x80
         }, image);
+    }
+
+    /**
+     * Each upload gives exactly the bytes of its own texture: a smaller texture after a larger one reuses the buffer
+     * from its start, a larger one after it grows the buffer, and the same texture uploaded again gives the same
+     * bytes.
+     */
+    @Test
+    void testUploadReusedBuffer()
+    {
+        final int large = textures.create(2, 2, new int[]
+        {
+            0xFF010203, 0xFF040506, 0xFF070809, 0xFF0A0B0C
+        });
+        final int small = textures.create(1, 1, new int[]
+        {
+            0x7F112233
+        });
+        final int larger = textures.create(3, 1, new int[]
+        {
+            0xFFA0B0C0, 0xFFD0E0F0, 0x01020304
+        });
+
+        assertTrue(textures.bind(gl, large, 1));
+        assertTrue(textures.bind(gl, small, 1));
+        assertTrue(textures.bind(gl, larger, 1));
+        context.lose();
+        assertTrue(textures.bind(gl, small, 2));
+
+        assertEquals(4, gl.getUploads());
+        assertArrayEquals(new byte[]
+        {
+            0x01, 0x02, 0x03, (byte) 0xFF, 0x04, 0x05, 0x06, (byte) 0xFF, 0x07, 0x08, 0x09, (byte) 0xFF, 0x0A, 0x0B,
+            0x0C, (byte) 0xFF
+        }, gl.getImage(1));
+        final byte[] smallImage =
+        {
+            0x11, 0x22, 0x33, 0x7F
+        };
+        assertArrayEquals(smallImage, gl.getImage(2));
+        assertArrayEquals(new byte[]
+        {
+            (byte) 0xA0, (byte) 0xB0, (byte) 0xC0, (byte) 0xFF, (byte) 0xD0, (byte) 0xE0, (byte) 0xF0, (byte) 0xFF, 0x02,
+            0x03, 0x04, 0x01
+        }, gl.getImage(3));
+        assertArrayEquals(smallImage, gl.getImage(4));
     }
 
     /**

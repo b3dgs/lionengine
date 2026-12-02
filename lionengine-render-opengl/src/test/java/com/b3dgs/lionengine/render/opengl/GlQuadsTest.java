@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Arrays;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,8 @@ import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Tests of {@link GlQuads}: the vertices of an entry follow the transform of the AWT renderer (ADR-0026, ADR-0114).
+ * Tests of {@link GlQuads}: the vertices of an entry follow the transform of the AWT renderer, the color is four
+ * unsigned bytes in memory order (ADR-0026, ADR-0114, REQ-PERF-002).
  */
 final class GlQuadsTest
 {
@@ -50,19 +52,19 @@ final class GlQuadsTest
      */
     private static float[] positions(GlQuads quads, int quad)
     {
-        final float[] vertices = quads.getVertices();
+        final int[] vertices = quads.getVertices();
         final float[] positions = new float[2 * GlQuads.VERTICES_PER_QUAD];
         for (int i = 0; i < GlQuads.VERTICES_PER_QUAD; i++)
         {
-            final int offset = quad * GlQuads.FLOATS_PER_QUAD + i * GlQuads.FLOATS_PER_VERTEX;
-            positions[2 * i] = vertices[offset];
-            positions[2 * i + 1] = vertices[offset + 1];
+            final int offset = quad * GlQuads.WORDS_PER_QUAD + i * GlQuads.WORDS_PER_VERTEX;
+            positions[2 * i] = Float.intBitsToFloat(vertices[offset]);
+            positions[2 * i + 1] = Float.intBitsToFloat(vertices[offset + 1]);
         }
         return positions;
     }
 
     /**
-     * Returns a value of each vertex of a quad.
+     * Returns a {@code float} value of each vertex of a quad.
      *
      * @param quads The quads.
      * @param quad The quad rank.
@@ -74,9 +76,48 @@ final class GlQuadsTest
         final float[] values = new float[GlQuads.VERTICES_PER_QUAD];
         for (int i = 0; i < values.length; i++)
         {
-            values[i] = quads.getVertices()[quad * GlQuads.FLOATS_PER_QUAD + i * GlQuads.FLOATS_PER_VERTEX + offset];
+            values[i] = Float.intBitsToFloat(quads.getVertices()[quad * GlQuads.WORDS_PER_QUAD
+                                                                 + i * GlQuads.WORDS_PER_VERTEX
+                                                                 + offset]);
         }
         return values;
+    }
+
+    /**
+     * Returns the bytes of a color word as they are stored in a byte order.
+     *
+     * @param word The word.
+     * @param order The byte order.
+     * @return The four bytes in memory order, unsigned.
+     */
+    private static int[] bytes(int word, ByteOrder order)
+    {
+        final ByteBuffer buffer = ByteBuffer.allocate(Integer.BYTES).order(order);
+        buffer.putInt(0, word);
+        final int[] bytes = new int[Integer.BYTES];
+        for (int i = 0; i < bytes.length; i++)
+        {
+            bytes[i] = buffer.get(i) & 0xFF;
+        }
+        return bytes;
+    }
+
+    /**
+     * Checks that the four vertices of a quad have a color, as stored in the native order.
+     *
+     * @param quads The quads.
+     * @param quad The quad rank.
+     * @param expected The red, green, blue and opacity bytes, in memory order.
+     */
+    private static void assertColor(GlQuads quads, int quad, int... expected)
+    {
+        for (int i = 0; i < GlQuads.VERTICES_PER_QUAD; i++)
+        {
+            final int word = quads.getVertices()[quad * GlQuads.WORDS_PER_QUAD
+                                                 + i * GlQuads.WORDS_PER_VERTEX
+                                                 + GlQuads.COLOR];
+            assertArrayEquals(expected, bytes(word, ByteOrder.nativeOrder()), "Vertex " + i);
+        }
     }
 
     /** Commands of the test. */
@@ -121,13 +162,7 @@ final class GlQuadsTest
         {
             0.0F, 0.0F, 1.0F, 1.0F
         }, values(quads, 0, 3), EPSILON);
-        for (int channel = 4; channel < GlQuads.FLOATS_PER_VERTEX; channel++)
-        {
-            assertArrayEquals(new float[]
-            {
-                1.0F, 1.0F, 1.0F, 1.0F
-            }, values(quads, 0, channel), EPSILON);
-        }
+        assertColor(quads, 0, 255, 255, 255, 255);
     }
 
     /**
@@ -259,7 +294,7 @@ final class GlQuadsTest
     }
 
     /**
-     * The tint gives the color and, with the alpha, the opacity.
+     * The tint gives the color and, with the alpha, the opacity, as unsigned bytes.
      */
     @Test
     void testColor()
@@ -268,15 +303,47 @@ final class GlQuadsTest
 
         assertTrue(quads.add(read(0), 4, 2));
 
-        final float[] expected = new float[GlQuads.VERTICES_PER_QUAD];
-        Arrays.fill(expected, 1.0F);
-        assertArrayEquals(expected, values(quads, 0, 4), EPSILON);
-        Arrays.fill(expected, 0x40 / 255.0F);
-        assertArrayEquals(expected, values(quads, 0, 5), EPSILON);
-        Arrays.fill(expected, 0.0F);
-        assertArrayEquals(expected, values(quads, 0, 6), EPSILON);
-        Arrays.fill(expected, 0x80 / 255.0F * 0.5F);
-        assertArrayEquals(expected, values(quads, 0, 7), EPSILON);
+        assertColor(quads, 0, 0xFF, 0x40, 0x00, 0x40);
+    }
+
+    /**
+     * The opacity is the alpha of the tint times the alpha of the entry rounded to the nearest step: half of 255 is
+     * 128, three quarters 191, nothing 0.
+     */
+    @Test
+    void testOpacityRounded()
+    {
+        commands.add(1, 0, 0, 1, 1).tint(0xFF102030).alpha(0.5F);
+        commands.add(1, 0, 0, 1, 1).tint(0xFF102030).alpha(0.75F);
+
+        assertTrue(quads.add(read(0), 4, 2));
+        assertTrue(quads.add(read(1), 4, 2));
+
+        assertColor(quads, 0, 0x10, 0x20, 0x30, 128);
+        assertColor(quads, 1, 0x10, 0x20, 0x30, 191);
+
+        quads.clear();
+        commands.add(1, 0, 0, 1, 1).tint(0xFF102030).alpha(0.0F);
+        assertTrue(quads.add(read(2), 4, 2));
+        assertColor(quads, 0, 0x10, 0x20, 0x30, 0);
+    }
+
+    /**
+     * A color word holds red, green, blue and opacity in memory order in both byte orders.
+     */
+    @Test
+    void testPack()
+    {
+        for (final ByteOrder order : new ByteOrder[]
+        {
+            ByteOrder.LITTLE_ENDIAN, ByteOrder.BIG_ENDIAN
+        })
+        {
+            assertArrayEquals(new int[]
+            {
+                0x12, 0x34, 0x56, 0xFE
+            }, bytes(GlQuads.pack(0x12, 0x34, 0x56, 0xFE, order), order), order.toString());
+        }
     }
 
     /**
