@@ -30,7 +30,11 @@ import com.b3dgs.lionengine.InboxEvent;
  * <p>
  * {@link #press(int)}, {@link #release(int)}, {@link #axis(int, double)}, {@link #move(int, double, double)} and
  * {@link #exit(int)} post an inbox event taken from a ring of {@code capacity} preallocated events, so posting
- * allocates nothing, and the events of one device keep their order. Each event is freed at its delivery, on the
+ * allocates nothing, and the events of one device keep their order. The moves of a pointer are merged: while the move
+ * event of a pointer waits for its delivery, a new position of that pointer replaces the waiting one instead of
+ * taking another event, so a fast mouse cannot fill the ring during a slow frame; the state of a step is the same,
+ * since a step sees the last position only. A move that follows an exit of its pointer, or a connection change, is
+ * never merged into an event posted before it. Each event is freed at its delivery, on the
  * runtime thread, where it applies the press, release, axis value or pointer position to the attached state. When the
  * next event of the ring still waits for its delivery, or the inbox rejects it, the event is dropped and counted
  * ({@link #getDroppedCount()}). A press of a code already pressed (key repeat), a release of a code not pressed and an
@@ -117,6 +121,10 @@ public final class DeviceEvents implements InputDevice
     private final AtomicLong dropped = new AtomicLong();
     /** Index of the device. */
     private final int index;
+    /** Move event of each pointer, which takes the last position of the moves posted since its last delivery. */
+    private final MoveEvent[] moves = new MoveEvent[InputState.POINTERS];
+    /** Whether the move event of each pointer waits and may take a newer position (platform thread). */
+    private final boolean[] moveOpen = new boolean[InputState.POINTERS];
     /** Index of the next event of the ring (platform thread). */
     private int next;
     /** Whether the device is posted as connected (platform thread). */
@@ -183,6 +191,10 @@ public final class DeviceEvents implements InputDevice
         for (int i = 0; i < capacity; i++)
         {
             events[i] = new DeviceEvent(route, conversion);
+        }
+        for (int i = 0; i < moves.length; i++)
+        {
+            moves[i] = new MoveEvent(route, conversion, i);
         }
     }
 
@@ -257,7 +269,7 @@ public final class DeviceEvents implements InputDevice
         {
             throw new IllegalArgumentException("Pointer position must be finite");
         }
-        return !postedConnected || send(MOVE, pointer, false, deviceX, deviceY);
+        return !postedConnected || sendMove(pointer, deviceX, deviceY);
     }
 
     /**
@@ -271,6 +283,8 @@ public final class DeviceEvents implements InputDevice
     public boolean exit(int pointer)
     {
         InputState.checkPointer(pointer);
+        // A later position of this pointer must be delivered after the exit: it starts a new move event.
+        moveOpen[pointer] = false;
         return !postedConnected || send(EXIT, pointer, false, 0.0, 0.0);
     }
 
@@ -313,6 +327,7 @@ public final class DeviceEvents implements InputDevice
         {
             accepted = send(CONNECT, 0, false, 0.0, 0.0);
             postedConnected = accepted;
+            Arrays.fill(moveOpen, false);
         }
         return accepted;
     }
@@ -336,6 +351,7 @@ public final class DeviceEvents implements InputDevice
         if (postedConnected)
         {
             accepted = send(DISCONNECT, 0, false, 0.0, 0.0);
+            Arrays.fill(moveOpen, false);
             if (accepted)
             {
                 postedConnected = false;
@@ -385,6 +401,56 @@ public final class DeviceEvents implements InputDevice
     {
         Arrays.fill(posted, false);
         Arrays.fill(postedAxes, 0.0);
+    }
+
+    /**
+     * Posts the position of a pointer: while the move event of the pointer still waits for its delivery and nothing
+     * that depends on the order was posted for the pointer since (an exit, a connection change), only its position
+     * is replaced, so that any number of moves between two frames take one event; otherwise the move event of the
+     * pointer is posted, or an event of the ring when that one still waits behind an exit.
+     *
+     * @param pointer The pointer index.
+     * @param x The horizontal device position.
+     * @param y The vertical device position.
+     * @return {@code true} if posted or merged, {@code false} if dropped.
+     */
+    private boolean sendMove(int pointer, double x, double y)
+    {
+        final MoveEvent move = moves[pointer];
+        final boolean sent;
+        if (moveOpen[pointer] && move.replace(x, y))
+        {
+            sent = true;
+        }
+        else if (move.start(x, y))
+        {
+            sent = postMove(pointer, move);
+        }
+        else
+        {
+            moveOpen[pointer] = false;
+            sent = send(MOVE, pointer, false, x, y);
+        }
+        return sent;
+    }
+
+    /**
+     * Posts the move event of a pointer, marked as waiting, or counts a drop.
+     *
+     * @param pointer The pointer index.
+     * @param move The move event of the pointer.
+     * @return {@code true} if posted, {@code false} if dropped.
+     */
+    private boolean postMove(int pointer, MoveEvent move)
+    {
+        final boolean sent = inbox.post(move);
+        moveOpen[pointer] = sent;
+        if (!sent)
+        {
+            move.cancel();
+            dropped.incrementAndGet();
+        }
+        return sent;
     }
 
     /**
@@ -517,6 +583,101 @@ public final class DeviceEvents implements InputDevice
                 default -> route.disconnect();
             }
             pending = false;
+        }
+    }
+
+    /**
+     * The move event of one pointer: posted once, it takes the position of every later move until its delivery, where
+     * it applies the last one.
+     */
+    private static final class MoveEvent implements InboxEvent
+    {
+        /** Runtime side of the device. */
+        private final DeviceRoute route;
+        /** Conversion of the pointer positions. */
+        private final PointerConversion conversion;
+        /** Pointer index. */
+        private final int pointer;
+        /** Horizontal device position, under the monitor of the event. */
+        private double x;
+        /** Vertical device position, under the monitor of the event. */
+        private double y;
+        /** {@code true} from the post until the delivery reads the position, under the monitor of the event. */
+        private boolean pending;
+
+        /**
+         * Creates the event.
+         *
+         * @param route The runtime side of the device.
+         * @param conversion The conversion of the pointer positions.
+         * @param pointer The pointer index.
+         */
+        MoveEvent(DeviceRoute route, PointerConversion conversion, int pointer)
+        {
+            this.route = route;
+            this.conversion = conversion;
+            this.pointer = pointer;
+        }
+
+        /**
+         * Replaces the position of the event if it still waits for its delivery. Platform thread.
+         *
+         * @param newX The horizontal device position.
+         * @param newY The vertical device position.
+         * @return {@code true} if replaced, {@code false} if the event does not wait.
+         */
+        synchronized boolean replace(double newX, double newY)
+        {
+            if (pending)
+            {
+                x = newX;
+                y = newY;
+            }
+            return pending;
+        }
+
+        /**
+         * Marks the event as waiting with a position, before its post. Platform thread.
+         *
+         * @param newX The horizontal device position.
+         * @param newY The vertical device position.
+         * @return {@code true} if marked, {@code false} if the event already waits.
+         */
+        synchronized boolean start(double newX, double newY)
+        {
+            final boolean free = !pending;
+            if (free)
+            {
+                x = newX;
+                y = newY;
+                pending = true;
+            }
+            return free;
+        }
+
+        /**
+         * Frees the event after a post the inbox rejected. Platform thread.
+         */
+        synchronized void cancel()
+        {
+            pending = false;
+        }
+
+        @Override
+        public void deliver()
+        {
+            final double deviceX;
+            final double deviceY;
+            synchronized (this)
+            {
+                deviceX = x;
+                deviceY = y;
+                pending = false;
+            }
+            route.applyMove(pointer,
+                            conversion.toLogicalX(deviceX),
+                            conversion.toLogicalY(deviceY),
+                            conversion.contains(deviceX, deviceY));
         }
     }
 }

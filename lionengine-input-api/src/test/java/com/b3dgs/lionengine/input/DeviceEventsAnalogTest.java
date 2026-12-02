@@ -151,8 +151,73 @@ final class DeviceEventsAnalogTest
     }
 
     /**
-     * Axis and pointer events share the ring: when it is full they are dropped and counted, and an axis value dropped
-     * is posted again.
+     * Any number of moves of a pointer between two frames take one event, the last position winning, so a press
+     * posted after them is never dropped; the moves of another pointer take their own event.
+     */
+    @Test
+    void testMovesMerged()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final DeviceEvents events = new DeviceEvents(inbox, 4);
+        final InputState state = new InputState(BINDINGS);
+        events.attach(state);
+
+        for (int i = 0; i < 5_000; i++)
+        {
+            assertTrue(events.move(0, i, -i));
+            assertTrue(events.move(1, 2.0 * i, 1.0));
+        }
+        assertTrue(events.press(Key.SPACE));
+        assertEquals(3, inbox.getPendingCount());
+        assertEquals(0L, events.getDroppedCount());
+
+        step(inbox, state);
+        assertEquals(4_999.0, state.getPointerX(0));
+        assertEquals(-4_999.0, state.getPointerY(0));
+        assertEquals(9_998.0, state.getPointerX(1));
+        assertEquals(Key.SPACE, state.getPressedCode());
+
+        assertTrue(events.move(0, 7.0, 8.0));
+        step(inbox, state);
+        assertEquals(7.0, state.getPointerX(0));
+        assertEquals(8.0, state.getPointerY(0));
+    }
+
+    /**
+     * A move posted after an exit of its pointer, or after a connection change, is delivered after it, never merged
+     * into a move that waits from before: the pointer ends inside, at the last position.
+     */
+    @Test
+    void testMoveAfterExitNotMerged()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final DeviceEvents events = new DeviceEvents(inbox, 8);
+        final InputState state = new InputState(BINDINGS);
+        events.attach(state);
+
+        assertTrue(events.move(0, 1.0, 1.0));
+        assertTrue(events.exit(0));
+        assertTrue(events.move(0, 2.0, 3.0));
+        assertTrue(events.move(0, 4.0, 5.0));
+        step(inbox, state);
+        assertEquals(4.0, state.getPointerX(0));
+        assertEquals(5.0, state.getPointerY(0));
+        assertTrue(state.isPointerInside(0));
+
+        assertTrue(events.move(0, 6.0, 6.0));
+        assertTrue(events.disconnect());
+        assertTrue(events.connect());
+        assertTrue(events.move(0, 9.0, 9.0));
+        step(inbox, state);
+        assertEquals(9.0, state.getPointerX(0));
+        assertTrue(state.isPointerInside(0));
+        assertEquals(0L, events.getDroppedCount());
+    }
+
+    /**
+     * The moves of a pointer are merged into its own event and do not take the ring; the other events share the ring:
+     * when it is full they are dropped and counted, as a move the inbox rejects, and an axis value dropped is posted
+     * again.
      */
     @Test
     void testDropped()
@@ -163,10 +228,19 @@ final class DeviceEventsAnalogTest
         events.attach(state);
 
         assertTrue(events.move(0, 1.0, 1.0));
-        assertFalse(events.move(0, 2.0, 2.0));
-        assertFalse(events.exit(0));
+        assertTrue(events.move(0, 2.0, 2.0));
+        assertTrue(events.exit(0));
         assertFalse(events.axis(GamepadAxis.RIGHT_TRIGGER, 1.0));
-        assertEquals(3L, events.getDroppedCount());
+        // A move after the exit cannot be merged into the move that waits before it: it needs the ring, which is full.
+        assertFalse(events.move(0, 3.0, 3.0));
+        assertEquals(2L, events.getDroppedCount());
+
+        // An inbox of one event: the first move takes it, the move of another pointer is rejected and counted.
+        final DeviceEvents small = new DeviceEvents(new InboxSpy(1), 4);
+        assertTrue(small.move(0, 1.0, 1.0));
+        assertFalse(small.move(1, 1.0, 1.0));
+        assertTrue(small.move(0, 2.0, 2.0));
+        assertEquals(1L, small.getDroppedCount());
 
         step(inbox, state);
         assertTrue(events.axis(GamepadAxis.RIGHT_TRIGGER, 1.0));
