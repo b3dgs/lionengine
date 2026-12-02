@@ -30,6 +30,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 - Use the canonical type names of ADR-0037 for the concepts it lists.
 - No `java.util.function`, `Optional`, streams or `java.time` in shared public APIs or hot paths: callbacks are small role-named interfaces with one abstract method (`SceneFactory<C>`, `TransitionCondition<C>`, `CloseListener`), absence is `null` plus a `has...` check, documented.
 - Interfaces carry no `I` prefix and implementations no `Impl` suffix: an implementation is named by what distinguishes it (`AwtPlatform`, `FileProvider`, `FakeAudioBackend`).
+- Listeners are registered with `addXxxListener` and `removeXxxListener` where several observers are legitimate at once, and with a single `setXxxListener` (`null` clears it) where one owner consumes the events; the Javadoc says which (ADR-0155).
 - Listeners are `XxxListener` with `onYyy` methods; factories `XxxFactory` with `create`; exceptions `XxxException` extending `RuntimeException`.
 - Engine value types are `final` classes or records (records are verified on API 21, ADR-0044); no record reflection.
 
@@ -43,6 +44,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 
 - The owner of every closable resource is documented; the owner closes it.
 - Closing and releasing are idempotent unless the Javadoc says otherwise.
+- A public type that owns a thread, a socket, a device or another resource of the system implements `AutoCloseable`, its `close()` throwing no checked exception; a type that only gives back engine handles keeps a plain `close()`, and `release()` is the word for a reference-counted handle (ADR-0155).
 - Caches use explicit reference counting and release, no weak references, no automatic eviction by default; reloading only for context loss and explicit development reload (ADR-0019).
 - No finalizers or `Cleaner` (ADR-0019).
 
@@ -58,7 +60,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 
 ## Concurrency
 
-- One runtime thread owns the loop, the update phase, the world, the caches and by default the render phase; the platform runs the loop on the thread it requires (ADR-0018). Every public type documents its thread; the default is "not thread-safe, owned by the runtime thread". The engine starts no thread by itself. Platform events reach the runtime thread through the inbox at the start of an iteration. Caches check it: the thread of their first operation owns them, and another thread is refused with `IllegalStateException` (`ThreadConfinement`, ADR-0055).
+- One runtime thread owns the loop, the update phase, the world, the caches and by default the render phase; the platform runs the loop on the thread it requires (ADR-0018). Every public type documents its thread; the default is "not thread-safe, owned by the runtime thread". A shared module starts no thread on its own; a platform, an audio backend or an input adapter starts only the threads its Javadoc documents, named `lionengine-...` (ADR-0155). Platform events reach the runtime thread through the inbox at the start of an iteration. Caches check it: the thread of their first operation owns them, and another thread is refused with `IllegalStateException` (`ThreadConfinement`, ADR-0055).
 
 ## Data files
 

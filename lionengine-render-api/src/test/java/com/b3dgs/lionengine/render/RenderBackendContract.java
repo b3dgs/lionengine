@@ -45,6 +45,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created
  * with.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class RenderBackendContract
 {

@@ -31,6 +31,8 @@ import java.util.List;
  * The logical screen has the size of the image unless {@link #setFrame(int, int, int, int)} places the image in it;
  * the indexes are given row by row from the top, and written in the interlaced order when asked.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class GifWriter
 {

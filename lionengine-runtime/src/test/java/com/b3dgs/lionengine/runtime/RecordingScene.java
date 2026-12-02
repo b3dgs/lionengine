@@ -28,6 +28,8 @@ import java.util.Map;
  * so that the order of calls across scenes can be checked. An action can run after a method is recorded (to request a
  * switch from inside a scene), and one method can be made to fail. Published in the {@code runtime} test JAR.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class RecordingScene implements Scene
 {

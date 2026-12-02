@@ -34,6 +34,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * driver, so that all implementations honor the same contract. The created driver must run its iterations without
  * failing.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class LoopDriverContract
 {

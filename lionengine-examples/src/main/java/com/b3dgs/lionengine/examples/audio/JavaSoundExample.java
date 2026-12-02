@@ -103,8 +103,7 @@ public final class JavaSoundExample
         log.setLevel(LogLevel.INFO);
         final Idle idle = new Idle();
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, idle, idle);
-        final JavaSoundBackend backend = new JavaSoundBackend(loop.getInbox());
-        try
+        try (JavaSoundBackend backend = new JavaSoundBackend(loop.getInbox()))
         {
             final Jingle jingle = start(backend);
             while (!jingle.isDone())
@@ -113,10 +112,6 @@ public final class JavaSoundExample
                 LockSupport.parkNanos(ITERATION_NANOS);
             }
             log.log(LogLevel.INFO, "Notes played:", jingle.getPlayed());
-        }
-        finally
-        {
-            backend.close();
         }
     }
 

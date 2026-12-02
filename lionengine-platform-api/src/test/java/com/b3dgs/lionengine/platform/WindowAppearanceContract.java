@@ -32,6 +32,8 @@ import org.junit.jupiter.api.Test;
  * appearance with no title and no icon set. The values given are read back as they were given; what the window system
  * does with them is checked by the platform tests of each implementation.
  * </p>
+ *
+ * @since 11.0.0
  */
 public abstract class WindowAppearanceContract
 {

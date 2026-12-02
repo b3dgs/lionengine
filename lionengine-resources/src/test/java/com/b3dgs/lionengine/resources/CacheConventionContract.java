@@ -50,6 +50,7 @@ import org.junit.jupiter.api.Test;
  * </p>
  *
  * @param <H> The type of the handle returned by an acquisition.
+ * @since 11.0.0
  */
 public abstract class CacheConventionContract<H>
 {

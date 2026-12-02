@@ -39,6 +39,8 @@ import java.util.Map;
  * the texture size, and lose every object as a context loss would. Shaders compile and programs link unless refused;
  * every name of a uniform is active. Single-threaded, as a context.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class FakeGl implements Gl
 {

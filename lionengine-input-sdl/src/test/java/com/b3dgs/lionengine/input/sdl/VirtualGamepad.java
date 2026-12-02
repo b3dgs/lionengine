@@ -34,6 +34,8 @@ import com.b3dgs.lionengine.input.GamepadAxis;
  * millisecond or so: a change undone before that is not seen, so a test waits for each change to reach the game before
  * the next one. Any thread.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class VirtualGamepad implements AutoCloseable
 {

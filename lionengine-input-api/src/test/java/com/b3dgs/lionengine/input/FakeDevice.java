@@ -29,6 +29,8 @@ import com.b3dgs.lionengine.Inbox;
  * allocates nothing, at most {@link #CAPACITY} posts may wait for one delivery, a press of a pressed code (key repeat)
  * is not posted. Posts come from one thread at a time (the test thread, or one producer thread).
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class FakeDevice implements InputDevice
 {

@@ -173,7 +173,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
  *
  * @since 11.0.0
  */
-public final class ClientWorld
+public final class ClientWorld implements AutoCloseable
 {
     /** The snapshot tick before any snapshot is applied. */
     public static final int NO_SNAPSHOT = -1;
@@ -581,6 +581,7 @@ public final class ClientWorld
      *
      * @throws IllegalStateException If the world is flushing.
      */
+    @Override
     public void close()
     {
         if (!closed)

@@ -25,6 +25,8 @@ package com.b3dgs.lionengine.network;
  * ({@code 0} by default); a start near {@code Long.MAX_VALUE} checks that the code compares times by difference, as
  * {@code System.nanoTime} requires. Test thread; not thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
 public final class ControllableNetworkTime implements NetworkTime
 {
