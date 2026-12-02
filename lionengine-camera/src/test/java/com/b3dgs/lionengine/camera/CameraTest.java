@@ -460,6 +460,50 @@ final class CameraTest
         assertRefused(camera, () -> camera.getViewRectangle(alpha), message);
         assertRefused(camera, () -> camera.getPixelX(alpha), message);
         assertRefused(camera, () -> camera.getPixelY(alpha), message);
+        assertRefused(camera, () -> camera.getViewTransformScale(alpha), message);
+        assertRefused(camera, () -> camera.getViewTransformOffsetX(alpha, true), message);
+        assertRefused(camera, () -> camera.getViewTransformOffsetY(alpha, false), message);
+        assertRefused(camera, () -> camera.getViewRectangleX(alpha), message);
+        assertRefused(camera, () -> camera.getViewRectangleY(alpha), message);
+        assertRefused(camera, () -> camera.getViewRectangleWidth(alpha), message);
+        assertRefused(camera, () -> camera.getViewRectangleHeight(alpha), message);
+    }
+
+    /**
+     * The primitive reads give the components of the view transform and of the view rectangle bit for bit, with and
+     * without the shake, while scrolling, zooming and shaking (ADR-0156).
+     *
+     * @param alpha The factor.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        0.0, 0.25, 0.5, 0.75, 1.0
+    })
+    void testPrimitiveReads(double alpha)
+    {
+        final Camera camera = create();
+        camera.setPosition(2.0, 3.0);
+        camera.shake(0.5, 30.0, 10.0);
+        camera.update(1.0 / 60.0);
+        camera.capture();
+        camera.translate(1.5, -0.75);
+        camera.setZoom(2.0);
+        camera.update(1.0 / 60.0);
+        final ViewTransform shaken = camera.getViewTransform(alpha, true);
+        final ViewTransform steady = camera.getViewTransform(alpha, false);
+        final ViewRectangle rectangle = camera.getViewRectangle(alpha);
+
+        assertTrue(camera.isShaking());
+        assertEquals(shaken.scale(), camera.getViewTransformScale(alpha));
+        assertEquals(shaken.offsetX(), camera.getViewTransformOffsetX(alpha, true));
+        assertEquals(shaken.offsetY(), camera.getViewTransformOffsetY(alpha, true));
+        assertEquals(steady.offsetX(), camera.getViewTransformOffsetX(alpha, false));
+        assertEquals(steady.offsetY(), camera.getViewTransformOffsetY(alpha, false));
+        assertEquals(rectangle.x(), camera.getViewRectangleX(alpha));
+        assertEquals(rectangle.y(), camera.getViewRectangleY(alpha));
+        assertEquals(rectangle.width(), camera.getViewRectangleWidth(alpha));
+        assertEquals(rectangle.height(), camera.getViewRectangleHeight(alpha));
     }
 
     /**

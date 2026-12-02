@@ -40,10 +40,11 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 3. Zoom animation (`REQ-CAM-002`).
 4. Shake (`REQ-CAM-006`).
 5. Bounds clamp, then dead zone and follow offset (`REQ-CAM-010`).
+6. Primitive reads of the view (`REQ-CAM-001`, `REQ-CAM-007`, [ADR-0156](../decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md)).
 
 ## State (2026-11-30)
 
-Batches 1 to 5 are done; the feature is complete. Rotation stays deferred (ADR-0029).
+Batches 1 to 6 are done; the feature is complete. Rotation stays deferred (ADR-0029).
 
 Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp, with the example `CameraExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) (owner answers and delegation of the batch):
 
@@ -92,6 +93,14 @@ Batch 5 (2026-11-30), bounds clamp, dead zone and follow offset, with the exampl
 - Follow offset: `getFollow().setOffset(x, y)` in meters, finite, `CameraFollow.DEFAULT_OFFSET` `0`, added to the target before the dead zone; the snap distance is measured to `target + offset`, and a snap centers on it, ignoring the dead zone.
 - Refusals: an edge not finite or unordered, a dead zone fraction outside `[0, 1]` or `NaN`, an offset not finite; an offset overflowing the position at an `update` or a `snap`; `IllegalArgumentException`, nothing changed.
 - Tests: `CameraBoundsTest` (each edge at five zoom values, centering on a larger view on one or both axes and on degenerate bounds, the clamp at the next update, view size changes, following with smoothing, a zoom animation with and without an anchor, frames inside while zooming, snaps, the shake outside, refusals, huge bounds), `CameraDeadZoneTest` (no zone, the zone edge at three fractions, one axis, the zone with the zoom and with smoothing, the offset, the snap and the snap distance on the offset point, refusals, overflow), `CameraAllocationTest` (10,000 steps following with a dead zone, an offset and smoothing inside bounds while zooming and shaking, with snaps), `CameraBoundsExampleTest`; the batch 2 tests moved to `CameraFollow`; device test `CameraTest` on API 21.
+
+Batch 6 (2026-12-02), primitive reads of the view, from the owner's answer to `OQ-197` point 4 ([`ADR-0156`](../decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md)); the example `CameraExample` draws with them.
+
+- `getViewTransformScale(alpha)`, `getViewTransformOffsetX(alpha, includeShake)` and `getViewTransformOffsetY(alpha, includeShake)` give the components of `getViewTransform(alpha, includeShake)`: `screenX = worldX * scale + offsetX`, `screenY = offsetY - worldY * scale`.
+- `getViewRectangleX(alpha)`, `getViewRectangleY(alpha)`, `getViewRectangleWidth(alpha)` and `getViewRectangleHeight(alpha)` give the components of `getViewRectangle(alpha)`, shake included. `getViewRectangleWidth(alpha)` is the width shown by the frame, zoom included; `getViewWidth()` stays the width at zoom `1`.
+- Each is a `double`, the same bits as the record, and allocates nothing: the read for code that runs every frame, since a record per call is an allocation on Android. An `alpha` outside `[0, 1]` is refused. Unlike the records, they do not refuse a view that overflows `double`: the value is then infinite or NaN.
+- The records keep their contract. `composition` still hands a `ViewTransform` to the render code of a view (ADR-0149).
+- Tests: `CameraTest` (`testPrimitiveReads` at five `alpha` values while scrolling, zooming and shaking, with and without the shake; the refused `alpha`), `CameraAllocationTest` (the primitive reads in the 10,000 steps and frames), `CameraExampleTest`.
 
 ## Lifecycle and concurrency
 

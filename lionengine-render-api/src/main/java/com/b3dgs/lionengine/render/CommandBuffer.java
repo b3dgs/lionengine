@@ -628,6 +628,66 @@ public final class CommandBuffer
     }
 
     /**
+     * Reads every value of the entry at a rank of the drawing order into a holder, with one check of the rank: the
+     * read path of a render backend, which calls it once per entry instead of one checked getter per value (ADR-0156).
+     * The values are those the getters return for {@link #getEntry(int)} of the same rank.
+     *
+     * @param rank The rank in drawing order, in {@code [0, size())}.
+     * @param target The holder to fill (never {@code null}).
+     * @throws IllegalArgumentException If {@code target} is {@code null}.
+     * @throws IndexOutOfBoundsException If {@code rank} is outside {@code [0, size())}.
+     */
+    public void read(int rank, RenderCommand target)
+    {
+        if (target == null)
+        {
+            throw new IllegalArgumentException("Target must not be null");
+        }
+        final int entry = getEntry(rank);
+        target.texture = textures[entry];
+        target.sourceX = sourceX[entry];
+        target.sourceY = sourceY[entry];
+        target.sourceWidth = sourceWidth[entry];
+        target.sourceHeight = sourceHeight[entry];
+        target.x = positionX[entry];
+        target.y = positionY[entry];
+        target.scaleX = scaleX[entry];
+        target.scaleY = scaleY[entry];
+        target.rotation = rotations[entry];
+        target.pivotX = pivotX[entry];
+        target.pivotY = pivotY[entry];
+        target.tint = tints[entry];
+        target.alpha = alphas[entry];
+        target.layer = layers[entry];
+        readViewport(entryViewports[entry], target);
+    }
+
+    /**
+     * Reads a viewport into a holder.
+     *
+     * @param index The index of the viewport, {@link #FRAME} for the whole frame.
+     * @param target The holder to fill.
+     */
+    private void readViewport(int index, RenderCommand target)
+    {
+        if (index == FRAME)
+        {
+            target.viewportX = 0;
+            target.viewportY = 0;
+            target.viewportWidth = logicalWidth;
+            target.viewportHeight = logicalHeight;
+        }
+        else
+        {
+            final int offset = index * VIEWPORT_FIELDS;
+            target.viewportX = viewports[offset + FIELD_X];
+            target.viewportY = viewports[offset + FIELD_Y];
+            target.viewportWidth = viewports[offset + FIELD_WIDTH];
+            target.viewportHeight = viewports[offset + FIELD_HEIGHT];
+        }
+    }
+
+    /**
      * Returns one value of the viewport of an entry.
      *
      * @param entry The entry index.
