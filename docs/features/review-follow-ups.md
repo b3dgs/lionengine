@@ -65,6 +65,10 @@ Batch 1 done (2026-12-02, [ADR-0160](../decisions/0160-mixer-lock-released-while
 
 Batch 4 done (2026-12-02, [ADR-0161](../decisions/0161-pointer-moves-merged-into-one-event-per-pointer.md)): one move event per pointer takes the last position of the moves posted since its last delivery; a move after an exit of its pointer or a connection change is never merged into an earlier one. No document requires the positions in between. Measure: 5,000 moves of two pointers then a press in one frame took 10,001 events, of which the ring of 1,024 dropped most and the press with them; they now take three events and nothing is dropped (`DeviceEventsAnalogTest.testMovesMerged`).
 
+Batch 5 done (2026-12-02): `PlatformRequirement.require(available, reason)` of the `core` test JAR skips a platform test that cannot run, and fails it under the `platform-tests` profile, which sets `lionengine.platform.required`; the AWT, LWJGL, GLFW and example tests ask through it (19 test classes). `LwjglFixtures` tries the GLFW start for up to two seconds, since the X server of `xvfb-run` resets between two test classes: a failed attempt used to skip the class silently. The contract tests an adapter cannot run (axes and hot-plug on a keyboard) stay skipped: they do not depend on the display. The tag names were already one constant per module.
+
+Batch 9 dropped (2026-12-02): the allocation tests it asked for exist, inside the test class of each type rather than in a class of their own (`CommandBufferTest`, `SpriteTest`, `BitmapFontTest` and `InputStateLoopTest` each have a steady-state allocation test, `TileMapAllocationTest` covers the map, `SoftwareMixerTest` the mixer, `GlRenderBackendTest` the OpenGL renderer); the review finding P12 was wrong. Only `AwtFrame.draw` has none: batch 3 adds it.
+
 The other batches are not done. The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
 
 ## Acceptance criteria
