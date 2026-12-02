@@ -24,7 +24,6 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
@@ -57,7 +56,7 @@ public final class Game extends ShowcaseGame
     /**
      * Creates the game on a platform, with its menu active once the loop starts.
      *
-     * @param platform The platform, with the render backend attached, not started.
+     * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
      * @param clock The clock of the loop.
      * @param log The log of the game.
@@ -73,7 +72,7 @@ public final class Game extends ShowcaseGame
      * Creates the game on a platform with its files read from given resources, with its menu active once the loop
      * starts: on Android, the assets of the application (ADR-0145).
      *
-     * @param platform The platform, with the render backend attached, not started.
+     * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
      * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
      * @param clock The clock of the loop.
@@ -88,9 +87,9 @@ public final class Game extends ShowcaseGame
                               Log log,
                               long seed)
     {
-        final Game game = new Game(platform, renderer.getTextureStore(), resources);
+        final Game game = new Game(platform, renderer, resources, clock, log);
         final Runnable input = game.controls::advance;
-        game.open(renderer, clock, log, input, new MenuScene(game), new MatchScene(game, seed));
+        game.open(input, new MenuScene(game), new MatchScene(game, seed));
         return game;
     }
 
@@ -109,13 +108,15 @@ public final class Game extends ShowcaseGame
      * Creates the game and loads the images.
      *
      * @param platform The platform.
-     * @param textures The textures of the render backend.
+     * @param renderer The render backend of the platform.
      * @param resources The resources of the files.
+     * @param clock The clock of the loop.
+     * @param log The log of the game.
      */
-    private Game(Platform platform, TextureStore textures, Resources resources)
+    private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
     {
-        super(platform, WIDTH, HEIGHT, COMMANDS);
-        assets = new Assets(resources, textures);
+        super(platform, renderer, COMMANDS, clock, log);
+        assets = new Assets(resources, renderer.getTextureStore());
         sounds = new Sounds(resources);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
@@ -137,12 +138,7 @@ public final class Game extends ShowcaseGame
     public void attach(AudioBackend backend)
     {
         sounds.attach(backend, settings);
-    }
-
-    @Override
-    public void setAudioPaused(boolean paused)
-    {
-        sounds.setPaused(paused);
+        attachAudio(sounds.getAudio());
     }
 
     @Override

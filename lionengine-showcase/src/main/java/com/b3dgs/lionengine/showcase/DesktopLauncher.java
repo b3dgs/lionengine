@@ -174,8 +174,8 @@ public final class DesktopLauncher
         /**
          * Creates the game.
          *
-         * @param platform The platform, with the render backend attached, not started.
-         * @param renderer The render backend.
+         * @param platform The platform, not started; the game attaches the render backend to it.
+         * @param renderer The render backend of the platform.
          * @param log The log of the game.
          * @return The game.
          */

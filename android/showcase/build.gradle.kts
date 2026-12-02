@@ -189,6 +189,7 @@ dependencies {
         "pathfinding",
         "camera",
         "audio-codec-ogg",
+        "composition",
     )
     for (module in gameModules) {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
