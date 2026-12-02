@@ -24,7 +24,7 @@ Any engine behavior; the first release itself (artifacts go to Maven Central, sn
 3. **Build configuration:** JUnit 6, latest stable release (ADR-0050); JaCoCo; Javadoc with doclint `all` failing on warnings; sources and Javadoc JARs; compiler release for shared modules `--release 21` (ADR-0044); desktop-only modules use 25.
 4. **Android build** (`android/`, Gradle, ADR-0012): consumes the Maven artifacts of the shared modules, a verification module that really runs D8 on them, core library desugaring enabled. Lint `NewApi` is an error (the batch verifies the setting is accepted by the Android Gradle Plugin version used), and the shared modules' platform tests run on an API 21 emulator (ADR-0044). The batch records the D8/R8, Android Gradle Plugin, JDK and emulator image versions and the first R8 release-build result in [`../android-compatibility.md`](../android-compatibility.md).
 5. **Checks run in CI** (GitHub Actions, adapted from `master` `ci-cd.yml`):
-   - Maven build and tests on JDK 25, Linux (blocking); Windows and macOS (non-blocking at this batch, blocking since ADR-0151) (`REQ-SUPPORT-001`);
+   - Maven build and tests on JDK 25, Linux (blocking); Windows and macOS (non-blocking at this batch, blocking since ADR-0152) (`REQ-SUPPORT-001`);
    - `radial-encapsulation-maven-plugin` with `maxViolations` 0 in every module;
    - a module-dependency check: each module's declared dependencies are within its row of `modules.md`; test-scope dependencies only on the test JARs of modules it already depends on, and on `test-support` when `test-support` does not depend on it (ADR-0045);
    - `python3 -I scripts/check-docs.py` (already present);

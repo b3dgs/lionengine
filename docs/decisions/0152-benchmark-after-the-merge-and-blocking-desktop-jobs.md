@@ -1,4 +1,4 @@
-# ADR-0151 — CI: the benchmark trend job after the merge only, and the Windows and macOS jobs blocking
+# ADR-0152 — CI: the benchmark trend job after the merge only, and the Windows and macOS jobs blocking
 
 - Status: ACCEPTED
 - Date: 2026-12-02

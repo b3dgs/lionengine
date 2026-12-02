@@ -169,7 +169,7 @@ several documents. To find the stale mentions, grep before editing, for example
   when the batch is complete, with the headings of `PULL_REQUEST_TEMPLATE.md`; then subscribe to its activity.
 - [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the `linux` job (build, tests,
   Sonar quality gate, documentation and structural checks), the `android` job and the two `desktop` jobs (Windows, macOS;
-  blocking since ADR-0151) of the same run pass. The `benchmark` job does not run on a pull request: a batch that
+  blocking since ADR-0152) of the same run pass. The `benchmark` job does not run on a pull request: a batch that
   touches a benchmarked path starts `build.yml` by hand on its branch to read it. A pull request of
   documentation only (`docs/`, `.claude/`, `local-agents/`, root Markdown files) runs no `build.yml`:
   `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only if the CI cannot;
