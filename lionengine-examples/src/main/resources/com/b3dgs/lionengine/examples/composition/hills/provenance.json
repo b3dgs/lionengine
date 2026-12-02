@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-hills-assets.py, deterministic",
+  "model": "none: drawn and written by the script, no AI model, no third-party material",
+  "date": "2026-12-02",
+  "comment": "Level and images of the example PlatformGameExample (ADR-0151): a Tiled level of 48 by 12 tiles with its tileset (every tile solid) and an object layer holding the start of the hero, four 16 by 16 tiles, a 320 by 180 sky, a 320 by 96 ridge of hills and a 16 by 16 hero, as PNG."
+}
