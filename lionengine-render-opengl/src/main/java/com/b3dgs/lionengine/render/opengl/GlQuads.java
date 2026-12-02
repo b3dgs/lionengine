@@ -16,50 +16,51 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import java.nio.ByteOrder;
+
 import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Vertices of the entries of a command buffer, as drawn by the sprite program (ADR-0026, ADR-0114,
- * REQ-SPRITE-010).
+ * REQ-SPRITE-010, REQ-PERF-002).
  *
  * <p>
  * Each entry is a quad of four vertices: top-left, top-right, bottom-right and bottom-left of its source rectangle,
- * limited to the part inside its texture. Each vertex holds {@link #FLOATS_PER_VERTEX} values: its position in
- * logical-frame pixels (X right, Y down), its texture coordinate (from the top-left corner of the texture), and its
- * color, the tint's red, green and blue in {@code [0, 1]} and the opacity (the alpha of the tint times the alpha of the
- * entry). The position is that of the AWT renderer: the pivot at the entry's position offset by its viewport, rotated
+ * limited to the part inside its texture. Each vertex holds {@link #WORDS_PER_VERTEX} 32-bit words,
+ * {@link #VERTEX_BYTES} bytes: its position in logical-frame pixels (X right, Y down) and its texture coordinate (from
+ * the top-left corner of the texture), four {@code float} values stored by their bits, then its color, four unsigned
+ * bytes in the order red, green, blue, opacity in memory (read normalized by the sprite program): the tint's red, green
+ * and blue, and the opacity, the alpha of the tint times the alpha of the entry rounded to the nearest of the 256
+ * steps. The color word is written in the native byte order, the order of the buffer the words are copied into. The
+ * position is that of the AWT renderer: the pivot at the entry's position offset by its viewport, rotated
  * counter-clockwise on screen, scaled. The array is filled from the start and reused; nothing is allocated after the
  * creation. Thread: the runtime thread.
  * </p>
  */
 final class GlQuads
 {
-    /** Values of a vertex: position, texture coordinate, color. */
-    static final int FLOATS_PER_VERTEX = 8;
+    /** Words of a vertex: position, texture coordinate, color. */
+    static final int WORDS_PER_VERTEX = 5;
+    /** Bytes of a vertex. */
+    static final int VERTEX_BYTES = WORDS_PER_VERTEX * Integer.BYTES;
     /** Vertices of a quad. */
     static final int VERTICES_PER_QUAD = 4;
-    /** Values of a quad. */
-    static final int FLOATS_PER_QUAD = FLOATS_PER_VERTEX * VERTICES_PER_QUAD;
+    /** Words of a quad. */
+    static final int WORDS_PER_QUAD = WORDS_PER_VERTEX * VERTICES_PER_QUAD;
     /** Offset of the texture coordinate in a vertex. */
-    private static final int TEX_COORD = 2;
-    /** Offset of the red value in a vertex. */
-    private static final int RED = 4;
-    /** Offset of the green value in a vertex. */
-    private static final int GREEN = 5;
-    /** Offset of the blue value in a vertex. */
-    private static final int BLUE = 6;
-    /** Offset of the opacity in a vertex. */
-    private static final int OPACITY = 7;
-    /** Shift of the alpha channel of a tint. */
+    static final int TEX_COORD = 2;
+    /** Offset of the color in a vertex. */
+    static final int COLOR = 4;
+    /** Shift of the alpha channel of a tint, and of the highest byte of a word. */
     private static final int ALPHA_SHIFT = 24;
-    /** Shift of the red channel of a tint. */
+    /** Shift of the red channel of a tint, and of the second byte of a word. */
     private static final int RED_SHIFT = 16;
-    /** Shift of the green channel of a tint. */
+    /** Shift of the green channel of a tint, and of the third byte of a word. */
     private static final int GREEN_SHIFT = 8;
     /** Mask of a channel. */
     private static final int CHANNEL = 0xFF;
-    /** Maximum value of a channel. */
-    private static final double CHANNEL_MAX = 255.0;
+    /** Half a step of a channel, added before a truncation to round to the nearest step. */
+    private static final double HALF_STEP = 0.5;
     /** Rank of the top-right vertex. */
     private static final int TOP_RIGHT = 1;
     /** Rank of the bottom-right vertex. */
@@ -67,8 +68,34 @@ final class GlQuads
     /** Rank of the bottom-left vertex. */
     private static final int BOTTOM_LEFT = 3;
 
-    /** Vertex values of the quads. */
-    private final float[] vertices;
+    /**
+     * Returns the word whose four bytes, stored in a byte order, are red, green, blue and opacity in memory order.
+     *
+     * @param red The red, {@code [0, 255]}.
+     * @param green The green, {@code [0, 255]}.
+     * @param blue The blue, {@code [0, 255]}.
+     * @param opacity The opacity, {@code [0, 255]}.
+     * @param order The byte order the word is stored in.
+     * @return The word.
+     */
+    static int pack(int red, int green, int blue, int opacity, ByteOrder order)
+    {
+        final int word;
+        if (order == ByteOrder.LITTLE_ENDIAN)
+        {
+            word = opacity << ALPHA_SHIFT | blue << RED_SHIFT | green << GREEN_SHIFT | red;
+        }
+        else
+        {
+            word = red << ALPHA_SHIFT | green << RED_SHIFT | blue << GREEN_SHIFT | opacity;
+        }
+        return word;
+    }
+
+    /** Byte order of the color words. */
+    private final ByteOrder order = ByteOrder.nativeOrder();
+    /** Vertex words of the quads. */
+    private final int[] vertices;
     /** Maximum number of quads. */
     private final int capacity;
     /** Number of quads. */
@@ -90,7 +117,7 @@ final class GlQuads
     GlQuads(int capacity)
     {
         this.capacity = capacity;
-        vertices = new float[capacity * FLOATS_PER_QUAD];
+        vertices = new int[capacity * WORDS_PER_QUAD];
     }
 
     /**
@@ -125,11 +152,11 @@ final class GlQuads
             final float s1 = (float) (right / (double) textureWidth);
             final float t0 = (float) (top / (double) textureHeight);
             final float t1 = (float) (bottom / (double) textureHeight);
-            final int base = size * FLOATS_PER_QUAD;
+            final int base = size * WORDS_PER_QUAD;
             vertex(base, x0, y0, s0, t0);
-            vertex(base + TOP_RIGHT * FLOATS_PER_VERTEX, x1, y0, s1, t0);
-            vertex(base + BOTTOM_RIGHT * FLOATS_PER_VERTEX, x1, y1, s1, t1);
-            vertex(base + BOTTOM_LEFT * FLOATS_PER_VERTEX, x0, y1, s0, t1);
+            vertex(base + TOP_RIGHT * WORDS_PER_VERTEX, x1, y0, s1, t0);
+            vertex(base + BOTTOM_RIGHT * WORDS_PER_VERTEX, x1, y1, s1, t1);
+            vertex(base + BOTTOM_LEFT * WORDS_PER_VERTEX, x0, y1, s0, t1);
             color(base, command.getTint(), command.getAlpha());
             size++;
         }
@@ -171,10 +198,10 @@ final class GlQuads
      */
     private void vertex(int offset, double x, double y, float s, float t)
     {
-        vertices[offset] = (float) (originX + cos * x + sin * y);
-        vertices[offset + 1] = (float) (originY - sin * x + cos * y);
-        vertices[offset + TEX_COORD] = s;
-        vertices[offset + TEX_COORD + 1] = t;
+        vertices[offset] = Float.floatToRawIntBits((float) (originX + cos * x + sin * y));
+        vertices[offset + 1] = Float.floatToRawIntBits((float) (originY - sin * x + cos * y));
+        vertices[offset + TEX_COORD] = Float.floatToRawIntBits(s);
+        vertices[offset + TEX_COORD + 1] = Float.floatToRawIntBits(t);
     }
 
     /**
@@ -182,21 +209,19 @@ final class GlQuads
      *
      * @param base The offset of the quad.
      * @param tint The tint, {@code 0xAARRGGBB}.
-     * @param alpha The alpha of the entry.
+     * @param alpha The alpha of the entry, {@code [0, 1]}.
      */
     private void color(int base, int tint, float alpha)
     {
-        final float red = (float) (((tint >> RED_SHIFT) & CHANNEL) / CHANNEL_MAX);
-        final float green = (float) (((tint >> GREEN_SHIFT) & CHANNEL) / CHANNEL_MAX);
-        final float blue = (float) ((tint & CHANNEL) / CHANNEL_MAX);
-        final float opacity = (float) ((tint >>> ALPHA_SHIFT) / CHANNEL_MAX * alpha);
+        final int opacity = (int) ((tint >>> ALPHA_SHIFT) * (double) alpha + HALF_STEP);
+        final int color = pack((tint >> RED_SHIFT) & CHANNEL,
+                               (tint >> GREEN_SHIFT) & CHANNEL,
+                               tint & CHANNEL,
+                               opacity,
+                               order);
         for (int i = 0; i < VERTICES_PER_QUAD; i++)
         {
-            final int offset = base + i * FLOATS_PER_VERTEX;
-            vertices[offset + RED] = red;
-            vertices[offset + GREEN] = green;
-            vertices[offset + BLUE] = blue;
-            vertices[offset + OPACITY] = opacity;
+            vertices[base + i * WORDS_PER_VERTEX + COLOR] = color;
         }
     }
 
@@ -221,11 +246,11 @@ final class GlQuads
     }
 
     /**
-     * Returns the vertex values, {@link #size()} quads of {@link #FLOATS_PER_QUAD} values from the start.
+     * Returns the vertex words, {@link #size()} quads of {@link #WORDS_PER_QUAD} words from the start.
      *
-     * @return The values, not copied.
+     * @return The words, not copied.
      */
-    float[] getVertices()
+    int[] getVertices()
     {
         return vertices;
     }
