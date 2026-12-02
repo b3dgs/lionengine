@@ -6,7 +6,7 @@
 # Two workflows merge, each through merge-agent-pr.yml (the merge itself, the deletion of the head branch and the
 # build of the merged branch; its notes hold the rules of the merge):
 # - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, ccr-*) that changes more than
-#   documentation, once the "linux" and "android" jobs of that same run pass on its merge result. "linux" fails with
+#   documentation, once the "linux", "android" and "desktop" jobs of that same run pass on its merge result. "linux" fails with
 #   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
 #   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 21 emulator tests
 #   (ADR-0044). Nothing is built twice and no job waits for another workflow.
@@ -15,7 +15,7 @@
 #   build.yml run, a local/* pull request labeled "cloud-reviewed" (ADR-0053) and a draft made ready. For these two
 #   events, when the pull request changes more than documentation, the "verify" job builds the merge result of that
 #   moment (Maven build and tests, then the module, API index and provenance checks) and the "wait" job waits for
-#   the "linux" and "android" checks of build.yml on the head commit. A failed, skipped or late check leaves the pull
+#   the "linux", "android" and two "desktop" checks of build.yml on the head commit. A failed, skipped or late check leaves the pull
 #   request open; a new push, or a re-run of the failed job after the checks succeed, merges it.
 #
 # Notes:
@@ -140,15 +140,15 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - name: Wait for the build with the Sonar quality gate and the Android/DEX job of the pull request
+      - name: Wait for the build with the Sonar quality gate, the Android/DEX job and the desktop jobs of the pull request
         run: |
-          for check in linux android; do
+          for check in linux android "desktop (windows-latest)" "desktop (macos-latest)"; do
             while true; do
               if [ "$SECONDS" -ge 2400 ]; then
                 echo "::error::The $check check did not complete in time. The pull request is not merged."
                 exit 1
               fi
-              result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?check_name=$check" \
+              result=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" -f check_name="$check" \
                 --jq '.check_runs | sort_by(.started_at) | last | "\(.status) \(.conclusion)"')
               case "$result" in
                 "completed success")
