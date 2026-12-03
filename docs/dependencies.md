@@ -48,4 +48,4 @@ Note on `desugar_jdk_libs`: it is distributed under GPL-2.0 with the Classpath E
 
 | Algorithm | Source | Module | License (SPDX) | Checked |
 |---|---|---|---|---|
-| *(none yet; `HQ2X` is recorded here if code is ported from a reference implementation, ADR-0025, ADR-0033)* | | | | |
+| `HQ2X` and `HQ3X` interpolation rules (the 256 patterns of hqx, Maxim Stepin) | [github.com/grom358/hqx](https://github.com/grom358/hqx), `src/hq2x.c` and `src/hq3x.c`: Copyright (C) 2003 Maxim Stepin, Copyright (C) 2010 Cameron Zemek; the YUV comparison written from the published description | `render-awt`, `render-opengl` (output-filtering batch 4) | LGPL-2.1-or-later (file headers; `COPYING` is LGPL 2.1) | 2026-12-03, [ADR-0168](decisions/0168-hqx-license-record-and-hq3x.md); the ported files keep the hqx notices (ADR-0168 decision 2) |
