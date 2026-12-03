@@ -151,7 +151,10 @@ launch() {
         sleep 2
         kill_tree "$pid" KILL
         wait "$pid" 2>/dev/null
-        record "$step" "RUNNING" "$alive; screens/$step.png; logs/$step.log"
+        if [ "$MAC" -eq 1 ]; then
+            alive="$alive; screens/$step.png"
+        fi
+        record "$step" "RUNNING" "$alive; logs/$step.log"
     else
         wait "$pid"
         record "$step" "EXITED (exit $?)" "java $*; first lines: $(head -c 300 "$log" | tr '\n|' ' /')"
@@ -415,6 +418,8 @@ else
 fi
 
 say "Step 5: the LWJGL test settings on macOS (ADR-0164)"
+# Reports of an earlier run would be counted as this one's: the execution lwjgl-first-thread runs on macOS only.
+rm -rf lionengine-examples/target/surefire-reports-lwjgl lionengine-showcase/target/surefire-reports-lwjgl
 maven "5 examples showcase" 1800 -pl lionengine-examples,lionengine-showcase verify -Pplatform-tests
 for module in lionengine-examples lionengine-showcase; do
     count="$(ls "$module/target/surefire-reports-lwjgl"/TEST-*.xml 2>/dev/null | wc -l | tr -d ' ')"
