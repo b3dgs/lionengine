@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
  * Golden images of the scaling filters of {@link AwtPresenter}, drawn headless on an off-screen image
- * (REQ-FILTER-004, ADR-0063).
+ * (REQ-FILTER-004, ADR-0063, ADR-0169).
  */
 final class AwtPresenterTest
 {
@@ -52,6 +52,49 @@ final class AwtPresenterTest
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** Color of the surface around the geometry. */
     private static final int AROUND = 0x8040C0;
+    /** Width of the frame of the hqx tests. */
+    private static final int HQ_WIDTH = 4;
+    /** Height of the frame of the hqx tests. */
+    private static final int HQ_HEIGHT = 3;
+    /** Frame of the hqx tests: white, black and a red diagonal, without alpha as in the logical frame. */
+    private static final int[] HQ_FRAME =
+    {
+        0x000000, 0xFFFFFF, 0xFFFFFF, 0xC04020,
+        0xFFFFFF, 0xFFFFFF, 0xC04020, 0x000000,
+        0xFFFFFF, 0xC04020, 0x000000, 0x000000
+    };
+    /** Image of {@link #HQ_FRAME} by {@code hq2x_32} of hqx (the reference C code). */
+    private static final int[] HQ2X =
+    {
+        0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020,
+        0x000000, 0x1F1F1F, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xDF9F8F, 0xC04020, 0x903018, 0x301008,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xDF9F8F, 0xC04020, 0x602010, 0x000000, 0x000000,
+        0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0x903018, 0x000000, 0x000000, 0x000000,
+        0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0x301008, 0x000000, 0x000000, 0x000000
+    };
+    /** Image of {@link #HQ_FRAME} by {@code hq3x_32} of hqx (the reference C code). */
+    private static final int[] HQ3X =
+    {
+        0x000000, 0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
+        0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020, 0xC04020,
+        0x000000, 0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
+        0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020, 0xC04020,
+        0x000000, 0x000000, 0x7F7F7F, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
+        0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020, 0xC04020, 0xC04020,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
+        0xF7E7E3, 0xC7573B, 0xC04020, 0xC04020, 0x903018, 0x301008,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xF7E7E3,
+        0xC7573B, 0xC04020, 0xA8381C, 0x301008, 0x000000, 0x000000,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xF7E7E3, 0xC7573B,
+        0xC04020, 0xA8381C, 0x180804, 0x000000, 0x000000, 0x000000,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020,
+        0xC04020, 0x301008, 0x000000, 0x000000, 0x000000, 0x000000,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020,
+        0x903018, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000,
+        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020,
+        0x301008, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000
+    };
 
     /**
      * Creates the checkerboard logical frame {@code A B / B A}.
@@ -66,6 +109,51 @@ final class AwtPresenterTest
         frame.setRGB(0, 1, B);
         frame.setRGB(1, 1, A);
         return frame;
+    }
+
+    /**
+     * Asserts that an image is the expected one.
+     *
+     * @param expected The expected pixels, without alpha, row by row.
+     * @param image The image.
+     * @param scale The scale of the image relative to the hqx frame.
+     */
+    private static void assertImage(int[] expected, BufferedImage image, int scale)
+    {
+        assertEquals(scale * HQ_WIDTH, image.getWidth());
+        for (int y = 0; y < image.getHeight(); y++)
+        {
+            for (int x = 0; x < image.getWidth(); x++)
+            {
+                assertEquals(expected[y * image.getWidth() + x], image.getRGB(x, y) & 0xFFFFFF, x + "," + y);
+            }
+        }
+    }
+
+    /**
+     * Draws the frame of the hqx tests on a new image with a scaling filter.
+     *
+     * @param scale The integer scale on both axes.
+     * @param filter The scaling filter.
+     * @return The image.
+     */
+    private static BufferedImage drawHqx(int scale, OutputFilter filter)
+    {
+        final BufferedImage frame = new BufferedImage(HQ_WIDTH, HQ_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        frame.setRGB(0, 0, HQ_WIDTH, HQ_HEIGHT, HQ_FRAME, 0, HQ_WIDTH);
+        final BufferedImage image = new BufferedImage(scale * HQ_WIDTH, scale * HQ_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        final Graphics2D drawn = image.createGraphics();
+        new AwtPresenter(HQ_WIDTH, HQ_HEIGHT).draw(drawn,
+                                                   frame,
+                                                   new PresentationGeometry(0,
+                                                                            0,
+                                                                            scale * HQ_WIDTH,
+                                                                            scale * HQ_HEIGHT,
+                                                                            scale,
+                                                                            scale),
+                                                   filter);
+        drawn.dispose();
+        return image;
     }
 
     /** Presenter of the test. */
@@ -216,27 +304,40 @@ final class AwtPresenterTest
     }
 
     /**
-     * {@code HQ2X} at a scale of 2 is the {@code Scale2x} image of the frame, pixel for pixel.
+     * {@code HQ2X} at a scale of 2 is the image of {@code hq2x_32} of hqx for the frame, pixel for pixel.
      */
     @Test
-    void testHq2xAsScale2x()
+    void testHq2x()
     {
-        draw(2, OutputFilter.HQ2X);
+        assertImage(HQ2X, drawHqx(2, OutputFilter.HQ2X), 2);
+    }
 
-        final int[] expected =
+    /**
+     * {@code HQ3X} at a scale of 3 is the image of {@code hq3x_32} of hqx for the frame, pixel for pixel.
+     */
+    @Test
+    void testHq3x()
+    {
+        assertImage(HQ3X, drawHqx(3, OutputFilter.HQ3X), 3);
+    }
+
+    /**
+     * {@code HQ3X} at a scale of 2 is drawn as {@code HQ2X}; {@code HQ2X} at a scale of 4 is its image of a scale of 2
+     * sampled nearest-neighbor, each pixel repeated twice on each axis.
+     */
+    @Test
+    void testHqxScales()
+    {
+        assertImage(HQ2X, drawHqx(2, OutputFilter.HQ3X), 2);
+        final BufferedImage four = drawHqx(4, OutputFilter.HQ2X);
+        final int[] expected = new int[HQ2X.length * 4];
+        for (int i = 0; i < expected.length; i++)
         {
-            A, A, B, B,
-            A, B, A, B,
-            B, A, B, A,
-            B, B, A, A
-        };
-        for (int y = 0; y < 2 * HEIGHT; y++)
-        {
-            for (int x = 0; x < 2 * WIDTH; x++)
-            {
-                assertEquals(expected[y * 2 * WIDTH + x], pixel(x, y), x + "," + y);
-            }
+            final int x = i % (4 * HQ_WIDTH);
+            final int y = i / (4 * HQ_WIDTH);
+            expected[i] = HQ2X[y / 2 * 2 * HQ_WIDTH + x / 2];
         }
+        assertImage(expected, four, 4);
     }
 
     /**
@@ -263,24 +364,29 @@ final class AwtPresenterTest
     }
 
     /**
-     * Once the doubled buffer exists, an {@code HQ2X} frame allocates nothing in the presenter: the pixels are copied
-     * into the arrays it keeps, measured in steady state by {@link AllocationMeasure}.
+     * Once the enlarged buffers exist, an {@code HQ2X} or {@code HQ3X} frame allocates nothing in the presenter: the
+     * pixels are copied into the arrays it keeps, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
-    void testHq2xAllocatesNothing()
+    void testHqxAllocatesNothing()
     {
         final AwtPresenter large = new AwtPresenter(64, 48);
         final BufferedImage frame = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
-        surface = new BufferedImage(128, 96, BufferedImage.TYPE_INT_RGB);
+        surface = new BufferedImage(192, 144, BufferedImage.TYPE_INT_RGB);
         graphics = surface.createGraphics();
-        final PresentationGeometry geometry = new PresentationGeometry(0, 0, 128, 96, 2.0, 2.0);
+        final PresentationGeometry doubled = new PresentationGeometry(0, 0, 128, 96, 2.0, 2.0);
+        final PresentationGeometry tripled = new PresentationGeometry(0, 0, 192, 144, 3.0, 3.0);
         for (int i = 0; i < 20; i++)
         {
-            large.draw(graphics, frame, geometry, OutputFilter.HQ2X);
+            large.draw(graphics, frame, doubled, OutputFilter.HQ2X);
+            large.draw(graphics, frame, tripled, OutputFilter.HQ3X);
         }
 
-        final long allocated = AllocationMeasure.steadyState(() -> drawMany(large, frame, geometry),
-                                                             10 * ALLOCATION_TOLERANCE);
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            drawMany(large, frame, doubled, OutputFilter.HQ2X);
+            drawMany(large, frame, tripled, OutputFilter.HQ3X);
+        }, 10 * ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < 10 * ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }
@@ -309,18 +415,6 @@ final class AwtPresenterTest
                                                              10 * ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < 10 * ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-    }
-
-    /**
-     * Draws a frame ten times with the {@code HQ2X} filter.
-     *
-     * @param presenter The presenter.
-     * @param frame The frame.
-     * @param geometry The presentation geometry.
-     */
-    private void drawMany(AwtPresenter presenter, BufferedImage frame, PresentationGeometry geometry)
-    {
-        drawMany(presenter, frame, geometry, OutputFilter.HQ2X);
     }
 
     /**

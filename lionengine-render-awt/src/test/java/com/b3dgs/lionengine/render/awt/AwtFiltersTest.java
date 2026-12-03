@@ -182,6 +182,7 @@ final class AwtFiltersTest
         assertTrue(filters.isSupported(OutputFilter.NONE));
         assertTrue(filters.isSupported(OutputFilter.BILINEAR));
         assertTrue(filters.isSupported(OutputFilter.HQ2X));
+        assertTrue(filters.isSupported(OutputFilter.HQ3X));
         assertTrue(filters.isSupported(OutputFilter.CRT));
         assertTrue(filters.isSupported(INVERT));
         assertFalse(filters.isSupported(new OutputFilter(INVERT.id(), FilterKind.SCALING)));

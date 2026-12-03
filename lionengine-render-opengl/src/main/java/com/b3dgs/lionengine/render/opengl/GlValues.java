@@ -71,6 +71,8 @@ final class GlValues
     static final int TEXTURE0 = 0x84C0;
     /** {@code GL_TEXTURE1}. */
     static final int TEXTURE1 = 0x84C1;
+    /** {@code GL_TEXTURE2}. */
+    static final int TEXTURE2 = 0x84C2;
     /** {@code GL_ARRAY_BUFFER}. */
     static final int ARRAY_BUFFER = 0x8892;
     /** {@code GL_ELEMENT_ARRAY_BUFFER}. */

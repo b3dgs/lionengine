@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * ADR-0127, ADR-0131, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005).
  *
  * <p>
- * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} (drawn by Scale2x),
+ * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} and
+ * {@link OutputFilter#HQ3X} (drawn by {@link com.b3dgs.lionengine.render.Hqx}, ADR-0169),
  * the post filter {@link OutputFilter#CRT} ({@link AwtCrt}), and every registered custom filter that has a CPU
  * implementation, read once at its registration, whatever its shaders and its passes (ADR-0135: a filter of passes
  * without a CPU implementation is skipped and reported). A chain of standard scaling filters is drawn by
@@ -158,17 +159,14 @@ final class AwtFilters
      * Tells whether a filter is implemented.
      *
      * @param filter The filter (not {@code null}).
-     * @return {@code true} for the standard scaling filters and the registered custom filters, of the same kind, with
-     *         a CPU implementation.
+     * @return {@code true} for every standard filter, and for the registered custom filters, of the same kind, with a
+     *         CPU implementation.
      */
     boolean isSupported(OutputFilter filter)
     {
         if (filter.isStandard())
         {
-            return OutputFilter.NONE.equals(filter)
-                   || OutputFilter.BILINEAR.equals(filter)
-                   || OutputFilter.HQ2X.equals(filter)
-                   || OutputFilter.CRT.equals(filter);
+            return true;
         }
         final CustomFilter registered = custom.get(filter.id());
         return registered != null && filter.equals(registered.getFilter()) && cpuFilters.containsKey(filter.id());

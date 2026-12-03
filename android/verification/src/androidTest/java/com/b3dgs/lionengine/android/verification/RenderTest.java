@@ -159,12 +159,14 @@ public final class RenderTest
     @Test
     public void testFilterFallback()
     {
+        assertSame(OutputFilter.HQ2X, OutputFilter.HQ3X.fallback());
         assertSame(OutputFilter.BILINEAR, OutputFilter.HQ2X.fallback());
         assertSame(OutputFilter.NONE, OutputFilter.BILINEAR.fallback());
         assertSame(OutputFilter.NONE, new OutputFilter("game:sharp", FilterKind.SCALING).fallback());
         assertNull(OutputFilter.NONE.fallback());
         assertNull(OutputFilter.CRT.fallback());
         assertTrue(OutputFilter.HQ2X.isStandard());
+        assertTrue(OutputFilter.HQ3X.isStandard());
         assertFalse(new OutputFilter("game:glow", FilterKind.POST).isStandard());
     }
 }

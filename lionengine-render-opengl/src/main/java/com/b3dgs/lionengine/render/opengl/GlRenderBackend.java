@@ -47,22 +47,22 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * Textures are uploaded at their first use or at {@code prepare}, and uploaded again from the pixel arrays they keep
- * after a context loss, as are the programs, buffers and render targets (ADR-0047). Output filters:
- * {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} (drawn by {@code Scale2x}, its
- * stand-in until its license record, at a presentation scale of at least 2, as {@code NONE} below, ADR-0063, ADR-0144),
- * the post filter {@link OutputFilter#CRT} (scanlines on the rows of the logical frame, an aperture grille, a curvature
- * and a vignette, tuned by its parameters, ADR-0127, ADR-0131), and the registered custom filters with a fragment
- * shader, and optionally a vertex shader, read at the registration from the given resources. The shaders of a filter
- * may declare {@code uniform sampler2D u_source}, {@code uniform vec2 u_sourceSize}, {@code uniform vec2 u_outputSize},
- * {@code uniform float u_time}, {@code uniform int u_frameCount} (frames presented before, {@code 0} at the first) and
- * one {@code uniform float} per parameter, named as the parameter; without its own vertex shader, the fragment shader
- * reads {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the source), and its own vertex
- * shader reads {@code attribute vec2 a_position} (clip coordinates of the corners of the output) and
- * {@code attribute vec2 a_texCoord}. Every shader is compiled with the header of the shading language version of the
- * context ({@link GlContext#getShadingLanguageVersion()}): {@code #version 100} and the highest fragment precision of
- * the device for {@code float} and {@code int} on OpenGL ES 2.0, in both stages of a filter, {@code #version 120} on
- * desktop OpenGL 2.1, so a filter shader is written in the subset both accept (ADR-0033). Thread: the runtime thread of
- * the platform, where the context is current.
+ * after a context loss, as are the programs, buffers and render targets (ADR-0047). Output filters: {@link
+ * OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} and {@link OutputFilter#HQ3X} (the hqx
+ * shaders and their rules at a presentation scale of at least 2, {@code HQ3X} as {@code HQ2X} below 3, both as {@code
+ * NONE} below 2, ADR-0169), the post filter {@link OutputFilter#CRT} (scanlines on the rows of the logical frame, an
+ * aperture grille, a curvature and a vignette, tuned by its parameters, ADR-0127, ADR-0131), and the registered custom
+ * filters with a fragment shader, and optionally a vertex shader, read at the registration from the given resources.
+ * The shaders of a filter may declare {@code uniform sampler2D u_source}, {@code uniform vec2 u_sourceSize}, {@code
+ * uniform vec2 u_outputSize}, {@code uniform float u_time}, {@code uniform int u_frameCount} (frames presented before,
+ * {@code 0} at the first) and one {@code uniform float} per parameter, named as the parameter; without its own vertex
+ * shader, the fragment shader reads {@code varying vec2 v_texCoord} ({@code (0, 0)} is the bottom-left corner of the
+ * source), and its own vertex shader reads {@code attribute vec2 a_position} (clip coordinates of the corners of the
+ * output) and {@code attribute vec2 a_texCoord}. Every shader is compiled with the header of the shading language
+ * version of the context ({@link GlContext#getShadingLanguageVersion()}): {@code #version 100} and the highest fragment
+ * precision of the device for {@code float} and {@code int} on OpenGL ES 2.0, in both stages of a filter, {@code
+ * #version 120} on desktop OpenGL 2.1, so a filter shader is written in the subset both accept (ADR-0033). Thread: the
+ * runtime thread of the platform, where the context is current.
  * </p>
  *
  * @since 11.0.0
@@ -140,8 +140,8 @@ public final class GlRenderBackend implements RenderBackend
      * {@inheritDoc}
      *
      * <p>
-     * The scaling filters {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR} and {@link OutputFilter#HQ2X} (its
-     * stand-in {@code Scale2x}, ADR-0144), the post filter {@link OutputFilter#CRT}, and the registered custom filters
+     * The scaling filters {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} and
+     * {@link OutputFilter#HQ3X} (ADR-0169), the post filter {@link OutputFilter#CRT}, and the registered custom filters
      * that have a fragment shader or passes (ADR-0064, ADR-0127, ADR-0135).
      * </p>
      */

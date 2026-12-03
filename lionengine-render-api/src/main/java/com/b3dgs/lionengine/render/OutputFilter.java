@@ -21,11 +21,13 @@ package com.b3dgs.lionengine.render;
  * REQ-FILTER-001, REQ-FILTER-003).
  *
  * <p>
- * The standard filters are {@link #NONE}, {@link #BILINEAR}, {@link #HQ2X} and {@link #CRT}. A custom filter uses its
+ * The standard filters are {@link #NONE}, {@link #BILINEAR}, {@link #HQ2X}, {@link #HQ3X} and {@link #CRT}. A custom
+ * filter uses its
  * own id in the {@code namespace:name} form (each part starts with a lower-case letter, followed by lower-case
  * letters, digits, {@code _} or {@code -}) and is registered on the render backend through a {@link CustomFilter}.
- * Fallbacks, given by {@link #fallback()} (ADR-0006, ADR-0062): CRT and every post filter are skipped; {@code HQ2X}
- * falls back to bilinear, bilinear and every custom scaling filter to {@code NONE}; each is reported.
+ * Fallbacks, given by {@link #fallback()} (ADR-0006, ADR-0062, ADR-0169): CRT and every post filter are skipped;
+ * {@code HQ3X} falls back to {@code HQ2X}, {@code HQ2X} to bilinear, bilinear and every custom scaling filter to
+ * {@code NONE}; each is reported.
  * </p>
  *
  * <p>
@@ -42,14 +44,28 @@ public record OutputFilter(String id, FilterKind kind)
     public static final OutputFilter NONE = new OutputFilter("lionengine:none", FilterKind.SCALING);
     /** Bilinear sampling. */
     public static final OutputFilter BILINEAR = new OutputFilter("lionengine:bilinear", FilterKind.SCALING);
-    /** {@code HQ2X} pixel-art scaler. */
+    /**
+     * {@code HQ2X} pixel-art scaler of hqx ({@link Hqx}): each logical pixel becomes two by two pixels at a
+     * presentation scale of 2 or more, the frame being drawn as {@link #NONE} below (ADR-0168, ADR-0169).
+     */
     public static final OutputFilter HQ2X = new OutputFilter("lionengine:hq2x", FilterKind.SCALING);
+    /**
+     * {@code HQ3X} pixel-art scaler of hqx ({@link Hqx}): each logical pixel becomes three by three pixels at a
+     * presentation scale of 3 or more; between 2 and 3 the frame is drawn as {@link #HQ2X}, below 2 as {@link #NONE}
+     * (ADR-0168, ADR-0169).
+     */
+    public static final OutputFilter HQ3X = new OutputFilter("lionengine:hq3x", FilterKind.SCALING);
     /**
      * CRT effect: scanlines on the rows of the logical frame, an aperture grille, a curvature and a vignette, tuned by
      * the parameters of {@link FilterParameter#standard(OutputFilter)} (ADR-0127, ADR-0131).
      */
     public static final OutputFilter CRT = new OutputFilter("lionengine:crt", FilterKind.POST);
 
+    /** Ids of the standard filters. */
+    private static final String[] STANDARD =
+    {
+        NONE.id(), BILINEAR.id(), HQ2X.id(), HQ3X.id(), CRT.id()
+    };
     /** Separator between the namespace and the name. */
     private static final char NAMESPACE_SEPARATOR = ':';
     /** Error message of an invalid id. */
@@ -143,9 +159,9 @@ public record OutputFilter(String id, FilterKind kind)
     /**
      * Returns the filter used in place of this one when a render backend does not implement it (ADR-0006, ADR-0062).
      *
-     * @return {@link #BILINEAR} for {@link #HQ2X}; {@link #NONE} for {@link #BILINEAR} and every other scaling filter,
-     *         custom ones included; {@code null} for {@link #NONE}, which every backend implements, and for every post
-     *         filter, which is skipped.
+     * @return {@link #HQ2X} for {@link #HQ3X}; {@link #BILINEAR} for {@link #HQ2X}; {@link #NONE} for
+     *         {@link #BILINEAR} and every other scaling filter, custom ones included; {@code null} for {@link #NONE},
+     *         which every backend implements, and for every post filter, which is skipped.
      */
     public OutputFilter fallback()
     {
@@ -153,6 +169,10 @@ public record OutputFilter(String id, FilterKind kind)
         if (kind == FilterKind.POST || NONE.equals(this))
         {
             fallback = null;
+        }
+        else if (HQ3X.equals(this))
+        {
+            fallback = HQ2X;
         }
         else if (HQ2X.equals(this))
         {
@@ -169,11 +189,16 @@ public record OutputFilter(String id, FilterKind kind)
      * Tells whether this has the identifier of a standard filter of the engine, whatever its kind; such an identifier
      * cannot be registered as a custom filter (ADR-0064).
      *
-     * @return {@code true} for the ids of {@link #NONE}, {@link #BILINEAR}, {@link #HQ2X} and {@link #CRT},
-     *         {@code false} for a custom filter.
+     * @return {@code true} for the ids of {@link #NONE}, {@link #BILINEAR}, {@link #HQ2X}, {@link #HQ3X} and
+     *         {@link #CRT}, {@code false} for a custom filter.
      */
     public boolean isStandard()
     {
-        return NONE.id().equals(id) || BILINEAR.id().equals(id) || HQ2X.id().equals(id) || CRT.id().equals(id);
+        boolean standard = false;
+        for (int i = 0; i < STANDARD.length && !standard; i++)
+        {
+            standard = STANDARD[i].equals(id);
+        }
+        return standard;
     }
 }

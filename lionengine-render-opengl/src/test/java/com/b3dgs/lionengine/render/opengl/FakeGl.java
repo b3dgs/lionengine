@@ -76,7 +76,7 @@ public final class FakeGl implements Gl
     /** Vertices of a quad. */
     private static final int QUAD_VERTICES = 4;
     /** Texture units tracked. */
-    private static final int UNITS = 2;
+    private static final int UNITS = 3;
     /** Vertex attributes tracked, those of the sprite program. */
     private static final int ATTRIBUTES = 3;
     /** Mask of an unsigned byte. */
@@ -95,6 +95,7 @@ public final class FakeGl implements Gl
      * @param framebuffer The bound framebuffer, {@code 0} for the surface.
      * @param texture The texture bound to unit {@code 0}.
      * @param texture1 The texture bound to unit {@code 1}, {@code 0} for none.
+     * @param texture2 The texture bound to unit {@code 2}, {@code 0} for none.
      * @param viewport The viewport: x, y, width, height.
      * @param scissor The scissor box, {@code null} when the scissor test is off.
      * @param blend {@code true} if blending is on.
@@ -109,6 +110,7 @@ public final class FakeGl implements Gl
                        int framebuffer,
                        int texture,
                        int texture1,
+                       int texture2,
                        int[] viewport,
                        int[] scissor,
                        boolean blend,
@@ -672,6 +674,7 @@ public final class FakeGl implements Gl
                            framebuffer,
                            textures[0],
                            textures[1],
+                           textures[2],
                            viewport.clone(),
                            isEnabled(GlValues.SCISSOR_TEST) ? scissor.clone() : null,
                            isEnabled(GlValues.BLEND),
