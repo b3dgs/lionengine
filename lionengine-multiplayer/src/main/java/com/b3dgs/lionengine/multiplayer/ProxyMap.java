@@ -64,12 +64,8 @@ final class ProxyMap
     {
         if (count == networkIds.length)
         {
-            final int[] ids = new int[count * 2];
-            final long[] ecs = new long[count * 2];
-            System.arraycopy(networkIds, 0, ids, 0, count);
-            System.arraycopy(objects, 0, ecs, 0, count);
-            networkIds = ids;
-            objects = ecs;
+            networkIds = Growth.grow(networkIds, count + 1);
+            objects = Growth.grow(objects, count + 1);
         }
         networkIds[count] = networkId;
         objects[count] = objectId;

@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
-import java.util.Arrays;
-
 /**
  * Writes the snapshot of one player from the captures: complete without baseline, otherwise the delta against its
  * baseline, each limited to the objects relevant to the player (REQ-MP-006, REQ-MP-012, ADR-0115).
@@ -303,10 +301,9 @@ final class SnapshotWriter
     {
         if (objects > changed.length)
         {
-            final int capacity = Math.max(objects, changed.length * 2);
-            removed = Arrays.copyOf(removed, capacity);
-            changed = Arrays.copyOf(changed, capacity);
-            sentMasks = Arrays.copyOf(sentMasks, capacity);
+            removed = Growth.grow(removed, objects);
+            changed = Growth.grow(changed, objects);
+            sentMasks = Growth.grow(sentMasks, objects);
         }
     }
 }
