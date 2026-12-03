@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.audio.PcmStream;
 import com.b3dgs.lionengine.audio.android.AndroidAudioBackend;
 
 /**
- * Runs the {@code AndroidAudioBackend} of {@code audio-android} on Android API 21 over a real {@code AudioTrack}
+ * Runs the {@code AndroidAudioBackend} of {@code audio-android} on Android API 26 over a real {@code AudioTrack}
  * (ADR-0045, ADR-0126, REQ-AUDIO-002, REQ-AUDIO-009): the cases of the {@code AudioBackendContract} suite of the
  * {@code audio-api} test JAR, replicated in JUnit 4 with their expected values, and the positions reported by the
  * track. No sound device is needed: the track consumes its frames at the pace of the platform mixer, and the time of

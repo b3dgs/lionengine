@@ -14,7 +14,7 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 
 ---
 
-LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 21) or headless in a test. Version 11 is a rewrite, developed on the branch `rewrite/v11`; the previous engine line stays on `master`.
+LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test. Version 11 is a rewrite, developed on the branch `rewrite/v11`; the previous engine line stays on `master`.
 
 <p align="center">
   <img src="docs/images/showcase-fox-hop.png" width="24%" alt="Fox Hop, the platform game of the showcase"/>
@@ -114,7 +114,7 @@ Every command and quality gate: [`docs/implementation-guide.md`](docs/implementa
 
 ## Project state
 
-Version 11 is in development. Every pull request is built and tested on Linux, Windows and macOS, and verified on an Android API 21 emulator. The game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input, and network play are available on the desktop; Android runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run. What is done and what comes next, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
+Version 11 is in development. Every pull request is built and tested on Linux, Windows and macOS, and verified on an Android API 26 emulator. The game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input, and network play are available on the desktop; Android runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run. What is done and what comes next, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
 
 ## Contributing
 

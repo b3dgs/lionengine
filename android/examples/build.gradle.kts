@@ -102,7 +102,7 @@ android {
 
     defaultConfig {
         applicationId = "com.b3dgs.lionengine.examples.android"
-        minSdk = 21
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = engineVersion
@@ -115,7 +115,7 @@ android {
     }
 
     lint {
-        // ADR-0044: every call above API 21 that desugaring does not cover is an error, fixed and never suppressed.
+        // ADR-0044, ADR-0162: every call above API 26 that desugaring does not cover is an error, fixed and never suppressed.
         error += "NewApi"
         abortOnError = true
         checkReleaseBuilds = false

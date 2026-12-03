@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 
 /**
  * Test the display modes of an Android device on the JVM: the sizes turned to the orientation of the display, the
- * refresh rates rounded, the duplicates left out in the order of the system, and the identifier and exact rate the
+ * refresh rates rounded, the duplicates left out in the order of the system, and the identifier the
  * window asks for each listed mode (REQ-DISPLAY-003, ADR-0061, ADR-0144).
  */
 final class AndroidModesTest
@@ -73,13 +73,12 @@ final class AndroidModesTest
         assertEquals(1, modes.getId(new DisplayMode(2400, 1080, 60, 0)));
         assertEquals(2, modes.getId(new DisplayMode(2400, 1080, 120, 0)));
         assertEquals(4, modes.getId(new DisplayMode(3200, 1440, 60, 0)));
-        assertEquals(59.94F, modes.getRate(new DisplayMode(2400, 1080, 60, 0)), EPSILON);
         assertEquals(new DisplayMode(2400, 1080, 120, 0), modes.toMode(1080, 2400, 119.88F));
         assertThrows(UnsupportedOperationException.class, () -> modes.getModes().clear());
     }
 
     /**
-     * A mode that is not listed has no identifier and no rate: the window asks for none.
+     * A mode that is not listed has no identifier: the window asks for none.
      */
     @Test
     void testNotListed()
@@ -101,29 +100,6 @@ final class AndroidModesTest
         assertEquals(List.of(new DisplayMode(800, 480, 60, 0)), modes.getModes());
         assertEquals(new DisplayMode(800, 480, 50, 0), modes.toMode(800, 480, 50.0F));
         assertEquals(AndroidModes.NO_ID, modes.getId(new DisplayMode(800, 480, 50, 0)));
-        assertEquals(AndroidModes.NO_RATE, modes.getRate(new DisplayMode(480, 800, 60, 0)), EPSILON);
-    }
-
-    /**
-     * Below API 23 the modes are the real size at each supported rate, without identifier.
-     */
-    @Test
-    void testRefreshRatesOnly()
-    {
-        final AndroidModes modes = new AndroidModes(new int[2], new int[]
-        {
-            1280, 1280
-        }, new int[]
-        {
-            720, 720
-        }, new float[]
-        {
-            60.0F, 48.0F
-        }, false);
-
-        assertEquals(List.of(new DisplayMode(1280, 720, 60, 0), new DisplayMode(1280, 720, 48, 0)), modes.getModes());
-        assertEquals(AndroidModes.NO_ID, modes.getId(new DisplayMode(1280, 720, 48, 0)));
-        assertEquals(48.0F, modes.getRate(new DisplayMode(1280, 720, 48, 0)), EPSILON);
     }
 
     /**

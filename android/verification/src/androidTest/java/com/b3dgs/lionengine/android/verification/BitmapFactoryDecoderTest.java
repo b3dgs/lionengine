@@ -44,7 +44,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import android.content.res.AssetManager;
-import android.os.Build;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -61,7 +60,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.android.AssetProvider;
 
 /**
- * Runs the image decoder of {@code graphics-android} on Android API 21 (ADR-0054, ADR-0116): the cases of the JVM
+ * Runs the image decoder of {@code graphics-android} on Android API 26 (ADR-0054, ADR-0116): the cases of the JVM
  * contract {@code ImageDecoderContract} of the {@code graphics} test JAR, replicated in JUnit 4 on a BMP image (a new
  * buffer per call, the stream left open, read failures as {@link IOException}, invalid content as
  * {@link ImageDecodingException}, the pixel limit, two threads at once), then each format with its expected pixels:
@@ -117,18 +116,6 @@ public final class BitmapFactoryDecoderTest
     private static AssetManager assets()
     {
         return InstrumentationRegistry.getInstrumentation().getContext().getAssets();
-    }
-
-    /**
-     * Returns the pixel that the transparent color of the GIF image decodes to. API 21 and 22 ignore the transparency
-     * of a GIF image (their Skia attaches the graphic control extension to the file instead of the image, so the
-     * transparent index is never found): the transparent color decodes opaque, with its palette color, black here.
-     *
-     * @return {@link #CLEAR} from API 23, {@link #BLACK} below.
-     */
-    private static int gifTransparent()
-    {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? CLEAR : BLACK;
     }
 
     /**
@@ -426,9 +413,7 @@ public final class BitmapFactoryDecoderTest
     }
 
     /**
-     * An animated GIF gives its first frame, its transparent color as a transparent pixel from API 23 (opaque below,
-     * see {@link #gifTransparent()}). Up to API 23 the palette decoder of GIF refuses unpremultiplied pixels: the
-     * decoder falls back to premultiplied ones, the same here.
+     * An animated GIF gives its first frame, its transparent color as a transparent pixel.
      *
      * @throws IOException If reading fails.
      */
@@ -438,7 +423,7 @@ public final class BitmapFactoryDecoderTest
         final PixelBuffer expected = new PixelBuffer(4, 2);
         expected.setPixels(new int[]
         {
-            RED, GREEN, BLUE, gifTransparent(), WHITE, BLACK, YELLOW, gifTransparent()
+            RED, GREEN, BLUE, CLEAR, WHITE, BLACK, YELLOW, CLEAR
         });
 
         assertPixels(expected, decode("animated.gif"));

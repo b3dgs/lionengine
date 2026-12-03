@@ -27,21 +27,18 @@ import com.b3dgs.lionengine.platform.DisplayMode;
  * asks the system for each of them (ADR-0061, ADR-0144, REQ-DISPLAY-003).
  *
  * <p>
- * From API 23 the modes are those of {@code Display.getSupportedModes()}: each its size, turned to the orientation of
+ * The modes are those of {@code Display.getSupportedModes()} (API 23): each its size, turned to the orientation of
  * the display when the platform was created (a mode of a phone is portrait, its screen often landscape), so that the
  * mode in effect has the real size of the display; its refresh rate rounded to the nearest hertz; its bit depth unknown
- * ({@code 0}); in the order of the system, a mode equal to an earlier one after the rounding left out. Below API 23 they
- * are the real size of the display at each refresh rate of {@code Display.getSupportedRefreshRates()}. Each listed mode
- * keeps the identifier and the exact refresh rate the window asks the system for it ({@code preferredDisplayModeId} from
- * API 23, {@code preferredRefreshRate} below). Fixed while the platform lives. Plain Java, tested on the JVM.
+ * ({@code 0}); in the order of the system, a mode equal to an earlier one after the rounding left out. Each listed mode
+ * keeps the identifier the window asks the system for it ({@code preferredDisplayModeId}). Fixed while the platform
+ * lives. Plain Java, tested on the JVM.
  * </p>
  */
 final class AndroidModes
 {
     /** Identifier of no mode: no preference of the window. */
     static final int NO_ID = 0;
-    /** Refresh rate of no mode: no preference of the window. */
-    static final float NO_RATE = 0.0F;
 
     /**
      * Tells whether the sizes of the modes are turned to the orientation of the display: the display is landscape and
@@ -62,17 +59,15 @@ final class AndroidModes
 
     /** The listed modes, unmodifiable. */
     private final List<DisplayMode> modes;
-    /** Identifier of each listed mode, {@link #NO_ID} below API 23. */
+    /** Identifier of each listed mode. */
     private final int[] ids;
-    /** Exact refresh rate of each listed mode, in hertz. */
-    private final float[] rates;
     /** Whether the width and the height of each mode are swapped. */
     private final boolean turned;
 
     /**
      * Creates the modes of a display.
      *
-     * @param ids The identifiers of the modes of the system, {@link #NO_ID} below API 23.
+     * @param ids The identifiers of the modes of the system.
      * @param widths The widths of the modes, in device pixels, as the system gives them.
      * @param heights The heights of the modes, in device pixels, as the system gives them.
      * @param rates The refresh rates of the modes, in hertz.
@@ -89,20 +84,17 @@ final class AndroidModes
         this.turned = turned;
         final List<DisplayMode> listed = new ArrayList<>(count);
         final int[] listedIds = new int[count];
-        final float[] listedRates = new float[count];
         for (int i = 0; i < count; i++)
         {
             final DisplayMode mode = toMode(widths[i], heights[i], rates[i]);
             if (!listed.contains(mode))
             {
                 listedIds[listed.size()] = ids[i];
-                listedRates[listed.size()] = rates[i];
                 listed.add(mode);
             }
         }
         modes = Collections.unmodifiableList(listed);
         this.ids = listedIds;
-        this.rates = listedRates;
     }
 
     /**
@@ -138,23 +130,11 @@ final class AndroidModes
      * Returns the identifier the window asks the system for a listed mode.
      *
      * @param mode The mode.
-     * @return The identifier, {@link #NO_ID} if the mode is not listed or below API 23.
+     * @return The identifier, {@link #NO_ID} if the mode is not listed.
      */
     int getId(DisplayMode mode)
     {
         final int index = modes.indexOf(mode);
         return index < 0 ? NO_ID : ids[index];
-    }
-
-    /**
-     * Returns the exact refresh rate the window asks the system for a listed mode.
-     *
-     * @param mode The mode.
-     * @return The refresh rate in hertz, {@link #NO_RATE} if the mode is not listed.
-     */
-    float getRate(DisplayMode mode)
-    {
-        final int index = modes.indexOf(mode);
-        return index < 0 ? NO_RATE : rates[index];
     }
 }

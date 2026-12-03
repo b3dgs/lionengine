@@ -144,7 +144,7 @@ jobs:
 
   android:
     # Android/DEX verification (ADR-0012, ADR-0044, REQ-TECH-006, REQ-TECH-007), blocking: the modules installed by
-    # Maven are checked by lint NewApi from their sources, dexed by D8 (debug) and R8 (release), and run on an API 21
+    # Maven are checked by lint NewApi from their sources, dexed by D8 (debug) and R8 (release), and run on an API 26
     # emulator by the instrumentation tests of android/verification. Commands: docs/android-compatibility.md.
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -199,11 +199,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Instrumentation tests on an API 21 emulator
+      - name: Instrumentation tests on an API 26 emulator
         # reactivecircus/android-emulator-runner v2.38.0
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 21
+          api-level: 26
           target: default
           arch: x86_64
           disable-animations: true

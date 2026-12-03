@@ -31,8 +31,8 @@ import android.os.Process;
  * The track buffer holds at least the frames asked, or the minimum of the device if larger. A write blocks until the
  * track accepted every byte; while the track is paused, the writes wait for {@link #play()} or {@link #close()}
  * without calling the track, so that the mixing thread sleeps. A pause or a stop interrupts a blocked write, which then
- * fails with a negative status when it wrote nothing (API 21 and 22 return {@code -EINTR}): the write waits and goes
- * on, and only three failures in a row while the track plays, a dead track, end the mixing.
+ * fails with a negative status when it wrote nothing ({@code -EINTR}, seen on API 21 and 22, the minimum until
+ * ADR-0162, and kept since no test shows it gone on later versions): the write waits and goes on, and only three failures in a row while the track plays, a dead track, end the mixing.
  * {@link #close()} stops the track, which interrupts a blocked write, and {@link #release()} frees it once the mixing
  * thread has ended. The played frames are the
  * playback head position of the track, an unsigned 32-bit count extended to 64 bits.

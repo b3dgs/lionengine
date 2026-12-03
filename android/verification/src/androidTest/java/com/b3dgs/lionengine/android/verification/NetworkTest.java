@@ -56,7 +56,7 @@ import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
- * Runs the wire code path of {@code network} on Android API 21 (ADR-0039, ADR-0044, ADR-0100): the exact big-endian
+ * Runs the wire code path of {@code network} on Android API 26 (ADR-0039, ADR-0044, ADR-0100): the exact big-endian
  * bytes of every value type, the varint and zigzag forms at the edges of the {@code int} and {@code long} ranges,
  * {@code float} and {@code double} with their raw bits (a NaN payload kept), UTF-8 strings with two-, three- and
  * four-byte sequences through {@code Character.isSurrogate} and {@code new String(bytes, UTF_8)}, the strict refusals
@@ -69,7 +69,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * <p>
  * Transports (ADR-0101, network batch 2): IP literals parsed without lookup and formatted as RFC 5952 states, the
  * IPv4-mapped form turned into IPv4 by {@code InetAddress.getByAddress}; two {@code UdpTransport} on {@code 127.0.0.1}
- * and one on the wildcard address through the {@code DatagramChannel} calls of API 21 ({@code open()},
+ * and one on the wildcard address through the {@code DatagramChannel} calls of API 1 ({@code open()},
  * {@code socket().bind}, {@code configureBlocking(false)}, {@code send}, {@code receive}) and the {@code Buffer} methods
  * {@code clear}, {@code limit} and {@code position}, with the sender reported, the same instance for a known sender and
  * an oversized datagram dropped and counted; a {@code LoopbackNetwork} delivering at the next poll; a

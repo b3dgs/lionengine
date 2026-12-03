@@ -8,7 +8,7 @@
 # - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, ccr-*) that changes more than
 #   documentation, once the "linux", "android" and "desktop" jobs of that same run pass on its merge result. "linux" fails with
 #   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
-#   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 21 emulator tests
+#   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 26 emulator tests
 #   (ADR-0044). Nothing is built twice and no job waits for another workflow.
 # - this workflow: a pull request of documentation only (docs/, .claude/, local-agents/ and root Markdown files: it
 #   starts no build.yml run, see its paths-ignore), after the documentation check; and the two events that start no

@@ -49,16 +49,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 /**
- * Java library APIs called from code compiled at level 21 and dexed for API 21 with core library desugaring
- * (ADR-0044, docs/android-compatibility.md).
+ * Java library APIs called from code compiled at level 21 and dexed for API 26 with core library desugaring
+ * (ADR-0044, ADR-0162, docs/android-compatibility.md).
  *
  * <p>
- * Each probe is a separate class, so that a missing class or method fails its own test only: on API 21 the call
+ * Each probe is a separate class, so that a missing class or method fails its own test only: on API 26 the call
  * throws a {@link LinkageError} ({@code NoSuchMethodError}, {@code NoClassDefFoundError}) when it runs. A probe of an
- * API that works asserts its result; a probe of an API that does not exist on API 21 asserts the failure (the tests
+ * API that works asserts its result; a probe of an API that does not exist on API 26 asserts the failure (the tests
  * named {@code ...Fails} and {@code ...Missing}), so that the tables of docs/android-compatibility.md stay true when the
  * toolchain changes: a failure that disappears fails the test and the tables are updated. {@code VarHandle} has no probe: its
- * signature-polymorphic calls fail the D8 build below API 26.
+ * signature-polymorphic calls failed the D8 build below API 26 and are not verified since.
  * </p>
  */
 @RunWith(AndroidJUnit4.class)
@@ -91,7 +91,8 @@ public final class LibraryProbeTest
     }
 
     /**
-     * Probe of {@code Stream.toList()} and {@code Collectors} (streams come from desugar_jdk_libs below API 24).
+     * Probe of {@code Stream.toList()} and {@code Collectors} (streams are native from API 24, {@code toList()} is
+     * Java 16).
      */
     private static final class Streams
     {
@@ -149,7 +150,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * Probe of {@code java.util.function}, {@code Optional} and {@code java.time} (desugar_jdk_libs below API 24 and 26).
+     * Probe of {@code java.util.function}, {@code Optional} and {@code java.time} (API 24 and 26).
      */
     private static final class Desugared
     {
@@ -529,7 +530,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code String.formatted} is missing on API 21: {@code NoSuchMethodError}.
+     * {@code String.formatted} is missing on API 26: {@code NoSuchMethodError}.
      */
     @Test
     public void testFormattedMissing()
@@ -574,16 +575,16 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code SplittableRandom} is missing on API 21: {@code NoClassDefFoundError}.
+     * {@code SplittableRandom} (API 24) exists on API 26 (it was missing on API 21, the minimum until ADR-0162).
      */
     @Test
-    public void testSplittableRandomMissing()
+    public void testSplittableRandom()
     {
-        assertThrows(LinkageError.class, SplittableRandomProbe::run);
+        assertEquals(Integer.valueOf(1), SplittableRandomProbe.run());
     }
 
     /**
-     * {@code Cleaner} is missing on API 21: {@code NoClassDefFoundError}.
+     * {@code Cleaner} is missing on API 26: {@code NoClassDefFoundError}.
      */
     @Test
     public void testCleanerMissing()
@@ -592,16 +593,17 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code java.nio.file} is missing on API 21 and not desugared: {@code NoClassDefFoundError}.
+     * {@code java.nio.file} (API 26) writes, reads and deletes a file (it was missing on API 21, the minimum until
+     * ADR-0162).
      */
     @Test
-    public void testNioFilesMissing()
+    public void testNioFiles()
     {
-        assertThrows(LinkageError.class, NioFiles::run);
+        assertEquals(TEXT, NioFiles.run());
     }
 
     /**
-     * {@code InputStream.readAllBytes} is missing on API 21: {@code NoSuchMethodError}.
+     * {@code InputStream.readAllBytes} is missing on API 26: {@code NoSuchMethodError}.
      */
     @Test
     public void testReadAllBytesMissing()
@@ -610,7 +612,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code CharSequence.isEmpty} on a {@code StringBuilder} is missing on API 21: {@code NoSuchMethodError}.
+     * {@code CharSequence.isEmpty} on a {@code StringBuilder} is missing on API 26: {@code NoSuchMethodError}.
      */
     @Test
     public void testCharSequenceIsEmptyMissing()
@@ -619,7 +621,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code String.lines} fails on API 21 (forbidden list).
+     * {@code String.lines} fails on API 26 (forbidden list).
      */
     @Test
     public void testLinesFails()
@@ -628,7 +630,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code HexFormat} fails on API 21 (forbidden list).
+     * {@code HexFormat} fails on API 26 (forbidden list).
      */
     @Test
     public void testHexFormatFails()
@@ -637,7 +639,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code getFirst}, {@code getLast}, {@code reversed} on a {@code List} fail on API 21 (forbidden list).
+     * {@code getFirst}, {@code getLast}, {@code reversed} on a {@code List} fail on API 26 (forbidden list).
      */
     @Test
     public void testSequencedReadFails()
@@ -646,7 +648,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code addFirst}, {@code addLast}, {@code removeFirst}, {@code removeLast} on a {@code List} are missing on API 21:
+     * {@code addFirst}, {@code addLast}, {@code removeFirst}, {@code removeLast} on a {@code List} are missing on API 26:
      * {@code NoSuchMethodError}.
      */
     @Test
@@ -656,7 +658,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code addFirst}, {@code removeFirst} on a {@code LinkedHashSet} are missing on API 21: {@code NoSuchMethodError}.
+     * {@code addFirst}, {@code removeFirst} on a {@code LinkedHashSet} are missing on API 26: {@code NoSuchMethodError}.
      */
     @Test
     public void testSequencedSetWriteMissing()

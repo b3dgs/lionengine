@@ -44,7 +44,7 @@ import java.io.InputStream;
  *
  * <p>
  * The {@link ImageCache} registers it for {@code gif} by default, as {@link PngDecoder} for {@code png}: the platform
- * decoders differ on GIF (the Android decoder of API 21 and 22 ignores its transparency). The decoder reads the stream
+ * decoders differ on GIF (the Android decoder of API 21 and 22 ignored its transparency). The decoder reads the stream
  * through a small buffer, up to the end of the first image (a few bytes more may be read), and does not close it. It
  * keeps no state: one instance may decode on several threads at once (ADR-0019).
  * </p>

@@ -104,10 +104,10 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * the cutout), a different requested size being reported. {@link ScreenMode#FULL_WINDOW} and
  * {@link ScreenMode#FULL_SCREEN} hide the system bars (a swipe shows them for a while) and keep the surface clear of
  * the display cutout. The window is laid out edge to edge, the surface kept inside its margins when its parent gives
- * margins. The display modes are those of the default display: from API 23 the modes of the system (size in device
- * pixels in the orientation of the display at the creation, refresh rate rounded to the hertz, bit depth unknown),
- * below the real size at each supported refresh rate. In {@code FULL_SCREEN} the window asks the system for the listed
- * mode nearest to the request ({@code preferredDisplayModeId} from API 23, {@code preferredRefreshRate} below); the
+ * margins. The display modes are those of the default display: the modes of the system (size in device
+ * pixels in the orientation of the display at the creation, refresh rate rounded to the hertz, bit depth unknown).
+ * In {@code FULL_SCREEN} the window asks the system for the listed
+ * mode nearest to the request ({@code preferredDisplayModeId}); the
  * system may keep another one (battery saver, heat): the result reports the mode in effect, read again at each change
  * the system reports and posted to the display listeners, and tells while it is not the one asked for. The other screen
  * modes ask for no mode. Capabilities: {@link GlContext} (the binding and the context of the GL thread) and, on a

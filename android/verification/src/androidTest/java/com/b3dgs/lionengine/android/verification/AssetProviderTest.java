@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.android.AssetProvider;
 
 /**
- * Runs the asset provider of {@code resources-android} on Android API 21 (ADR-0116): the cases of the JVM contract
+ * Runs the asset provider of {@code resources-android} on Android API 26 (ADR-0116): the cases of the JVM contract
  * {@code ResourceProviderContract} of the {@code resources} test JAR, replicated in JUnit 4 with the same content and
  * values (its keys, missing keys, folders and keys differing by case, new streams, closing twice, read-only, two
  * threads reading at once), then the rules of the provider: the root folder, keys never escaping it, invalid roots and

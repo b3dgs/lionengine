@@ -54,7 +54,7 @@ import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.WorkerTask;
 
 /**
- * Runs {@code core} on Android API 21 (ADR-0044): random generator reference outputs (REQ-DET-003), JSON reader,
+ * Runs {@code core} on Android API 26 (ADR-0044): random generator reference outputs (REQ-DET-003), JSON reader,
  * configuration, registry, log, thread confinement (ADR-0055) and asynchronous loading on a real worker thread. Expected values are the ones of the JVM tests of {@code lionengine-core}.
  */
 @RunWith(AndroidJUnit4.class)

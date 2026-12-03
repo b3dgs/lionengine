@@ -34,23 +34,18 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
  *
  * <p>
  * The decoder reads every format that the platform decodes: JPEG, GIF, BMP and WebP (lossy, lossless and with alpha)
- * from API 21, plus the formats of later Android versions (HEIF from API 28, for example). The format is recognized
- * from the content of the stream, not from a file name. The application registers the decoder explicitly, for each
+ * on every supported version, plus the formats of later Android versions (HEIF from API 28, for example). The format
+ * is recognized from the content of the stream, not from a file name. The application registers the decoder explicitly, for each
  * extension that it wants to load through it, for example {@code imageCache.setDecoder("jpg", new
  * BitmapFactoryDecoder())}; nothing is registered or discovered by the engine (ADR-0020). PNG and GIF stay on
  * {@link PngDecoder} and {@link com.b3dgs.lionengine.graphics.GifDecoder}, registered by default (ADR-0120), which
- * give the same pixels on every platform; registering this decoder for {@code gif} gives the platform pixels instead,
- * without transparency on API 21 and 22.
+ * give the same pixels on every platform; registering this decoder for {@code gif} gives the platform pixels instead.
  * </p>
  *
  * <p>
  * Pixels: straight-alpha packed {@code 0xAARRGGBB}, as {@link PixelBuffer} defines them; the bitmap is decoded
- * unpremultiplied in {@code ARGB_8888}, unscaled, and read with {@code Bitmap.getPixels}, in the sRGB color space from
- * API 26 (an embedded color profile is ignored below). A platform decoder that cannot give unpremultiplied pixels (the
- * palette decoder of the GIF images up to API 23) decodes the image premultiplied instead, which {@code getPixels}
- * turns back into the same straight pixels for its fully opaque and fully transparent colors, the only ones of a GIF
- * image. API 21 and 22 ignore the transparency of a GIF image: its transparent color decodes opaque, with its palette
- * color (a defect of their platform decoder). An image without transparency decodes with alpha {@code 255}.
+ * unpremultiplied in {@code ARGB_8888}, unscaled, and read with {@code Bitmap.getPixels}, in the sRGB color space
+ * (API 26, the minimum of ADR-0162). An image without transparency decodes with alpha {@code 255}.
  * A lossy format such as JPEG gives the pixels of the platform decoder, which are not bit-identical across Android
  * versions and devices. For an animated image, only the first frame is decoded: always for GIF; an animated WebP gives
  * its first frame where the platform decodes it, and is a decoding error where it does not (older versions). A
@@ -151,8 +146,7 @@ public final class BitmapFactoryDecoder implements ImageDecoder
     }
 
     /**
-     * Decodes the pixels of an image whose bounds are known: unpremultiplied, or premultiplied when the platform
-     * decoder cannot give unpremultiplied pixels (the palette decoder of the GIF images up to API 23 refuses them).
+     * Decodes the unpremultiplied pixels of an image whose bounds are known.
      *
      * @param bytes The encoded image.
      * @param options The options of the bounds decoding, reused.
@@ -165,12 +159,7 @@ public final class BitmapFactoryDecoder implements ImageDecoder
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
         options.inPremultiplied = false;
         options.inScaled = false;
-        Bitmap bitmap = BitmapFactory.decodeByteArray(bytes.array(), 0, bytes.size(), options);
-        if (bitmap == null)
-        {
-            options.inPremultiplied = true;
-            bitmap = BitmapFactory.decodeByteArray(bytes.array(), 0, bytes.size(), options);
-        }
+        final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes.array(), 0, bytes.size(), options);
         if (bitmap == null)
         {
             throw new ImageDecodingException(ERROR_INVALID);

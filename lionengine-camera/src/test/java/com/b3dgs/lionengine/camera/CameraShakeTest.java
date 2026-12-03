@@ -35,7 +35,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  *
  * <p>
  * The reference values were computed by an independent implementation of the formulas of ADR-0034; the Android device
- * test {@code CameraTest} checks the same offsets on API 21.
+ * test {@code CameraTest} checks the same offsets on the Android emulator.
  * </p>
  */
 final class CameraShakeTest

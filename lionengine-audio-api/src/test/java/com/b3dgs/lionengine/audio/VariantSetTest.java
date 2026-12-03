@@ -190,7 +190,7 @@ final class VariantSetTest
 
     /**
      * Reference vectors: the first variants for the seed 2026, equal weights then weights {6, 1, 1}. The same values
-     * are checked on Android API 21 by the device test, so that a seed gives the same variants on every platform.
+     * are checked on Android by the device test, so that a seed gives the same variants on every platform.
      */
     @Test
     void testReferenceVector()

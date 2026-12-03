@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.camera.ZoomCurve;
 
 /**
- * Runs {@code camera} on Android API 21 (ADR-0044): the scale, the view transform and the view rectangle at the zoom
+ * Runs {@code camera} on Android API 26 (ADR-0044): the scale, the view transform and the view rectangle at the zoom
  * range ends and between, the interpolation with {@code alpha}, absolute and relative translation, the zoom clamp and
  * its range, the whole-pixel rectangle rounded down with its saturation, the round trip of the conversions and the
  * refused values; the follow through a lookup, its frame-rate independent smoothing with {@code StrictMath.expm1}, the

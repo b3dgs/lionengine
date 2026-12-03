@@ -32,7 +32,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 - Interfaces carry no `I` prefix and implementations no `Impl` suffix: an implementation is named by what distinguishes it (`AwtPlatform`, `FileProvider`, `FakeAudioBackend`).
 - Listeners are registered with `addXxxListener` and `removeXxxListener` where several observers are legitimate at once, and with a single `setXxxListener` (`null` clears it) where one owner consumes the events; the Javadoc says which (ADR-0155).
 - Listeners are `XxxListener` with `onYyy` methods; factories `XxxFactory` with `create`; exceptions `XxxException` extending `RuntimeException`.
-- Engine value types are `final` classes or records (records are verified on API 21, ADR-0044); no record reflection.
+- Engine value types are `final` classes or records (records are verified on Android, ADR-0044); no record reflection.
 
 ## Errors
 

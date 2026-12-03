@@ -54,7 +54,7 @@ import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Runs the replication of {@code multiplayer} on Android API 21 (ADR-0038, ADR-0044, ADR-0113): the schema hash of a
+ * Runs the replication of {@code multiplayer} on Android API 26 (ADR-0038, ADR-0044, ADR-0113): the schema hash of a
  * reference schema (UTF-8 bytes of the ids and names through {@code String.getBytes}) equal to the JVM value; a server
  * world and a client world over a loopback network on a controlled time, the client mirroring a moving ball created and
  * removed by the server, its proxy excluded from the client's {@code MovementSystem}; and the client structural rule,

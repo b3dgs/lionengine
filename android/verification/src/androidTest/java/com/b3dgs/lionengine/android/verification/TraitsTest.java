@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Runs {@code traits} on Android API 21 (ADR-0044): the reset states of {@code Transformable} and {@code Movable}, the
+ * Runs {@code traits} on Android API 26 (ADR-0044): the reset states of {@code Transformable} and {@code Movable}, the
  * capture of the previous position at the step start, the integration of the velocity at steps of 1/30, 1/60 and
  * 1/120 s, the speed clamp on the magnitude and the excluded trait types; the reset states of {@code Gravity} and
  * {@code Lifetime}, the acceleration up to the terminal velocity and the expiry with its removal at the flush, at the

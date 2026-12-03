@@ -54,7 +54,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
 
 /**
- * Runs {@code audio-api} on Android API 21 (ADR-0044, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069): the PCM
+ * Runs {@code audio-api} on Android API 26 (ADR-0044, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069): the PCM
  * format and buffer, a decoder throwing the decoding exception, the WAV decoder, the short-sound cache, the voices of
  * the audio system, the variant sets, the streamed long sounds with a playlist, and the controls (gain, looping,
  * pause). Expected values are the ones of the JVM tests (PcmBufferTest, WavDecoderTest, AudioTest, VariantSetTest,
