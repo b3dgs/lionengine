@@ -8,7 +8,7 @@
  * each game, packaged with the classes on the desktop, into the generated assets, one asset folder per game. It
  * depends on the engine modules installed in the local Maven repository by `mvn -B install`, like a game. Its lint runs
  * with NewApi as an error, through :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the
- * API 21 emulator.
+ * API 26 emulator.
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -142,7 +142,7 @@ android {
 
     defaultConfig {
         applicationId = "com.b3dgs.lionengine.showcase.android"
-        minSdk = 21
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = engineVersion
@@ -156,7 +156,7 @@ android {
     }
 
     lint {
-        // ADR-0044: every call above API 21 that desugaring does not cover is an error, fixed and never suppressed.
+        // ADR-0044, ADR-0162: every call above API 26 that desugaring does not cover is an error, fixed and never suppressed.
         error += "NewApi"
         abortOnError = true
         checkReleaseBuilds = false

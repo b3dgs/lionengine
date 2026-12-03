@@ -70,8 +70,8 @@
         <!-- ADR-0121: LWJGL 3 (core, SDL3 bindings and their natives) of the desktop modules that use it. -->
         <lwjgl.version>3.4.3</lwjgl.version>
         <!-- Sonar rules ignored for the project (docs/implementation-guide.md, section 5):
-             e1, S1711: asks for java.util.function instead of an engine callback interface; that package is not on
-             Android API 21 and is banned from shared public APIs (ADR-0037, docs/android-compatibility.md).
+             e1, S1711: asks for java.util.function instead of an engine callback interface; that package is
+             banned from shared public APIs (ADR-0037, docs/android-compatibility.md).
              e2, S4032: asks to remove a package holding only package-info.java; every module declares its root
              package with a package-info.java before it has types (features/build-skeleton.md, change-process.md).
              e3, S1312: asks for a private static final logger; the engine Log is an instance passed explicitly or

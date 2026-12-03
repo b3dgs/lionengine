@@ -24,7 +24,7 @@ import java.security.SecureRandom;
  *
  * <p>
  * One {@code new SecureRandom()} per session, created with it: the strongest generator the platform gives by default
- * (the system source on the desktop JDK, the OpenSSL-backed provider on Android API 21), seeded by the platform on its
+ * (the system source on the desktop JDK, the OpenSSL-backed provider on Android), seeded by the platform on its
  * first use; the engine never calls {@code setSeed}, which could make some providers predictable, nor
  * {@code getInstanceStrong()} (API 26, and it may block on a blocking system source). Runtime thread; not thread-safe.
  * </p>

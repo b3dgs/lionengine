@@ -43,8 +43,8 @@ import com.b3dgs.lionengine.platform.ScreenMode;
  * The window is laid out edge to edge, the system bars shown in {@link ScreenMode#WINDOWED} and hidden in the other
  * screen modes (shown again for a while by a swipe); the surface is kept inside the margins of {@link AndroidInsets} by
  * the margins of its layout parameters, when its parent gives margins (the content of the activity does). In
- * {@link ScreenMode#FULL_SCREEN} the window asks the system for the target mode ({@code preferredDisplayModeId} from
- * API 23, {@code preferredRefreshRate} below), otherwise for none. The system tells each change of the display
+ * {@link ScreenMode#FULL_SCREEN} the window asks the system for the target mode ({@code preferredDisplayModeId},
+ * API 23), otherwise for none. The system tells each change of the display
  * ({@code DisplayManager.DisplayListener}, API 17): the mode then in effect is given to the platform, as is the window
  * size of the windowed screen mode at each change of the insets or of the layout. Main thread.
  * </p>
@@ -72,51 +72,35 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
      * Reads the display modes of a display.
      *
      * @param display The display.
-     * @return The modes: those of the system from API 23, the real size at each supported refresh rate below.
+     * @return The modes of the system.
      */
     @SuppressWarnings("deprecation")
     static AndroidModes readModes(Display display)
     {
         final Point real = new Point();
         display.getRealSize(real);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+        final Display.Mode current = display.getMode();
+        final Display.Mode[] supported = display.getSupportedModes();
+        final Display.Mode[] modes = supported.length > 0 ? supported : new Display.Mode[]
         {
-            final Display.Mode current = display.getMode();
-            final Display.Mode[] supported = display.getSupportedModes();
-            final Display.Mode[] modes = supported.length > 0 ? supported : new Display.Mode[]
-            {
-                current
-            };
-            final int[] ids = new int[modes.length];
-            final int[] widths = new int[modes.length];
-            final int[] heights = new int[modes.length];
-            final float[] rates = new float[modes.length];
-            for (int i = 0; i < modes.length; i++)
-            {
-                ids[i] = modes[i].getModeId();
-                widths[i] = modes[i].getPhysicalWidth();
-                heights[i] = modes[i].getPhysicalHeight();
-                rates[i] = modes[i].getRefreshRate();
-            }
-            final boolean turned = AndroidModes.isTurned(current.getPhysicalWidth(),
-                                                         current.getPhysicalHeight(),
-                                                         real.x,
-                                                         real.y);
-            return new AndroidModes(ids, widths, heights, rates, turned);
-        }
-        final float[] supported = display.getSupportedRefreshRates();
-        final float[] rates = supported.length > 0 ? supported : new float[]
-        {
-            display.getRefreshRate()
+            current
         };
-        final int[] widths = new int[rates.length];
-        final int[] heights = new int[rates.length];
-        for (int i = 0; i < rates.length; i++)
+        final int[] ids = new int[modes.length];
+        final int[] widths = new int[modes.length];
+        final int[] heights = new int[modes.length];
+        final float[] rates = new float[modes.length];
+        for (int i = 0; i < modes.length; i++)
         {
-            widths[i] = real.x;
-            heights[i] = real.y;
+            ids[i] = modes[i].getModeId();
+            widths[i] = modes[i].getPhysicalWidth();
+            heights[i] = modes[i].getPhysicalHeight();
+            rates[i] = modes[i].getRefreshRate();
         }
-        return new AndroidModes(new int[rates.length], widths, heights, rates, false);
+        final boolean turned = AndroidModes.isTurned(current.getPhysicalWidth(),
+                                                     current.getPhysicalHeight(),
+                                                     real.x,
+                                                     real.y);
+        return new AndroidModes(ids, widths, heights, rates, turned);
     }
 
     /**
@@ -209,10 +193,6 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     private final Display display;
     /** Display modes of the device. */
     private final AndroidModes modes;
-    /** Real width of the display at the creation, the width of the modes below API 23. */
-    private final int realWidth;
-    /** Real height of the display at the creation, the height of the modes below API 23. */
-    private final int realHeight;
     /** Platform told of the changes, {@code null} until the start. */
     private AndroidPlatform platform;
     /** Screen mode realized by the window. */
@@ -233,10 +213,6 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
         this.view = view;
         display = activity.getWindowManager().getDefaultDisplay();
         modes = readModes(display);
-        final Point real = new Point();
-        display.getRealSize(real);
-        realWidth = real.x;
-        realHeight = real.y;
     }
 
     /**
@@ -252,16 +228,12 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     /**
      * Reads the display mode in effect.
      *
-     * @return The mode of the display from API 23; below, the real size at the creation and the current refresh rate.
+     * @return The mode of the display.
      */
     DisplayMode readCurrent()
     {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-        {
-            final Display.Mode mode = display.getMode();
-            return modes.toMode(mode.getPhysicalWidth(), mode.getPhysicalHeight(), mode.getRefreshRate());
-        }
-        return modes.toMode(realWidth, realHeight, display.getRefreshRate());
+        final Display.Mode mode = display.getMode();
+        return modes.toMode(mode.getPhysicalWidth(), mode.getPhysicalHeight(), mode.getRefreshRate());
     }
 
     /**
@@ -307,14 +279,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
         applyBars();
         final Window window = activity.getWindow();
         final WindowManager.LayoutParams attributes = window.getAttributes();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-        {
-            attributes.preferredDisplayModeId = target == null ? AndroidModes.NO_ID : modes.getId(target);
-        }
-        else
-        {
-            attributes.preferredRefreshRate = target == null ? AndroidModes.NO_RATE : modes.getRate(target);
-        }
+        attributes.preferredDisplayModeId = target == null ? AndroidModes.NO_ID : modes.getId(target);
         window.setAttributes(attributes);
         applyMargins();
         view.requestApplyInsets();

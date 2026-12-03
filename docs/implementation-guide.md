@@ -40,7 +40,7 @@ JDK 25 and Maven 3.9 (the build refuses an older JDK). From the repository root:
 | Tests of one module | `mvn -B -pl lionengine-<module> -am test` |
 | Checkstyle only (fast) | `mvn -B validate` |
 | Android/DEX: lint `NewApi` on the shared sources, JVM tests of the Android modules, D8 and R8 builds of the installed modules, the test APKs, the Android examples and the Android showcase (Android SDK needed, `ANDROID_HOME` set) | `mvn -B install`, then the Gradle tasks and the API index check of [`android-compatibility.md`](android-compatibility.md), "Android verification job", line "Commands" (the one place that lists them) |
-| Android/DEX: the device tests and Java feature probes on an API 21 emulator or device (CI job `android`) | in `android/`: `./gradlew :verification:connectedDebugAndroidTest :showcase:connectedDebugAndroidTest` |
+| Android/DEX: the device tests and Java feature probes on an API 26 emulator or device (CI job `android`) | in `android/`: `./gradlew :verification:connectedDebugAndroidTest :showcase:connectedDebugAndroidTest` |
 | Sonar analysis (needs the owner's token) | `mvn -B verify -Psonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs -Dsonar.projectKey=b3dgs_lionengine -Dsonar.token=<token>` |
 | Sonar check before the first push (token from `SONAR_TOKEN`, or injected by the agent proxy of a cloud session) | `python3 -I scripts/check-sonar.py` (`--keep` leaves its SonarCloud analysis branch): analyzes the working tree on the branch `precheck/<git branch>`, prints the open issues that `rewrite/v11` does not have (same rule, file and message) as `rule file:line message` and exits `1` if any remain |
 | Coverage of a module as HTML and CSV, after its tests ran (`mvn -B verify` writes `target/site/jacoco/jacoco.xml` only) | `mvn -B org.jacoco:jacoco-maven-plugin:report -pl lionengine-<module>`: `lionengine-<module>/target/site/jacoco/index.html` and `jacoco.csv` |
@@ -99,7 +99,7 @@ Rules that most often fire on engine code:
 | S6213 restricted identifier, S7158 `length() > 0` | Never name a method `record`, `var` or `yield`; test emptiness with `isEmpty()` where the API level allows it, otherwise avoid the check (a separator field) |
 | S2972 inner class over 40 lines of code | Split it (one role per class) or make it a top-level class |
 | S1948, S2057, S4926 | Exceptions: serializable fields, no `serialVersionUID`, `@SuppressWarnings("serial")` (S2057 does not apply to exceptions) |
-| S1711 standard functional interface redefined | Ignored for the whole project in `pom.xml`: shared modules declare their own callback interfaces because `java.util.function` is not on Android API 21 (ADR-0037) |
+| S1711 standard functional interface redefined | Ignored for the whole project in `pom.xml`: shared modules declare their own callback interfaces because `java.util.function` is banned from shared public APIs (ADR-0037) |
 | S1312 logger not `private static final LOG` | Ignored for the whole project in `pom.xml`: a `Log` is an instance passed explicitly or held by the platform object, never static (ADR-0031) |
 | S4032 package holding only `package-info.java` | Ignored for the whole project in `pom.xml`: every module declares its root package before it has types ([`features/build-skeleton.md`](features/build-skeleton.md)) |
 | S3423 POM element order, S103 lines over 120 characters | Keep the order of the aggregator `pom.xml`: `modules`, `scm`, `properties`, `dependencies`, `repositories`, `build`; wrap long lines in POMs too |
@@ -111,12 +111,12 @@ Rules that most often fire on engine code:
 
 ## 6. Android/DEX constraints (shared modules)
 
-Shared code is everything except the eight desktop-only modules (`audio-codec-ogg` is shared since ADR-0126). It must dex and run on API 21 (ADR-0012, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
-- **Forbidden** (failure observed on API 21; alternatives in [`android-compatibility.md`](android-compatibility.md)):
+Shared code is everything except the eight desktop-only modules (`audio-codec-ogg` is shared since ADR-0126). It must dex and run on API 26, the Android minimum (ADR-0162, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
+- **Forbidden** (failure observed on the emulator of the minimum API; alternatives in [`android-compatibility.md`](android-compatibility.md)):
   - qualified enum constants in a pattern `switch` over a sealed interface, virtual threads, `VarHandle` (the build fails);
   - `String.lines()`, `HexFormat`, sequenced-collection methods (`getFirst`, `addFirst`, `reversed`, ... on a `List` or a `LinkedHashSet`), `CharSequence.isEmpty()` (also on a `StringBuilder`), `String.formatted`, `InputStream.readAllBytes`, `Collectors.teeing`;
   - `java.nio.file`, `SplittableRandom`, `Cleaner`.
-- **Not verified, so not used:** anything newer than API 21 that is not in the verified list. When a task needs one, use the basic alternative (a hand-written loop, `java.io`) and say so in the pull request; the Android job then shows whether it works (lint `NewApi`, emulator tests), and a new probe in `android/verification` records it.
+- **Not verified, so not used:** anything newer than API 26 that is not in the verified list. When a task needs one, use the basic alternative (a hand-written loop, `java.io`) and say so in the pull request; the Android job then shows whether it works (lint `NewApi`, emulator tests), and a new probe in `android/verification` records it.
 - **Verified:** lambdas, `var`, switch expressions, text blocks, records, sealed classes, pattern matching for `switch` and `instanceof`, default, static and private interface methods, `List.of`, `Map.of`, `Set.of`, `List.copyOf`, `Set.copyOf`, `Map.copyOf`, `String.isBlank`, `strip`, `repeat`, `Math.clamp`, `java.util.zip`.
 - **Never** in shared public APIs or hot paths: `java.util.function`, `Optional`, streams, `java.time` (ADR-0037). No reflection, `ServiceLoader` or class scanning (ADR-0020). No `java.desktop` type outside the desktop-only modules.
 

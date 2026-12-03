@@ -69,10 +69,10 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
- * Runs {@code graphics} on Android API 21 (ADR-0044): the pixel buffer, the PNG decoder with its size limits
+ * Runs {@code graphics} on Android API 26 (ADR-0044): the pixel buffer, the PNG decoder with its size limits
  * (ADR-0054), whose {@code java.util.zip.Inflater} and {@code CRC32} are verified by the probes, the GIF decoder
  * (ADR-0120), the image cache over the memory provider, the sheets, the animations, the sprites, the color transforms
- * and the template color variants. The PNG images are written here with the API 21 methods only, as the JVM fixture
+ * and the template color variants. The PNG images are written here with streams and arrays only, as the JVM fixture
  * {@code PngWriter} writes them, and the GIF image is a file written by Pillow; expected values are the ones of the JVM
  * tests (PixelBufferTest, PngDecoderTest, PngDecoderContractTest, GifDecoderTest, ImageCacheTest, SpriteTest,
  * ColorTransformTest, ColorMappingTest, TemplateVariantTest, AnimationTest, AnimatorTest, AnimatedSpriteTest).
@@ -545,7 +545,7 @@ public final class GraphicsTest
 
     /**
      * The built-in GIF decoder, registered for {@code gif} by default, decodes a GIF image written by another encoder
-     * (Pillow) with its transparent color, the same pixels as on the JVM, where the platform decoder of API 21 loses
+     * (Pillow) with its transparent color, the same pixels as on the JVM, where the platform decoder of API 21 and 22 lost
      * the transparency (ADR-0120).
      *
      * @throws IOException If the image cannot be written.

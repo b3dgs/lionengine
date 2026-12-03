@@ -241,8 +241,7 @@ public final class ParallaxLayer
      * @param repeat {@code true} if the image repeats on the axis.
      * @param position A position of the image, in pixels.
      * @param size The size of the image, in pixels.
-     * @return The position, at or before {@code 0} and after {@code -size} when repeated (the remainder in project
-     *         code: {@code Math.floorMod} needs Android API 24).
+     * @return The position, at or before {@code 0} and after {@code -size} when repeated.
      */
     private static int first(boolean repeat, int position, int size)
     {
@@ -250,7 +249,7 @@ public final class ParallaxLayer
         {
             return position;
         }
-        final int rest = (position % size + size) % size;
+        final int rest = Math.floorMod(position, size);
         return rest > 0 ? rest - size : 0;
     }
 

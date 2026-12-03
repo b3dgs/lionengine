@@ -19,16 +19,15 @@ package com.b3dgs.lionengine.audio.android;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.os.Build;
 
 /**
  * Audio focus of the application through the {@code AudioManager}: a request for {@code AUDIOFOCUS_GAIN} with the
- * attributes of the track, through {@code AudioFocusRequest} from API 26 and the stream request of API 8 below, and
- * its changes given to an {@link AndroidFocusListener} on the main thread (ADR-0126).
+ * attributes of the track, through {@code AudioFocusRequest} (API 26, the minimum of ADR-0162), and its changes given
+ * to an {@link AndroidFocusListener} on the main thread (ADR-0126).
  *
  * <p>
  * A gain of any kind is a gain; a loss for good, for a while, or with ducking allowed is a loss: the backend holds its
- * output rather than lowering it, the platform ducking it itself from API 26 without telling.
+ * output rather than lowering it, the platform ducking it itself without telling.
  * </p>
  */
 final class AndroidFocus implements AudioManager.OnAudioFocusChangeListener
@@ -39,8 +38,8 @@ final class AndroidFocus implements AudioManager.OnAudioFocusChangeListener
     private final AudioAttributes attributes;
     /** The listener of the changes, {@code null} before the first request. */
     private AndroidFocusListener listener;
-    /** The request of API 26 and later, built at the first request, {@code null} before or below API 26. */
-    private Object request;
+    /** The request, built at the first request, {@code null} before. */
+    private AudioFocusRequest request;
 
     /**
      * Creates the focus.
@@ -66,21 +65,12 @@ final class AndroidFocus implements AudioManager.OnAudioFocusChangeListener
         {
             listener = focusListener;
         }
-        final int result;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+        if (request == null)
         {
-            if (request == null)
-            {
-                final AudioFocusRequest.Builder builder = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN);
-                request = builder.setAudioAttributes(attributes).setOnAudioFocusChangeListener(this).build();
-            }
-            result = manager.requestAudioFocus((AudioFocusRequest) request);
+            final AudioFocusRequest.Builder builder = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN);
+            request = builder.setAudioAttributes(attributes).setOnAudioFocusChangeListener(this).build();
         }
-        else
-        {
-            result = requestStream();
-        }
-        return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        return manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
     }
 
     /**
@@ -88,16 +78,9 @@ final class AndroidFocus implements AudioManager.OnAudioFocusChangeListener
      */
     void abandon()
     {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+        if (request != null)
         {
-            if (request != null)
-            {
-                manager.abandonAudioFocusRequest((AudioFocusRequest) request);
-            }
-        }
-        else
-        {
-            abandonStream();
+            manager.abandonAudioFocusRequest(request);
         }
     }
 
@@ -113,27 +96,5 @@ final class AndroidFocus implements AudioManager.OnAudioFocusChangeListener
         {
             current.onFocusChanged(focusChange > 0);
         }
-    }
-
-    /**
-     * Requests the focus for the music stream, the stream of the game usage, below API 26.
-     *
-     * @return The result of the request.
-     */
-    @SuppressWarnings("deprecation")
-    private int requestStream()
-    {
-        // Deprecated from API 26 only, where the request above replaces it; the only request below API 26.
-        return manager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-    }
-
-    /**
-     * Gives the focus up, below API 26.
-     */
-    @SuppressWarnings("deprecation")
-    private void abandonStream()
-    {
-        // Deprecated from API 26 only, where the request above replaces it; the only call below API 26.
-        manager.abandonAudioFocus(this);
     }
 }

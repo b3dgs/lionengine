@@ -3,11 +3,11 @@
  *
  * It depends on the shared modules installed in the local Maven repository (settings.gradle.kts), like a game does,
  * and on the Android modules platform-android, resources-android, graphics-android, input-android and
- * audio-android, with core library desugaring and minimum API 21:
+ * audio-android, with core library desugaring and minimum API 26:
  * - the debug build runs D8 on them, the release build runs R8 with every engine class kept, and the tasks
  *   verifyDebugDex and verifyReleaseDex check that each class of each shared module is in the APK;
  * - the instrumentation tests (src/androidTest, AndroidX Test with JUnit 4, because JUnit 6 Jupiter runs on the JVM
- *   only, ADR-0050) run the shared modules and the Java feature probes on an API 21 emulator
+ *   only, ADR-0050) run the shared modules and the Java feature probes on an API 26 emulator
  *   (connectedDebugAndroidTest);
  * - the step benchmark of REQ-ECS-009 (AndroidStepBenchmarkTest, ADR-0117, ADR-0145) runs the scene of the JVM
  *   benchmark, whose sources the task sharedBenchmark copies from the test sources of lionengine-ecs and
@@ -35,7 +35,7 @@ android {
 
     defaultConfig {
         applicationId = "com.b3dgs.lionengine.android.verification"
-        minSdk = 21
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = engineVersion
@@ -57,7 +57,7 @@ android {
     }
 
     lint {
-        // The probes call APIs above API 21 on purpose; the shared code is checked by the api-lint module.
+        // The probes call APIs above API 26 on purpose; the shared code is checked by the api-lint module.
         ignoreTestSources = true
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }

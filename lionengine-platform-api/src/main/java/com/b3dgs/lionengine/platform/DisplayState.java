@@ -136,7 +136,7 @@ public final class DisplayState
     /**
      * Separator written before the next reason of the current resolution: {@link #NO_SEPARATOR} while no reason is
      * written, {@link #SEPARATOR} after. Tracked instead of testing the builder for emptiness, because
-     * {@code CharSequence.isEmpty()} is not available on Android API 21 (ADR-0044).
+     * {@code CharSequence.isEmpty()} is not available on Android below API 35 (ADR-0044).
      */
     private String nextSeparator;
 

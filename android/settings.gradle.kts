@@ -3,7 +3,7 @@
  * docs/android-compatibility.md).
  *
  * It consumes the shared modules installed in the local Maven repository by `mvn -B install` (run from the
- * repository root first) and proves that they dex and run on API 21:
+ * repository root first) and proves that they dex and run on API 26:
  * - api-lint: compiles the shared modules' sources against android.jar and runs the lint check NewApi as an error;
  * - platform-android: the Android library module of the Android frontend (ADR-0037): the platform object with its
  *   OpenGL ES 2.0 surface (ADR-0114) and the Wi-Fi multicast lock capability (ADR-0110);
@@ -14,7 +14,7 @@
  * - audio-android: the Android library module of the audio backend over an AudioTrack with the shared software mixer
  *   (ADR-0126), whose plain-Java parts are tested on the JVM by its unit tests as well;
  * - verification: an application that depends on the installed shared modules and on the Android modules, so that D8
- *   (debug) and R8 (release) process them; its instrumentation tests run on an API 21 emulator;
+ *   (debug) and R8 (release) process them; its instrumentation tests run on an API 26 emulator;
  * - examples: an application running the engine examples on a device with the Android platform (ADR-0114);
  * - showcase: an application running the showcase games Neon Rally, Pearl Puff, Fox Hop and Star Moth on a device,
  *   played by touch (ADR-0145, ADR-0148).

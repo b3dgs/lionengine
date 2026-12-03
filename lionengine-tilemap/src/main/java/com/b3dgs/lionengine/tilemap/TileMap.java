@@ -245,23 +245,6 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Divides and rounds toward negative infinity, like {@code Math.floorDiv}, which needs Android API 24 (ADR-0087).
-     *
-     * @param value The value.
-     * @param divisor The divisor (positive).
-     * @return The largest integer at most {@code value / divisor}.
-     */
-    private static long floorDivide(long value, int divisor)
-    {
-        final long quotient = value / divisor;
-        if (value % divisor < 0L)
-        {
-            return quotient - 1L;
-        }
-        return quotient;
-    }
-
-    /**
      * Returns the first tile of a range that intersects a span of pixels, widened by a margin and clamped to the map.
      * The returned value is above the last one of {@link #lastTile(int, int, int, int, int)} when no tile intersects.
      *
@@ -272,7 +255,7 @@ public final class TileMap implements ShapeQuery
      */
     static long firstTile(int start, int tileSize, int margin)
     {
-        return Math.max(0L, floorDivide(start, tileSize) - margin);
+        return Math.max(0L, Math.floorDiv((long) start, (long) tileSize) - margin);
     }
 
     /**
@@ -287,7 +270,7 @@ public final class TileMap implements ShapeQuery
      */
     static long lastTile(int start, int length, int tileSize, int margin, int count)
     {
-        final long last = floorDivide((long) start + length - 1L, tileSize) + margin;
+        final long last = Math.floorDiv((long) start + length - 1L, (long) tileSize) + margin;
         return Math.min(count - 1L, last);
     }
 

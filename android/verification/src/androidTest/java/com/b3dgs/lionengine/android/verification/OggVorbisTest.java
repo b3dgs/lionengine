@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.audio.WavDecoder;
 import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 
 /**
- * Runs the {@code OggVorbisDecoder} of {@code audio-codec-ogg}, on JOrbis, on Android API 21 (ADR-0073, ADR-0126,
+ * Runs the {@code OggVorbisDecoder} of {@code audio-codec-ogg}, on JOrbis, on Android API 26 (ADR-0073, ADR-0126,
  * REQ-AUDIO-002): files of its JVM tests, assets of the test application, decode entirely and by streaming to their
  * {@code libvorbisfile} decodings within one 16-bit step, as on the JVM ({@code OggVorbisDecoderTest}), and a file of
  * three channels is refused.

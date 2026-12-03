@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.platform.MulticastLock;
 import com.b3dgs.lionengine.platform.android.AndroidMulticastLock;
 
 /**
- * Runs the Wi-Fi multicast lock capability of {@code platform-android} on Android API 21 (ADR-0110): created from the
+ * Runs the Wi-Fi multicast lock capability of {@code platform-android} on Android API 26 (ADR-0110): created from the
  * context of the application, released at first, held after {@code acquire()} until {@code release()}, neither counted
  * nor failing when acquired twice or released twice, and acquired again. The rules are those of the JVM contract
  * {@code MulticastLockContract} of the {@code platform-api} test JAR. The permission

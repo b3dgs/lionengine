@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.runtime.TransitionKind;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
- * Runs {@code runtime} on Android API 21 (ADR-0044): fixed-step game loop with a clock moved by the test, the inbox
+ * Runs {@code runtime} on Android API 26 (ADR-0044): fixed-step game loop with a clock moved by the test, the inbox
  * fed by another thread, the system clock, the scene manager with its overlay stack, and the scene flow. Expected
  * values are the ones of the JVM tests of {@code lionengine-runtime} (GameLoopTest, GameLoopInboxTest,
  * SceneManagerTest, SceneOverlayTest, SceneFlowTest).

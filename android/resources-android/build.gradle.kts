@@ -1,9 +1,9 @@
 /*
  * resources-android (ADR-0037, ADR-0116): the Android library module of the Android resources, compiled against
- * android.jar, minimum API 21. It holds AssetProvider, the read-only ResourceProvider of the assets packaged in the
+ * android.jar, minimum API 26. It holds AssetProvider, the read-only ResourceProvider of the assets packaged in the
  * application (com.b3dgs.lionengine.resources of the resources module). It depends on the engine modules installed in the
  * local Maven repository by `mvn -B install`, like the verification application, whose instrumentation tests run it on
- * an API 21 emulator. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
+ * an API 26 emulator. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
  */
 plugins {
     alias(libs.plugins.android.library)
@@ -16,7 +16,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 26
     }
 
     compileOptions {
@@ -26,7 +26,7 @@ android {
     }
 
     lint {
-        // ADR-0044: every call above API 21 that desugaring does not cover is an error, fixed and never suppressed.
+        // ADR-0044, ADR-0162: every call above API 26 that desugaring does not cover is an error, fixed and never suppressed.
         error += "NewApi"
         abortOnError = true
         checkReleaseBuilds = false

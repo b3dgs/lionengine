@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Runs {@code platform-api} on Android API 21 (ADR-0044): the display state shared by the platforms, with its fallback
+ * Runs {@code platform-api} on Android API 26 (ADR-0044): the display state shared by the platforms, with its fallback
  * reasons. Expected values are the ones of the JVM test DisplayStateTest. The joined reasons are the regression test of
  * the {@code CharSequence.isEmpty()} call found by lint NewApi (API 35), which threw {@code NoSuchMethodError} on API
  * 21.

@@ -1,9 +1,9 @@
 /*
  * input-android (ADR-0033, ADR-0035, ADR-0037, ADR-0122): the Android library module of the Android input, compiled
- * against android.jar, minimum API 21. It holds AndroidInput, the InputDevice of the keys and touches of the surface of
+ * against android.jar, minimum API 26. It holds AndroidInput, the InputDevice of the keys and touches of the surface of
  * AndroidPlatform, with one device per gamepad slot (hot-plug through InputManager), fed by the input listener hook of
  * platform-android. It depends on the engine modules installed in the local Maven repository by `mvn -B install`, like
- * the verification application, whose instrumentation tests run it on an API 21 emulator. Its plain-Java parts (the
+ * the verification application, whose instrumentation tests run it on an API 26 emulator. Its plain-Java parts (the
  * tables of codes, the touch pointers, the gamepad slots and the routing of the events) are tested on the JVM by its
  * unit tests, JUnit 6 at the version of the aggregator pom.xml (ADR-0050), with the InputDeviceContract suite of the
  * input-api test JAR: :input-android:testDebugUnitTest. Its lint runs with NewApi as an error, through
@@ -21,7 +21,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 26
     }
 
     compileOptions {
@@ -37,7 +37,7 @@ android {
     }
 
     lint {
-        // ADR-0044: every call above API 21 that desugaring does not cover is an error, fixed and never suppressed.
+        // ADR-0044, ADR-0162: every call above API 26 that desugaring does not cover is an error, fixed and never suppressed.
         error += "NewApi"
         abortOnError = true
         checkReleaseBuilds = false

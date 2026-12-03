@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
 
 /**
- * Runs {@code ecs} on Android API 21 (ADR-0044): object creation and removal by ID, pending and stale IDs, the flush
+ * Runs {@code ecs} on Android API 26 (ADR-0044): object creation and removal by ID, pending and stale IDs, the flush
  * and the capacity growth; trait registration, deferred trait addition, replacement and removal, pooling and the trait
  * capacity growth; queries with include and exclude sets, their update at the flush, changes requested inside an
  * iteration and the sorted ID copy; listeners of the flush events and systems in slot order with the enabled flag and

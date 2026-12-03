@@ -1,11 +1,11 @@
 /*
  * platform-android (ADR-0037, ADR-0039 section 11, ADR-0110, ADR-0114): the Android library module of the Android
- * frontend, compiled against android.jar, minimum API 21. It holds the platform object AndroidPlatform (a GLSurfaceView
+ * frontend, compiled against android.jar, minimum API 26. It holds the platform object AndroidPlatform (a GLSurfaceView
  * with an OpenGL ES 2.0 context, the loop on its GL thread, the lifecycle of the activity), the GL binding of the
  * GlContext capability of render-opengl, the log sink, and the Wi-Fi multicast lock capability
  * (com.b3dgs.lionengine.platform.MulticastLock of platform-api). It depends on the engine modules installed in the local
  * Maven repository by `mvn -B install`, like the verification application, whose instrumentation tests run it on an
- * API 21 emulator. Its plain-Java parts (the display modes, the insets and the display state, ADR-0144) are tested on
+ * API 26 emulator. Its plain-Java parts (the display modes, the insets and the display state, ADR-0144) are tested on
  * the JVM by its unit tests, JUnit 6 at the version of the aggregator pom.xml (ADR-0050):
  * :platform-android:testDebugUnitTest. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
  */
@@ -21,7 +21,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 26
     }
 
     compileOptions {
@@ -37,7 +37,7 @@ android {
     }
 
     lint {
-        // ADR-0044: every call above API 21 that desugaring does not cover is an error, fixed and never suppressed.
+        // ADR-0044, ADR-0162: every call above API 26 that desugaring does not cover is an error, fixed and never suppressed.
         error += "NewApi"
         abortOnError = true
         checkReleaseBuilds = false

@@ -174,7 +174,7 @@ final class DisplayStateTest
 
     /**
      * The reasons found by the state are joined with one separator, also when the platform gives none (regression:
-     * the emptiness test of the reasons called {@code CharSequence.isEmpty()}, missing on Android API 21).
+     * the emptiness test of the reasons called {@code CharSequence.isEmpty()}, missing on Android below API 35).
      */
     @Test
     void testReasonsJoined()

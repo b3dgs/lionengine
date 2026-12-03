@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
- * Runs {@code tilemap} on Android API 21 (ADR-0044): a new map is empty, tiles are set, read and cleared by tile
+ * Runs {@code tilemap} on Android API 26 (ADR-0044): a new map is empty, tiles are set, read and cleared by tile
  * coordinates from the bottom-left cell, a cell beyond each edge and a tile outside the tileset are refused, invalid
  * sizes and a number of cells above {@code Integer.MAX_VALUE} are refused without acquiring the tileset, and the map
  * keeps the tileset image after the scene released its group until it is closed, once, after which it refuses every

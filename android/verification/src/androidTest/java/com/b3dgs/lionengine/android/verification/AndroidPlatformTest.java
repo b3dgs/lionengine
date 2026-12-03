@@ -60,7 +60,7 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Runs the Android platform and the OpenGL ES 2.0 renderer on Android API 21 (ADR-0114, ADR-0121, REQ-FE-002,
+ * Runs the Android platform and the OpenGL ES 2.0 renderer on Android API 26 (ADR-0114, ADR-0121, REQ-FE-002,
  * REQ-RT-008, REQ-PLATFORM-002, REQ-IN-005): the loop on the GL thread with the context current there only, the surface
  * size and the effective screen mode, the frame presented upright into the presentation geometry (a 2 by 2 texture
  * scaled to the whole logical frame, each quarter read back from the surface), the loop stopped while the activity is

@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
- * Runs {@code resources}, {@code resources-memory} and {@code resources-file} on Android API 21 (ADR-0044): keys, the
+ * Runs {@code resources}, {@code resources-memory} and {@code resources-file} on Android API 26 (ADR-0044): keys, the
  * provider contract on the memory provider and on the file provider over the application cache folder, the
  * application-stream provider and the provider chain. Expected values are the ones of the JVM tests
  * (ResourceKeyTest, ResourceProviderContract, StreamProviderTest, ResourcesTest).
@@ -91,7 +91,7 @@ public final class ResourcesTest
     }
 
     /**
-     * Reads a stream to its end with the API 21 methods only, then closes it.
+     * Reads a stream to its end with a read loop ({@code readAllBytes} is API 33), then closes it.
      *
      * @param stream The stream.
      * @return The bytes read.

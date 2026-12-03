@@ -50,7 +50,7 @@ import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Runs {@code physics} and the collision of {@code traits} on Android API 21 (ADR-0044): the strict box overlap, the
+ * Runs {@code physics} and the collision of {@code traits} on Android API 26 (ADR-0044): the strict box overlap, the
  * broad phase against a brute-force comparison on seeded random boxes, the reset state of {@code Collidable}, the
  * layer and mask rule both ways, and the enter and exit events of two objects meeting at steps of 1/30, 1/60 and
  * 1/120 s, exits before enters, with an exit when an object is removed; the tile push-out on a floor, a wall and a

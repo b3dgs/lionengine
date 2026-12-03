@@ -32,11 +32,11 @@ import java.util.Map;
  * ADR-0101, ADR-0110).
  *
  * <p>
- * A {@code java.nio.channels.DatagramChannel} opened with the calls of Android API 21 only: {@code open()},
+ * A {@code java.nio.channels.DatagramChannel} opened with calls of Android API 1 only: {@code open()},
  * {@code socket().bind(...)}, {@code configureBlocking(false)}, {@code receive} and {@code send}
- * ({@code DatagramChannel.bind} and {@code open(ProtocolFamily)} are API 24). The socket is bound at creation, to the
- * wildcard address ({@link #open(int, int)}: every local interface, IPv4 and IPv6 where the system has a dual-stack
- * socket) or to one local address ({@link #open(NetAddress, int)}). A server binds the game port
+ * ({@code DatagramChannel.bind} and {@code open(ProtocolFamily)}, API 24, are not needed). The socket is bound at
+ * creation, to the wildcard address ({@link #open(int, int)}: every local interface, IPv4 and IPv6 where the system
+ * has a dual-stack socket) or to one local address ({@link #open(NetAddress, int)}). A server binds the game port
  * ({@link #DEFAULT_PORT} by default), a client an ephemeral port ({@link #EPHEMERAL_PORT}). Nothing blocks, no thread
  * is started; {@link #poll(NetReader)} reads one datagram per call.
  * </p>
@@ -245,7 +245,7 @@ public final class UdpTransport implements Transport
     private final ByteBuffer sendBuffer;
     /**
      * {@link #sendBuffer} seen as a {@link Buffer}: its {@code clear} and {@code limit} return {@code Buffer} on
-     * Android API 21, where {@code ByteBuffer} does not override them.
+     * Android below API 34, where {@code ByteBuffer} does not override them.
      */
     private final Buffer sendView;
     /** Bytes of the datagram received: one more than the maximum payload, to detect a larger datagram. */

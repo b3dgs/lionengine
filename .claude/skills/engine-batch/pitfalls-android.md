@@ -20,7 +20,7 @@ Read only for a batch that touches `android/`, a device test or the Android audi
   that does not follow the jumps (each target the previous one plus the frames), never by the current position plus
   the frames, or the excess adds up and breaks the "not before" checks. Check the logic on the JVM against a fake device
   consuming at the pace of a track in periods of 240 to 2,048 frames, then delete the copy.
-- `AudioTrack.pause()` and `stop()` interrupt a blocked `write`, which then returns a negative status on API 21 and 22
+- `AudioTrack.pause()` and `stop()` interrupt a blocked `write`, which then returned a negative status on API 21 and 22 (the minimum until ADR-0162; kept, not verified on API 26)
   when it wrote nothing (`-EINTR`), and a resumed streaming track waits for a full buffer before it plays (Android
   batch 4): a writer must treat a failed write during a pause as a wait, not as a dead track. A JVM fake cannot show it;
   only the device test did.

@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Runs {@code render-api} on Android API 21 (ADR-0044): command buffer entries, defaults and presentation order, the
+ * Runs {@code render-api} on Android API 26 (ADR-0044): command buffer entries, defaults and presentation order, the
  * scaling function and the fallback order of the output filters. Expected values are the ones of the JVM tests (CommandBufferTest, FrameScalingTest).
  */
 @RunWith(AndroidJUnit4.class)

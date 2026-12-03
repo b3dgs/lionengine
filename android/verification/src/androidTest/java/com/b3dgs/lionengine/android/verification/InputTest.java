@@ -52,7 +52,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.input.PointerConversion;
 
 /**
- * Runs the pure logic of {@code input-api} on Android API 21 (ADR-0044, ADR-0096, ADR-0097, ADR-0098, ADR-0099): the
+ * Runs the pure logic of {@code input-api} on Android API 26 (ADR-0044, ADR-0096, ADR-0097, ADR-0098, ADR-0099): the
  * code names both ways and their refusal, the bindings built in code and read from a definition file with its errors,
  * the per-step edges (press, hold, release, a tap inside one step, edges waiting without a step, several codes per
  * action, key repeat ignored), the rebinding, the device events (detached at creation, key repeat not posted, the ring
