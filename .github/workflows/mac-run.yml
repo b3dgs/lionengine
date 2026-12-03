@@ -1,0 +1,60 @@
+# Mac run checklist on a GitHub-hosted macOS runner (docs/roadmap.md, "Mac run checklist", ADR-0165): the automated
+# steps of scripts/mac-run.sh, its results uploaded as the artifact mac-run. Never blocking: started by hand (Actions,
+# mac-run, Run workflow), and on a push of another branch than rewrite/v11 that changes the script or this workflow,
+# so that a change of the script is tried on macOS before its pull request.
+# The runner is a virtual Mac: no physical gamepad (OQ-189 is not run) and a display whose scale the run records
+# (OQ-174 needs a scale above 1). What it can and cannot answer is in the roadmap section.
+name: mac-run
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label (macos-latest is Apple silicon; an Intel label tries the x64 natives)
+        required: true
+        default: macos-latest
+  push:
+    branches-ignore:
+      - rewrite/v11
+      - master
+    paths:
+      - scripts/mac-run.sh
+      - .github/workflows/mac-run.yml
+
+permissions:
+  contents: read
+
+jobs:
+  mac-run:
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+
+      - name: Cache
+        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        with:
+          path: ~/.m2/repository
+          key: maven-mac-run-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-mac-run-${{ runner.arch }}-
+
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
+
+      - name: Mac run checklist, automated steps
+        run: scripts/mac-run.sh --output "$RUNNER_TEMP/mac-run"
+
+      - name: Summary of the run
+        if: always()
+        run: cat "$RUNNER_TEMP/mac-run/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: mac-run
+          path: ${{ runner.temp }}/mac-run
+          retention-days: 30
