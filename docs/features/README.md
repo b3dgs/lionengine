@@ -36,7 +36,7 @@ A feature page is the entry point of an implementation batch: it restates every 
 
 Where the implementation stands, batch by batch: the numbers are those of the "Batches" section of each page. Every batch updates its row in the pull request that implements it, so the merged table always tells the next agent where to start. Details of a finished batch are in the "State" section of its page. A row holds only the batch numbers with their date and ADR or pull request: what a batch delivered is written once, in that "State" section, never here.
 
-Next batch: none on [`review-follow-ups.md`](review-follow-ups.md) (every batch is done or dropped); the device measure of its batch 2 waits for the owner. Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the runs on a Mac (`OQ-189`, `OQ-190`, with point 2 of `OQ-198`).
+Next batch: none ready for an agent; Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to start. Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the device measures run by the owner ([`review-follow-ups.md`](review-follow-ups.md) batch 2, the Android benchmark of [`ecs.md`](ecs.md)), and the runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`, postponed by the owner on 2026-12-03).
 
 | Phase | Page | Batches | Done | Remaining |
 |---|---|---|---|---|
