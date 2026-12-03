@@ -20,11 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the wire path: writing a packet (header, values of every type, a string), sealing it, loading
@@ -33,9 +31,8 @@ import com.sun.management.ThreadMXBean;
  * ADR-0100). Reading a string creates it, so the string written is not read back here.
  *
  * <p>
- * Each measure follows a warm-up in rounds of {@value #PACKETS} packets, repeated until a round allocates nothing (at
- * most {@value #WARM_UP_ROUNDS} rounds), then keeps the smallest of up to {@value #MEASURES} measured rounds, as
- * {@code CameraAllocationTest} does: the JVM allocates a little once while it compiles the measured code; code that
+ * Measured with the shared steady-state measure of the core test JAR ({@link AllocationMeasure}) over rounds of
+ * {@value #PACKETS} packets: the JVM allocates a little once while it compiles the measured code; code that
  * allocates per packet allocates in every round and fails.
  * </p>
  */
@@ -43,10 +40,6 @@ final class NetworkAllocationTest
 {
     /** Measured packets, also the packets of a warm-up round. */
     private static final int PACKETS = 10_000;
-    /** Largest number of warm-up rounds before the measure. */
-    private static final int WARM_UP_ROUNDS = 20;
-    /** Largest number of measured rounds, the smallest kept. */
-    private static final int MEASURES = 3;
     /** Allocation tolerance, in bytes, over every measured packet. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** Capacity of a datagram, the default of ADR-0039. */
@@ -70,6 +63,8 @@ final class NetworkAllocationTest
     private final int[] drops = new int[DropCause.values().length];
     /** Sum of the values read, so that the reads are not removed. */
     private long total;
+    /** Index of the next packet. */
+    private int index;
     /** Packets accepted. */
     private int accepted;
 
@@ -82,46 +77,15 @@ final class NetworkAllocationTest
     }
 
     /**
-     * Measures the bytes allocated by {@value #PACKETS} packets in steady state, after the warm-up rounds.
-     *
-     * @return The bytes allocated by the measured packets.
+     * Sends and receives {@value #PACKETS} packets.
      */
-    private long measureSteadyState()
+    private void round()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        final int[] index = new int[1];
-        int round = 0;
-        long warmUp;
-        do
-        {
-            warmUp = measure(bean, index);
-            round++;
-        }
-        while (warmUp > 0L && round < WARM_UP_ROUNDS);
-        long allocated = measure(bean, index);
-        for (int i = 1; i < MEASURES && allocated >= ALLOCATION_TOLERANCE; i++)
-        {
-            allocated = Math.min(allocated, measure(bean, index));
-        }
-        return allocated;
-    }
-
-    /**
-     * Sends and receives {@value #PACKETS} packets and measures the bytes allocated by the thread meanwhile.
-     *
-     * @param bean The thread bean.
-     * @param index The index of the next packet, increased by each packet.
-     * @return The allocated bytes.
-     */
-    private long measure(ThreadMXBean bean, int[] index)
-    {
-        final long before = bean.getCurrentThreadAllocatedBytes();
         for (int i = 0; i < PACKETS; i++)
         {
-            packet(index[0]);
-            index[0]++;
+            packet(index);
+            index++;
         }
-        return bean.getCurrentThreadAllocatedBytes() - before;
     }
 
     /**
@@ -196,7 +160,7 @@ final class NetworkAllocationTest
     @Test
     void testPacketsAllocateNothing()
     {
-        final long allocated = measureSteadyState();
+        final long allocated = AllocationMeasure.steadyState(this::round, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, total);
