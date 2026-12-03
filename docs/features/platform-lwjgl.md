@@ -15,7 +15,7 @@ A second desktop platform, next to the AWT one: a GLFW window with an OpenGL con
 
 ## Out of scope
 
-The GPU `HQ2X` (output-filtering batch 4, after the license record of `HQ2X`); monitor selection; audio (an OpenAL backend is another module, ADR-0022); gamepads (`input-sdl`, which works beside this platform, ADR-0121); several monitors (ADR-0043); a window title and icon; Vulkan; Android.
+The GPU `HQ2X` (output-filtering batch 4 with `HQ3X`, ready since ADR-0168); monitor selection; audio (an OpenAL backend is another module, ADR-0022); gamepads (`input-sdl`, which works beside this platform, ADR-0121); several monitors (ADR-0043); a window title and icon; Vulkan; Android.
 
 ## Expected behavior
 
@@ -56,7 +56,7 @@ Canonical names (ADR-0037, ADR-0124 and ADR-0129): `LwjglPlatform`, `LwjglInputL
 2. `FULL_SCREEN` and the display modes of the primary monitor, with the CRT filter on the GPU of [`output-filtering.md`](output-filtering.md) batch 4 (`REQ-DISPLAY-002`, `REQ-DISPLAY-003`, `REQ-DISPLAY-005`, `REQ-FILTER-001`, `REQ-FILTER-002`).
 3. `input-glfw`: keyboard and mouse on the LWJGL platform (`REQ-IN-002` to `REQ-IN-005` on this platform).
 
-The CRT of [`output-filtering.md`](output-filtering.md) batch 4 runs on this platform since batch 2; the GPU `HQ2X` still waits for the license record of `HQ2X`.
+The CRT of [`output-filtering.md`](output-filtering.md) batch 4 runs on this platform since batch 2; the GPU `HQ2X` and `HQ3X` come with output-filtering batch 4, ready since ADR-0168.
 
 ## Lifecycle and concurrency
 
@@ -78,7 +78,7 @@ Logical-frame pixels for the commands; device pixels for the surface, the window
 
 ## State (2026-12-01)
 
-Batches 1 to 3 are done ([ADR-0124](../decisions/0124-lwjgl-desktop-platform-glfw-window-and-opengl-binding.md), [ADR-0127](../decisions/0127-lwjgl-full-screen-display-modes-and-crt-filter.md), [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md)); the GPU `HQ2X` waits for the license record of `HQ2X` ([`output-filtering.md`](output-filtering.md) batch 4), macOS is unverified (`OQ-190`, postponed by the owner on 2026-12-03).
+Batches 1 to 3 are done ([ADR-0124](../decisions/0124-lwjgl-desktop-platform-glfw-window-and-opengl-binding.md), [ADR-0127](../decisions/0127-lwjgl-full-screen-display-modes-and-crt-filter.md), [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md)); the GPU `HQ2X` and `HQ3X` are ready since ADR-0168 ([`output-filtering.md`](output-filtering.md) batch 4), macOS is unverified (`OQ-190`, postponed by the owner on 2026-12-03).
 
 Batch 1, names and details chosen within ADR-0124:
 
