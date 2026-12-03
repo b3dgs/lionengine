@@ -22,7 +22,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.awt.image.RescaleOp;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
@@ -35,9 +34,18 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * Each frame starts cleared to opaque black. Each entry is clipped to its viewport and offset by it, then drawn with
  * nearest-neighbor sampling: its pivot at its position, rotated counter-clockwise on screen, scaled, its colors
  * multiplied by the tint, and its opacity multiplied by the alpha of the tint and by its alpha. A tinted entry first
- * copies its source rectangle on the CPU. A frame allocates only when the opacity of an entry differs from the previous
- * one (a new composite) or when a tinted entry needs a larger scratch image; the command buffer itself never
- * allocates. Runtime thread only.
+ * copies its source rectangle on the CPU into a scratch image drawn in its place, each color channel multiplied by the
+ * tint channel over 255 (the scale rounded to single precision) and truncated. The composites of the last
+ * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them.
+ * </p>
+ *
+ * <p>
+ * Allocation: the engine code allocates only when an entry has an opacity not among the last ones (one
+ * {@link AlphaComposite}), or when a tinted entry needs a larger scratch than any before (an image and an array, grown
+ * to the largest rectangle seen); the command buffer never allocates. The {@code drawImage} of Java2D itself allocates
+ * about 96 bytes per entry on OpenJDK 25, tinted or not, and more for a rotated or scaled entry: a frame is not
+ * allocation-free, but the tint and the opacity add nothing to that floor ({@code AwtFrameAllocationTest}). Runtime
+ * thread only.
  * </p>
  */
 final class AwtFrame
@@ -57,10 +65,10 @@ final class AwtFrame
     private static final int RED_SHIFT = 16;
     /** Shift of the green channel. */
     private static final int GREEN_SHIFT = 8;
-    /** Number of channels of a texture: red, green, blue, alpha. */
-    private static final int CHANNELS = 4;
-    /** Offsets of the tint, none. */
-    private static final float[] NO_OFFSET = new float[CHANNELS];
+    /** Mask of the alpha channel of a pixel. */
+    private static final int ALPHA = 0xFF000000;
+    /** Opacities whose composite is kept. */
+    private static final int MAX_COMPOSITES = 8;
 
     /** Image of the logical frame. */
     private final BufferedImage image;
@@ -76,16 +84,18 @@ final class AwtFrame
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
+    /** Opacities of {@link #composites}. */
+    private final float[] opacities = new float[MAX_COMPOSITES];
+    /** Composite of each opacity of {@link #opacities}, the first {@link #composited} entries. */
+    private final AlphaComposite[] composites = new AlphaComposite[MAX_COMPOSITES];
     /** Tinted copy of a source rectangle, grown when needed, {@code null} until the first tint. */
     private BufferedImage scratch;
-    /** Tint of {@link #tintOperation}. */
-    private int tint = CommandBuffer.NO_TINT;
-    /** Operation applying {@link #tint}, {@code null} until the first tint. */
-    private RescaleOp tintOperation;
-    /** Opacity of {@link #composite}. */
-    private float opacity = 1.0F;
-    /** Composite applying {@link #opacity}. */
-    private AlphaComposite composite = AlphaComposite.SrcOver;
+    /** Pixels of a source rectangle being tinted, grown when needed. */
+    private int[] pixels = new int[0];
+    /** Number of composites kept. */
+    private int composited;
+    /** Rank of the composite replaced next, once all are used. */
+    private int replaced;
     /** Left edge of the current clip. */
     private int clipX;
     /** Top edge of the current clip. */
@@ -235,23 +245,39 @@ final class AwtFrame
     }
 
     /**
-     * Returns the composite of an opacity, reusing the last one.
+     * Returns the composite of an opacity, among the last ones kept.
      *
      * @param value The opacity in {@code [0, 1]}.
      * @return The composite.
      */
     private AlphaComposite composite(float value)
     {
-        if (Float.compare(value, opacity) != 0)
+        for (int i = 0; i < composited; i++)
         {
-            opacity = value;
-            composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, value);
+            if (Float.compare(value, opacities[i]) == 0)
+            {
+                return composites[i];
+            }
         }
-        return composite;
+        final int rank;
+        if (composited < MAX_COMPOSITES)
+        {
+            rank = composited;
+            composited++;
+        }
+        else
+        {
+            rank = replaced;
+            replaced = (replaced + 1) % MAX_COMPOSITES;
+        }
+        opacities[rank] = value;
+        composites[rank] = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, value);
+        return composites[rank];
     }
 
     /**
-     * Copies a rectangle of a texture, inside it, into the scratch image with its colors multiplied by a tint.
+     * Copies a rectangle of a texture, inside it, into the scratch image with its colors multiplied by a tint: each
+     * channel times the tint channel over 255 (the scale rounded to single precision), truncated, the alpha kept.
      *
      * @param texture The texture image.
      * @param x The source left edge.
@@ -262,25 +288,31 @@ final class AwtFrame
      */
     private void tint(BufferedImage texture, int x, int y, int sourceWidth, int sourceHeight, int argb)
     {
+        final int count = sourceWidth * sourceHeight;
         if (scratch == null || scratch.getWidth() < sourceWidth || scratch.getHeight() < sourceHeight)
         {
             final int scratchWidth = scratch == null ? sourceWidth : Math.max(sourceWidth, scratch.getWidth());
             final int scratchHeight = scratch == null ? sourceHeight : Math.max(sourceHeight, scratch.getHeight());
             scratch = new BufferedImage(scratchWidth, scratchHeight, BufferedImage.TYPE_INT_ARGB);
         }
-        if (tintOperation == null || argb != tint)
+        if (pixels.length < count)
         {
-            tint = argb;
-            tintOperation = new RescaleOp(new float[]
-            {
-                (float) (((argb >> RED_SHIFT) & CHANNEL) / CHANNEL_MAX),
-                (float) (((argb >> GREEN_SHIFT) & CHANNEL) / CHANNEL_MAX),
-                (float) ((argb & CHANNEL) / CHANNEL_MAX),
-                1.0F
-            }, NO_OFFSET, null);
+            pixels = new int[count];
         }
-        tintOperation.filter(texture.getRaster().createChild(x, y, sourceWidth, sourceHeight, 0, 0, null),
-                             scratch.getRaster().createWritableChild(0, 0, sourceWidth, sourceHeight, 0, 0, null));
+        texture.getRaster().getDataElements(x, y, sourceWidth, sourceHeight, pixels);
+        final double red = (float) (((argb >> RED_SHIFT) & CHANNEL) / CHANNEL_MAX);
+        final double green = (float) (((argb >> GREEN_SHIFT) & CHANNEL) / CHANNEL_MAX);
+        final double blue = (float) ((argb & CHANNEL) / CHANNEL_MAX);
+        for (int i = 0; i < count; i++)
+        {
+            final int pixel = pixels[i];
+            final int redChannel = (int) (((pixel >> RED_SHIFT) & CHANNEL) * red) << RED_SHIFT;
+            final int greenChannel = (int) (((pixel >> GREEN_SHIFT) & CHANNEL) * green) << GREEN_SHIFT;
+            final int blueChannel = (int) ((pixel & CHANNEL) * blue);
+            final int colors = redChannel | greenChannel | blueChannel;
+            pixels[i] = (pixel & ALPHA) | colors;
+        }
+        scratch.getRaster().setDataElements(0, 0, sourceWidth, sourceHeight, pixels);
     }
 
     /**
