@@ -27,14 +27,14 @@ import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
  * Requests output filters for the presented frame and reads which ones the render backend applies (REQ-FILTER-001,
- * REQ-FILTER-002, REQ-DISPLAY-008, ADR-0006, ADR-0062).
+ * REQ-FILTER-002, REQ-DISPLAY-008, ADR-0006, ADR-0062, ADR-0169).
  *
  * <p>
  * A chain holds at most one scaling filter ({@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR},
- * {@link OutputFilter#HQ2X}), then post filters such as {@link OutputFilter#CRT}. A request never fails for a missing
- * filter: a scaling filter falls back ({@code HQ2X} to bilinear, then to {@code NONE}), a post filter is skipped, and
- * the effective result tells what was applied and why. The screen mode, display mode and scaling of the current
- * request are kept.
+ * {@link OutputFilter#HQ2X}, {@link OutputFilter#HQ3X}), then post filters such as {@link OutputFilter#CRT}. A request
+ * never fails for a missing filter: a scaling filter falls back ({@code HQ3X} to {@code HQ2X}, {@code HQ2X} to
+ * bilinear, then to {@code NONE}), a post filter is skipped, and the effective result tells what was applied and why.
+ * The screen mode, display mode and scaling of the current request are kept.
  * </p>
  *
  * @since 11.0.0

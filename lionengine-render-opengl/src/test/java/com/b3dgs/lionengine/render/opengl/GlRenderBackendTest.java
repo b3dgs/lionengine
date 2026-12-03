@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -219,6 +220,7 @@ final class GlRenderBackendTest
         }
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
         assertTrue(backend.isSupported(OutputFilter.HQ2X));
+        assertTrue(backend.isSupported(OutputFilter.HQ3X));
         assertTrue(backend.isSupported(OutputFilter.CRT));
     }
 
@@ -425,26 +427,66 @@ final class GlRenderBackendTest
     }
 
     /**
-     * At a presentation scale of 2, {@code HQ2X} is kept and drawn by its stand-in {@code Scale2x} (ADR-0063, ADR-0144):
-     * the frame is doubled by its program, compiled with the header of the context, into a target of twice its size,
-     * which here is the geometry size, then drawn to the surface nearest-neighbor.
+     * Asserts that a draw is an hqx pass: the program of the scale compiled with the header of the context, the source
+     * size, and the texture of the rules on unit 2, {@value Hqx#PATTERNS} texels wide and one row per edge state and
+     * pixel, whose texels hold the rules of {@link Hqx}.
+     *
+     * @param draw The draw.
+     * @param scale The scale of hqx.
+     */
+    private void assertHqx(FakeGl.Draw draw, int scale)
+    {
+        assertNotEquals(0, draw.framebuffer());
+        assertEquals(GlValues.NEAREST, draw.filter());
+        assertEquals(GlShaders.fragmentHeader(GlShaders.ES_100) + GlShaders.hqxFragment(scale),
+                     gl.getFragmentSource(draw.program()));
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(draw.program(), GlShaders.SOURCE_SIZE), EPSILON);
+        assertEquals(2.0F, gl.getUniform(draw.program(), GlShaders.RULES)[0], EPSILON);
+        assertNotEquals(0, draw.texture2());
+        assertEquals(Hqx.PATTERNS, gl.getWidth(draw.texture2()));
+        assertEquals(Hqx.EDGE_STATES * scale * scale, gl.getHeight(draw.texture2()));
+        final byte[] texels = gl.getImage(draw.texture2());
+        final Hqx hqx = new Hqx(scale);
+        final int pixels = scale * scale;
+        for (int row = 0; row < Hqx.EDGE_STATES * pixels; row++)
+        {
+            for (int pattern = 0; pattern < Hqx.PATTERNS; pattern++)
+            {
+                final int index = (row * Hqx.PATTERNS + pattern) * 4;
+                final int rule = hqx.getRule(pattern, row / pixels, row % pixels);
+                assertEquals(rule & 0xFF, texels[index] & 0xFF);
+                assertEquals(rule >> 8 & 0xFF, texels[index + 1] & 0xFF);
+                assertEquals(rule >> 16 & 0xFF, texels[index + 2] & 0xFF);
+                assertEquals(0xFF, texels[index + 3] & 0xFF);
+            }
+        }
+    }
+
+    /**
+     * At a presentation scale of 2, {@code HQ2X} is kept and drawn by the hqx program of a scale of 2 (ADR-0169): the
+     * frame is doubled, with the rules on texture unit 2, into a target of twice its size, which here is the geometry
+     * size, then drawn to the surface nearest-neighbor; the rules are uploaded once.
      */
     @Test
     void testHq2x()
     {
-        final List<FakeGl.Draw> draws = presentResized(List.of(OutputFilter.HQ2X), 2 * WIDTH, 2 * HEIGHT);
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context, List.of(OutputFilter.HQ2X));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        platform.attach(backend);
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new ManualLoopDriver(), inbox);
+        platform.resize(2 * WIDTH, 2 * HEIGHT);
+        inbox.deliverAll();
+        backend.present(commands);
+        final List<FakeGl.Draw> draws = List.copyOf(gl.getDraws());
 
         assertEquals(2, draws.size());
         final FakeGl.Draw doubled = draws.get(0);
         final FakeGl.Draw result = draws.get(1);
-        assertNotEquals(0, doubled.framebuffer());
-        assertEquals(GlValues.NEAREST, doubled.filter());
-        assertEquals(GlShaders.fragmentHeader(GlShaders.ES_100) + GlShaders.SCALE2X_FRAGMENT,
-                     gl.getFragmentSource(doubled.program()));
-        assertArrayEquals(new float[]
-        {
-            WIDTH, HEIGHT
-        }, gl.getUniform(doubled.program(), GlShaders.SOURCE_SIZE), EPSILON);
+        assertHqx(doubled, 2);
         assertArrayEquals(new int[]
         {
             0, 0, 2 * WIDTH, 2 * HEIGHT
@@ -455,18 +497,53 @@ final class GlRenderBackendTest
         {
             0, 0, 2 * WIDTH, 2 * HEIGHT
         }, result.viewport());
+
+        final int uploads = gl.getUploads();
+        gl.getDraws().clear();
+        backend.present(commands);
+        assertEquals(doubled.texture2(), gl.getDraws().get(0).texture2());
+        assertEquals(uploads, gl.getUploads());
+    }
+
+    /**
+     * At a presentation scale of 3, {@code HQ3X} is kept and drawn by the hqx program of a scale of 3, its target of
+     * three times the frame being the geometry size; at a scale of 2 it is drawn by the program of {@code HQ2X}, below
+     * 2 as {@code NONE} (ADR-0169).
+     */
+    @Test
+    void testHq3x()
+    {
+        List<FakeGl.Draw> draws = presentResized(List.of(OutputFilter.HQ3X), 3 * WIDTH, 3 * HEIGHT);
+        assertEquals(2, draws.size());
+        assertHqx(draws.get(0), 3);
+        assertArrayEquals(new int[]
+        {
+            0, 0, 3 * WIDTH, 3 * HEIGHT
+        }, draws.get(0).viewport());
+        assertEquals(0, draws.get(1).framebuffer());
+
+        gl.getDraws().clear();
+        draws = presentResized(List.of(OutputFilter.HQ3X), 2 * WIDTH, 2 * HEIGHT);
+        assertEquals(2, draws.size());
+        assertHqx(draws.get(0), 2);
+
+        gl.getDraws().clear();
+        draws = presentResized(List.of(OutputFilter.HQ3X), 2 * WIDTH - 1, 2 * HEIGHT);
+        assertEquals(1, draws.size());
+        assertEquals(0, draws.get(0).framebuffer());
+        assertEquals(GlValues.NEAREST, draws.get(0).filter());
     }
 
     /**
      * At a scale above 2 the doubled frame is drawn to the geometry size nearest-neighbor; with a post filter it is the
-     * input of the post filter; below 2 {@code HQ2X} draws the frame as {@code NONE} (ADR-0063).
+     * input of the post filter; below 2 {@code HQ2X} draws the frame as {@code NONE} (ADR-0169).
      */
     @Test
     void testHq2xScales()
     {
         List<FakeGl.Draw> draws = presentResized(List.of(OutputFilter.HQ2X), 3 * WIDTH, 3 * HEIGHT);
         assertEquals(3, draws.size());
-        assertTrue(gl.getFragmentSource(draws.get(0).program()).endsWith(GlShaders.SCALE2X_FRAGMENT));
+        assertTrue(gl.getFragmentSource(draws.get(0).program()).endsWith(GlShaders.hqxFragment(2)));
         assertArrayEquals(new int[]
         {
             0, 0, 2 * WIDTH, 2 * HEIGHT
@@ -481,7 +558,7 @@ final class GlRenderBackendTest
         gl.getDraws().clear();
         draws = presentResized(List.of(OutputFilter.HQ2X, OutputFilter.CRT), 2 * WIDTH, 2 * HEIGHT);
         assertEquals(3, draws.size());
-        assertTrue(gl.getFragmentSource(draws.get(0).program()).endsWith(GlShaders.SCALE2X_FRAGMENT));
+        assertTrue(gl.getFragmentSource(draws.get(0).program()).endsWith(GlShaders.hqxFragment(2)));
         assertTrue(gl.getFragmentSource(draws.get(1).program()).endsWith(GlShaders.CRT_FRAGMENT));
         assertNotEquals(0, draws.get(0).framebuffer());
         assertNotEquals(0, draws.get(1).framebuffer());
@@ -496,29 +573,34 @@ final class GlRenderBackendTest
     }
 
     /**
-     * The {@code Scale2x} shader carries no header, reads the four neighbors of each source pixel and compares them
-     * without their alpha; it compiles as {@code #version 120} on desktop OpenGL (ADR-0144).
+     * The hqx shaders carry no header, declare their scale, read their rules and use the thresholds of hqx; they compile
+     * as {@code #version 120} on desktop OpenGL (ADR-0169).
      */
     @Test
-    void testScale2xShader()
+    void testHqxShader()
     {
-        assertFalse(GlShaders.SCALE2X_FRAGMENT.contains("#version"));
-        assertFalse(GlShaders.SCALE2X_FRAGMENT.contains("precision"));
-        assertTrue(GlShaders.SCALE2X_FRAGMENT.contains("uniform vec2 u_sourceSize;"));
-        assertTrue(GlShaders.SCALE2X_FRAGMENT.contains("b != h && d != f && across == along"));
+        for (int scale = Hqx.MIN_SCALE; scale <= Hqx.MAX_SCALE; scale++)
+        {
+            final String shader = GlShaders.hqxFragment(scale);
+            assertFalse(shader.contains("#version"));
+            assertFalse(shader.contains("precision"));
+            assertTrue(shader.startsWith("const float SCALE = " + scale + ".0;\n"));
+            assertTrue(shader.contains("uniform sampler2D u_rules;"));
+            assertTrue(shader.contains("difference.x > 48.0 || difference.y > 7.0 || difference.z > 6.0"));
+        }
 
         final FakeGlContext desktop = new FakeGlContext(GlShaders.DESKTOP_120);
-        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, desktop, List.of(OutputFilter.HQ2X));
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, desktop, List.of(OutputFilter.HQ3X));
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
         platform.attach(backend);
         final InboxSpy inbox = new InboxSpy();
         platform.start(new ManualLoopDriver(), inbox);
-        platform.resize(2 * WIDTH, 2 * HEIGHT);
+        platform.resize(3 * WIDTH, 3 * HEIGHT);
         inbox.deliverAll();
         backend.present(commands);
         final FakeGl desktopGl = desktop.getFakeGl();
         final int program = desktopGl.getDraws().get(0).program();
-        assertEquals("#version 120\n" + GlShaders.SCALE2X_FRAGMENT, desktopGl.getFragmentSource(program));
+        assertEquals("#version 120\n" + GlShaders.hqxFragment(3), desktopGl.getFragmentSource(program));
     }
 
     /**

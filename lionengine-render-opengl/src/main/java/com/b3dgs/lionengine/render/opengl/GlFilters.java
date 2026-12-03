@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterValues;
+import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.PassScale;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -38,16 +39,15 @@ import com.b3dgs.lionengine.resources.Resources;
  * REQ-FILTER-008).
  *
  * <p>
- * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} (its stand-in
- * {@code Scale2x}, the program of {@link GlShaders#SCALE2X_FRAGMENT}, one pass doubling its source, ADR-0144),
- * {@link OutputFilter#CRT} (the program of {@link GlShaders#CRT_FRAGMENT}, given the logical frame size and the values
- * of its parameters), and every registered
- * custom filter that has a fragment shader, with its vertex shader if it has one, or passes
- * ({@link CustomFilter#getPasses()}: a program per pass, of the engine format or of the libretro format), of the kind
- * it was registered with; each is a {@link GlPassFilter}. The shader texts are read once, at the registration, from the
- * resources of the backend. The values of the parameters
- * of the CRT and of every registered custom filter, whatever its implementations, are kept here and read by the
- * programs at each pass. Thread: the runtime thread.
+ * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} and {@link
+ * OutputFilter#HQ3X} (the programs of {@link GlShaders#hqxFragment(int)} with their rules, one pass enlarging its
+ * source two or three times, ADR-0169), {@link OutputFilter#CRT} (the program of {@link GlShaders#CRT_FRAGMENT}, given
+ * the logical frame size and the values of its parameters), and every registered custom filter that has a fragment
+ * shader, with its vertex shader if it has one, or passes ({@link CustomFilter#getPasses()}: a program per pass, of the
+ * engine format or of the libretro format), of the kind it was registered with; each is a {@link GlPassFilter}. The
+ * shader texts are read once, at the registration, from the resources of the backend. The values of the parameters of
+ * the CRT and of every registered custom filter, whatever its implementations, are kept here and read by the programs
+ * at each pass. Thread: the runtime thread.
  * </p>
  */
 final class GlFilters
@@ -91,11 +91,11 @@ final class GlFilters
                                                              frameWidth,
                                                              frameHeight)));
         programs.put(OutputFilter.HQ2X.id(),
-                     GlPassFilter.scaled(new GlFilterProgram(null,
-                                                             GlShaders.SCALE2X_FRAGMENT,
-                                                             version,
-                                                             FilterValues.NONE),
-                                         PassScale.source(2.0F)));
+                     GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MIN_SCALE, version),
+                                         PassScale.source(Hqx.MIN_SCALE)));
+        programs.put(OutputFilter.HQ3X.id(),
+                     GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MAX_SCALE, version),
+                                         PassScale.source(Hqx.MAX_SCALE)));
     }
 
     /**
@@ -200,24 +200,21 @@ final class GlFilters
      * Tells whether a filter is implemented.
      *
      * @param filter The filter (not {@code null}).
-     * @return {@code true} for {@code NONE}, {@code BILINEAR}, {@code HQ2X}, {@code CRT} and the registered custom
-     *         filters, of the same kind, with a fragment shader or passes.
+     * @return {@code true} for every standard filter, and for the registered custom filters, of the same kind, with a
+     *         fragment shader or passes.
      */
     boolean isSupported(OutputFilter filter)
     {
         if (filter.isStandard())
         {
-            return OutputFilter.NONE.equals(filter)
-                   || OutputFilter.BILINEAR.equals(filter)
-                   || OutputFilter.HQ2X.equals(filter)
-                   || OutputFilter.CRT.equals(filter);
+            return true;
         }
         final CustomFilter registered = custom.get(filter.id());
         return registered != null && filter.equals(registered.getFilter()) && programs.containsKey(filter.id());
     }
 
     /**
-     * Returns the GPU implementation of the {@code HQ2X} stand-in, of the CRT filter or of a custom filter.
+     * Returns the GPU implementation of {@code HQ2X}, {@code HQ3X}, the CRT filter or a custom filter.
      *
      * @param filter The filter, supported.
      * @return The implementation.

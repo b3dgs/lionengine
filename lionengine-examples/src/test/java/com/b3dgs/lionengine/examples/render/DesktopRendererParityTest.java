@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.render;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,7 +81,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
  * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-001, REQ-FILTER-002,
  * REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135,
- * ADR-0144).
+ * ADR-0144, ADR-0169).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
@@ -91,8 +92,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * filter, computed on the CPU by the AWT renderer and by its shader on the OpenGL one, first at its default parameters,
  * then tuned by the game (stronger scanlines, curvature and vignette, the aperture grille on, ADR-0131); then with a
  * custom post filter of two passes on the OpenGL renderer, the odd rows darkened then averaged with the original frame,
- * and its CPU version on the AWT renderer (ADR-0135); then with {@code HQ2X}, drawn by its stand-in {@code Scale2x} on
- * the CPU by the AWT renderer and by its shader on the OpenGL one (ADR-0063, ADR-0144).
+ * and its CPU version on the AWT renderer (ADR-0135); then with {@code HQ2X} and {@code HQ3X}, drawn by the hqx scaler
+ * on the CPU by the AWT renderer and by its shaders on the OpenGL one, at the scales 2, 3 and 4 (the window resized to
+ * each, ADR-0169).
  * </p>
  *
  * <p>
@@ -119,14 +121,21 @@ final class DesktopRendererParityTest
     private static final int SURFACE_WIDTH = 200;
     /** Surface height: the frame at a scale of 2 with bars of 6 pixels. */
     private static final int SURFACE_HEIGHT = 140;
+    /** Bars around the frame at the scales 3 and 4, on each axis. */
+    private static final int BARS = 8;
     /** Largest difference allowed per channel. */
     private static final int TOLERANCE = 2;
     /** Frames presented after a request before its capture is tried. */
     private static final int PERIOD = 4;
     /** Largest number of frames of a run. */
-    private static final int MAX_FRAMES = 600;
-    /** Number of captures: sharp, bilinear, custom filter, CRT, tuned CRT, filter of two passes, {@code HQ2X}. */
-    private static final int CAPTURES = 7;
+    private static final int MAX_FRAMES = 1200;
+    /**
+     * Number of captures: sharp, bilinear, custom filter, CRT, tuned CRT, filter of two passes, then {@code HQ2X} and
+     * {@code HQ3X} at the scales 2, 3 and 4.
+     */
+    private static final int CAPTURES = 12;
+    /** Index of the capture of {@code HQ2X} at a scale of 2, the first of the hqx captures. */
+    private static final int HQX_CAPTURE = 6;
     /** Index of the capture of the filter of two passes. */
     private static final int PASSES_CAPTURE = 5;
     /** Index of the capture of the tuned CRT. */
@@ -208,11 +217,52 @@ final class DesktopRendererParityTest
         {
             return request(List.of(OutputFilter.NONE, PASSES));
         }
-        if (capture == PASSES_CAPTURE)
+        if (capture >= PASSES_CAPTURE)
         {
-            return request(List.of(OutputFilter.HQ2X));
+            final int next = capture + 1;
+            final OutputFilter filter = (next - HQX_CAPTURE) % 2 == 0 ? OutputFilter.HQ2X : OutputFilter.HQ3X;
+            return new DisplayRequest(ScreenMode.WINDOWED,
+                                      null,
+                                      new WindowSize(width(next), height(next)),
+                                      ScalingPolicy.INTEGER,
+                                      List.of(filter));
         }
         return request(List.of(OutputFilter.NONE, OutputFilter.CRT));
+    }
+
+    /**
+     * Returns the presentation scale of a capture.
+     *
+     * @param capture The index of the capture.
+     * @return 2, then 3 and 4 for the last hqx captures.
+     */
+    private static int scale(int capture)
+    {
+        return capture < HQX_CAPTURE + 2 ? 2 : 3 + (capture - HQX_CAPTURE - 2) / 2;
+    }
+
+    /**
+     * Returns the surface width of a capture.
+     *
+     * @param capture The index of the capture.
+     * @return The width: the frame at its scale with bars.
+     */
+    private static int width(int capture)
+    {
+        final int scale = scale(capture);
+        return scale == 2 ? SURFACE_WIDTH : scale * WIDTH + BARS;
+    }
+
+    /**
+     * Returns the surface height of a capture.
+     *
+     * @param capture The index of the capture.
+     * @return The height: the frame at its scale with bars.
+     */
+    private static int height(int capture)
+    {
+        final int scale = scale(capture);
+        return scale == 2 ? SURFACE_HEIGHT : scale * HEIGHT + BARS;
     }
 
     /**
@@ -519,18 +569,18 @@ final class DesktopRendererParityTest
         backend.register(rows());
         backend.register(passes());
         platform.attach(backend);
-        final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * 4)
+        final ByteBuffer pixels = ByteBuffer.allocateDirect(width(CAPTURES - 1) * height(CAPTURES - 1) * 4)
                                             .order(ByteOrder.nativeOrder());
-        return run(platform, backend, () ->
+        return run(platform, backend, (width, height) ->
         {
-            GL11C.glReadPixels(0, 0, SURFACE_WIDTH, SURFACE_HEIGHT, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
-            final int[] argb = new int[SURFACE_WIDTH * SURFACE_HEIGHT];
-            for (int y = 0; y < SURFACE_HEIGHT; y++)
+            GL11C.glReadPixels(0, 0, width, height, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
+            final int[] argb = new int[width * height];
+            for (int y = 0; y < height; y++)
             {
-                for (int x = 0; x < SURFACE_WIDTH; x++)
+                for (int x = 0; x < width; x++)
                 {
-                    final int index = ((SURFACE_HEIGHT - 1 - y) * SURFACE_WIDTH + x) * 4;
-                    argb[y * SURFACE_WIDTH + x] = 0xFF000000
+                    final int index = ((height - 1 - y) * width + x) * 4;
+                    argb[y * width + x] = 0xFF000000
                                                   | (pixels.get(index) & 0xFF) << 16
                                                   | (pixels.get(index + 1) & 0xFF) << 8
                                                   | pixels.get(index + 2) & 0xFF;
@@ -538,6 +588,22 @@ final class DesktopRendererParityTest
             }
             return argb;
         }, diagnosis);
+    }
+
+    /**
+     * Tells whether a pixel of a capture samples the enlarged frame exactly on a texel boundary: {@code HQ2X} at a
+     * scale of 3 draws its doubled frame at a ratio of 1.5, and the center of every third device column and row, from
+     * the second, falls between two texels, a tie each renderer breaks its own way. {@code HQ2X} at 4 (a ratio of 2)
+     * and {@code HQ3X} at 4 (a ratio of 4 / 3) have no tie.
+     *
+     * @param capture The index of the capture.
+     * @param x The horizontal position on the surface.
+     * @param y The vertical position on the surface.
+     * @return {@code true} for a tie.
+     */
+    private static boolean isTie(int capture, int x, int y)
+    {
+        return capture == HQX_CAPTURE + 2 && ((x - BARS / 2) % 3 == 1 || (y - BARS / 2) % 3 == 1);
     }
 
     /**
@@ -576,6 +642,9 @@ final class DesktopRendererParityTest
         assertEquals(CAPTURES, gl.size(), () -> "render-opengl: " + glRun);
         for (int capture = 0; capture < CAPTURES; capture++)
         {
+            final int width = width(capture);
+            assertEquals(width * height(capture), awt.get(capture).length);
+            assertEquals(width * height(capture), gl.get(capture).length);
             int colored = 0;
             int different = 0;
             final List<String> mismatches = new ArrayList<>();
@@ -584,12 +653,12 @@ final class DesktopRendererParityTest
                 final int expected = awt.get(capture)[i];
                 final int actual = gl.get(capture)[i];
                 colored += expected == 0xFF000000 ? 0 : 1;
-                if (difference(expected, actual) > TOLERANCE)
+                if (difference(expected, actual) > TOLERANCE && !isTie(capture, i % width, i / width))
                 {
                     different++;
                     if (mismatches.size() < 10)
                     {
-                        mismatches.add(i % SURFACE_WIDTH + "," + i / SURFACE_WIDTH + ": awt "
+                        mismatches.add(i % width + "," + i / width + ": awt "
                                        + Integer.toHexString(expected) + " gl " + Integer.toHexString(actual));
                     }
                 }
@@ -602,8 +671,13 @@ final class DesktopRendererParityTest
         assertFalse(Arrays.equals(gl.get(TUNED_CAPTURE - 1), gl.get(TUNED_CAPTURE)),
                     "Tuning not shown by render-opengl");
         assertFalse(Arrays.equals(gl.get(2), gl.get(PASSES_CAPTURE)), "Second pass not shown by render-opengl");
-        assertFalse(Arrays.equals(awt.get(0), awt.get(CAPTURES - 1)), "Scale2x not shown by render-awt");
-        assertFalse(Arrays.equals(gl.get(0), gl.get(CAPTURES - 1)), "Scale2x not shown by render-opengl");
+        for (final List<int[]> captures : List.of(awt, gl))
+        {
+            assertFalse(Arrays.equals(captures.get(0), captures.get(HQX_CAPTURE)), "HQ2X not shown");
+            assertArrayEquals(captures.get(HQX_CAPTURE), captures.get(HQX_CAPTURE + 1), "HQ3X not HQ2X at 2");
+            assertFalse(Arrays.equals(captures.get(HQX_CAPTURE + 2), captures.get(HQX_CAPTURE + 3)), "HQ3X at 3");
+            assertFalse(Arrays.equals(captures.get(HQX_CAPTURE + 4), captures.get(HQX_CAPTURE + 5)), "HQ3X at 4");
+        }
     }
 
     /**
@@ -675,10 +749,11 @@ final class DesktopRendererParityTest
             total++;
             lastWidth = platform.getSurfaceWidth();
             lastHeight = platform.getSurfaceHeight();
-            final boolean sized = lastWidth == SURFACE_WIDTH && lastHeight == SURFACE_HEIGHT;
+            final int index = captures.size();
+            final boolean sized = lastWidth == width(index) && lastHeight == height(index);
             if (sized && frames >= PERIOD)
             {
-                final int[] image = capture.read();
+                final int[] image = capture.read(lastWidth, lastHeight);
                 if (Arrays.equals(image, previous) && !isBlack(image))
                 {
                     captures.add(image);
@@ -733,11 +808,13 @@ final class DesktopRendererParityTest
         /**
          * Reads the last frame shown.
          *
+         * @param width The surface width.
+         * @param height The surface height.
          * @return The pixels of the surface, ARGB from the top-left corner.
          */
-        int[] read()
+        int[] read(int width, int height)
         {
-            return shown.getRGB(0, 0, SURFACE_WIDTH, SURFACE_HEIGHT, null, 0, SURFACE_WIDTH);
+            return shown.getRGB(0, 0, width, height, null, 0, width);
         }
 
         /**
@@ -828,8 +905,10 @@ final class DesktopRendererParityTest
         /**
          * Reads the frame.
          *
+         * @param width The surface width.
+         * @param height The surface height.
          * @return The pixels, ARGB from the top-left corner, rows of the surface width.
          */
-        int[] read();
+        int[] read(int width, int height);
     }
 }

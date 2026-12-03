@@ -75,7 +75,7 @@ flowchart TB
   w["World positions in meters"] --> cam["Camera: position, zoom, shake"]
   cam --> frame["Logical frame in pixels, for example 320 x 180"]
   frame --> scale["Scaling to the window: FIT, INTEGER or STRETCH"]
-  scale --> filter["Output filters: none, smooth, HQ2X, CRT"]
+  scale --> filter["Output filters: none, smooth, HQ2X, HQ3X, CRT"]
   filter --> screen["Screen"]
 ```
 

@@ -47,9 +47,9 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * <p>
  * The scene and the wiring are those of {@code MovingRectangleAndroid}; the activity then picks, among the display
  * modes of the device ({@code getDisplayModes()}), the fastest one of the current screen size, and requests it in
- * {@code FULL_SCREEN} with the filters {@code HQ2X} (drawn by its stand-in {@code Scale2x}) then CRT. The request is
- * applied at the first frame; the device may keep another mode (battery saver, heat): each effective result is logged
- * by a display listener, with the mode in effect and the reason when it differs from the request.
+ * {@code FULL_SCREEN} with the filters {@code HQ2X} then CRT. The request is applied at the first frame; the device may
+ * keep another mode (battery saver, heat): each effective result is logged by a display listener, with the mode in
+ * effect and the reason when it differs from the request.
  * </p>
  *
  * @since 11.0.0

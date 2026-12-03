@@ -26,18 +26,20 @@ import java.util.List;
 
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
  * Draws the logical frame into the presentation geometry with the scaling filter of the effective chain (ADR-0006,
- * ADR-0062, ADR-0063, REQ-FILTER-004).
+ * ADR-0062, ADR-0169, REQ-FILTER-004).
  *
  * <p>
  * {@link OutputFilter#NONE} samples nearest-neighbor and {@link OutputFilter#BILINEAR} interpolates, both with Java2D.
- * {@link OutputFilter#HQ2X} is drawn by {@link Scale2x} when the presentation scale is at least 2 on both axes: the
- * frame is doubled into a buffer kept here, then sampled nearest-neighbor to the geometry; below 2 it is drawn as
- * {@code NONE}. The buffers are created at the first {@code HQ2X} or {@code BILINEAR} frame and reused, so a frame
- * allocates no buffer. Thread: the runtime thread.
+ * {@link OutputFilter#HQ2X} and {@link OutputFilter#HQ3X} are drawn by {@link Hqx} at the scale
+ * {@link Hqx#scaleOf(OutputFilter, double, double)} gives: the frame is enlarged two or three times into a buffer kept
+ * here, then sampled nearest-neighbor to the geometry; below a scale of 2 it is drawn as {@code NONE}. The buffers
+ * are created at the first frame that needs them and reused, so a frame allocates no buffer. Thread: the runtime
+ * thread.
  * </p>
  *
  * <p>
@@ -51,8 +53,6 @@ import com.b3dgs.lionengine.render.OutputFilter;
  */
 final class AwtPresenter
 {
-    /** Smallest presentation scale where {@code Scale2x} is applied. */
-    private static final double SCALE2X_MIN = 2.0;
 
     /**
      * Returns the scaling filter of an effective chain.
@@ -69,20 +69,23 @@ final class AwtPresenter
         return OutputFilter.NONE;
     }
 
-    /** The scaler standing in for {@code HQ2X}. */
-    private final Scale2x scale2x = new Scale2x();
+    /** The scalers of {@code HQ2X} and {@code HQ3X}, by scale minus {@value Hqx#MIN_SCALE}. */
+    private final Hqx[] scalers =
+    {
+        new Hqx(Hqx.MIN_SCALE), new Hqx(Hqx.MAX_SCALE)
+    };
+    /** Pixels of the enlarged frames, by scale minus {@value Hqx#MIN_SCALE}, each {@code null} until its first use. */
+    private final int[][] targets = new int[scalers.length][];
+    /** Enlarged frames, by scale minus {@value Hqx#MIN_SCALE}, each {@code null} until its first use. */
+    private final BufferedImage[] enlarged = new BufferedImage[scalers.length];
     /** Transform of the bordered frame into the geometry, reused. */
     private final AffineTransform transform = new AffineTransform();
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
-    /** Pixels of the logical frame, {@code null} until the first {@code HQ2X} or {@code BILINEAR} frame. */
+    /** Pixels of the logical frame, {@code null} until the first hqx or {@code BILINEAR} frame. */
     private int[] source;
-    /** Pixels of the doubled frame, {@code null} until the first {@code HQ2X} frame. */
-    private int[] target;
-    /** Doubled frame, {@code null} until the first {@code HQ2X} frame. */
-    private BufferedImage doubled;
     /** Frame bordered by its edge pixels, one on each side, {@code null} until the first {@code BILINEAR} frame. */
     private BufferedImage bordered;
     /** Pixels of a column of the bordered frame, {@code null} until the first {@code BILINEAR} frame. */
@@ -108,8 +111,8 @@ final class AwtPresenter
      * @param graphics The graphics of the surface, in device pixels.
      * @param frame The logical frame, {@link BufferedImage#TYPE_INT_RGB} of the logical size.
      * @param geometry The presentation geometry.
-     * @param filter The scaling filter: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR} or
-     *            {@link OutputFilter#HQ2X}.
+     * @param filter The scaling filter: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR},
+     *            {@link OutputFilter#HQ2X} or {@link OutputFilter#HQ3X}.
      */
     void draw(Graphics2D graphics, BufferedImage frame, PresentationGeometry geometry, OutputFilter filter)
     {
@@ -120,11 +123,10 @@ final class AwtPresenter
         else
         {
             BufferedImage image = frame;
-            if (OutputFilter.HQ2X.equals(filter)
-                && geometry.scaleX() >= SCALE2X_MIN
-                && geometry.scaleY() >= SCALE2X_MIN)
+            final int scale = Hqx.scaleOf(filter, geometry.scaleX(), geometry.scaleY());
+            if (scale > 0)
             {
-                image = getDoubled(frame);
+                image = getEnlarged(frame, scale);
             }
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                                       RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -208,22 +210,26 @@ final class AwtPresenter
     }
 
     /**
-     * Doubles the logical frame with {@link Scale2x}.
+     * Enlarges the logical frame with {@link Hqx}.
      *
      * @param frame The logical frame.
-     * @return The doubled frame, reused.
+     * @param scale The scale of hqx, {@value Hqx#MIN_SCALE} or {@value Hqx#MAX_SCALE}.
+     * @return The enlarged frame, reused.
      */
-    private BufferedImage getDoubled(BufferedImage frame)
+    private BufferedImage getEnlarged(BufferedImage frame, int scale)
     {
-        if (doubled == null)
+        final int index = scale - Hqx.MIN_SCALE;
+        final int targetWidth = scale * width;
+        final int targetHeight = scale * height;
+        if (enlarged[index] == null)
         {
-            target = new int[2 * width * 2 * height];
-            doubled = new BufferedImage(2 * width, 2 * height, BufferedImage.TYPE_INT_RGB);
+            targets[index] = new int[targetWidth * targetHeight];
+            enlarged[index] = new BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_RGB);
         }
         final int[] pixels = getSource();
         frame.getRaster().getDataElements(0, 0, width, height, pixels);
-        scale2x.apply(pixels, width, height, target, 2 * width, 2 * height);
-        doubled.getRaster().setDataElements(0, 0, 2 * width, 2 * height, target);
-        return doubled;
+        scalers[index].apply(pixels, width, height, targets[index], targetWidth, targetHeight);
+        enlarged[index].getRaster().setDataElements(0, 0, targetWidth, targetHeight, targets[index]);
+        return enlarged[index];
     }
 }

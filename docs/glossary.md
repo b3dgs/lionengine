@@ -60,7 +60,7 @@
 | Long sound | Music or ambient sound, streamed by default, released when no longer needed (ADR-0004, ADR-0027). |
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |
 | Object ID | Opaque ID of an ECS object: a packed `long`, generation in the high 32 bits, index in the low 32 bits, `0` invalid (ADR-0030). |
-| Output filter | Presentation-time image filter (`NONE`, bilinear, `HQ2X`, CRT, custom) applied from the logical frame to the output surface; `NONE` samples nearest-neighbor when the frame is scaled. |
+| Output filter | Presentation-time image filter (`NONE`, bilinear, `HQ2X`, `HQ3X`, CRT, custom) applied from the logical frame to the output surface; `NONE` samples nearest-neighbor when the frame is scaled. |
 | Pending object | An object created during a step and not yet flushed: not alive, but commands may be queued with its ID (ADR-0030). |
 | Pivot | Internal location (origin) of a sprite, in pixels from the frame's top-left corner, default the frame center; used for placement, rotation and scaling (ADR-0026). |
 | Playlist | Predefined sequence of long sounds; the next starts when the current terminates (ADR-0004). |

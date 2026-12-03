@@ -25,6 +25,11 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   (`apt-get install -y glslang-tools`) and run `glslangValidator` on the shader with each header (`GlShaders.fragmentHeader(100)`
   or `(120)` plus the body, dumped by a scratch class in the package); it prints nothing and exits `0` when the
   shader compiles (LWJGL platform batch 2, 2026-12-01).
+- Parity at a non-integer ratio (output-filtering batch 4, 2026-12-03): when an enlarged frame is sampled
+  nearest-neighbor to a geometry at a ratio such as 1.5 (`HQ2X` at a scale of 3), Java2D and OpenGL may pick the other
+  pixel on the device columns and rows whose center falls exactly between two source pixels; compare every other
+  pixel and name those lines in the test. A GPU computing a color space in 32-bit floats differs by one unit from a
+  `double` reference for a few colors: choose test colors far from any threshold.
 - In the tests of `platform-lwjgl`, the package-private constructor `LwjglPlatform(..., glfw, true)` runs the frames by
   hand (`iterate()`); the public one runs the loop inside `start` and blocks. A probe built on the public one never
   returns. Under Xvfb, GLFW lists one video mode (the screen of the server, unknown refresh rate).

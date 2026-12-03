@@ -39,8 +39,9 @@ import com.b3dgs.lionengine.render.FilterParameter;
  * {@link #ORIGINAL_SIZE} and one {@code float} per parameter of the filter, named as the parameter (ADR-0131,
  * ADR-0135). The standard CRT post filter is such a
  * shader, {@link #CRT_FRAGMENT}, which also reads the logical frame size {@link #FRAME_SIZE} (ADR-0127) and the
- * parameters of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}; so is the stand-in of the
- * standard {@code HQ2X} scaling filter, {@link #SCALE2X_FRAGMENT} (ADR-0144).
+ * parameters of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}; so are the standard
+ * {@code HQ2X} and {@code HQ3X} scaling filters, {@link #hqxFragment(int)}, which also read their rules
+ * {@link #RULES} (ADR-0169).
  * </p>
  */
 final class GlShaders
@@ -91,6 +92,11 @@ final class GlShaders
     static final String ORIGINAL = "u_original";
     /** Uniform of a filter: the size of the original frame in pixels (ADR-0135). */
     static final String ORIGINAL_SIZE = "u_originalSize";
+    /**
+     * Uniform of the {@code HQ2X} and {@code HQ3X} programs only: the texture of their rules, on texture unit {@code 2}
+     * (ADR-0169).
+     */
+    static final String RULES = "u_rules";
     /** Uniform of the CRT filter only: the logical frame size in pixels, whose rows the scanlines follow. */
     static final String FRAME_SIZE = "u_frameSize";
     /** Turn in radians, as a literal of the shaders. */
@@ -177,31 +183,65 @@ final class GlShaders
                                        + "    gl_FragColor = vec4(texture2D(u_source, uv).rgb * light * grille, 1.0);\n"
                                        + END;
     /**
-     * Body of the fragment shader of {@code Scale2x} (AdvMAME2x), the stand-in of {@code HQ2X} (ADR-0063, ADR-0144):
-     * the source doubled on each axis, each output pixel one quarter of a source pixel {@code E}; when the pixels above
-     * and below differ and the pixels left and right differ, a quarter takes the color of its two neighbors on its side
-     * if they are equal, otherwise it keeps {@code E}. The neighbors beyond an edge are the edge pixel, the texture
-     * being clamped to its edges; the colors are compared without their alpha, the frame being opaque. The same
-     * computation as {@code Scale2x} of {@code render-awt}. Opaque.
+     * Body of the fragment shader of {@code HQ2X} and {@code HQ3X} after its scale constant (ADR-0168, ADR-0169), the
+     * computation of {@code Hqx} of {@code render-api}: each output pixel is one of the {@code SCALE} by {@code SCALE}
+     * pixels of a source pixel {@code w5}. The nine neighbours are read from the source texture at the texel centers,
+     * clamped to its edges; each color is turned into YUV with the weights of hqx, truncated toward zero, and two
+     * colors are distant above 48 in {@code Y}, 7 in {@code U} or 6 in {@code V}. The pattern of the distant
+     * neighbours, the edge state of the side pairs and the output pixel within the block select a texel of the rules
+     * ({@link #RULES}, 256 texels wide, one row per edge state and pixel): its red, green and blue bytes are three
+     * slots {@code neighbour * 17 + weight}; the output is the sum of the weighted neighbours in bytes, divided by 16
+     * and rounded down, as on the CPU. The neighbours above have a larger {@code t}, the texture coordinate {@code (0,
+     * 0)} being the bottom-left corner. The divisions add half a unit before rounding down, so that a GPU whose
+     * division is not exact gives the same integers. Opaque.
      */
-    static final String SCALE2X_FRAGMENT = "uniform sampler2D u_source;\nuniform vec2 u_sourceSize;\n"
-                                           + VARYING_TEX_COORD
-                                           + MAIN
-                                           + "    vec2 texel = 1.0 / u_sourceSize;\n"
-                                           + "    vec2 side = step(0.5, fract(v_texCoord * u_sourceSize)) * 2.0"
-                                           + " - 1.0;\n"
-                                           + "    vec3 e = texture2D(u_source, v_texCoord).rgb;\n"
-                                           + "    vec3 b = texture2D(u_source, v_texCoord + vec2(0.0, texel.y)).rgb;\n"
-                                           + "    vec3 h = texture2D(u_source, v_texCoord - vec2(0.0, texel.y)).rgb;\n"
-                                           + "    vec3 d = texture2D(u_source, v_texCoord - vec2(texel.x, 0.0)).rgb;\n"
-                                           + "    vec3 f = texture2D(u_source, v_texCoord + vec2(texel.x, 0.0)).rgb;\n"
-                                           + "    vec3 across = texture2D(u_source, v_texCoord + vec2(side.x * texel.x,"
-                                           + " 0.0)).rgb;\n"
-                                           + "    vec3 along = texture2D(u_source, v_texCoord + vec2(0.0, side.y *"
-                                           + " texel.y)).rgb;\n"
-                                           + "    bool corner = b != h && d != f && across == along;\n"
-                                           + "    gl_FragColor = vec4(corner ? across : e, 1.0);\n"
-                                           + END;
+    private static final String HQX_FRAGMENT = "uniform sampler2D u_source;\nuniform vec2 u_sourceSize;\n"
+                                               + "uniform sampler2D u_rules;\n"
+                                               + VARYING_TEX_COORD
+                                               + "vec3 bytes(vec2 base, float neighbour)\n{\n"
+                                               + "    float row = floor((neighbour + 0.5) / 3.0);\n"
+                                               + "    vec2 offset = vec2(neighbour - row * 3.0 - 1.0, 1.0 - row);\n"
+                                               + "    vec3 color = texture2D(u_source, (base + offset) / u_sourceSize)"
+                                               + ".rgb;\n"
+                                               + "    return floor(color * 255.0 + 0.5);\n}\n"
+                                               + "vec3 yuv(vec3 rgb)\n{\n"
+                                               + "    vec3 value = vec3(dot(rgb, vec3(0.299, 0.587, 0.114)),"
+                                               + " dot(rgb, vec3(-0.169, -0.331, 0.5)),"
+                                               + " dot(rgb, vec3(0.5, -0.419, -0.081)));\n"
+                                               + "    return sign(value) * floor(abs(value));\n}\n"
+                                               + "float distant(vec3 first, vec3 second)\n{\n"
+                                               + "    vec3 difference = abs(first - second);\n"
+                                               + "    return difference.x > 48.0 || difference.y > 7.0"
+                                               + " || difference.z > 6.0 ? 1.0 : 0.0;\n}\n"
+                                               + MAIN
+                                               + "    vec2 base = floor(v_texCoord * u_sourceSize) + 0.5;\n"
+                                               + "    vec3 w1 = yuv(bytes(base, 0.0));\n"
+                                               + "    vec3 w2 = yuv(bytes(base, 1.0));\n"
+                                               + "    vec3 w3 = yuv(bytes(base, 2.0));\n"
+                                               + "    vec3 w4 = yuv(bytes(base, 3.0));\n"
+                                               + "    vec3 w5 = yuv(bytes(base, 4.0));\n"
+                                               + "    vec3 w6 = yuv(bytes(base, 5.0));\n"
+                                               + "    vec3 w7 = yuv(bytes(base, 6.0));\n"
+                                               + "    vec3 w8 = yuv(bytes(base, 7.0));\n"
+                                               + "    vec3 w9 = yuv(bytes(base, 8.0));\n"
+                                               + "    float pattern = distant(w5, w1) + 2.0 * distant(w5, w2)"
+                                               + " + 4.0 * distant(w5, w3) + 8.0 * distant(w5, w4)"
+                                               + " + 16.0 * distant(w5, w6) + 32.0 * distant(w5, w7)"
+                                               + " + 64.0 * distant(w5, w8) + 128.0 * distant(w5, w9);\n"
+                                               + "    float edges = distant(w2, w6) + 2.0 * distant(w6, w8)"
+                                               + " + 4.0 * distant(w8, w4) + 8.0 * distant(w4, w2);\n"
+                                               + "    vec2 cell = floor(fract(v_texCoord * u_sourceSize) * SCALE);\n"
+                                               + "    float pixel = (SCALE - 1.0 - cell.y) * SCALE + cell.x;\n"
+                                               + "    vec2 rule = vec2((pattern + 0.5) / 256.0,"
+                                               + " (edges * SCALE * SCALE + pixel + 0.5) / (16.0 * SCALE * SCALE));\n"
+                                               + "    vec3 slots = floor(texture2D(u_rules, rule).rgb * 255.0 + 0.5);\n"
+                                               + "    vec3 neighbours = floor((slots + 0.5) / 17.0);\n"
+                                               + "    vec3 weights = slots - neighbours * 17.0;\n"
+                                               + "    vec3 sum = weights.x * bytes(base, neighbours.x)"
+                                               + " + weights.y * bytes(base, neighbours.y)"
+                                               + " + weights.z * bytes(base, neighbours.z);\n"
+                                               + "    gl_FragColor = vec4(floor((sum + 0.5) / 16.0) / 255.0, 1.0);\n"
+                                               + END;
     /** Body of the fragment shader of the present program: the presented frame is opaque. */
     static final String PRESENT_FRAGMENT = UNIFORM_TEXTURE
                                            + VARYING_TEX_COORD
@@ -218,6 +258,17 @@ final class GlShaders
     static boolean isSupported(int version)
     {
         return version == ES_100 || version == DESKTOP_120;
+    }
+
+    /**
+     * Returns the body of the fragment shader of {@code HQ2X} or {@code HQ3X}.
+     *
+     * @param scale The scale, {@code 2} or {@code 3}.
+     * @return The body, without header.
+     */
+    static String hqxFragment(int scale)
+    {
+        return "const float SCALE = " + scale + ".0;\n" + HQX_FRAGMENT;
     }
 
     /**

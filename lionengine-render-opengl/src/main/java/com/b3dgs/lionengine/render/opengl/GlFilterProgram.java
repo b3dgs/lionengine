@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.render.FilterValues;
  * {@code u_frameCount} (the frames presented before, reduced by the modulo of the pass), {@code u_original} and
  * {@code u_originalSize} (the original frame, the input of the filter, on texture unit {@code 1}), and the current
  * value of each parameter of the filter, a {@code float} uniform named as the parameter. The program of the standard
- * CRT filter also gets the logical frame size, {@code u_frameSize}; a custom filter does not. A uniform the shaders do
+ * CRT filter also gets the logical frame size, {@code u_frameSize}, and the programs of {@code HQ2X} and {@code HQ3X}
+ * their rules, {@code u_rules} on texture unit {@code 2} (ADR-0169); a custom filter does not. A uniform the shaders do
  * not declare is skipped (its location is {@code -1}, which OpenGL ignores). Thread: the thread of the context.
  * </p>
  */
@@ -51,6 +52,8 @@ final class GlFilterProgram implements GlPassProgram
     private final int frameWidth;
     /** Logical frame height given to the CRT program, {@code 0} for a custom filter. */
     private final int frameHeight;
+    /** Rules of the {@code HQ2X} or {@code HQ3X} program, {@code null} for another program. */
+    private final GlHqxRules rules;
     /** Generation of the context the program was made in, {@code 0} before. */
     private int generation;
     /** Program name. */
@@ -71,6 +74,28 @@ final class GlFilterProgram implements GlPassProgram
     private int originalLocation;
     /** Location of the original size uniform. */
     private int originalSizeLocation;
+    /** Location of the rules uniform of the {@code HQ2X} or {@code HQ3X} program. */
+    private int rulesLocation;
+
+    /**
+     * Creates the program of {@code HQ2X} or {@code HQ3X}: the fragment shader of {@link GlShaders#hqxFragment(int)}
+     * with the texture of its rules.
+     *
+     * @param scale The scale, {@code 2} or {@code 3}.
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
+     * @return The program.
+     */
+    static GlFilterProgram hqx(int scale, int version)
+    {
+        return new GlFilterProgram(null,
+                                   GlShaders.hqxFragment(scale),
+                                   version,
+                                   FilterValues.NONE,
+                                   0,
+                                   0,
+                                   new GlHqxRules(scale));
+    }
 
     /**
      * Creates the program of a custom filter.
@@ -106,6 +131,30 @@ final class GlFilterProgram implements GlPassProgram
                     int frameWidth,
                     int frameHeight)
     {
+        this(vertexShader, fragmentShader, version, values, frameWidth, frameHeight, null);
+    }
+
+    /**
+     * Creates the program of a filter, with the rules of {@code HQ2X} or {@code HQ3X} if it has them.
+     *
+     * @param vertexShader The source of its vertex shader, without version line or precision qualifier, {@code null}
+     *            for the vertex shader of the present program.
+     * @param fragmentShader The source of the fragment shader, without version line or precision qualifier.
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
+     * @param values The values of the parameters of the filter.
+     * @param frameWidth The logical frame width in pixels given as {@link GlShaders#FRAME_SIZE}, {@code 0} for none.
+     * @param frameHeight The logical frame height in pixels given as {@link GlShaders#FRAME_SIZE}.
+     * @param rules The rules given as {@link GlShaders#RULES}, {@code null} for none.
+     */
+    private GlFilterProgram(String vertexShader,
+                            String fragmentShader,
+                            int version,
+                            FilterValues values,
+                            int frameWidth,
+                            int frameHeight,
+                            GlHqxRules rules)
+    {
         if (vertexShader == null)
         {
             vertex = GlShaders.vertexHeader(version) + GlShaders.PRESENT_VERTEX;
@@ -119,6 +168,7 @@ final class GlFilterProgram implements GlPassProgram
         parameterLocations = new int[values.getParameters().size()];
         this.frameWidth = frameWidth;
         this.frameHeight = frameHeight;
+        this.rules = rules;
     }
 
     @Override
@@ -145,6 +195,11 @@ final class GlFilterProgram implements GlPassProgram
         }
         gl.glUniform1f(timeLocation, pass.time);
         gl.glUniform1i(frameCountLocation, pass.frameCount);
+        if (rules != null)
+        {
+            rules.bind(gl, pass.current);
+            gl.glUniform1i(rulesLocation, 2);
+        }
     }
 
     /**
@@ -166,6 +221,10 @@ final class GlFilterProgram implements GlPassProgram
         if (frameWidth > 0)
         {
             frameSizeLocation = gl.glGetUniformLocation(program, GlShaders.FRAME_SIZE);
+        }
+        if (rules != null)
+        {
+            rulesLocation = gl.glGetUniformLocation(program, GlShaders.RULES);
         }
         final List<FilterParameter> parameters = values.getParameters();
         for (int i = 0; i < parameterLocations.length; i++)

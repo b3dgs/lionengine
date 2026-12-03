@@ -129,8 +129,8 @@ final class AwtRenderBackendTest
     }
 
     /**
-     * The platform must have an AWT surface; the scaling filters {@code NONE}, bilinear and {@code HQ2X} are supported,
-     * no post or custom filter (ADR-0063); the buffer must not be {@code null}.
+     * The platform must have an AWT surface; the scaling filters {@code NONE}, bilinear, {@code HQ2X} and {@code HQ3X}
+     * are supported, no post or custom filter (ADR-0063); the buffer must not be {@code null}.
      */
     @Test
     void testArguments()
@@ -145,6 +145,7 @@ final class AwtRenderBackendTest
         assertTrue(backend.isSupported(OutputFilter.NONE));
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
         assertTrue(backend.isSupported(OutputFilter.HQ2X));
+        assertTrue(backend.isSupported(OutputFilter.HQ3X));
         assertTrue(backend.isSupported(OutputFilter.CRT));
         assertFalse(backend.isSupported(new OutputFilter("game:sharp", FilterKind.SCALING)));
         assertThrows(IllegalArgumentException.class, () -> backend.isSupported((OutputFilter) null));
@@ -154,7 +155,7 @@ final class AwtRenderBackendTest
     }
 
     /**
-     * Attached to a platform, the backend keeps {@code HQ2X} (drawn by Scale2x) and the CRT post filter, with no
+     * Attached to a platform, the backend keeps {@code HQ2X} (drawn by hqx) and the CRT post filter, with no
      * reason (ADR-0062, ADR-0063, ADR-0127).
      */
     @Test

@@ -53,11 +53,12 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * Textures are images created from the pixel arrays at their first use or at {@code prepare}. Output filters
- * (ADR-0063): {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR} drawn by Java2D, {@link OutputFilter#HQ2X}
- * drawn by Scale2x at a presentation scale of 2 or more (as {@code NONE} below), and the post filter
- * {@link OutputFilter#CRT} and the registered custom filters with a CPU implementation, run on the CPU at the size of
- * the presentation geometry (ADR-0064, ADR-0127), each given the values of its parameters (ADR-0131); the shaders of a
- * custom filter are not used. Thread: the runtime thread of the platform.
+ * (ADR-0063, ADR-0169): {@link OutputFilter#NONE} and {@link OutputFilter#BILINEAR} drawn by Java2D,
+ * {@link OutputFilter#HQ2X} and {@link OutputFilter#HQ3X} drawn by the hqx scaler of {@code render-api} at a
+ * presentation scale of 2 or more ({@code HQ3X} as {@code HQ2X} below 3, both as {@code NONE} below 2), and the post
+ * filter {@link OutputFilter#CRT} and the registered custom filters with a CPU implementation, run on the CPU at the
+ * size of the presentation geometry (ADR-0064, ADR-0127), each given the values of its parameters (ADR-0131); the
+ * shaders of a custom filter are not used. Thread: the runtime thread of the platform.
  * </p>
  *
  * @since 11.0.0
@@ -175,8 +176,8 @@ public final class AwtRenderBackend implements RenderBackend
      * {@inheritDoc}
      *
      * <p>
-     * The scaling filters {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR} and {@link OutputFilter#HQ2X}, the
-     * last one drawn by Scale2x until the license record of {@code HQ2X} (ADR-0063), the post filter
+     * The scaling filters {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} and
+     * {@link OutputFilter#HQ3X}, the last two drawn by the hqx scaler of {@code render-api} (ADR-0169), the post filter
      * {@link OutputFilter#CRT} on the CPU (ADR-0127), and the registered custom filters that have a CPU implementation
      * (ADR-0064).
      * </p>

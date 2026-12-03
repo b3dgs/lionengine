@@ -40,20 +40,23 @@ final class OutputFilterTest
         assertEquals("lionengine:none", OutputFilter.NONE.id());
         assertEquals("lionengine:bilinear", OutputFilter.BILINEAR.id());
         assertEquals("lionengine:hq2x", OutputFilter.HQ2X.id());
+        assertEquals("lionengine:hq3x", OutputFilter.HQ3X.id());
         assertEquals("lionengine:crt", OutputFilter.CRT.id());
         assertEquals(FilterKind.SCALING, OutputFilter.NONE.kind());
         assertEquals(FilterKind.SCALING, OutputFilter.BILINEAR.kind());
         assertEquals(FilterKind.SCALING, OutputFilter.HQ2X.kind());
+        assertEquals(FilterKind.SCALING, OutputFilter.HQ3X.kind());
         assertEquals(FilterKind.POST, OutputFilter.CRT.kind());
     }
 
     /**
-     * The fallback order of ADR-0006 and ADR-0062: {@code HQ2X} to bilinear, bilinear and custom scaling filters to
-     * {@code NONE}; none after {@code NONE} or a post filter.
+     * The fallback order of ADR-0006, ADR-0062 and ADR-0169: {@code HQ3X} to {@code HQ2X}, {@code HQ2X} to bilinear,
+     * bilinear and custom scaling filters to {@code NONE}; none after {@code NONE} or a post filter.
      */
     @Test
     void testFallback()
     {
+        assertEquals(OutputFilter.HQ2X, OutputFilter.HQ3X.fallback());
         assertEquals(OutputFilter.BILINEAR, OutputFilter.HQ2X.fallback());
         assertEquals(OutputFilter.NONE, OutputFilter.BILINEAR.fallback());
         assertEquals(OutputFilter.NONE, new OutputFilter("game:sharp", FilterKind.SCALING).fallback());
@@ -63,7 +66,7 @@ final class OutputFilterTest
     }
 
     /**
-     * The four standard filters are standard, a custom one is not; the id decides, so a standard id under another kind
+     * The five standard filters are standard, a custom one is not; the id decides, so a standard id under another kind
      * is standard too and cannot be registered as a custom filter.
      */
     @Test
@@ -72,6 +75,9 @@ final class OutputFilterTest
         assertTrue(OutputFilter.NONE.isStandard());
         assertTrue(OutputFilter.BILINEAR.isStandard());
         assertTrue(OutputFilter.HQ2X.isStandard());
+        assertTrue(OutputFilter.HQ3X.isStandard());
+        assertTrue(new OutputFilter("lionengine:hq3x", FilterKind.POST).isStandard());
+        assertFalse(new OutputFilter("lionengine:hq4x", FilterKind.SCALING).isStandard());
         assertTrue(OutputFilter.CRT.isStandard());
         assertFalse(new OutputFilter("game:glow", FilterKind.POST).isStandard());
         assertTrue(new OutputFilter("lionengine:crt", FilterKind.SCALING).isStandard());
