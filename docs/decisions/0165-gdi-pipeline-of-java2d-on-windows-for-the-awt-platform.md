@@ -1,4 +1,4 @@
-# ADR-0164 — The AWT platform presents with the GDI pipeline of Java2D on Windows
+# ADR-0165 — The AWT platform presents with the GDI pipeline of Java2D on Windows
 
 - Status: ACCEPTED
 - Date: 2026-12-03

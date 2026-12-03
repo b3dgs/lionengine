@@ -40,8 +40,9 @@ import com.b3dgs.lionengine.PlatformRequirement;
 
 /**
  * The input hook of the LWJGL platform in a real GLFW window (platform test, ADR-0129, REQ-IN-002): keys, mouse buttons
- * and cursor moves posted to the display by an AWT robot reach the input listeners through the GLFW callbacks, and the
- * focus taken by another window too. The frames run on the test thread, which created the platform.
+ * and cursor moves posted to the display by an AWT robot reach the input listeners through the GLFW callbacks, the
+ * cursor in device pixels at the scale of the window, and the focus taken by another window too. The frames run on the
+ * test thread, which created the platform.
  */
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglInputWindowTest
@@ -81,6 +82,27 @@ final class LwjglInputWindowTest
         {
             platform.close();
         }
+    }
+
+    /**
+     * Returns the scale of a window as the platform measures it: device pixels per screen coordinate on each axis, the
+     * ratio of its framebuffer to its size ({@code 1} under Xvfb, {@code 2} on a Retina screen of macOS).
+     *
+     * @param window The window.
+     * @return The horizontal and vertical scales.
+     */
+    private static double[] getScale(long window)
+    {
+        final int[] width = new int[1];
+        final int[] height = new int[1];
+        final int[] pixelsWidth = new int[1];
+        final int[] pixelsHeight = new int[1];
+        GLFW.glfwGetWindowSize(window, width, height);
+        GLFW.glfwGetFramebufferSize(window, pixelsWidth, pixelsHeight);
+        return new double[]
+        {
+            pixelsWidth[0] / (double) width[0], pixelsHeight[0] / (double) height[0]
+        };
     }
 
     /**
@@ -142,8 +164,10 @@ final class LwjglInputWindowTest
         final int[] x = new int[1];
         final int[] y = new int[1];
         GLFW.glfwGetWindowPos(window, x, y);
+        // The robot moves in screen coordinates; the listener gets device pixels (twice as many on a Retina screen).
+        final double[] scale = getScale(window);
         robot.mouseMove(x[0] + CURSOR_X, y[0] + CURSOR_Y);
-        await("cursor " + (double) CURSOR_X + ' ' + (double) CURSOR_Y);
+        await("cursor " + CURSOR_X * scale[0] + ' ' + CURSOR_Y * scale[1]);
         robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
         robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
         await("button " + GLFW.GLFW_MOUSE_BUTTON_LEFT + " false");

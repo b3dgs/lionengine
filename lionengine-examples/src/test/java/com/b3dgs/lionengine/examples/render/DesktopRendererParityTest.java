@@ -103,6 +103,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * </p>
  */
 @Tag("platform")
+@Tag("lwjgl")
 final class DesktopRendererParityTest
 {
     /** Logical frame width. */

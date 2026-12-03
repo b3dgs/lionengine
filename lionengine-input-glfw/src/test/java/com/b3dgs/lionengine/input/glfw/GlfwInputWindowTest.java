@@ -74,10 +74,12 @@ final class GlfwInputWindowTest
     private static final long PAUSE_NANOS = TimeUnit.MILLISECONDS.toNanos(1L);
     /** Delay of the robot after each action, in milliseconds. */
     private static final int ROBOT_DELAY = 10;
-    /** Horizontal move of the cursor, in pixels (the window is at the scale 1 under Xvfb). */
+    /** Horizontal move of the cursor, in screen coordinates. */
     private static final int MOVE_X = 20;
-    /** Vertical move of the cursor, in pixels. */
+    /** Vertical move of the cursor, in screen coordinates. */
     private static final int MOVE_Y = 10;
+    /** Largest difference between a pointer position and its expected value, in logical-frame pixels. */
+    private static final double TOLERANCE = 1.0E-6;
     /** Size of the window that takes the focus, in screen coordinates. */
     private static final int OTHER_SIZE = 64;
     /** Action bound to space. */
@@ -200,10 +202,13 @@ final class GlfwInputWindowTest
         await(game::isInside, "cursor inside");
         final double startX = game.pointerX;
         final double startY = game.pointerY;
+        // The robot moves in screen coordinates: the pointer moves by as many logical pixels times the measured ratio
+        // (1 under Xvfb, 2 on a Retina screen of macOS with this window).
+        final double endX = startX + MOVE_X * game.logicalPerUnitX;
+        final double endY = startY + MOVE_Y * game.logicalPerUnitY;
         robot.mouseMove(centerX + MOVE_X, centerY + MOVE_Y);
-        await(() -> Double.compare(game.pointerX, startX + MOVE_X) == 0
-                    && Double.compare(game.pointerY, startY + MOVE_Y) == 0,
-              "cursor moved by " + MOVE_X + ", " + MOVE_Y + " from " + startX + ", " + startY);
+        await(() -> isNear(game.pointerX, endX) && isNear(game.pointerY, endY),
+              "cursor moved to " + endX + ", " + endY + " from " + startX + ", " + startY);
 
         robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
         await(() -> game.isDown(FIRE), "left button pressed");
@@ -219,6 +224,18 @@ final class GlfwInputWindowTest
         game.steal.set(true);
         await(() -> !game.focused.get(), "focus lost");
         await(() -> !game.isDown(JUMP), "space released by the focus loss");
+    }
+
+    /**
+     * Tells whether a pointer position is its expected value, within {@link #TOLERANCE}.
+     *
+     * @param actual The position.
+     * @param expected The expected position.
+     * @return {@code true} if near.
+     */
+    private static boolean isNear(double actual, double expected)
+    {
+        return Math.abs(actual - expected) < TOLERANCE;
     }
 
     /**
@@ -244,6 +261,12 @@ final class GlfwInputWindowTest
         private volatile double pointerY;
         /** Whether the mouse is inside the frame after the last step. */
         private volatile boolean inside;
+        /** Whether the ratios below are measured, on the loop thread. */
+        private boolean measured;
+        /** Logical-frame pixels per horizontal screen coordinate, measured at the first step. */
+        private volatile double logicalPerUnitX;
+        /** Logical-frame pixels per vertical screen coordinate, measured at the first step. */
+        private volatile double logicalPerUnitY;
         /** Steps published to the robot thread. */
         private final AtomicInteger steps = new AtomicInteger();
 
@@ -269,6 +292,11 @@ final class GlfwInputWindowTest
          */
         private void update()
         {
+            if (!measured)
+            {
+                measure();
+                measured = true;
+            }
             state.advance();
             final List<Action> actions = BINDINGS.getActions();
             for (int i = 0; i < actions.size(); i++)
@@ -286,6 +314,26 @@ final class GlfwInputWindowTest
                 GLFW.glfwFocusWindow(other);
             }
             steps.incrementAndGet();
+        }
+
+        /**
+         * Measures the logical-frame pixels per screen coordinate of the window of the current context, on the loop
+         * thread: the device pixels per screen coordinate (framebuffer over window size, as the platform measures
+         * them) over the {@code FIT} scale of the logical frame in the framebuffer.
+         */
+        private void measure()
+        {
+            final long window = GLFW.glfwGetCurrentContext();
+            final int[] width = new int[1];
+            final int[] height = new int[1];
+            final int[] pixelsWidth = new int[1];
+            final int[] pixelsHeight = new int[1];
+            GLFW.glfwGetWindowSize(window, width, height);
+            GLFW.glfwGetFramebufferSize(window, pixelsWidth, pixelsHeight);
+            final double fit = Math.min(pixelsWidth[0] / (double) GlfwInputFixtures.WIDTH,
+                                        pixelsHeight[0] / (double) GlfwInputFixtures.HEIGHT);
+            logicalPerUnitX = pixelsWidth[0] / (double) width[0] / fit;
+            logicalPerUnitY = pixelsHeight[0] / (double) height[0] / fit;
         }
 
         /**

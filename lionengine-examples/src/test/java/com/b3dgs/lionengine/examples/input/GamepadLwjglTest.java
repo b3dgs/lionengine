@@ -148,6 +148,7 @@ final class GamepadLwjglTest
      * @throws InterruptedException If interrupted.
      */
     @Tag("platform")
+    @Tag("lwjgl")
     @Test
     void testWindow() throws InterruptedException
     {

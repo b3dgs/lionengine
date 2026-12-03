@@ -76,7 +76,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * </p>
  *
  * <p>
- * Pipeline (ADR-0164): on Windows, the platform sets the system property {@code sun.java2d.d3d} to {@code false} when
+ * Pipeline (ADR-0165): on Windows, the platform sets the system property {@code sun.java2d.d3d} to {@code false} when
  * its class is initialized, unless the application already set it, so that Java2D presents with its GDI pipeline.
  * Java2D reads the property once, when AWT starts: an application that uses AWT before it creates the platform sets
  * the property itself, for example as a Java option of its launcher. With {@code sun.java2d.d3d} set to {@code true},
@@ -129,7 +129,7 @@ public final class AwtPlatform implements Platform
     private static final String D3D = "sun.java2d.d3d";
 
     /*
-     * ADR-0164: on Windows, Java2D presents with its GDI pipeline. With the Direct3D pipeline the window stays black
+     * ADR-0165: on Windows, Java2D presents with its GDI pipeline. With the Direct3D pipeline the window stays black
      * after leaving exclusive full screen (OQ-182). Set before AWT starts, unless the application chose a value.
      */
     static
@@ -142,7 +142,7 @@ public final class AwtPlatform implements Platform
 
     /**
      * Tells whether the platform turns off the Direct3D pipeline of Java2D, so that Java2D presents with its GDI
-     * pipeline (ADR-0164): on Windows, when the application set no value.
+     * pipeline (ADR-0165): on Windows, when the application set no value.
      *
      * @param osName The name of the operating system, as the system property {@code os.name} gives it.
      * @param direct3d The value of the system property {@code sun.java2d.d3d}, {@code null} if not set.

@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
- * Test of {@link AwtPlatform} without display: arguments, frame pacing and the Java2D pipeline on Windows (ADR-0164).
+ * Test of {@link AwtPlatform} without display: arguments, frame pacing and the Java2D pipeline on Windows (ADR-0165).
  */
 final class AwtPlatformTest
 {
@@ -90,7 +90,7 @@ final class AwtPlatformTest
     }
 
     /**
-     * The Direct3D pipeline is turned off on Windows when the application set no value, and nowhere else (ADR-0164).
+     * The Direct3D pipeline is turned off on Windows when the application set no value, and nowhere else (ADR-0165).
      *
      * @param osName The name of the operating system.
      * @param direct3d The value of {@code sun.java2d.d3d}, {@code null} if not set.
@@ -110,7 +110,7 @@ final class AwtPlatformTest
     /**
      * Once the class is initialized, the rule has nothing left to set on the running system: on Windows the property
      * holds a value (the Windows job of the CI runs this test on a real Windows JVM), elsewhere it is untouched
-     * (ADR-0164).
+     * (ADR-0165).
      */
     @Test
     void testDirect3dPropertyApplied()
