@@ -19,13 +19,12 @@ package com.b3dgs.lionengine.network;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test that the steady state of the sessions allocates nothing: a server and two connected clients updated every
@@ -33,18 +32,14 @@ import com.sun.management.ThreadMXBean;
  * loopback network and under simulated conditions (REQ-NET-007, REQ-NET-012, REQ-NET-016, ADR-0103, ADR-0108).
  *
  * <p>
- * Measured with the per-thread allocation counter of the desktop JDK over {@value #STEPS} steps after a warm-up, like
- * the other allocation tests of the module.
+ * Measured with the shared steady-state measure of the core test JAR ({@link AllocationMeasure}) over rounds of
+ * {@value #STEPS} steps.
  * </p>
  */
 final class SessionAllocationTest
 {
     /** Steps per measure. */
     private static final int STEPS = 10_000;
-    /** Rounds of warm-up at most. */
-    private static final int WARM_UP_ROUNDS = 20;
-    /** Measures kept at most. */
-    private static final int MEASURES = 3;
     /** Bytes tolerated, for the counter itself. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** Steps given to the clients to join, 10 s. */
@@ -60,35 +55,7 @@ final class SessionAllocationTest
      */
     private static long measureSteadyState(SessionRig rig)
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        int round = 0;
-        long warmUp;
-        do
-        {
-            warmUp = measure(bean, rig);
-            round++;
-        }
-        while (warmUp > 0L && round < WARM_UP_ROUNDS);
-        long allocated = measure(bean, rig);
-        for (int i = 1; i < MEASURES && allocated >= ALLOCATION_TOLERANCE; i++)
-        {
-            allocated = Math.min(allocated, measure(bean, rig));
-        }
-        return allocated;
-    }
-
-    /**
-     * Measures one round of steps.
-     *
-     * @param bean The allocation counter.
-     * @param rig The rig.
-     * @return The bytes allocated.
-     */
-    private static long measure(ThreadMXBean bean, SessionRig rig)
-    {
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        rig.run(STEPS);
-        return bean.getCurrentThreadAllocatedBytes() - before;
+        return AllocationMeasure.steadyState(() -> rig.run(STEPS), ALLOCATION_TOLERANCE);
     }
 
     /**

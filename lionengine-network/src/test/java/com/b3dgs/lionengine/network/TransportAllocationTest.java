@@ -20,12 +20,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of sending and polling in steady state (REQ-NET-016, ADR-0039 section 1, ADR-0101).
@@ -36,18 +34,13 @@ import com.sun.management.ThreadMXBean;
  * of the last sender of a UDP channel, so it allocates nothing either. From senders that alternate, the JDK creates a
  * socket address per datagram whose sender differs from the previous one: 120 bytes measured on OpenJDK 25.0.5 on
  * Linux (ADR-0101); the engine adds nothing to it, which the bound of this test checks without depending on the JDK
- * version. Warm-up and measure as {@code NetworkAllocationTest}: rounds until one allocates nothing, then the smallest
- * of up to {@value #MEASURES} measured rounds.
+ * version. Measured with {@link AllocationMeasure} of the core test JAR.
  * </p>
  */
 final class TransportAllocationTest
 {
     /** Datagrams per round. */
     private static final int DATAGRAMS = 10_000;
-    /** Largest number of warm-up rounds before the measure. */
-    private static final int WARM_UP_ROUNDS = 20;
-    /** Largest number of measured rounds, the smallest kept. */
-    private static final int MEASURES = 3;
     /** Allocation tolerance, in bytes, over every measured datagram. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** Bound of the JDK allocation per datagram from alternating UDP senders, in bytes (120 measured). */
@@ -106,38 +99,13 @@ final class TransportAllocationTest
      */
     private long measureSteadyState(Round round)
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        int rounds = 0;
-        long warmUp;
-        do
+        return AllocationMeasure.steadyState(() ->
         {
-            warmUp = measure(bean, round);
-            rounds++;
-        }
-        while (warmUp > 0L && rounds < WARM_UP_ROUNDS);
-        long allocated = measure(bean, round);
-        for (int i = 1; i < MEASURES && allocated >= ALLOCATION_TOLERANCE; i++)
-        {
-            allocated = Math.min(allocated, measure(bean, round));
-        }
-        return allocated;
-    }
-
-    /**
-     * Runs a round of {@value #DATAGRAMS} datagrams and measures the bytes allocated by the thread meanwhile.
-     *
-     * @param bean The thread bean.
-     * @param round The round.
-     * @return The allocated bytes.
-     */
-    private static long measure(ThreadMXBean bean, Round round)
-    {
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < DATAGRAMS; i++)
-        {
-            round.step(i);
-        }
-        return bean.getCurrentThreadAllocatedBytes() - before;
+            for (int i = 0; i < DATAGRAMS; i++)
+            {
+                round.step(i);
+            }
+        }, ALLOCATION_TOLERANCE);
     }
 
     /**
