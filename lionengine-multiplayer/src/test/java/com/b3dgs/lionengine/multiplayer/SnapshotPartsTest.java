@@ -362,7 +362,7 @@ final class SnapshotPartsTest
         final WorldTraits traits = new WorldTraits(world, schema);
         traits.registerAll();
         final Query query = world.createQuery(replicated);
-        final SnapshotEncoder encoder = new SnapshotEncoder(traits, replicated, query);
+        final SnapshotEncoder encoder = new SnapshotEncoder(traits, replicated.createReader(query));
         final List<Long> objects = new ArrayList<>();
         final TreeSet<Integer> remaining = new TreeSet<>();
         for (int i = 1; i <= MANY; i++)

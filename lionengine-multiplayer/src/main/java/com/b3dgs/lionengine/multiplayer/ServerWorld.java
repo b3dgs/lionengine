@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.InputState;
@@ -197,10 +198,8 @@ public final class ServerWorld implements AutoCloseable
         this.epoch = epoch;
         replicated = world.register(Replicated.TYPE);
         traits = new WorldTraits(world, schema);
-        snapshots = new ServerSnapshots(server,
-                                        schema,
-                                        new SnapshotEncoder(traits, replicated, world.createQuery(replicated)),
-                                        epoch);
+        final TraitReader<Replicated> replicatedReader = replicated.createReader(world.createQuery(replicated));
+        snapshots = new ServerSnapshots(server, schema, new SnapshotEncoder(traits, replicatedReader), epoch);
         snapshotInterval = server.getConfig().getSnapshotInterval();
         tick = server.getTick();
         inputs = new ServerInputs(server.getPlayers(), schema.getLayout(), snapshots);
