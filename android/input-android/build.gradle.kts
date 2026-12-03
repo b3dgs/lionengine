@@ -59,6 +59,8 @@ dependencies {
     testImplementation("com.b3dgs.lionengine:lionengine-input-api:$engineVersion:tests")
     testImplementation("com.b3dgs.lionengine:lionengine-core:$engineVersion:tests")
     // The game loop and the controllable clock of runtime, through the headless kit (ADR-0045, rule 4: runtime is not
-    // in the main closure of this module).
+    // in the main closure of this module). Gradle does not resolve the test-jar dependencies of a POM: the runtime test
+    // JAR that test-support brings is declared here as well.
     testImplementation("com.b3dgs.lionengine:lionengine-test-support:$engineVersion")
+    testImplementation("com.b3dgs.lionengine:lionengine-runtime:$engineVersion:tests")
 }

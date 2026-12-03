@@ -18,7 +18,9 @@ Rules:
   5. no module depends on itself;
   6. the Android library modules (the `<name>-android` projects included by android/settings.gradle.kts) are read
      as text from the `api`, `implementation`, `compileOnly` and `test*` lines of android/<name>/build.gradle.kts and
-     follow rules 2 to 5 like the POM modules (Gradle cannot run without the Android SDK);
+     follow rules 2 to 5 like the POM modules (Gradle cannot run without the Android SDK); as Gradle does not
+     resolve the test-jar dependencies of a POM, a test line may restate a module of the test-support closure
+     when the module also declares test-support;
   7. a shared module (no `jdk.version` property in its POM, an Android module included) never depends on a
      desktop-only one (a POM with a `jdk.version` property, ADR-0044), in any scope.
 Cycles are rejected by Maven itself.
@@ -141,6 +143,14 @@ def closure(module, modules):
     return seen
 
 
+def restated(module, dep, deps, support, android):
+    """Tell whether an Android test line restates a test JAR that its test-support line already brings.
+
+    Gradle does not resolve the test-jar dependencies of a POM, so an Android module declares, beside
+    test-support, the test JARs of the modules of the test-support closure (ADR-0045)."""
+    return module in android and (TEST_SUPPORT, "jar", "test") in deps and dep in support
+
+
 def main(root):
     root = os.path.abspath(root)
     errors = []
@@ -175,7 +185,7 @@ def main(root):
             elif dep == TEST_SUPPORT:
                 if module in support:
                     errors.append(f"{label}: test-support depends on {module} (ADR-0045)")
-            elif dep not in main_closure:
+            elif dep not in main_closure and not restated(module, dep, deps, support, android):
                 errors.append(f"{label}: test scope may only use modules {module} already depends on (ADR-0045)")
     if errors:
         print(f"{len(errors)} problem(s) found:")
