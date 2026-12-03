@@ -96,7 +96,7 @@ Questions whose deadline is "before a release" instead of a phase, collected so 
 
 | Release | Open item | What is needed |
 |---|---|---|
-| Any released macOS game | `OQ-174` display-mode unit on Retina | a run on a Retina Mac |
+| Any released macOS game using display modes | `OQ-174` display-mode unit on Retina, postponed by the owner on 2026-12-03 (unverified until then) | a run on a Retina Mac |
 | A macOS game on the LWJGL platform | `OQ-190`, postponed by the owner on 2026-12-03 (macOS unverified until then) | a run on a Mac with a GPU of `platform-lwjgl` and `input-glfw` |
 | A macOS game played with gamepads | `OQ-189`, postponed by the owner on 2026-12-03 (macOS unverified until then) | a run on a Mac with a gamepad |
 
@@ -104,7 +104,7 @@ The runs on a Mac are listed in the next section.
 
 ## Mac run checklist
 
-This section is one list for the questions that only a Mac answers: `OQ-174`, `OQ-189` and `OQ-190` (the last two postponed by the owner on 2026-12-03: macOS stays unverified for LWJGL games and physical gamepads until a run), plus the check on macOS of the LWJGL test settings of [ADR-0164](decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md). It answers none of them. Each step says what to run, what to record and which decision follows. The whole run is recorded in one ADR, which resolves what it settles; a step that cannot be run is reported as not run.
+This section is one list for the questions that only a Mac answers: `OQ-174`, `OQ-189` and `OQ-190`, all three postponed by the owner on 2026-12-03 (macOS stays unverified for the display-mode unit on a Retina screen, LWJGL games and physical gamepads until a run), plus the check on macOS of the LWJGL test settings of [ADR-0164](decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md). It answers none of them. Each step says what to run, what to record and which decision follows. The whole run is recorded in one ADR, which resolves what it settles; a step that cannot be run is reported as not run.
 
 How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflow.md)):
 
