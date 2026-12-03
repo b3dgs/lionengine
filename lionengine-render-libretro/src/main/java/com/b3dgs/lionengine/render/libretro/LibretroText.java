@@ -16,9 +16,6 @@
  */
 package com.b3dgs.lionengine.render.libretro;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,8 +34,10 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 final class LibretroText
 {
-    /** Size of the read buffer. */
-    private static final int BUFFER_SIZE = 4096;
+    /** Largest size of a preset or shader file, in bytes: 1 MiB (ADR-0163). */
+    static final int MAX_SIZE = 1024 * 1024;
+    /** Error of a file larger than {@link #MAX_SIZE}. */
+    private static final String ERROR_SIZE = "File larger than " + MAX_SIZE + " bytes";
     /** Byte order mark. */
     private static final char BOM = (char) 0xFEFF;
     /** Line separator. */
@@ -59,25 +58,16 @@ final class LibretroText
      * @param file The file.
      * @return The lines, without their line feed and carriage return.
      * @throws ResourceException If the file is missing or cannot be read.
+     * @throws LibretroException If the file is larger than {@link #MAX_SIZE}, reported on line 1.
      */
     static List<String> read(Resources resources, ResourceKey file)
     {
-        final ByteArrayOutputStream output = new ByteArrayOutputStream();
-        try (InputStream input = resources.open(file))
+        final byte[] bytes = resources.readBytes(file, MAX_SIZE);
+        if (bytes.length > MAX_SIZE)
         {
-            final byte[] buffer = new byte[BUFFER_SIZE];
-            int count = input.read(buffer);
-            while (count >= 0)
-            {
-                output.write(buffer, 0, count);
-                count = input.read(buffer);
-            }
+            throw new LibretroException(ERROR_SIZE, file, 1);
         }
-        catch (final IOException exception)
-        {
-            throw new ResourceException(file, ResourceException.Reason.INACCESSIBLE, exception);
-        }
-        return split(new String(output.toByteArray(), StandardCharsets.UTF_8));
+        return split(new String(bytes, StandardCharsets.UTF_8));
     }
 
     /**

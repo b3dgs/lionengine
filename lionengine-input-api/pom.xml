@@ -21,6 +21,20 @@
             <artifactId>lionengine-core</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0163: the bindings loader reads its definition file through the resources. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0045: the fake provider of the resources test JAR. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- ADR-0045: the game loop and the controllable clock of the per-step edge tests. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

@@ -270,7 +270,7 @@ public final class TiledMapLoader implements TileMapLoader
      */
     private Configuration read(ResourceKey key)
     {
-        final byte[] bytes = ResourcePaths.read(resources, key, reader.getMaxDocumentSize() + 1L);
+        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
         return new Configuration(reader.read(bytes, key.path()).asObject());
     }
 }

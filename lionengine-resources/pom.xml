@@ -15,11 +15,4 @@
     <properties>
         <radial.base-package>com.b3dgs.lionengine.resources</radial.base-package>
     </properties>
-    <dependencies>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-core</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-    </dependencies>
 </project>

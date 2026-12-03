@@ -81,4 +81,20 @@ final class ResourceKeyTest
         assertEquals(new ResourceKey("sprites/hero.png").hashCode(), new ResourceKey("sprites/hero.png").hashCode());
         assertNotEquals(new ResourceKey("sprites/hero.png"), new ResourceKey("sprites/Hero.png"));
     }
+
+    /**
+     * The extension is the end of the last segment after its last dot, case kept, empty without a dot (ADR-0163).
+     */
+    @Test
+    void testExtension()
+    {
+        assertEquals("png", new ResourceKey("sprites/hero.png").getExtension());
+        assertEquals("OGG", new ResourceKey("music/theme.OGG").getExtension());
+        assertEquals("txt", new ResourceKey("shaders/crt.glsl.txt").getExtension());
+        assertEquals("json", new ResourceKey("level.json").getExtension());
+        assertEquals("", new ResourceKey("data/readme").getExtension());
+        assertEquals("", new ResourceKey("data.v2/readme").getExtension());
+        assertEquals("", new ResourceKey("data/name.").getExtension());
+        assertEquals("hidden", new ResourceKey("data/.hidden").getExtension());
+    }
 }

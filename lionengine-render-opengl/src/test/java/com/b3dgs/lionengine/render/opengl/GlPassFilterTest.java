@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -38,8 +39,10 @@ import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.PassScale;
+import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
@@ -488,6 +491,40 @@ final class GlPassFilterTest
         assertThrows(ResourceException.class, () -> backend.register(missing));
         assertFalse(backend.isSupported(ENGINE));
         assertEquals(Collections.emptyList(), backend.getParameters(ENGINE));
+    }
+
+    /**
+     * A shader file of at most 1 MiB is read; a larger one fails the registration, which registers nothing (ADR-0163).
+     */
+    @Test
+    void testShaderSize()
+    {
+        final ResourceKey largest = new ResourceKey("shaders/largest.frag");
+        final ResourceKey large = new ResourceKey("shaders/large.frag");
+        final byte[] source = GlFixtures.GLOW.getBytes(StandardCharsets.UTF_8);
+        final byte[] padded = new byte[GlFilters.MAX_SHADER_SIZE];
+        Arrays.fill(padded, (byte) ' ');
+        System.arraycopy(source, 0, padded, 0, source.length);
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(largest, padded);
+        provider.put(large, Arrays.copyOf(padded, GlFilters.MAX_SHADER_SIZE + 1));
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context, Collections.emptyList());
+        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources(provider));
+        final OutputFilter other = new OutputFilter("game:large-passes", FilterKind.SCALING);
+        final CustomFilter refused = new PassFilter(other,
+                                                    List.of(engine(large, PassScale.OUTPUT_SIZE, false, 0)),
+                                                    List.of(STRENGTH));
+
+        backend.register(new PassFilter(ENGINE,
+                                        List.of(engine(largest, PassScale.OUTPUT_SIZE, false, 0)),
+                                        List.of(STRENGTH)));
+        final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                                                 () -> backend.register(refused));
+
+        assertTrue(backend.isSupported(ENGINE));
+        assertEquals("Shader larger than 1048576 bytes: shaders/large.frag", exception.getMessage());
+        assertFalse(backend.isSupported(other));
+        assertEquals(0, provider.getUnclosed());
     }
 
     /**

@@ -7,7 +7,7 @@
 - Affected modules: one per batch, named in the batch
 - Requirements: existing ones only (`REQ-PERF-001`, `REQ-PERF-002`, `REQ-CORE-005`, `REQ-TECH-006`, `REQ-TECH-007`, `REQ-SUPPORT-001`); no batch adds a requirement
 - Applicable ADRs: [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md) (no allocation in hot paths), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0045`](../decisions/0045-test-fixtures-with-their-contracts-and-test-support-kit.md), and the ADR named by each batch
-- Open questions involved: `OQ-196` to `OQ-200` (the points of the review that need an owner decision; a batch that depends on one says so)
+- Open questions involved: `OQ-196` to `OQ-200` (the points of the review that need an owner decision; a batch that depends on one says so); `OQ-196`, `OQ-200` and point 1 of `OQ-198` decided and applied by [ADR-0163](../decisions/0163-whole-file-reads-bindings-loader-and-review-dependency-answers.md) (2026-12-03), point 2 of `OQ-198` left for the run on a Mac
 
 ## Objective
 

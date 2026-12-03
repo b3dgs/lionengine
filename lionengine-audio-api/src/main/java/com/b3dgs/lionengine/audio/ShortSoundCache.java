@@ -81,10 +81,6 @@ public final class ShortSoundCache
     private static final long BYTES_PER_SAMPLE = Short.BYTES;
     /** Extension of the WAV sounds. */
     private static final String WAV = "wav";
-    /** Extension of a key without extension. */
-    private static final String NO_EXTENSION = "";
-    /** Separator of the segments of a key. */
-    private static final char SEGMENT = '/';
     /** Separator of an extension. */
     private static final char DOT = '.';
     /** Name of the key argument, for the messages. */
@@ -140,28 +136,6 @@ public final class ShortSoundCache
     static long bytes(PcmBuffer buffer)
     {
         return BYTES_PER_SAMPLE * buffer.getFrames() * buffer.getFormat().channels();
-    }
-
-    /**
-     * Returns the extension of a key: the end of its last segment after the last dot.
-     *
-     * @param key The key.
-     * @return The extension, empty if none.
-     */
-    static String extension(ResourceKey key)
-    {
-        final String path = key.path();
-        final int dot = path.lastIndexOf(DOT);
-        final String extension;
-        if (dot > path.lastIndexOf(SEGMENT))
-        {
-            extension = path.substring(dot + 1);
-        }
-        else
-        {
-            extension = NO_EXTENSION;
-        }
-        return extension;
     }
 
     /** The resources of the sounds. */
@@ -300,7 +274,7 @@ public final class ShortSoundCache
         checkNotNull(workers, "Workers");
         checkNotNull(inbox, "Inbox");
         final ShortSoundEntry entry = entries.get(key);
-        final AudioDecoder decoder = decoders.get(extension(key));
+        final AudioDecoder decoder = decoders.get(key.getExtension());
         final AsyncHandle<ShortSound> handle;
         if (entry != null)
         {
@@ -503,7 +477,7 @@ public final class ShortSoundCache
      */
     private AudioDecoder decoder(ResourceKey key)
     {
-        final AudioDecoder decoder = decoders.get(extension(key));
+        final AudioDecoder decoder = decoders.get(key.getExtension());
         if (decoder == null)
         {
             throw new AudioDecodingException(ERROR_NO_DECODER + key);

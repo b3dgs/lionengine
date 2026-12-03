@@ -16,22 +16,17 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.b3dgs.lionengine.resources.FakeResourceProvider;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Tests of {@link ResourcePaths}: the resolution of relative paths and the bounded read (REQ-RES-005, ADR-0088).
+ * Tests of {@link ResourcePaths}: the resolution of relative paths (REQ-RES-005, ADR-0088).
  */
 final class ResourcePathsTest
 {
@@ -80,38 +75,5 @@ final class ResourcePathsTest
                                                                 () -> ResourcePaths.resolve(base, path));
 
         assertEquals("Invalid path: " + path, exception.getMessage());
-    }
-
-    /**
-     * A read stops at its limit and closes the stream.
-     */
-    @Test
-    void testReadLimit()
-    {
-        final FakeResourceProvider provider = new FakeResourceProvider(false);
-        final ResourceKey key = new ResourceKey("data.bin");
-        final byte[] data = new byte[10_000];
-        data[4_999] = 7;
-        provider.put(key, data);
-        final Resources resources = new Resources(provider);
-
-        assertEquals(5_000, ResourcePaths.read(resources, key, 5_000L).length);
-        assertArrayEquals(data, ResourcePaths.read(resources, key, 20_000L));
-        assertEquals(0, provider.getUnclosed());
-    }
-
-    /**
-     * A missing resource is its resource exception.
-     */
-    @Test
-    void testReadMissing()
-    {
-        final Resources resources = new Resources(new FakeResourceProvider(false));
-        final ResourceKey key = new ResourceKey("missing.bin");
-
-        final ResourceException exception = assertThrows(ResourceException.class,
-                                                         () -> ResourcePaths.read(resources, key, 1L));
-
-        assertEquals(ResourceException.Reason.MISSING, exception.getReason());
     }
 }

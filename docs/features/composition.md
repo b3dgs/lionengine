@@ -82,7 +82,7 @@
 ## Units and Android/DEX compatibility
 
 - Positions in meters (Y up) in the world and the camera, pixels of the logical frame (Y down) for viewports; time in seconds (ADR-0013, ADR-0014).
-- `composition` is a shared module: compiled at the Android level (API 21, Java 21 with desugaring, lint `NewApi` as an error), no Android type. The `AndroidPlatform` change uses only a bounded wait available at API 21 (`CountDownLatch.await(long, TimeUnit)`, API 1, ADR-0147 decision 2). No new dependency.
+- `composition` is a shared module: compiled at the Android level (the Android minimum, API 26 since ADR-0162, Java 21 with desugaring, lint `NewApi` as an error), no Android type. The `AndroidPlatform` change uses only a bounded wait available on every supported API (`CountDownLatch.await(long, TimeUnit)`, API 1, ADR-0147 decision 2). No new dependency.
 
 ## Dependencies
 
@@ -93,7 +93,7 @@
 - Unit tests: the background audio pause listener; the split layouts; the follow adapter; the step and frame orders of the scene content.
 - Contract tests: the `PlatformContract` lifecycle case on `AwtPlatform`, `LwjglPlatform` (platform tests) and `HeadlessPlatform`.
 - Integration tests: views over a `RecordingBackend`; the platformer example with a manual loop driver; the showcase games.
-- Platform/performance tests: the Android delivery order on the API 21 emulator; no allocation per step and per frame (`AllocationMeasure.steadyState`).
+- Platform/performance tests: the Android delivery order on the emulator of the Android minimum (API 26, ADR-0162); no allocation per step and per frame (`AllocationMeasure.steadyState`).
 
 ## State
 

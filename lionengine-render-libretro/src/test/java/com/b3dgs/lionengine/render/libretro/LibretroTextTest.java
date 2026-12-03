@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,28 @@ final class LibretroTextTest
 
         assertEquals(List.of("caf\u00e9", "end"), LibretroText.read(resources, file));
         assertThrows(ResourceException.class, () -> LibretroText.read(resources, missing));
+    }
+
+    /**
+     * A file of at most 1 MiB is read; a larger one is refused on line 1 (ADR-0163).
+     */
+    @Test
+    void testSize()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        final ResourceKey largest = new ResourceKey("largest.glsl");
+        final ResourceKey large = new ResourceKey("large.glsl");
+        final byte[] data = new byte[LibretroText.MAX_SIZE];
+        Arrays.fill(data, (byte) 'a');
+        provider.put(largest, data);
+        provider.put(large, Arrays.copyOf(data, LibretroText.MAX_SIZE + 1));
+        final Resources resources = new Resources(provider);
+
+        assertEquals(LibretroText.MAX_SIZE, LibretroText.read(resources, largest).get(0).length());
+        final LibretroException exception = assertThrows(LibretroException.class,
+                                                          () -> LibretroText.read(resources, large));
+        assertEquals("File larger than 1048576 bytes (large.glsl:1)", exception.getMessage());
+        assertEquals(0, provider.getUnclosed());
     }
 
     /**

@@ -20,27 +20,30 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
+import com.b3dgs.lionengine.input.BindingsLoader;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Game logic reading actions with per-step edges and analog values, and the pointer position, never devices
  * (REQ-IN-001, REQ-IN-003, REQ-IN-004, ADR-0035, ADR-0040, ADR-0096, ADR-0098).
  *
  * <p>
- * Steps: declare the actions, read the bindings file with {@link JsonReader} and {@link Bindings#read}, create one
- * {@link InputState}, then give the loop an update callback that calls {@link InputState#advance()} first and then runs
- * the game logic ({@link Hero}). The input adapter of the platform posts its presses and releases to the loop's inbox;
- * their delivery calls {@link InputState#press(int)} and {@link InputState#release(int)} on the runtime thread, before
- * the steps of the iteration.
+ * Steps: declare the actions, load the bindings file by its key through the resources with {@link BindingsLoader},
+ * create one {@link InputState}, then give the loop an update callback that calls {@link InputState#advance()} first
+ * and then runs the game logic ({@link Hero}). The input adapter of the platform posts its presses and releases to
+ * the loop's inbox; their delivery calls {@link InputState#press(int)} and {@link InputState#release(int)} on the
+ * runtime thread, before the steps of the iteration.
  * </p>
  *
  * <p>
@@ -117,7 +120,22 @@ public final class InputExample
     }
 
     /**
-     * Reads a bindings file for the actions of the game.
+     * Loads the bindings file of the game through its resources (ADR-0163).
+     *
+     * @param resources The resources of the game.
+     * @param key The resource key of the bindings file.
+     * @return The bindings.
+     * @throws ResourceException If the file is missing or cannot be read.
+     * @throws DefinitionException If the file is not a valid bindings file for {@link #ACTIONS}.
+     */
+    public static Bindings load(Resources resources, ResourceKey key)
+    {
+        return new BindingsLoader(resources).load(key, ACTIONS);
+    }
+
+    /**
+     * Loads a bindings file given as bytes, served under a key by the resources of {@link BindingsSource}, as a game
+     * would store it under {@code resources}.
      *
      * @param utf8 The file content, in UTF-8.
      * @param source The resource key of the file, reported in errors.
@@ -126,7 +144,8 @@ public final class InputExample
      */
     public static Bindings load(byte[] utf8, String source)
     {
-        return Bindings.read(new JsonReader().read(utf8, source), ACTIONS);
+        final ResourceKey key = new ResourceKey(source);
+        return load(BindingsSource.serve(key, utf8), key);
     }
 
     /**

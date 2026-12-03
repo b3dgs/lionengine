@@ -86,7 +86,7 @@ Cache and group operations on the runtime thread only (ADR-0018), checked by the
 
 ## Units and Android/DEX compatibility
 
-Pixels. The PNG decoder uses `java.util.zip.Inflater` (to verify on API 21, `android-compatibility.md`); no `java.awt` or `javax.imageio` in `graphics`.
+Pixels. The PNG decoder uses `java.util.zip.Inflater` (verified on the Android minimum, API 26, `android-compatibility.md`, ADR-0162); no `java.awt` or `javax.imageio` in `graphics`.
 
 ## Dependencies
 

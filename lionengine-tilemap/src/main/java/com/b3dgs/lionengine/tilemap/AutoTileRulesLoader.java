@@ -112,7 +112,7 @@ public final class AutoTileRulesLoader
         {
             throw new IllegalArgumentException("Tile count not positive: " + tileCount);
         }
-        final byte[] bytes = ResourcePaths.read(resources, key, reader.getMaxDocumentSize() + 1L);
+        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
         final Configuration root = new Configuration(reader.read(bytes, key.path()).asObject());
         root.checkFormat(FORMAT, VERSION);
         final JsonArray rules = root.getArray(RULES);
