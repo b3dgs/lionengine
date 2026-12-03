@@ -1,4 +1,4 @@
-# ADR-0165 — The Mac run checklist as a script, and a manual workflow on a hosted macOS runner
+# ADR-0166 — The Mac run checklist as a script, and a manual workflow on a hosted macOS runner
 
 - Status: ACCEPTED
 - Date: 2026-12-03

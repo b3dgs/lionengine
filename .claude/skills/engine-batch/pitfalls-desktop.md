@@ -52,3 +52,4 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   skipped on a Mac. Check the split on Linux with `-Dlwjgl.firstThreadSkip=false -Dlwjgl.firstThreadExcluded=,lwjgl`
   (the option itself is refused outside macOS). A robot test compares a cursor with the scale it measures (framebuffer over
   window size), never with a scale of 1.
+- A Windows-only AWT failure that Java2D does not report (`OQ-182`, ADR-0165, 2026-12-03): read the JDK sources before patching, since no exception or `contentsLost()` reaches the engine. `raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.desktop/windows/...` is reachable from a cloud container, `bugs.openjdk.org` is not. Known: `D3DRQ_SwapBuffers` skips `Present`, returning `S_OK`, when the back buffer and the window differ in size, and `AwtWindow.change` already makes a new native window and canvas at each screen-mode change (`frame.dispose()`).

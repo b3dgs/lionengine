@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mac run checklist as a script: docs/roadmap.md, section "Mac run checklist" (ADR-0164, ADR-0165).
+# Mac run checklist as a script: docs/roadmap.md, section "Mac run checklist" (ADR-0164, ADR-0166).
 #
 # It runs every automated step of the checklist and records everything into one folder, which is attached to the ADR
 # of the run. It answers no open question by itself: it records the measures, and says which of them a question needs.

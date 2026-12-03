@@ -1,4 +1,4 @@
-# Mac run checklist on a GitHub-hosted macOS runner (docs/roadmap.md, "Mac run checklist", ADR-0165): the automated
+# Mac run checklist on a GitHub-hosted macOS runner (docs/roadmap.md, "Mac run checklist", ADR-0166): the automated
 # steps of scripts/mac-run.sh, its results uploaded as the artifact mac-run. Never blocking: started by hand (Actions,
 # mac-run, Run workflow), and on a push of another branch than rewrite/v11 that changes the script or this workflow,
 # so that a change of the script is tried on macOS before its pull request.

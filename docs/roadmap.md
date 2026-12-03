@@ -96,7 +96,6 @@ Questions whose deadline is "before a release" instead of a phase, collected so 
 
 | Release | Open item | What is needed |
 |---|---|---|
-| Any released Windows game | `OQ-182` Direct3D black window | the proper fix (replace the window when leaving exclusive full screen), or the owner keeps the `sun.java2d.d3d=false` fix |
 | Any released macOS game | `OQ-174` display-mode unit on Retina | a run on a Retina Mac |
 | A macOS game on the LWJGL platform | `OQ-190` | a run on a Mac of `platform-lwjgl` and `input-glfw` |
 
@@ -106,7 +105,7 @@ The runs on a Mac are listed in the next section.
 
 This section is one list for the questions that only a Mac answers: `OQ-174`, `OQ-189` and `OQ-190`, plus the check on macOS of the LWJGL test settings of [ADR-0164](decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md). It answers none of them. Each step says what to run, what to record and which decision follows. The whole run is recorded in one ADR, which resolves what it settles; a step that cannot be run is reported as not run.
 
-How to run it ([ADR-0165](decisions/0165-mac-run-script-and-hosted-macos-workflow.md)):
+How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflow.md)):
 
 - On a Mac, `scripts/mac-run.sh` runs every automated step and records the results in `target/mac-run/<date>/`: `summary.md`, `report.md`, the logs, the probes, the screenshots and the test reports. Add `--interactive` for the questions that need a person, and `--gamepad` for the physical gamepad steps, with a gamepad plugged in.
 - On GitHub, the workflow `mac-run` runs the automated steps on a macOS runner. Start it from Actions, "Run workflow"; its input `runner` takes `macos-latest` or the label of a self-hosted Mac. Its results are the artifact `mac-run`, and the job log prints `report.md`.
@@ -241,4 +240,4 @@ The ADR of the run holds:
 
 ## Progression rule
 
-Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now": `OQ-170`, `OQ-174`, `OQ-182`, `OQ-189`, `OQ-190`, none of which blocks a phase). A batch that adds or changes a public API is not complete without its example and its API-index entry.
+Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now": `OQ-170`, `OQ-174`, `OQ-189`, `OQ-190`, none of which blocks a phase). A batch that adds or changes a public API is not complete without its example and its API-index entry.
