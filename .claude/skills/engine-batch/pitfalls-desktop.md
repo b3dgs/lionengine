@@ -47,3 +47,8 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   shows no frame-time change under `xvfb-run`: say so and leave the measure to the device (review follow-ups batch 2,
   2026-12-02).
 - An allocation test of a Java2D drawing (`AwtFrame`) needs a long warm-up before `AllocationMeasure.steadyState` (3,000 frames of 40 entries, review follow-ups batch 3, 2026-12-03): until the JIT compiler has compiled the drawing code, `drawImage` allocates about 96 bytes per entry, so a test measured too early passes or fails by the speed of the machine (the macOS runner failed where Linux passed). Compare the result with an absolute bound, and check that the test fails on the former code.
+- A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164, 2026-12-03):
+  on macOS only those tests get `-XstartOnFirstThread`, in the Surefire execution `lwjgl-first-thread`; an untagged one is
+  skipped on a Mac. Check the split on Linux with `-Dlwjgl.firstThreadSkip=false -Dlwjgl.firstThreadExcluded=,lwjgl`
+  (the option itself is refused outside macOS). A robot test compares a cursor with the scale it measures (framebuffer over
+  window size), never with a scale of 1.

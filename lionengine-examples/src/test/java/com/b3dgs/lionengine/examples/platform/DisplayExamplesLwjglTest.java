@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  * thread, which created the platform.
  */
 @Tag("platform")
+@Tag("lwjgl")
 final class DisplayExamplesLwjglTest
 {
     /** Window size of the resize step. */

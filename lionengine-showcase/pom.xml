@@ -182,12 +182,33 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0121, ADR-0138: LWJGL loads its natives (restricted methods) and reads memory with
-                         sun.misc.Unsafe on JDK 25; both flags only silence the warnings of the JDK. -->
-                    <argLine>
-                        @{argLine} --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow
-                    </argLine>
+                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator. -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs}</argLine>
                 </configuration>
+                <!-- ADR-0164: on macOS the tests tagged "lwjgl" open GLFW windows, which need -XstartOnFirstThread,
+                     while the AWT tests keep a JVM without it: there the default execution leaves them out and the
+                     execution lwjgl-first-thread runs them in a JVM of their own (profile macos-first-thread of the
+                     aggregator). Elsewhere that execution is skipped and the default one runs every test. -->
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>${excludedGroups}${lwjgl.firstThreadExcluded}</excludedGroups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>lwjgl-first-thread</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${lwjgl.firstThreadSkip}</skip>
+                            <groups>lwjgl</groups>
+                            <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
+                            <reportsDirectory>${project.build.directory}/surefire-reports-lwjgl</reportsDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
