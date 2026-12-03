@@ -78,7 +78,7 @@ Logical-frame pixels for the commands; device pixels for the surface, the window
 
 ## State (2026-12-01)
 
-Batches 1 to 3 are done ([ADR-0124](../decisions/0124-lwjgl-desktop-platform-glfw-window-and-opengl-binding.md), [ADR-0127](../decisions/0127-lwjgl-full-screen-display-modes-and-crt-filter.md), [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md)); the GPU `HQ2X` waits for the license record of `HQ2X` ([`output-filtering.md`](output-filtering.md) batch 4), macOS for `OQ-190`.
+Batches 1 to 3 are done ([ADR-0124](../decisions/0124-lwjgl-desktop-platform-glfw-window-and-opengl-binding.md), [ADR-0127](../decisions/0127-lwjgl-full-screen-display-modes-and-crt-filter.md), [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md)); the GPU `HQ2X` waits for the license record of `HQ2X` ([`output-filtering.md`](output-filtering.md) batch 4), macOS is unverified (`OQ-190`, postponed by the owner on 2026-12-03).
 
 Batch 1, names and details chosen within ADR-0124:
 

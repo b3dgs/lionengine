@@ -46,7 +46,7 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 
 ## State (2026-12-01)
 
-Batches 1 to 7 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT wait for `OQ-189`, the LWJGL platform and its input on macOS for `OQ-190`; the split-screen views come with `composition`.
+Batches 1 to 7 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views come with `composition`.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -134,7 +134,7 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-004`: analog values with the dead zone, pointer positions with the inverse scaling (batch 3).
 - [x] `REQ-IN-005`: focus loss releases with edges at the next step, hot-plug events keep device indices (batch 4).
 - [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views is a Phase 5 roadmap item and needs `composition` (Phase 3).
-- [x] `REQ-IN-002` on desktop: gamepads through `input-sdl`, `GamepadDesktop` (batch 7); physical gamepads on macOS beside AWT wait for `OQ-189`.
+- [x] `REQ-IN-002` on desktop: gamepads through `input-sdl`, `GamepadDesktop` (batch 7); physical gamepads on macOS beside AWT unverified (`OQ-189`, postponed by the owner on 2026-12-03).
 - [x] `REQ-IN-002` on Android: keys, touch pointers and gamepads through `input-android` (batch 5).
 - [x] `REQ-IN-002`, `REQ-IN-004` and `REQ-IN-005` on the LWJGL platform: keyboard and mouse through `input-glfw` ([`platform-lwjgl.md`](platform-lwjgl.md) batch 3, `InputLwjgl`).
 - [x] `REQ-IN-006`: key capture, `KeyCaptureExample` (batch 6).
