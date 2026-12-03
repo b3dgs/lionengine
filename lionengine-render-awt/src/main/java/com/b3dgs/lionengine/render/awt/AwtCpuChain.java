@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.render.awt;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.util.List;
 import java.util.Map;
 
@@ -34,8 +35,11 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * The logical frame is scaled to the size of the presentation geometry, by the custom scaling filter or by the
  * standard one of {@link AwtPresenter}; each post filter then runs on that buffer, the output of one being the input
  * of the next; the result is drawn at the geometry position without scaling. The filters see opaque
- * {@code 0xAARRGGBB} pixels and the alpha they write is ignored. The buffers are created at the first frame of a
- * geometry size and reused while it stays the same, so a frame allocates nothing. Thread: the runtime thread.
+ * {@code 0xAARRGGBB} pixels and the alpha they write is ignored. The scaled frame is drawn into the first of two
+ * images of the geometry size, and the filters work on the pixel arrays of these two images, one reading what the
+ * other wrote: no copy goes in or out of an image, and the image that holds the last result is the one drawn. The
+ * images are created at the first frame of a geometry size and reused while it stays the same, so a frame allocates
+ * nothing. Thread: the runtime thread.
  * </p>
  */
 final class AwtCpuChain
@@ -69,13 +73,15 @@ final class AwtCpuChain
     private PresentationGeometry geometry;
     /** The same scaling at the origin, to draw into {@link #scaled}. */
     private PresentationGeometry local;
-    /** Scaled frame of the geometry size, then the filtered result. */
+    /** First image of the geometry size: the scaled frame is drawn into it. */
     private BufferedImage scaled;
     /** Graphics of {@link #scaled}. */
     private Graphics2D graphics;
-    /** First buffer of the geometry size. */
+    /** Pixels of {@link #scaled}. */
     private int[] first;
-    /** Second buffer of the geometry size. */
+    /** Second image of the geometry size. */
+    private BufferedImage spare;
+    /** Pixels of {@link #spare}. */
     private int[] second;
 
     /**
@@ -125,12 +131,13 @@ final class AwtCpuChain
         {
             final boolean scales = head.kind() == FilterKind.SCALING;
             presenter.draw(graphics, frame, local, scales ? head : OutputFilter.NONE);
-            scaled.getRaster().getDataElements(0, 0, width, height, first);
             opaque(first, count);
             next = scales ? 1 : 0;
         }
+        BufferedImage result = scaled;
         int[] source = first;
         int[] output = second;
+        BufferedImage spareImage = spare;
         for (int i = next; i < chain.size(); i++)
         {
             final CpuFilter filter = cpuFilters.get(chain.get(i).id());
@@ -138,9 +145,11 @@ final class AwtCpuChain
             final int[] swap = source;
             source = output;
             output = swap;
+            final BufferedImage swapImage = result;
+            result = spareImage;
+            spareImage = swapImage;
         }
-        scaled.getRaster().setDataElements(0, 0, width, height, source);
-        target.drawImage(scaled, presentation.x(), presentation.y(), null);
+        target.drawImage(result, presentation.x(), presentation.y(), null);
     }
 
     /**
@@ -172,8 +181,9 @@ final class AwtCpuChain
             }
             scaled = new BufferedImage(presentation.width(), presentation.height(), BufferedImage.TYPE_INT_RGB);
             graphics = scaled.createGraphics();
-            first = new int[presentation.width() * presentation.height()];
-            second = new int[first.length];
+            first = ((DataBufferInt) scaled.getRaster().getDataBuffer()).getData();
+            spare = new BufferedImage(presentation.width(), presentation.height(), BufferedImage.TYPE_INT_RGB);
+            second = ((DataBufferInt) spare.getRaster().getDataBuffer()).getData();
         }
     }
 }

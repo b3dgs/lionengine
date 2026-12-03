@@ -40,7 +40,10 @@ import com.b3dgs.lionengine.render.FilterParameter;
  *
  * <p>
  * The parameters are those of {@link FilterParameter#standard(com.b3dgs.lionengine.render.OutputFilter)}, at their
- * defaults until {@link #setParameter(String, float)} changes them. Allocates nothing.
+ * defaults until {@link #setParameter(String, float)} changes them. The terms that depend on one axis only (the
+ * centered coordinate and the curvature factor of each column and of each row) are computed once for a target size and
+ * again only when the curvature changes, not for each pixel. They are kept in arrays created at the first frame of a
+ * size, so a frame allocates nothing afterwards.
  * </p>
  */
 final class AwtCrt implements CpuFilter
@@ -109,6 +112,16 @@ final class AwtCrt implements CpuFilter
     private final double[] grille = new double[CHANNELS * CHANNELS];
     /** Height of the logical frame, in rows. */
     private final double frameHeight;
+    /** Centered x of each column of the target, from {@code -1} (left) to {@code 1}. */
+    private double[] columnX = new double[0];
+    /** Curvature factor of each column, {@code 1} plus the curvature times the square of its centered x. */
+    private double[] columnCurve = new double[0];
+    /** Centered y of each row of the target, from {@code 1} (top) to {@code -1}. */
+    private double[] rowY = new double[0];
+    /** Curvature factor of each row, {@code 1} plus the curvature times the square of its centered y. */
+    private double[] rowCurve = new double[0];
+    /** Whether the curvature factors no longer match {@link #curvature}. */
+    private boolean curveDirty = true;
     /** Strength of the scanlines. */
     private double scanline = FilterParameter.CRT_SCANLINE.defaultValue();
     /** Curvature. */
@@ -164,15 +177,59 @@ final class AwtCrt implements CpuFilter
                                                + 'x'
                                                + targetHeight);
         }
+        prepare(targetWidth, targetHeight);
         for (int y = 0; y < targetHeight; y++)
         {
-            final double centeredY = (targetHeight - y - HALF) / targetHeight * 2.0 - 1.0;
+            final double centeredY = rowY[y];
+            final double yCurve = rowCurve[y];
             final int row = y * targetWidth;
             for (int x = 0; x < targetWidth; x++)
             {
-                final double centeredX = (x + HALF) / targetWidth * 2.0 - 1.0;
-                target[row + x] = pixel(source, sourceWidth, sourceHeight, centeredX, centeredY, x % CHANNELS);
+                target[row + x] = pixel(source,
+                                        sourceWidth,
+                                        sourceHeight,
+                                        columnX[x] * yCurve,
+                                        centeredY * columnCurve[x],
+                                        x % CHANNELS);
             }
+        }
+    }
+
+    /**
+     * Computes the terms of each column and of each row, when the size changed or the curvature did.
+     *
+     * @param width The target width.
+     * @param height The target height.
+     */
+    private void prepare(int width, int height)
+    {
+        if (columnX.length != width || rowY.length != height)
+        {
+            columnX = new double[width];
+            columnCurve = new double[width];
+            rowY = new double[height];
+            rowCurve = new double[height];
+            for (int x = 0; x < width; x++)
+            {
+                columnX[x] = (x + HALF) / width * 2.0 - 1.0;
+            }
+            for (int y = 0; y < height; y++)
+            {
+                rowY[y] = (height - y - HALF) / height * 2.0 - 1.0;
+            }
+            curveDirty = true;
+        }
+        if (curveDirty)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                columnCurve[x] = 1.0 + curvature * columnX[x] * columnX[x];
+            }
+            for (int y = 0; y < height; y++)
+            {
+                rowCurve[y] = 1.0 + curvature * rowY[y] * rowY[y];
+            }
+            curveDirty = false;
         }
     }
 
@@ -193,7 +250,11 @@ final class AwtCrt implements CpuFilter
         {
             case "scanline" -> scanline = value;
             case "mask" -> setMask(value);
-            case "curvature" -> curvature = value;
+            case "curvature" ->
+            {
+                curvature = value;
+                curveDirty = true;
+            }
             case "vignette" -> vignette = value;
             default -> throw new IllegalArgumentException("No CRT parameter " + name);
         }
@@ -205,15 +266,13 @@ final class AwtCrt implements CpuFilter
      * @param source The source pixels.
      * @param width The source width.
      * @param height The source height.
-     * @param centeredX The centered x of the target pixel, from {@code -1} (left) to {@code 1}.
-     * @param centeredY The centered y of the target pixel, from {@code -1} (bottom) to {@code 1}.
+     * @param curvedX The curved x of the target pixel, from {@code -1} (left) to {@code 1} inside the curved screen.
+     * @param curvedY The curved y of the target pixel, from {@code -1} (bottom) to {@code 1} inside the curved screen.
      * @param column The column of the target pixel in its group of the grille, from {@code 0} to {@code 2}.
      * @return The pixel, opaque.
      */
-    private int pixel(int[] source, int width, int height, double centeredX, double centeredY, int column)
+    private int pixel(int[] source, int width, int height, double curvedX, double curvedY, int column)
     {
-        final double curvedX = centeredX * (1.0 + curvature * centeredY * centeredY);
-        final double curvedY = centeredY * (1.0 + curvature * centeredX * centeredX);
         final double u = curvedX * HALF + HALF;
         final double v = curvedY * HALF + HALF;
         if (!isInside(u) || !isInside(v))
