@@ -1,6 +1,6 @@
 # Feature: review follow-ups (2026-12-01)
 
-**Status: VALIDATED** (batches written by the full review of 2026-12-01, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md); the owner started them on 2026-12-02)
+**Status: VALIDATED, complete** (batches written by the full review of 2026-12-01, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md); the owner started them on 2026-12-02 and confirmed the page complete on 2026-12-03: nine batches done, one dropped)
 
 - Owner: project owner
 - Roadmap phase: between Phase 5 and Phase 6 (hardening before the first game)
@@ -81,11 +81,11 @@ Batch 8 done (2026-12-03, no ADR): `LibraryProbeTest` has one probe per API that
 
 Batch 10 done (2026-12-03, no ADR, one pull request per module): `network` and `runtime` tests share their helpers, and `multiplayer` main code grows its arrays through the package-private `Growth`. The three allocation tests of `network` that each copied the warm-up and measure loop (`NetworkAllocationTest`, `TransportAllocationTest`, `SessionAllocationTest`) call `AllocationMeasure.steadyState` of the `core` test JAR, as `ChannelAllocationTest` already did; the `runtime` tests share the package-private `EmptyScene` and `StopCountingLoop` instead of two copies each; `Growth.grow` replaces the seven growth blocks of `Capture`, `DeltaRebuilder`, `PredictionHistory`, `ProxyInterpolator`, `ProxyMap`, `SnapshotMessage` and `SnapshotWriter`, the public signatures unchanged. The `showcase` case is dropped: the launch and gamepad tests of `reef` and `rally` are in two packages and use the types of their own game (`Game`, `MenuScene`, `Option` or `MenuOption`, `Round` or `Match`), and the gamepad tests test different gameplay (about 150 lines differ, not ten); only a public type could serve both, which the batch forbids. Test counts before and after: `network` 857, `runtime` 126, `multiplayer` 346.
 
-The other batches are not done. The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
+Every batch is done or dropped; one measure stays with the owner: the frame time of batch 2 on the reference phone (ADR-0145). The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
 
 ## Acceptance criteria
 
-- [ ] No public signature changed (the API index check passes without an edit of `api-index.md`).
-- [ ] Each performance batch records its measure before and after.
-- [ ] Each batch adds the test that would have caught its defect.
-- [ ] `docs/features/README.md` batch status updated by each batch.
+- [x] No public signature changed (the API index check passes; `api-index.md` was not edited by any batch).
+- [x] Each performance batch records its measure before and after (batches 1 to 4, in "State" and in `testing.md`); the device measure of batch 2 is the owner's.
+- [x] Each batch adds the test that would have caught its defect (named in "State").
+- [x] `docs/features/README.md` batch status updated by each batch.
