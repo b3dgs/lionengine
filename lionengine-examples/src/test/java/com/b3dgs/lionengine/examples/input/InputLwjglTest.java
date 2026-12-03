@@ -37,6 +37,8 @@ import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
@@ -89,6 +91,9 @@ final class InputLwjglTest
      */
     @Tag("platform")
     @Tag("lwjgl")
+    @DisabledOnOs(value = OS.MAC,
+                  disabledReason = "The AWT robot and a GLFW window cannot share a JVM on macOS: "
+                                   + "GLFW hangs once AWT started (ADR-0167)")
     @Test
     void testWindow() throws AWTException, InterruptedException
     {
