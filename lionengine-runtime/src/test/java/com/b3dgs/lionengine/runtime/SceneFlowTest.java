@@ -38,7 +38,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.LoopControl;
 
 /**
  * Test {@link SceneFlow} and {@link SceneFlowBuilder} with {@code SWITCH} and {@code EXIT}: start scene, new instance
@@ -89,47 +88,6 @@ final class SceneFlowTest
         }
     }
 
-    /**
-     * Loop control recording its stop.
-     */
-    private static final class Loop implements LoopControl
-    {
-        /** Number of stop requests. */
-        private int stops;
-
-        /**
-         * Creates the loop.
-         */
-        Loop()
-        {
-            super();
-        }
-
-        @Override
-        public void pause()
-        {
-            // Not used by the flow.
-        }
-
-        @Override
-        public void resume()
-        {
-            // Not used by the flow.
-        }
-
-        @Override
-        public void stop()
-        {
-            stops++;
-        }
-
-        @Override
-        public void setTimeScale(double scale)
-        {
-            // Not used by the flow.
-        }
-    }
-
     /** Records of every scene of a test. */
     private final List<String> calls = new ArrayList<>();
     /** The scenes created, in order. */
@@ -137,7 +95,7 @@ final class SceneFlowTest
     /** The game context. */
     private final Game game = new Game();
     /** The loop. */
-    private final Loop loop = new Loop();
+    private final StopCountingLoop loop = new StopCountingLoop();
 
     /**
      * Returns a factory of recording scenes named after their id, counting its scenes in the context.
@@ -315,7 +273,7 @@ final class SceneFlowTest
         assertTrue(flow.trigger(START));
         frame(flow, 1);
         assertEquals(List.of(CREDITS), flow.getSceneIds());
-        assertEquals(0, loop.stops);
+        assertEquals(0, loop.getStops());
     }
 
     /**
@@ -363,7 +321,7 @@ final class SceneFlowTest
         frame(flow, 1);
 
         assertEquals(List.of(INTRO + ' ' + EXIT, INTRO + ' ' + DISPOSE), calls);
-        assertEquals(1, loop.stops);
+        assertEquals(1, loop.getStops());
         assertEquals(List.of(INTRO + ' ' + QUIT + " null"), transitions);
         assertTrue(flow.getSceneIds().isEmpty());
         assertFalse(flow.trigger(QUIT));
@@ -554,50 +512,6 @@ final class SceneFlowTest
         {
             flow.trigger(FINISHED);
             frame(flow, 1);
-        }
-    }
-
-    /**
-     * Scene that does nothing, so that only the flow can allocate.
-     */
-    private static final class EmptyScene implements Scene
-    {
-        /**
-         * Creates the scene.
-         */
-        EmptyScene()
-        {
-            super();
-        }
-
-        @Override
-        public void enter()
-        {
-            // Nothing to enter.
-        }
-
-        @Override
-        public void update(double stepSeconds)
-        {
-            // Nothing to update.
-        }
-
-        @Override
-        public void render(double alpha, double unscaledDeltaSeconds)
-        {
-            // Nothing to render.
-        }
-
-        @Override
-        public void exit()
-        {
-            // Nothing to exit.
-        }
-
-        @Override
-        public void dispose()
-        {
-            // Nothing to dispose.
         }
     }
 }

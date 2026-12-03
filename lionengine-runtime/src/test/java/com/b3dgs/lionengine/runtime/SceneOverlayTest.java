@@ -405,48 +405,4 @@ final class SceneOverlayTest
             frame(1);
         }
     }
-
-    /**
-     * Scene that does nothing, so that only the manager can allocate.
-     */
-    private static final class EmptyScene implements Scene
-    {
-        /**
-         * Creates the scene.
-         */
-        EmptyScene()
-        {
-            super();
-        }
-
-        @Override
-        public void enter()
-        {
-            // Nothing to enter.
-        }
-
-        @Override
-        public void update(double stepSeconds)
-        {
-            // Nothing to update.
-        }
-
-        @Override
-        public void render(double alpha, double unscaledDeltaSeconds)
-        {
-            // Nothing to render.
-        }
-
-        @Override
-        public void exit()
-        {
-            // Nothing to exit.
-        }
-
-        @Override
-        public void dispose()
-        {
-            // Nothing to dispose.
-        }
-    }
 }

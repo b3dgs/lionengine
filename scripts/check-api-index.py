@@ -25,8 +25,11 @@ import struct
 import sys
 
 TOKEN = re.compile(r"`([^`]+)`")
-# Android modules of the Gradle build (ADR-0037), their examples application, and where Gradle compiles them (ADR-0114).
-ANDROID_MODULES = ("platform-android", "input-android", "audio-android", "graphics-android", "resources-android")
+# Android modules of the Gradle build (ADR-0037: the `<name>-android` projects of android/settings.gradle.kts), their
+# examples application, and where Gradle compiles them (ADR-0114).
+ANDROID_SUFFIX = "-android"
+GRADLE_INCLUDE = re.compile(r"^include\((.*?)\)", re.DOTALL | re.MULTILINE)
+GRADLE_PROJECT = re.compile(r'":([\w-]+)"')
 ANDROID_EXAMPLES = "examples"
 GRADLE_CLASSES = ("build", "intermediates", "javac", "debug", "compileDebugJavaWithJavac", "classes")
 TYPE_NAME = re.compile(r"^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$")
@@ -78,9 +81,17 @@ def gradle_classes(root, modules):
     return found
 
 
-def is_android(module_cell):
+def android_modules(root):
+    """Return the Android library modules included by android/settings.gradle.kts."""
+    with open(os.path.join(root, "android", "settings.gradle.kts"), encoding="utf-8") as handle:
+        settings = handle.read()
+    names = [name for block in GRADLE_INCLUDE.findall(settings) for name in GRADLE_PROJECT.findall(block)]
+    return tuple(name for name in names if name.endswith(ANDROID_SUFFIX))
+
+
+def is_android(module_cell, modules):
     """Tell whether a "Module" cell names an Android module of the Gradle build."""
-    return any(f"`{module}`" in module_cell for module in ANDROID_MODULES)
+    return any(f"`{module}`" in module_cell for module in modules)
 
 
 def rows(path):
@@ -115,7 +126,8 @@ def main(root, require_android=False):
     errors = []
     engine = compiled_classes(root)
     examples = compiled_classes(root, "lionengine-examples", ("classes", "test-classes"))
-    android_engine = gradle_classes(root, ANDROID_MODULES)
+    android_names = android_modules(root)
+    android_engine = gradle_classes(root, android_names)
     android_examples = gradle_classes(root, (ANDROID_EXAMPLES,))
     android_built = bool(android_engine) and bool(android_examples)
     if require_android and not android_built:
@@ -127,7 +139,7 @@ def main(root, require_android=False):
     checked = 0
     skipped = 0
     for module, types, example in rows(os.path.join(root, "docs", "api-index.md")):
-        if is_android(module) and not android_built:
+        if is_android(module, android_names) and not android_built:
             skipped += 1
             continue
         for name in names(types):
