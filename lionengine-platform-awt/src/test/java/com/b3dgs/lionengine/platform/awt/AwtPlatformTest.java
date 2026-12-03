@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform.awt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -24,6 +25,8 @@ import java.awt.GraphicsEnvironment;
 import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -31,10 +34,14 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
- * Test of {@link AwtPlatform} without display: arguments and frame pacing.
+ * Test of {@link AwtPlatform} without display: arguments, frame pacing and the Java2D pipeline on Windows (ADR-0164).
  */
 final class AwtPlatformTest
 {
+    /** System property of the Direct3D pipeline of Java2D on Windows. */
+    private static final String D3D = "sun.java2d.d3d";
+    /** System property of the name of the operating system. */
+    private static final String OS_NAME = "os.name";
     /** Windowed request. */
     private static final DisplayRequest REQUEST = new DisplayRequest(ScreenMode.WINDOWED,
                                                                      null,
@@ -80,5 +87,38 @@ final class AwtPlatformTest
         assertEquals(110L, AwtPlatform.nextDeadline(100L, 10L, 115L));
         assertEquals(110L, AwtPlatform.nextDeadline(100L, 10L, 120L));
         assertEquals(121L, AwtPlatform.nextDeadline(100L, 10L, 121L));
+    }
+
+    /**
+     * The Direct3D pipeline is turned off on Windows when the application set no value, and nowhere else (ADR-0164).
+     *
+     * @param osName The name of the operating system.
+     * @param direct3d The value of {@code sun.java2d.d3d}, {@code null} if not set.
+     * @param expected {@code true} if the platform sets {@code sun.java2d.d3d} to {@code false}.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "Windows 11, , true", "Windows Server 2022, , true", "Windows 11, true, false", "Windows 11, false, false",
+        "Linux, , false", "Mac OS X, , false", "'', , false"
+    })
+    void testDirect3dTurnedOff(String osName, String direct3d, boolean expected)
+    {
+        assertEquals(expected, AwtPlatform.isDirect3dTurnedOff(osName, direct3d));
+    }
+
+    /**
+     * Once the class is initialized, the rule has nothing left to set on the running system: on Windows the property
+     * holds a value (the Windows job of the CI runs this test on a real Windows JVM), elsewhere it is untouched
+     * (ADR-0164).
+     */
+    @Test
+    void testDirect3dPropertyApplied()
+    {
+        final String osName = System.getProperty(OS_NAME, "");
+        // This first call initializes the class, whose static initializer applies the rule to this JVM.
+        assertEquals(osName.startsWith("Windows"), AwtPlatform.isDirect3dTurnedOff(osName, null));
+
+        assertFalse(AwtPlatform.isDirect3dTurnedOff(osName, System.getProperty(D3D)));
     }
 }
