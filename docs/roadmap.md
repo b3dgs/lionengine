@@ -105,6 +105,12 @@ The runs on a Mac are listed in the next section.
 
 This section is one list for the questions that only a Mac answers: `OQ-174`, `OQ-189` and `OQ-190`, plus the check on macOS of the LWJGL test settings of [ADR-0164](decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md). It answers none of them. Each step says what to run, what to record and which decision follows. The whole run is recorded in one ADR, which resolves what it settles; a step that cannot be run is reported as not run.
 
+How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflow.md)):
+
+- On a Mac, `scripts/mac-run.sh` runs every automated step and records the results in `target/mac-run/<date>/`: `summary.md`, `report.md`, the logs, the probes, the screenshots and the test reports. Add `--interactive` for the questions that need a person, and `--gamepad` for the physical gamepad steps, with a gamepad plugged in.
+- On GitHub, the workflow `mac-run` runs the automated steps on a macOS runner. Start it from Actions, "Run workflow"; its input `runner` takes `macos-latest` or the label of a self-hosted Mac. Its results are the artifact `mac-run`, and the job log prints `report.md`.
+- A GitHub-hosted runner is a virtual Mac. It has a display at the scale 1 and no USB device, and its first run opened no GLFW window (no OpenGL pixel format). So it cannot answer `OQ-174`, `OQ-189`, or the GLFW part of `OQ-190`. It does give the macOS build, the AWT platform and the hangs. A Mac with a GPU and a Retina display answers the rest: the owner's, a contributor's, or a cloud Mac registered as a self-hosted runner. The gamepad steps need a person.
+
 ### 0. Machine and preparation
 
 - Hardware:
