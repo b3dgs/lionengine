@@ -27,10 +27,8 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * Tests of {@link AwtFrame}: entries alternating between tints and opacities allocate no more in steady state than the
- * same entries untinted at full opacity, and a tint multiplies each channel as the former {@code RescaleOp} did
- * (REQ-PERF-001, REQ-SPRITE-010). The {@code drawImage} of Java2D itself allocates about 96 bytes per entry on the
- * OpenJDK 25 of the build, tinted or not, which the engine cannot avoid: the test compares with that floor.
+ * Tests of {@link AwtFrame}: entries alternating between tints and opacities allocate nothing in steady state, and a
+ * tint multiplies each channel as the former {@code RescaleOp} did (REQ-PERF-001, REQ-SPRITE-010).
  */
 final class AwtFrameAllocationTest
 {
@@ -44,10 +42,10 @@ final class AwtFrameAllocationTest
     private static final int ENTRIES = 40;
     /** Frames per measured round. */
     private static final int FRAMES = 20;
-    /** Frames drawn before the measure, so that the JIT has compiled the drawing. */
-    private static final int WARM_UP = 400;
-    /** Bytes tolerated for the allocation measurement itself. */
-    private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Frames drawn before the measure, so that the JIT has compiled the drawing: until then Java2D allocates about 96 bytes per entry. */
+    private static final int WARM_UP = 3000;
+    /** Bytes tolerated: the clip set once per frame, far below one allocation per entry (800 entries a round). */
+    private static final long ALLOCATION_TOLERANCE = 4096L;
     /** Tints used in turn, one of them white (untinted). */
     private static final int[] TINTS =
     {
@@ -122,19 +120,15 @@ final class AwtFrameAllocationTest
     }
 
     /**
-     * Entries alternating between four tints and three opacities allocate no more than the same entries untinted,
-     * measured in steady state by {@link AllocationMeasure}: the tint and the opacity add nothing to what Java2D
-     * allocates to draw an image.
+     * Entries alternating between four tints and three opacities allocate nothing once the composites, the scratch and
+     * the drawing code of Java2D exist, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
-    void testAlternatingAllocatesNothingMore()
+    void testAlternatingAllocatesNothing()
     {
-        final int texture = texture();
-        final long plain = measure(texture, false);
-        final long alternating = measure(texture, true);
+        final long allocated = measure(texture(), true);
 
-        assertTrue(alternating - plain < ALLOCATION_TOLERANCE,
-                   () -> "Allocated bytes: " + alternating + " against " + plain + " untinted");
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }
 
     /**

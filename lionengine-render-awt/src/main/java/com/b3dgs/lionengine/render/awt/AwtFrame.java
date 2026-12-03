@@ -40,12 +40,12 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * </p>
  *
  * <p>
- * Allocation: the engine code allocates only when an entry has an opacity not among the last ones (one
+ * Allocation: in steady state the engine code allocates only when an entry has an opacity not among the last ones (one
  * {@link AlphaComposite}), or when a tinted entry needs a larger scratch than any before (an image and an array, grown
- * to the largest rectangle seen); the command buffer never allocates. The {@code drawImage} of Java2D itself allocates
- * about 96 bytes per entry on OpenJDK 25, tinted or not, and more for a rotated or scaled entry: a frame is not
- * allocation-free, but the tint and the opacity add nothing to that floor ({@code AwtFrameAllocationTest}). Runtime
- * thread only.
+ * to the largest rectangle seen), and once per frame for the clip; the command buffer never allocates. Java2D itself
+ * allocates about 96 bytes per drawn entry until the JIT compiler has compiled its drawing code, then nothing
+ * measurable on OpenJDK 25 for an unrotated, unscaled entry ({@code AwtFrameAllocationTest}); a rotated or scaled entry
+ * allocates more inside Java2D. Runtime thread only.
  * </p>
  */
 final class AwtFrame
