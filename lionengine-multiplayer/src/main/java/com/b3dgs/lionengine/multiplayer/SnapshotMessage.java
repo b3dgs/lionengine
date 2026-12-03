@@ -523,9 +523,7 @@ final class SnapshotMessage
     {
         if (length + more > data.length)
         {
-            final byte[] grown = new byte[Math.max(length + more, data.length * 2)];
-            System.arraycopy(data, 0, grown, 0, length);
-            data = grown;
+            data = Growth.grow(data, length + more);
         }
     }
 }

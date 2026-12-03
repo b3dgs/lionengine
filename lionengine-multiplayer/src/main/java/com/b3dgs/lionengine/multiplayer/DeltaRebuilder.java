@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
-import java.util.Arrays;
-
 import com.b3dgs.lionengine.network.NetReader;
 
 /**
@@ -172,7 +170,7 @@ final class DeltaRebuilder
     {
         if (removedCount > removed.length)
         {
-            removed = Arrays.copyOf(removed, Math.max(removedCount, removed.length * 2));
+            removed = Growth.grow(removed, removedCount);
         }
         int previous = 0;
         for (int i = 0; valid && i < removedCount; i++)

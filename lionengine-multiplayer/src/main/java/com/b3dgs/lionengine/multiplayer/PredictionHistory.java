@@ -284,10 +284,9 @@ final class PredictionHistory
         {
             if (objects > networkIds.length)
             {
-                final int capacity = Math.max(objects, networkIds.length * 2);
-                networkIds = Arrays.copyOf(networkIds, capacity);
-                masks = Arrays.copyOf(masks, capacity);
-                starts = Arrays.copyOf(starts, capacity + 1);
+                networkIds = Growth.grow(networkIds, objects);
+                masks = Growth.grow(masks, objects);
+                starts = Arrays.copyOf(starts, networkIds.length + 1);
             }
             state.clear();
             count = 0;

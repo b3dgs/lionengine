@@ -107,13 +107,12 @@ final class Capture
     {
         if (count == networkIds.length)
         {
-            final int capacity = count * 2;
-            networkIds = Arrays.copyOf(networkIds, capacity);
-            typeRanks = Arrays.copyOf(typeRanks, capacity);
-            owners = Arrays.copyOf(owners, capacity);
-            masks = Arrays.copyOf(masks, capacity);
-            objects = Arrays.copyOf(objects, capacity);
-            firstEntries = Arrays.copyOf(firstEntries, capacity + 1);
+            networkIds = Growth.grow(networkIds, count + 1);
+            typeRanks = Growth.grow(typeRanks, count + 1);
+            owners = Growth.grow(owners, count + 1);
+            masks = Growth.grow(masks, count + 1);
+            objects = Growth.grow(objects, count + 1);
+            firstEntries = Arrays.copyOf(firstEntries, networkIds.length + 1);
         }
         networkIds[count] = networkId;
         typeRanks[count] = typeRank;
@@ -136,14 +135,13 @@ final class Capture
     {
         if (entryCount == offsets.length)
         {
-            final int capacity = entryCount * 2;
-            offsets = Arrays.copyOf(offsets, capacity);
-            lengths = Arrays.copyOf(lengths, capacity);
-            ranks = Arrays.copyOf(ranks, capacity);
+            offsets = Growth.grow(offsets, entryCount + 1);
+            lengths = Growth.grow(lengths, entryCount + 1);
+            ranks = Growth.grow(ranks, entryCount + 1);
         }
         if (size + length > bytes.length)
         {
-            bytes = Arrays.copyOf(bytes, Math.max(size + length, bytes.length * 2));
+            bytes = Growth.grow(bytes, size + length);
         }
         offsets[entryCount] = size;
         lengths[entryCount] = length;

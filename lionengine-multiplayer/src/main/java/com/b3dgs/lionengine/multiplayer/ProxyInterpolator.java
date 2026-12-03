@@ -311,12 +311,8 @@ final class ProxyInterpolator
     {
         if (pending == pendingIndexes.length)
         {
-            final int[] indexes = new int[pending * 2];
-            final long[] masks = new long[pending * 2];
-            System.arraycopy(pendingIndexes, 0, indexes, 0, pending);
-            System.arraycopy(pendingMasks, 0, masks, 0, pending);
-            pendingIndexes = indexes;
-            pendingMasks = masks;
+            pendingIndexes = Growth.grow(pendingIndexes, pending + 1);
+            pendingMasks = Growth.grow(pendingMasks, pending + 1);
         }
         pendingIndexes[pending] = index;
         pendingMasks[pending] = missing;
