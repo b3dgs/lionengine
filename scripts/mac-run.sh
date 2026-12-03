@@ -105,8 +105,11 @@ maven() {
     say "$step: mvn -B $*"
     run_logged "$seconds" "$log" mvn -B "$@"
     rc=$?
+    # The module totals (the lines without "-- in"), summed over the modules of the run.
     tests="$(grep -E '^\[(INFO|WARNING|ERROR)\] Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$' "$log" \
-             | sed -E 's/^\[[A-Z]+\] //' | tr '\n' ';' | sed 's/;$//')"
+             | sed -E 's/[^0-9]+/ /g' \
+             | awk '{ r += $1; f += $2; e += $3; s += $4; n++ }
+                    END { if (n) printf "tests %d, failures %d, errors %d, skipped %d", r, f, e, s }')"
     if [ "$rc" -eq 124 ]; then
         record "$step" "TIMEOUT after ${seconds} s" "mvn -B $*; logs/$step.log"
     elif [ "$rc" -ne 0 ]; then
