@@ -36,6 +36,8 @@ import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 
@@ -63,6 +65,9 @@ import com.b3dgs.lionengine.runtime.LoopState;
  * the test thread, which created the platform; the robot plays from another thread, and stops the loop at the end.
  */
 @Tag(GlfwInputWindowTest.PLATFORM)
+@DisabledOnOs(value = OS.MAC,
+              disabledReason = "The AWT robot and a GLFW window cannot share a JVM on macOS: "
+                               + "GLFW hangs once AWT started (ADR-0167)")
 final class GlfwInputWindowTest
 {
     /** Tag of the tests that need a display (docs/testing.md). */

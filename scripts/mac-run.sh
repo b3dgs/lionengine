@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mac run checklist as a script: docs/roadmap.md, section "Mac run checklist" (ADR-0164, ADR-0166).
+# Mac run checklist as a script: docs/roadmap.md, section "Mac run checklist" (ADR-0164, ADR-0166, ADR-0167).
 #
 # It runs every automated step of the checklist and records everything into one folder, which is attached to the ADR
 # of the run. It answers no open question by itself: it records the measures, and says which of them a question needs.
@@ -479,8 +479,7 @@ for module in lionengine-examples lionengine-showcase; do
     count="$(ls "$module/target/surefire-reports-lwjgl"/TEST-*.xml 2>/dev/null | wc -l | tr -d ' ')"
     record "5 $module lwjgl JVM" "${count} class(es)" "reports in $module/target/surefire-reports-lwjgl (copied to reports/)"
 done
-launch "5 NeonRally-awt-first-thread" 15 $JOPTS $FIRST_THREAD -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.NeonRally
-ask "5 one-command" "NeonRally on AWT launched with -XstartOnFirstThread: did its window open and play?"
+# An AWT game is never launched with -XstartOnFirstThread: AWT deadlocks there (ADR-0167).
 
 say "Collecting the results"
 for module in lionengine-platform-awt lionengine-platform-lwjgl lionengine-input-glfw lionengine-input-sdl \

@@ -42,6 +42,8 @@ import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.lwjgl.opengl.GL11C;
 
 import com.b3dgs.lionengine.Log;
@@ -104,6 +106,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  */
 @Tag("platform")
 @Tag("lwjgl")
+@DisabledOnOs(value = OS.MAC,
+              disabledReason = "AWT and GLFW cannot share a JVM on macOS: "
+                               + "AWT deadlocks under -XstartOnFirstThread, GLFW hangs once AWT started (ADR-0167)")
 final class DesktopRendererParityTest
 {
     /** Logical frame width. */

@@ -31,6 +31,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 
@@ -45,6 +47,9 @@ import com.b3dgs.lionengine.PlatformRequirement;
  * test thread, which created the platform.
  */
 @Tag(LwjglFixtures.PLATFORM)
+@DisabledOnOs(value = OS.MAC,
+              disabledReason = "The AWT robot and a GLFW window cannot share a JVM on macOS: "
+                               + "GLFW hangs once AWT started (ADR-0167)")
 final class LwjglInputWindowTest
 {
     /** Longest wait of an event, in nanoseconds. */

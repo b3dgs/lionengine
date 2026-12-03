@@ -156,9 +156,9 @@ How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflo
   - `LwjglRenderWindowTest`: the legacy OpenGL 2.1 context, the framebuffer objects and the `#version 120` shaders, read back pixel by pixel;
   - `LwjglFullScreenWindowTest`: `glfwSetWindowMonitor`, and the desktop mode back;
   - `LwjglAppearanceWindowTest`: the title and the icon;
-  - `LwjglInputWindowTest`: keys, buttons, the cursor at the measured scale (ADR-0164), and the focus.
+  - `LwjglInputWindowTest` is disabled on macOS: the AWT robot and a GLFW window cannot share a JVM there ([ADR-0167](decisions/0167-macos-test-skips-awt-and-glfw-and-screen-size.md)); the input is checked by hand in 3d.
 
-  The `AwtInputWindowTest` and `AwtPlatformWindowTest` of `-am` run too. Also record whether `java.awt.Robot` works in this JVM started with `-XstartOnFirstThread`: does `LwjglInputWindowTest` pass, hang or fail?
+  The `AwtInputWindowTest` and `AwtPlatformWindowTest` of `-am` run too.
 - 3b. GLFW video modes, for `OQ-174`. This is a throwaway single-file program, never committed. Run it with `java $JOPTS -XstartOnFirstThread`, the `lwjgl` and `lwjgl-glfw` JARs and their macOS natives on the class path. Between `glfwInit` and `glfwTerminate`, it prints:
   - `glfwGetVideoMode` and every `glfwGetVideoModes` of the primary monitor;
   - `glfwGetMonitorContentScale`;
@@ -171,7 +171,7 @@ How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflo
   - `LwjglFullScreenWindowTest` derives its scale from the listed size.
 
   The modes are read in the constructor, before any window exists. Where the scale comes from there is TO BE DEFINED.
-- 3c. `mvn -B -pl lionengine-input-glfw -am verify -Pplatform-tests`. `GlfwInputWindowTest` measures the logical pixels per screen coordinate (ADR-0164).
+- 3c. `mvn -B -pl lionengine-input-glfw -am verify -Pplatform-tests`. Its robot test `GlfwInputWindowTest` is disabled on macOS (ADR-0167); the module's other tests run.
 - 3d. By hand, launched with `java $JOPTS -XstartOnFirstThread`. Record yes or no, with a note, for each item:
   - `MovingRectangleLwjgl`:
     - the frame sharp and scaled with `FIT`;
@@ -221,12 +221,11 @@ Plug a gamepad in before each step.
 
 - Run `mvn -B -pl lionengine-examples,lionengine-showcase -am verify -Pplatform-tests`, and record:
   - The tests tagged `lwjgl` run in the execution `lwjgl-first-thread` (reports in `target/surefire-reports-lwjgl`), the others in the default execution.
-  - Whether the AWT part of `DesktopRendererParityTest` and the robot of `InputLwjglTest` work in the first-thread JVM.
-- Launch `NeonRally` on AWT (no argument) with `-XstartOnFirstThread`: can one launch command serve both platforms of `DesktopLauncher`?
+  - `DesktopRendererParityTest` and `InputLwjglTest.testWindow` are disabled on macOS: AWT and GLFW cannot share a JVM there ([ADR-0167](decisions/0167-macos-test-skips-awt-and-glfw-and-screen-size.md)). An AWT game is never launched with `-XstartOnFirstThread`, where AWT deadlocks.
 - Decision:
   - The tagged tests pass: the settings stand.
-  - A test that needs both AWT and GLFW fails only in that JVM: TO BE DEFINED, a question on that test.
   - A test opening GLFW that is not tagged `lwjgl` is skipped: tag it.
+  - A new test that needs both AWT and GLFW: disable it on macOS, as ADR-0167 does.
 
 ### 6. Record of the run
 

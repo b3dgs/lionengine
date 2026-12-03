@@ -23,12 +23,14 @@ import java.awt.Container;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 
@@ -146,11 +148,17 @@ final class AwtPlatformContractTest extends PlatformContract
      * the canvas has it on two consecutive checks, so that the last resize event posted to the platform carries the
      * requested size.
      * </p>
+     * <p>
+     * A size whose window, decorations included, does not fit in the work area of the screen skips the test: a window
+     * system may keep the window inside the screen (macOS does, a screen of 1024x768 on the hosted runners), so the
+     * size could not be kept (ADR-0167).
+     * </p>
      */
     @Override
     protected void resize(Platform platform, int surfaceWidth, int surfaceHeight)
     {
         final Frame window = ((AwtPlatform) platform).getWindow().getFrame();
+        requireFit(window, surfaceWidth, surfaceHeight);
         final Canvas canvas = findCanvas(window);
         final long deadline = System.nanoTime() + RESIZE_TIMEOUT_NANOS;
         int stable = 0;
@@ -180,6 +188,33 @@ final class AwtPlatformContractTest extends PlatformContract
             LockSupport.parkNanos(RESIZE_CHECK_NANOS);
         }
         AwtFixtures.flush();
+    }
+
+    /**
+     * Skips the test when a window of the surface size, decorations included, does not fit in the work area of the
+     * screen (ADR-0167).
+     *
+     * @param window The window.
+     * @param surfaceWidth The surface width in device pixels.
+     * @param surfaceHeight The surface height in device pixels.
+     */
+    private static void requireFit(Frame window, int surfaceWidth, int surfaceHeight)
+    {
+        final Rectangle work = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        final int[] outer = new int[2];
+        AwtFixtures.onEventThread(() ->
+        {
+            final Insets insets = window.getInsets();
+            final double scaleX = window.getGraphicsConfiguration().getDefaultTransform().getScaleX();
+            final double scaleY = window.getGraphicsConfiguration().getDefaultTransform().getScaleY();
+            outer[0] = AwtWindow.toUnits(surfaceWidth, scaleX) + insets.left + insets.right;
+            outer[1] = AwtWindow.toUnits(surfaceHeight, scaleY) + insets.top + insets.bottom;
+        });
+        if (outer[0] > work.width || outer[1] > work.height)
+        {
+            Assumptions.abort("A window of " + outer[0] + "x" + outer[1] + " does not fit in the work area " + work.width
+                              + "x" + work.height + " of the screen, which may keep it inside (ADR-0167)");
+        }
     }
 
     @Override
