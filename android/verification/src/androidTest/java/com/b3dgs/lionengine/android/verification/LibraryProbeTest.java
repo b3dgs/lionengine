@@ -391,6 +391,82 @@ public final class LibraryProbeTest
     }
 
     /**
+     * Probe of {@code Map.putIfAbsent} (API 24, used by TiledObjects): the first value stays.
+     */
+    private static final class PutIfAbsent
+    {
+        static Object run()
+        {
+            final Map<String, String> map = new java.util.LinkedHashMap<>();
+            final String first = map.putIfAbsent("a", "1");
+            final String second = map.putIfAbsent("a", "2");
+            return first + " " + second + " " + map.get("a") + " " + map.size();
+        }
+    }
+
+    /**
+     * Probe of {@code Map.getOrDefault} (API 24, used by AwtFilters, RecordingBackend and TiledObject).
+     */
+    private static final class GetOrDefault
+    {
+        static Object run()
+        {
+            final Map<String, Integer> map = new java.util.HashMap<>();
+            map.put("a", 1);
+            return map.getOrDefault("a", 0) + map.getOrDefault("b", 9);
+        }
+    }
+
+    /**
+     * Probe of {@code Collection.stream().toList()} on a list (API 24 for {@code stream}, used by TiledLevel).
+     */
+    private static final class CollectionStream
+    {
+        static Object run()
+        {
+            final List<Integer> list = new ArrayList<>(Arrays.asList(1, 2, 3));
+            return list.stream().filter(i -> i > 1).toList().toString();
+        }
+    }
+
+    /**
+     * Probe of {@code Math.floorDiv} on {@code int} and {@code long} (API 24, used by BitmapFont).
+     */
+    private static final class FloorDiv
+    {
+        static Object run()
+        {
+            final int divisor = TEXT.length() - 1;
+            return Math.floorDiv(-7, divisor) + " " + Math.floorDiv(7, divisor) + " "
+                   + Math.floorDiv(-7L, (long) divisor);
+        }
+    }
+
+    /**
+     * Probe of {@code Double.hashCode} (API 24, used by ColorTransform and ServerInfo).
+     */
+    private static final class DoubleHash
+    {
+        static Object run()
+        {
+            final double value = TEXT.length() - 1.5;
+            return Boolean.valueOf(Double.hashCode(value) == Double.valueOf(value).hashCode())
+                   + " " + Integer.toHexString(Double.hashCode(value));
+        }
+    }
+
+    /**
+     * Probe of {@code Integer.toUnsignedString} (API 26, used by PngChunks and PngHeader).
+     */
+    private static final class UnsignedString
+    {
+        static Object run()
+        {
+            return Integer.toUnsignedString(TEXT.length() - 4) + " " + Integer.toUnsignedString(7);
+        }
+    }
+
+    /**
      * Creates the test.
      */
     public LibraryProbeTest()
@@ -586,5 +662,59 @@ public final class LibraryProbeTest
     public void testSequencedSetWriteMissing()
     {
         assertThrows(LinkageError.class, SequencedSetWrite::run);
+    }
+
+    /**
+     * {@code Map.putIfAbsent} keeps the first value and returns the existing one.
+     */
+    @Test
+    public void testPutIfAbsent()
+    {
+        assertEquals("null 1 1 1", PutIfAbsent.run());
+    }
+
+    /**
+     * {@code Map.getOrDefault}.
+     */
+    @Test
+    public void testGetOrDefault()
+    {
+        assertEquals(Integer.valueOf(10), GetOrDefault.run());
+    }
+
+    /**
+     * {@code Collection.stream().toList()}.
+     */
+    @Test
+    public void testCollectionStream()
+    {
+        assertEquals("[2, 3]", CollectionStream.run());
+    }
+
+    /**
+     * {@code Math.floorDiv} rounds toward negative infinity.
+     */
+    @Test
+    public void testFloorDiv()
+    {
+        assertEquals("-4 3 -4", FloorDiv.run());
+    }
+
+    /**
+     * {@code Double.hashCode} equals the one of the boxed value (bits 0x3FF8000000000000 of 1.5 fold to 0x3FF80000).
+     */
+    @Test
+    public void testDoubleHash()
+    {
+        assertEquals("true 3ff80000", DoubleHash.run());
+    }
+
+    /**
+     * {@code Integer.toUnsignedString} prints the {@code int} as unsigned.
+     */
+    @Test
+    public void testUnsignedString()
+    {
+        assertEquals("4294967295 7", UnsignedString.run());
     }
 }

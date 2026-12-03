@@ -75,7 +75,7 @@ Code pitfalls met before (all modules):
   happen. A failure on a thread the test started goes unseen: run the game on the test thread (platform tests).
 - A list a game returns may be immutable: `List.of(...).contains(null)` throws a `NullPointerException`, so check
   its elements for `null` with an indexed loop (output-filtering batch 6). On a shared module, `Map.putIfAbsent`
-  (API 24) and `String.join` (API 26) fail the lint `NewApi` of API 21: use `get` then `put`, and a `StringBuilder`.
+  and `Map.getOrDefault` (API 24) pass the lint `NewApi` and run on API 21 (`LibraryProbeTest`, review follow-ups batch 8, 2026-12-03); `String.join` (API 26) is still avoided: use a `StringBuilder`.
 - The Write tool turns a `\uXXXX` escape of a Java source into the character itself: write a special character as
   `(char) 0xFEFF`, and check new files for non-ASCII characters before the build.
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
