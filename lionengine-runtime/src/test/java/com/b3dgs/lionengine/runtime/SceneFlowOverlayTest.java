@@ -31,7 +31,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.LoopControl;
 
 /**
  * Test the {@code PUSH} and {@code POP} transitions of {@link SceneFlow}: an overlay opened and closed at the frame
@@ -59,47 +58,6 @@ final class SceneFlowOverlayTest
     /** Trigger ending the game. */
     private static final String QUIT = "quit";
 
-    /**
-     * Loop control recording its stop.
-     */
-    private static final class Loop implements LoopControl
-    {
-        /** Number of stop requests. */
-        private int stops;
-
-        /**
-         * Creates the loop.
-         */
-        Loop()
-        {
-            super();
-        }
-
-        @Override
-        public void pause()
-        {
-            // Not used by the flow.
-        }
-
-        @Override
-        public void resume()
-        {
-            // Not used by the flow.
-        }
-
-        @Override
-        public void stop()
-        {
-            stops++;
-        }
-
-        @Override
-        public void setTimeScale(double scale)
-        {
-            // Not used by the flow.
-        }
-    }
-
     /** Records of every scene of a test. */
     private final List<String> calls = new ArrayList<>();
     /** The scenes created, in order. */
@@ -107,7 +65,7 @@ final class SceneFlowOverlayTest
     /** The applied transitions. */
     private final List<String> transitions = new ArrayList<>();
     /** The loop. */
-    private final Loop loop = new Loop();
+    private final StopCountingLoop loop = new StopCountingLoop();
 
     /**
      * Returns a factory of recording scenes named after their id.
@@ -255,7 +213,7 @@ final class SceneFlowOverlayTest
         assertEquals(List.of(PAUSE + ' ' + EXIT, PAUSE + ' ' + DISPOSE, LEVEL + ' ' + EXIT, LEVEL + ' ' + DISPOSE),
                      calls);
         assertTrue(flow.getSceneIds().isEmpty());
-        assertEquals(1, loop.stops);
+        assertEquals(1, loop.getStops());
     }
 
     /**
