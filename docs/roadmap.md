@@ -96,7 +96,6 @@ Questions whose deadline is "before a release" instead of a phase, collected so 
 
 | Release | Open item | What is needed |
 |---|---|---|
-| Any released Windows game | `OQ-182` Direct3D black window | the proper fix (replace the window when leaving exclusive full screen), or the owner keeps the `sun.java2d.d3d=false` fix |
 | Any released macOS game | `OQ-174` display-mode unit on Retina | a run on a Retina Mac |
 | A macOS game on the LWJGL platform | `OQ-190` | a run on a Mac of `platform-lwjgl` and `input-glfw` |
 
@@ -235,4 +234,4 @@ The ADR of the run holds:
 
 ## Progression rule
 
-Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now": `OQ-170`, `OQ-174`, `OQ-182`, `OQ-189`, `OQ-190`, none of which blocks a phase). A batch that adds or changes a public API is not complete without its example and its API-index entry.
+Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now": `OQ-170`, `OQ-174`, `OQ-189`, `OQ-190`, none of which blocks a phase). A batch that adds or changes a public API is not complete without its example and its API-index entry.
