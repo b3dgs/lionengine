@@ -372,7 +372,7 @@ public final class LongSoundLoader
      */
     private AudioStreamDecoder decoder(ResourceKey key)
     {
-        final AudioStreamDecoder decoder = decoders.get(ShortSoundCache.extension(key));
+        final AudioStreamDecoder decoder = decoders.get(key.getExtension());
         if (decoder == null)
         {
             throw new AudioDecodingException("No audio decoder for the extension of: " + key);

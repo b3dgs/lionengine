@@ -16,9 +16,6 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -55,8 +52,10 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 final class GlFilters
 {
-    /** Size of the read buffer. */
-    private static final int BUFFER_SIZE = 4096;
+    /** Largest size of a shader file, in bytes: 1 MiB (ADR-0163). */
+    static final int MAX_SHADER_SIZE = 1024 * 1024;
+    /** Error of a shader file larger than {@link #MAX_SHADER_SIZE}. */
+    private static final String ERROR_SIZE = "Shader larger than " + MAX_SHADER_SIZE + " bytes: ";
 
     /** Resources holding the shaders. */
     private final Resources resources;
@@ -107,7 +106,8 @@ final class GlFilters
      * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
      *             standard one, a filter with the same identifier is already registered, its parameters are
      *             {@code null}, hold {@code null} or two of the same name, or its passes are refused
-     *             ({@link FilterPass#check(CustomFilter)}).
+     *             ({@link FilterPass#check(CustomFilter)}), or one of its shaders is larger than
+     *             {@link #MAX_SHADER_SIZE}.
      * @throws ResourceException If one of its shaders is missing or cannot be read.
      */
     void register(CustomFilter filter)
@@ -184,25 +184,16 @@ final class GlFilters
      * @param key The shader key.
      * @return The text.
      * @throws ResourceException If the shader is missing or cannot be read.
+     * @throws IllegalArgumentException If the shader is larger than {@link #MAX_SHADER_SIZE}.
      */
     private String read(ResourceKey key)
     {
-        final ByteArrayOutputStream output = new ByteArrayOutputStream();
-        try (InputStream input = resources.open(key))
+        final byte[] bytes = resources.readBytes(key, MAX_SHADER_SIZE);
+        if (bytes.length > MAX_SHADER_SIZE)
         {
-            final byte[] buffer = new byte[BUFFER_SIZE];
-            int count = input.read(buffer);
-            while (count >= 0)
-            {
-                output.write(buffer, 0, count);
-                count = input.read(buffer);
-            }
+            throw new IllegalArgumentException(ERROR_SIZE + key);
         }
-        catch (final IOException exception)
-        {
-            throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
-        }
-        return new String(output.toByteArray(), StandardCharsets.UTF_8);
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
     /**

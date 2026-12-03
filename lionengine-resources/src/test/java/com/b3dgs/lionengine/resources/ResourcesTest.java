@@ -210,4 +210,61 @@ final class ResourcesTest
         assertFalse(empty.exists(KEY));
         assertThrows(ResourceException.class, () -> empty.open(KEY));
     }
+
+    /**
+     * A whole read returns a resource of at most the limit whole, cuts a longer one one byte after the limit, and
+     * closes the stream (ADR-0163).
+     */
+    @Test
+    void testReadBytes()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        final byte[] data = new byte[10_000];
+        data[5_000] = 7;
+        provider.put(KEY, data);
+        provider.put(OTHER, new byte[0]);
+        final Resources resources = new Resources(provider);
+
+        assertArrayEquals(data, resources.readBytes(KEY, 10_000));
+        assertArrayEquals(data, resources.readBytes(KEY, 20_000));
+        final byte[] cut = resources.readBytes(KEY, 5_000);
+        assertEquals(5_001, cut.length);
+        assertEquals(7, cut[5_000]);
+        assertEquals(1, resources.readBytes(KEY, 0).length);
+        assertEquals(0, resources.readBytes(OTHER, 0).length);
+        assertEquals(0, provider.getUnclosed());
+    }
+
+    /**
+     * A whole read reports a missing key, an unreadable one and a failure while reading as resource errors; refuses a
+     * {@code null} key and a negative limit (ADR-0163).
+     */
+    @Test
+    void testReadBytesErrors()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.failOn(KEY);
+        final StreamProvider failing = new StreamProvider();
+        failing.register(OTHER, () -> new InputStream()
+        {
+            @Override
+            public int read() throws IOException
+            {
+                throw new IOException("Read failure");
+            }
+        });
+        final Resources resources = new Resources(provider, failing);
+        final ResourceKey missing = new ResourceKey("data/missing.json");
+
+        assertEquals(ResourceException.Reason.MISSING,
+                     assertThrows(ResourceException.class, () -> resources.readBytes(missing, 1)).getReason());
+        assertEquals(ResourceException.Reason.INACCESSIBLE,
+                     assertThrows(ResourceException.class, () -> resources.readBytes(KEY, 1)).getReason());
+        final ResourceException failure = assertThrows(ResourceException.class, () -> resources.readBytes(OTHER, 1));
+        assertEquals(ResourceException.Reason.INACCESSIBLE, failure.getReason());
+        assertEquals("Read failure", failure.getCause().getMessage());
+        assertThrows(IllegalArgumentException.class, () -> resources.readBytes(null, 1));
+        assertThrows(IllegalArgumentException.class, () -> resources.readBytes(OTHER, -1));
+        assertEquals(0, provider.getUnclosed());
+    }
 }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.resources;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
@@ -40,6 +42,9 @@ import java.io.OutputStream;
  */
 public final class Resources
 {
+    /** Size of the read buffer of {@link #readBytes(ResourceKey, int)}, in bytes. */
+    private static final int BUFFER_SIZE = 4096;
+
     /**
      * Checks that a key is not {@code null}.
      *
@@ -119,6 +124,56 @@ public final class Resources
             }
         }
         throw new ResourceException(key, ResourceException.Reason.MISSING, null);
+    }
+
+    /**
+     * Reads a whole resource from the first provider that has it, at most one byte more than a limit, and closes its
+     * stream (ADR-0163).
+     *
+     * <p>
+     * A resource of at most {@code limit} bytes is returned whole. A longer resource is cut after {@code limit + 1}
+     * bytes, so that the returned array is longer than the limit and the caller refuses it with the error of its own
+     * format (a content error is not a resource error); nothing beyond that byte is read. Thread-safe, like
+     * {@link #open(ResourceKey)}.
+     * </p>
+     *
+     * @param key The resource key (never {@code null}).
+     * @param limit The largest accepted size of the resource, in bytes (zero or positive).
+     * @return The bytes read, a new array owned by the caller: the whole resource, or its first {@code limit + 1}
+     *         bytes when it is longer than the limit.
+     * @throws IllegalArgumentException If {@code key} is {@code null} or {@code limit} is negative.
+     * @throws ResourceException With reason {@link ResourceException.Reason#MISSING} if no provider has the key, or
+     *             {@link ResourceException.Reason#INACCESSIBLE} if the provider that has it cannot read it.
+     * @since 11.0.0
+     */
+    public byte[] readBytes(ResourceKey key, int limit)
+    {
+        checkKey(key);
+        if (limit < 0)
+        {
+            throw new IllegalArgumentException("Limit must not be negative: " + limit);
+        }
+        final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        final byte[] buffer = new byte[BUFFER_SIZE];
+        try (InputStream input = open(key))
+        {
+            long remaining = limit + 1L;
+            while (remaining > 0L)
+            {
+                final int count = input.read(buffer, 0, (int) Math.min(buffer.length, remaining));
+                if (count < 0)
+                {
+                    break;
+                }
+                output.write(buffer, 0, count);
+                remaining -= count;
+            }
+        }
+        catch (final IOException exception)
+        {
+            throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
+        }
+        return output.toByteArray();
     }
 
     /**

@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,10 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.StreamProvider;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -113,6 +118,23 @@ final class InputExampleTest
 
         assertEquals("Unknown input code name: KEY_Q_ (bindings.json:7:27, $.actions.move[1], move)",
                      error.getMessage());
+    }
+
+    /**
+     * The file is loaded by its key through the resources; a missing one is a resource error (ADR-0163).
+     */
+    @Test
+    void testLoadFromResources()
+    {
+        final ResourceKey key = new ResourceKey("input/bindings.json");
+        final StreamProvider provider = new StreamProvider();
+        provider.register(key, () -> new ByteArrayInputStream(InputExample.BINDINGS.getBytes(StandardCharsets.UTF_8)));
+        final Resources resources = new Resources(provider);
+        final ResourceKey missing = new ResourceKey("input/missing.json");
+
+        assertEquals(InputExample.ACTIONS, InputExample.load(resources, key).getActions());
+        assertEquals(ResourceException.Reason.MISSING,
+                     assertThrows(ResourceException.class, () -> InputExample.load(resources, missing)).getReason());
     }
 
     /**

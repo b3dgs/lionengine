@@ -11,7 +11,7 @@ The base skeleton of the engine is built in two Phase 0 batches. The build skele
 - **Kinds.** *interface*: a contract with several implementations. *callback*: a role-named interface with one abstract method (ADR-0037). *enum*, *value* (immutable, validated at construction), *exception* (unchecked, [`../conventions.md`](../conventions.md)). *class*: a concrete engine class. A dash means the batch chooses.
 - **Names.** Where no canonical name exists the concept is described in italics, and the declaring batch chooses the name under [`../conventions.md`](../conventions.md).
 - **Test fixtures** of a contract live in the test JAR of its module; the cross-module headless kit is `test-support` (ADR-0045).
-- **Definition files without `resources`.** `core` reads JSON from characters or bytes; `input-api` (bindings) and `ecs` (object definitions) take parsed `core` JSON values, never a resource key, because their rows have no `resources`. The caller opens the file through `resources`.
+- **Definition files without `resources`.** `core` reads JSON from characters or bytes; `ecs` (object definitions) takes parsed `core` JSON values, never a resource key, because its row has no `resources`: the caller opens the file through `resources`. `input-api` reads bindings from parsed values too (`Bindings.read`), and since ADR-0163 also opens a bindings file by its key (`BindingsLoader`), its row having `resources`.
 
 ## 2. Cross-module contracts (seams)
 

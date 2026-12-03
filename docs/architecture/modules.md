@@ -22,7 +22,7 @@
 | `graphics-*` | Optional image decoders (`graphics-imageio` on desktop, `graphics-android`) registered explicitly (ADR-0026, ADR-0033). `graphics-imageio` decodes every format of the JDK ImageIO readers with `ImageIoDecoder`, is desktop only, the only module using `javax.imageio`, and depends on `graphics` alone (ADR-0105). `graphics-android` decodes the formats of the platform `BitmapFactory` with `BitmapFactoryDecoder`, is an Android library module of the Gradle build under `android/`, and depends on `graphics` alone (ADR-0116) | `graphics` |
 | `tilemap` | Tile maps: grid, tileset reference, loader contract and Tiled JSON loader, viewport rendering, auto-tiling, tile collision through the `physics` shape-query contract (ADR-0009, ADR-0028) | `core`, `resources`, `graphics`, `render-api`, `physics` |
 | `camera` | Camera: view rectangle, view transform, zoom, translation, follow through a `long`-keyed lookup, smoothing, bounds, dead zone, shake (ADR-0010, ADR-0029, ADR-0034) | `core` |
-| `input-api` | Devices, input codes, actions and bindings, per-step edges, players (ADR-0035) | `core` |
+| `input-api` | Devices, input codes, actions and bindings, per-step edges, players, the loader of a bindings definition file through the resources (ADR-0035, ADR-0163) | `core`, `resources` |
 | `input-*` | Input adapters: `input-awt` (keyboard, mouse; desktop only), `input-glfw` (keyboard, mouse of the LWJGL platform, over its input listener hook, `GlfwInput`, desktop only, using the GLFW key tokens of `lwjgl-glfw` as compile-time constants, ADR-0129), `input-sdl` (desktop gamepads), `input-android` (touch, keys, gamepads, `AndroidInput`, an Android library module of the Gradle build under `android/`, ADR-0122) (ADR-0033, ADR-0035). `input-sdl` reads the gamepads with SDL3 through the LWJGL bindings on a thread of its own, without a window, is desktop only, uses LWJGL as `platform-lwjgl` does, and depends on `input-api`, `platform-api` (its focus listener) and LWJGL alone (ADR-0121) | `input-api`, `platform-api`; `input-awt` also `platform-awt`; `input-android` also `platform-android` (the input listener hook, ADR-0122); `input-glfw` also `platform-lwjgl` (the input listener hook, ADR-0129) |
 | `ecs` | The object model: `World`, object IDs, trait registry and storage, cached queries, command buffer and flush, events, system ordering (ADR-0011, ADR-0021, ADR-0030, ADR-0034) | `core` |
 | `physics` | Headless collision contracts: shapes (axis-aligned box first), overlap tests, shape-query contract, uniform-grid broad phase; no rigid bodies (ADR-0021, ADR-0028) | `core` |
@@ -50,6 +50,7 @@ flowchart BT
   libretro[render-libretro] --> rapi
   papi[platform-api] --> rapi
   iapi[input-api] --> core
+  iapi --> res
   ecs[ecs] --> core
   physics[physics] --> core
   pathfinding[pathfinding] --> core

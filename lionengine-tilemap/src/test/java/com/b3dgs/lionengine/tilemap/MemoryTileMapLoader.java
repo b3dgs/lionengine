@@ -77,7 +77,7 @@ public final class MemoryTileMapLoader implements TileMapLoader
     /** Lines before the rows. */
     private static final int HEADER = 3;
     /** Largest size of a file in bytes. */
-    private static final long MAX_SIZE = 1L << 20;
+    private static final int MAX_SIZE = 1 << 20;
 
     /** The resources of the maps. */
     private final Resources resources;
@@ -176,7 +176,7 @@ public final class MemoryTileMapLoader implements TileMapLoader
         TiledMapLoader.checkNotNull(group, "Group");
         TiledMapLoader.checkNotNull(key, "Key");
         TiledMapLoader.checkUsable(group);
-        final String text = new String(ResourcePaths.read(resources, key, MAX_SIZE), StandardCharsets.UTF_8);
+        final String text = new String(resources.readBytes(key, MAX_SIZE), StandardCharsets.UTF_8);
         final String[] lines = text.split("\n", -1);
         if (lines.length < HEADER || !FORMAT.equals(lines[0]))
         {

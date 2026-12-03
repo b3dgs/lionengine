@@ -16,19 +16,15 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Resource helpers of the map loaders: the resolution of a path written relative to the file that names it, as Tiled
- * writes the tileset and image paths, and the bounded reading of a file (REQ-RES-005, ADR-0007, ADR-0088).
+ * writes the tileset and image paths (REQ-RES-005, ADR-0007, ADR-0088); the bounded reading of a file is
+ * {@link com.b3dgs.lionengine.resources.Resources#readBytes(ResourceKey, int)} (ADR-0163).
  */
 final class ResourcePaths
 {
@@ -40,8 +36,6 @@ final class ResourcePaths
     private static final String PARENT = "..";
     /** Error message of an invalid path. */
     private static final String ERROR_PATH = "Invalid path: ";
-    /** Size of the read buffer in bytes. */
-    private static final int BUFFER_SIZE = 4096;
 
     /**
      * Private constructor.
@@ -141,39 +135,5 @@ final class ResourcePaths
             }
             start = end + 1;
         }
-    }
-
-    /**
-     * Reads the bytes of a resource, at most {@code limit} bytes, and closes its stream.
-     *
-     * @param resources The resources.
-     * @param key The resource key.
-     * @param limit The largest number of bytes read; a longer resource is cut at it, so that the caller refuses it.
-     * @return The bytes read.
-     * @throws ResourceException If the resource is missing or cannot be read.
-     */
-    static byte[] read(Resources resources, ResourceKey key, long limit)
-    {
-        final ByteArrayOutputStream output = new ByteArrayOutputStream();
-        final byte[] buffer = new byte[BUFFER_SIZE];
-        try (InputStream input = resources.open(key))
-        {
-            long remaining = limit;
-            while (remaining > 0L)
-            {
-                final int count = input.read(buffer, 0, (int) Math.min(buffer.length, remaining));
-                if (count < 0)
-                {
-                    break;
-                }
-                output.write(buffer, 0, count);
-                remaining -= count;
-            }
-        }
-        catch (final IOException exception)
-        {
-            throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
-        }
-        return output.toByteArray();
     }
 }

@@ -100,6 +100,33 @@ public record ResourceKey(String path)
     }
 
     /**
+     * Returns the extension of the key: the end of its last segment after the last dot of that segment (ADR-0163).
+     *
+     * <p>
+     * The case is kept, as in the path: {@code sprites/hero.png} gives {@code png}, {@code music/theme.OGG} gives
+     * {@code OGG}, {@code shaders/crt.glsl.txt} gives {@code txt}; {@code data/readme} and {@code data.v2/readme} give
+     * an empty extension, as does {@code data/name.} (nothing after its dot).
+     * </p>
+     *
+     * @return The extension without its dot, empty if the last segment has no dot.
+     * @since 11.0.0
+     */
+    public String getExtension()
+    {
+        final int dot = path.lastIndexOf(DOT);
+        final String extension;
+        if (dot > path.lastIndexOf(SEPARATOR))
+        {
+            extension = path.substring(dot + 1);
+        }
+        else
+        {
+            extension = "";
+        }
+        return extension;
+    }
+
+    /**
      * Returns the logical path.
      *
      * @return The logical path.

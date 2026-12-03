@@ -69,7 +69,7 @@ public final class LibretroShaders
      * @return The filter, to register on the render backend.
      * @throws IllegalArgumentException If an argument is {@code null} or the identifier is a standard one.
      * @throws ResourceException If the preset or a shader file is missing or cannot be read.
-     * @throws LibretroException If a line of a file is malformed or refused.
+     * @throws LibretroException If a line of a file is malformed or refused, or a file is larger than 1 MiB.
      */
     public static CustomFilter loadPreset(Resources resources, ResourceKey preset, OutputFilter filter)
     {
@@ -106,7 +106,7 @@ public final class LibretroShaders
      * @return The filter, to register on the render backend.
      * @throws IllegalArgumentException If an argument is {@code null} or the identifier is a standard one.
      * @throws ResourceException If the shader file is missing or cannot be read.
-     * @throws LibretroException If a line of the file is malformed or refused.
+     * @throws LibretroException If a line of the file is malformed or refused, or the file is larger than 1 MiB.
      */
     public static CustomFilter loadShader(Resources resources, ResourceKey shader, OutputFilter filter)
     {

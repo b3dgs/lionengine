@@ -95,10 +95,6 @@ public final class ImageCache
     private static final String PNG = "png";
     /** Extension of the GIF images. */
     private static final String GIF = "gif";
-    /** Extension of a key without extension. */
-    private static final String NO_EXTENSION = "";
-    /** Separator of the segments of a key. */
-    private static final char SEGMENT = '/';
     /** Separator of an extension. */
     private static final char DOT = '.';
     /** Name of the key argument, for the messages. */
@@ -163,28 +159,6 @@ public final class ImageCache
     static long bytes(int width, int height)
     {
         return BYTES_PER_PIXEL * width * height;
-    }
-
-    /**
-     * Returns the extension of a key: the end of its last segment after the last dot.
-     *
-     * @param key The key.
-     * @return The extension, empty if none.
-     */
-    private static String extension(ResourceKey key)
-    {
-        final String path = key.path();
-        final int dot = path.lastIndexOf(DOT);
-        final String extension;
-        if (dot > path.lastIndexOf(SEGMENT))
-        {
-            extension = path.substring(dot + 1);
-        }
-        else
-        {
-            extension = NO_EXTENSION;
-        }
-        return extension;
     }
 
     /** The resources of the images. */
@@ -324,7 +298,7 @@ public final class ImageCache
         checkNotNull(workers, "Workers");
         checkNotNull(inbox, "Inbox");
         final ImageEntry entry = entries.get(new ImageKey(key, DECODED));
-        final ImageDecoder decoder = decoders.get(extension(key));
+        final ImageDecoder decoder = decoders.get(key.getExtension());
         final AsyncHandle<Image> handle;
         if (entry != null)
         {
@@ -663,7 +637,7 @@ public final class ImageCache
      */
     private ImageDecoder decoder(ResourceKey key)
     {
-        final ImageDecoder decoder = decoders.get(extension(key));
+        final ImageDecoder decoder = decoders.get(key.getExtension());
         if (decoder == null)
         {
             throw new ImageDecodingException(ERROR_NO_DECODER + key);

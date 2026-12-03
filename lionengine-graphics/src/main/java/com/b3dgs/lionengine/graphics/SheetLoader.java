@@ -16,10 +16,6 @@
  */
 package com.b3dgs.lionengine.graphics;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
@@ -77,9 +73,6 @@ public final class SheetLoader
     /** Newest version of the format this loader reads. */
     public static final int VERSION = 1;
 
-    /** Size of the read buffer in bytes. */
-    private static final int BUFFER_SIZE = 4096;
-
     /** The resources of the definitions. */
     private final Resources resources;
     /** The JSON reader, with its limits. */
@@ -134,7 +127,8 @@ public final class SheetLoader
         ImageCache.checkNotNull(group, "Group");
         ImageCache.checkNotNull(key, "Key");
         group.checkUsable();
-        final JsonObject root = reader.read(read(key), key.path()).asObject();
+        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
+        final JsonObject root = reader.read(bytes, key.path()).asObject();
         final SheetDefinition definition = new SheetDefinition(root);
         return group.add(key,
                          definition.getImage(),
@@ -142,34 +136,5 @@ public final class SheetLoader
                          definition.getPivotX(),
                          definition.getPivotY(),
                          definition);
-    }
-
-    /**
-     * Reads the bytes of a definition, at most one more than the document limit of the reader, which then refuses
-     * the document; closes the stream.
-     *
-     * @param key The resource key.
-     * @return The bytes read.
-     * @throws ResourceException If the resource is missing or cannot be read.
-     */
-    private byte[] read(ResourceKey key)
-    {
-        final long limit = reader.getMaxDocumentSize() + 1L;
-        final ByteArrayOutputStream output = new ByteArrayOutputStream();
-        try (InputStream input = resources.open(key))
-        {
-            final byte[] buffer = new byte[BUFFER_SIZE];
-            int count = input.read(buffer);
-            while (count >= 0 && output.size() < limit)
-            {
-                output.write(buffer, 0, count);
-                count = input.read(buffer);
-            }
-        }
-        catch (final IOException exception)
-        {
-            throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
-        }
-        return output.toByteArray();
     }
 }
