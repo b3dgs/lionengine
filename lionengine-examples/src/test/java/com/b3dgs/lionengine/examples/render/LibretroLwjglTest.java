@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.runtime.LoopState;
  * test, REQ-DOC-001, REQ-FILTER-007, REQ-FILTER-008, ADR-0135).
  */
 @Tag("platform")
+@Tag("lwjgl")
 final class LibretroLwjglTest
 {
     /** Distance the square moves before the loop is stopped, in pixels. */

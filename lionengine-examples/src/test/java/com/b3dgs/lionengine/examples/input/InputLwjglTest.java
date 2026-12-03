@@ -88,6 +88,7 @@ final class InputLwjglTest
      * @throws InterruptedException If interrupted.
      */
     @Tag("platform")
+    @Tag("lwjgl")
     @Test
     void testWindow() throws AWTException, InterruptedException
     {

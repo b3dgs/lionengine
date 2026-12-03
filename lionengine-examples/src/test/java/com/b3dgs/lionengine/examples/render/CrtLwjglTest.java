@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.runtime.LoopState;
  * OpenGL 2.1 context (platform test, REQ-DOC-001, REQ-FILTER-005, REQ-FILTER-006, ADR-0131).
  */
 @Tag("platform")
+@Tag("lwjgl")
 final class CrtLwjglTest
 {
     /** Distance the square moves before the loop is stopped, in pixels. */

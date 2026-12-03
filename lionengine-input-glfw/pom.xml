@@ -17,8 +17,6 @@
              input-android reads the keys and touches (ADR-0122, ADR-0129). -->
         <jdk.version>25</jdk.version>
         <radial.base-package>com.b3dgs.lionengine.input.glfw</radial.base-package>
-        <!-- JVM option of the tests for GLFW: none, -XstartOnFirstThread on macOS (profile below). -->
-        <lwjgl.firstThread></lwjgl.firstThread>
     </properties>
     <dependencies>
         <dependency>
@@ -67,30 +65,11 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0124: the window test of the LWJGL platform loads the natives of LWJGL (restricted methods)
-                         and reads memory with sun.misc.Unsafe on JDK 25; both flags only silence the warnings of the
-                         JDK. The macOS profile below adds -XstartOnFirstThread. -->
-                    <argLine>
-                        @{argLine} --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow
-                        ${lwjgl.firstThread}
-                    </argLine>
+                    <!-- ADR-0124, ADR-0164: the LWJGL options of the aggregator, and -XstartOnFirstThread on macOS for
+                         the window tests (profile macos-first-thread of the aggregator). -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-    <profiles>
-        <!-- ADR-0124: on macOS GLFW runs on the first thread of the process only, which the java launcher gives to
-             main() with -XstartOnFirstThread; Surefire runs the tests on that thread. -->
-        <profile>
-            <id>macos-first-thread</id>
-            <activation>
-                <os>
-                    <family>mac</family>
-                </os>
-            </activation>
-            <properties>
-                <lwjgl.firstThread>-XstartOnFirstThread</lwjgl.firstThread>
-            </properties>
-        </profile>
-    </profiles>
 </project>

@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.runtime.LoopState;
  * </p>
  */
 @Tag("platform")
+@Tag("lwjgl")
 final class MovingRectangleLwjglTest
 {
     /** Distance the square moves before the loop is stopped, in pixels. */

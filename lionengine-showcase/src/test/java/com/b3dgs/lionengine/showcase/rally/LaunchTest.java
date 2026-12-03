@@ -199,6 +199,7 @@ final class LaunchTest
      * @throws InterruptedException If interrupted.
      */
     @Test
+    @Tag("lwjgl")
     void testLwjgl() throws InterruptedException
     {
         final Thread watcher = watch(this::playWithGamepad);
