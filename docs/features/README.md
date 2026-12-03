@@ -36,7 +36,7 @@ A feature page is the entry point of an implementation batch: it restates every 
 
 Where the implementation stands, batch by batch: the numbers are those of the "Batches" section of each page. Every batch updates its row in the pull request that implements it, so the merged table always tells the next agent where to start. Details of a finished batch are in the "State" section of its page. A row holds only the batch numbers with their date and ADR or pull request: what a batch delivered is written once, in that "State" section, never here.
 
-Next batch: [`review-follow-ups.md`](review-follow-ups.md) batch 7 (the module check over the Android modules), then 10; the device measure of its batch 2 waits for the owner. Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the runs on a Mac (`OQ-189`, `OQ-190`).
+Next batch: [`review-follow-ups.md`](review-follow-ups.md) batch 7 (the module check over the Android modules); the device measure of its batch 2 waits for the owner. Waiting, not next: [`output-filtering.md`](output-filtering.md) batch 4 (the real `HQ2X`, after its license record), [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the runs on a Mac (`OQ-189`, `OQ-190`).
 
 | Phase | Page | Batches | Done | Remaining |
 |---|---|---|---|---|
