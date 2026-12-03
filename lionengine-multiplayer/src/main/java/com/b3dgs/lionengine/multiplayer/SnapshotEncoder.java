@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.ecs.TraitStorage;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.network.NetWriter;
  *
  * <p>
  * Allocates nothing once its arrays fit the replicated objects (they double at a capture that needs more, a warm-up
- * cost). The objects are sorted by network id with a heapsort, in place.
+ * cost). The objects are sorted by network id with a heapsort, in place. The {@link Replicated} traits are read by
+ * position in the query, checked once by the reader instead of once per object (ADR-0157).
  * </p>
  */
 final class SnapshotEncoder
@@ -37,8 +38,8 @@ final class SnapshotEncoder
 
     /** The replicated traits. */
     private final WorldTraits traits;
-    /** The replication traits. */
-    private final TraitStorage<Replicated> replicated;
+    /** The replication traits, by position in {@link #query}. */
+    private final TraitReader<Replicated> replicated;
     /** The objects carrying {@link Replicated}. */
     private final Query query;
     /** The bytes of one trait. */
@@ -47,21 +48,21 @@ final class SnapshotEncoder
     private final NetReader copy = new NetReader(SnapshotMessage.CAPACITY);
     /** The network ids of the objects, sorted at each capture. */
     private int[] networkIds = new int[INITIAL_OBJECTS];
-    /** The object IDs, in the order of {@link #networkIds}. */
-    private long[] objects = new long[INITIAL_OBJECTS];
+    /** The positions of the objects in {@link #query}, in the order of {@link #networkIds}. */
+    private int[] positions = new int[INITIAL_OBJECTS];
 
     /**
      * Creates an encoder.
      *
      * @param traits The replicated traits.
-     * @param replicated The replication traits.
-     * @param query The query of the objects carrying {@link Replicated}.
+     * @param replicated The reader of the replication traits, over the query of the objects carrying
+     *            {@link Replicated}.
      */
-    SnapshotEncoder(WorldTraits traits, TraitStorage<Replicated> replicated, Query query)
+    SnapshotEncoder(WorldTraits traits, TraitReader<Replicated> replicated)
     {
         this.traits = traits;
         this.replicated = replicated;
-        this.query = query;
+        query = replicated.getQuery();
     }
 
     /**
@@ -78,7 +79,7 @@ final class SnapshotEncoder
         into.start(tick);
         for (int i = 0; i < count; i++)
         {
-            writeObject(into, networkIds[i], objects[i]);
+            writeObject(into, networkIds[i], positions[i]);
         }
     }
 
@@ -94,13 +95,12 @@ final class SnapshotEncoder
         {
             final int capacity = Math.max(count, networkIds.length * 2);
             networkIds = new int[capacity];
-            objects = new long[capacity];
+            positions = new int[capacity];
         }
         for (int i = 0; i < count; i++)
         {
-            final long objectId = query.getId(i);
-            networkIds[i] = replicated.get(objectId).getNetworkId();
-            objects[i] = objectId;
+            networkIds[i] = replicated.get(i).getNetworkId();
+            positions[i] = i;
         }
         sort(count);
         return count;
@@ -111,11 +111,12 @@ final class SnapshotEncoder
      *
      * @param into The capture.
      * @param networkId The network id.
-     * @param objectId The object.
+     * @param position The position of the object in the query.
      */
-    private void writeObject(Capture into, int networkId, long objectId)
+    private void writeObject(Capture into, int networkId, int position)
     {
-        final Replicated mark = replicated.get(objectId);
+        final long objectId = query.getId(position);
+        final Replicated mark = replicated.get(position);
         long mask = 0L;
         for (int rank = 0; rank < traits.size(); rank++)
         {
@@ -195,8 +196,8 @@ final class SnapshotEncoder
         final int id = networkIds[first];
         networkIds[first] = networkIds[second];
         networkIds[second] = id;
-        final long object = objects[first];
-        objects[first] = objects[second];
-        objects[second] = object;
+        final int position = positions[first];
+        positions[first] = positions[second];
+        positions[second] = position;
     }
 }
