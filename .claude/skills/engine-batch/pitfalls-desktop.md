@@ -53,3 +53,8 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   (the option itself is refused outside macOS). A robot test compares a cursor with the scale it measures (framebuffer over
   window size), never with a scale of 1.
 - A Windows-only AWT failure that Java2D does not report (`OQ-182`, ADR-0165, 2026-12-03): read the JDK sources before patching, since no exception or `contentsLost()` reaches the engine. `raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.desktop/windows/...` is reachable from a cloud container, `bugs.openjdk.org` is not. Known: `D3DRQ_SwapBuffers` skips `Present`, returning `S_OK`, when the back buffer and the window differ in size, and `AwtWindow.change` already makes a new native window and canvas at each screen-mode change (`frame.dispose()`).
+- On macOS (hosted run of 2026-12-03, ADR-0166): AWT deadlocks in a JVM started with `-XstartOnFirstThread`, because
+  `invokeAndWait` waits for an event thread that waits for the AppKit thread, the waiting first thread. Never put an AWT window
+  test in the `lwjgl-first-thread` execution (`OQ-202`). The JaCoCo agent must not instrument `org.lwjgl.*`: it adds
+  `$jacocoInit()` to LWJGL's callback interfaces, and the FFM backend may bind the callback to it ("Unsupported type:
+  class [Z"). A GitHub-hosted macOS runner has no OpenGL renderer for GLFW and a screen of 1024x768 at the scale 1.

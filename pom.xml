@@ -201,6 +201,26 @@
                 <groupId>com.b3dgs.radialencapsulation</groupId>
                 <artifactId>radial-encapsulation-maven-plugin</artifactId>
             </plugin>
+            <!-- ADR-0166: the coverage agent of the tests leaves the classes of LWJGL alone. It adds a static method
+                 $jacocoInit() returning boolean[] to each class it instruments, the callback interfaces of LWJGL
+                 included, and the FFM backend of LWJGL takes the first non-default method of such an interface as
+                 the callback: on macOS it took $jacocoInit(), and every GLFW test failed with "Unsupported type:
+                 class [Z" from GLFWErrorCallback.create. LWJGL is not engine code, so its coverage is not measured
+                 anyway. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <configuration>
+                            <excludes>
+                                <exclude>org.lwjgl.*</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
     <profiles>

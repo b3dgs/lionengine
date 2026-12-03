@@ -44,8 +44,18 @@ jobs:
       - name: Java and Maven
         uses: ./.github/actions/setup-build
 
+      # The findings are the result of the run: a failed or hung step is reported as a warning (the summary lists
+      # them), and only a failure of the script itself (exit code above 1) fails the job.
       - name: Mac run checklist, automated steps
-        run: scripts/mac-run.sh --output "$RUNNER_TEMP/mac-run"
+        run: |
+          set +e
+          scripts/mac-run.sh --output "$RUNNER_TEMP/mac-run"
+          rc=$?
+          if [ "$rc" -eq 1 ]; then
+            echo "::warning title=Mac run::Steps failed or hung on this runner; see the summary of the run"
+            rc=0
+          fi
+          exit "$rc"
 
       - name: Summary of the run
         if: always()
