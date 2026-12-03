@@ -15,7 +15,12 @@ Rules:
   4. a test-scope dependency on an engine module targets a module the dependent already depends on in
      main scope (directly or transitively), typically its test JAR, or `test-support` when the main
      closure of `test-support` does not contain the dependent (ADR-0045);
-  5. no module depends on itself.
+  5. no module depends on itself;
+  6. the Android library modules (the `<name>-android` projects included by android/settings.gradle.kts) are read
+     as text from the `api`, `implementation`, `compileOnly` and `test*` lines of android/<name>/build.gradle.kts and
+     follow rules 2 to 5 like the POM modules (Gradle cannot run without the Android SDK);
+  7. a shared module (no `jdk.version` property in its POM, an Android module included) never depends on a
+     desktop-only one (a POM with a `jdk.version` property, ADR-0044), in any scope.
 Cycles are rejected by Maven itself.
 """
 import os
@@ -31,6 +36,12 @@ TOKEN = re.compile(r"`([^`]+)`")
 ALSO = re.compile(r"`([\w-]+)` also `([\w-]+)`")
 TEST_SUPPORT = "test-support"
 EXAMPLES = "examples"
+ANDROID_SUFFIX = "-android"
+GRADLE_INCLUDE = re.compile(r"^include\((.*?)\)", re.DOTALL | re.MULTILINE)
+GRADLE_PROJECT = re.compile(r'":([\w-]+)"')
+GRADLE_ENGINE = re.compile(
+    r'^\s*(\w+)\(\s*"com\.b3dgs\.lionengine:lionengine-([\w-]+):[^":]+(?::(\w+))?"\s*\)', re.MULTILINE)
+GRADLE_SIBLING = re.compile(r'^\s*(\w+)\(\s*project\(":([\w-]+)"\)\s*\)', re.MULTILINE)
 
 
 def text(element, path):
@@ -55,6 +66,40 @@ def read_modules(root):
                 deps.append((artifact[len(PREFIX):], text(dep, "m:type") or "jar", text(dep, "m:scope") or "compile"))
         modules[name[len(PREFIX):]] = deps
     return modules, [m[len(PREFIX):] if m.startswith(PREFIX) else m for m in listed]
+
+
+def read_desktop_only(root):
+    """Return the modules whose POM sets the property jdk.version: the desktop-only modules (ADR-0044)."""
+    desktop = set()
+    for name in sorted(os.listdir(root)):
+        pom = os.path.join(root, name, "pom.xml")
+        if name.startswith(PREFIX) and os.path.isfile(pom):
+            if ET.parse(pom).getroot().find("m:properties/m:jdk.version", POM_NS) is not None:
+                desktop.add(name[len(PREFIX):])
+    return desktop
+
+
+def read_android(root):
+    """Return {module: [(dependency module, type, scope)]} of the Android library modules, read as text.
+
+    The modules are the projects named <name>-android of android/settings.gradle.kts; the scope of a Gradle
+    configuration is "test" when its name starts with "test", "compile" otherwise."""
+    with open(os.path.join(root, "android", "settings.gradle.kts"), encoding="utf-8") as handle:
+        settings = handle.read()
+    names = [name for block in GRADLE_INCLUDE.findall(settings) for name in GRADLE_PROJECT.findall(block)]
+    android = {}
+    for name in names:
+        if not name.endswith(ANDROID_SUFFIX):
+            continue
+        with open(os.path.join(root, "android", name, "build.gradle.kts"), encoding="utf-8") as handle:
+            script = handle.read()
+        deps = []
+        for configuration, artifact, classifier in GRADLE_ENGINE.findall(script):
+            deps.append((artifact, classifier or "jar", "test" if configuration.startswith("test") else "compile"))
+        for configuration, sibling in GRADLE_SIBLING.findall(script):
+            deps.append((sibling, "jar", "test" if configuration.startswith("test") else "compile"))
+        android[name] = deps
+    return android
 
 
 def read_rows(root):
@@ -101,7 +146,12 @@ def main(root):
     errors = []
     modules, listed = read_modules(root)
     rows = read_rows(root)
-    for name in sorted(set(modules) - set(listed)):
+    desktop = read_desktop_only(root)
+    android = read_android(root)
+    for name in sorted(set(android) & set(modules)):
+        errors.append(f"{name}: both a Maven module and an Android module of android/settings.gradle.kts")
+    modules.update(android)
+    for name in sorted(set(modules) - set(listed) - set(android)):
         errors.append(f"{PREFIX}{name} is not listed in the aggregator pom.xml")
     for name in sorted(set(listed) - set(modules)):
         errors.append(f"aggregator pom.xml lists {name}, which has no pom.xml")
@@ -115,6 +165,8 @@ def main(root):
         main_closure = closure(module, modules)
         for dep, kind, scope in deps:
             label = f"{module} -> {dep} ({kind}, {scope})"
+            if module not in desktop and module != EXAMPLES and dep in desktop:
+                errors.append(f"{label}: {module} is shared code and {dep} is desktop only (jdk.version in its POM)")
             if dep == module:
                 errors.append(f"{label}: a module cannot depend on itself")
             elif scope != "test":
@@ -130,7 +182,8 @@ def main(root):
         for message in errors:
             print(f"  - {message}")
         return 1
-    print(f"OK: {len(modules)} modules, {sum(len(d) for d in modules.values())} engine dependencies.")
+    print(f"OK: {len(modules)} modules ({len(android)} Android), "
+          f"{sum(len(d) for d in modules.values())} engine dependencies.")
     return 0
 
 

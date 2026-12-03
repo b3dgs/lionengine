@@ -59,7 +59,7 @@ No new module dependency and no new library.
 - Integration tests: `DesktopRendererParityTest` unchanged for batches 2 and 3.
 - Platform/performance tests: the measures of batches 1 to 3 recorded in [`../testing.md`](../testing.md).
 
-## State (2026-12-02)
+## State (2026-12-03)
 
 Batch 1 done (2026-12-02, [ADR-0160](../decisions/0160-mixer-lock-released-while-a-voice-is-read.md)): the mixing thread releases the lock of the mixer while it reads a voice; the `stop` and the `pause` of the voice being read, `pauseOutput` and `close` still wait for that read, as the `PcmStream` contract requires, which the batch text did not foresee for the pauses. Measure: with the mixing thread held inside a stream, the controls returned only when the stream did before; they now return at once (`SoftwareMixerStallTest`). The allocation test of `mix` already existed (`SoftwareMixerTest`).
 
@@ -72,6 +72,8 @@ Batch 5 done (2026-12-02): `PlatformRequirement.require(available, reason)` of t
 Batch 9 dropped (2026-12-02): the allocation tests it asked for exist, inside the test class of each type rather than in a class of their own (`CommandBufferTest`, `SpriteTest`, `BitmapFontTest` and `InputStateLoopTest` each have a steady-state allocation test, `TileMapAllocationTest` covers the map, `SoftwareMixerTest` the mixer, `GlRenderBackendTest` the OpenGL renderer); the review finding P12 was wrong. Only `AwtFrame.draw` has none: batch 3 adds it.
 
 Batch 6 done (2026-12-02): `AwtRenderBackendWindowTest` no longer waits for a screen location nor reads a `Robot` capture; the renderer draws through `FrameRecorder`, a recording buffer strategy on the graphics configuration of the real window, and the test reads the last frame shown once the loop stopped. No `Robot` is left in `render-awt`.
+
+Batch 7 done (2026-12-03, no ADR): `scripts/check-modules.py` reads the `api`, `implementation`, `compileOnly` and `test*` lines of `android/<name>-android/build.gradle.kts` (the projects of `android/settings.gradle.kts`, as text: Gradle cannot run without the Android SDK) and applies to them the rules of the POM modules (row of `modules.md`, test scope, no self dependency); a new rule refuses a shared module, an Android one included, on a desktop-only one, the desktop-only modules being the POMs with the property `jdk.version` (ADR-0044, the definition `android/settings.gradle.kts` already uses). The check at once found `input-android` testing against `runtime` and its test JAR outside its main closure (ADR-0045, rule 4): its test now takes them through `test-support`, which depends on both, so no exception is recorded. `check-api-index.py` reads the Android module list from `android/settings.gradle.kts` (the projects named `<name>-android`) instead of its own constant. The `android` job is the only build of the changed `build.gradle.kts`.
 
 The other batches are not done. The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
 
