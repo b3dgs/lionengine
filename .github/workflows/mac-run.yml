@@ -49,7 +49,9 @@ jobs:
 
       - name: Summary of the run
         if: always()
-        run: cat "$RUNNER_TEMP/mac-run/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          cat "$RUNNER_TEMP/mac-run/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/mac-run/report.md"
 
       - name: Results
         if: always()

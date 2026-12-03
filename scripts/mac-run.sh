@@ -68,8 +68,23 @@ kill_tree() {
     kill "-$2" "$1" 2>/dev/null
 }
 
+# dump_java PID FILE: thread dumps of the Java processes among the process and its descendants, to see where a hang is.
+dump_java() {
+    local child
+    if ps -o command= -p "$1" 2>/dev/null | grep -q java; then
+        {
+            echo "===== thread dump of process $1: $(ps -o command= -p "$1" | cut -c1-200)"
+            jcmd "$1" Thread.print 2>&1
+        } >> "$2"
+    fi
+    for child in $(pgrep -P "$1" 2>/dev/null); do
+        dump_java "$child" "$2"
+    done
+}
+
 # run_logged SECONDS LOG COMMAND...: runs a command with its output in LOG; returns its exit code, or 124 when it was
-# stopped after SECONDS (a hang is a result too: AWT in a JVM started with -XstartOnFirstThread may hang).
+# stopped after SECONDS (a hang is a result too: AWT in a JVM started with -XstartOnFirstThread may hang). Before it
+# stops a hung command, it writes the thread dumps of its Java processes to LOG.threads.txt.
 run_logged() {
     local seconds="$1" log="$2" pid dog rc
     shift 2
@@ -80,6 +95,7 @@ run_logged() {
         sleep "$seconds"
         if kill -0 "$pid" 2>/dev/null; then
             touch "$log.timeout"
+            dump_java "$pid" "$log.threads.txt"
             kill_tree "$pid" TERM
             sleep 5
             kill_tree "$pid" KILL
@@ -236,6 +252,42 @@ import org.lwjgl.system.MemoryUtil;
 /** Step 3b of the Mac run checklist: the GLFW video modes, the window scale and the OpenGL 2.1 context of LwjglGlfw. */
 public class GlfwProbe
 {
+    /** Creates a hidden window with a context request; major 0 keeps the default hints. */
+    private static long create(String label, int major, int minor, boolean core)
+    {
+        GLFW.glfwDefaultWindowHints();
+        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+        if (major > 0)
+        {
+            GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_API);
+            GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, major);
+            GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, minor);
+        }
+        if (core)
+        {
+            GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
+            GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_FORWARD_COMPAT, GLFW.GLFW_TRUE);
+        }
+        final long window = GLFW.glfwCreateWindow(320, 240, "", MemoryUtil.NULL, MemoryUtil.NULL);
+        System.out.println(label + ": " + (window == MemoryUtil.NULL ? "no window" : "window created"));
+        return window;
+    }
+
+    /** Prints the context of a window, made current then released. */
+    private static void describe(long window)
+    {
+        GLFW.glfwMakeContextCurrent(window);
+        final GLCapabilities caps = GL.createCapabilities();
+        System.out.println("  GL_VERSION: " + GL11.glGetString(GL11.GL_VERSION));
+        System.out.println("  GL_RENDERER: " + GL11.glGetString(GL11.GL_RENDERER));
+        System.out.println("  GL_SHADING_LANGUAGE_VERSION: " + GL11.glGetString(GL20.GL_SHADING_LANGUAGE_VERSION));
+        System.out.println("  OpenGL21: " + caps.OpenGL21 + ", OpenGL30: " + caps.OpenGL30
+                           + ", GL_ARB_framebuffer_object: " + caps.GL_ARB_framebuffer_object
+                           + ", glGenFramebuffers: " + (caps.glGenFramebuffers != MemoryUtil.NULL));
+        GL.setCapabilities(null);
+        GLFW.glfwMakeContextCurrent(MemoryUtil.NULL);
+    }
+
     public static void main(String[] args)
     {
         GLFWErrorCallback.createPrint(System.out).set();
@@ -267,17 +319,8 @@ public class GlfwProbe
         System.out.println("work area: " + w[0] + "x" + h[0] + " at " + x[0] + "," + y[0]);
 
         // The hints of LwjglGlfw.createWindow: OpenGL 2.1, a legacy context on macOS.
-        GLFW.glfwDefaultWindowHints();
-        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
-        GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_API);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 2);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 1);
-        final long window = GLFW.glfwCreateWindow(320, 240, "", MemoryUtil.NULL, MemoryUtil.NULL);
-        if (window == MemoryUtil.NULL)
-        {
-            System.out.println("no window with an OpenGL 2.1 context");
-        }
-        else
+        final long window = create("context of LwjglGlfw (OpenGL 2.1, legacy on macOS)", 2, 1, false);
+        if (window != MemoryUtil.NULL)
         {
             GLFW.glfwGetWindowSize(window, w, h);
             final int[] fw = new int[1];
@@ -286,22 +329,33 @@ public class GlfwProbe
             final double ratio = fw[0] / (double) w[0];
             System.out.println("window: " + w[0] + "x" + h[0] + ", framebuffer: " + fw[0] + "x" + fh[0] + ", ratio "
                                + ratio);
-            GLFW.glfwMakeContextCurrent(window);
-            final GLCapabilities caps = GL.createCapabilities();
-            System.out.println("GL_VERSION: " + GL11.glGetString(GL11.GL_VERSION));
-            System.out.println("GL_RENDERER: " + GL11.glGetString(GL11.GL_RENDERER));
-            System.out.println("GL_SHADING_LANGUAGE_VERSION: " + GL11.glGetString(GL20.GL_SHADING_LANGUAGE_VERSION));
-            System.out.println("OpenGL21: " + caps.OpenGL21 + ", OpenGL30: " + caps.OpenGL30
-                               + ", GL_ARB_framebuffer_object: " + caps.GL_ARB_framebuffer_object
-                               + ", glGenFramebuffers: " + (caps.glGenFramebuffers != MemoryUtil.NULL));
+            describe(window);
             System.out.println("reading for OQ-174 (GLFW): "
                                + (ratio <= 1.0 ? "ratio 1: this display cannot answer OQ-174"
                                                : "video mode width x ratio = " + Math.round(current.width() * ratio)
                                                  + ": equal to the panel width of system_profiler means the modes are"
                                                  + " in screen coordinates (the GLFW proposal of OQ-174 applies)"));
-            GLFW.glfwMakeContextCurrent(MemoryUtil.NULL);
             GLFW.glfwDestroyWindow(window);
         }
+        // Two other requests, to tell a refused OpenGL 2.1 context from a machine without OpenGL renderer.
+        final long other = create("default context hints", 0, 0, false);
+        if (other != MemoryUtil.NULL)
+        {
+            describe(other);
+            GLFW.glfwDestroyWindow(other);
+        }
+        final long core = create("OpenGL 3.2 core, forward compatible", 3, 2, true);
+        if (core != MemoryUtil.NULL)
+        {
+            describe(core);
+            GLFW.glfwDestroyWindow(core);
+        }
+        System.out.println("reading for OQ-190 (GLFW): "
+                           + (window != MemoryUtil.NULL ? "the OpenGL 2.1 context of the platform opens"
+                                                       : other == MemoryUtil.NULL && core == MemoryUtil.NULL
+                                                         ? "no OpenGL context at all: this machine has no OpenGL"
+                                                           + " renderer for GLFW, it cannot answer OQ-190"
+                                                         : "only the OpenGL 2.1 request fails: a finding of OQ-190"));
         GLFW.glfwTerminate();
     }
 }
@@ -420,7 +474,7 @@ fi
 say "Step 5: the LWJGL test settings on macOS (ADR-0164)"
 # Reports of an earlier run would be counted as this one's: the execution lwjgl-first-thread runs on macOS only.
 rm -rf lionengine-examples/target/surefire-reports-lwjgl lionengine-showcase/target/surefire-reports-lwjgl
-maven "5 examples showcase" 1800 -pl lionengine-examples,lionengine-showcase verify -Pplatform-tests
+maven "5 examples showcase" 900 -pl lionengine-examples,lionengine-showcase verify -Pplatform-tests
 for module in lionengine-examples lionengine-showcase; do
     count="$(ls "$module/target/surefire-reports-lwjgl"/TEST-*.xml 2>/dev/null | wc -l | tr -d ' ')"
     record "5 $module lwjgl JVM" "${count} class(es)" "reports in $module/target/surefire-reports-lwjgl (copied to reports/)"
@@ -462,6 +516,36 @@ done
         echo '```'
     done
 } > "$OUT/summary.md"
+# What the job log of mac-run.yml prints: the summary, each failed test with its message, the end of the log of each
+# failed or stopped step, and the thread dumps of the hangs.
+{
+    cat "$OUT/summary.md"
+    echo
+    echo "## Failed tests"
+    for report in $(grep -l -r -E '<(failure|error)[ >]' "$OUT/reports" 2>/dev/null); do
+        echo
+        echo "### ${report#$OUT/reports/}"
+        grep -E -A12 '<(failure|error)[ >]' "$report" | cut -c1-300
+    done
+    for log in "$OUT"/logs/*.log; do
+        step="$(basename "$log" .log)"
+        if grep -q -E "^\| $step \| (FAIL|TIMEOUT|EXITED)" "$STEPS"; then
+            echo
+            echo "## End of logs/$step.log"
+            echo '```text'
+            grep -v -E '^(Picked up|WARNING:)' "$log" | tail -n 60 | cut -c1-300
+            echo '```'
+        fi
+    done
+    for dump in "$OUT"/logs/*.threads.txt; do
+        [ -f "$dump" ] || continue
+        echo
+        echo "## Thread dumps: logs/$(basename "$dump")"
+        echo '```text'
+        head -n 600 "$dump" | cut -c1-300
+        echo '```'
+    done
+} > "$OUT/report.md"
 tar -czf "$OUT.tar.gz" -C "$(dirname "$OUT")" "$(basename "$OUT")"
 say "Done: $OUT/summary.md and $OUT.tar.gz"
 exit "$FAILED"
