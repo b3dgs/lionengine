@@ -71,7 +71,7 @@ The loop and everything it calls run on the runtime thread; only `post` and the 
 
 ## Units and Android/DEX compatibility
 
-Nanoseconds inside the loop, seconds in every callback. `System.nanoTime` to verify on API 21 (`android-compatibility.md`).
+Nanoseconds inside the loop, seconds in every callback. `System.nanoTime` verified on the Android minimum, API 26 (`android-compatibility.md`, ADR-0162).
 
 ## Dependencies
 
