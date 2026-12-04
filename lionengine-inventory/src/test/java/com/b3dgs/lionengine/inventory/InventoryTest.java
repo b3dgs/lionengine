@@ -40,74 +40,6 @@ final class InventoryTest
 {
     /** Category accepted by the filtered inventories. */
     private static final String POTION = "potion";
-    /** A free cell in {@link #cells(Inventory)}. */
-    private static final char FREE = '.';
-
-    /**
-     * Returns the letter of a reference definition.
-     *
-     * @param definition The definition.
-     * @return {@code W} sword, {@code S} shield, {@code A} armor, {@code P} potion, {@code R} arrow, {@code L} scroll.
-     */
-    private static char letter(ItemDefinition definition)
-    {
-        final String id = definition.getId();
-        final char letter;
-        if (definition == ReferenceItems.SHORT_SWORD)
-        {
-            letter = 'W';
-        }
-        else if (definition == ReferenceItems.ROUND_SHIELD)
-        {
-            letter = 'S';
-        }
-        else if (definition == ReferenceItems.LEATHER_ARMOR)
-        {
-            letter = 'A';
-        }
-        else if (definition == ReferenceItems.HEALTH_POTION)
-        {
-            letter = 'P';
-        }
-        else if (definition == ReferenceItems.ARROW)
-        {
-            letter = 'R';
-        }
-        else
-        {
-            letter = Character.toUpperCase(id.charAt(id.length() - 1));
-        }
-        return letter;
-    }
-
-    /**
-     * Returns the cells of an inventory, one text per row, one letter per cell.
-     *
-     * @param inventory The inventory.
-     * @return The rows, top first; {@code .} is a free cell.
-     */
-    private static String[] cells(Inventory inventory)
-    {
-        final String[] rows = new String[inventory.getRows()];
-        for (int row = 0; row < inventory.getRows(); row++)
-        {
-            final StringBuilder line = new StringBuilder();
-            for (int column = 0; column < inventory.getColumns(); column++)
-            {
-                final Item item = inventory.getItemAt(column, row);
-                if (item == null)
-                {
-                    line.append(FREE);
-                }
-                else
-                {
-                    line.append(letter(item.getDefinition()));
-                }
-            }
-            rows[row] = line.toString();
-        }
-        return rows;
-    }
 
     /**
      * Creates the reference backpack, empty.
@@ -223,7 +155,7 @@ final class InventoryTest
         assertArrayEquals(new String[]
         {
             "..........", "..W.....AA", "..W.....AA", "..W.....AA"
-        }, cells(inventory));
+        }, ReferenceItems.cells(inventory));
         assertSame(sword, inventory.getItemAt(2, 3));
         assertSame(armor, inventory.getItemAt(9, 1));
         assertEquals(List.of(sword, armor), inventory.getItems());
@@ -249,7 +181,7 @@ final class InventoryTest
         assertArrayEquals(new String[]
         {
             "SSP.......", "SSAA......", "..AA......", "..AA......"
-        }, cells(inventory));
+        }, ReferenceItems.cells(inventory));
     }
 
     /**
@@ -345,7 +277,7 @@ final class InventoryTest
         assertArrayEquals(new String[]
         {
             "..........", "WP........", "W.........", "W........."
-        }, cells(inventory));
+        }, ReferenceItems.cells(inventory));
         assertSame(potion, inventory.getItemAt(1, 1));
     }
 
@@ -453,7 +385,7 @@ final class InventoryTest
         assertArrayEquals(new String[]
         {
             "WSSAAPRLSS", "WSSAAAALSS", "W..AAAA...", ".....AA..."
-        }, cells(inventory));
+        }, ReferenceItems.cells(inventory));
         assertEquals(8, inventory.getItems().size());
     }
 
@@ -468,7 +400,7 @@ final class InventoryTest
         addReference(first);
         addReference(second);
 
-        assertArrayEquals(cells(first), cells(second));
+        assertArrayEquals(ReferenceItems.cells(first), ReferenceItems.cells(second));
         for (int i = 0; i < first.getItems().size(); i++)
         {
             final Item a = first.getItems().get(i);

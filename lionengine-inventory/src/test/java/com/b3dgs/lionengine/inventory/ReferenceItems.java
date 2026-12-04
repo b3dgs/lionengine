@@ -19,7 +19,8 @@ package com.b3dgs.lionengine.inventory;
 /**
  * The definitions of the reference content of {@code features/inventory.md}, built in code for the tests: sizes,
  * stacks, categories, qualities and attributes of the page; the names and the icon key are test data. The belt pouch
- * is left out (its container is the subject of batch 4, and the page gives it no quality).
+ * is left out (its container is the subject of batch 4, and the page gives it no quality). The cells of an
+ * inventory print as one letter per cell ({@link #cells(Inventory)}).
  */
 final class ReferenceItems
 {
@@ -37,6 +38,8 @@ final class ReferenceItems
     static final String ARMOR = "armor";
     /** Quality {@code common}. */
     static final String COMMON = "common";
+    /** A free cell in {@link #cells(Inventory)}. */
+    static final char FREE = '.';
     /** Short sword: weapon, 1 by 3, magic, level 4, damage 7. */
     static final ItemDefinition SHORT_SWORD = shortSword();
     /** Round shield: shield, 2 by 2, common, armor 5. */
@@ -50,6 +53,72 @@ final class ReferenceItems
     static final ItemDefinition ARROW = builder("arrow", "Arrow", "ammunition", COMMON).maxStack(99).build();
     /** Scroll: paper, 1 by 2, stacks of 10, common. */
     static final ItemDefinition SCROLL = builder("scroll", "Scroll", "paper", COMMON).size(1, 2).maxStack(10).build();
+
+    /**
+     * Returns the letter of a reference definition.
+     *
+     * @param definition The definition.
+     * @return {@code W} sword, {@code S} shield, {@code A} armor, {@code P} potion, {@code R} arrow, {@code L} scroll.
+     */
+    static char letter(ItemDefinition definition)
+    {
+        final String id = definition.getId();
+        final char letter;
+        if (definition == ReferenceItems.SHORT_SWORD)
+        {
+            letter = 'W';
+        }
+        else if (definition == ReferenceItems.ROUND_SHIELD)
+        {
+            letter = 'S';
+        }
+        else if (definition == ReferenceItems.LEATHER_ARMOR)
+        {
+            letter = 'A';
+        }
+        else if (definition == ReferenceItems.HEALTH_POTION)
+        {
+            letter = 'P';
+        }
+        else if (definition == ReferenceItems.ARROW)
+        {
+            letter = 'R';
+        }
+        else
+        {
+            letter = Character.toUpperCase(id.charAt(id.length() - 1));
+        }
+        return letter;
+    }
+
+    /**
+     * Returns the cells of an inventory, one text per row, one letter per cell.
+     *
+     * @param inventory The inventory.
+     * @return The rows, top first; {@code .} is a free cell.
+     */
+    static String[] cells(Inventory inventory)
+    {
+        final String[] rows = new String[inventory.getRows()];
+        for (int row = 0; row < inventory.getRows(); row++)
+        {
+            final StringBuilder line = new StringBuilder();
+            for (int column = 0; column < inventory.getColumns(); column++)
+            {
+                final Item item = inventory.getItemAt(column, row);
+                if (item == null)
+                {
+                    line.append(FREE);
+                }
+                else
+                {
+                    line.append(letter(item.getDefinition()));
+                }
+            }
+            rows[row] = line.toString();
+        }
+        return rows;
+    }
 
     /**
      * Returns a builder with the required values set.

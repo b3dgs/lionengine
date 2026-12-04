@@ -17,12 +17,14 @@
 package com.b3dgs.lionengine.inventory;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
- * A grid of cells holding items: placement, automatic add and stacks (REQ-INV-002, REQ-INV-003, REQ-INV-004,
- * REQ-INV-010, ADR-0170).
+ * A grid of cells holding items: placement, automatic add, stacks, sort and listeners (REQ-INV-002, REQ-INV-003,
+ * REQ-INV-004, REQ-INV-005, REQ-INV-007, REQ-INV-010, ADR-0170).
  *
  * <p>
  * The grid has {@link #getColumns()} by {@link #getRows()} cells, each at least {@code 1} and at most
@@ -40,8 +42,14 @@ import java.util.List;
  * {@link #add(Item)} pours a stackable count into the stacks of its definition that are not full, then places the
  * rest at the first free rectangle. {@link #merge(Item, Item)}, {@link #split(Item, int)},
  * {@link #count(ItemDefinition)} and {@link #take(ItemDefinition, int)} handle the stacks. Two items stack when they
- * share the same definition object and it is stackable. "Row-major order" is the order of the top-left cells, rows
- * from the top, then columns from the left; the result of every call depends only on the content.
+ * share the same definition object and it is stackable. {@link #sort()} merges the stacks and repacks the items.
+ * "Row-major order" is the order of the top-left cells, rows from the top, then columns from the left; the result of
+ * every call depends only on the content.
+ * </p>
+ *
+ * <p>
+ * {@link InventoryListener}s added with {@link #addListener(InventoryListener)} are told of every item added, removed
+ * or moved and of every count changed, synchronously, once the change call is complete.
  * </p>
  *
  * <p>
@@ -70,6 +78,8 @@ public final class Inventory
     private static final String NOT_HERE = "Item is not in this inventory";
     /** Separator of the two values of a message. */
     private static final String BY = " by ";
+    /** Default order of the sort. */
+    private static final Comparator<Item> DEFAULT_ORDER = Inventory::compareDefault;
 
     /**
      * Checks the size of a grid.
@@ -85,6 +95,38 @@ public final class Inventory
         {
             throw new IllegalArgumentException("Grid size not valid: " + columns + BY + rows);
         }
+    }
+
+    /**
+     * Compares two items in the default order of the sort: height descending, then width descending, then category,
+     * then definition id (both in the order of {@link String#compareTo(String)}), then count descending.
+     *
+     * @param first The first item.
+     * @param second The second item.
+     * @return A negative number if the first item comes first, {@code 0} if they tie, a positive number else.
+     */
+    private static int compareDefault(Item first, Item second)
+    {
+        final ItemDefinition a = first.getDefinition();
+        final ItemDefinition b = second.getDefinition();
+        int result = Integer.compare(b.getHeight(), a.getHeight());
+        if (result == 0)
+        {
+            result = Integer.compare(b.getWidth(), a.getWidth());
+        }
+        if (result == 0)
+        {
+            result = a.getCategory().compareTo(b.getCategory());
+        }
+        if (result == 0)
+        {
+            result = a.getId().compareTo(b.getId());
+        }
+        if (result == 0)
+        {
+            result = Integer.compare(second.getCount(), first.getCount());
+        }
+        return result;
     }
 
     /**
@@ -127,6 +169,8 @@ public final class Inventory
     private final List<Item> sorted = new ArrayList<>();
     /** Unmodifiable view of the items. */
     private final List<Item> items = Collections.unmodifiableList(sorted);
+    /** Listeners and the events of the current change call. */
+    private final InventoryEvents events = new InventoryEvents();
 
     /**
      * Creates an empty inventory that accepts every definition.
@@ -259,6 +303,8 @@ public final class Inventory
         if (placed)
         {
             put(item, column, row);
+            events.added(item);
+            events.flush(this);
         }
         return placed;
     }
@@ -269,18 +315,22 @@ public final class Inventory
      * @param item The item, in this inventory (never {@code null}).
      * @param column The column of the top-left cell the item covers.
      * @param row The row of the top-left cell the item covers.
-     * @return {@code true} if the item is moved (or already there), {@code false} if the cells are outside the grid or
-     *         taken by another item and nothing changed.
+     * @return {@code true} if the item is moved (or already there, which reports nothing to the listeners),
+     *         {@code false} if the cells are outside the grid or taken by another item and nothing changed.
      * @throws IllegalArgumentException If the item is {@code null} or not in this inventory.
      */
     public boolean move(Item item, int column, int row)
     {
         checkHere(item);
         final boolean moved = fits(item, column, row);
-        if (moved)
+        final int previousColumn = item.getColumn();
+        final int previousRow = item.getRow();
+        if (moved && (column != previousColumn || row != previousRow))
         {
             detach(item);
             put(item, column, row);
+            events.moved(item, previousColumn, previousRow);
+            events.flush(this);
         }
         return moved;
     }
@@ -294,7 +344,11 @@ public final class Inventory
     public void remove(Item item)
     {
         checkHere(item);
+        final int column = item.getColumn();
+        final int row = item.getRow();
         detach(item);
+        events.removed(item, column, row);
+        events.flush(this);
     }
 
     /**
@@ -324,7 +378,9 @@ public final class Inventory
             if (left > 0 && placeFirstFree(item))
             {
                 left = 0;
+                events.added(item);
             }
+            events.flush(this);
         }
         return left;
     }
@@ -352,13 +408,12 @@ public final class Inventory
         int moved = 0;
         if (source != target && source.getDefinition() == target.getDefinition())
         {
-            moved = Math.min(source.getCount(), target.getDefinition().getMaxStack() - target.getCount());
-            target.setCount(target.getCount() + moved);
-            source.setCount(source.getCount() - moved);
-            if (source.getCount() == 0 && owner == this)
+            moved = pourInto(source, target);
+            if (moved > 0 && owner == this)
             {
-                detach(source);
+                reportPoured(source, source.getCount() + moved);
             }
+            events.flush(this);
         }
         return moved;
     }
@@ -379,7 +434,10 @@ public final class Inventory
         {
             throw new IllegalArgumentException("Split count outside [1, " + (item.getCount() - 1) + "]: " + count);
         }
-        item.setCount(item.getCount() - count);
+        final int previous = item.getCount();
+        item.setCount(previous - count);
+        events.countChanged(item, previous);
+        events.flush(this);
         return new Item(item.getDefinition(), count);
     }
 
@@ -427,8 +485,100 @@ public final class Inventory
         if (taken)
         {
             takeFromStacks(definition, count);
+            events.flush(this);
         }
         return taken;
+    }
+
+    /**
+     * Sorts the inventory in the default order (REQ-INV-005, ADR-0170 decision 10).
+     *
+     * <p>
+     * The same as {@link #sort(Comparator)} with the default order: height descending, then width descending, then
+     * category, then definition id (both in the order of {@link String#compareTo(String)}), then count descending, a
+     * tie keeping the previous row-major order.
+     * </p>
+     *
+     * @return {@code true} if every item is placed in the new layout, {@code false} if one found no room and every
+     *         item is back at its cell.
+     */
+    public boolean sort()
+    {
+        return sort(DEFAULT_ORDER);
+    }
+
+    /**
+     * Sorts the inventory in a given order, all or nothing (REQ-INV-005, ADR-0170 decision 10).
+     *
+     * <p>
+     * First the stacks of one definition are merged: walking the items in row-major order, each stack that is not
+     * full is filled from the later stacks of its definition, and an emptied stack is removed and spent. Then the
+     * items are ordered by the comparator, a tie keeping the previous row-major order, and each is placed in that
+     * order at the first free rectangle, in row-major order, of the emptied grid. If one item finds no room, every
+     * item goes back to the cell it had before the sort and the call returns {@code false}; the merge stays. The
+     * filter is not checked again: every item was accepted when placed. The same content always gives the same
+     * layout. Once it is complete, the sort tells its listeners of the stacks the merge changed or emptied, in the
+     * row-major order before the sort, then of the items whose cell changed, in the order it placed them.
+     * </p>
+     *
+     * @param comparator The order of the items (never {@code null}); it must not change the inventory. An exception
+     *            it throws propagates once the merge is applied and reported, every item at its cell.
+     * @return {@code true} if every item is placed in the new layout, {@code false} if one found no room and every
+     *         item is back at its cell.
+     * @throws IllegalArgumentException If the comparator is {@code null}, or does not respect the contract of
+     *             {@link Comparator} (raised by the sort of the list, every item at its cell).
+     */
+    public boolean sort(Comparator<Item> comparator)
+    {
+        if (comparator == null)
+        {
+            throw new IllegalArgumentException("Comparator must not be null");
+        }
+        mergeStacks();
+        final List<Item> order = new ArrayList<>(sorted);
+        final boolean arranged;
+        try
+        {
+            order.sort(comparator);
+            arranged = arrange(order);
+        }
+        finally
+        {
+            events.flush(this);
+        }
+        return arranged;
+    }
+
+    /**
+     * Registers a listener, called after the listeners registered before it (ADR-0155: several observers, a game and
+     * an interface, may listen to one inventory).
+     *
+     * <p>
+     * Allowed at any time, also from a listener during a dispatch: it then receives the events from the next one.
+     * </p>
+     *
+     * @param listener The listener, not registered in this inventory yet.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered in this inventory.
+     */
+    public void addListener(InventoryListener listener)
+    {
+        events.addListener(listener);
+    }
+
+    /**
+     * Unregisters a listener.
+     *
+     * <p>
+     * Allowed at any time, also from a listener during a dispatch: it then receives the rest of the current one, and
+     * no event after it.
+     * </p>
+     *
+     * @param listener A listener registered in this inventory.
+     * @throws IllegalArgumentException If the listener is not registered in this inventory, {@code null} included.
+     */
+    public void removeListener(InventoryListener listener)
+    {
+        events.removeListener(listener);
     }
 
     /**
@@ -570,8 +720,13 @@ public final class Inventory
             final Item stack = sorted.get(i);
             if (stack.getDefinition() == definition)
             {
-                final int moved = Math.min(left, max - stack.getCount());
-                stack.setCount(stack.getCount() + moved);
+                final int previous = stack.getCount();
+                final int moved = Math.min(left, max - previous);
+                if (moved > 0)
+                {
+                    stack.setCount(previous + moved);
+                    events.countChanged(stack, previous);
+                }
                 left -= moved;
             }
         }
@@ -640,18 +795,222 @@ public final class Inventory
      */
     private int takeFrom(int index, Item stack, int part)
     {
-        final int rest = stack.getCount() - part;
+        final int previous = stack.getCount();
+        final int rest = previous - part;
         stack.setCount(rest);
         final int next;
         if (rest == 0)
         {
+            final int column = stack.getColumn();
+            final int row = stack.getRow();
             detach(stack);
+            events.removed(stack, column, row);
             next = index;
         }
         else
         {
+            events.countChanged(stack, previous);
             next = index + 1;
         }
         return next;
+    }
+
+    /**
+     * Pours as much of a stack as fits into another stack of the same definition, the target being in this inventory.
+     * The target change is reported; the source is only changed.
+     *
+     * @param source The stack poured.
+     * @param target The stack filled.
+     * @return The count moved.
+     */
+    private int pourInto(Item source, Item target)
+    {
+        final int previous = target.getCount();
+        final int moved = Math.min(source.getCount(), target.getDefinition().getMaxStack() - previous);
+        if (moved > 0)
+        {
+            target.setCount(previous + moved);
+            source.setCount(source.getCount() - moved);
+            events.countChanged(target, previous);
+        }
+        return moved;
+    }
+
+    /**
+     * Reports a stack of this inventory poured into another one: removed and spent when emptied, else its count
+     * changed.
+     *
+     * @param source The stack poured, in this inventory.
+     * @param previous Its count before.
+     */
+    private void reportPoured(Item source, int previous)
+    {
+        if (source.getCount() == 0)
+        {
+            final int column = source.getColumn();
+            final int row = source.getRow();
+            detach(source);
+            events.removed(source, column, row);
+        }
+        else
+        {
+            events.countChanged(source, previous);
+        }
+    }
+
+    /**
+     * Merges the stacks of each definition: walking the items in row-major order, each stack that is not full is
+     * filled from the later stacks of its definition; an emptied stack is removed. The changes are queued once the
+     * merge is done, in the row-major order before it: a stack emptied as removed, another changed stack with its
+     * count before the merge.
+     */
+    private void mergeStacks()
+    {
+        final int size = sorted.size();
+        final Item[] before = sorted.toArray(new Item[size]);
+        final int[] counts = new int[size];
+        final int[] keys = new int[size];
+        for (int i = 0; i < size; i++)
+        {
+            counts[i] = before[i].getCount();
+            keys[i] = keyOf(before[i]);
+        }
+        for (int i = 0; i < sorted.size(); i++)
+        {
+            fillFromLater(i);
+        }
+        for (int i = 0; i < size; i++)
+        {
+            reportMerged(before[i], counts[i], keys[i]);
+        }
+    }
+
+    /**
+     * Fills a stack from the later stacks of its definition, in row-major order, removing the emptied ones without
+     * reporting anything.
+     *
+     * @param index The index of the stack in the list of items.
+     */
+    private void fillFromLater(int index)
+    {
+        final Item target = sorted.get(index);
+        final ItemDefinition definition = target.getDefinition();
+        final int max = definition.getMaxStack();
+        int later = index + 1;
+        while (later < sorted.size() && target.getCount() < max)
+        {
+            final Item source = sorted.get(later);
+            if (source.getDefinition() == definition)
+            {
+                final int moved = Math.min(source.getCount(), max - target.getCount());
+                target.setCount(target.getCount() + moved);
+                source.setCount(source.getCount() - moved);
+            }
+            if (source.getCount() == 0)
+            {
+                detach(source);
+            }
+            else
+            {
+                later++;
+            }
+        }
+    }
+
+    /**
+     * Reports what the merge of a sort did to an item: removed when emptied, its count changed when it differs.
+     *
+     * @param item The item, as it was before the merge.
+     * @param count Its count before the merge.
+     * @param key Its row-major key before the merge.
+     */
+    private void reportMerged(Item item, int count, int key)
+    {
+        if (item.getCount() == 0)
+        {
+            events.removed(item, key % columns, key / columns);
+        }
+        else if (item.getCount() != count)
+        {
+            events.countChanged(item, count);
+        }
+    }
+
+    /**
+     * Places the items in an order at the first free rectangle of the emptied grid, or puts every item back at its cell
+     * when one finds no room. The moves are queued, in the order of the placement.
+     *
+     * @param order The items of this inventory, in the order of the placement.
+     * @return {@code true} if every item was placed, {@code false} if every item is back at its cell.
+     */
+    private boolean arrange(List<Item> order)
+    {
+        final int size = order.size();
+        final int[] keys = new int[size];
+        for (int i = 0; i < size; i++)
+        {
+            keys[i] = keyOf(order.get(i));
+        }
+        clear();
+        int placed = 0;
+        while (placed < size && placeFirstFree(order.get(placed)))
+        {
+            placed++;
+        }
+        final boolean arranged = placed == size;
+        if (arranged)
+        {
+            reportMoves(order, keys);
+        }
+        else
+        {
+            restore(order, keys);
+        }
+        return arranged;
+    }
+
+    /**
+     * Queues the moves of the items placed by a sort, in the order of the placement.
+     *
+     * @param order The items, in the order of the placement.
+     * @param keys The row-major key of each item before the sort.
+     */
+    private void reportMoves(List<Item> order, int[] keys)
+    {
+        final int size = order.size();
+        for (int i = 0; i < size; i++)
+        {
+            final Item item = order.get(i);
+            final int key = keys[i];
+            if (keyOf(item) != key)
+            {
+                events.moved(item, key % columns, key / columns);
+            }
+        }
+    }
+
+    /**
+     * Puts every item back at the cell it had before a sort, on the emptied grid.
+     *
+     * @param order The items.
+     * @param keys The row-major key of each item before the sort.
+     */
+    private void restore(List<Item> order, int[] keys)
+    {
+        clear();
+        final int size = order.size();
+        for (int i = 0; i < size; i++)
+        {
+            put(order.get(i), keys[i] % columns, keys[i] / columns);
+        }
+    }
+
+    /**
+     * Frees every cell and empties the list of items, leaving the place of each item as it was.
+     */
+    private void clear()
+    {
+        Arrays.fill(cells, null);
+        sorted.clear();
     }
 }

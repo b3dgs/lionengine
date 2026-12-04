@@ -20,8 +20,9 @@
  * ({@link com.b3dgs.lionengine.inventory.ItemDefinition}, built in code with an
  * {@link com.b3dgs.lionengine.inventory.ItemDefinitionBuilder}), items with a count
  * ({@link com.b3dgs.lionengine.inventory.Item}), and the grid of cells that holds them
- * ({@link com.b3dgs.lionengine.inventory.Inventory}): placement, automatic add and stacks, with an optional filter
- * ({@link com.b3dgs.lionengine.inventory.ItemFilter}). A catalog
+ * ({@link com.b3dgs.lionengine.inventory.Inventory}): placement, automatic add, stacks and sort, with an optional
+ * filter ({@link com.b3dgs.lionengine.inventory.ItemFilter}) and listeners of its changes
+ * ({@link com.b3dgs.lionengine.inventory.InventoryListener}). A catalog
  * ({@link com.b3dgs.lionengine.inventory.ItemCatalog}, read from a {@code lionengine.items} file by an
  * {@link com.b3dgs.lionengine.inventory.ItemCatalogLoader}) holds the definitions with the qualities and attributes
  * they name, and an {@link com.b3dgs.lionengine.inventory.ItemDescriber} turns an item into colored description lines.
