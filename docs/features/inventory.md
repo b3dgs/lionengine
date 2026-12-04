@@ -39,17 +39,17 @@ Every rule below is a decision of ADR-0170 (number in brackets), accepted with t
 
 One catalog, used by every example of this page and of [`inventory-ui.md`](inventory-ui.md), so that a reader compares them:
 
-| Id | Category | Cells | Stack | Notes |
-|---|---|---|---|---|
-| `short_sword` | `weapon` | 1 by 3 | 1 | quality `magic`; attributes `level` 4, `damage` 7 |
-| `round_shield` | `shield` | 2 by 2 | 1 | quality `common`; attribute `armor` 5 |
-| `leather_armor` | `armor` | 2 by 3 | 1 | quality `rare`; attributes `level` 6, `armor` 12 |
-| `health_potion` | `potion` | 1 by 1 | 20 | quality `common` |
-| `arrow` | `ammunition` | 1 by 1 | 99 | quality `common` |
-| `scroll` | `paper` | 1 by 2 | 10 | quality `common` |
-| `belt_pouch` | `pocket` | 2 by 2 | 1 | container of 4 by 2 cells accepting `potion` and `paper` |
+| Id | Name | Category | Cells | Stack | Notes |
+|---|---|---|---|---|---|
+| `short_sword` | Short sword | `weapon` | 1 by 3 | 1 | quality `magic`; attributes `level` 4, `damage` 7 |
+| `round_shield` | Round shield | `shield` | 2 by 2 | 1 | quality `common`; attribute `armor` 5 |
+| `leather_armor` | Leather armor | `armor` | 2 by 3 | 1 | quality `rare`; attributes `level` 6, `armor` 12 |
+| `health_potion` | Health potion | `potion` | 1 by 1 | 20 | quality `common` |
+| `arrow` | Arrow | `ammunition` | 1 by 1 | 99 | quality `common` |
+| `scroll` | Scroll | `paper` | 1 by 2 | 10 | quality `common` |
+| `belt_pouch` | Belt pouch | `pocket` | 2 by 2 | 1 | quality `common`; container of 4 by 2 cells accepting `potion` and `paper` |
 
-Qualities `common` (white), `magic` (blue), `rare` (yellow). The backpack is 10 columns by 4 rows; the equipment has the slots `weapon`, `shield` and `armor`.
+Qualities `common` (white), `magic` (blue), `rare` (yellow). Each item has one icon, the whole image keyed `inventory/<id>.png` (`inventory/short_sword.png`), until [`inventory-ui.md`](inventory-ui.md) ships the images of its demonstrator, and one description line, written by batch 2 in the reference catalog file ([ADR-0173](../decisions/0173-inventory-reference-content-names-icons-descriptions.md)). The backpack is 10 columns by 4 rows; the equipment has the slots `weapon`, `shield` and `armor`.
 
 ## Envisaged APIs / contracts
 
@@ -99,7 +99,7 @@ Cells, counts (`int`); attribute numbers (`double`); colors (`int`, packed `0xAA
 
 Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
-- Batch 1, the grid and the items (2026-12-04, [ADR-0172](../decisions/0172-inventory-batch-1-grid-items-and-stacks-details.md)): the module `inventory` is declared (on `core`; `resources` joins with the catalog loader of batch 2); `ItemDefinition` built in code with `ItemDefinitionBuilder`, `Item`, `ItemFilter` and `Inventory` with placement, automatic add and stacks. `ItemDefinitionTest`, `ItemTest` and `InventoryTest` cover every rule and refusal; the allocation test of the queries (a placement asked, the item at a cell, the counts, walking the items) reports 0 bytes; `InventoryExample` fills the reference backpack and logs its cells. ADR-0172 records the details the page leaves open: the values a definition built in code requires, `canPlace` for an item of the inventory, the spent item (count 0 once its whole count went into other stacks), which items each call takes, and the count above the largest `int`. Gap: the reference content gives the belt pouch no quality, and no item a display name, an icon or description lines (`OQ-204`, before batch 2); the tests and the example use their own names and icon keys and leave the pouch out.
+- Batch 1, the grid and the items (2026-12-04, [ADR-0172](../decisions/0172-inventory-batch-1-grid-items-and-stacks-details.md)): the module `inventory` is declared (on `core`; `resources` joins with the catalog loader of batch 2); `ItemDefinition` built in code with `ItemDefinitionBuilder`, `Item`, `ItemFilter` and `Inventory` with placement, automatic add and stacks. `ItemDefinitionTest`, `ItemTest` and `InventoryTest` cover every rule and refusal; the allocation test of the queries (a placement asked, the item at a cell, the counts, walking the items) reports 0 bytes; `InventoryExample` fills the reference backpack and logs its cells. ADR-0172 records the details the page leaves open: the values a definition built in code requires, `canPlace` for an item of the inventory, the spent item (count 0 once its whole count went into other stacks), which items each call takes, and the count above the largest `int`. The reference content lacked the quality of the belt pouch and the names, icons and description lines of the items (`OQ-204`); [ADR-0173](../decisions/0173-inventory-reference-content-names-icons-descriptions.md) completes it (the owner's answer, the same day). The tests and the example of batch 1 leave the pouch out.
 
 ## Acceptance criteria
 
