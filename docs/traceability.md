@@ -221,9 +221,9 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-INV-003 | Must | VALIDATED | ADR-0170, ADR-0172 | — | `InventoryTest`, `InventoryExampleTest` | verified by tests |
 | REQ-INV-004 | Must | VALIDATED | ADR-0170, ADR-0172 | — | `InventoryTest`, `ItemTest`, `InventoryExampleTest` | verified by tests |
 | REQ-INV-005 | Should | VALIDATED | ADR-0170, ADR-0175 | — | `InventorySortTest` (layout of the reference backpack, room freed, failed sort, second sort, the game's order), `InventorySortExampleTest` | verified by tests |
-| REQ-INV-006 | Should | VALIDATED | ADR-0170 | — | — | no test yet |
-| REQ-INV-007 | Should | VALIDATED | ADR-0170, ADR-0175 | — | `InventorySortTest` (order of the events of each call, registration and change during a dispatch, listener exception, no allocation per event; the inventory part, the equipment with batch 4) | inventory part verified by tests |
-| REQ-INV-008 | Should | VALIDATED | ADR-0170 | — | — | no test yet |
+| REQ-INV-006 | Should | VALIDATED | ADR-0170, ADR-0176 | — | `ContainerTest` (content created with the item, kept across moves, inventories, a slot and sorts, a pocket refused in a pocket, refused categories), `PocketExampleTest` | verified by tests |
+| REQ-INV-007 | Should | VALIDATED | ADR-0170, ADR-0175, ADR-0176 | — | `InventorySortTest` (order of the events of each call, registration and change during a dispatch, listener exception, no allocation per event), `EquipmentTest` (the same for an equipment; its two events, added and removed, ADR-0176 decision 6), `ContainerTest` (the listeners of a pocket content) | verified by tests |
+| REQ-INV-008 | Should | VALIDATED | ADR-0170, ADR-0176 | — | `EquipmentTest` (accepted and refused categories, the replaced item returned, an item already placed refused, unequip), `PocketExampleTest` | verified by tests |
 | REQ-INV-009 | Should | VALIDATED | ADR-0170, ADR-0174 | — | `ItemDescriberTest` (the default lines and colors, an overridden value, the number formats whatever the locale, a game describer), `ItemCatalogExampleTest` | verified by tests |
 | REQ-INV-010 | Must | VALIDATED | ADR-0170, ADR-0172 | — | `InventoryTest` (allocation of the queries, 0 bytes), `scripts/check-modules.py` | verified by tests |
 | REQ-INV-011 | Must | VALIDATED | ADR-0171 | — | — | no test yet |

@@ -760,8 +760,8 @@ final class InventoryTest
     }
 
     /**
-     * The queries allocate nothing in steady state: a placement asked, the item at a cell, the counts, walking the
-     * items and reading their attributes (REQ-INV-010, ADR-0170 decision 14).
+     * The queries allocate nothing in steady state: a placement asked (in a pocket content too), the item at a cell,
+     * the counts, walking the items and reading their attributes (REQ-INV-010, ADR-0170 decision 14).
      */
     @Test
     void testNoAllocation()
@@ -773,6 +773,8 @@ final class InventoryTest
         final Item held = new Item(ReferenceItems.SHORT_SWORD);
         final Item potion = new Item(ReferenceItems.HEALTH_POTION, 3);
         final Item placed = inventory.getItemAt(0, 0);
+        final Item pouch = new Item(ReferenceItems.BELT_POUCH);
+        final Inventory pocket = pouch.getContent();
         final int[] result = new int[1];
 
         final long allocated = AllocationMeasure.steadyState(() ->
@@ -786,6 +788,8 @@ final class InventoryTest
                 sum += inventory.canPlace(placed, column, row) ? 1 : 0;
                 sum += belt.canPlace(potion, column % 4, row % 2) ? 1 : 0;
                 sum += belt.canPlace(held, 0, 0) ? 1 : 0;
+                sum += pocket.canPlace(potion, column % 4, row % 2) ? 1 : 0;
+                sum += pocket.canPlace(pouch, 0, 0) ? 1 : 0;
                 sum += inventory.getItemAt(column, row) == null ? 0 : 1;
                 sum += inventory.count(ReferenceItems.ARROW) + inventory.count(ReferenceItems.ROUND_SHIELD);
                 final List<Item> items = inventory.getItems();

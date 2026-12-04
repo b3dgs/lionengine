@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.inventory.ItemDefinitionBuilder;
  *
  * <p>
  * The cells print as one line per row, one letter per cell: {@code W} short sword, {@code A} leather armor, {@code S}
- * round shield, {@code P} health potion, {@code R} arrow, {@code L} scroll, and {@code .} for a free cell.
+ * round shield, {@code P} health potion, {@code R} arrow, {@code L} scroll, {@code B} belt pouch, and {@code .} for a
+ * free cell.
  * </p>
  *
  * @since 11.0.0
@@ -64,6 +65,8 @@ public final class InventoryExample
     public static final ItemDefinition ARROW = arrow();
     /** Scroll: paper of 1 by 2 cells, stacks of 10, common. */
     public static final ItemDefinition SCROLL = scroll();
+    /** Belt pouch: a pocket of 2 by 2 cells, common, holding a grid of 4 by 2 cells for potions and paper. */
+    public static final ItemDefinition BELT_POUCH = beltPouch();
 
     /** Attribute {@code level}. */
     private static final String LEVEL = "level";
@@ -71,6 +74,10 @@ public final class InventoryExample
     private static final String ARMOR = "armor";
     /** Quality {@code common}. */
     private static final String COMMON = "common";
+    /** Category {@code potion}. */
+    private static final String POTION = "potion";
+    /** Category {@code paper}. */
+    private static final String PAPER = "paper";
     /** Height of the short sword and of the leather armor, in cells. */
     private static final int TALL = 3;
     /** Level of the short sword. */
@@ -107,6 +114,8 @@ public final class InventoryExample
     private static final int SHIELD_ROW = 2;
     /** Column where the split scrolls are placed. */
     private static final int SCROLL_COLUMN = 5;
+    /** Columns of the grid of the belt pouch. */
+    private static final int POUCH_COLUMNS = 4;
     /** Column asked for the leather armor. */
     private static final int ASKED_COLUMN = 6;
     /** The reference definitions, in the order of {@link #LETTERS}. */
@@ -115,9 +124,10 @@ public final class InventoryExample
                                                                     ROUND_SHIELD,
                                                                     HEALTH_POTION,
                                                                     ARROW,
-                                                                    SCROLL);
+                                                                    SCROLL,
+                                                                    BELT_POUCH);
     /** Letter of each definition of {@link #DEFINITIONS} in the printed cells. */
-    private static final String LETTERS = "WASPRL";
+    private static final String LETTERS = "WASPRLB";
 
     /**
      * Returns a builder with the values every reference definition gives.
@@ -181,7 +191,7 @@ public final class InventoryExample
      */
     private static ItemDefinition healthPotion()
     {
-        return builder("health_potion", "Health potion", "potion", COMMON).maxStack(POTION_STACK).build();
+        return builder("health_potion", "Health potion", POTION, COMMON).maxStack(POTION_STACK).build();
     }
 
     /**
@@ -201,7 +211,21 @@ public final class InventoryExample
      */
     private static ItemDefinition scroll()
     {
-        return builder("scroll", "Scroll", "paper", COMMON).size(1, 2).maxStack(SCROLL_STACK).build();
+        return builder("scroll", "Scroll", PAPER, COMMON).size(1, 2).maxStack(SCROLL_STACK).build();
+    }
+
+    /**
+     * Builds the belt pouch.
+     *
+     * @return The definition.
+     */
+    private static ItemDefinition beltPouch()
+    {
+        return builder("belt_pouch", "Belt pouch", "pocket", COMMON).size(2, 2)
+                                                                    .container(POUCH_COLUMNS,
+                                                                               2,
+                                                                               List.of(POTION, PAPER))
+                                                                    .build();
     }
 
     /**

@@ -22,7 +22,9 @@
  * ({@link com.b3dgs.lionengine.inventory.Item}), and the grid of cells that holds them
  * ({@link com.b3dgs.lionengine.inventory.Inventory}): placement, automatic add, stacks and sort, with an optional
  * filter ({@link com.b3dgs.lionengine.inventory.ItemFilter}) and listeners of its changes
- * ({@link com.b3dgs.lionengine.inventory.InventoryListener}). A catalog
+ * ({@link com.b3dgs.lionengine.inventory.InventoryListener}). A container item, a pocket, owns an inventory of its own,
+ * and an {@link com.b3dgs.lionengine.inventory.Equipment} holds one item per named slot, with its listeners
+ * ({@link com.b3dgs.lionengine.inventory.EquipmentListener}). A catalog
  * ({@link com.b3dgs.lionengine.inventory.ItemCatalog}, read from a {@code lionengine.items} file by an
  * {@link com.b3dgs.lionengine.inventory.ItemCatalogLoader}) holds the definitions with the qualities and attributes
  * they name, and an {@link com.b3dgs.lionengine.inventory.ItemDescriber} turns an item into colored description lines.

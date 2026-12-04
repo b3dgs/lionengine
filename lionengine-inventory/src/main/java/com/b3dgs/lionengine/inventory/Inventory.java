@@ -38,7 +38,8 @@ import java.util.List;
  * {@link #canPlace(Item, int, int)} answers without changing anything; {@link #place(Item, int, int)} puts an item
  * that is nowhere at a cell, {@link #move(Item, int, int)} changes the cell of an item of this inventory (its own cells
  * count as free), {@link #remove(Item)} takes it out. A refused placement or move (occupied cells, cells outside the
- * grid, an item placed elsewhere or spent, a definition the filter refuses) returns {@code false} and changes nothing.
+ * grid, an item placed elsewhere, in a slot of an {@link Equipment} or spent, a definition the filter refuses)
+ * returns {@code false} and changes nothing.
  * {@link #add(Item)} pours a stackable count into the stacks of its definition that are not full, then places the
  * rest at the first free rectangle. {@link #merge(Item, Item)}, {@link #split(Item, int)},
  * {@link #count(ItemDefinition)} and {@link #take(ItemDefinition, int)} handle the stacks. Two items stack when they
@@ -54,9 +55,11 @@ import java.util.List;
  *
  * <p>
  * An inventory may carry an {@link ItemFilter}, checked by {@link #canPlace(Item, int, int)},
- * {@link #place(Item, int, int)} and {@link #add(Item)}. A {@code null} argument, a cell out of the grid given to
- * {@link #getItemAt(int, int)}, or an item that is not in this inventory given to {@link #move(Item, int, int)},
- * {@link #remove(Item)} or {@link #split(Item, int)} is an {@link IllegalArgumentException}, and nothing is changed.
+ * {@link #place(Item, int, int)} and {@link #add(Item)}. The content of a container item ({@link Item#getContent()})
+ * is an inventory whose filter refuses every container item and the categories the container does not accept. A
+ * {@code null} argument, a cell out of the grid given to {@link #getItemAt(int, int)}, or an item that is not in this
+ * inventory given to {@link #move(Item, int, int)}, {@link #remove(Item)} or {@link #split(Item, int)} is an
+ * {@link IllegalArgumentException}, and nothing is changed.
  * </p>
  *
  * <p>
@@ -268,8 +271,8 @@ public final class Inventory
      *
      * <p>
      * For an item that is nowhere, the answer of {@link #place(Item, int, int)}; for an item of this inventory, the
-     * answer of {@link #move(Item, int, int)}, its own cells counting as free; for an item of another inventory or a
-     * spent item, {@code false}. Allocates nothing.
+     * answer of {@link #move(Item, int, int)}, its own cells counting as free; for an item of another inventory, an
+     * item in a slot of an equipment or a spent item, {@code false}. Allocates nothing.
      * </p>
      *
      * @param item The item (never {@code null}).
@@ -281,8 +284,7 @@ public final class Inventory
     public boolean canPlace(Item item, int column, int row)
     {
         checkItem(item);
-        final Inventory owner = item.getInventory();
-        return (owner == null || owner == this) && isAccepted(item) && fits(item, column, row);
+        return (item.getInventory() == this || item.isNowhere()) && isAccepted(item) && fits(item, column, row);
     }
 
     /**
@@ -292,14 +294,14 @@ public final class Inventory
      * @param column The column of the top-left cell the item covers.
      * @param row The row of the top-left cell the item covers.
      * @return {@code true} if the item is placed, {@code false} if it is refused (an item already in an inventory, this
-     *         one included, a spent item, cells outside the grid or occupied, a definition the filter refuses) and
-     *         nothing changed.
+     *         one included, or in a slot, a spent item, cells outside the grid or occupied, a definition the filter
+     *         refuses) and nothing changed.
      * @throws IllegalArgumentException If the item is {@code null}.
      */
     public boolean place(Item item, int column, int row)
     {
         checkItem(item);
-        final boolean placed = item.getInventory() == null && isAccepted(item) && fits(item, column, row);
+        final boolean placed = item.isNowhere() && isAccepted(item) && fits(item, column, row);
         if (placed)
         {
             put(item, column, row);
@@ -363,15 +365,15 @@ public final class Inventory
      *
      * @param item The item (never {@code null}).
      * @return The count that found no room: {@code 0} when everything is stored, else the count the item keeps, the
-     *         item staying nowhere. An item already in an inventory (this one included) or refused by the filter keeps
-     *         its whole count, which is returned, and nothing changes; a spent item returns {@code 0}.
+     *         item staying nowhere. An item already in an inventory (this one included) or in a slot, or refused by the
+     *         filter, keeps its whole count, which is returned, and nothing changes; a spent item returns {@code 0}.
      * @throws IllegalArgumentException If the item is {@code null}.
      */
     public int add(Item item)
     {
         checkItem(item);
         int left = item.getCount();
-        if (item.getInventory() == null && isAccepted(item))
+        if (item.isNowhere() && isAccepted(item))
         {
             left = pour(item.getDefinition(), left);
             item.setCount(left);
@@ -394,16 +396,16 @@ public final class Inventory
      * @return The count moved, from {@code 0} to the count of the source: {@code 0} when the two items are the same,
      *         have different definitions, or the target is full.
      * @throws IllegalArgumentException If an item is {@code null}, the target is not in this inventory, or the source
-     *             is in another inventory; nothing is changed.
+     *             is in another inventory or in a slot; nothing is changed.
      */
     public int merge(Item source, Item target)
     {
         checkItem(source);
         checkHere(target);
         final Inventory owner = source.getInventory();
-        if (owner != null && owner != this)
+        if (owner != this && !source.isNowhere())
         {
-            throw new IllegalArgumentException("Source is in another inventory");
+            throw new IllegalArgumentException("Source is in another inventory or in a slot");
         }
         int moved = 0;
         if (source != target && source.getDefinition() == target.getDefinition())
