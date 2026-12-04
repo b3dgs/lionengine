@@ -38,7 +38,7 @@ A feature page is the entry point of an implementation batch: it restates every 
 
 Where the implementation stands, batch by batch: the numbers are those of the "Batches" section of each page. Every batch updates its row in the pull request that implements it, so the merged table always tells the next agent where to start. Details of a finished batch are in the "State" section of its page. A row holds only the batch numbers with their date and ADR or pull request: what a batch delivered is written once, in that "State" section, never here.
 
-Next batch: [`inventory-ui.md`](inventory-ui.md) batch 1, panels and their drawing (Opus, effort `xhigh`); then its batches 2 and 3. The last batch done: [`inventory.md`](inventory.md) batch 4, pockets and equipment, on 2026-12-04 ([ADR-0176](../decisions/0176-inventory-batch-4-pockets-and-equipment-details.md)), which completes that page. Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to start. Waiting, not next: [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the device measures run by the owner ([`review-follow-ups.md`](review-follow-ups.md) batch 2, the Android benchmark of [`ecs.md`](ecs.md)), and the runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`, postponed by the owner on 2026-12-03).
+Next batch: [`inventory-ui.md`](inventory-ui.md) batch 2, pick and place (Opus, effort `high`); then its batch 3. The last batch done: [`inventory-ui.md`](inventory-ui.md) batch 1, panels and their drawing, on 2026-12-04 ([ADR-0177](../decisions/0177-inventory-ui-batch-1-panels-and-drawing-details.md)), which declares the module. Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to start. Waiting, not next: [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the device measures run by the owner ([`review-follow-ups.md`](review-follow-ups.md) batch 2, the Android benchmark of [`ecs.md`](ecs.md)), and the runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`, postponed by the owner on 2026-12-03).
 
 | Phase | Page | Batches | Done | Remaining |
 |---|---|---|---|---|
@@ -67,9 +67,9 @@ Next batch: [`inventory-ui.md`](inventory-ui.md) batch 1, panels and their drawi
 | 5 | [`network.md`](network.md) | 7 | 1 (2026-11-30, ADR-0100), 2 (2026-11-30, ADR-0101), 3 (2026-11-30, ADR-0103), 4 (2026-11-30, ADR-0106), 5 (2026-11-30, ADR-0108), 6 (2026-11-30, ADR-0109), 7 (2026-12-01, ADR-0110) | none |
 | 5 | [`multiplayer.md`](multiplayer.md) | 7 | 1 (2026-12-01, ADR-0113), 2 (2026-12-01, ADR-0115), 3 (2026-12-01, ADR-0118), 4 (2026-12-01, ADR-0123), 5 (2026-12-01, ADR-0125), 6 (2026-12-01, ADR-0128), 7 (2026-12-01, ADR-0130) | none |
 | 5 | [`inventory.md`](inventory.md) | 4 | all: 1 (2026-12-04, ADR-0172), 2 (2026-12-04, ADR-0174), 3 (2026-12-04, ADR-0175), 4 (2026-12-04, ADR-0176) | none |
-| 5 | [`inventory-ui.md`](inventory-ui.md) | 3 | none (VALIDATED on 2026-12-04, ADR-0171) | 1 to 3 |
+| 5 | [`inventory-ui.md`](inventory-ui.md) | 3 | 1 (2026-12-04, ADR-0177) | 2, 3 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
 
 Every page here is summarized for readers in [`../engine-features.md`](../engine-features.md); a batch that changes a capability updates that summary too (checked by `scripts/check-docs.py` for links).
 
-Every module has its page; [`inventory-ui.md`](inventory-ui.md) describes a module that is specified and not declared yet (declared by its first batch). New pages start from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md).
+Every module has its page. New pages start from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md).

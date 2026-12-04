@@ -31,6 +31,7 @@
         <module>lionengine-physics</module>
         <module>lionengine-pathfinding</module>
         <module>lionengine-inventory</module>
+        <module>lionengine-inventory-ui</module>
         <module>lionengine-tilemap</module>
         <module>lionengine-camera</module>
         <module>lionengine-input-api</module>

@@ -16,7 +16,8 @@
  */
 
 /**
- * Examples of the {@code inventory} module: the reference backpack filled with the reference items, printed cell by
- * cell.
+ * Examples of the {@code inventory} and {@code inventory-ui} modules: the reference backpack filled with the reference
+ * items and printed cell by cell, the reference catalog file, the sort, a pocket and equipment, and the backpack drawn
+ * in a panel.
  */
 package com.b3dgs.lionengine.examples.inventory;

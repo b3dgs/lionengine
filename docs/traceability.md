@@ -226,8 +226,8 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-INV-008 | Should | VALIDATED | ADR-0170, ADR-0176 | — | `EquipmentTest` (accepted and refused categories, the replaced item returned, an item already placed refused, unequip), `PocketExampleTest` | verified by tests |
 | REQ-INV-009 | Should | VALIDATED | ADR-0170, ADR-0174 | — | `ItemDescriberTest` (the default lines and colors, an overridden value, the number formats whatever the locale, a game describer), `ItemCatalogExampleTest` | verified by tests |
 | REQ-INV-010 | Must | VALIDATED | ADR-0170, ADR-0172 | — | `InventoryTest` (allocation of the queries, 0 bytes), `scripts/check-modules.py` | verified by tests |
-| REQ-INV-011 | Must | VALIDATED | ADR-0171 | — | — | no test yet |
-| REQ-INV-012 | Must | VALIDATED | ADR-0171 | — | — | no test yet |
+| REQ-INV-011 | Must | VALIDATED | ADR-0171, ADR-0177 | — | `PanelLayoutTest` (the reference file, each refusal with its line and field, the layout built in code), `InventoryPanelTest` (the bindings and their refusals) | partially verified (batch 1; the screen of batch 2 remains) |
+| REQ-INV-012 | Must | VALIDATED | ADR-0171, ADR-0177 | — | `InventoryPanelTest` (the recorded commands of the reference backpack, a hidden panel, the images released at the close, no allocation per frame), `UiStyleTest`, `InventoryPanelExampleTest` | partially verified (batch 1; the highlight and the held item of batch 2 remain) |
 | REQ-INV-013 | Must | VALIDATED | ADR-0171 | — | — | no test yet |
 | REQ-INV-014 | Should | VALIDATED | ADR-0171 | — | — | no test yet |
 | REQ-INV-015 | Should | VALIDATED | ADR-0171 | — | — | no test yet |

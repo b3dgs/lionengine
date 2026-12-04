@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-04",
+  "comment": "Reference backpack panel layout of the inventory interface tests (features/inventory-ui.md, ADR-0171, ADR-0177), written for the project; the examples keep a copy."
+}
