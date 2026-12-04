@@ -23,20 +23,30 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The images of a panel, acquired from the cache when the panel is created and released when it is closed: the
- * background, the cell images of the grid areas and the icons of the item definitions, each key acquired once
- * (REQ-INV-012, ADR-0171 decision 4, ADR-0177).
+ * background, the cell images of the grid areas and the icons of the item definitions, each key acquired once, and the
+ * white pixel of the highlight (REQ-INV-012, ADR-0171 decision 4, ADR-0177, ADR-0178).
  */
 final class PanelImages
 {
+    /** Opaque white color of the white pixel. */
+    private static final int WHITE = 0xFFFFFFFF;
+    /** Key of the white pixel, from which no resource is read. */
+    private static final ResourceKey WHITE_PIXEL = new ResourceKey("lionengine/inventory-ui/white-pixel");
+    /** Discriminator of the white pixel. */
+    private static final String WHITE_DISCRIMINATOR = "white";
+
     /** The images by resource key. */
     private final Map<String, Image> images = new HashMap<>();
     /** The images in the order of their acquisition, released in that order. */
     private final List<Image> acquired = new ArrayList<>();
+    /** The image of one opaque white pixel, {@code null} once released. */
+    private Image whitePixel;
 
     /**
      * Acquires the images of a panel; on a failure, releases those already acquired before the exception propagates.
@@ -76,6 +86,7 @@ final class PanelImages
             {
                 acquire(cache, definitions.get(i).getIcon());
             }
+            whitePixel = acquireWhite(cache);
             complete = true;
         }
         finally
@@ -104,6 +115,39 @@ final class PanelImages
     }
 
     /**
+     * Acquires the image of one opaque white pixel: adds it to the cache, or acquires it when another panel added it.
+     *
+     * @param cache The image cache.
+     * @return The image.
+     */
+    private Image acquireWhite(ImageCache cache)
+    {
+        final Image image;
+        if (cache.has(WHITE_PIXEL, WHITE_DISCRIMINATOR))
+        {
+            image = cache.acquire(WHITE_PIXEL, WHITE_DISCRIMINATOR);
+        }
+        else
+        {
+            final PixelBuffer pixel = new PixelBuffer(1, 1);
+            pixel.setPixel(0, 0, WHITE);
+            image = cache.add(WHITE_PIXEL, WHITE_DISCRIMINATOR, pixel);
+        }
+        acquired.add(image);
+        return image;
+    }
+
+    /**
+     * Returns the image of one opaque white pixel.
+     *
+     * @return The image, {@code null} once released.
+     */
+    Image getWhite()
+    {
+        return whitePixel;
+    }
+
+    /**
      * Returns the image of a key. Allocates nothing.
      *
      * @param key The resource key of the image.
@@ -126,5 +170,6 @@ final class PanelImages
         }
         acquired.clear();
         images.clear();
+        whitePixel = null;
     }
 }

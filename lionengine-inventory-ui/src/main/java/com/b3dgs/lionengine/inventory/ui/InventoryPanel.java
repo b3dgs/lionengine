@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * A {@link PanelLayout} placed on the frame, showing the inventories bound to its grid areas and the equipment bound to
- * its slot areas, drawn as render commands (REQ-INV-011, REQ-INV-012, ADR-0171 decisions 4 and 7, ADR-0177).
+ * its slot areas, drawn as render commands (REQ-INV-011, REQ-INV-012, ADR-0171 decisions 4 and 7, ADR-0177, ADR-0178).
  *
  * <p>
  * Position: the top-left corner of the panel, in pixels of the logical frame relative to the viewport, Y down,
@@ -55,10 +55,13 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * </p>
  *
  * <p>
- * Images: the panel acquires from the {@link ImageCache}, when it is created, the background, the cell images and the
- * icon of each item definition given, each key once, and releases them at {@link #close()}, called by the scene that
- * created it (twice is harmless). It draws only items whose icon it acquired. The font of the style stays owned by the
- * game. Runtime thread only, the thread of the cache.
+ * Images: the panel acquires from the {@link ImageCache}, when it is created, the background, the cell images, the
+ * icon of each item definition given, each key once, and an image of one opaque white pixel, which the highlight of
+ * the {@link InventoryUi} scales and tints (ADR-0178); it releases them at {@link #close()}, called by the scene that
+ * created it (twice is harmless). The white pixel is an image the panel adds to the cache, derived from the key
+ * {@code lionengine/inventory-ui/white-pixel} with the discriminator {@code white} (no resource is read), or acquires
+ * when another panel of the cache added it. It draws only items whose icon it acquired. The font of the style stays
+ * owned by the game. Runtime thread only, the thread of the cache.
  * </p>
  *
  * @since 11.0.0
@@ -114,7 +117,7 @@ public final class InventoryPanel implements AutoCloseable
      * @param image The icon image.
      * @return The width, in pixels.
      */
-    private static int sourceWidth(ItemDefinition definition, Image image)
+    static int sourceWidth(ItemDefinition definition, Image image)
     {
         final int width;
         if (definition.hasIconArea())
@@ -135,7 +138,7 @@ public final class InventoryPanel implements AutoCloseable
      * @param image The icon image.
      * @return The height, in pixels.
      */
-    private static int sourceHeight(ItemDefinition definition, Image image)
+    static int sourceHeight(ItemDefinition definition, Image image)
     {
         final int height;
         if (definition.hasIconArea())
@@ -157,7 +160,7 @@ public final class InventoryPanel implements AutoCloseable
      * @param image The icon image.
      * @return The command buffer, its last entry the icon.
      */
-    private static CommandBuffer addIcon(CommandBuffer commands, ItemDefinition definition, Image image)
+    static CommandBuffer addIcon(CommandBuffer commands, ItemDefinition definition, Image image)
     {
         final CommandBuffer entry;
         if (definition.hasIconArea())
@@ -449,6 +452,40 @@ public final class InventoryPanel implements AutoCloseable
             renderCounts(commands, layer);
             renderSlots(commands, layer);
         }
+    }
+
+    /**
+     * Returns the inventory bound to a grid area, for the screen.
+     *
+     * @param index The index of the grid area in the layout.
+     * @return The inventory, {@code null} if none is bound.
+     */
+    Inventory getInventory(int index)
+    {
+        return inventories[index];
+    }
+
+    /**
+     * Returns an image the panel acquired, for the held item of the screen. Allocates nothing.
+     *
+     * @param key The resource key of the image.
+     * @return The image, {@code null} if the panel did not acquire it or is closed.
+     */
+    Image getImage(String key)
+    {
+        return images.get(key);
+    }
+
+    /**
+     * Returns the white-pixel texture of the panel, for the highlight of the screen.
+     *
+     * @return The texture of one opaque white pixel.
+     * @throws IllegalStateException If the panel is closed.
+     */
+    int getWhiteTexture()
+    {
+        checkOpen();
+        return images.getWhite().getTexture();
     }
 
     /**

@@ -154,7 +154,9 @@ Sonar rules missed in earlier batches, beyond the table of implementation-guide 
 - an `int` sum passed as a `float` render position: compute it in an `int` local and pass `(float) local` (casting the sum,
   float arithmetic and no cast each raise one of S1905, S2164, S2184, S9395);
 - a private helper of the outer class used only by a nested record (S3398: make it package-private);
-- `CopyOnWriteArrayList.add`/`remove` (S2250: an array replaced at each change); POM lines over 120 characters.
+- `CopyOnWriteArrayList.add`/`remove` (S2250: an array replaced at each change), `ArrayList.contains` and `remove(Object)`
+  (S2250 too: a private indexed `indexOf` loop and `remove(int)`, inventory-ui batch 2); a getter returning a field of
+  another name, such as an unmodifiable view (S4275: name the view after the getter); POM lines over 120 characters.
 
 ## 5. Documents to update
 

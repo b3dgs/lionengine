@@ -22,8 +22,11 @@
  * {@code lionengine.panel} file by a {@link com.b3dgs.lionengine.inventory.ui.PanelLayoutLoader}. An
  * {@link com.b3dgs.lionengine.inventory.ui.InventoryPanel} places a layout on the frame, binds an inventory to each
  * grid area and an equipment to the slot areas, and draws them with the colors and the font of a
- * {@link com.b3dgs.lionengine.inventory.ui.UiStyle}. Positions and sizes are pixels of the logical frame, origin at
- * the top-left, Y downward. Runtime thread only; drawing a frame allocates nothing. No input device: the game hands
- * the pointer to the interface.
+ * {@link com.b3dgs.lionengine.inventory.ui.UiStyle}. An {@link com.b3dgs.lionengine.inventory.ui.InventoryUi} holds
+ * the panels of a screen in drawing order and the item held by the pointer: it picks, places, pours, exchanges and
+ * equips items from the pointer and the presses the game hands it each update, and reports buttons, used items and
+ * items offered outside to an {@link com.b3dgs.lionengine.inventory.ui.InventoryUiListener}. Positions and sizes are
+ * pixels of the logical frame, origin at the top-left, Y downward. Runtime thread only; drawing a frame allocates
+ * nothing. No input device: the game hands the pointer to the interface.
  */
 package com.b3dgs.lionengine.inventory.ui;
