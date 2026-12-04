@@ -5,5 +5,5 @@
   "author": "LionEngine project",
   "license": "GPL-3.0-or-later",
   "date": "2026-12-04",
-  "comment": "Reference item catalog (features/inventory.md, ADR-0173, ADR-0174) and backpack panel layout (features/inventory-ui.md, ADR-0177) of the inventory examples, written for the project; the inventory and inventory-ui modules keep a copy for their tests."
+  "comment": "Reference item catalog (features/inventory.md, ADR-0173, ADR-0174) and panel layouts (features/inventory-ui.md, ADR-0177, ADR-0179: backpack, heads-up and pouch panels) of the inventory examples, written for the project; the inventory and inventory-ui modules keep a copy for their tests."
 }

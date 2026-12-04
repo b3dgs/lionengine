@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-inventory-assets.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-04",
+  "comment": "Images of the example InventoryDesktop (ADR-0179): the backpack, pouch and heads-up panels, the cell and the icons of the reference items, served under the keys inventory/<name>.png."
+}

@@ -22,8 +22,11 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
+import com.b3dgs.lionengine.inventory.ItemAttribute;
+import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.inventory.ItemDefinitionBuilder;
+import com.b3dgs.lionengine.inventory.ItemQuality;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -37,7 +40,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * The images are test data chosen to cover each drawing rule: the background is half the size of the panel and the
  * cell image half the size of a cell (both drawn at scale 2), the arrow icon is 8 by 8 pixels (scale 2 in a cell of
  * 16), the potion icon is the rectangle {@code (16, 0, 16, 16)} of an atlas, and the other icons have the size of
- * their cells. The font has the ten digits, 8 by 8 pixels, advancing 6 pixels.
+ * their cells. The font has the ten digits, 8 by 8 pixels, advancing 6 pixels; the text font of the tooltip tests has
+ * the characters of {@link #TEXT}, 8 by 8 pixels, advancing 6 pixels.
+ * </p>
+ *
+ * <p>
+ * The short sword is magic, with the level 4, the damage 7 and one description line; the other items are common,
+ * without attributes or description. The catalog declares the qualities {@code common} (white) and {@code magic}, the
+ * attributes {@code level}, {@code damage} and {@code armor}, and the description color.
  * </p>
  *
  * <p>
@@ -87,6 +97,26 @@ final class ReferencePanel
     static final ResourceKey FONT = new ResourceKey("sheets/digits");
     /** Characters of the font. */
     static final String DIGITS = "0123456789";
+    /** Key of the text font image. */
+    static final ResourceKey TEXT_IMAGE = new ResourceKey("fonts/text.png");
+    /** Id of the text font sheet. */
+    static final ResourceKey TEXT_FONT = new ResourceKey("sheets/text");
+    /** Characters of the text font: the letters, the digits and the punctuation of the descriptions. */
+    static final String TEXT = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:._";
+    /** Color of the magic quality. */
+    static final int MAGIC_COLOR = 0xFF6969FF;
+    /** Color of the level attribute. */
+    static final int LEVEL_COLOR = 0xFFFFFFFF;
+    /** Color of the damage attribute. */
+    static final int DAMAGE_COLOR = 0xFFFF8040;
+    /** Color of the description lines. */
+    static final int DESCRIPTION_COLOR = 0xFFA0A0A0;
+    /** Level attribute. */
+    static final String LEVEL = "level";
+    /** Damage attribute. */
+    static final String DAMAGE = "damage";
+    /** Description line of the short sword. */
+    static final String SWORD_DESCRIPTION = "A light blade.";
     /** Size of a glyph. */
     static final int GLYPH = 8;
     /** Advance of a character. */
@@ -95,8 +125,16 @@ final class ReferencePanel
     static final int POTION_X = 16;
     /** Size of the arrow icon. */
     static final int ARROW_SIZE = 8;
-    /** Short sword: weapon, 1 by 3. */
-    static final ItemDefinition SHORT_SWORD = builder("short_sword", "weapon").size(1, 3).build();
+    /** Short sword: weapon, 1 by 3, magic, level 4, damage 7, one description line. */
+    static final ItemDefinition SHORT_SWORD = new ItemDefinitionBuilder("short_sword").name("Short sword")
+                                                                                     .category("weapon")
+                                                                                     .quality("magic")
+                                                                                     .icon(icon("short_sword"))
+                                                                                     .size(1, 3)
+                                                                                     .attribute(LEVEL, 4.0)
+                                                                                     .attribute(DAMAGE, 7.0)
+                                                                                     .description(SWORD_DESCRIPTION)
+                                                                                     .build();
     /** Round shield: shield, 2 by 2. */
     static final ItemDefinition ROUND_SHIELD = builder("round_shield", SHIELD).size(2, 2).build();
     /** Leather armor: armor, 2 by 3. */
@@ -148,6 +186,23 @@ final class ReferencePanel
     static String icon(String id)
     {
         return "inventory/" + id + ".png";
+    }
+
+    /**
+     * Builds the catalog of the reference definitions.
+     *
+     * @return The catalog: the qualities {@code common} and {@code magic}, the attributes {@code level},
+     *         {@code damage} and {@code armor}, the description color and {@link #DEFINITIONS}.
+     */
+    static ItemCatalog catalog()
+    {
+        return new ItemCatalog(List.of(new ItemQuality("common", "Common", 0xFFFFFFFF),
+                                       new ItemQuality("magic", "Magic", MAGIC_COLOR)),
+                               List.of(new ItemAttribute(LEVEL, "Level", LEVEL_COLOR),
+                                       new ItemAttribute(DAMAGE, "Damage", DAMAGE_COLOR),
+                                       new ItemAttribute("armor", "Armor", 0xFF80C0FF)),
+                               DESCRIPTION_COLOR,
+                               DEFINITIONS);
     }
 
     /**
@@ -210,7 +265,7 @@ final class ReferencePanel
     /**
      * Writes the images of the reference panel in memory.
      *
-     * @return The provider holding the background, the cell, the atlas, every icon and the font.
+     * @return The provider holding the background, the cell, the atlas, every icon and the two fonts.
      */
     static FakeResourceProvider images()
     {
@@ -225,6 +280,7 @@ final class ReferencePanel
         put(provider, icon("scroll"), CELL_SIZE, 32);
         put(provider, icon("belt_pouch"), 32, 32);
         put(provider, FONT_IMAGE.path(), GLYPH * DIGITS.length(), GLYPH);
+        put(provider, TEXT_IMAGE.path(), GLYPH * TEXT.length(), GLYPH);
         return provider;
     }
 

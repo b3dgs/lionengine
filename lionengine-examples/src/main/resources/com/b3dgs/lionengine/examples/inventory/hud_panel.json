@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.panel",
+  "version": 1,
+  "comment": "Heads-up panel of InventoryDesktop: one button that opens and closes the backpack panel.",
+  "width": 24,
+  "height": 24,
+  "background": "inventory/hud_panel.png",
+  "buttons": [
+    {"id": "backpack", "x": 0, "y": 0, "width": 24, "height": 24}
+  ]
+}

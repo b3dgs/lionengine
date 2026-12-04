@@ -88,6 +88,10 @@ Code pitfalls met before (all modules):
   `(char) 0xFEFF`, and check new files for non-ASCII characters before the build.
 - A text resource is checked out with CRLF line endings on the Windows `desktop` job (`.gitattributes` fixes `*.sh` only):
   a test that searches its text for a `\n` normalizes it first (inventory batch 2, 2026-12-04).
+- Generated images of a desktop example whose keys are fixed by shared data files (the catalog, a layout): put them in a
+  sub-folder with its own `provenance.json` and serve it first, `new Resources(new ClassPathProvider(loader, sub), new
+  ClassPathProvider(loader, root))`; a folder record covers one source, so generated PNG files beside hand-made JSON
+  files would each need a `<file>.provenance.json` (inventory-ui batch 3, 2026-12-04).
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 
@@ -112,6 +116,8 @@ Measured in a 4-processor cloud container (2026-11-28):
 - Read failures from files, not from the console: checkstyle in `target/checkstyle-result.xml`
   (`grep "<error" lionengine-<module>/target/checkstyle-result.xml`), tests in
   `target/surefire-reports/TEST-*.xml`. With `-q`, a successful run prints nothing.
+- To read a value a test measures (an allocation per round), print it and run the `test` phase with `-Dtest`: the bare
+  `surefire:test` goal runs no test of the module (inventory-ui batch 3, 2026-12-04).
 - To find exact step numbers or values for an example or a test, write a temporary probe test that dumps the
   state per step into the scratchpad, read it, then delete the probe before committing.
 - A showcase game (Star Moth, 2026-12-02): run only its tests with `-Dtest='**/<package>/*Test'` (a class name alone also

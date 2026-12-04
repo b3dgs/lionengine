@@ -54,6 +54,10 @@ public final class InventoryUiExample
     public static final int LAYER = 10;
     /** Id of the sort button of the layout. */
     public static final String SORT = "sort";
+    /** Width of the frame, in pixels. */
+    public static final int WIDTH = 320;
+    /** Height of the frame, in pixels. */
+    public static final int HEIGHT = 180;
 
     /** Size of a cell of the backpack, in pixels. */
     private static final int CELL = 16;
@@ -122,7 +126,8 @@ public final class InventoryUiExample
      * Plays the script on the reference backpack, draws one frame while the shield is held, then closes the panel and
      * releases the font: every image acquired is released.
      *
-     * @param resources The resources holding {@link InventoryPanelExample#LAYOUT}.
+     * @param resources The resources holding {@link InventoryPanelExample#LAYOUT} and
+     *            {@link ItemCatalogExample#CATALOG}, whose default describer the screen keeps for its tooltip.
      * @param cache The image cache of the game, whose resources hold {@link InventoryPanelExample#FONT_IMAGE} and the
      *            images of the panel.
      * @param commands The command buffer of the frame.
@@ -140,7 +145,9 @@ public final class InventoryUiExample
             panel.setPosition(InventoryPanelExample.X, InventoryPanelExample.Y);
             panel.bind(InventoryPanelExample.BACKPACK, backpack);
             panel.bind(PocketExample.createEquipment());
-            final InventoryUi ui = new InventoryUi(style, new SortButton(backpack));
+            final InventoryUi ui = new InventoryUi(style,
+                                                   ItemCatalogExample.load(resources),
+                                                   new SortButton(backpack));
             ui.add(panel);
 
             final int cornerX = GRID_LEFT + (ARROWS_COLUMN + 1) * CELL;
@@ -148,7 +155,7 @@ public final class InventoryUiExample
             press(ui, cellX(SWORD_COLUMN), cellY(1));
             press(ui, cellX(SHIELD_COLUMN), cellY(1));
             ui.update(cornerX, cornerY, true, false, false, false);
-            ui.render(commands, LAYER);
+            ui.render(commands, WIDTH, HEIGHT, LAYER);
             press(ui, cornerX, cornerY);
             press(ui, cellX(MORE_ARROWS_COLUMN), cellY(0));
             press(ui, cellX(ARROWS_COLUMN), cellY(0));
