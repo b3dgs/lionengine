@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.panel",
+  "version": 1,
+  "comment": "Belt pouch panel of InventoryDesktop: the 4 by 2 content of the pouch, opened beside the backpack.",
+  "width": 72,
+  "height": 40,
+  "background": "inventory/pouch_panel.png",
+  "grids": [
+    {"id": "pouch", "x": 4, "y": 4, "cellWidth": 16, "cellHeight": 16, "cell": "inventory/cell.png"}
+  ]
+}

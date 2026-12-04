@@ -18,6 +18,7 @@
 /**
  * Examples of the {@code inventory} and {@code inventory-ui} modules: the reference backpack filled with the reference
  * items and printed cell by cell, the reference catalog file, the sort, a pocket and equipment, the backpack drawn
- * in a panel, and items picked and placed with the pointer.
+ * in a panel, items picked and placed with the pointer, and an inventory screen in a desktop window with the
+ * description of the item under the pointer.
  */
 package com.b3dgs.lionengine.examples.inventory;

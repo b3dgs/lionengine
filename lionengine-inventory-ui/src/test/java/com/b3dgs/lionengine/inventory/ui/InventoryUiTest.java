@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
+import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -61,6 +62,10 @@ final class InventoryUiTest
 {
     /** Layer of the first panel. */
     private static final int LAYER = 5;
+    /** Width of the frame. */
+    private static final int WIDTH = 320;
+    /** Height of the frame. */
+    private static final int HEIGHT = 180;
     /** Layer of the font before the screen draws. */
     private static final int FONT_LAYER = 9;
     /** Left edge of the backpack panel. */
@@ -166,7 +171,7 @@ final class InventoryUiTest
                               ReferencePanel.ADVANCE);
         font.setLayer(FONT_LAYER);
         style = new UiStyle(font);
-        commands = new CommandBuffer(320, 180, 8);
+        commands = new CommandBuffer(WIDTH, HEIGHT, 8);
         panel = new InventoryPanel(ReferencePanel.layout(), style, ReferencePanel.DEFINITIONS, cache);
         panel.setPosition(PANEL_X, PANEL_Y);
         backpack = ReferencePanel.fill();
@@ -175,7 +180,7 @@ final class InventoryUiTest
         panel.bind(equipment);
         pouchPanel = new InventoryPanel(pouchLayout(), style, ReferencePanel.DEFINITIONS, cache);
         listener = new Recorder();
-        ui = new InventoryUi(style, listener);
+        ui = new InventoryUi(style, ReferencePanel.catalog(), listener);
         ui.add(panel);
     }
 
@@ -237,7 +242,7 @@ final class InventoryUiTest
     private List<RecordedCommand> frame(int layer)
     {
         commands.clear();
-        ui.render(commands, LAYER);
+        ui.render(commands, WIDTH, HEIGHT, LAYER);
         backend.present(commands);
         final List<RecordedCommand> result = new ArrayList<>();
         for (final RecordedCommand command : backend.getLastFrame())
@@ -893,7 +898,7 @@ final class InventoryUiTest
         move(POUCH_GRID + 8, POUCH_GRID + 8);
 
         commands.clear();
-        assertThrows(IllegalStateException.class, () -> ui.render(commands, LAYER));
+        assertThrows(IllegalStateException.class, () -> ui.render(commands, WIDTH, HEIGHT, LAYER));
         assertEquals(0, commands.size());
         assertTrue(ui.cancel());
     }
@@ -904,13 +909,17 @@ final class InventoryUiTest
     @Test
     void testArguments()
     {
-        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(null, listener));
-        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, null));
+        final ItemCatalog catalog = ReferencePanel.catalog();
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(null, catalog, listener));
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, null, listener));
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, catalog, null));
         assertThrows(IllegalArgumentException.class, () -> ui.add(null));
         assertThrows(IllegalArgumentException.class, () -> ui.add(panel));
         assertThrows(IllegalArgumentException.class, () -> ui.remove(null));
         assertThrows(IllegalArgumentException.class, () -> ui.remove(pouchPanel));
-        assertThrows(IllegalArgumentException.class, () -> ui.render(null, LAYER));
+        assertThrows(IllegalArgumentException.class, () -> ui.render(null, WIDTH, HEIGHT, LAYER));
+        assertThrows(IllegalArgumentException.class, () -> ui.render(commands, 0, HEIGHT, LAYER));
+        assertThrows(IllegalArgumentException.class, () -> ui.render(commands, WIDTH, 0, LAYER));
         final List<InventoryPanel> panels = ui.getPanels();
         assertThrows(UnsupportedOperationException.class, panels::clear);
         assertSame(style, ui.getStyle());
@@ -922,7 +931,7 @@ final class InventoryUiTest
     @Test
     void testDefaultListener()
     {
-        final InventoryUi plain = new InventoryUi(style, new InventoryUiListener()
+        final InventoryUi plain = new InventoryUi(style, ReferencePanel.catalog(), new InventoryUiListener()
         {
             // The default methods
         });
@@ -958,7 +967,7 @@ final class InventoryUiTest
                     result[0]++;
                 }
                 commands.clear();
-                ui.render(commands, LAYER);
+                ui.render(commands, WIDTH, HEIGHT, LAYER);
                 result[0] += commands.size();
             }
         }, ALLOCATION_TOLERANCE);

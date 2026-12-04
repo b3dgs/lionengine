@@ -17,7 +17,7 @@ Updated 2026-12-04 (`OQ-205`, opened by inventory-ui batch 2, [ADR-0178](decisio
 | `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
 | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
 | `OQ-170` | Local model benchmark results | Open, results to record in `local-agents.md` | none |
-| `OQ-205` | A query of the filter of an inventory, for the highlight of an exchange | Open, recommended option A | `inventory-ui` batch 3 (the pouch panel of the demonstrator), not blocking |
+| `OQ-205` | A query of the filter of an inventory, for the highlight of an exchange | Open, recommended option A | nothing: `inventory-ui` is complete (batch 3, ADR-0179); the pouch panel of `InventoryDesktop` shows the approximate highlight until it is answered |
 
 The release-gated rows (`OQ-174`, `OQ-189`, `OQ-190`) are repeated as one checklist in [`roadmap.md`](roadmap.md), "Release gate". The runs that answer `OQ-174`, `OQ-189` and `OQ-190` are listed in [`roadmap.md`](roadmap.md), "Mac run checklist" ([ADR-0164](decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md)).
 
