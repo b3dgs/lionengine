@@ -11,21 +11,34 @@
     <artifactId>lionengine-inventory</artifactId>
     <packaging>jar</packaging>
     <name>LionEngine Inventory</name>
-    <description>Headless grid inventory: item definitions, items, stacks and placement</description>
+    <description>Headless grid inventory: item catalog, items, stacks, placement and descriptions</description>
     <properties>
         <radial.base-package>com.b3dgs.lionengine.inventory</radial.base-package>
     </properties>
     <dependencies>
-        <!-- ADR-0170: core and resources only; resources joins with the catalog loader of batch 2 (ADR-0172). -->
+        <!-- ADR-0170: core and resources only; resources opens the catalog file of ItemCatalogLoader (ADR-0174). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- Steady-state allocation measure (AllocationMeasure) of the core test JAR (ADR-0045). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- In-memory resource provider (FakeResourceProvider) of the resources test JAR, for the loader tests. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

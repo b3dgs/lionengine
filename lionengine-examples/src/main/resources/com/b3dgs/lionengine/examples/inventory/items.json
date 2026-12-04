@@ -1,0 +1,90 @@
+{
+  "format": "lionengine.items",
+  "version": 1,
+  "comment": "Reference catalog of the inventory examples and tests (features/inventory.md, ADR-0173, ADR-0174).",
+  "qualities": [
+    {"id": "common", "name": "Common", "color": "#FFFFFF"},
+    {"id": "magic", "name": "Magic", "color": "#6969FF"},
+    {"id": "rare", "name": "Rare", "color": "#FFFF64"}
+  ],
+  "attributes": [
+    {"id": "level", "label": "Level", "color": "#FFFFFF"},
+    {"id": "damage", "label": "Damage", "color": "#FF8040"},
+    {"id": "armor", "label": "Armor", "color": "#80C0FF"}
+  ],
+  "descriptionColor": "#A0A0A0",
+  "items": [
+    {
+      "id": "short_sword",
+      "name": "Short sword",
+      "category": "weapon",
+      "width": 1,
+      "height": 3,
+      "quality": "magic",
+      "attributes": {"level": 4, "damage": 7},
+      "description": ["A light blade, quick in the hand."],
+      "icon": "inventory/short_sword.png"
+    },
+    {
+      "id": "round_shield",
+      "name": "Round shield",
+      "category": "shield",
+      "width": 2,
+      "height": 2,
+      "quality": "common",
+      "attributes": {"armor": 5},
+      "description": ["Wood bound with iron, it turns the blows aside."],
+      "icon": "inventory/round_shield.png"
+    },
+    {
+      "id": "leather_armor",
+      "name": "Leather armor",
+      "category": "armor",
+      "width": 2,
+      "height": 3,
+      "quality": "rare",
+      "attributes": {"level": 6, "armor": 12},
+      "description": ["Hardened leather that guards without slowing."],
+      "icon": "inventory/leather_armor.png"
+    },
+    {
+      "id": "health_potion",
+      "name": "Health potion",
+      "category": "potion",
+      "maxStack": 20,
+      "quality": "common",
+      "description": ["Drink it to heal your wounds."],
+      "icon": "inventory/health_potion.png"
+    },
+    {
+      "id": "arrow",
+      "name": "Arrow",
+      "category": "ammunition",
+      "maxStack": 99,
+      "quality": "common",
+      "description": ["Shot by a bow, picked up after the fight."],
+      "icon": "inventory/arrow.png"
+    },
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "category": "paper",
+      "height": 2,
+      "maxStack": 10,
+      "quality": "common",
+      "description": ["Its words fade once read aloud."],
+      "icon": "inventory/scroll.png"
+    },
+    {
+      "id": "belt_pouch",
+      "name": "Belt pouch",
+      "category": "pocket",
+      "width": 2,
+      "height": 2,
+      "quality": "common",
+      "container": {"columns": 4, "rows": 2, "accepts": ["potion", "paper"]},
+      "description": ["Keeps potions and scrolls at hand."],
+      "icon": "inventory/belt_pouch.png"
+    }
+  ]
+}
