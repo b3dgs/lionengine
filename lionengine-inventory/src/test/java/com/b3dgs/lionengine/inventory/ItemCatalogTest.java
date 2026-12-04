@@ -79,13 +79,15 @@ final class ItemCatalogTest
     }
 
     /**
-     * Returns the text of the reference catalog file.
+     * Returns the text of the reference catalog file, with Unix line endings whatever the checkout (Git converts them
+     * on Windows), so that a replaced text spanning two lines is found.
      *
      * @return The text.
      */
     private static String referenceText()
     {
-        return new String(reference().readBytes(KEY, JsonReader.DEFAULT_MAX_DOCUMENT_SIZE), StandardCharsets.UTF_8);
+        final byte[] bytes = reference().readBytes(KEY, JsonReader.DEFAULT_MAX_DOCUMENT_SIZE);
+        return new String(bytes, StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 
     /**
