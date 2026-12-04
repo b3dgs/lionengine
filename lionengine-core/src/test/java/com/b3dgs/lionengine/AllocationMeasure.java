@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine;
 
 import java.lang.management.ManagementFactory;
+import java.util.function.LongSupplier;
 
 import com.sun.management.ThreadMXBean;
 
@@ -26,17 +27,20 @@ import com.sun.management.ThreadMXBean;
  *
  * <p>
  * Published in the {@code core} test JAR, which every module may use in test scope (ADR-0045). A round is warmed up
- * until it allocates nothing (at most {@value #WARM_UP_ROUNDS} rounds), then the smallest of up to {@value #MEASURES}
- * measured rounds is kept, stopping at the first under the tolerance, as {@code NetworkAllocationTest} and
- * {@code CameraAllocationTest} do: the JVM allocates a little once while it compiles the measured code or initializes a
- * class, at a moment that depends on the compilation and the test order, so a single warm-up round is not enough
- * (9,768 bytes seen once over the 10,000 mouse moves of {@code AwtInputPointerTest}). Code that allocates in each step
- * allocates in every round and still fails.
+ * until {@value #QUIET_ROUNDS} rounds in a row allocate nothing (at most {@value #WARM_UP_ROUNDS} rounds), then the
+ * smallest of up to {@value #MEASURES} measured rounds is kept, stopping at the first under the tolerance. The JVM
+ * allocates a little now and then while it compiles the measured code or initializes a class, at moments that depend on
+ * the compilation and the test order, so a single warm-up round is not enough (9,768 bytes seen once over the 10,000
+ * mouse moves of {@code AwtInputPointerTest}), nor is a single round without allocation: an interpreted round
+ * allocates nothing, and the compilations that follow it allocated from 64 to 1,480 bytes in single rounds, or in a
+ * few rounds in a row, over the first rounds of the inventory panel drawing (testing.md). Code that allocates in each
+ * step allocates in every round and still fails.
  * </p>
  *
  * <p>
- * A round must be repeatable: it runs at least twice, and up to {@value #WARM_UP_ROUNDS} plus {@value #MEASURES} times.
- * A test that checks the results of the measured work records them in the round and asserts them after the measure.
+ * A round must be repeatable: it runs at least {@value #QUIET_ROUNDS} times plus once, and up to
+ * {@value #WARM_UP_ROUNDS} plus {@value #MEASURES} times. A test that checks the results of the measured work records
+ * them in the round and asserts them after the measure.
  * </p>
  *
  * @since 11.0.0
@@ -44,9 +48,11 @@ import com.sun.management.ThreadMXBean;
 public final class AllocationMeasure
 {
     /** Largest number of warm-up rounds before the measure. */
-    private static final int WARM_UP_ROUNDS = 20;
+    static final int WARM_UP_ROUNDS = 20;
+    /** Rounds in a row without allocation that end the warm-up. */
+    static final int QUIET_ROUNDS = 3;
     /** Largest number of measured rounds, the smallest kept. */
-    private static final int MEASURES = 3;
+    static final int MEASURES = 3;
 
     /**
      * Measures the bytes allocated by a round in steady state, after the warm-up rounds.
@@ -58,18 +64,37 @@ public final class AllocationMeasure
     public static long steadyState(Runnable round, long tolerance)
     {
         final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        return steadyState(() -> measure(bean, round), tolerance);
+    }
+
+    /**
+     * Warms up then measures, each round run and measured by the measure given.
+     *
+     * @param measure Runs one round and returns the bytes it allocated.
+     * @param tolerance The tolerance in bytes: no further round is measured once one allocates less.
+     * @return The smallest number of bytes allocated by a measured round.
+     */
+    static long steadyState(LongSupplier measure, long tolerance)
+    {
         int rounds = 0;
-        long warmUp;
+        int quiet = 0;
         do
         {
-            warmUp = measure(bean, round);
+            if (measure.getAsLong() == 0L)
+            {
+                quiet++;
+            }
+            else
+            {
+                quiet = 0;
+            }
             rounds++;
         }
-        while (warmUp > 0L && rounds < WARM_UP_ROUNDS);
-        long allocated = measure(bean, round);
+        while (quiet < QUIET_ROUNDS && rounds < WARM_UP_ROUNDS);
+        long allocated = measure.getAsLong();
         for (int i = 1; i < MEASURES && allocated >= tolerance; i++)
         {
-            allocated = Math.min(allocated, measure(bean, round));
+            allocated = Math.min(allocated, measure.getAsLong());
         }
         return allocated;
     }
