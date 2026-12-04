@@ -1,10 +1,10 @@
 # ADR-0171 — Inventory interface in a new module `inventory-ui`: panels, pick and place, tooltip
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-04
-- Decision makers: the owner (proposal written by the agent at the owner's request of 2026-12-04)
-- Related requirements: `REQ-INV-011` to `REQ-INV-015` (PROPOSED)
-- Open questions resolved: none yet; the owner's choices are the points of `OQ-203`
+- Decision makers: project owner (answers of 2026-12-04 to `OQ-203`, `1ok 2ok 3ok 4ok 5ok 6ok 7ok 8ok`: the recommended option A of each point); proposal written by the agent at the owner's request of 2026-12-04
+- Related requirements: `REQ-INV-011` to `REQ-INV-015` (VALIDATED on 2026-12-04)
+- Open questions resolved: `OQ-203` (point 2, and point 1 for `inventory-ui`; the other points are in [ADR-0170](0170-inventory-model-in-a-headless-module.md))
 - Supersedes / superseded by: none
 
 ## Context
@@ -17,7 +17,7 @@ Constraints: no platform type; render commands only, so the interface is tested 
 
 ## Decision
 
-Proposed; each numbered point stands unless a point of `OQ-203` changes it.
+Accepted on 2026-12-04: the owner took option A of each point of `OQ-203`, so every numbered point below stands as written.
 
 1. **Module.** A new optional module `inventory-ui` (artifact `lionengine-inventory-ui`, root package `com.b3dgs.lionengine.inventory.ui`) depends on `inventory`, `graphics`, `render-api`, `resources` and `core`. It does not depend on `input-api`: the game hands it the pointer position and the presses of each update, read from its own actions, so that a mouse, a finger or a cursor moved by a gamepad drive it the same way. Nothing depends on it but `examples` and `showcase`.
 2. **Units.** Every position and size is in pixels of the logical frame, origin at the top-left, Y downward, the unit of the pointer positions of `input-api`. Cells are those of ADR-0170.
@@ -43,7 +43,7 @@ Proposed; each numbered point stands unless a point of `OQ-203` changes it.
 
 ### Interaction (`OQ-203` point 2)
 
-- **A — pick and place by presses (recommended).** A press picks, the item follows the pointer, a press places, exchanges or merges: the rule of Diablo II and its successors, the same by mouse and by taps, one state (the held item).
+- **A — pick and place by presses (recommended, taken).** A press picks, the item follows the pointer, a press places, exchanges or merges: the rule of Diablo II and its successors, the same by mouse and by taps, one state (the held item).
 - **B — drag and drop.** Press, move with the button held, release. Natural by touch; a release outside or on a wrong cell needs a return rule, and a quick tap does nothing.
 - **C — both: a press picks, a release over another cell places, a release over the same cell keeps the item held.** Pleases everyone; needs the release edges and the held state of the button too, and one more rule to test on every case above.
 
@@ -61,4 +61,4 @@ Proposed; each numbered point stands unless a point of `OQ-203` changes it.
 
 ## Validation
 
-PROPOSED, with ADR-0170. The owner answers the points of `OQ-203`.
+ACCEPTED on 2026-12-04 with ADR-0170, from the owner's answers to `OQ-203` (`1ok 2ok 3ok 4ok 5ok 6ok 7ok 8ok`, option A of each point): no decision changed. `REQ-INV-011` to `REQ-INV-015` and [`features/inventory-ui.md`](../features/inventory-ui.md) are VALIDATED; its batch 1 starts after [`features/inventory.md`](../features/inventory.md) batches 1, 2 and 4.

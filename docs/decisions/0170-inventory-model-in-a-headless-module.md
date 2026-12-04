@@ -1,10 +1,10 @@
 # ADR-0170 — Grid inventory model in a new headless module `inventory`
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-04
-- Decision makers: the owner (proposal written by the agent at the owner's request of 2026-12-04)
-- Related requirements: `REQ-INV-001` to `REQ-INV-010` (PROPOSED)
-- Open questions resolved: none yet; the owner's choices are the points of `OQ-203`
+- Decision makers: project owner (answers of 2026-12-04 to `OQ-203`, `1ok 2ok 3ok 4ok 5ok 6ok 7ok 8ok`: the recommended option A of each point); proposal written by the agent at the owner's request of 2026-12-04
+- Related requirements: `REQ-INV-001` to `REQ-INV-010` (VALIDATED on 2026-12-04)
+- Open questions resolved: `OQ-203` (points 1 and 3 to 8; point 2 is in [ADR-0171](0171-inventory-panel-interaction-and-tooltip.md))
 - Supersedes / superseded by: none
 
 ## Context
@@ -17,7 +17,7 @@ Constraints: a dedicated server (ADR-0038) and a test must be able to hold and c
 
 ## Decision
 
-Proposed; each numbered point stands unless a point of `OQ-203` changes it.
+Accepted on 2026-12-04: the owner took option A of each point of `OQ-203`, so every numbered point below stands as written.
 
 1. **Module.** A new optional headless module `inventory` (artifact `lionengine-inventory`, root package `com.b3dgs.lionengine.inventory`) depends on `core` and `resources` only. Nothing in the core graph depends on it; `inventory-ui` (ADR-0171), `examples` and `showcase` may. It does not depend on `ecs`: an inventory is plain data a game owns, and a game that wants one per object keeps it in a trait of its own. (`OQ-203` point 1.)
 2. **Item definition.** An `ItemDefinition` is immutable and holds: an id (unique in its catalog), a display name, a category (a free text such as `potion` or `weapon`, used by filters, by the equipment slots and by the sort), a width and a height in cells (each at least 1), a maximum stack (at least 1; 1 means not stackable, the default), an optional container grid (columns, rows and the categories it accepts, all categories when the list is absent), a quality id, attribute values (a number or a text per attribute id), description lines, and an icon (the resource key of an image with an optional source rectangle in pixels; the model holds the key and the four numbers, it loads nothing). A definition that is both stackable and a container is refused.
@@ -41,38 +41,38 @@ Proposed; each numbered point stands unless a point of `OQ-203` changes it.
 
 ### Modules (`OQ-203` point 1)
 
-- **A — `inventory` headless, `inventory-ui` for the interface (recommended).** A server and the tests use the model without graphics; the model has two dependencies. Cost: two modules to declare.
+- **A — `inventory` headless, `inventory-ui` for the interface (recommended, taken).** A server and the tests use the model without graphics; the model has two dependencies. Cost: two modules to declare.
 - **B — one module `inventory` holding the model and the interface.** One module, but a dedicated server and every model test pull `graphics` and `render-api`.
 - **C — `inventory` headless and a general-purpose `ui` module (panels, buttons, tooltips for any menu) under the inventory interface.** The engine lacks a general interface toolkit, but none is asked for and its contract is far larger than this request; the panel of ADR-0171 is kept small enough to move there later.
 
 ### Item rotation (`OQ-203` point 3)
 
-- **A — no rotation (recommended).** The rule of Diablo II, Titan Quest and Torchlight II; icons are drawn once, the sort stays simple.
+- **A — no rotation (recommended, taken).** The rule of Diablo II, Titan Quest and Torchlight II; icons are drawn once, the sort stays simple.
 - **B — an item may be turned by a quarter.** Packs better; needs a rotated icon, a control to turn the held item and a harder sort.
 
 ### Containers (`OQ-203` point 4)
 
-- **A — one level (recommended).** A pocket holds items but never another pocket: no cycle check, no depth limit, an interface with at most two grids for one item.
+- **A — one level (recommended, taken).** A pocket holds items but never another pocket: no cycle check, no depth limit, an interface with at most two grids for one item.
 - **B — any depth up to a limit, cycles refused.** Bags in bags; more rules and a harder interface for a case the request does not name.
 
 ### Sort (`OQ-203` point 5)
 
-- **A — tallest first, then the game's comparator when given (recommended).** Tall items placed first leave rows of small cells for the small ones.
+- **A — tallest first, then the game's comparator when given (recommended, taken).** Tall items placed first leave rows of small cells for the small ones.
 - **B — a fixed order by category then size.** Reads better, packs worse.
 
 ### Equipment (`OQ-203` point 6)
 
-- **A — `Equipment` in the module (recommended).** The request names "equip" among the interactions, and every reference has slots beside the backpack.
+- **A — `Equipment` in the module (recommended, taken).** The request names "equip" among the interactions, and every reference has slots beside the backpack.
 - **B — left to each game.** Smaller module; every game writes the same slots and the interface cannot draw them.
 
 ### Description data (`OQ-203` point 7)
 
-- **A — attributes and qualities declared in the catalog, with a default describer a game can replace (recommended).** Colored descriptions with no code; full control when wanted.
+- **A — attributes and qualities declared in the catalog, with a default describer a game can replace (recommended, taken).** Colored descriptions with no code; full control when wanted.
 - **B — a describer callback only, no attribute data.** Smaller format; every game writes its own item data beside the catalog.
 
 ### Saving (`OQ-203` point 8)
 
-- **A — not now (recommended).** No writer and no save policy exist; the model is fully readable.
+- **A — not now (recommended, taken).** No writer and no save policy exist; the model is fully readable.
 - **B — a content file read and written by the module.** Needs a JSON writer in `core` and a save-file decision first: a separate ADR.
 
 ## Consequences
@@ -84,4 +84,4 @@ Proposed; each numbered point stands unless a point of `OQ-203` changes it.
 
 ## Validation
 
-PROPOSED. The owner answers the points of `OQ-203`; the answers are applied to this ADR and to [`features/inventory.md`](../features/inventory.md), the requirements become VALIDATED and the status ACCEPTED in one documentation pull request, before the first batch starts.
+ACCEPTED on 2026-12-04 with the owner's answers to `OQ-203` (`1ok 2ok 3ok 4ok 5ok 6ok 7ok 8ok`, option A of each point): no decision changed. `REQ-INV-001` to `REQ-INV-010` and [`features/inventory.md`](../features/inventory.md) are VALIDATED; its batch 1 may start. Each batch proves its part of the decision with the tests and the example the feature page names.

@@ -30,15 +30,15 @@ A feature page is the entry point of an implementation batch: it restates every 
 | 4 | [`android-frontend.md`](android-frontend.md) | `render-opengl`, `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `audio-mixer`), `android/examples`, `android/showcase` | REQ-FE-001 to REQ-FE-003, REQ-PLATFORM-002, REQ-RES-002, REQ-SPRITE-009, REQ-IN-002, REQ-AUDIO-001 to REQ-AUDIO-003, REQ-PERF-002 and REQ-ECS-009 on Android |
 | 5 | [`network.md`](network.md) | `network` | REQ-NET-* |
 | 5 | [`multiplayer.md`](multiplayer.md) | `multiplayer`, `traits` | REQ-MP-004 to REQ-MP-015, REQ-STD-011 |
-| 5 | [`inventory.md`](inventory.md) (PROPOSED) | `inventory` (new) | REQ-INV-001 to REQ-INV-010 |
-| 5 | [`inventory-ui.md`](inventory-ui.md) (PROPOSED) | `inventory-ui` (new) | REQ-INV-011 to REQ-INV-015 |
+| 5 | [`inventory.md`](inventory.md) | `inventory` (new) | REQ-INV-001 to REQ-INV-010 |
+| 5 | [`inventory-ui.md`](inventory-ui.md) | `inventory-ui` (new) | REQ-INV-011 to REQ-INV-015 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/` | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
 
 ## Batch status
 
 Where the implementation stands, batch by batch: the numbers are those of the "Batches" section of each page. Every batch updates its row in the pull request that implements it, so the merged table always tells the next agent where to start. Details of a finished batch are in the "State" section of its page. A row holds only the batch numbers with their date and ADR or pull request: what a batch delivered is written once, in that "State" section, never here.
 
-Next batch: none ready on the feature pages (the last one, [`output-filtering.md`](output-filtering.md) batch 4, the real `HQ2X` and `HQ3X`, done on 2026-12-03, [ADR-0169](../decisions/0169-hqx-scalers-on-cpu-and-gpu.md)). Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to start. Proposed on 2026-12-04, not started: the grid inventory ([`inventory.md`](inventory.md), then [`inventory-ui.md`](inventory-ui.md)); once the owner has answered `OQ-203` and [ADR-0170](../decisions/0170-inventory-model-in-a-headless-module.md) and [ADR-0171](../decisions/0171-inventory-panel-interaction-and-tooltip.md) are ACCEPTED, the next batch is [`inventory.md`](inventory.md) batch 1. Waiting, not next: [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the device measures run by the owner ([`review-follow-ups.md`](review-follow-ups.md) batch 2, the Android benchmark of [`ecs.md`](ecs.md)), and the runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`, postponed by the owner on 2026-12-03).
+Next batch: [`inventory.md`](inventory.md) batch 1, the grid and the items (Opus, effort `xhigh`), ready since the owner's answers to `OQ-203` of 2026-12-04 ([ADR-0170](../decisions/0170-inventory-model-in-a-headless-module.md) and [ADR-0171](../decisions/0171-inventory-panel-interaction-and-tooltip.md) ACCEPTED); then [`inventory.md`](inventory.md) batches 2 to 4 and [`inventory-ui.md`](inventory-ui.md) batches 1 to 3. The last batch done: [`output-filtering.md`](output-filtering.md) batch 4, the real `HQ2X` and `HQ3X`, on 2026-12-03 ([ADR-0169](../decisions/0169-hqx-scalers-on-cpu-and-gpu.md)). Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to start. Waiting, not next: [`resources.md`](resources.md) batch 4 (`resources-archive`, reserved for the local agents, [`../local-agents.md`](../local-agents.md)), the device measures run by the owner ([`review-follow-ups.md`](review-follow-ups.md) batch 2, the Android benchmark of [`ecs.md`](ecs.md)), and the runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`, postponed by the owner on 2026-12-03).
 
 | Phase | Page | Batches | Done | Remaining |
 |---|---|---|---|---|
@@ -66,10 +66,10 @@ Next batch: none ready on the feature pages (the last one, [`output-filtering.md
 | 4 | [`platform-lwjgl.md`](platform-lwjgl.md) | 3 | 1 (2026-12-01, ADR-0124), 2 (2026-12-01, ADR-0127), 3 (2026-12-01, ADR-0129); the showcase on it (2026-12-01, ADR-0138, ADR-0143) | none; macOS unverified (`OQ-190`, postponed by the owner on 2026-12-03) |
 | 5 | [`network.md`](network.md) | 7 | 1 (2026-11-30, ADR-0100), 2 (2026-11-30, ADR-0101), 3 (2026-11-30, ADR-0103), 4 (2026-11-30, ADR-0106), 5 (2026-11-30, ADR-0108), 6 (2026-11-30, ADR-0109), 7 (2026-12-01, ADR-0110) | none |
 | 5 | [`multiplayer.md`](multiplayer.md) | 7 | 1 (2026-12-01, ADR-0113), 2 (2026-12-01, ADR-0115), 3 (2026-12-01, ADR-0118), 4 (2026-12-01, ADR-0123), 5 (2026-12-01, ADR-0125), 6 (2026-12-01, ADR-0128), 7 (2026-12-01, ADR-0130) | none |
-| 5 | [`inventory.md`](inventory.md) | 4 | none (PROPOSED on 2026-12-04, ADR-0170) | 1 to 4, after the answers to `OQ-203` |
-| 5 | [`inventory-ui.md`](inventory-ui.md) | 3 | none (PROPOSED on 2026-12-04, ADR-0171) | 1 to 3, after `inventory.md` batches 1, 2 and 4 |
+| 5 | [`inventory.md`](inventory.md) | 4 | none (VALIDATED on 2026-12-04, ADR-0170) | 1 to 4 |
+| 5 | [`inventory-ui.md`](inventory-ui.md) | 3 | none (VALIDATED on 2026-12-04, ADR-0171) | 1 to 3, after `inventory.md` batches 1, 2 and 4 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
 
 Every page here is summarized for readers in [`../engine-features.md`](../engine-features.md); a batch that changes a capability updates that summary too (checked by `scripts/check-docs.py` for links).
 
-Every module has its page; the two inventory pages describe modules that are proposed and not declared yet. New pages start from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md).
+Every module has its page; the two inventory pages describe modules that are specified and not declared yet (each is declared by its first batch). New pages start from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md).
