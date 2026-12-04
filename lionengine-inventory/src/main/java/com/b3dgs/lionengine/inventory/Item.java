@@ -16,14 +16,17 @@
  */
 package com.b3dgs.lionengine.inventory;
 
+import java.util.List;
+
 /**
- * One entry of an inventory: a definition, a count, and the attribute values this entry overrides (REQ-INV-001,
- * REQ-INV-004, ADR-0170).
+ * One entry of an inventory: a definition, a count, the attribute values this entry overrides, and the content of a
+ * container (REQ-INV-001, REQ-INV-004, REQ-INV-006, ADR-0170).
  *
  * <p>
  * The count is from {@code 1} to the maximum stack of the definition; only an {@link Inventory} changes it (add,
  * merge, split, take). An item is in at most one place: the cells of one inventory ({@link #getInventory()},
- * {@link #getColumn()}, {@link #getRow()}), or nowhere (just created, picked up, or removed). An item whose whole
+ * {@link #getColumn()}, {@link #getRow()}), one slot of an equipment ({@link #getEquipment()}, {@link #getSlot()}), or
+ * nowhere (just created, picked up, unequipped or removed). An item whose whole
  * count went into other stacks ({@link Inventory#add(Item)}, {@link Inventory#merge(Item, Item)}) or was taken
  * ({@link Inventory#take(ItemDefinition, int)}) is spent: its count is {@code 0}, it is nowhere and every placement
  * refuses it.
@@ -35,10 +38,31 @@ package com.b3dgs.lionengine.inventory;
  * interchangeable. Runtime thread only, or one thread at a time; the reads allocate nothing.
  * </p>
  *
+ * <p>
+ * An item of a container definition ({@link ItemDefinition#isContainer()}), a pocket, owns an inventory of its own,
+ * created with it and reached with {@link #getContent()}: the container grid of the definition, whose filter refuses
+ * every container definition (nesting stops at one level, which rules out a cycle) and, when the definition lists the
+ * categories it accepts, every other category. The content belongs to the item: it moves with the item from cell to
+ * cell, from inventory to inventory and into a slot, and a sort of the inventory holding the item leaves it as it is.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class Item
 {
+    /**
+     * Tells whether a definition may enter the content of a container: it is not a container, and its category is one
+     * the container accepts when the container lists them.
+     *
+     * @param accepts The categories the container accepts, {@code null} for every category.
+     * @param definition The definition of the item to place.
+     * @return {@code true} if the content accepts the definition.
+     */
+    private static boolean isContentAccepted(List<String> accepts, ItemDefinition definition)
+    {
+        return !definition.isContainer() && (accepts == null || accepts.contains(definition.getCategory()));
+    }
+
     /** Message of a place asked of an item in no inventory. */
     private static final String NO_INVENTORY = "Item is in no inventory";
     /** Start of a message about an attribute. */
@@ -46,6 +70,8 @@ public final class Item
 
     /** Definition. */
     private final ItemDefinition definition;
+    /** Content of a container, {@code null} if the definition is not a container. */
+    private final Inventory content;
     /** Count, {@code 0} once spent. */
     private int count;
     /** Inventory holding the item, {@code null} if none. */
@@ -54,6 +80,10 @@ public final class Item
     private int column;
     /** Row of the top-left cell in its inventory. */
     private int row;
+    /** Equipment holding the item, {@code null} if none. */
+    private Equipment equipment;
+    /** Name of the slot holding the item, {@code null} if none. */
+    private String slot;
     /** Attributes the item overrides, by index of the definition; {@code null} until the first override. */
     private boolean[] overridden;
     /** Number of each overridden attribute; unused for a text. */
@@ -62,7 +92,7 @@ public final class Item
     private String[] texts;
 
     /**
-     * Creates an item of count {@code 1}, nowhere.
+     * Creates an item of count {@code 1}, nowhere, with an empty content if the definition is a container.
      *
      * @param definition The definition (never {@code null}).
      * @throws IllegalArgumentException If the definition is {@code null}.
@@ -73,7 +103,7 @@ public final class Item
     }
 
     /**
-     * Creates an item, nowhere.
+     * Creates an item, nowhere, with an empty content if the definition is a container.
      *
      * @param definition The definition (never {@code null}).
      * @param count The count, from {@code 1} to the maximum stack of the definition.
@@ -94,6 +124,17 @@ public final class Item
         }
         this.definition = definition;
         this.count = count;
+        if (definition.isContainer())
+        {
+            final List<String> accepts = definition.getContainerAccepts();
+            content = new Inventory(definition.getContainerColumns(),
+                                    definition.getContainerRows(),
+                                    candidate -> isContentAccepted(accepts, candidate));
+        }
+        else
+        {
+            content = null;
+        }
     }
 
     /**
@@ -164,6 +205,52 @@ public final class Item
             throw new IllegalStateException(NO_INVENTORY);
         }
         return row;
+    }
+
+    /**
+     * Returns the content of a container item: the inventory it owns, created with it.
+     *
+     * <p>
+     * Its grid is the container grid of the definition; it refuses every container item, and every category the
+     * definition does not accept when it lists them ({@link ItemDefinition#getContainerAccepts()}). It is the same
+     * inventory for the whole life of the item, wherever the item is.
+     * </p>
+     *
+     * @return The content, {@code null} if the definition is not a container ({@link ItemDefinition#isContainer()}).
+     */
+    public Inventory getContent()
+    {
+        return content;
+    }
+
+    /**
+     * Tells whether the item is in a slot of an equipment.
+     *
+     * @return {@code true} if it is in a slot.
+     */
+    public boolean hasEquipment()
+    {
+        return equipment != null;
+    }
+
+    /**
+     * Returns the equipment holding the item in one of its slots.
+     *
+     * @return The equipment, {@code null} if the item is in no slot ({@link #hasEquipment()}).
+     */
+    public Equipment getEquipment()
+    {
+        return equipment;
+    }
+
+    /**
+     * Returns the name of the slot holding the item.
+     *
+     * @return The name of the slot, {@code null} if the item is in no slot ({@link #hasEquipment()}).
+     */
+    public String getSlot()
+    {
+        return slot;
     }
 
     /**
@@ -326,6 +413,28 @@ public final class Item
         this.inventory = inventory;
         this.column = column;
         this.row = row;
+    }
+
+    /**
+     * Tells whether the item is nowhere: in no inventory and no slot.
+     *
+     * @return {@code true} if the item is nowhere.
+     */
+    boolean isNowhere()
+    {
+        return inventory == null && equipment == null;
+    }
+
+    /**
+     * Puts the item in a slot of an equipment, or nowhere.
+     *
+     * @param equipment The equipment, {@code null} for nowhere.
+     * @param slot The name of the slot, {@code null} for nowhere.
+     */
+    void setSlot(Equipment equipment, String slot)
+    {
+        this.equipment = equipment;
+        this.slot = slot;
     }
 
     /**

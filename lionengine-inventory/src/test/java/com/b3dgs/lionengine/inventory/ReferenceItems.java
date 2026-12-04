@@ -16,11 +16,12 @@
  */
 package com.b3dgs.lionengine.inventory;
 
+import java.util.List;
+
 /**
  * The definitions of the reference content of {@code features/inventory.md}, built in code for the tests: sizes,
- * stacks, categories, qualities and attributes of the page; the names and the icon key are test data. The belt pouch
- * is left out (its container is the subject of batch 4, and the page gives it no quality). The cells of an
- * inventory print as one letter per cell ({@link #cells(Inventory)}).
+ * stacks, categories, qualities, attributes and container of the page; the names and the icon key are test data. The
+ * cells of an inventory print as one letter per cell ({@link #cells(Inventory)}).
  */
 final class ReferenceItems
 {
@@ -53,12 +54,15 @@ final class ReferenceItems
     static final ItemDefinition ARROW = builder("arrow", "Arrow", "ammunition", COMMON).maxStack(99).build();
     /** Scroll: paper, 1 by 2, stacks of 10, common. */
     static final ItemDefinition SCROLL = builder("scroll", "Scroll", "paper", COMMON).size(1, 2).maxStack(10).build();
+    /** Belt pouch: pocket, 2 by 2, common, container of 4 by 2 cells accepting potion and paper. */
+    static final ItemDefinition BELT_POUCH = beltPouch();
 
     /**
      * Returns the letter of a reference definition.
      *
      * @param definition The definition.
-     * @return {@code W} sword, {@code S} shield, {@code A} armor, {@code P} potion, {@code R} arrow, {@code L} scroll.
+     * @return {@code W} sword, {@code S} shield, {@code A} armor, {@code P} potion, {@code R} arrow, {@code B} belt
+     *         pouch, {@code L} scroll.
      */
     static char letter(ItemDefinition definition)
     {
@@ -83,6 +87,10 @@ final class ReferenceItems
         else if (definition == ReferenceItems.ARROW)
         {
             letter = 'R';
+        }
+        else if (definition == ReferenceItems.BELT_POUCH)
+        {
+            letter = 'B';
         }
         else
         {
@@ -164,6 +172,17 @@ final class ReferenceItems
     {
         final ItemDefinitionBuilder builder = builder("leather_armor", "Leather armor", "armor", "rare");
         return builder.size(2, 3).attribute(LEVEL, 6.0).attribute(ARMOR, 12.0).build();
+    }
+
+    /**
+     * Builds the belt pouch.
+     *
+     * @return The definition.
+     */
+    private static ItemDefinition beltPouch()
+    {
+        final ItemDefinitionBuilder builder = builder("belt_pouch", "Belt pouch", "pocket", COMMON).size(2, 2);
+        return builder.container(4, 2, List.of("potion", "paper")).build();
     }
 
     /**

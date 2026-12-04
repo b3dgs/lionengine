@@ -37,6 +37,7 @@
 | Effective result | Immutable value reporting, per field, the requested and the actually applied value of a display or filter request, with a `degraded` flag and a reason (ADR-0006). |
 | Engine change request | A need raised by a game that the engine does not cover; filed as a GitHub issue instead of being worked around inside the game (ADR-0023). |
 | Entity | In ECS, an identifier grouping components. Called "object" in this engine. |
+| Equipment | Named slots declared by the game (`Equipment`), each accepting a list of item categories and holding at most one item whatever its size (ADR-0170, ADR-0176). |
 | Extrapolation | Presentation-only prediction of a visual state beyond the last known simulation state; opt-in, never fed back into the simulation (ADR-0017). |
 | Filter pass | One pass of a custom filter made of several: `FilterPass` of `render-api`, with its shaders in the engine or the libretro format, its output size (`PassScale`, per axis relative to the source, to the output or absolute), its sampling, a frame-count modulo and an alias; it reads the previous pass and the original frame, the input of the filter (ADR-0135). |
 | Flush | Single point at the end of each simulation step where the command buffer is applied and structural events are delivered (ADR-0011, ADR-0030). |
@@ -67,6 +68,7 @@
 | Pending object | An object created during a step and not yet flushed: not alive, but commands may be queued with its ID (ADR-0030). |
 | Pivot | Internal location (origin) of a sprite, in pixels from the frame's top-left corner, default the frame center; used for placement, rotation and scaling (ADR-0026). |
 | Playlist | Predefined sequence of long sounds; the next starts when the current terminates (ADR-0004). |
+| Pocket | A container item: its definition has a grid of its own, and the item owns that `Inventory` (`Item.getContent()`), which never holds another pocket (ADR-0170, ADR-0176). |
 | Prediction | A client simulating its own player's objects immediately, before the server confirms; checked against the server's state and corrected by replay (ADR-0038). |
 | Presentation geometry | `PresentationGeometry` of `platform-api`: rectangle of the output surface, in device pixels, where the logical frame is presented, with the scale on each axis; computed by the platform from the effective scaling policy at a frame boundary, used by render backends and inverted by input adapters (ADR-0046). |
 | Push-out (tile) | The blocking response of objects to solid tiles: each step, `CollisionSystem` moves a non-trigger object with `Movable` out of the overlapping solid boxes of its `ShapeQuery`, X then Y, against its displacement, leaving it exactly touching (ADR-0030, ADR-0083). |
