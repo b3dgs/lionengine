@@ -1,0 +1,101 @@
+# Feature: inventory interface (module `inventory-ui`)
+
+**Status: PROPOSED** (written at the owner's request of 2026-12-04; waits for the owner's answers to `OQ-203`, [ADR-0171](../decisions/0171-inventory-panel-interaction-and-tooltip.md))
+
+- Owner: project owner
+- Roadmap phase: Phase 5 (optional module)
+- Affected modules: `inventory-ui` (new), `examples`
+- Requirements: `REQ-INV-011` to `REQ-INV-015`
+- Applicable ADRs: [`ADR-0171`](../decisions/0171-inventory-panel-interaction-and-tooltip.md) (PROPOSED), [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (PROPOSED, the model), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (bitmap font), [`ADR-0142`](../decisions/0142-screen-flash-and-fade-in-graphics.md) (plain color from a white pixel), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md) (pointer positions), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md)
+- Open questions involved: `OQ-203` (points 1 and 2; no batch starts before it is answered)
+
+## Objective
+
+Show the inventories of [`inventory.md`](inventory.md) and let the player handle them with a pointer: a panel with a background and clickable areas, items picked and placed, exchanged, stacked, equipped, thrown away, a sort button, a colored description under the pointer; opened by a shortcut, by a button, or always visible, as the game decides.
+
+## Out of scope
+
+Dragging with the button held; a cursor moved from cell to cell by a gamepad or the keys; animations, sounds, scrolling, text wrapping; a general-purpose interface toolkit (ADR-0171 decision 10). What a button or a used item does is the game's code.
+
+## Expected behavior
+
+Every rule below is a decision of ADR-0171 (number in brackets); the values are proposals until `OQ-203` is answered. Positions and sizes are in pixels of the logical frame, origin top-left, Y downward [2].
+
+- **Layout [3].** `PanelLayout`, immutable: `width`, `height`, optional `background` (image key), and areas with unique ids, rectangles relative to the panel's top-left: grid areas (`id`, `x`, `y`, `cellWidth`, `cellHeight`, optional `cell` image key), slot areas (`id`, `x`, `y`, `width`, `height`), button areas (`id`, `x`, `y`, `width`, `height`). File: `"format": "lionengine.panel"`, `"version": 1`, members `width`, `height`, `background`, `grids`, `slots`, `buttons`, and `comment` at every level; any other member, a duplicate id, a size below 1 or an area outside the panel is refused with file, line and field. A grid area has no column or row count: it takes them from its inventory.
+- **Panel [4].** `InventoryPanel`: a layout, a position, `bind(gridId, inventory)`, `bind(equipment)` (slot ids are the slot area ids; an area without a slot of that name is refused), visible or hidden (visible when created). A bound grid that does not fit in the panel is refused. Hidden: draws nothing, takes no press. Images are loaded at creation and released by `close()`.
+- **Screen [5].** `InventoryUi`: panels in drawing order, the held item, the tooltip, a style, a listener, a describer (the default one of the catalog unless the game gives its own). `update(x, y, inside, primaryPressed, secondaryPressed, splitHeld)` once per update step; returns `true` when the pointer is over a visible panel or an item is held. The topmost visible panel under the pointer takes the press.
+- **Pick and place [6].** As listed in ADR-0171 decision 6, restated for the tests:
+
+  | Held | Press | Under the pointer | Result |
+  |---|---|---|---|
+  | nothing | primary | an item | picked (half of a stack, rounded up, with the split flag) |
+  | nothing | primary | a button area | listener: button pressed (panel, id) |
+  | nothing | secondary | an item | listener: item used |
+  | an item | primary | free cells of a grid | placed |
+  | an item | primary | one stack of the same definition | poured; the rest stays held |
+  | an item | primary | one other item | exchanged |
+  | an item | primary | two items or more, outside the grid, refused by the model | nothing |
+  | an item | primary | a slot area that accepts it | equipped; the replaced item becomes held |
+  | an item | primary | outside every visible panel | listener asked to take it; kept held if it declines |
+
+  The aimed rectangle is the one of the held item's size centered on the pointer, snapped to cells. `cancel()` returns the held item to its origin, else anywhere in its origin inventory, else keeps it and returns `false`; an update with an item held and no visible panel cancels.
+- **Drawing [7].** Per visible panel, in order: background, cell images, item icons (scaled to their cells), stack counts above 1 at the bottom-right, equipped items centered in their slot areas; then the highlight of the aimed rectangle while holding (accept color or refuse color), the held item under the pointer, the tooltip. Layers start at a base layer the game sets. `UiStyle`: accept color `#6000FF00`, refuse color `#60FF0000`, tooltip background `#C0000000`, tooltip padding 2 pixels, font and its scale 1. No allocation per frame.
+- **Tooltip [8].** Nothing held and an item under the pointer: its description lines, one per row in their colors, on a plain background beside the pointer, moved to stay inside the frame. Recomputed only when the item or its content changes. Inspect mode (off by default): a primary press on an item shows its description until the next press, and picks nothing.
+- **Listener [9].** `InventoryUiListener`: button pressed, item used, item offered outside (returns whether the game took it); called during `update`.
+
+### Demonstrator
+
+`InventoryDesktop` (batch 3): the reference content of [`inventory.md`](inventory.md) in a 320 by 180 frame. A heads-up panel with one button opens and closes the backpack panel, as does the key `I`; the backpack panel has the 10 by 4 grid, the three equipment slots, and the buttons `sort` and `close`; using the belt pouch opens its 4 by 2 panel beside the backpack; an item pressed outside the panels is thrown away (removed, and counted on the screen). Its scene is headless and tested with scripted pointer presses.
+
+## Envisaged APIs / contracts
+
+Package `com.b3dgs.lionengine.inventory.ui`. Names proposed; signatures and Javadoc are written by each batch and reviewed in its pull request.
+
+| Type | Role | Batch |
+|---|---|---|
+| `PanelLayout`, `PanelLayoutLoader` | areas of a panel; `FORMAT`, `VERSION`; built in code, read from a parsed file, loaded by key | 1 |
+| `InventoryPanel` | a layout on the frame with its inventories and equipment; drawing | 1 |
+| `UiStyle` | colors, font, scale, padding | 1 |
+| `InventoryUi` | panels, held item, update, drawing order | 2 (tooltip: 3) |
+| `InventoryUiListener` | buttons, used items, items offered outside | 2 |
+
+## Batches (order)
+
+No batch starts before `OQ-203` is answered and ADR-0171 is ACCEPTED. Each batch reads this page (the sections named), ADR-0171 (the decisions named) and the files listed; its report ends with the prompt of the next one.
+
+1. **Panels and their drawing** (`REQ-INV-011`, `REQ-INV-012`). Declares the module as `inventory` batch 1 did, then `PanelLayout`, `PanelLayoutLoader`, `UiStyle`, `InventoryPanel` with the drawing of the background, cells, icons, counts and slots. Depends on: [`inventory.md`](inventory.md) batches 1, 2 and 4. Read: "Expected behavior" (layout, panel, drawing); ADR-0171 decisions 1 to 4 and 7; `graphics/BitmapFont`, `ScreenFlash`, `ImageCache`, `Sprite.render`; `test-support` `RecordingBackend`; `examples/graphics/BitmapFontExample` and its test. Acceptance: `PanelLayoutTest` (the file and each refusal), `InventoryPanelTest` (the recorded commands of the reference backpack: position, source rectangle and layer of each icon and count; nothing for a hidden panel; images released at the close), an allocation test of a frame reports zero; `InventoryPanelExample` draws the reference backpack headless. Model: Opus, effort `xhigh` (first public API of a module, resource ownership).
+2. **Pick and place** (`REQ-INV-013`, `REQ-INV-015`). `InventoryUi`, `InventoryUiListener`, the highlight and the held item. Depends on: batch 1; [`inventory.md`](inventory.md) batch 3 for the sort button of the example. Read: "Expected behavior" (screen, pick and place, listener); ADR-0171 decisions 5, 6 and 9; `InventoryPanel` and its tests; `input/InputState` (pointer and press edges) and `examples/input/InputExample`. Acceptance: `InventoryUiTest` has one test per row of the pick and place table, the split, the cancel cases, two panels with an item carried from one to the other, the topmost panel taking the press, and the returned flag; `InventoryUiExample` runs scripted presses headless (pick the sword, exchange it with the shield, pour arrows, press `sort`). Model: Opus, effort `high`.
+3. **Tooltip and demonstrator** (`REQ-INV-014`). The tooltip, the inspect mode, `InventoryDesktop` with its images (made for the example, with their provenance record) and the recipe "an inventory screen" of [`../game-development-guide.md`](../game-development-guide.md). Depends on: batch 2. Read: "Expected behavior" (tooltip) and "Demonstrator"; ADR-0171 decision 8; `InventoryUi` and its tests; `examples/input/InputDesktop` and `KeyCaptureExample` (a desktop example over a headless scene); `scripts/check-provenance.py` usage in [`../implementation-guide.md`](../implementation-guide.md). Acceptance: `TooltipTest` (lines, colors, the position kept inside the frame at each edge, no recomputation while the pointer stays on one item, the inspect mode), `InventoryDesktopTest` plays the demonstrator headless; the desktop window run once under `xvfb-run` with a screen capture attached to the pull request. Model: Opus, effort `high`.
+
+## Lifecycle and concurrency
+
+A panel owns the images it loaded and its white-pixel texture until `close()`, called by the scene that created it (twice is harmless); the screen owns nothing but its panels list. Runtime thread only; the listener is called inside `update`.
+
+## Units and Android/DEX compatibility
+
+Pixels of the logical frame (`int` for the layout, `double` for the pointer), cells, colors packed `0xAARRGGBB`. No time. Shared code at the Java 21 level, API 26, checked by the Android verification job; no new dependency.
+
+## Dependencies
+
+`inventory`, `graphics`, `render-api`, `resources`, `core`; `test-support` and the `core` test JAR in test scope. Forbidden: `input-api` and every input adapter, `ecs`, any platform or frontend module.
+
+## Tests
+
+- Unit tests: those named in the batches, on the recording backend.
+- Contract tests: none.
+- Integration tests: the examples run by the build; `InventoryDesktopTest` through the game loop on the headless platform.
+- Platform/performance tests: allocation test of a frame; the desktop window of the demonstrator under the `platform` tag.
+
+## State
+
+No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+## Acceptance criteria
+
+- [ ] Requirements covered.
+- [ ] API reviewed in the pull request.
+- [ ] Automated tests added and passing.
+- [ ] Complete Javadoc.
+- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [ ] No forbidden coupling.
+- [ ] Android/DEX compatibility verified.

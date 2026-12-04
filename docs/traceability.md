@@ -216,6 +216,21 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-MP-013 | Should | VALIDATED | ADR-0038, ADR-0045, ADR-0130 | — | `TraitCodecContract` (the codec suite of the `multiplayer` test JAR: same bytes for the same values, exact round trip into another instance, invalid encodings failing the reader, interpolation endpoints byte for byte) bound by `TransformableCodecTest`, `MovableCodecTest`, `GravityCodecTest`, `JumpableCodecTest`, `CollidableCodecTest`, `LifetimeCodecTest`; `HostTest`, `EpochTest` and `HostAllocationTest` replicate with the standard codecs; `PlatformerExampleTest`, `OrdersExampleTest` | done: batch 7 |
 | REQ-MP-014 | Should | VALIDATED | ADR-0038, ADR-0117, ADR-0130 | — | `HostTest` (the multicast lock held from the creation to the close and nothing without the capability, the host player first with the host flag, a host and a remote player converging exactly, levels and their epochs, the refused arguments), `PlatformerExampleTest` (headless host with one remote client under latency and loss, the lock held then released), `DedicatedServerTest` (a server world in a scene of the game loop on the headless platform); dependency check `check-modules.py` (`multiplayer` → `platform-api`) | done: batch 7 |
 | REQ-MP-015 | Should | VALIDATED | ADR-0038, ADR-0130 | — | `EpochTest` (the inbox dropping a snapshot of another epoch whole, level changes in either order), `BaselineTest.testSnapshotCodecEpoch`, `DedicatedServerTest` (a paused server loop runs no tick, the player times out), `HostAllocationTest` and `ReplicationAllocationTest` (no allocation in steady state for capture, deltas, application, interpolation, prediction and input frames) | done: batch 7 |
+| REQ-INV-001 | Must | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-002 | Must | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-003 | Must | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-004 | Must | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-005 | Should | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-006 | Should | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-007 | Should | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-008 | Should | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-009 | Should | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-010 | Must | PROPOSED | ADR-0170 | OQ-203 | — | no test yet |
+| REQ-INV-011 | Must | PROPOSED | ADR-0171 | OQ-203 | — | no test yet |
+| REQ-INV-012 | Must | PROPOSED | ADR-0171 | OQ-203 | — | no test yet |
+| REQ-INV-013 | Must | PROPOSED | ADR-0171 | OQ-203 | — | no test yet |
+| REQ-INV-014 | Should | PROPOSED | ADR-0171 | OQ-203 | — | no test yet |
+| REQ-INV-015 | Should | PROPOSED | ADR-0171 | OQ-203 | — | no test yet |
 | REQ-DET-001 | Should | VALIDATED | ADR-0024, ADR-0078 | — | `WorldRandomTest` (same seed same draws, different seeds different draws, a system drawing during `World.update` gives the same world in two identical runs, listener draws reproducible), `WorldFlushOrderTest`, `TraitFlushOrderTest`, `QueryTest` (same order across two runs), `RandomSpawnExampleTest`, `InputStateLoopTest` (the same input events at the same times give the same states at the same steps) | partially verified (the world's randomness and flush order, the per-step input states; recorded inputs and the full loop with later batches) |
 | REQ-DET-002 | Could | VALIDATED | ADR-0024, ADR-0038, ADR-0041, ADR-0044 | — | — | no test yet |
 | REQ-DET-003 | Should | VALIDATED | ADR-0031, ADR-0078 | — | `RandomSourceTest` (SplitMix64 and xoshiro256** reference outputs, seed expansion, bias, reseeding), `WorldRandomTest` (the world's generator gives the same reference outputs for the same seed, default seed `0x4C494F4E`), `WorldConfigTest`, `RandomAllocationTest` (0 bytes over 4 million draws); device tests `CoreTest`, `EcsTest.testRandomSource` | verified by tests |

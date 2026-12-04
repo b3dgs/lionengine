@@ -1,0 +1,110 @@
+# Feature: grid inventory (module `inventory`)
+
+**Status: PROPOSED** (written at the owner's request of 2026-12-04; waits for the owner's answers to `OQ-203`, [ADR-0170](../decisions/0170-inventory-model-in-a-headless-module.md))
+
+- Owner: project owner
+- Roadmap phase: Phase 5 (optional module)
+- Affected modules: `inventory` (new), `examples`
+- Requirements: `REQ-INV-001` to `REQ-INV-010`
+- Applicable ADRs: [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (PROPOSED), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (definition files), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md) (no allocation in hot paths), [`ADR-0155`](../decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md) (listeners), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md)
+- Open questions involved: `OQ-203` (points 1 and 3 to 8; no batch starts before it is answered)
+
+## Objective
+
+Give a game the backpack of an action role-playing game: a grid of cells, items that take a rectangle of cells, stacks, pockets, equipment slots, a sort and colored descriptions, as plain data usable in a game, on a server and in a test. The interface that shows it is [`inventory-ui.md`](inventory-ui.md).
+
+## Out of scope
+
+Drawing and pointer handling ([`inventory-ui.md`](inventory-ui.md)); saving and loading the content; replication over the network; item rotation; weight, currency, trading, crafting, loot tables; translation; attaching an inventory to an object of a world (a game keeps it in a trait of its own). Each waits for a game need and a new question (ADR-0170 decision 15).
+
+## Expected behavior
+
+Every rule below is a decision of ADR-0170 (number in brackets); the values are proposals until `OQ-203` is answered.
+
+- **Item definition [2].** Immutable: `id`, `name`, `category` (free text), `width` and `height` in cells (each at least 1, default 1), `maxStack` (at least 1, default 1 = not stackable), optional container (`columns`, `rows`, optional `accepts`, a list of categories; absent = every category), `quality` (id of a quality of the catalog), `attributes` (attribute id to a number or a text), `description` (lines of text), `icon` (image resource key, optional source rectangle `x`, `y`, `width`, `height` in pixels; the whole image when absent). Stackable and container together: refused.
+- **Catalog [3].** Definitions, qualities (`id`, `name`, `color`) and attribute declarations (`id`, `label`, `color`), each kept in file order; a description color. Colors are written `#RRGGBB` or `#AARRGGBB`. File: `"format": "lionengine.items"`, `"version": 1`, members `qualities`, `attributes`, `descriptionColor`, `items`, and `comment` at every level; any other member is an error. Refused with file, line and field: an unknown member, a duplicate id, an undeclared quality or attribute, a size or stack below 1, a container that is stackable, a malformed color, a version above 1. A definition asked by an unknown id is an `IllegalArgumentException`.
+- **Item [4].** A definition, a count in `[1, maxStack]`, attribute values overriding the definition's (not allowed on a stackable item: `IllegalStateException`), and the content grid of a container. In at most one place: cells of one inventory, one equipment slot, or nowhere.
+- **Grid [5].** `columns` by `rows`, each at least 1, at most 4,096 cells, fixed. Cell `(0, 0)` top-left, rows downward. No overlap, nothing across an edge, no rotation.
+- **Placement [6].** `canPlace`, `place` (item nowhere), `move` (item of this inventory, its own cells free), `remove`. A refusal returns `false` and changes nothing. An optional filter on the definition is checked by `canPlace`, `place` and `add`.
+- **Automatic add [7].** Stackable count poured into the unfilled stacks of the definition in row-major order, the rest placed at the first free rectangle in row-major order. Returns the count left (the item keeps it and stays nowhere when not 0). Never looks into container items.
+- **Stacks [8].** `merge(source, target)` returns the count moved, removes an emptied source; `split(item, count)` with `count` in `[1, item count - 1]` returns a new item nowhere; `count(definition)`; `take(definition, count)` all or nothing, from the stacks in row-major order.
+- **Sort [10].** Merge the stacks; order by height descending, width descending, category, definition id, count descending, ties in previous row-major order (or the game's comparator); first free rectangle row-major on the emptied grid; all or nothing: on a failure every item is back at its cell after the merge and the call returns `false`.
+- **Containers [9].** `getContent()` is the pocket's own inventory; a container item is refused by the content of any container item; `accepts` is checked like a filter. The content moves with the item.
+- **Equipment [11].** Named slots with accepted categories (an empty list accepts none; the game lists them); one item per slot whatever its size; `equip` returns the replaced item or refuses; `unequip`; the item of a slot.
+- **Listeners [12].** Item added, removed, moved, count changed, for an inventory and an equipment, synchronous, after the change; a sort reports its moves at its end.
+- **Description [13].** `ItemDescriber` gives the lines (text, ARGB color) of an item; the default: name in the quality color, `label: value` per attribute in declaration order (the item's value over the definition's; whole numbers without decimals, others with at most two decimals and a period), then the description lines in the description color.
+- **Errors.** A null argument, an index out of the grid given to a read, an item of another inventory given to `move` or `remove`: `IllegalArgumentException`, nothing changed.
+
+### Reference content of the examples and tests
+
+One catalog, used by every example of this page and of [`inventory-ui.md`](inventory-ui.md), so that a reader compares them:
+
+| Id | Category | Cells | Stack | Notes |
+|---|---|---|---|---|
+| `short_sword` | `weapon` | 1 by 3 | 1 | quality `magic`; attributes `level` 4, `damage` 7 |
+| `round_shield` | `shield` | 2 by 2 | 1 | quality `common`; attribute `armor` 5 |
+| `leather_armor` | `armor` | 2 by 3 | 1 | quality `rare`; attributes `level` 6, `armor` 12 |
+| `health_potion` | `potion` | 1 by 1 | 20 | quality `common` |
+| `arrow` | `ammunition` | 1 by 1 | 99 | quality `common` |
+| `scroll` | `paper` | 1 by 2 | 10 | quality `common` |
+| `belt_pouch` | `pocket` | 2 by 2 | 1 | container of 4 by 2 cells accepting `potion` and `paper` |
+
+Qualities `common` (white), `magic` (blue), `rare` (yellow). The backpack is 10 columns by 4 rows; the equipment has the slots `weapon`, `shield` and `armor`.
+
+## Envisaged APIs / contracts
+
+Package `com.b3dgs.lionengine.inventory`. Names proposed; signatures and Javadoc are written by each batch and reviewed in its pull request.
+
+| Type | Role | Batch |
+|---|---|---|
+| `ItemDefinition` | immutable definition, built in code by a builder or read by the catalog | 1 |
+| `Item` | an entry: definition, count, own attribute values, content of a container | 1 (content: 4) |
+| `Inventory` | the grid: placement, add, stacks, sort, listeners | 1 (sort, listeners: 3) |
+| `ItemFilter` | predicate on a definition | 1 |
+| `ItemCatalog`, `ItemCatalogLoader` | definitions, qualities and attributes; `FORMAT`, `VERSION`; read from a parsed file, loaded by key | 2 |
+| `ItemQuality`, `ItemAttribute` | a quality and an attribute declaration | 2 |
+| `ItemDescriber`, `DescriptionLine` | description lines; the default describer | 2 |
+| `InventoryListener` | changes of an inventory | 3 |
+| `Equipment`, `EquipmentListener` | named slots | 4 |
+
+## Batches (order)
+
+No batch starts before `OQ-203` is answered and ADR-0170 is ACCEPTED. Each batch reads this page (the sections named), ADR-0170 (the decisions named) and the files listed; its report ends with the prompt of the next one.
+
+1. **The grid and the items** (`REQ-INV-002`, `REQ-INV-003`, `REQ-INV-004`, `REQ-INV-010`, the definition part of `REQ-INV-001`). Declares the module (aggregator `pom.xml`, `package-info.java`, the module lists of the Android Gradle build, `modules.md`, `overview.md`, `interfaces.md`, `testing.md`, the glossary, the root `README.md`), then `ItemDefinition` built in code, `Item`, `ItemFilter`, `Inventory` with placement, automatic add and stacks. Depends on: nothing. Read: "Expected behavior" (item definition, item, grid, placement, automatic add, stacks, errors) and the reference content; ADR-0170 decisions 1, 2, 4 to 8, 14, 16; `lionengine-pathfinding` (its `pom.xml`, `package-info.java`, `GridDistances` and `GridDistancesTest` for the shape of a small headless module and its allocation test); the commit that declared `pathfinding` for the list of files a new module touches; `examples/pathfinding/PathExample` and its test. Acceptance: `InventoryTest`, `ItemTest`, `ItemDefinitionTest` cover every rule and refusal; an allocation test of `canPlace`, the item at a cell and the counts reports zero; `InventoryExample` fills the reference backpack and prints its cells; `check-modules.py` and the Android job pass with the new module. Model: Opus, effort `xhigh` (first public API of a module).
+2. **The catalog file and the descriptions** (`REQ-INV-001`, `REQ-INV-009`). `ItemCatalog`, `ItemCatalogLoader`, `ItemQuality`, `ItemAttribute`, `ItemDescriber`, `DescriptionLine`. Depends on: batch 1. Read: "Expected behavior" (catalog, description); ADR-0170 decisions 3 and 13; `graphics/SheetLoader` and `SheetLoaderTest` (a loader by key and its refusals), `input/Bindings.read` and `BindingsLoader`; `examples/graphics/SheetLoaderExample`. Acceptance: `ItemCatalogTest` reads the reference catalog and refuses each mistake with its file, line and field; `ItemDescriberTest` checks the default lines and colors of the short sword with an overridden level; `ItemCatalogExample` loads the reference catalog file of the examples and prints the description of each item. Model: Opus, effort `high`.
+3. **The sort and the listeners** (`REQ-INV-005`, `REQ-INV-007`). `Inventory.sort()`, `sort(comparator)`, `InventoryListener`. Depends on: batch 1. Read: "Expected behavior" (sort, listeners); ADR-0170 decisions 10 and 12; `Inventory` and its tests; the listener rules of ADR-0155 and one existing listener list (`ecs` `ObjectListener` handling). Acceptance: `InventorySortTest` checks the exact layout of the reference backpack after a sort, that a fragmented backpack refusing the leather armor takes it after a sort, that a failed sort leaves every item at its cell, that two sorts in a row give the same layout, and the order of the listener calls; `InventorySortExample` prints the backpack before and after. Model: Opus, effort `high` (exact layouts to derive).
+4. **Pockets and equipment** (`REQ-INV-006`, `REQ-INV-008`). The content of a container item, the nesting and `accepts` rules, `Equipment`, `EquipmentListener`. Depends on: batches 1 and 3. Read: "Expected behavior" (containers, equipment); ADR-0170 decisions 9 and 11; `Inventory`, `Item` and their tests. Acceptance: `ContainerTest` (content created with the item, kept across moves, a pocket refused in a pocket, categories refused), `EquipmentTest` (accepted and refused categories, the replaced item returned, listeners); `PocketExample` stores potions in the belt pouch and equips the sword. Model: Opus, effort `high`.
+
+## Lifecycle and concurrency
+
+Catalogs, inventories and items are plain objects created by the game and collected with it; nothing is closed. One thread at a time (the runtime thread in a game); listeners are called on the calling thread. A catalog is immutable once built and may be shared.
+
+## Units and Android/DEX compatibility
+
+Cells, counts (`int`); attribute numbers (`double`); colors (`int`, packed `0xAARRGGBB`). No time, no meter. Shared code at the Java 21 level with the collections and arrays of API 26, checked by the Android verification job like every shared module ([`../android-compatibility.md`](../android-compatibility.md)); no new dependency.
+
+## Dependencies
+
+`core` (JSON reader, definition exception) and `resources` (the catalog loader); the `core` test JAR in test scope for the allocation measure. Forbidden: `ecs`, `graphics`, `render-api`, any input, platform or frontend module.
+
+## Tests
+
+- Unit tests: those named in the batches; every refusal has its test.
+- Contract tests: none (single implementations).
+- Integration tests: the examples run by the build (`InventoryExampleTest`, `ItemCatalogExampleTest`, `InventorySortExampleTest`, `PocketExampleTest`).
+- Platform/performance tests: allocation test of the queries (`AllocationMeasure`); none on a device beyond the Android job.
+
+## State
+
+No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+## Acceptance criteria
+
+- [ ] Requirements covered.
+- [ ] API reviewed in the pull request.
+- [ ] Automated tests added and passing.
+- [ ] Complete Javadoc.
+- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [ ] No forbidden coupling.
+- [ ] Android/DEX compatibility verified.
