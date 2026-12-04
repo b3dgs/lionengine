@@ -193,7 +193,8 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 ## Proposed decisions
 
-None at the moment.
+- [`ADR-0170`](0170-inventory-model-in-a-headless-module.md) — A new optional headless module `inventory` on `core` and `resources`: item definitions and their catalog file, a grid of cells with items of several cells, stacks, pockets of one level, a sort, equipment slots, listeners and colored descriptions; proposed on 2026-12-04, waits for the owner's answers to `OQ-203`.
+- [`ADR-0171`](0171-inventory-panel-interaction-and-tooltip.md) — A new optional module `inventory-ui`: panels with a background and named grid, slot and button areas read from a definition file, pick and place by presses handed by the game, drawing with render commands, a tooltip and an inspect mode for touch; proposed on 2026-12-04, waits for the owner's answers to `OQ-203`.
 
 ADR-0050 supersedes the test framework version of ADR-0012 (JUnit 5), whose text is kept unchanged as history. ADR-0041 to ADR-0044 closed every question open at the time; the questions opened since are in [`../open-questions.md`](../open-questions.md). ADR-0044 fully supersedes ADR-0041; the text of ADR-0041 is kept unchanged as history.
 
