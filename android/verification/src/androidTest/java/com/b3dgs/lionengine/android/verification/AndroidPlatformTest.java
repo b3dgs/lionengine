@@ -65,11 +65,11 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * size and the effective screen mode, the frame presented upright into the presentation geometry (a 2 by 2 texture
  * scaled to the whole logical frame, each quarter read back from the surface), the loop stopped while the activity is
  * paused and running again once resumed, the focus lost to the activity shown over it told to the focus listener on the
- * GL thread, a close request vetoed then accepted with the back key, the activity finished by the platform, and its GL
- * thread ended once the activity is destroyed, so that an object confined to the GL thread is handed to another thread
- * (ADR-0119); the background told to the lifecycle listener on the GL thread before {@code onPause} returns and the
- * foreground after the resume, in order (ADR-0146, OQ-191). The pixels are those of the JVM checks of the renderer
- * against the AWT renderer.
+ * GL thread, then gained back, a close request vetoed then accepted with the back key, the activity finished by the
+ * platform, and its GL thread ended once the activity is destroyed, so that an object confined to the GL thread is
+ * handed to another thread (ADR-0119); the background told to the lifecycle listener on the GL thread before
+ * {@code onPause} returns and the foreground after the resume, in order (ADR-0146, OQ-191). The pixels are those of the
+ * JVM checks of the renderer against the AWT renderer.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidPlatformTest
@@ -160,6 +160,8 @@ public final class AndroidPlatformTest
             assertTrue(waitFor(() -> game.frames.get() > paused + 2));
             assertTrue(waitFor(() -> game.focusLost.get() >= 1));
             assertTrue(game.focusThread, game.focusThread.startsWith("GLThread"));
+            // The back key reaches the view only once its window has the focus again
+            assertTrue(waitFor(() -> game.focused));
 
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             assertTrue(waitFor(() -> game.closeRequests.get() == 1));
@@ -277,6 +279,8 @@ public final class AndroidPlatformTest
         final AtomicInteger closeRequests = new AtomicInteger();
         /** Focus losses told to the focus listener. */
         final AtomicInteger focusLost = new AtomicInteger();
+        /** Last focus told to the focus listener, written before {@link #focusLost} is counted. */
+        volatile boolean focused;
         /** Changes told to the lifecycle listener, {@code false} for the background, in order. */
         final List<Boolean> lifecycle = new CopyOnWriteArrayList<>();
         /** Object confined to the GL thread by the render callback, like a cache of the game. */
@@ -339,10 +343,11 @@ public final class AndroidPlatformTest
                 COLORS[0], COLORS[1], COLORS[2], COLORS[3]
             });
             platform.addCloseListener(() -> closeRequests.incrementAndGet() > 1);
-            platform.addFocusListener(focused ->
+            platform.addFocusListener(hasFocus ->
             {
                 focusThread = Thread.currentThread().getName();
-                if (!focused)
+                focused = hasFocus;
+                if (!hasFocus)
                 {
                     focusLost.incrementAndGet();
                 }

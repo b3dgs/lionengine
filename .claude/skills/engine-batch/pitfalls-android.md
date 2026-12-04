@@ -20,6 +20,10 @@ Read only for a batch that touches `android/`, a device test or the Android audi
   that does not follow the jumps (each target the previous one plus the frames), never by the current position plus
   the frames, or the excess adds up and breaks the "not before" checks. Check the logic on the JVM against a fake device
   consuming at the pace of a track in periods of 240 to 2,048 frames, then delete the copy.
+- A key injected with `sendKeyDownUpSync` goes to the window that has the focus: after an `ActivityScenario.moveToState`
+  round trip (an activity shown over the tested one, then finished), wait for the focus listener to report the focus
+  back before injecting a key, or the key reaches no window and the test waits in vain (`AndroidPlatformTest`, the back
+  key lost on the API 26 emulator, 2026-12-04).
 - `AudioTrack.pause()` and `stop()` interrupt a blocked `write`, which then returned a negative status on API 21 and 22 (the minimum until ADR-0162)
   when it wrote nothing (`-EINTR`), and a resumed streaming track waits for a full buffer before it plays (Android
   batch 4): a writer must treat a failed write during a pause as a wait, not as a dead track. A JVM fake cannot show it;
