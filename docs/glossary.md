@@ -54,6 +54,7 @@
 | Interpolation | Presentation-only blend between the last two simulation states with `alpha`; the default presentation (ADR-0017). |
 | Interpolation delay | How far in the past a client shows proxies (default two snapshot intervals, 0.1 s), so that it can blend between two received snapshots (ADR-0038). |
 | Inventory | A grid of cells holding items (`Inventory`): cell `(0, 0)` top-left, rows downward, at most 4,096 cells; an item covers a rectangle of cells from its top-left cell, two items never share a cell (ADR-0170). |
+| Inventory panel | A panel layout placed on the frame (`InventoryPanel`), with an inventory bound to each grid area and an equipment to its slot areas; it owns the images it acquired until it is closed and draws as render commands on one layer (ADR-0171, ADR-0177). |
 | Item | One entry of an inventory (`Item`): a definition, a count from 1 to its maximum stack, and the attribute values it overrides; in at most one place at a time (ADR-0170). |
 | Item definition | The immutable description shared by the items of one kind (`ItemDefinition`): id, name, category, size in cells, maximum stack, optional container grid, quality, attributes, description lines and icon (ADR-0170, ADR-0172). |
 | Jump buffer | The short time, default 0.1 s, during which `JumpSystem` keeps a jump pressed in the air, so that the object jumps at the first step it is seen grounded if that comes in time; counted down by the step in `Jumpable.getBufferRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
@@ -65,6 +66,7 @@
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |
 | Object ID | Opaque ID of an ECS object: a packed `long`, generation in the high 32 bits, index in the low 32 bits, `0` invalid (ADR-0030). |
 | Output filter | Presentation-time image filter (`NONE`, bilinear, `HQ2X`, `HQ3X`, CRT, custom) applied from the logical frame to the output surface; `NONE` samples nearest-neighbor when the frame is scaled. |
+| Panel layout | The areas of an inventory panel (`PanelLayout`): a size in pixels, an optional background image, grid areas (`GridArea`: the top-left corner of a grid, the size of a cell, an optional cell image), slot and button areas (`PanelArea`), ids unique in the panel; built in code or read from a `lionengine.panel` file (ADR-0171, ADR-0177). |
 | Pending object | An object created during a step and not yet flushed: not alive, but commands may be queued with its ID (ADR-0030). |
 | Pivot | Internal location (origin) of a sprite, in pixels from the frame's top-left corner, default the frame center; used for placement, rotation and scaling (ADR-0026). |
 | Playlist | Predefined sequence of long sounds; the next starts when the current terminates (ADR-0004). |
