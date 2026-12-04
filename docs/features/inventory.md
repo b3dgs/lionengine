@@ -1,13 +1,13 @@
 # Feature: grid inventory (module `inventory`)
 
-**Status: PROPOSED** (written at the owner's request of 2026-12-04; waits for the owner's answers to `OQ-203`, [ADR-0170](../decisions/0170-inventory-model-in-a-headless-module.md))
+**Status: VALIDATED** (owner answers of 2026-12-04 to `OQ-203`, the recommended option of each point; [ADR-0170](../decisions/0170-inventory-model-in-a-headless-module.md))
 
 - Owner: project owner
 - Roadmap phase: Phase 5 (optional module)
 - Affected modules: `inventory` (new), `examples`
 - Requirements: `REQ-INV-001` to `REQ-INV-010`
-- Applicable ADRs: [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (PROPOSED), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (definition files), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md) (no allocation in hot paths), [`ADR-0155`](../decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md) (listeners), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md)
-- Open questions involved: `OQ-203` (points 1 and 3 to 8; no batch starts before it is answered)
+- Applicable ADRs: [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (ACCEPTED), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (definition files), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md) (no allocation in hot paths), [`ADR-0155`](../decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md) (listeners), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md)
+- Open questions involved: none open; `OQ-203` (points 1 and 3 to 8) resolved on 2026-12-04, option A of each point
 
 ## Objective
 
@@ -19,7 +19,7 @@ Drawing and pointer handling ([`inventory-ui.md`](inventory-ui.md)); saving and 
 
 ## Expected behavior
 
-Every rule below is a decision of ADR-0170 (number in brackets); the values are proposals until `OQ-203` is answered.
+Every rule below is a decision of ADR-0170 (number in brackets), accepted with the owner's answers to `OQ-203`.
 
 - **Item definition [2].** Immutable: `id`, `name`, `category` (free text), `width` and `height` in cells (each at least 1, default 1), `maxStack` (at least 1, default 1 = not stackable), optional container (`columns`, `rows`, optional `accepts`, a list of categories; absent = every category), `quality` (id of a quality of the catalog), `attributes` (attribute id to a number or a text), `description` (lines of text), `icon` (image resource key, optional source rectangle `x`, `y`, `width`, `height` in pixels; the whole image when absent). Stackable and container together: refused.
 - **Catalog [3].** Definitions, qualities (`id`, `name`, `color`) and attribute declarations (`id`, `label`, `color`), each kept in file order; a description color. Colors are written `#RRGGBB` or `#AARRGGBB`. File: `"format": "lionengine.items"`, `"version": 1`, members `qualities`, `attributes`, `descriptionColor`, `items`, and `comment` at every level; any other member is an error. Refused with file, line and field: an unknown member, a duplicate id, an undeclared quality or attribute, a size or stack below 1, a container that is stackable, a malformed color, a version above 1. A definition asked by an unknown id is an `IllegalArgumentException`.
@@ -69,7 +69,7 @@ Package `com.b3dgs.lionengine.inventory`. Names proposed; signatures and Javadoc
 
 ## Batches (order)
 
-No batch starts before `OQ-203` is answered and ADR-0170 is ACCEPTED. Each batch reads this page (the sections named), ADR-0170 (the decisions named) and the files listed; its report ends with the prompt of the next one.
+`OQ-203` is answered and ADR-0170 is ACCEPTED (2026-12-04): batch 1 may start. Each batch reads this page (the sections named), ADR-0170 (the decisions named) and the files listed; its report ends with the prompt of the next one.
 
 1. **The grid and the items** (`REQ-INV-002`, `REQ-INV-003`, `REQ-INV-004`, `REQ-INV-010`, the definition part of `REQ-INV-001`). Declares the module (aggregator `pom.xml`, `package-info.java`, the module lists of the Android Gradle build, `modules.md`, `overview.md`, `interfaces.md`, `testing.md`, the glossary, the root `README.md`), then `ItemDefinition` built in code, `Item`, `ItemFilter`, `Inventory` with placement, automatic add and stacks. Depends on: nothing. Read: "Expected behavior" (item definition, item, grid, placement, automatic add, stacks, errors) and the reference content; ADR-0170 decisions 1, 2, 4 to 8, 14, 16; `lionengine-pathfinding` (its `pom.xml`, `package-info.java`, `GridDistances` and `GridDistancesTest` for the shape of a small headless module and its allocation test); the commit that declared `pathfinding` for the list of files a new module touches; `examples/pathfinding/PathExample` and its test. Acceptance: `InventoryTest`, `ItemTest`, `ItemDefinitionTest` cover every rule and refusal; an allocation test of `canPlace`, the item at a cell and the counts reports zero; `InventoryExample` fills the reference backpack and prints its cells; `check-modules.py` and the Android job pass with the new module. Model: Opus, effort `xhigh` (first public API of a module).
 2. **The catalog file and the descriptions** (`REQ-INV-001`, `REQ-INV-009`). `ItemCatalog`, `ItemCatalogLoader`, `ItemQuality`, `ItemAttribute`, `ItemDescriber`, `DescriptionLine`. Depends on: batch 1. Read: "Expected behavior" (catalog, description); ADR-0170 decisions 3 and 13; `graphics/SheetLoader` and `SheetLoaderTest` (a loader by key and its refusals), `input/Bindings.read` and `BindingsLoader`; `examples/graphics/SheetLoaderExample`. Acceptance: `ItemCatalogTest` reads the reference catalog and refuses each mistake with its file, line and field; `ItemDescriberTest` checks the default lines and colors of the short sword with an overridden level; `ItemCatalogExample` loads the reference catalog file of the examples and prints the description of each item. Model: Opus, effort `high`.

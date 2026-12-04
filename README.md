@@ -177,7 +177,7 @@ Reference material:
 - **TO BE DEFINED**: missing information; do not guess it. Tracked in [`docs/open-questions.md`](docs/open-questions.md).
 - **OUT OF SCOPE**: not planned for the version concerned.
 
-ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today but the proposals listed under "Proposed decisions" of the index (ADR-0170 and ADR-0171, the inventory); the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
+ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
 
 In case of contradiction, a `VALIDATED` decision prevails over a proposal. If two validated documents contradict each other, stop the work concerned and ask for clarification. Never silently turn a proposal into a decision.
 

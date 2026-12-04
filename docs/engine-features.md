@@ -28,7 +28,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Input](#input) | Available | 3–4 |
 | [Platforms](#platforms) | In progress | 1–4 |
 | [Multiplayer and network](#multiplayer-and-network) | Available | 5 |
-| [Inventory](#inventory) | Planned (proposed, waits for the owner) | 5 |
+| [Inventory](#inventory) | Specified | 5 |
 
 ## Game loop and timing
 
@@ -199,7 +199,7 @@ Works now: the wire format: a game writes and reads the values of its messages (
 
 [`features/inventory.md`](features/inventory.md), [`features/inventory-ui.md`](features/inventory-ui.md)
 
-Proposed on 2026-12-04 at the owner's request, not decided yet (the choices to make are `OQ-203` of [`open-questions.md`](open-questions.md)); nothing works now.
+Specified on 2026-12-04 at the owner's request and decided the same day (owner answers to `OQ-203`, [ADR-0170](decisions/0170-inventory-model-in-a-headless-module.md), [ADR-0171](decisions/0171-inventory-panel-interaction-and-tooltip.md)); nothing works now, the first batch is [`features/inventory.md`](features/inventory.md) batch 1.
 
 - A backpack is a grid of cells of any size; an item takes a rectangle of cells (1 by 3 for a sword, 2 by 3 for an armor), as in the action role-playing games.
 - Items are described in a data file: name, size, category, quality, attributes such as a level or a damage, description, icon.

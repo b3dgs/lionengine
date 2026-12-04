@@ -1,13 +1,13 @@
 # Feature: inventory interface (module `inventory-ui`)
 
-**Status: PROPOSED** (written at the owner's request of 2026-12-04; waits for the owner's answers to `OQ-203`, [ADR-0171](../decisions/0171-inventory-panel-interaction-and-tooltip.md))
+**Status: VALIDATED** (owner answers of 2026-12-04 to `OQ-203`, the recommended option of each point; [ADR-0171](../decisions/0171-inventory-panel-interaction-and-tooltip.md))
 
 - Owner: project owner
 - Roadmap phase: Phase 5 (optional module)
 - Affected modules: `inventory-ui` (new), `examples`
 - Requirements: `REQ-INV-011` to `REQ-INV-015`
-- Applicable ADRs: [`ADR-0171`](../decisions/0171-inventory-panel-interaction-and-tooltip.md) (PROPOSED), [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (PROPOSED, the model), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (bitmap font), [`ADR-0142`](../decisions/0142-screen-flash-and-fade-in-graphics.md) (plain color from a white pixel), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md) (pointer positions), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md)
-- Open questions involved: `OQ-203` (points 1 and 2; no batch starts before it is answered)
+- Applicable ADRs: [`ADR-0171`](../decisions/0171-inventory-panel-interaction-and-tooltip.md) (ACCEPTED), [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (ACCEPTED, the model), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (bitmap font), [`ADR-0142`](../decisions/0142-screen-flash-and-fade-in-graphics.md) (plain color from a white pixel), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md) (pointer positions), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md)
+- Open questions involved: none open; `OQ-203` (points 1 and 2) resolved on 2026-12-04, option A of each point
 
 ## Objective
 
@@ -19,7 +19,7 @@ Dragging with the button held; a cursor moved from cell to cell by a gamepad or 
 
 ## Expected behavior
 
-Every rule below is a decision of ADR-0171 (number in brackets); the values are proposals until `OQ-203` is answered. Positions and sizes are in pixels of the logical frame, origin top-left, Y downward [2].
+Every rule below is a decision of ADR-0171 (number in brackets), accepted with the owner's answers to `OQ-203`. Positions and sizes are in pixels of the logical frame, origin top-left, Y downward [2].
 
 - **Layout [3].** `PanelLayout`, immutable: `width`, `height`, optional `background` (image key), and areas with unique ids, rectangles relative to the panel's top-left: grid areas (`id`, `x`, `y`, `cellWidth`, `cellHeight`, optional `cell` image key), slot areas (`id`, `x`, `y`, `width`, `height`), button areas (`id`, `x`, `y`, `width`, `height`). File: `"format": "lionengine.panel"`, `"version": 1`, members `width`, `height`, `background`, `grids`, `slots`, `buttons`, and `comment` at every level; any other member, a duplicate id, a size below 1 or an area outside the panel is refused with file, line and field. A grid area has no column or row count: it takes them from its inventory.
 - **Panel [4].** `InventoryPanel`: a layout, a position, `bind(gridId, inventory)`, `bind(equipment)` (slot ids are the slot area ids; an area without a slot of that name is refused), visible or hidden (visible when created). A bound grid that does not fit in the panel is refused. Hidden: draws nothing, takes no press. Images are loaded at creation and released by `close()`.
@@ -61,7 +61,7 @@ Package `com.b3dgs.lionengine.inventory.ui`. Names proposed; signatures and Java
 
 ## Batches (order)
 
-No batch starts before `OQ-203` is answered and ADR-0171 is ACCEPTED. Each batch reads this page (the sections named), ADR-0171 (the decisions named) and the files listed; its report ends with the prompt of the next one.
+`OQ-203` is answered and ADR-0171 is ACCEPTED (2026-12-04); batch 1 starts after [`inventory.md`](inventory.md) batches 1, 2 and 4. Each batch reads this page (the sections named), ADR-0171 (the decisions named) and the files listed; its report ends with the prompt of the next one.
 
 1. **Panels and their drawing** (`REQ-INV-011`, `REQ-INV-012`). Declares the module as `inventory` batch 1 did, then `PanelLayout`, `PanelLayoutLoader`, `UiStyle`, `InventoryPanel` with the drawing of the background, cells, icons, counts and slots. Depends on: [`inventory.md`](inventory.md) batches 1, 2 and 4. Read: "Expected behavior" (layout, panel, drawing); ADR-0171 decisions 1 to 4 and 7; `graphics/BitmapFont`, `ScreenFlash`, `ImageCache`, `Sprite.render`; `test-support` `RecordingBackend`; `examples/graphics/BitmapFontExample` and its test. Acceptance: `PanelLayoutTest` (the file and each refusal), `InventoryPanelTest` (the recorded commands of the reference backpack: position, source rectangle and layer of each icon and count; nothing for a hidden panel; images released at the close), an allocation test of a frame reports zero; `InventoryPanelExample` draws the reference backpack headless. Model: Opus, effort `xhigh` (first public API of a module, resource ownership).
 2. **Pick and place** (`REQ-INV-013`, `REQ-INV-015`). `InventoryUi`, `InventoryUiListener`, the highlight and the held item. Depends on: batch 1; [`inventory.md`](inventory.md) batch 3 for the sort button of the example. Read: "Expected behavior" (screen, pick and place, listener); ADR-0171 decisions 5, 6 and 9; `InventoryPanel` and its tests; `input/InputState` (pointer and press edges) and `examples/input/InputExample`. Acceptance: `InventoryUiTest` has one test per row of the pick and place table, the split, the cancel cases, two panels with an item carried from one to the other, the topmost panel taking the press, and the returned flag; `InventoryUiExample` runs scripted presses headless (pick the sword, exchange it with the shield, pour arrows, press `sort`). Model: Opus, effort `high`.
