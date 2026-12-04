@@ -93,6 +93,17 @@ public final class InventoryPanelExample
     }
 
     /**
+     * Creates the font of the counts: the ten digits of {@link #FONT_IMAGE}, 8 by 8 pixels each, advancing 6 pixels.
+     *
+     * @param sheets The sheets of the example, released by the caller.
+     * @return The font.
+     */
+    static BitmapFont createFont(SheetGroup sheets)
+    {
+        return new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH, GLYPH)), DIGITS, ADVANCE);
+    }
+
+    /**
      * Draws one frame of the panel, then closes it and releases the font: every image it acquired is released.
      *
      * @param resources The resources holding {@link #LAYOUT}.
@@ -104,9 +115,7 @@ public final class InventoryPanelExample
     public static int run(Resources resources, ImageCache cache, CommandBuffer commands)
     {
         final SheetGroup sheets = new SheetGroup(cache);
-        final BitmapFont font = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH, GLYPH)),
-                                               DIGITS,
-                                               ADVANCE);
+        final BitmapFont font = createFont(sheets);
         final PanelLayout layout = new PanelLayoutLoader(resources).load(LAYOUT);
 
         final Inventory backpack = InventoryExample.fill();

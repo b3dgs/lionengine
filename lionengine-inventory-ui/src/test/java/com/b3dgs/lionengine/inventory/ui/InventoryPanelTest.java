@@ -354,8 +354,8 @@ final class InventoryPanelTest
     }
 
     /**
-     * The close releases every image of the panel and leaves the font; a second close is harmless; a closed panel is
-     * neither drawn nor bound.
+     * The close releases every image of the panel, its white pixel included, and leaves the font; a second close is
+     * harmless; a closed panel is neither drawn nor bound, nor gives its white pixel.
      */
     @Test
     void testClose()
@@ -365,11 +365,13 @@ final class InventoryPanelTest
         final int sword = texture(ReferencePanel.icon("short_sword"));
         final int pouch = texture(ReferencePanel.icon("belt_pouch"));
         final int atlas = texture(ReferencePanel.ATLAS);
-        assertEquals(10, cache.size());
+        final int white = panel.getWhiteTexture();
+        assertEquals(11, cache.size());
 
         panel.close();
 
         assertEquals(1, cache.size());
+        assertFalse(backend.isAlive(white));
         assertFalse(backend.isAlive(background));
         assertFalse(backend.isAlive(cell));
         assertFalse(backend.isAlive(sword));
@@ -381,6 +383,34 @@ final class InventoryPanelTest
         assertThrows(IllegalStateException.class, () -> panel.render(commands, LAYER));
         assertThrows(IllegalStateException.class, () -> panel.bind(ReferencePanel.BACKPACK, backpack));
         assertThrows(IllegalStateException.class, () -> panel.bind(equipment));
+        assertThrows(IllegalStateException.class, () -> panel.getWhiteTexture());
+    }
+
+    /**
+     * The white pixel is one opaque white image of the cache, shared by the panels of the cache: the close of one panel
+     * keeps it for the other, the close of the last one releases it (ADR-0178).
+     */
+    @Test
+    void testWhitePixel()
+    {
+        final ResourceKey key = new ResourceKey("lionengine/inventory-ui/white-pixel");
+        assertTrue(cache.has(key, "white"));
+        final Image image = cache.acquire(key, "white");
+        assertEquals(1, image.getWidth());
+        assertEquals(1, image.getHeight());
+        assertEquals(0xFFFFFFFF, image.copyToBuffer().getPixel(0, 0));
+        assertEquals(image.getTexture(), panel.getWhiteTexture());
+        image.release();
+        final InventoryPanel other = new InventoryPanel(ReferencePanel.layout(), style, List.of(), cache);
+        assertEquals(panel.getWhiteTexture(), other.getWhiteTexture());
+
+        panel.close();
+
+        assertTrue(backend.isAlive(other.getWhiteTexture()));
+        final int texture = other.getWhiteTexture();
+        other.close();
+        assertFalse(cache.has(key, "white"));
+        assertFalse(backend.isAlive(texture));
     }
 
     /**
