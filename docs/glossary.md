@@ -52,6 +52,9 @@
 | Input lead | How many ticks before its use a client's input frame reaches the server; the client keeps it near 2 ticks (ADR-0038). |
 | Interpolation | Presentation-only blend between the last two simulation states with `alpha`; the default presentation (ADR-0017). |
 | Interpolation delay | How far in the past a client shows proxies (default two snapshot intervals, 0.1 s), so that it can blend between two received snapshots (ADR-0038). |
+| Inventory | A grid of cells holding items (`Inventory`): cell `(0, 0)` top-left, rows downward, at most 4,096 cells; an item covers a rectangle of cells from its top-left cell, two items never share a cell (ADR-0170). |
+| Item | One entry of an inventory (`Item`): a definition, a count from 1 to its maximum stack, and the attribute values it overrides; in at most one place at a time (ADR-0170). |
+| Item definition | The immutable description shared by the items of one kind (`ItemDefinition`): id, name, category, size in cells, maximum stack, optional container grid, quality, attributes, description lines and icon (ADR-0170, ADR-0172). |
 | Jump buffer | The short time, default 0.1 s, during which `JumpSystem` keeps a jump pressed in the air, so that the object jumps at the first step it is seen grounded if that comes in time; counted down by the step in `Jumpable.getBufferRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
 | Lag cap | Maximum real time added to the accumulator in one iteration (default 0.25 s); the excess is dropped and reported (ADR-0017, ADR-0031). |
 | Layer and mask (collision) | Two objects collide only if each one's mask includes the other's layer (ADR-0030); both are `int` bit sets, one bit per layer, 32 layers (ADR-0082). |
@@ -90,10 +93,12 @@
 | Slot (system) | `int` giving a system's place in the update order, lower first (ADR-0030, ADR-0034). |
 | Snapshot | The absolute values of the replicated objects at one tick, sent by the server to a client, delta-compressed against its baseline (ADR-0038). |
 | Sparse set | Storage giving O(1) add, remove and membership and dense iteration; one per trait type (ADR-0011). |
+| Spent item | An item whose whole count went into other stacks or was taken: count 0, nowhere, refused by every placement (ADR-0172). |
 | Split-screen | Simultaneous presentation of several views/players on one screen. |
 | Sprite | Lightweight instance (transform, color transform, pivot, alpha) over a shared immutable source (image + region) (ADR-0003). |
 | Sprite sheet | Image grouping several sprite regions as a grid (cell size, columns, rows, optional margin/spacing), giving access to cells by index; sheets are grouped by unique id (ADR-0003). Also written "spritesheet". |
 | Sheet group | Sprite sheets held under ids unique in the group (`SheetGroup`), acquired and released together; reference-counted through its handles, the last release frees every image (ADR-0026, REQ-SHEET-002). |
+| Stack (item) | An item whose definition has a maximum stack above 1, holding a count of identical items; two items stack when they share the same definition object (ADR-0170, ADR-0172). |
 | Standard pipeline | The standard systems in their fixed slot order within one step, `Jump` (1000), `Gravity` (2000), `Movement` (3000), `Collision` (4000), `Lifetime` (5000), after the previous-position capture, with game systems in the ranges between them and the flush at the end (REQ-STD-008, ADR-0034, ADR-0085). |
 | System | In ECS, logic that processes the objects of a query during the update phase, in slot order. |
 | Template color mapping | Static transform mapping exact key colors to target colors (`ColorMapping`), producing a cached color variant of one sprite (e.g. team colors); the first part of a color transform, read from the `templates` of a sheet definition (ADR-0026, ADR-0057). |

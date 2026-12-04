@@ -20,6 +20,11 @@ Every step below is a checklist item: do it, do not restate it in the report.
   [`pitfalls-desktop.md`](pitfalls-desktop.md) (`render-opengl`, `platform-lwjgl`, `input-glfw`, `input-sdl`, AWT window tests, shaders, golden images).
 - Not needed for a batch: the whole of `engine-features.md`, `requirements.md`, `traceability.md`, `open-questions.md` and `api-index.md`.
   Grep them for the identifiers of the batch and edit the lines found.
+- The history before 2026-12-02 is one squashed root commit, so `git log` cannot show "the commit that declared" an old
+  module: grep its name instead (`grep -rln "<module>" --exclude-dir=target .`). A new module touched (inventory batch 1,
+  2026-12-04): the aggregator `pom.xml`, the `examples` POM, `modules.md` (row, status line, diagram), `overview.md`,
+  `interfaces.md`, `testing.md`, `android-compatibility.md`, `api-index.md`, the glossary and the root `README.md`; the
+  Android Gradle build reads its shared modules from the aggregator by itself.
 
 ## 1. Session setup (cloud container)
 
