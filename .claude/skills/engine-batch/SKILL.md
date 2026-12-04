@@ -83,6 +83,8 @@ Code pitfalls met before (all modules):
   and `Map.getOrDefault` (API 24) and `String.join` (API 26) are native on the Android minimum, API 26 (ADR-0162, 2026-12-03); an API above 26 is used only once `android-compatibility.md` lists it as verified.
 - The Write tool turns a `\uXXXX` escape of a Java source into the character itself: write a special character as
   `(char) 0xFEFF`, and check new files for non-ASCII characters before the build.
+- A text resource is checked out with CRLF line endings on the Windows `desktop` job (`.gitattributes` fixes `*.sh` only):
+  a test that searches its text for a `\n` normalizes it first (inventory batch 2, 2026-12-04).
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 
