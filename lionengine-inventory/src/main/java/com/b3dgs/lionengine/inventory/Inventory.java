@@ -267,6 +267,27 @@ public final class Inventory
     }
 
     /**
+     * Tells whether the filter of the inventory accepts the items of a definition.
+     *
+     * <p>
+     * The answer of the {@link ItemFilter} given at the creation, {@code true} for an inventory without a filter.
+     * Only the filter is asked: the cells, the count and the origin of an item are not looked at, so a {@code true}
+     * does not mean that a placement succeeds (see {@link #canPlace(Item, int, int)}). Changes nothing and allocates
+     * nothing, so a screen may ask it to tell beforehand whether an item could be placed here (ADR-0180).
+     * </p>
+     *
+     * @param definition The definition (never {@code null}).
+     * @return {@code true} if the items of the definition are not refused by the filter.
+     * @throws IllegalArgumentException If the definition is {@code null}.
+     * @since 11.0.0
+     */
+    public boolean accepts(ItemDefinition definition)
+    {
+        checkDefinition(definition);
+        return filter == null || filter.accepts(definition);
+    }
+
+    /**
      * Tells whether an item could be placed at a cell, without changing anything.
      *
      * <p>
