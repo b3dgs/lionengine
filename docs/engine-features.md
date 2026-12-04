@@ -28,7 +28,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Input](#input) | Available | 3–4 |
 | [Platforms](#platforms) | In progress | 1–4 |
 | [Multiplayer and network](#multiplayer-and-network) | Available | 5 |
-| [Inventory](#inventory) | Specified | 5 |
+| [Inventory](#inventory) | In progress | 5 |
 
 ## Game loop and timing
 
@@ -199,7 +199,7 @@ Works now: the wire format: a game writes and reads the values of its messages (
 
 [`features/inventory.md`](features/inventory.md), [`features/inventory-ui.md`](features/inventory-ui.md)
 
-Specified on 2026-12-04 at the owner's request and decided the same day (owner answers to `OQ-203`, [ADR-0170](decisions/0170-inventory-model-in-a-headless-module.md), [ADR-0171](decisions/0171-inventory-panel-interaction-and-tooltip.md)); nothing works now, the first batch is [`features/inventory.md`](features/inventory.md) batch 1.
+Specified on 2026-12-04 at the owner's request and decided the same day (owner answers to `OQ-203`, [ADR-0170](decisions/0170-inventory-model-in-a-headless-module.md), [ADR-0171](decisions/0171-inventory-panel-interaction-and-tooltip.md)); in progress since [`features/inventory.md`](features/inventory.md) batch 1 (2026-12-04, [ADR-0172](decisions/0172-inventory-batch-1-grid-items-and-stacks-details.md)).
 
 - A backpack is a grid of cells of any size; an item takes a rectangle of cells (1 by 3 for a sword, 2 by 3 for an armor), as in the action role-playing games.
 - Items are described in a data file: name, size, category, quality, attributes such as a level or a damage, description, icon.
@@ -211,6 +211,8 @@ Specified on 2026-12-04 at the owner's request and decided the same day (owner a
 - The description of the item under the pointer, with a color per quality and per attribute, or the game's own text.
 - Opened by a shortcut, by a button of the heads-up display, or always visible; several panels at once (backpack, pocket, chest).
 - The model works without a window, for a server and for tests.
+
+Works now: a backpack of any size up to 4,096 cells holds items of one or several cells, placed at a chosen cell, moved or removed, refused on taken cells or across an edge, and kept to some kinds of items when the game wants; adding an item fills the stacks of its kind first, then puts the rest at the first free place from the top-left; stacks are merged, split, counted and used up (arrows shot, potions drunk), all or nothing; items are described in code (name, size, category, quality, attributes, description, icon), and an item can carry its own level or durability; the model runs without a window and its queries cost no memory churn (example `InventoryExample`). The data file, the descriptions, the sort, pockets, equipment and the screen come with the next batches.
 
 ## Hardening proposed by the review of 2026-12-01
 

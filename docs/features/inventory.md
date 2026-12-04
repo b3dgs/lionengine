@@ -97,7 +97,9 @@ Cells, counts (`int`); attribute numbers (`double`); colors (`int`, packed `0xAA
 
 ## State
 
-No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- Batch 1, the grid and the items (2026-12-04, [ADR-0172](../decisions/0172-inventory-batch-1-grid-items-and-stacks-details.md)): the module `inventory` is declared (on `core`; `resources` joins with the catalog loader of batch 2); `ItemDefinition` built in code with `ItemDefinitionBuilder`, `Item`, `ItemFilter` and `Inventory` with placement, automatic add and stacks. `ItemDefinitionTest`, `ItemTest` and `InventoryTest` cover every rule and refusal; the allocation test of the queries (a placement asked, the item at a cell, the counts, walking the items) reports 0 bytes; `InventoryExample` fills the reference backpack and logs its cells. ADR-0172 records the details the page leaves open: the values a definition built in code requires, `canPlace` for an item of the inventory, the spent item (count 0 once its whole count went into other stacks), which items each call takes, and the count above the largest `int`. Gap: the reference content gives the belt pouch no quality, and no item a display name, an icon or description lines (`OQ-204`, before batch 2); the tests and the example use their own names and icon keys and leave the pouch out.
 
 ## Acceptance criteria
 

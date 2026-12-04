@@ -83,7 +83,7 @@ Next steps: the path from nothing to a small game in [`docs/game-development-gui
 
 ## Modules
 
-Thirty-five Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
+Thirty-six Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
 
 | Group | Modules | Role |
 |---|---|---|
@@ -92,6 +92,7 @@ Thirty-five Maven modules (`lionengine-<name>`), plus the Android library module
 | Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; libretro shader files |
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned) | Objects and behaviors, collision, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
+| Gameplay | `inventory` | Grid inventory: items of several cells, stacks |
 | Resource providers | `resources-file`, `resources-memory`, `resources-archive` (planned) | Folders, memory, ZIP archives |
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, image decoding, touch and gamepads, `AudioTrack` |

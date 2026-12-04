@@ -1,0 +1,27 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Headless grid inventory (ADR-0170): immutable item definitions
+ * ({@link com.b3dgs.lionengine.inventory.ItemDefinition}, built in code with an
+ * {@link com.b3dgs.lionengine.inventory.ItemDefinitionBuilder}), items with a count
+ * ({@link com.b3dgs.lionengine.inventory.Item}), and the grid of cells that holds them
+ * ({@link com.b3dgs.lionengine.inventory.Inventory}): placement, automatic add and stacks, with an optional filter
+ * ({@link com.b3dgs.lionengine.inventory.ItemFilter}). Plain data owned by the game, usable on a server and in a test:
+ * no window, renderer or input device; one thread at a time, and the queries allocate nothing.
+ */
+package com.b3dgs.lionengine.inventory;
