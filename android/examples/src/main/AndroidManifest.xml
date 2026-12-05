@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android examples (ADR-0114, ADR-0116, ADR-0122, ADR-0126, ADR-0144): one activity per example, each a
-     full-screen game surface. -->
+<!-- Android examples (ADR-0114, ADR-0116, ADR-0122, ADR-0126, ADR-0144, ADR-0192): one activity per example, each a
+     full-screen game surface but SaveStoreAndroid, a text view. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -55,6 +55,16 @@
         <activity
             android:name=".DisplayModesAndroid"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The settings and slots of the desktop example SaveStoreExample, kept in the files folder (ADR-0192). -->
+        <activity
+            android:name=".SaveStoreAndroid"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

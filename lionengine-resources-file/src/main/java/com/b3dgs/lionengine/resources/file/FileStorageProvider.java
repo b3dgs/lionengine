@@ -113,7 +113,8 @@ public final class FileStorageProvider implements ResourceProvider
      * on macOS, {@code <user.home>/Library/Application Support}; on any other system, the {@code XDG_DATA_HOME}
      * environment variable when it is an absolute path, else {@code <user.home>/.local/share}. The folder is a place
      * for the game's files, not a display settings location (ADR-0025). Android games use the private files folder of
-     * the application instead.
+     * the application instead, given by {@code ApplicationStorage.forFilesFolder(Context)} of
+     * {@code resources-android}.
      * </p>
      *
      * @param gameId The game id: a lower case letter, then lower case letters, digits, {@code _} and {@code -}, at most

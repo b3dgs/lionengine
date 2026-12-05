@@ -16,6 +16,7 @@
  */
 /**
  * Android resources: the read-only provider of the assets packaged in the application, rooted at a folder of the
- * assets (ADR-0007, ADR-0037, ADR-0116); Android library module of the Gradle build under {@code android/}.
+ * assets (ADR-0007, ADR-0037, ADR-0116), and the application storage, the writable provider of the private files folder
+ * of the application (ADR-0189, ADR-0192); Android library module of the Gradle build under {@code android/}.
  */
 package com.b3dgs.lionengine.resources.android;

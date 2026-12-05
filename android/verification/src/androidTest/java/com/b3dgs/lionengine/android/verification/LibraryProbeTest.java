@@ -300,6 +300,66 @@ public final class LibraryProbeTest
     }
 
     /**
+     * Probe of {@code Files.move} with {@code ATOMIC_MOVE} replacing an existing file in the same folder (API 26), the
+     * atomic replace of {@code FileStorageProvider} (ADR-0189, ADR-0192).
+     */
+    private static final class AtomicMove
+    {
+        static Object run()
+        {
+            final File folder = InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir();
+            try
+            {
+                final java.nio.file.Path target = java.nio.file.Paths.get(folder.getPath(), "move.txt");
+                final java.nio.file.Path source = java.nio.file.Paths.get(folder.getPath(), "move.txt.part");
+                java.nio.file.Files.write(target, "previous".getBytes(StandardCharsets.UTF_8));
+                java.nio.file.Files.write(source, TEXT.getBytes(StandardCharsets.UTF_8));
+                java.nio.file.Files.move(source, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                final String read = new String(java.nio.file.Files.readAllBytes(target), StandardCharsets.UTF_8);
+                final boolean left = java.nio.file.Files.exists(source);
+                java.nio.file.Files.delete(target);
+                return read + " " + left;
+            }
+            catch (final IOException exception)
+            {
+                throw new UncheckedIOException(exception);
+            }
+        }
+    }
+
+    /**
+     * Probe of {@code FileDescriptor.sync()} (API 1) on a file output stream, as {@code FileStorageProvider} forces its
+     * temporary file to the device before the rename (ADR-0189, ADR-0192).
+     */
+    private static final class FileSync
+    {
+        static Object run()
+        {
+            final File file = new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir(),
+                                       "sync.txt");
+            try
+            {
+                try (java.io.FileOutputStream output = new java.io.FileOutputStream(file))
+                {
+                    output.write(TEXT.getBytes(StandardCharsets.UTF_8));
+                    output.flush();
+                    output.getFD().sync();
+                }
+                final long length = file.length();
+                if (!file.delete())
+                {
+                    throw new IOException("Not deleted: " + file);
+                }
+                return Long.valueOf(length);
+            }
+            catch (final IOException exception)
+            {
+                throw new UncheckedIOException(exception);
+            }
+        }
+    }
+
+    /**
      * Probe of {@code InputStream.readAllBytes} (Java 9, API 33).
      */
     private static final class ReadAllBytes
@@ -600,6 +660,25 @@ public final class LibraryProbeTest
     public void testNioFiles()
     {
         assertEquals(TEXT, NioFiles.run());
+    }
+
+    /**
+     * {@code Files.move} with {@code ATOMIC_MOVE} (API 26) replaces an existing file with the moved one and leaves no
+     * source.
+     */
+    @Test
+    public void testAtomicMove()
+    {
+        assertEquals(TEXT + " false", AtomicMove.run());
+    }
+
+    /**
+     * {@code FileDescriptor.sync()} (API 1) forces a written file output stream to the device without failing.
+     */
+    @Test
+    public void testFileSync()
+    {
+        assertEquals(Long.valueOf(TEXT.length()), FileSync.run());
     }
 
     /**

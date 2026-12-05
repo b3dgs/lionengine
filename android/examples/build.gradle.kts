@@ -2,10 +2,11 @@
  * Android examples (ADR-0114, ADR-0116, ADR-0122, ADR-0126, ADR-0146, REQ-DOC-001): an application whose activities
  * run the engine examples on an Android device, with the Android platform (platform-android), the OpenGL ES 2.0
  * renderer (render-opengl), the asset provider (resources-android), the image decoder (graphics-android), the input
- * (input-android), the audio backend (audio-android) and its pause in the background (composition). The scene of an example is the same source as
- * on the desktop: the task sharedExamples copies it from lionengine-examples into the generated sources of this
- * application, and the task sharedAssets copies its files, packaged with the classes on the desktop, into the generated
- * assets, so that one game code and one set of files run on both platforms. It depends on the engine modules installed
+ * (input-android), the audio backend (audio-android) and its pause in the background (composition), and the application
+ * storage (resources-android, ADR-0192). The scene of an example is the same source as on the desktop: the task
+ * sharedExamples copies it from lionengine-examples into the generated sources of this application, and the task
+ * sharedAssets copies its files, packaged with the classes on the desktop, into the generated assets, so that one game
+ * code and one set of files run on both platforms. It depends on the engine modules installed
  * in the local Maven repository by `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
  * :api-lint:lintDebug; the CI builds its debug APK.
  */
@@ -82,6 +83,7 @@ val sharedExamples = tasks.register<SharedExamples>("sharedExamples") {
             "com/b3dgs/lionengine/examples/graphics/DesertRun.java",
             "com/b3dgs/lionengine/examples/input/TouchTargets.java",
             "com/b3dgs/lionengine/examples/audio/SoundCheck.java",
+            "com/b3dgs/lionengine/examples/resources/SaveStoreExample.java",
         ),
     )
     output.set(layout.buildDirectory.dir("generated/sharedExamples"))
