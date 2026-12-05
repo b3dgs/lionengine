@@ -212,7 +212,7 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 ## Proposed decisions
 
-None at the moment.
+- [`ADR-0189`](0189-save-data-writable-storage-json-writer-and-save-store.md) — Save data: a writable `FileStorageProvider` in `resources-file` (atomic replace, the per-user data folder of a game id on the desktop, `Context.getFilesDir()` on Android), `list` and `delete` on the provider contract, a byte-level `SaveStore` with a backup in `resources`, and a `JsonWriter` in `core`; the showcase games keeping their settings; proposed on 2026-12-05, waits for the owner's answers to `OQ-207`.
 
 ADR-0050 supersedes the test framework version of ADR-0012 (JUnit 5), whose text is kept unchanged as history. ADR-0041 to ADR-0044 closed every question open at the time; the questions opened since are in [`../open-questions.md`](../open-questions.md). ADR-0044 fully supersedes ADR-0041; the text of ADR-0041 is kept unchanged as history.
 
