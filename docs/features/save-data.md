@@ -123,7 +123,9 @@ Sizes in bytes (read limit, document limit) and characters (string limit); times
 
 ## State
 
-No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- **Batch 1, the JSON writer (2026-12-05, [ADR-0190](../decisions/0190-save-data-batch-1-json-writer.md)).** `JsonWriter` in `core`: chained calls `beginObject`, `endObject`, `beginArray`, `endArray`, `name`, `value(long | double | boolean | String)` and `nullValue`, then `toBytes()` (a new array) and `reset()` (the buffer kept). The layout, escapes, number forms and refusals of "JSON writer" above; a refused call writes nothing, so the document can go on; the end of an open object or array is not reserved ahead (a value that leaves no room for the ends is accepted, the end that does not fit is refused). A reset writer writing names, `long` values, booleans, `null` and strings allocates 0 bytes (`JsonWriterTest`, `AllocationMeasure.steadyState`). `JsonWriterExample` writes a settings document of the save file convention and reads it back with `JsonReader` and `Configuration`. Gaps: none; the writer is not run on the Android device by this batch (plain `String`, `Character`, `Arrays.copyOf` and `Double.toString`).
 
 ## Acceptance criteria
 

@@ -29,7 +29,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Platforms](#platforms) | In progress | 1–4 |
 | [Multiplayer and network](#multiplayer-and-network) | Available | 5 |
 | [Inventory](#inventory) | Available | 5 |
-| [Save data](#save-data) | Specified | 5–6 |
+| [Save data](#save-data) | In progress | 5–6 |
 
 ## Game loop and timing
 
@@ -65,10 +65,11 @@ Works now: one active scene, switched by the game at a frame boundary, with ever
 - Several sources can be stacked; the first one that has a file wins, so a mod folder can override the base data.
 - Loaded data is shared and freed when nobody uses it any more.
 - Game data (sprite sheets, animations, maps, object definitions, input bindings) is written in JSON; a mistake is reported with the file, line and field.
+- A game writes its own JSON documents (settings, saves) with the same rules, read back by the same reader.
 - Object types used by data files are registered by name (`game:enemy`), so data can create them without code changes.
 - A seeded random generator gives the same results on every platform.
 
-Works now: reading JSON data files with exact error positions, typed parameters with strict fields, the registry of data-driven types, logging and the seeded random generator (examples `DefinitionExample` and `RandomExample`). Files are opened by key from a folder, from memory or from streams registered by the game, with providers stacked so that the first one having a key wins (example `ResourcesExample`). Decoded images are cached and shared by the image cache, which follows the cache convention every module that caches decoded data must pass. A desktop game reads the files packaged with its classes by key, under a root folder, without listing them (a class-path provider; example `DesertRunDesktop`). On Android, files are read by key from the assets packaged in the application, under a folder chosen by the game (example `DesertRunAndroid`). ZIP archives come with the last resources batch, reserved for the local agents.
+Works now: reading JSON data files with exact error positions, typed parameters with strict fields, the registry of data-driven types, logging and the seeded random generator (examples `DefinitionExample` and `RandomExample`); writing JSON documents that the reader reads back to the same values, without garbage for the usual values (example `JsonWriterExample`). Files are opened by key from a folder, from memory or from streams registered by the game, with providers stacked so that the first one having a key wins (example `ResourcesExample`). Decoded images are cached and shared by the image cache, which follows the cache convention every module that caches decoded data must pass. A desktop game reads the files packaged with its classes by key, under a root folder, without listing them (a class-path provider; example `DesertRunDesktop`). On Android, files are read by key from the assets packaged in the application, under a folder chosen by the game (example `DesertRunAndroid`). ZIP archives come with the last resources batch, reserved for the local agents.
 
 ## Window, display and rendering
 
@@ -219,7 +220,7 @@ Works now: a backpack of any size up to 4,096 cells holds items of one or severa
 
 [`features/save-data.md`](features/save-data.md)
 
-Specified on 2026-12-05 from rank 1 of the gap analysis and decided the same day (owner answers to `OQ-207`, [ADR-0189](decisions/0189-save-data-writable-storage-json-writer-and-save-store.md)); nothing works now, the first batch is [`features/save-data.md`](features/save-data.md) batch 1.
+Specified on 2026-12-05 from rank 1 of the gap analysis and decided the same day (owner answers to `OQ-207`, [ADR-0189](decisions/0189-save-data-writable-storage-json-writer-and-save-store.md)); in progress since [`features/save-data.md`](features/save-data.md) batch 1 (2026-12-05, [ADR-0190](decisions/0190-save-data-batch-1-json-writer.md)). Works now: encoding a save file in JSON with a format name and a version, and reading it back (example `JsonWriterExample`); the storage, the save slots and the showcase settings come with [`features/save-data.md`](features/save-data.md) batches 2 to 4.
 
 - A game keeps its settings, save slots and bindings between runs, on the desktop and on Android, with the same code.
 - Save files are written in JSON, with a format name and a version the game checks; the engine reads them back with the same rules as its data files.
