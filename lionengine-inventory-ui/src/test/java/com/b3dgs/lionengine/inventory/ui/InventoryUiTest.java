@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
+import com.b3dgs.lionengine.inventory.InventoryListener;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -511,6 +512,60 @@ final class InventoryUiTest
         assertSame(pouch, ui.getHeld());
         assertSame(arrows, pouch.getContent().getItemAt(0, 0));
         assertEquals(5, arrows.getCount());
+    }
+
+    /**
+     * An exchange the filter refuses is decided beforehand (ADR-0180): highlighted in the refuse color, and the press
+     * changes nothing, the listeners of the inventory seeing no removal and no addition; an exchange the filter
+     * accepts is highlighted in the accept color.
+     */
+    @Test
+    void testRefusedExchange()
+    {
+        final Item pouch = new Item(ReferencePanel.BELT_POUCH);
+        assertTrue(backpack.place(pouch, 6, 1));
+        final Item arrows = new Item(ReferencePanel.ARROW, 5);
+        assertTrue(pouch.getContent().place(arrows, 0, 0));
+        final int[] events = new int[1];
+        pouch.getContent().addListener(new InventoryListener()
+        {
+            @Override
+            public void onItemAdded(Inventory inventory, Item item)
+            {
+                events[0]++;
+            }
+
+            @Override
+            public void onItemRemoved(Inventory inventory, Item item, int column, int row)
+            {
+                events[0]++;
+            }
+        });
+        pouchPanel.bind(POUCH, pouch.getContent());
+        ui.add(pouchPanel);
+        assertSame(pouch, pick(6, 1));
+
+        move(POUCH_GRID + 16, POUCH_GRID + 16);
+        final List<RecordedCommand> top = frame(LAYER + 2);
+
+        assertHighlight(top.get(0), new int[]
+        {
+            POUCH_GRID, POUCH_GRID, 2 * CELL, 2 * CELL
+        }, REFUSE);
+        assertTrue(press(POUCH_GRID + 16, POUCH_GRID + 16));
+        assertSame(pouch, ui.getHeld());
+        assertSame(arrows, pouch.getContent().getItemAt(0, 0));
+        assertEquals(0, events[0]);
+
+        assertTrue(press(cellX(6), cellY(1)));
+        assertNull(ui.getHeld());
+        final Item potions = pick(9, 0);
+        assertSame(ReferencePanel.HEALTH_POTION, potions.getDefinition());
+        move(cellX(0), cellY(1));
+        assertHighlight(frame(LAYER + 2).get(0), new int[]
+        {
+            GRID_LEFT, GRID_TOP + CELL, CELL, CELL
+        }, ACCEPT);
     }
 
     /**

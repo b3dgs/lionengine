@@ -66,7 +66,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <li>no item in it: the item is placed ({@link Inventory#place(Item, int, int)});</li>
  * <li>one stack of the same stackable definition that is not full: the held stack is poured into it
  * ({@link Inventory#merge(Item, Item)}); what does not fit stays held;</li>
- * <li>one other item: the two are exchanged, the other one becomes held;</li>
+ * <li>one other item: the two are exchanged, the other one becomes held, when the filter of the inventory accepts
+ * the held definition ({@link Inventory#accepts(ItemDefinition)}); otherwise nothing changes, and the inventory sees
+ * no removal or addition;</li>
  * <li>two items or more, a full stack, cells outside the grid, or a refusal of the model (a filter): nothing
  * changes.</li>
  * </ul>
@@ -580,7 +582,8 @@ public final class InventoryUi
 
     /**
      * Exchanges the item held with the item of the aimed cells: the other item is removed, the held item placed, and
-     * the other item becomes held; if the model refuses the placement, the other item is put back at its cell.
+     * the other item becomes held. The filter accepted the held definition when the action was chosen, so the
+     * placement cannot be refused: the inventory is never changed for an exchange it would refuse.
      *
      * @param item The item held.
      * @param inventory The inventory of the aimed cells.
@@ -591,14 +594,8 @@ public final class InventoryUi
         final int column = other.getColumn();
         final int row = other.getRow();
         inventory.remove(other);
-        if (inventory.place(item, target.getColumn(), target.getRow()))
-        {
-            held.hold(other, inventory, column, row);
-        }
-        else
-        {
-            inventory.place(other, column, row);
-        }
+        inventory.place(item, target.getColumn(), target.getRow());
+        held.hold(other, inventory, column, row);
     }
 
     /**

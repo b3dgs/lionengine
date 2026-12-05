@@ -349,6 +349,30 @@ final class InventoryTest
     }
 
     /**
+     * The query of the filter: {@code true} for every definition without a filter, the answer of the filter
+     * otherwise, a pocket refusing a pocket and the categories it does not list; the content and the cells are not
+     * looked at, and the arguments are checked.
+     */
+    @Test
+    void testAccepts()
+    {
+        final Inventory open = new Inventory(2, 2);
+        assertTrue(open.accepts(ReferenceItems.SHORT_SWORD));
+        assertTrue(open.accepts(ReferenceItems.BELT_POUCH));
+
+        final Inventory belt = new Inventory(4, 2, definition -> POTION.equals(definition.getCategory()));
+        assertTrue(belt.accepts(ReferenceItems.HEALTH_POTION));
+        assertFalse(belt.accepts(ReferenceItems.SHORT_SWORD));
+
+        final Inventory pocket = new Item(ReferenceItems.BELT_POUCH).getContent();
+        assertFalse(pocket.accepts(ReferenceItems.BELT_POUCH));
+        assertTrue(pocket.accepts(ReferenceItems.HEALTH_POTION));
+        assertFalse(pocket.accepts(ReferenceItems.SHORT_SWORD));
+
+        assertThrows(IllegalArgumentException.class, () -> open.accepts(null));
+    }
+
+    /**
      * The items are walked in row-major order of their top-left cells, whatever the order of the calls; the view
      * cannot be changed.
      */

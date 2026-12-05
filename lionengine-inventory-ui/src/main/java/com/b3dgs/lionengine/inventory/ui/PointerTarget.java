@@ -552,7 +552,8 @@ final class PointerTarget
      *
      * @param held The item held.
      * @return {@link #POUR} on a stack of the same definition that is not full, {@link #REFUSE} on a full one,
-     *         {@link #EXCHANGE} on another item.
+     *         {@link #EXCHANGE} on another item when the filter of the inventory accepts the held definition,
+     *         {@link #REFUSE} otherwise.
      */
     private int actionOnItem(Item held)
     {
@@ -568,9 +569,13 @@ final class PointerTarget
                 result = REFUSE;
             }
         }
-        else
+        else if (inventory.accepts(held.getDefinition()))
         {
             result = EXCHANGE;
+        }
+        else
+        {
+            result = REFUSE;
         }
         return result;
     }
