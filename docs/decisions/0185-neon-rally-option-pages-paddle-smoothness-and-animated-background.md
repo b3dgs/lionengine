@@ -1,4 +1,4 @@
-# ADR-0184 — Neon Rally: option pages, paddle smoothness and the animated background again
+# ADR-0185 — Neon Rally: option pages, paddle smoothness and the animated background again
 
 - Status: ACCEPTED
 - Date: 2026-12-05
