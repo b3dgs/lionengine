@@ -202,22 +202,26 @@ final class GameTest
     }
 
     /**
-     * The main page offers the start, the options and the end, the choice on {@code PLAY}; the options page gathers
-     * every setting; {@code BACK} and {@code ESCAPE} go back to the main page, the choice on {@code OPTIONS}.
+     * The main page offers who plays and the skill of the computer, the start, the options and the end, the choice on
+     * {@code PLAY}; the options page gathers the other settings; {@code BACK} and {@code ESCAPE} go back to the main
+     * page, the choice on {@code OPTIONS}.
      */
     @Test
     void testPages()
     {
         final MenuScene menu = getMenu();
         assertEquals(Page.MAIN, menu.getPage());
-        assertEquals(3, menu.size());
+        assertEquals(List.of(MenuOption.MODE,
+                             MenuOption.DIFFICULTY,
+                             MenuOption.PLAY,
+                             MenuOption.OPTIONS,
+                             MenuOption.QUIT),
+                     List.of(Page.MAIN.getOptions(game)));
         assertEquals(MenuOption.PLAY, menu.getSelected());
 
         openOptions();
-        assertEquals(MenuOption.MODE, menu.getSelected());
-        assertEquals(List.of(MenuOption.MODE,
-                             MenuOption.DIFFICULTY,
-                             MenuOption.SPEED,
+        assertEquals(MenuOption.SPEED, menu.getSelected());
+        assertEquals(List.of(MenuOption.SPEED,
                              MenuOption.SMOOTHNESS,
                              MenuOption.LENGTH,
                              MenuOption.VIEW,
@@ -467,11 +471,11 @@ final class GameTest
     @Test
     void testTwoPlayers()
     {
-        openOptions();
         choose(MenuOption.MODE);
         tap(Key.RIGHT);
         assertEquals(Settings.Mode.TWO_PLAYERS, game.getSettings().getMode());
-        play();
+        choose(MenuOption.PLAY);
+        tap(Key.ENTER);
         final Match match = getMatch();
         final InputState input = game.getInput();
         input.setPointer(0, Game.WIDTH / 2.0, 0.0, true);
