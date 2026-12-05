@@ -1,0 +1,49 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Swing trail, blood, bone shards and item glint, in cells of 32 by 32 pixels.",
+  "image": "images/effects.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "animations": {
+    "slash": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "frameDuration": 0.06,
+      "loop": "once"
+    },
+    "blood": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "frameDuration": 0.07,
+      "loop": "once"
+    },
+    "bones": {
+      "frames": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "frameDuration": 0.07,
+      "loop": "once"
+    },
+    "glint": {
+      "frames": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "frameDuration": 0.14,
+      "loop": "loop"
+    }
+  }
+}

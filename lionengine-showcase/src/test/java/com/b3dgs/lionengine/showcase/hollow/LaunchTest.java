@@ -1,0 +1,189 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.hollow;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
+
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.awt.AwtPlatform;
+import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.showcase.DesktopLauncher;
+
+/**
+ * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
+ * the launch argument chooses, the menu shown and the CRT offered on both (REQ-DOC-001, REQ-FILTER-001, ADR-0138).
+ *
+ * <p>
+ * Platform tests: they need a display and, on LWJGL, OpenGL, as under {@code xvfb-run} with Mesa llvmpipe in the Linux CI
+ * job.
+ * </p>
+ */
+@Tag("platform")
+final class LaunchTest
+{
+    /** Longest wait, in nanoseconds. */
+    private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(20L);
+    /** Pause between two checks, in nanoseconds. */
+    private static final long PAUSE_NANOS = TimeUnit.MILLISECONDS.toNanos(2L);
+
+    /** The platform the game was created on. */
+    private final AtomicReference<Platform> platform = new AtomicReference<>();
+    /** The game. */
+    private final AtomicReference<Game> game = new AtomicReference<>();
+    /** What the watcher saw, {@code null} while all went well. */
+    private final AtomicReference<String> failure = new AtomicReference<>();
+
+    /**
+     * Creates the game on the platform of the launcher.
+     *
+     * @param given The platform.
+     * @param renderer The renderer.
+     * @param log The log.
+     * @return The game.
+     */
+    private Game create(Platform given, RenderBackend renderer, Log log)
+    {
+        platform.set(given);
+        final Game created = Game.create(given, renderer, Assets.createResources(), System::nanoTime, log, 1L);
+        game.set(created);
+        return created;
+    }
+
+    /**
+     * Waits for a condition.
+     *
+     * @param condition The condition.
+     * @return {@code true} if it held before the timeout.
+     */
+    private static boolean await(BooleanSupplier condition)
+    {
+        final long end = System.nanoTime() + TIMEOUT;
+        boolean holds = condition.getAsBoolean();
+        while (!holds && System.nanoTime() < end)
+        {
+            LockSupport.parkNanos(PAUSE_NANOS);
+            holds = condition.getAsBoolean();
+        }
+        return holds;
+    }
+
+    /**
+     * Tells whether the menu is the active scene.
+     *
+     * @return {@code true} once the loop ran.
+     */
+    private boolean isMenu()
+    {
+        return game.get() != null && game.get().getScenes().getActive() instanceof MenuScene;
+    }
+
+    /**
+     * Runs the body of a watcher on its own thread, then quits the game.
+     *
+     * @return The thread, started.
+     */
+    private Thread watch()
+    {
+        final Thread thread = new Thread(() ->
+        {
+            try
+            {
+                if (!await(this::isMenu))
+                {
+                    failure.set("The menu never opened");
+                }
+                else if (!game.get().getDisplay().hasCrt())
+                {
+                    failure.set("The CRT is not offered");
+                }
+            }
+            finally
+            {
+                if (game.get() != null)
+                {
+                    game.get().quit();
+                }
+            }
+        });
+        thread.start();
+        return thread;
+    }
+
+    /**
+     * Without argument the AWT platform runs the game, with the CRT offered.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testAwt() throws InterruptedException
+    {
+        final Thread watcher = watch();
+        try
+        {
+            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, this::create);
+        }
+        catch (final IllegalStateException exception)
+        {
+            Assumptions.abort("No display here: " + exception.getMessage());
+        }
+        watcher.join();
+
+        assertInstanceOf(AwtPlatform.class, platform.get());
+        assertNull(failure.get(), failure::get);
+    }
+
+    /**
+     * With {@code --lwjgl} the LWJGL platform runs the game, with the CRT offered.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    @Tag("lwjgl")
+    void testLwjgl() throws InterruptedException
+    {
+        final Thread watcher = watch();
+        try
+        {
+            DesktopLauncher.launch(new String[]
+            {
+                DesktopLauncher.LWJGL_ARGUMENT
+            }, Game.WIDTH, Game.HEIGHT, this::create);
+        }
+        catch (final IllegalStateException exception)
+        {
+            game.set(null);
+            watcher.join();
+            Assumptions.abort("GLFW or OpenGL cannot start here: " + exception.getMessage());
+        }
+        watcher.join();
+
+        assertInstanceOf(LwjglPlatform.class, platform.get());
+        assertNull(failure.get(), failure::get);
+    }
+}

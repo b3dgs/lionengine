@@ -1,0 +1,17 @@
+{
+  "format": "lionengine.panel",
+  "version": 1,
+  "comment": "The button that opens and closes the backpack.",
+  "width": 28,
+  "height": 28,
+  "background": "inventory/bag_panel.png",
+  "buttons": [
+    {
+      "id": "bag",
+      "x": 0,
+      "y": 0,
+      "width": 28,
+      "height": 28
+    }
+  ]
+}

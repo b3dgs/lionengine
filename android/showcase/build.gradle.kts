@@ -5,10 +5,11 @@
  * (input-android) and the audio backend (audio-android). The game code is the same source as on the desktop: the task
  * sharedShowcase copies the sources of lionengine-showcase, its desktop launchers excepted, into the generated sources
  * of this application, compiled here at the shared level (Java 21), and the task showcaseAssets copies the files of
- * each game, packaged with the classes on the desktop, into the generated assets, one asset folder per game. It
- * depends on the engine modules installed in the local Maven repository by `mvn -B install`, like a game. Its lint runs
- * with NewApi as an error, through :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the
- * API 26 emulator.
+ * each game, packaged with the classes on the desktop, into the generated assets, one asset folder per game. Grim
+ * Hollow, played with the keyboard and the mouse, has no activity yet (ADR-0183 decision 15, OQ-206): its sources are
+ * compiled with the others, its files are not packaged. The application depends on the engine modules installed in the
+ * local Maven repository by `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
+ * :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the API 26 emulator.
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -107,6 +108,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
             "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
+            "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
         ),
     )
     forbidden.set(
@@ -188,6 +190,8 @@ dependencies {
         "tilemap",
         "pathfinding",
         "camera",
+        "inventory",
+        "inventory-ui",
         "audio-codec-ogg",
         "composition",
     )

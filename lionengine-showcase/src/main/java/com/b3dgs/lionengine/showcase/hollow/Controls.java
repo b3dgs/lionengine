@@ -1,0 +1,257 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.hollow;
+
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.input.Bindings;
+import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.showcase.MenuInput;
+
+/**
+ * The input of the game: the keyboard moves the soldier, the mouse aims its blows and handles the backpack.
+ *
+ * <p>
+ * The soldier walks with the arrows or W, A, S and D, runs while a shift key is held, swings toward the pointer while
+ * the left button is held (or the space bar), and drinks the flasks of its belt with the keys 1 to 4. I or the
+ * tabulation opens and closes the backpack; there, the left button picks and puts the items (half a stack while a
+ * control key is held) and the right button uses one. In the menu the arrows or the pointer choose, Enter or a click
+ * selects. P pauses, Escape closes the backpack, then leaves.
+ * </p>
+ */
+final class Controls
+{
+    /** Walk right, or left when negative. */
+    static final Action MOVE_X = new Action(0, "moveX", ActionKind.ANALOG);
+    /** Walk up, or down when negative. */
+    static final Action MOVE_Y = new Action(1, "moveY", ActionKind.ANALOG);
+    /** Run. */
+    static final Action RUN = new Action(2, "run", ActionKind.DIGITAL);
+    /** Swing, from the keyboard. */
+    static final Action SWING = new Action(RUN.id() + 1, "swing", ActionKind.DIGITAL);
+    /** Open or close the backpack. */
+    static final Action BAG = new Action(SWING.id() + 1, "bag", ActionKind.DIGITAL);
+    /** Pick half of a stack. */
+    static final Action SPLIT = new Action(BAG.id() + 1, "split", ActionKind.DIGITAL);
+    /** Right button of the pointer: use an item. */
+    static final Action USE = new Action(SPLIT.id() + 1, "use", ActionKind.DIGITAL);
+    /** Menu: previous option. */
+    static final Action UP = new Action(USE.id() + 1, "up", ActionKind.DIGITAL);
+    /** Menu: next option. */
+    static final Action DOWN = new Action(UP.id() + 1, "down", ActionKind.DIGITAL);
+    /** Menu: previous value. */
+    static final Action LEFT = new Action(DOWN.id() + 1, "left", ActionKind.DIGITAL);
+    /** Menu: next value. */
+    static final Action RIGHT = new Action(LEFT.id() + 1, "right", ActionKind.DIGITAL);
+    /** Menu: activate the option; after a hunt: back to the menu. */
+    static final Action CONFIRM = new Action(RIGHT.id() + 1, "confirm", ActionKind.DIGITAL);
+    /** Close the backpack, go back to the menu, or quit from the menu. */
+    static final Action BACK = new Action(CONFIRM.id() + 1, "back", ActionKind.DIGITAL);
+    /** Pause or resume a hunt. */
+    static final Action PAUSE = new Action(BACK.id() + 1, "pause", ActionKind.DIGITAL);
+    /** Left button of the pointer: choice in the menu, swing in a hunt, pick and put in the backpack. */
+    static final Action CLICK = new Action(PAUSE.id() + 1, "click", ActionKind.DIGITAL);
+    /** Drink from the first cell of the belt; the other cells follow. */
+    static final Action BELT_1 = new Action(CLICK.id() + 1, "belt1", ActionKind.DIGITAL);
+    /** Drink from the second cell of the belt. */
+    static final Action BELT_2 = new Action(BELT_1.id() + 1, "belt2", ActionKind.DIGITAL);
+    /** Drink from the third cell of the belt. */
+    static final Action BELT_3 = new Action(BELT_2.id() + 1, "belt3", ActionKind.DIGITAL);
+    /** Drink from the fourth cell of the belt. */
+    static final Action BELT_4 = new Action(BELT_3.id() + 1, "belt4", ActionKind.DIGITAL);
+
+    /** The pointer: the mouse. */
+    private static final int POINTER = 0;
+    /** The actions of the belt, by cell. */
+    private static final Action[] BELT =
+    {
+        BELT_1, BELT_2, BELT_3, BELT_4
+    };
+
+    /**
+     * Creates the bindings of the game.
+     *
+     * @return The bindings of the keyboard and the mouse.
+     */
+    static Bindings bindings()
+    {
+        final BindingsBuilder builder = new BindingsBuilder();
+        builder.bind(MOVE_X, Key.LEFT, -1)
+               .bind(MOVE_X, Key.RIGHT, 1)
+               .bind(MOVE_X, Key.A, -1)
+               .bind(MOVE_X, Key.D, 1)
+               .bind(MOVE_Y, Key.UP, 1)
+               .bind(MOVE_Y, Key.DOWN, -1)
+               .bind(MOVE_Y, Key.W, 1)
+               .bind(MOVE_Y, Key.S, -1)
+               .bind(RUN, Key.SHIFT_LEFT)
+               .bind(RUN, Key.SHIFT_RIGHT)
+               .bind(SWING, Key.SPACE)
+               .bind(BAG, Key.I)
+               .bind(BAG, Key.TAB)
+               .bind(SPLIT, Key.CONTROL_LEFT)
+               .bind(SPLIT, Key.CONTROL_RIGHT)
+               .bind(USE, PointerButton.RIGHT);
+        builder.bind(BELT_1, Key.DIGIT_1)
+               .bind(BELT_2, Key.DIGIT_2)
+               .bind(BELT_3, Key.DIGIT_3)
+               .bind(BELT_4, Key.DIGIT_4)
+               .bind(UP, Key.UP)
+               .bind(DOWN, Key.DOWN)
+               .bind(LEFT, Key.LEFT)
+               .bind(RIGHT, Key.RIGHT);
+        return builder.bind(CONFIRM, Key.ENTER)
+                      .bind(BACK, Key.ESCAPE)
+                      .bind(PAUSE, Key.P)
+                      .bind(CLICK, PointerButton.LEFT)
+                      .build();
+    }
+
+    /** Input of the keyboard and the pointer. */
+    private final MenuInput input = new MenuInput(bindings());
+
+    /**
+     * Creates the input.
+     */
+    Controls()
+    {
+        super();
+    }
+
+    /**
+     * Advances the input by one update step.
+     */
+    void advance()
+    {
+        input.advance();
+    }
+
+    /**
+     * Returns the horizontal move asked.
+     *
+     * @return The move, from {@code -1} (left) to {@code 1} (right).
+     */
+    double getMoveX()
+    {
+        return input.getState().getValue(MOVE_X);
+    }
+
+    /**
+     * Returns the vertical move asked.
+     *
+     * @return The move, from {@code -1} (down) to {@code 1} (up).
+     */
+    double getMoveY()
+    {
+        return input.getState().getValue(MOVE_Y);
+    }
+
+    /**
+     * Tells whether the soldier is asked to run.
+     *
+     * @return {@code true} while a shift key is held.
+     */
+    boolean isRun()
+    {
+        return input.getState().isDown(RUN);
+    }
+
+    /**
+     * Tells whether a swing is asked: the swing key, or the pointer button when the inventory screen leaves it to the
+     * hunt.
+     *
+     * @param pointerFree {@code true} if the pointer button is not used by the inventory screen.
+     * @return {@code true} while a swing is asked.
+     */
+    boolean isSwing(boolean pointerFree)
+    {
+        final InputState state = input.getState();
+        return state.isDown(SWING) || pointerFree && state.isDown(CLICK);
+    }
+
+    /**
+     * Returns the cell of the belt asked.
+     *
+     * @return The cell whose key was pressed in this step, {@code -1} if none.
+     */
+    int getBelt()
+    {
+        int cell = -1;
+        for (int i = 0; i < BELT.length; i++)
+        {
+            if (input.wasPressed(BELT[i]))
+            {
+                cell = i;
+            }
+        }
+        return cell;
+    }
+
+    /**
+     * Tells whether a choice was confirmed in this step.
+     *
+     * @return {@code true} at the press of Enter or of the left button.
+     */
+    boolean wasConfirm()
+    {
+        return input.wasPressed(CONFIRM) || input.wasPressed(CLICK);
+    }
+
+    /**
+     * Returns the horizontal position of the pointer.
+     *
+     * @return The position, in pixels of the logical frame.
+     */
+    double getPointerX()
+    {
+        return input.getState().getPointerX(POINTER);
+    }
+
+    /**
+     * Returns the vertical position of the pointer.
+     *
+     * @return The position, in pixels of the logical frame, Y down.
+     */
+    double getPointerY()
+    {
+        return input.getState().getPointerY(POINTER);
+    }
+
+    /**
+     * Tells whether the pointer is inside the frame.
+     *
+     * @return {@code true} if inside.
+     */
+    boolean isPointerInside()
+    {
+        final InputState state = input.getState();
+        return state.isPointerInside(POINTER);
+    }
+
+    /**
+     * Returns the input.
+     *
+     * @return The input.
+     */
+    MenuInput getInput()
+    {
+        return input;
+    }
+}

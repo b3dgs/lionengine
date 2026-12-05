@@ -1,0 +1,233 @@
+{
+  "format": "lionengine.items",
+  "version": 1,
+  "comment": "Items of Grim Hollow: damage is dealt by a blow, effort is the endurance a swing costs, armor weakens the blows taken, heal and vigor are given back by a flask.",
+  "qualities": [
+    {
+      "id": "common",
+      "name": "COMMON",
+      "color": "#D6D0BC"
+    },
+    {
+      "id": "fine",
+      "name": "FINE",
+      "color": "#78AAFF"
+    },
+    {
+      "id": "rare",
+      "name": "RARE",
+      "color": "#E8BC48"
+    }
+  ],
+  "attributes": [
+    {
+      "id": "damage",
+      "label": "DAMAGE",
+      "color": "#FF8A50"
+    },
+    {
+      "id": "effort",
+      "label": "EFFORT",
+      "color": "#8CE296"
+    },
+    {
+      "id": "armor",
+      "label": "ARMOR",
+      "color": "#8CC4FF"
+    },
+    {
+      "id": "heal",
+      "label": "HEALTH",
+      "color": "#F46E6E"
+    },
+    {
+      "id": "vigor",
+      "label": "ENDURANCE",
+      "color": "#8CE296"
+    }
+  ],
+  "descriptionColor": "#9A9488",
+  "items": [
+    {
+      "id": "rusty_sword",
+      "name": "RUSTY SWORD",
+      "category": "weapon",
+      "width": 1,
+      "height": 3,
+      "quality": "common",
+      "attributes": {
+        "damage": 12,
+        "effort": 10
+      },
+      "description": [
+        "PITTED BY YEARS IN THE MUD, IT STILL BITES."
+      ],
+      "icon": "inventory/rusty_sword.png"
+    },
+    {
+      "id": "iron_sword",
+      "name": "IRON SWORD",
+      "category": "weapon",
+      "width": 1,
+      "height": 3,
+      "quality": "fine",
+      "attributes": {
+        "damage": 18,
+        "effort": 12
+      },
+      "description": [
+        "A SOLDIER'S BLADE, KEPT KEEN."
+      ],
+      "icon": "inventory/iron_sword.png"
+    },
+    {
+      "id": "battle_axe",
+      "name": "BATTLE AXE",
+      "category": "weapon",
+      "width": 2,
+      "height": 3,
+      "quality": "rare",
+      "attributes": {
+        "damage": 30,
+        "effort": 20
+      },
+      "description": [
+        "IT CLEAVES BONE, AND TIRES THE ARM."
+      ],
+      "icon": "inventory/battle_axe.png"
+    },
+    {
+      "id": "wooden_shield",
+      "name": "WOODEN SHIELD",
+      "category": "shield",
+      "width": 2,
+      "height": 2,
+      "quality": "common",
+      "attributes": {
+        "armor": 2
+      },
+      "description": [
+        "SPLIT BOARDS BOUND WITH IRON."
+      ],
+      "icon": "inventory/wooden_shield.png"
+    },
+    {
+      "id": "iron_shield",
+      "name": "IRON SHIELD",
+      "category": "shield",
+      "width": 2,
+      "height": 2,
+      "quality": "fine",
+      "attributes": {
+        "armor": 4
+      },
+      "description": [
+        "IT BEARS THE ARMS OF A FALLEN HOUSE."
+      ],
+      "icon": "inventory/iron_shield.png"
+    },
+    {
+      "id": "leather_armor",
+      "name": "LEATHER ARMOR",
+      "category": "armor",
+      "width": 2,
+      "height": 3,
+      "quality": "common",
+      "attributes": {
+        "armor": 3
+      },
+      "description": [
+        "BOILED HIDE, STIFF WITH OLD SWEAT."
+      ],
+      "icon": "inventory/leather_armor.png"
+    },
+    {
+      "id": "chain_mail",
+      "name": "CHAIN MAIL",
+      "category": "armor",
+      "width": 2,
+      "height": 3,
+      "quality": "rare",
+      "attributes": {
+        "armor": 6
+      },
+      "description": [
+        "TEN THOUSAND RINGS AGAINST THE DARK."
+      ],
+      "icon": "inventory/chain_mail.png"
+    },
+    {
+      "id": "iron_helm",
+      "name": "IRON HELM",
+      "category": "head",
+      "width": 2,
+      "height": 2,
+      "quality": "fine",
+      "attributes": {
+        "armor": 2
+      },
+      "description": [
+        "DENTED, YET IT HOLDS."
+      ],
+      "icon": "inventory/iron_helm.png"
+    },
+    {
+      "id": "health_potion",
+      "name": "HEALTH POTION",
+      "category": "potion",
+      "width": 1,
+      "height": 1,
+      "maxStack": 5,
+      "quality": "common",
+      "attributes": {
+        "heal": 40
+      },
+      "description": [
+        "BITTER RED, IT CLOSES WOUNDS."
+      ],
+      "icon": "inventory/health_potion.png"
+    },
+    {
+      "id": "stamina_draught",
+      "name": "STAMINA DRAUGHT",
+      "category": "potion",
+      "width": 1,
+      "height": 1,
+      "maxStack": 5,
+      "quality": "common",
+      "attributes": {
+        "vigor": 70
+      },
+      "description": [
+        "GREEN AND SHARP, IT GIVES BREATH BACK."
+      ],
+      "icon": "inventory/stamina_draught.png"
+    },
+    {
+      "id": "gold",
+      "name": "GOLD",
+      "category": "treasure",
+      "width": 1,
+      "height": 1,
+      "maxStack": 999,
+      "quality": "common",
+      "description": [
+        "COINS OF A DEAD KINGDOM."
+      ],
+      "icon": "inventory/gold.png"
+    },
+    {
+      "id": "bone",
+      "name": "OLD BONE",
+      "category": "junk",
+      "width": 1,
+      "height": 1,
+      "maxStack": 10,
+      "quality": "common",
+      "description": [
+        "SOMEONE'S. OF NO USE TO ANYONE NOW."
+      ],
+      "icon": "inventory/bone.png"
+    }
+  ]
+}

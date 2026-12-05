@@ -41,10 +41,11 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 6. One-way platform tiles, found by a platform query and landed on by the push-out of the standard traits (`REQ-MAP-009`, ADR-0132), added at the owner's request for the platform game of the showcase.
 7. Object layers of Tiled maps read with the tile layer (`REQ-MAP-010`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
 8. Cached chunks, an opt-in rendering with one command per chunk (`REQ-MAP-005`, [ADR-0158](../decisions/0158-cached-tile-map-chunks-baked-into-textures.md)), from the owner's answers to `OQ-197` of 2026-12-02.
+9. Several tile layers of a Tiled map, read as one tile map per layer (`REQ-MAP-011`, [ADR-0182](../decisions/0182-several-tile-layers-of-a-tiled-map.md)), added at the owner's request of 2026-12-05 for the hack and slash of the showcase.
 
-## State (2026-12-01)
+## State (2026-12-05)
 
-Batches 1 to 8 are done.
+Batches 1 to 9 are done.
 
 Batch 1 (2026-11-28), the grid, `set`, `get` and `clear`, the tileset reference and its release, with the example `TileMapExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0086](../decisions/0086-tile-map-grid-tileset-handle-and-close.md) (owner answers and delegation of the batch):
 
@@ -109,6 +110,14 @@ Batch 8 (2026-12-02), cached chunks, with the example `TileMapChunksExample` and
 - `close()` releases the textures and detaches; `TileMap.close()` closes the chunks of the map. `TileMap.render` and its contract are unchanged.
 - Tests: `TileMapChunksTest` (the same picture as the tiles for 14 views inside, across and outside the map; one command per chunk and the chunk sizes; changes, emptied and filled chunks; the limit and the fallback; refusals; closing; no allocation once baked), `TileMapChunksExampleTest`. Not measured on a phone.
 
+Batch 9 (2026-12-05), several tile layers, with the example `TiledLayersExample` and its API-index row, in the pull request of the hack and slash of the showcase. The details follow [ADR-0182](../decisions/0182-several-tile-layers-of-a-tiled-map.md) (owner request of 2026-12-05, the choices under its delegation):
+
+- `TiledMapLoader.loadLayers(group, key)` returns `TiledLayers(names, maps, objects)`: one `TileMap` per `tilelayer` at the top level, in the order of the file (the first one is drawn at the bottom), the field `name` of each layer (empty when absent, names may repeat) and the objects of the object layers as `loadLevel` gives them. `hasMap(name)`, `getMap(name)` (the first layer of the name, an `IllegalArgumentException` for none), `getObjects(type)`, `close()` (every map).
+- Every layer has the size of the map. The sheet of the one tileset enters the group once; each map has its own handle on it, its own cells and its own `Tileset` (collision and auto-tiling rules of the Tiled tileset), so a change of one layer changes no other, and the last map closed releases the sheet.
+- The game gives each map its render layer (`setLayer`) and gives its collision the maps that stop the objects (`map::query`). The fields `visible`, `opacity`, `tintcolor`, the offsets, the parallax factors and the properties of a layer are ignored.
+- Everything is read and checked before the tileset enters the group. `load` and `loadLevel` are unchanged and still refuse a second tile layer; `TileMap` is unchanged (a single-layer grid, ADR-0009 decision 6A).
+- Tests: `TiledLayersTest`, `TiledLayersExampleTest`, the `LevelTest` of Grim Hollow; device test `TileMapTest.testLoadLayers`.
+
 ## Lifecycle and concurrency
 
 Changes run in the update phase only (`REQ-LOOP-003`) on the runtime thread; rendering is read-only (`REQ-LOOP-006`).
@@ -130,10 +139,10 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 
 ## Acceptance criteria
 
-- [x] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3, `REQ-MAP-006` and `REQ-MAP-007` by batch 4, `REQ-MAP-002` by batches 4 and 5, `REQ-MAP-008` by batch 5, `REQ-MAP-009` by batch 6, `REQ-MAP-010` by batch 7).
-- [x] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`; batch 4: `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener`, `TileMap.destroy`; batch 5: `TileCollision`, `Tileset.getCollision` and `setCollision`, `TileMap.query`, the placement; batch 6: `TileCollision.ONE_WAY`, `TileMap.queryPlatforms`, `CollisionSystem.setPlatformQuery`; batch 7: `TiledMapLoader.loadLevel`, `TiledLevel`, `TiledObject`).
-- [x] Automated tests added and passing (batches 1 to 7).
-- [x] Complete Javadoc (batches 1 to 7).
-- [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`; batch 4: `TileMapDestroyExample`; batch 5: `TileCollisionExample`; batch 6: `OneWayPlatformExample`; batch 7: `TiledObjectsExample`).
-- [x] No forbidden coupling (REQ-CORE-005) (batches 1 to 7).
-- [x] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`; batch 4: `TileMapTest.testDestroy`, `testLoadAutoTile`; batch 5: `TileMapTest.testCollision`, `testLoadCollision`; batch 6: `testLoadCollision` extended, `PhysicsTest.testPlatforms`; batch 7: `testLoadLevel`).
+- [x] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3, `REQ-MAP-006` and `REQ-MAP-007` by batch 4, `REQ-MAP-002` by batches 4 and 5, `REQ-MAP-008` by batch 5, `REQ-MAP-009` by batch 6, `REQ-MAP-010` by batch 7, `REQ-MAP-011` by batch 9).
+- [x] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`; batch 4: `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener`, `TileMap.destroy`; batch 5: `TileCollision`, `Tileset.getCollision` and `setCollision`, `TileMap.query`, the placement; batch 6: `TileCollision.ONE_WAY`, `TileMap.queryPlatforms`, `CollisionSystem.setPlatformQuery`; batch 7: `TiledMapLoader.loadLevel`, `TiledLevel`, `TiledObject`; batch 9: `TiledMapLoader.loadLayers`, `TiledLayers`).
+- [x] Automated tests added and passing (batches 1 to 9).
+- [x] Complete Javadoc (batches 1 to 9).
+- [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`; batch 4: `TileMapDestroyExample`; batch 5: `TileCollisionExample`; batch 6: `OneWayPlatformExample`; batch 7: `TiledObjectsExample`; batch 8: `TileMapChunksExample`; batch 9: `TiledLayersExample`).
+- [x] No forbidden coupling (REQ-CORE-005) (batches 1 to 9).
+- [x] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`; batch 4: `TileMapTest.testDestroy`, `testLoadAutoTile`; batch 5: `TileMapTest.testCollision`, `testLoadCollision`; batch 6: `testLoadCollision` extended, `PhysicsTest.testPlatforms`; batch 7: `testLoadLevel`; batch 9: `testLoadLayers`, written with the JVM expected values and run by the Android job of the pull request).

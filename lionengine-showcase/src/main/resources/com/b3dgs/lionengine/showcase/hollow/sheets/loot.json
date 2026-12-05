@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The items on the ground, in the order of the catalog.",
+  "image": "images/loot.png",
+  "cellWidth": 20,
+  "cellHeight": 20
+}

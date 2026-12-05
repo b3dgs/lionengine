@@ -1,0 +1,64 @@
+{
+  "format": "lionengine.panel",
+  "version": 1,
+  "comment": "Backpack of Grim Hollow: four equipment slots, 8 by 5 cells of 24 pixels, two buttons.",
+  "width": 216,
+  "height": 290,
+  "background": "inventory/backpack_panel.png",
+  "grids": [
+    {
+      "id": "backpack",
+      "x": 12,
+      "y": 140,
+      "cellWidth": 24,
+      "cellHeight": 24,
+      "cell": "inventory/cell.png"
+    }
+  ],
+  "slots": [
+    {
+      "id": "weapon",
+      "x": 12,
+      "y": 22,
+      "width": 56,
+      "height": 104
+    },
+    {
+      "id": "armor",
+      "x": 80,
+      "y": 22,
+      "width": 56,
+      "height": 104
+    },
+    {
+      "id": "head",
+      "x": 148,
+      "y": 22,
+      "width": 56,
+      "height": 50
+    },
+    {
+      "id": "shield",
+      "x": 148,
+      "y": 76,
+      "width": 56,
+      "height": 50
+    }
+  ],
+  "buttons": [
+    {
+      "id": "sort",
+      "x": 12,
+      "y": 266,
+      "width": 60,
+      "height": 16
+    },
+    {
+      "id": "close",
+      "x": 144,
+      "y": 266,
+      "width": 60,
+      "height": 16
+    }
+  ]
+}

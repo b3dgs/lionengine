@@ -1,0 +1,66 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.hollow;
+
+/**
+ * What happened in a step, as flags: the sounds and the screen effects react to them.
+ */
+final class Events
+{
+    /** A hunt started. */
+    static final int START = 1;
+    /** The soldier swung its weapon. */
+    static final int SWING = 1 << 1;
+    /** A monster was struck. */
+    static final int HIT = 1 << 2;
+    /** The soldier was struck. */
+    static final int HURT = 1 << 3;
+    /** A monster was slain. */
+    static final int SLAIN = 1 << 4;
+    /** An item fell on the ground. */
+    static final int DROP = 1 << 5;
+    /** An item was picked up. */
+    static final int PICKUP = 1 << 6;
+    /** Gold was picked up. */
+    static final int GOLD = 1 << 7;
+    /** An item was put on, taken off or sorted. */
+    static final int EQUIP = 1 << 8;
+    /** A flask was drunk. */
+    static final int DRINK = 1 << 9;
+    /** The backpack was opened. */
+    static final int OPEN = 1 << 10;
+    /** The backpack was closed. */
+    static final int CLOSE = 1 << 11;
+    /** The soldier ran out of breath. */
+    static final int TIRED = 1 << 12;
+    /** Something could not be done: no room, nothing to heal. */
+    static final int REFUSE = 1 << 13;
+    /** A monster saw the soldier. */
+    static final int GROWL = 1 << 14;
+    /** The hollow is cleansed. */
+    static final int VICTORY = 1 << 15;
+    /** The soldier fell. */
+    static final int DEFEAT = 1 << 16;
+
+    /**
+     * Private constructor.
+     */
+    private Events()
+    {
+        throw new UnsupportedOperationException();
+    }
+}

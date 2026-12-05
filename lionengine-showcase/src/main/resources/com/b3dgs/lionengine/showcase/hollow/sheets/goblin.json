@@ -1,0 +1,131 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The goblin, laid out as the soldier; the template brute maps its three skin colors.",
+  "image": "images/goblin.png",
+  "cellWidth": 48,
+  "cellHeight": 48,
+  "pivotX": 24,
+  "pivotY": 38,
+  "animations": {
+    "idle-down": {
+      "frames": [
+        0,
+        1
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-down": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-down": {
+      "frames": [
+        6,
+        7,
+        8
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-down": {
+      "frames": [
+        9
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "idle-side": {
+      "frames": [
+        10,
+        11
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-side": {
+      "frames": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-side": {
+      "frames": [
+        16,
+        17,
+        18
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-side": {
+      "frames": [
+        19
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "idle-up": {
+      "frames": [
+        20,
+        21
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-up": {
+      "frames": [
+        22,
+        23,
+        24,
+        25
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-up": {
+      "frames": [
+        26,
+        27,
+        28
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-up": {
+      "frames": [
+        29
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "die": {
+      "frames": [
+        30,
+        31,
+        32,
+        33
+      ],
+      "frameDuration": 0.14,
+      "loop": "once"
+    }
+  },
+  "templates": {
+    "brute": {
+      "#62823E": "#9C4A3C",
+      "#405C30": "#6A2E2E",
+      "#86A454": "#C47056"
+    }
+  }
+}

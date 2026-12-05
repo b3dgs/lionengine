@@ -1,0 +1,18 @@
+{
+  "format": "lionengine.panel",
+  "version": 1,
+  "comment": "Belt of Grim Hollow: four cells for the flasks, always shown.",
+  "width": 112,
+  "height": 40,
+  "background": "inventory/belt_panel.png",
+  "grids": [
+    {
+      "id": "belt",
+      "x": 8,
+      "y": 8,
+      "cellWidth": 24,
+      "cellHeight": 24,
+      "cell": "inventory/cell.png"
+    }
+  ]
+}
