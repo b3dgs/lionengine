@@ -258,6 +258,7 @@ final class ViewsTest
     {
         final Views views = Views.split(SplitLayout.QUARTERS, FRAME_WIDTH, FRAME_HEIGHT, cameras(4));
         final double[] sink = new double[1];
+        final ViewTransform[] kept = new ViewTransform[1];
         final ViewRenderer renderer = (buffer, frame) ->
         {
             final ViewTransform transform = frame.getTransform();
@@ -272,7 +273,8 @@ final class ViewsTest
             {
                 for (int view = 0; view < views.getCount(); view++)
                 {
-                    sink[0] += cameras.get(view).getViewTransform(1.0).scale();
+                    kept[0] = cameras.get(view).getViewTransform(1.0);
+                    sink[0] += kept[0].scale();
                 }
             }
         }, ALLOCATION_TOLERANCE);

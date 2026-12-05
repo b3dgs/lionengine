@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine;
 
+import java.lang.management.CompilationMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.function.LongSupplier;
 
@@ -38,6 +39,15 @@ import com.sun.management.ThreadMXBean;
  * </p>
  *
  * <p>
+ * The compilation runs in the background and takes the time it gets, not a number of rounds: on a runner whose
+ * processors are busy, the drawing code of {@code AwtFrame} was still being compiled 3,400 frames in (720 frames on an
+ * idle machine), and its 78,080 bytes a round came from the interpreter's allocations, not from the code. A result at
+ * or over the tolerance is therefore not final while the JIT compiler works: the rounds go on until its accumulated
+ * compilation time (the {@link CompilationMXBean}) has not moved for {@value #IDLE_MILLIS} ms, then the measure starts
+ * again, at most {@value #SETTLE_SECONDS} s over the whole call. Code that allocates by design pays the idle wait once.
+ * </p>
+ *
+ * <p>
  * A round must be repeatable: it runs at least {@value #QUIET_ROUNDS} times plus once, and up to
  * {@value #WARM_UP_ROUNDS} plus {@value #MEASURES} times. A test that checks the results of the measured work records
  * them in the round and asserts them after the measure.
@@ -53,6 +63,32 @@ public final class AllocationMeasure
     static final int QUIET_ROUNDS = 3;
     /** Largest number of measured rounds, the smallest kept. */
     static final int MEASURES = 3;
+    /** Milliseconds without compilation that tell the JIT compiler is idle. */
+    static final long IDLE_MILLIS = 200L;
+    /** Seconds after which a result over the tolerance is final, whatever the JIT compiler does. */
+    static final long SETTLE_SECONDS = 30L;
+    /** Nanoseconds in a millisecond. */
+    private static final long NANOS_PER_MILLI = 1_000_000L;
+
+    /**
+     * Clocks of the JIT compiler wait: the milliseconds the JVM spent compiling and the time.
+     */
+    interface Jit
+    {
+        /**
+         * Returns the milliseconds the JVM spent compiling since it started.
+         *
+         * @return The accumulated compilation time, in milliseconds.
+         */
+        long getCompilationMillis();
+
+        /**
+         * Returns the time.
+         *
+         * @return The time of a monotonic clock, in nanoseconds.
+         */
+        long getNanos();
+    }
 
     /**
      * Measures the bytes allocated by a round in steady state, after the warm-up rounds.
@@ -64,7 +100,32 @@ public final class AllocationMeasure
     public static long steadyState(Runnable round, long tolerance)
     {
         final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        return steadyState(() -> measure(bean, round), tolerance);
+        return steadyState(() -> measure(bean, round), tolerance, jit());
+    }
+
+    /**
+     * Returns the clocks of the JVM.
+     *
+     * @return The clocks, a compilation time that never moves where the JVM does not report it.
+     */
+    private static Jit jit()
+    {
+        final CompilationMXBean bean = ManagementFactory.getCompilationMXBean();
+        final boolean monitored = bean != null && bean.isCompilationTimeMonitoringSupported();
+        return new Jit()
+        {
+            @Override
+            public long getCompilationMillis()
+            {
+                return monitored ? bean.getTotalCompilationTime() : 0L;
+            }
+
+            @Override
+            public long getNanos()
+            {
+                return System.nanoTime();
+            }
+        };
     }
 
     /**
@@ -72,9 +133,27 @@ public final class AllocationMeasure
      *
      * @param measure Runs one round and returns the bytes it allocated.
      * @param tolerance The tolerance in bytes: no further round is measured once one allocates less.
+     * @param jit The clocks of the JIT compiler wait.
      * @return The smallest number of bytes allocated by a measured round.
      */
-    static long steadyState(LongSupplier measure, long tolerance)
+    static long steadyState(LongSupplier measure, long tolerance, Jit jit)
+    {
+        final long deadline = jit.getNanos() + SETTLE_SECONDS * 1_000L * NANOS_PER_MILLI;
+        warmUp(measure);
+        long allocated = best(measure, Long.MAX_VALUE, tolerance);
+        while (allocated >= tolerance && settle(measure, jit, deadline))
+        {
+            allocated = best(measure, allocated, tolerance);
+        }
+        return allocated;
+    }
+
+    /**
+     * Runs warm-up rounds until the quiet rounds in a row, or the largest number of rounds.
+     *
+     * @param measure Runs one round and returns the bytes it allocated.
+     */
+    private static void warmUp(LongSupplier measure)
     {
         int rounds = 0;
         int quiet = 0;
@@ -91,12 +170,50 @@ public final class AllocationMeasure
             rounds++;
         }
         while (quiet < QUIET_ROUNDS && rounds < WARM_UP_ROUNDS);
-        long allocated = measure.getAsLong();
+    }
+
+    /**
+     * Measures up to the largest number of rounds, stopping at the first under the tolerance.
+     *
+     * @param measure Runs one round and returns the bytes it allocated.
+     * @param previous The smallest result so far.
+     * @param tolerance The tolerance in bytes.
+     * @return The smallest of the previous result and the measured rounds.
+     */
+    private static long best(LongSupplier measure, long previous, long tolerance)
+    {
+        long allocated = Math.min(previous, measure.getAsLong());
         for (int i = 1; i < MEASURES && allocated >= tolerance; i++)
         {
             allocated = Math.min(allocated, measure.getAsLong());
         }
         return allocated;
+    }
+
+    /**
+     * Runs rounds until the JIT compiler has been idle for {@value #IDLE_MILLIS} ms, or the deadline.
+     *
+     * @param measure Runs one round and returns the bytes it allocated.
+     * @param jit The clocks of the JIT compiler wait.
+     * @param deadline The time after which no round is run, in nanoseconds of the clock.
+     * @return {@code true} if the compiler compiled meanwhile, so that the code measured may have changed.
+     */
+    private static boolean settle(LongSupplier measure, Jit jit, long deadline)
+    {
+        final long start = jit.getCompilationMillis();
+        long seen = start;
+        long since = jit.getNanos();
+        while (jit.getNanos() - since < IDLE_MILLIS * NANOS_PER_MILLI && jit.getNanos() - deadline < 0L)
+        {
+            measure.getAsLong();
+            final long now = jit.getCompilationMillis();
+            if (now != seen)
+            {
+                seen = now;
+                since = jit.getNanos();
+            }
+        }
+        return seen != start && jit.getNanos() - deadline < 0L;
     }
 
     /**
