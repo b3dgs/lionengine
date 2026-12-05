@@ -27,6 +27,9 @@ import com.b3dgs.lionengine.showcase.GameIcon;
  */
 public final class PearlPuff
 {
+    /** Title of the window, the name of the game (as the label of its Android activity). */
+    public static final String TITLE = "Pearl Puff";
+
     /**
      * Private constructor.
      */
@@ -50,6 +53,7 @@ public final class PearlPuff
         DesktopLauncher.launch(arguments,
                                Game.WIDTH,
                                Game.HEIGHT,
+                               TITLE,
                                GameIcon.load(Game.class),
                                (platform, renderer, log) -> Game.create(platform,
                                                                         renderer,
