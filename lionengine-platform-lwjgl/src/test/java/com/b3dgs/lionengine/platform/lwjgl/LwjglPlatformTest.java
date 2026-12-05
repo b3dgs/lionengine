@@ -373,7 +373,7 @@ final class LwjglPlatformTest
     }
 
     /**
-     * A window whose game sets no icon opens with the engine icon (ADR-0186).
+     * A window whose game sets no icon opens with the engine icon (ADR-0187).
      */
     @Test
     void testEngineIconByDefault()

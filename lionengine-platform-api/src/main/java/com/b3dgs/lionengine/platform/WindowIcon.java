@@ -32,7 +32,7 @@ import java.util.Arrays;
  *
  * <p>
  * {@link #getEngineIcon()} is the LionEngine icon, which a window of the engine shows until the game gives its own
- * (ADR-0186).
+ * (ADR-0187).
  * </p>
  *
  * @since 11.0.0
@@ -46,7 +46,7 @@ public final class WindowIcon
 
     /**
      * Returns the LionEngine icon: the default icon of a window of the engine, shown until the game sets its own
-     * (ADR-0186).
+     * (ADR-0187).
      *
      * <p>
      * A 64 by 64 picture of the lion head of {@code docs/logo/lionengine-icon.svg}, read once from the resources of

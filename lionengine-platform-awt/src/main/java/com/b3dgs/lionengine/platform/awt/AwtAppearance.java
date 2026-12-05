@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.platform.WindowIcon;
  * <p>
  * The values are kept as given and applied to the window: when the window opens (attached on the AWT event thread), and
  * afterwards by a task posted to the AWT event thread, so that the caller never waits for the window system. The icon
- * is the engine icon until the game sets its own (ADR-0186). Thread-safe.
+ * is the engine icon until the game sets its own (ADR-0187). Thread-safe.
  * </p>
  */
 final class AwtAppearance implements WindowAppearance
@@ -49,7 +49,7 @@ final class AwtAppearance implements WindowAppearance
 
     /** Title. */
     private String title = "";
-    /** Icon, the engine icon until one is set (ADR-0186). */
+    /** Icon, the engine icon until one is set (ADR-0187). */
     private WindowIcon icon = WindowIcon.getEngineIcon();
     /** Image of the icon. */
     private BufferedImage image = toImage(icon);

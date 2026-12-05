@@ -5,7 +5,7 @@
     <!-- AndroidMulticastLock: the Wi-Fi multicast lock of a hosting device (normal permission, granted at install). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
-    <!-- ADR-0186: the engine icon is the launcher icon of a game that names none; the manifest merger takes it into the
+    <!-- ADR-0187: the engine icon is the launcher icon of a game that names none; the manifest merger takes it into the
          application of the game unless the game sets its own android:icon. -->
     <application android:icon="@mipmap/lionengine_icon" />
 

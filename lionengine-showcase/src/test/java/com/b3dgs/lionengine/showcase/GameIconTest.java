@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
  * Tests of {@link GameIcon} and of the icon set by {@link DesktopLauncher}: each game has its own 64 by 64 icon, set
- * on a platform with a window, a platform without one left alone (REQ-PLATFORM-003, ADR-0186).
+ * on a platform with a window, a platform without one left alone (REQ-PLATFORM-003, ADR-0187).
  */
 final class GameIconTest
 {

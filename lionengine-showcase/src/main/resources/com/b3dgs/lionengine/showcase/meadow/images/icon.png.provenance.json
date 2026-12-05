@@ -7,5 +7,5 @@
   "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-icons.py, deterministic",
   "model": "none: composed by the script from the sprites of the game, no generative image model, no third-party material; the script itself was written with an AI coding agent",
   "date": "2026-12-05",
-  "comment": "Window icon of the Fox Hop showcase game (ADR-0186), 64 by 64 pixels; the script also writes its 192 by 192 Android launcher icon, android/showcase/src/main/res/mipmap-xxxhdpi/showcase_meadow.png. Run it again after the asset script of the game."
+  "comment": "Window icon of the Fox Hop showcase game (ADR-0187), 64 by 64 pixels; the script also writes its 192 by 192 Android launcher icon, android/showcase/src/main/res/mipmap-xxxhdpi/showcase_meadow.png. Run it again after the asset script of the game."
 }

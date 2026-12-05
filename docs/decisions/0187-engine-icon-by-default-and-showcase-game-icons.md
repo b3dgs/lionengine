@@ -1,4 +1,4 @@
-# ADR-0186 — The engine icon by default, and an icon for each showcase game
+# ADR-0187 — The engine icon by default, and an icon for each showcase game
 
 - Status: ACCEPTED
 - Date: 2026-12-05

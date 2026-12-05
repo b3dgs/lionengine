@@ -162,7 +162,7 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
-        <!-- ADR-0186: the fake window appearance, for the icon tests. -->
+        <!-- ADR-0187: the fake window appearance, for the icon tests. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-platform-api</artifactId>

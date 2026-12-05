@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android showcase (ADR-0145): one activity per game, each a full-window game surface with its own launcher entry and
-     its own launcher icon (ADR-0186, drawn by lionengine-showcase/src/assets/generate-icons.py); the application keeps
+     its own launcher icon (ADR-0187, drawn by lionengine-showcase/src/assets/generate-icons.py); the application keeps
      the engine icon of platform-android. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 

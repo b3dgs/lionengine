@@ -36,7 +36,7 @@ package com.b3dgs.lionengine.platform;
  *
  * <p>
  * A window always has an icon: until the game sets its own, it shows the engine icon,
- * {@link WindowIcon#getEngineIcon()} (ADR-0186).
+ * {@link WindowIcon#getEngineIcon()} (ADR-0187).
  * </p>
  *
  * @since 11.0.0

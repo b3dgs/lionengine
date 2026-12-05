@@ -41,7 +41,7 @@ final class LwjglAppearanceTest extends WindowAppearanceContract
     }
 
     /**
-     * The engine icon is applied first, the title only once set, and each value is applied once (ADR-0186).
+     * The engine icon is applied first, the title only once set, and each value is applied once (ADR-0187).
      */
     @Test
     void testApply()

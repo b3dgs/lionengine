@@ -44,7 +44,7 @@ public abstract class WindowAppearanceContract
     protected abstract WindowAppearance createAppearance();
 
     /**
-     * Nothing is set at first: an empty title and the engine icon (ADR-0186).
+     * Nothing is set at first: an empty title and the engine icon (ADR-0187).
      */
     @Test
     void testInitial()

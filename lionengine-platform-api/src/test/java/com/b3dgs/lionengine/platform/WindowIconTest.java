@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link WindowIcon}: the pixels are copied in and out, the size is checked, the engine icon is read from the
- * resources (REQ-PLATFORM-003, ADR-0139, ADR-0186).
+ * resources (REQ-PLATFORM-003, ADR-0139, ADR-0187).
  */
 final class WindowIconTest
 {
@@ -78,7 +78,7 @@ final class WindowIconTest
 
     /**
      * The engine icon is the 64 by 64 lion head: a transparent corner outside the rounded tile, the dark tile, the
-     * orange mane; one instance (ADR-0186).
+     * orange mane; one instance (ADR-0187).
      */
     @Test
     void testEngineIcon()

@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The window icon of a game of the showcase: the image {@code images/icon.png} packaged with the game, decoded by the
- * PNG decoder of {@code graphics} into the pixels of a {@link WindowIcon} (REQ-PLATFORM-003, ADR-0139, ADR-0186).
+ * PNG decoder of {@code graphics} into the pixels of a {@link WindowIcon} (REQ-PLATFORM-003, ADR-0139, ADR-0187).
  *
  * <p>
  * Each game has its own icon, drawn by {@code lionengine-showcase/src/assets/generate-icons.py} from its hero; the
