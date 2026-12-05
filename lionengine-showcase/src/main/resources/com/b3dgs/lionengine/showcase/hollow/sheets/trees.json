@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Trees standing on their pivot: two in leaf, then two dead.",
+  "image": "images/trees.png",
+  "cellWidth": 64,
+  "cellHeight": 96,
+  "pivotX": 32,
+  "pivotY": 88
+}

@@ -27,11 +27,24 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * The hunt: turns the keys and the pointer into the orders of the soldier and the actions of its bag, runs the rules,
  * follows the soldier with the camera, plays the sounds of what happens, shakes and reddens the screen when the
  * soldier is struck, and draws the hollow, the display and the inventory screen.
+ *
+ * <p>
+ * Each hunt takes place where the {@link Settings} say: in the hollow drawn for the game, or in a random one made for
+ * that hunt. The weather runs beside the rules; what it tells to hear and the crackle of a fire are the ambience,
+ * played one sound a frame beside the sound of the hunt (ADR-0185).
+ * </p>
  */
 final class PlayScene implements Scene
 {
     /** Color of the flash of a blow taken. */
     private static final int RED = 0xB01818;
+    /** Color of the flash of a burn. */
+    private static final int ORANGE = 0xE07020;
+    /** The events of the ambience, by decreasing priority. */
+    private static final int[] AMBIENCE =
+    {
+        Events.THUNDER, Events.FIRE, Events.RAIN, Events.WIND
+    };
     /** Layer of the flash, above everything. */
     private static final int FLASH_LAYER = 15;
     /** Width of the area the soldier walks in before the camera follows, as a part of the view. */
@@ -53,6 +66,16 @@ final class PlayScene implements Scene
     private final Hud hud;
     /** The inventory screen. */
     private final BagScreen screen;
+    /** The weather. */
+    private final Weather weather = new Weather();
+    /** The weather, drawn. */
+    private final Sky sky;
+    /** The seed of the game. */
+    private final long seed;
+    /** Hunts entered: each one has its own random hollow and its own weather. */
+    private int hunts;
+    /** The events of the ambience not heard yet. */
+    private int ambience;
     /** {@code true} while paused. */
     private boolean paused;
 
@@ -65,6 +88,8 @@ final class PlayScene implements Scene
     PlayScene(Game game, long seed)
     {
         this.game = game;
+        this.seed = seed;
+        sky = new Sky(game);
         final Assets assets = game.getAssets();
         final Level level = assets.getLevel();
         stage = new Stage(level, assets.getWares().getCatalog(), seed);
@@ -80,7 +105,14 @@ final class PlayScene implements Scene
     @Override
     public void enter()
     {
-        stage.start(game.getSettings().getFoes());
+        final Settings settings = game.getSettings();
+        final Assets assets = game.getAssets();
+        hunts++;
+        final Level level = settings.isRandom() ? assets.createWilds(seed + hunts) : assets.getLevel();
+        stage.start(level, settings.getFoes(), settings.getLoot());
+        camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
+        weather.reset(seed + hunts, settings.isWeather());
+        ambience = 0;
         screen.bind(stage);
         paused = false;
         game.getAssets().getFlash().clear();
@@ -133,8 +165,9 @@ final class PlayScene implements Scene
         final boolean taken = screen.update(controls, worldX, worldY, stepSeconds);
         final Orders orders = stage.getOrders();
         orders.move(controls.getMoveX(), controls.getMoveY(), controls.isRun());
-        orders.aim(controls.isSwing(!taken), worldX, worldY);
+        orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
         stage.update(stepSeconds);
+        ambience |= weather.update(stepSeconds);
     }
 
     /**
@@ -143,7 +176,18 @@ final class PlayScene implements Scene
     private void react()
     {
         final int events = stage.takeEvents() | screen.takeEvents();
-        game.getSounds().play(events);
+        game.getSounds().play(events & ~Events.AMBIENCE);
+        ambience |= events & Events.AMBIENCE;
+        boolean heard = false;
+        for (int i = 0; i < AMBIENCE.length && !heard; i++)
+        {
+            heard = (ambience & AMBIENCE[i]) != 0;
+            if (heard)
+            {
+                game.getSounds().play(AMBIENCE[i]);
+                ambience &= ~AMBIENCE[i];
+            }
+        }
         if ((events & Events.HURT) != 0)
         {
             camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
@@ -151,12 +195,19 @@ final class PlayScene implements Scene
                 .getFlash()
                 .start(RED, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
         }
+        else if ((events & Events.BURN) != 0)
+        {
+            game.getAssets()
+                .getFlash()
+                .start(ORANGE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+        }
     }
 
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         view.render(stage, camera, paused ? 1.0 : alpha);
+        sky.render(weather, view.getBrush().getPixelX(), view.getBrush().getPixelY());
         hud.render(stage, paused);
         screen.render(game.getCommands());
         game.getControls()
@@ -218,5 +269,15 @@ final class PlayScene implements Scene
     boolean isPaused()
     {
         return paused;
+    }
+
+    /**
+     * Returns the weather.
+     *
+     * @return The weather of the hunt.
+     */
+    Weather getWeather()
+    {
+        return weather;
     }
 }

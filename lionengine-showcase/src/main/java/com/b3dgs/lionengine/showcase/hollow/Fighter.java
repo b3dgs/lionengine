@@ -65,6 +65,10 @@ final class Fighter
     private double knockX;
     /** Vertical speed of the throw at its start, in meters per second. */
     private double knockY;
+    /** {@code true} if no blow throws it back while it lives. */
+    private boolean steady;
+    /** Time left shown struck, in seconds. */
+    private double struck;
 
     /**
      * Creates a fighter with a health of one, standing, facing down.
@@ -90,6 +94,19 @@ final class Fighter
         safe = 0.0;
         knockX = 0.0;
         knockY = 0.0;
+        steady = false;
+        struck = 0.0;
+    }
+
+    /**
+     * Makes the fighter steady, or not: a blow takes the health of a steady fighter but neither stops nor throws it
+     * back while it lives.
+     *
+     * @param firm {@code true} for a fighter no blow throws back.
+     */
+    void setSteady(boolean firm)
+    {
+        steady = firm;
     }
 
     /**
@@ -102,6 +119,7 @@ final class Fighter
         poseTime += seconds;
         stun = Math.max(0.0, stun - seconds);
         safe = Math.max(0.0, safe - seconds);
+        struck = Math.max(0.0, struck - seconds);
     }
 
     /**
@@ -139,7 +157,8 @@ final class Fighter
     }
 
     /**
-     * Strikes the fighter: it loses health and is thrown back, unless it is dead or safe.
+     * Strikes the fighter: it loses health and is thrown back, unless it is dead or safe. A steady fighter is thrown
+     * back by the blow that slays it only.
      *
      * @param damage The health lost, at least {@code 1}.
      * @param pushX The horizontal speed of the throw, in meters per second.
@@ -152,12 +171,42 @@ final class Fighter
         if (landed)
         {
             health = Math.max(0, health - damage);
-            stun = Tuning.STUN_TIME;
-            knockX = pushX;
-            knockY = pushY;
-            restart(health > 0 ? Pose.HURT : Pose.DIE);
+            struck = Tuning.STUN_TIME;
+            if (steady && health > 0)
+            {
+                stun = 0.0;
+            }
+            else
+            {
+                stun = Tuning.STUN_TIME;
+                knockX = pushX;
+                knockY = pushY;
+                restart(health > 0 ? Pose.HURT : Pose.DIE);
+            }
         }
         return landed;
+    }
+
+    /**
+     * Burns the fighter: it loses health whatever its armor and its time without damage, and is not thrown back.
+     *
+     * @param damage The health lost, at least {@code 1}.
+     * @return {@code true} if the fighter was alive.
+     */
+    boolean scorch(int damage)
+    {
+        final boolean burnt = health > 0;
+        if (burnt)
+        {
+            health = Math.max(0, health - damage);
+            struck = Tuning.STUN_TIME;
+            if (health <= 0)
+            {
+                stun = 0.0;
+                restart(Pose.DIE);
+            }
+        }
+        return burnt;
     }
 
     /**
@@ -238,6 +287,16 @@ final class Fighter
     boolean isSafe()
     {
         return safe > 0.0;
+    }
+
+    /**
+     * Tells whether the fighter was struck or burnt a moment ago: the time it is drawn red.
+     *
+     * @return {@code true} while it shows the blow.
+     */
+    boolean isStruck()
+    {
+        return struck > 0.0;
     }
 
     /**

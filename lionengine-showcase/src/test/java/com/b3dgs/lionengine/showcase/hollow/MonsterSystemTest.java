@@ -185,14 +185,15 @@ final class MonsterSystemTest
     }
 
     /**
-     * Tells whether an object stands on a free cell.
+     * Tells whether an object stands on open ground: a cell without wall, rock or water. The cell of a tree is open
+     * ground, only its trunk stops a walker.
      *
      * @param id The object.
-     * @return {@code true} if the cell of its position is free.
+     * @return {@code true} if the cell of its position is open.
      */
     private boolean free(long id)
     {
-        return assets.getLevel().isFree((int) Math.floor(at(id).getX()), (int) Math.floor(at(id).getY()));
+        return LevelTest.isOpen(assets.getLevel(), at(id).getX(), at(id).getY());
     }
 
     /**
@@ -302,21 +303,22 @@ final class MonsterSystemTest
     @Test
     void testChaseAroundWall()
     {
-        put(26.5, 18.5);
-        final long skeleton = add(Kind.GOBLIN, 30.5, 18.5, 10.0);
-        double highest = 0.0;
+        put(22.5, 40.5);
+        assertFalse(assets.getLevel().isFree(24, 40));
+        final long skeleton = add(Kind.GOBLIN, 26.5, 40.5, 10.0);
+        double lowest = 40.5;
         boolean struck = false;
 
-        for (int i = 0; i < SECOND * 8 && !struck; i++)
+        for (int i = 0; i < SECOND * 12 && !struck; i++)
         {
             steps(1);
-            highest = Math.max(highest, at(skeleton).getY());
+            lowest = Math.min(lowest, at(skeleton).getY());
             assertTrue(free(skeleton), "Step " + i);
             struck = (seen & Events.HURT) != 0;
         }
 
         assertTrue(struck);
-        assertTrue(highest > 19.0, "Highest " + highest);
+        assertTrue(lowest < 37.0, "Lowest " + lowest);
         assertEquals(Tuning.MAX_HEALTH - Kind.GOBLIN.getDamage(), stage.getRealm().getFighter(stage.getRealm().getSoldier())
                                                                        .getHealth());
         assertEquals(Mind.STRIKE, mind(skeleton));

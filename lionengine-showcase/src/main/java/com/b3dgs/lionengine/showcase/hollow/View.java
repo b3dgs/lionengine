@@ -21,52 +21,53 @@ import java.util.List;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.Animation;
-import com.b3dgs.lionengine.graphics.AnimationLoop;
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Draws the hollow through the camera: the ground, the things standing on it, the bodies, the loot and the fighters,
- * the tops of the tall things, then the effects.
+ * Draws the hollow through the camera: the ground, the things standing on it, the bodies, the loot, the fighters and
+ * the props, the tops of the tall things, then the arrows and the effects.
  *
  * <p>
  * The three tile layers of the level are drawn in whole pixels from the pixel rectangle of the camera, and every
  * sprite is placed from that same rectangle, so that nothing slides against the tiles. On the layer of the fighters,
- * the bodies come first, then the loot, then the living from the farthest to the nearest, so that the one in front
- * hides the one behind; the tops layer then hides whoever walks behind a tree or a wall.
+ * the bodies come first, then the loot, then the living, the trees, the barrels and the fires from the farthest to
+ * the nearest, so that the one in front hides the one behind: the soldier walks behind the leaves of a tree and in
+ * front of its trunk (ADR-0185). The tops layer then hides whoever walks behind a wall.
  * </p>
  */
 final class View
 {
     /** Layer of the ground. */
     static final int GROUND_LAYER = 1;
-    /** Layer of the things standing on the ground. */
+    /** Layer of the things standing on the ground, the shimmer of the water and the shadows. */
     static final int THING_LAYER = 2;
-    /** Layer of the bodies, the loot and the fighters. */
+    /** Layer of the bodies, the loot, the fighters and the props. */
     static final int ACTOR_LAYER = 3;
     /** Layer of the tops of the tall things. */
     static final int TOP_LAYER = 4;
-    /** Layer of the effects. */
+    /** Layer of the arrows and the effects. */
     static final int EFFECT_LAYER = 5;
+    /** Layer of the weather. */
+    static final int SKY_LAYER = 6;
+    /** Tint of a struck fighter. */
+    static final int STRUCK = 0xFFFF7068;
 
     /** Most fighters sorted in a frame. */
     private static final int CAPACITY = 64;
     /** Animation of each effect type. */
     private static final String[] EFFECTS =
     {
-        "slash", "blood", "bones"
+        "slash", "blood", "bones", "wood", "burn"
     };
     /** Animation of the glint of the loot. */
     private static final String GLINT = "glint";
-    /** Blinks of a safe soldier, per second. */
-    private static final double BLINK = 14.0;
-    /** Opacity of a safe soldier when dimmed. */
-    private static final float DIMMED = 0.45F;
-    /** Tint of a struck fighter. */
-    private static final int STRUCK = 0xFFFF7068;
+    /** Animation of an arrow in flight. */
+    private static final String ARROW = "arrow";
+    /** Animation of a bolt in flight. */
+    private static final String BOLT = "bolt";
     /** Time a body takes to fade before it is removed, in seconds. */
     private static final double FADE = 1.0;
     /** Time the loot takes to hop when it lands, in seconds. */
@@ -77,11 +78,23 @@ final class View
     private static final double GLINT_PERIOD = 2.4;
     /** Delay of the glint from an item to the next, in seconds. */
     private static final double GLINT_SHIFT = 0.37;
+    /** Distance of the shadow of an item under its middle, in meters. */
+    private static final double LOOT_SHADOW = 0.3;
+    /** Opacity of the shadow of an item or an arrow. */
+    private static final float SHADE = 0.6F;
+    /** Half of a size. */
+    private static final double HALF = 0.5;
 
     /** The assets. */
     private final Assets assets;
     /** The command buffer. */
     private final CommandBuffer commands;
+    /** The brush. */
+    private final Brush brush;
+    /** What stands on the ground beside the tiles. */
+    private final Scenery scenery;
+    /** The soldier. */
+    private final Puppet puppet;
     /** The definitions of the items, in the order of the loot sheet. */
     private final List<ItemDefinition> definitions;
     /** The living fighters of the frame, from the farthest to the nearest. */
@@ -90,14 +103,6 @@ final class View
     private final double[] heights = new double[CAPACITY];
     /** Count of sorted fighters. */
     private int count;
-    /** Pixels per meter of the frame. */
-    private double scale;
-    /** Left edge of the frame in map pixels. */
-    private int pixelX;
-    /** Bottom edge of the frame in map pixels, Y up. */
-    private int pixelY;
-    /** Presentation factor of the frame. */
-    private double alpha;
 
     /**
      * Creates the view.
@@ -108,15 +113,14 @@ final class View
     {
         assets = game.getAssets();
         commands = game.getCommands();
+        brush = new Brush(commands);
+        scenery = new Scenery(assets, brush);
+        puppet = new Puppet(assets, brush);
         definitions = assets.getWares().getCatalog().getDefinitions();
-        final Level level = assets.getLevel();
-        level.getGround().setLayer(GROUND_LAYER);
-        level.getThings().setLayer(THING_LAYER);
-        level.getTops().setLayer(TOP_LAYER);
     }
 
     /**
-     * Draws the hollow.
+     * Draws a frame.
      *
      * @param stage The rules.
      * @param camera The camera.
@@ -124,51 +128,50 @@ final class View
      */
     void render(Stage stage, Camera camera, double factor)
     {
-        alpha = factor;
-        scale = camera.getPixelsPerMeter();
-        pixelX = camera.getPixelX(factor);
-        pixelY = camera.getPixelY(factor);
-        final Level level = assets.getLevel();
-        level.getGround().render(commands, pixelX, pixelY, Game.WIDTH, Game.HEIGHT);
-        level.getThings().render(commands, pixelX, pixelY, Game.WIDTH, Game.HEIGHT);
-        level.getTops().render(commands, pixelX, pixelY, Game.WIDTH, Game.HEIGHT);
+        brush.aim(camera, factor);
+        final Level level = stage.getLevel();
+        final int x = brush.getPixelX();
+        final int y = brush.getPixelY();
+        level.getGround().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
+        level.getThings().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
+        level.getTops().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
         final Realm realm = stage.getRealm();
+        scenery.renderGround(level, realm.getField(), stage.getClock());
         count = 0;
-        renderBodies(realm);
-        renderLoot(realm);
-        for (int i = 0; i < count; i++)
+        final Query query = realm.getMonsterQuery();
+        for (int i = 0; i < query.getCount(); i++)
         {
-            renderFighter(realm, sorted[i]);
+            place(stage, query.getId(i));
         }
+        place(stage, realm.getSoldier());
+        renderLoot(realm);
+        renderStanding(stage);
+        renderShots(stage.getShots());
         renderEffects(stage.getEffects());
     }
 
     /**
-     * Draws the bodies and sorts the living.
+     * Returns the brush of the last frame drawn.
      *
-     * @param realm The objects.
+     * @return The brush, placed as the camera was.
      */
-    private void renderBodies(Realm realm)
+    Brush getBrush()
     {
-        final Query query = realm.getMonsterQuery();
-        for (int i = 0; i < query.getCount(); i++)
-        {
-            place(realm, query.getId(i));
-        }
-        place(realm, realm.getSoldier());
+        return brush;
     }
 
     /**
-     * Draws a fighter now if it is a body, else sorts it among the living.
+     * Draws a fighter if it is dead, or keeps it for the sorted pass.
      *
-     * @param realm The objects.
+     * @param stage The rules.
      * @param id The fighter.
      */
-    private void place(Realm realm, long id)
+    private void place(Stage stage, long id)
     {
+        final Realm realm = stage.getRealm();
         if (realm.getFighter(id).isDead())
         {
-            renderFighter(realm, id);
+            renderFighter(stage, id);
         }
         else if (count < CAPACITY)
         {
@@ -187,75 +190,81 @@ final class View
     }
 
     /**
-     * Draws a fighter: the frame of its pose, mirrored when it faces left, its feet at its place.
+     * Draws the living fighters and the standing props together, from the farthest to the nearest.
      *
-     * @param realm The objects.
+     * @param stage The rules.
+     */
+    private void renderStanding(Stage stage)
+    {
+        final Realm realm = stage.getRealm();
+        final Field field = realm.getField();
+        final Transformable soldier = realm.getPosition(realm.getSoldier());
+        int next = 0;
+        for (int i = 0; i < field.getCount(); i++)
+        {
+            while (next < count && heights[next] > field.getY(i))
+            {
+                renderFighter(stage, sorted[next]);
+                next++;
+            }
+            scenery.renderProp(field, i, soldier.getX(), soldier.getY(), stage.getClock());
+        }
+        while (next < count)
+        {
+            renderFighter(stage, sorted[next]);
+            next++;
+        }
+    }
+
+    /**
+     * Draws a fighter: the soldier as it is equipped, a monster from its sheet.
+     *
+     * @param stage The rules.
      * @param id The fighter.
      */
-    private void renderFighter(Realm realm, long id)
+    private void renderFighter(Stage stage, long id)
     {
-        final boolean soldier = id == realm.getSoldier();
-        final Fighter fighter = realm.getFighter(id);
-        final SpriteSheet sheet;
-        final Image image;
-        if (soldier)
+        final Realm realm = stage.getRealm();
+        if (id == realm.getSoldier())
         {
-            sheet = assets.getSoldier();
-            image = sheet.getImage();
+            puppet.render(stage);
         }
         else
         {
+            final Fighter fighter = realm.getFighter(id);
             final Kind kind = realm.getMonster(id).getKind();
-            sheet = assets.getMonsterSheet(kind);
-            image = assets.getMonsterImage(kind);
-        }
-        final Transformable position = realm.getPosition(id);
-        final Facing facing = fighter.getFacing();
-        final int cell = frame(sheet.getAnimation(fighter.getPose().getAnimation(facing)), fighter.getPoseTime());
-        final double x = interpolate(position.getPreviousX(), position.getX());
-        final double feet = interpolate(position.getPreviousY(), position.getY()) - Tuning.BODY_HEIGHT / 2.0;
-        commands.add(image.getTexture(),
-                     sheet.getCellX(cell),
-                     sheet.getCellY(cell),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position(screenX(x), screenY(feet))
-                .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY())
-                .scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
-                .alpha(opacity(fighter, soldier))
-                .layer(ACTOR_LAYER);
-        if (fighter.getPose() == Pose.HURT)
-        {
-            commands.tint(STRUCK);
-        }
-    }
-
-    /**
-     * Returns the opacity of a fighter: a soldier that was just struck blinks, a body of a monster fades away.
-     *
-     * @param fighter The fighter.
-     * @param soldier {@code true} for the soldier.
-     * @return The opacity, from {@code 0} to {@code 1}.
-     */
-    private static float opacity(Fighter fighter, boolean soldier)
-    {
-        float opacity = 1.0F;
-        if (soldier)
-        {
-            if (!fighter.isDead() && fighter.isSafe() && (int) (fighter.getSafe() * BLINK) % 2 == 0)
+            final SpriteSheet sheet = assets.getMonsterSheet(kind);
+            final Transformable position = realm.getPosition(id);
+            final Facing facing = fighter.getFacing();
+            final Animation animation = sheet.getAnimation(fighter.getPose().getAnimation(facing));
+            final double x = brush.interpolate(position.getPreviousX(), position.getX());
+            final double y = brush.interpolate(position.getPreviousY(), position.getY());
+            final float opacity;
+            if (fighter.isDead())
             {
-                opacity = DIMMED;
+                opacity = (float) Math.clamp((Tuning.CORPSE_TIME - fighter.getPoseTime()) / FADE, 0.0, 1.0);
+            }
+            else
+            {
+                opacity = 1.0F;
+            }
+            brush.draw(sheet,
+                       assets.getMonsterImage(kind),
+                       Brush.frame(animation, fighter.getPoseTime()),
+                       x,
+                       y - Tuning.BODY_HEIGHT * HALF)
+                 .scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
+                 .alpha(opacity)
+                 .layer(ACTOR_LAYER);
+            if (fighter.isStruck())
+            {
+                commands.tint(STRUCK);
             }
         }
-        else if (fighter.isDead())
-        {
-            opacity = (float) Math.clamp((Tuning.CORPSE_TIME - fighter.getPoseTime()) / FADE, 0.0, 1.0);
-        }
-        return opacity;
     }
 
     /**
-     * Draws the loot: each item hops when it lands, then glints now and then.
+     * Draws the items on the ground: each over its shadow, hopping when it lands, with a glint now and then.
      *
      * @param realm The objects.
      */
@@ -273,15 +282,16 @@ final class View
             final Transformable position = realm.getPosition(id);
             final double age = loot.getAge();
             final double hop = age < HOP_TIME ? Math.sin(age / HOP_TIME * Math.PI) * HOP : 0.0;
-            final float x = screenX(position.getX());
-            final float y = screenY(position.getY() + hop);
-            drawCentered(sheet, cellOf(loot.getItem().getDefinition()), x, y);
-            commands.layer(ACTOR_LAYER);
+            final double x = position.getX();
+            final double y = position.getY() + hop;
+            brush.drawCentered(assets.getShadows(), Scenery.SHADOW_SMALL, x, position.getY() - LOOT_SHADOW)
+                 .alpha(SHADE)
+                 .layer(ACTOR_LAYER);
+            brush.drawCentered(sheet, cellOf(loot.getItem().getDefinition()), x, y).layer(ACTOR_LAYER);
             final double phase = (age + i * GLINT_SHIFT) % GLINT_PERIOD;
             if (phase < glintTime)
             {
-                drawCentered(effects, frame(glint, phase), x, y);
-                commands.layer(ACTOR_LAYER);
+                brush.drawCentered(effects, Brush.frame(glint, phase), x, y).layer(ACTOR_LAYER);
             }
         }
     }
@@ -290,7 +300,7 @@ final class View
      * Returns the cell of an item in the loot sheet.
      *
      * @param definition The definition of the item.
-     * @return The cell: the index of the definition in the catalog.
+     * @return Its index in the catalog.
      */
     private int cellOf(ItemDefinition definition)
     {
@@ -306,7 +316,31 @@ final class View
     }
 
     /**
-     * Draws the effects, the trail of a swing turned toward its aim.
+     * Draws the arrows and the bolts in flight, each turned toward its aim over its shadow.
+     *
+     * @param shots The arrows and the bolts.
+     */
+    private void renderShots(Shots shots)
+    {
+        final SpriteSheet sheet = assets.getEffects();
+        final int arrow = sheet.getAnimation(ARROW).getFrame(0);
+        final int bolt = sheet.getAnimation(BOLT).getFrame(0);
+        for (int i = 0; i < Shots.COUNT; i++)
+        {
+            if (shots.isActive(i))
+            {
+                final double x = shots.getX(i);
+                final double y = shots.getY(i);
+                brush.drawCentered(assets.getShadows(), Scenery.SHADOW_SMALL, x, y).alpha(SHADE).layer(ACTOR_LAYER);
+                brush.drawCentered(sheet, shots.isBolt(i) ? bolt : arrow, x, y + Battle.CHEST)
+                     .rotation((float) Math.toDegrees(Math.atan2(shots.getDirectionY(i), shots.getDirectionX(i))))
+                     .layer(EFFECT_LAYER);
+            }
+        }
+    }
+
+    /**
+     * Draws the effects.
      *
      * @param effects The effects.
      */
@@ -318,80 +352,10 @@ final class View
             if (effects.isActive(i))
             {
                 final Animation animation = sheet.getAnimation(EFFECTS[effects.getType(i)]);
-                drawCentered(sheet,
-                             frame(animation, effects.getAge(i)),
-                             screenX(effects.getX(i)),
-                             screenY(effects.getY(i)));
-                commands.rotation((float) effects.getAngle(i)).layer(EFFECT_LAYER);
+                brush.drawCentered(sheet, Brush.frame(animation, effects.getAge(i)), effects.getX(i), effects.getY(i))
+                     .rotation((float) effects.getAngle(i))
+                     .layer(EFFECT_LAYER);
             }
         }
-    }
-
-    /**
-     * Adds a cell of a sheet, its middle at a place of the screen.
-     *
-     * @param sheet The sheet.
-     * @param cell The cell.
-     * @param x The horizontal position, in pixels.
-     * @param y The vertical position, in pixels.
-     */
-    private void drawCentered(SpriteSheet sheet, int cell, float x, float y)
-    {
-        commands.add(sheet.getImage().getTexture(),
-                     sheet.getCellX(cell),
-                     sheet.getCellY(cell),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position(x, y)
-                .pivot((float) (sheet.getCellWidth() / 2.0), (float) (sheet.getCellHeight() / 2.0));
-    }
-
-    /**
-     * Returns the cell an animation shows at a time, every frame lasting as long as the first one.
-     *
-     * @param animation The animation.
-     * @param time The time since its start, in seconds.
-     * @return The cell.
-     */
-    private static int frame(Animation animation, double time)
-    {
-        final int frames = animation.getFrameCount();
-        final int index = (int) (Math.max(0.0, time) / animation.getFrameDuration(0));
-        final boolean loop = animation.getLoop() == AnimationLoop.LOOP;
-        return animation.getFrame(loop ? index % frames : Math.min(index, frames - 1));
-    }
-
-    /**
-     * Interpolates a coordinate for the frame.
-     *
-     * @param previous The value at the step start.
-     * @param current The current value.
-     * @return The value drawn.
-     */
-    private double interpolate(double previous, double current)
-    {
-        return previous + (current - previous) * alpha;
-    }
-
-    /**
-     * Converts a horizontal coordinate to the screen.
-     *
-     * @param x The coordinate, in meters.
-     * @return The position, in whole pixels of the frame.
-     */
-    private float screenX(double x)
-    {
-        return (float) (Math.floor(x * scale) - pixelX);
-    }
-
-    /**
-     * Converts a vertical coordinate to the screen.
-     *
-     * @param y The coordinate, in meters, Y up.
-     * @return The position, in whole pixels of the frame, Y down.
-     */
-    private float screenY(double y)
-    {
-        return (float) (Game.HEIGHT - (Math.floor(y * scale) - pixelY));
     }
 }

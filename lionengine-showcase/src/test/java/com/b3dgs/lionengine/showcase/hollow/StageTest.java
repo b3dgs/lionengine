@@ -62,6 +62,11 @@ final class StageTest
     /** Cells of the backpack. */
     private static final int CELLS = Tuning.BACKPACK_COLUMNS * Tuning.BACKPACK_ROWS;
 
+    /** Left side of a wall of the level with open ground at its left, in meters: the mountains of the east. */
+    private static final double WALL = 78.0;
+    /** A row of that open ground, in meters. */
+    private static final double ROW = 26.5;
+
     /** The assets, which hold the level and the catalog. */
     private final Assets assets = LevelTest.load();
     /** The stage. */
@@ -145,6 +150,18 @@ final class StageTest
     private Fighter fighter()
     {
         return stage.getRealm().getFighter(stage.getRealm().getSoldier());
+    }
+
+    /**
+     * Puts the soldier somewhere, still.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    private void put(double x, double y)
+    {
+        soldier().setPosition(x, y);
+        soldier().setPreviousPosition(x, y);
     }
 
     /**
@@ -326,10 +343,11 @@ final class StageTest
     void testWalls()
     {
         arena();
+        put(WALL - 2.5, ROW);
         stage.getOrders().move(1.0, 0.0, false);
         steps(SECOND * 2);
 
-        final double wall = 28.0;
+        final double wall = WALL;
         assertTrue(soldier().getX() < wall - Tuning.BODY_WIDTH / 2.0 + DELTA);
         assertTrue(soldier().getX() > wall - Tuning.BODY_WIDTH);
         final double stopped = soldier().getX();
@@ -724,6 +742,7 @@ final class StageTest
     void testTossAtFeet()
     {
         arena();
+        put(WALL - 1.5, ROW);
         stage.getOrders().move(1.0, 0.0, false);
         steps(SECOND);
         stage.getOrders().move(0.0, 0.0, false);

@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Shadows on the ground: wide, medium, small.",
+  "image": "images/shadows.png",
+  "cellWidth": 64,
+  "cellHeight": 32,
+  "pivotX": 32,
+  "pivotY": 16
+}

@@ -7,5 +7,5 @@
   "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-hollow-assets.py, deterministic (fixed seeds)",
   "model": "none: drawn, laid out and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
   "date": "2026-12-05",
-  "comment": "The level of the Grim Hollow showcase game (ADR-0182, ADR-0183): a hollow of 48 by 36 tiles ringed by mountains, in three tile layers (ground, things, tops) and one object layer (start, monsters, lairs), openable in Tiled 1.10 and later; the script checks that every monster and lair can be reached from the start. Run the script again to regenerate everything."
+  "comment": "The level of the Grim Hollow showcase game (ADR-0182, ADR-0183, ADR-0185): a hollow of 80 by 60 tiles ringed by mountains, in three tile layers (ground, things, tops) and one object layer (start, monsters, lairs, and the props: trees, barrels and fires), openable in Tiled 1.10 and later; the script checks that every monster and lair can be reached from the start. Run the script again to regenerate everything."
 }

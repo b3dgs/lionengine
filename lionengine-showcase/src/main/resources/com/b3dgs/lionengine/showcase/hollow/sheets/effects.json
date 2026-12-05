@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "Swing trail, blood, bone shards and item glint, in cells of 32 by 32 pixels.",
+  "comment": "Swing trail, blood, bone shards, item glint, splinters, embers, arrow, bolt and leaf, in cells of 32 by 32 pixels.",
   "image": "images/effects.png",
   "cellWidth": 32,
   "cellHeight": 32,
@@ -43,6 +43,50 @@
         15
       ],
       "frameDuration": 0.14,
+      "loop": "loop"
+    },
+    "wood": {
+      "frames": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "frameDuration": 0.07,
+      "loop": "once"
+    },
+    "burn": {
+      "frames": [
+        20,
+        21,
+        22,
+        23
+      ],
+      "frameDuration": 0.07,
+      "loop": "once"
+    },
+    "arrow": {
+      "frames": [
+        24
+      ],
+      "frameDuration": 1.0,
+      "loop": "loop"
+    },
+    "bolt": {
+      "frames": [
+        25
+      ],
+      "frameDuration": 1.0,
+      "loop": "loop"
+    },
+    "leaf": {
+      "frames": [
+        28,
+        29,
+        30,
+        31
+      ],
+      "frameDuration": 0.16,
       "loop": "loop"
     }
   }

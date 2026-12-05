@@ -37,13 +37,30 @@ import com.b3dgs.lionengine.traits.Transformable;
  * soldier: one in {@value Tuning#ELITE_ODDS} is the elite of its kind. Once as many monsters are slain as the hunt
  * asked for, the others crumble and the hollow is cleansed.
  * </p>
+ *
+ * <p>
+ * Since ADR-0185: a bow or a crossbow spends one ammunition of the backpack and lets an arrow fly straight at
+ * {@value Tuning#SHOT_SPEED} m/s for {@value Tuning#SHOT_RANGE} m at most; it stops in the first tall thing (a wall, a
+ * cliff, a rock, a trunk), barrel or living monster it meets, and flies over the water and the low things. A swing
+ * also strikes the barrel in front of the soldier: a broken barrel opens its cell and leaves its loot at once. A
+ * soldier standing within {@value Tuning#FIRE_RADIUS} m of a fire loses {@value Tuning#BURN_DAMAGE} health every
+ * {@value Tuning#BURN_PERIOD} s, whatever its armor and its time without damage. A troll struck keeps to its blow.
+ * </p>
  */
 final class Battle
 {
     /** Distance under which a monster is struck whatever the aim, in meters. */
     private static final double CLOSE = 0.6;
-    /** Height of the middle of a body above its feet, in meters. */
-    private static final double CHEST = 0.45;
+    /** Height of the middle of a body above its feet, in meters: where the pointer aims and an arrow flies. */
+    static final double CHEST = 0.45;
+    /** Distance of an arrow from the soldier when it leaves the weapon, in meters. */
+    private static final double MUZZLE = 0.4;
+    /** Longest move of an arrow between two looks at what it meets, in meters. */
+    private static final double SHOT_STEP = 0.25;
+    /** Distance under which an arrow strikes a barrel, in meters. */
+    private static final double SHOT_BARREL = 0.35;
+    /** What the width of a heavy monster adds to the distance under which an arrow strikes it, in meters. */
+    private static final double HEAVY_MARGIN = 0.2;
     /** Distance of the trail of a swing from the soldier, in meters. */
     private static final double TRAIL = 0.8;
     /** Distance of the loot from the body that leaves it, in meters. */
@@ -65,6 +82,10 @@ final class Battle
     private final Effects effects;
     /** Monsters to slay. */
     private final int target;
+    /** The ground of the hunt. */
+    private final Field field;
+    /** The arrows and the bolts in flight. */
+    private final Shots shots = new Shots();
     /** What a monster leaves, reused. */
     private final Item[] drops = new Item[Drops.MOST];
     /** Monsters slain. */
@@ -77,6 +98,12 @@ final class Battle
     private boolean cleansed;
     /** Events of the step. */
     private int events;
+    /** Share of the loot, in percent. */
+    private int loot = Tuning.DEFAULT_LOOT;
+    /** Time left before the soldier can burn again, in seconds. */
+    private double scorch;
+    /** Time left before the fire near the soldier is heard again, in seconds. */
+    private double crackle;
 
     /**
      * Creates the fight of a hunt.
@@ -94,6 +121,17 @@ final class Battle
         this.bag = bag;
         this.effects = effects;
         this.target = target;
+        field = realm.getField();
+    }
+
+    /**
+     * Sets the share of the loot.
+     *
+     * @param rate The share, in percent: {@code 100} keeps the odds of the tables of {@link Drops}.
+     */
+    void setLoot(int rate)
+    {
+        loot = rate;
     }
 
     /**
@@ -102,16 +140,27 @@ final class Battle
      * @param soldier The soldier.
      * @param seconds The step, in seconds.
      * @return The events: {@link Events#HIT}, {@link Events#SLAIN}, {@link Events#HURT}, {@link Events#DROP},
-     *         {@link Events#VICTORY}, {@link Events#DEFEAT}.
+     *         {@link Events#VICTORY}, {@link Events#DEFEAT}, {@link Events#SHOOT}, {@link Events#BREAK},
+     *         {@link Events#BURN} and {@link Events#FIRE}.
      */
     int update(Soldier soldier, double seconds)
     {
         events = 0;
         if (soldier.takeBlow())
         {
-            swing(soldier);
+            final Arm arm = bag.getArm();
+            if (arm.isRanged())
+            {
+                shoot(soldier, arm);
+            }
+            else
+            {
+                swing(soldier, arm.getDamage());
+            }
         }
+        fly(seconds);
         suffer(seconds);
+        burn(seconds);
         if (!cleansed && kills >= target)
         {
             cleanse();
@@ -121,11 +170,12 @@ final class Battle
     }
 
     /**
-     * Strikes the monsters in front of the soldier.
+     * Strikes the monsters and the barrel in front of the soldier.
      *
      * @param soldier The soldier.
+     * @param damage The damage of the weapon worn.
      */
-    private void swing(Soldier soldier)
+    private void swing(Soldier soldier, int damage)
     {
         final Transformable position = realm.getPosition(realm.getSoldier());
         final double aimX = soldier.getAimX();
@@ -135,7 +185,6 @@ final class Battle
                     position.getY() + aimY * TRAIL + CHEST,
                     Math.toDegrees(Math.atan2(aimY, aimX)));
         final Query query = realm.getMonsterQuery();
-        final int damage = bag.getDamage();
         for (int i = 0; i < query.getCount(); i++)
         {
             final long id = query.getId(i);
@@ -148,6 +197,160 @@ final class Battle
             {
                 wound(id, damage, dx / distance, dy / distance);
             }
+        }
+        final int barrel = field.getBarrel(position.getX() + aimX * TRAIL,
+                                           position.getY() + aimY * TRAIL,
+                                           Tuning.BARREL_REACH);
+        if (barrel >= 0)
+        {
+            smash(barrel, damage);
+        }
+    }
+
+    /**
+     * Lets an arrow or a bolt fly toward the aim of the soldier, if the backpack still holds one.
+     *
+     * @param soldier The soldier.
+     * @param arm The weapon worn.
+     */
+    private void shoot(Soldier soldier, Arm arm)
+    {
+        final boolean bolt = bag.isBolt();
+        if (bag.takeAmmo())
+        {
+            final Transformable position = realm.getPosition(realm.getSoldier());
+            shots.add(position.getX() + soldier.getAimX() * MUZZLE,
+                      position.getY() + soldier.getAimY() * MUZZLE,
+                      soldier.getAimX(),
+                      soldier.getAimY(),
+                      arm.getDamage(),
+                      bolt);
+            events |= Events.SHOOT;
+        }
+    }
+
+    /**
+     * Moves the arrows in flight, each by moves short enough to miss nothing.
+     *
+     * @param seconds The step, in seconds.
+     */
+    private void fly(double seconds)
+    {
+        final int moves = (int) Math.ceil(Tuning.SHOT_SPEED * seconds / SHOT_STEP);
+        for (int i = 0; i < Shots.COUNT; i++)
+        {
+            for (int move = 0; move < moves && shots.isActive(i); move++)
+            {
+                shots.advance(i, Tuning.SHOT_SPEED * seconds / moves);
+                if (shots.isActive(i) && meet(i))
+                {
+                    shots.stop(i);
+                }
+            }
+        }
+    }
+
+    /**
+     * Resolves what an arrow meets where it is: a tall thing, a barrel or a monster.
+     *
+     * @param index The arrow.
+     * @return {@code true} if the arrow stops there.
+     */
+    private boolean meet(int index)
+    {
+        final double x = shots.getX(index);
+        final double y = shots.getY(index);
+        boolean stopped = field.stops(x, y);
+        if (!stopped)
+        {
+            final int barrel = field.getBarrel(x, y, SHOT_BARREL);
+            if (barrel >= 0)
+            {
+                smash(barrel, shots.getDamage(index));
+                stopped = true;
+            }
+            else
+            {
+                stopped = pierce(index, x, y);
+            }
+        }
+        return stopped;
+    }
+
+    /**
+     * Strikes the first living monster an arrow touches.
+     *
+     * @param index The arrow.
+     * @param x The horizontal coordinate of the arrow, in meters.
+     * @param y The vertical coordinate of the arrow, in meters.
+     * @return {@code true} if a monster was struck.
+     */
+    private boolean pierce(int index, double x, double y)
+    {
+        final Query query = realm.getMonsterQuery();
+        boolean struck = false;
+        for (int i = 0; i < query.getCount() && !struck; i++)
+        {
+            final long id = query.getId(i);
+            final Transformable place = realm.getPosition(id);
+            final double margin = realm.getMonster(id).getKind().isHeavy() ? HEAVY_MARGIN : 0.0;
+            final boolean touched = Math.hypot(place.getX() - x, place.getY() - y) <= Tuning.SHOT_RADIUS + margin;
+            if (touched && !realm.getFighter(id).isDead())
+            {
+                wound(id,
+                      shots.getDamage(index),
+                      shots.getDirectionX(index) * Tuning.SHOT_PUSH,
+                      shots.getDirectionY(index) * Tuning.SHOT_PUSH);
+                struck = true;
+            }
+        }
+        return struck;
+    }
+
+    /**
+     * Strikes a barrel: once broken, it leaves its loot around the place it stood at.
+     *
+     * @param barrel The barrel, as a prop of the ground.
+     * @param damage The damage of the blow.
+     */
+    private void smash(int barrel, int damage)
+    {
+        final double x = field.getX(barrel);
+        final double y = field.getY(barrel);
+        if (field.strike(barrel, damage))
+        {
+            effects.add(Effects.WOOD, x, y, 0.0);
+            events |= Events.BREAK;
+            scatter(x, y, Drops.rollBarrel(realm.getRandom(), bag, drops, loot));
+        }
+        else
+        {
+            events |= Events.HIT;
+        }
+    }
+
+    /**
+     * Burns the soldier while it stands in a fire, and lets the fire near it be heard.
+     *
+     * @param seconds The step, in seconds.
+     */
+    private void burn(double seconds)
+    {
+        final long id = realm.getSoldier();
+        final Transformable position = realm.getPosition(id);
+        scorch = Math.max(0.0, scorch - seconds);
+        crackle = Math.max(0.0, crackle - seconds);
+        if (crackle <= 0.0 && field.isFireNear(position.getX(), position.getY(), Tuning.FIRE_HEARD))
+        {
+            crackle = Tuning.FIRE_PERIOD;
+            events |= Events.FIRE;
+        }
+        final boolean inside = scorch <= 0.0 && field.burns(position.getX(), position.getY());
+        if (inside && realm.getFighter(id).scorch(Tuning.BURN_DAMAGE))
+        {
+            scorch = Tuning.BURN_PERIOD;
+            effects.add(Effects.BURN, position.getX(), position.getY() + CHEST, 0.0);
+            events |= realm.getFighter(id).isDead() ? Events.BURN | Events.DEFEAT : Events.BURN;
         }
     }
 
@@ -175,10 +378,11 @@ final class Battle
             {
                 monster.die(true);
                 realm.bury(id);
-                kills++;
+                kills = Math.min(target, kills + 1);
                 events |= Events.SLAIN;
             }
-            else
+            else if (!monster.getKind().isHeavy() || monster.getMind() == Mind.REST
+                     || monster.getMind() == Mind.WANDER)
             {
                 monster.think(Mind.CHASE, 0.0);
             }
@@ -248,18 +452,28 @@ final class Battle
      */
     private void leave(Transformable place, Kind kind)
     {
-        final RandomSource random = realm.getRandom();
-        final int count = Drops.roll(kind, random, bag, drops);
-        final int first = random.nextInt(TURN);
+        scatter(place.getX(), place.getY(), Drops.roll(kind, realm.getRandom(), bag, drops, loot));
+    }
+
+    /**
+     * Lays the items drawn around a place, each in a cell a walker can enter.
+     *
+     * @param centerX The horizontal coordinate of the place, in meters.
+     * @param centerY The vertical coordinate of the place, in meters.
+     * @param count The count of items drawn.
+     */
+    private void scatter(double centerX, double centerY, int count)
+    {
+        final int first = realm.getRandom().nextInt(TURN);
         for (int i = 0; i < count; i++)
         {
             final double angle = Math.toRadians(first + (double) i * TURN / count);
-            double x = place.getX() + Math.cos(angle) * SCATTER;
-            double y = place.getY() + Math.sin(angle) * SCATTER;
-            if (!level.isFree((int) Math.floor(x), (int) Math.floor(y)))
+            double x = centerX + Math.cos(angle) * SCATTER;
+            double y = centerY + Math.sin(angle) * SCATTER;
+            if (!field.isFree((int) Math.floor(x), (int) Math.floor(y)))
             {
-                x = place.getX();
-                y = place.getY();
+                x = centerX;
+                y = centerY;
             }
             realm.addLoot(drops[i], x, y, false);
             drops[i] = null;
@@ -359,5 +573,15 @@ final class Battle
     boolean isCleansed()
     {
         return cleansed;
+    }
+
+    /**
+     * Returns the arrows and the bolts in flight.
+     *
+     * @return The pool.
+     */
+    Shots getShots()
+    {
+        return shots;
     }
 }

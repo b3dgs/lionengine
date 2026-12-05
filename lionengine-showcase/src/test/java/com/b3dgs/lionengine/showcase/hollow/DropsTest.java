@@ -46,46 +46,93 @@ final class DropsTest
     private static final String BONE = "bone";
     /** Id of the draught that gives endurance back. */
     private static final String DRAUGHT = "stamina_draught";
+    /** Id of the hatchet. */
+    private static final String HATCHET = "hatchet";
+    /** Id of the great axe. */
+    private static final String GREAT_AXE = "great_axe";
+    /** Id of the short bow. */
+    private static final String SHORT_BOW = "short_bow";
+    /** Id of the crossbow. */
+    private static final String CROSSBOW = "crossbow";
+    /** Id of the battle axe. */
+    private static final String BATTLE_AXE = "battle_axe";
+    /** Id of the iron sword. */
+    private static final String IRON_SWORD = "iron_sword";
+    /** Id of the iron helm. */
+    private static final String IRON_HELM = "iron_helm";
+    /** Id of the leather armor. */
+    private static final String LEATHER_ARMOR = "leather_armor";
+    /** Id of the wooden shield. */
+    private static final String WOODEN_SHIELD = "wooden_shield";
+    /** Id of the iron shield. */
+    private static final String IRON_SHIELD = "iron_shield";
+    /** Id of the chain mail. */
+    private static final String CHAIN_MAIL = "chain_mail";
+    /** Largest count of arrows or bolts left at once. */
+    private static final int AMMUNITION = 10;
     /** Smallest gold of each kind. */
     private static final Map<Kind, Integer> LEAST = Map.of(Kind.SKELETON, 2, Kind.KNIGHT, 10, Kind.GOBLIN, 1,
-                                                           Kind.BRUTE, 8);
+                                                           Kind.BRUTE, 8, Kind.TROLL, 30);
     /** Largest gold of each kind. */
     private static final Map<Kind, Integer> MOST = Map.of(Kind.SKELETON, 9, Kind.KNIGHT, 30, Kind.GOBLIN, 6,
-                                                          Kind.BRUTE, 24);
+                                                          Kind.BRUTE, 24, Kind.TROLL, 60);
+    /** The ids a broken barrel can leave. */
+    private static final Set<String> BARREL = Set.of(Bag.GOLD, Bag.ARROW, Bag.BOLT, Bag.HEALTH_POTION, DRAUGHT, BONE);
     /** The ids the table of each kind can leave. */
     private static final Map<Kind, Set<String>> TABLES = Map.of(Kind.SKELETON,
                                                                 Set.of(Bag.GOLD,
                                                                        BONE,
                                                                        Bag.HEALTH_POTION,
                                                                        DRAUGHT,
-                                                                       "wooden_shield",
-                                                                       "leather_armor",
+                                                                       Bag.ARROW,
+                                                                       WOODEN_SHIELD,
+                                                                       LEATHER_ARMOR,
                                                                        Bag.RUSTY_SWORD,
-                                                                       "iron_helm",
-                                                                       "iron_sword"),
+                                                                       HATCHET,
+                                                                       SHORT_BOW,
+                                                                       IRON_HELM,
+                                                                       IRON_SWORD),
                                                                 Kind.KNIGHT,
                                                                 Set.of(Bag.GOLD,
-                                                                       "iron_sword",
-                                                                       "iron_shield",
-                                                                       "iron_helm",
-                                                                       "chain_mail",
-                                                                       "battle_axe",
+                                                                       IRON_SWORD,
+                                                                       IRON_SHIELD,
+                                                                       IRON_HELM,
+                                                                       CHAIN_MAIL,
+                                                                       BATTLE_AXE,
+                                                                       CROSSBOW,
+                                                                       GREAT_AXE,
+                                                                       Bag.BOLT,
                                                                        Bag.HEALTH_POTION),
                                                                 Kind.GOBLIN,
                                                                 Set.of(Bag.GOLD,
                                                                        DRAUGHT,
                                                                        Bag.HEALTH_POTION,
+                                                                       Bag.ARROW,
                                                                        BONE,
-                                                                       "wooden_shield",
-                                                                       "leather_armor"),
+                                                                       SHORT_BOW,
+                                                                       WOODEN_SHIELD,
+                                                                       LEATHER_ARMOR,
+                                                                       HATCHET),
                                                                 Kind.BRUTE,
                                                                 Set.of(Bag.GOLD,
-                                                                       "battle_axe",
-                                                                       "leather_armor",
-                                                                       "iron_helm",
-                                                                       "iron_sword",
+                                                                       BATTLE_AXE,
+                                                                       LEATHER_ARMOR,
+                                                                       IRON_HELM,
+                                                                       HATCHET,
+                                                                       IRON_SWORD,
+                                                                       GREAT_AXE,
+                                                                       CROSSBOW,
+                                                                       Bag.BOLT,
                                                                        Bag.HEALTH_POTION,
-                                                                       DRAUGHT));
+                                                                       DRAUGHT),
+                                                                Kind.TROLL,
+                                                                Set.of(Bag.GOLD,
+                                                                       GREAT_AXE,
+                                                                       CROSSBOW,
+                                                                       CHAIN_MAIL,
+                                                                       IRON_SHIELD,
+                                                                       Bag.BOLT,
+                                                                       Bag.HEALTH_POTION));
 
     /** The assets, which hold the catalog. */
     private final Assets assets = LevelTest.load();
@@ -123,7 +170,7 @@ final class DropsTest
         for (int i = 0; i < DRAWS; i++)
         {
             final Item[] items = new Item[Drops.MOST + 1];
-            final int count = Drops.roll(kind, random, bag, items);
+            final int count = Drops.roll(kind, random, bag, items, Tuning.DEFAULT_LOOT);
             assertTrue(count <= Drops.MOST);
             assertNull(items[count]);
             final List<Item> drawn = new ArrayList<>();
@@ -137,7 +184,8 @@ final class DropsTest
     }
 
     /**
-     * Returns the largest count of an item a kind leaves: the gold of its table, two flasks or bones, one thing worn.
+     * Returns the largest count of an item a kind leaves: the gold of its table, ten arrows or bolts, two flasks or
+     * bones, one thing worn.
      *
      * @param kind The kind.
      * @param item The item left.
@@ -153,6 +201,10 @@ final class DropsTest
         else if (Bag.isWorn(item.getDefinition().getCategory()))
         {
             largest = 1;
+        }
+        else if (Bag.AMMO.equals(item.getDefinition().getCategory()))
+        {
+            largest = AMMUNITION;
         }
         else
         {
@@ -181,7 +233,8 @@ final class DropsTest
     }
 
     /**
-     * A monster never leaves more than the most items, and leaves each of them at most once.
+     * A monster never leaves more than the most items, and leaves each of them at most once; all but the troll, which
+     * always leaves gold, leave nothing now and then.
      */
     @Test
     void testMost()
@@ -200,7 +253,7 @@ final class DropsTest
                     assertTrue(ids.add(item.getDefinition().getId()), kind + " left twice " + ids);
                 }
             }
-            assertTrue(none, kind.toString());
+            assertEquals(kind != Kind.TROLL, none, kind.toString());
             assertTrue(kind != Kind.KNIGHT || most, kind.toString());
         }
     }
@@ -274,6 +327,68 @@ final class DropsTest
         assertEquals(0.85, brute, 0.05);
         assertTrue(knight > skeleton);
         assertTrue(brute > goblin);
+    }
+
+    /**
+     * A broken barrel leaves only the items of its table, each of them at some draw, never more than the most, and
+     * nothing now and then.
+     */
+    @Test
+    void testBarrel()
+    {
+        final RandomSource random = new RandomSource(SEED);
+        final Set<String> seen = new HashSet<>();
+        boolean none = false;
+        for (int i = 0; i < DRAWS; i++)
+        {
+            final Item[] items = new Item[Drops.MOST + 1];
+            final int count = Drops.rollBarrel(random, bag, items, Tuning.DEFAULT_LOOT);
+            assertTrue(count <= Drops.MOST);
+            assertNull(items[count]);
+            none |= count == 0;
+            for (int j = 0; j < count; j++)
+            {
+                seen.add(items[j].getDefinition().getId());
+                assertTrue(items[j].getCount() >= 1);
+                assertTrue(items[j].getCount() <= AMMUNITION);
+            }
+        }
+
+        assertEquals(BARREL, seen);
+        assertTrue(none);
+    }
+
+    /**
+     * The share of the loot scales the odds of each item: half of them at the lowest, twice at the highest, and never
+     * more than a certainty.
+     */
+    @Test
+    void testRate()
+    {
+        final double[] shares = new double[3];
+        final int[] rates =
+        {
+            Tuning.LOOT_STEP, Tuning.DEFAULT_LOOT, Tuning.MAX_LOOT
+        };
+        for (int rate = 0; rate < rates.length; rate++)
+        {
+            final RandomSource random = new RandomSource(SEED);
+            final Item[] items = new Item[Drops.MOST];
+            int gold = 0;
+            for (int i = 0; i < DRAWS; i++)
+            {
+                final int count = Drops.roll(Kind.GOBLIN, random, bag, items, rates[rate]);
+                for (int j = 0; j < count; j++)
+                {
+                    gold += Bag.GOLD.equals(items[j].getDefinition().getId()) ? 1 : 0;
+                }
+            }
+            shares[rate] = (double) gold / DRAWS;
+        }
+
+        assertEquals(0.32, shares[0], 0.05);
+        assertEquals(0.65, shares[1], 0.05);
+        assertEquals(1.0, shares[2], 0.0);
     }
 
     /**

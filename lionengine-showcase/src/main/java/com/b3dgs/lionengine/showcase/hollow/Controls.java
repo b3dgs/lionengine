@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
 /**
@@ -33,6 +34,12 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * tabulation opens and closes the backpack; there, the left button picks and puts the items (half a stack while a
  * control key is held) and the right button uses one. In the menu the arrows or the pointer choose, Enter or a click
  * selects. P pauses, Escape closes the backpack, then leaves; so does the back key of Android.
+ * </p>
+ *
+ * <p>
+ * The keys of the walk, the run, the swing and the backpack are those of the {@link Settings}, which the menu changes
+ * ({@link #apply(Settings)} builds the bindings again, ADR-0185). The arrows, the right shift and the tabulation keep
+ * their role beside them as long as no slot of the settings takes them.
  * </p>
  *
  * <p>
@@ -94,27 +101,29 @@ final class Controls
     /**
      * Creates the bindings of the game.
      *
+     * @param settings The settings, with the keys of the hunt.
      * @return The bindings of the keyboard and the mouse.
      */
-    static Bindings bindings()
+    static Bindings bindings(Settings settings)
     {
+        final KeySlots keys = settings.getKeys();
         final BindingsBuilder builder = new BindingsBuilder();
-        builder.bind(MOVE_X, Key.LEFT, -1)
-               .bind(MOVE_X, Key.RIGHT, 1)
-               .bind(MOVE_X, Key.A, -1)
-               .bind(MOVE_X, Key.D, 1)
-               .bind(MOVE_Y, Key.UP, 1)
-               .bind(MOVE_Y, Key.DOWN, -1)
-               .bind(MOVE_Y, Key.W, 1)
-               .bind(MOVE_Y, Key.S, -1)
-               .bind(RUN, Key.SHIFT_LEFT)
-               .bind(RUN, Key.SHIFT_RIGHT)
-               .bind(SWING, Key.SPACE)
-               .bind(BAG, Key.I)
-               .bind(BAG, Key.TAB)
+        builder.bind(MOVE_Y, keys.get(Settings.UP), 1)
+               .bind(MOVE_Y, keys.get(Settings.DOWN), -1)
+               .bind(MOVE_X, keys.get(Settings.LEFT), -1)
+               .bind(MOVE_X, keys.get(Settings.RIGHT), 1)
+               .bind(RUN, keys.get(Settings.RUN))
+               .bind(SWING, keys.get(Settings.SWING))
+               .bind(BAG, keys.get(Settings.BAG))
                .bind(SPLIT, Key.CONTROL_LEFT)
                .bind(SPLIT, Key.CONTROL_RIGHT)
                .bind(USE, PointerButton.RIGHT);
+        spare(builder, keys, MOVE_X, Key.LEFT, -1);
+        spare(builder, keys, MOVE_X, Key.RIGHT, 1);
+        spare(builder, keys, MOVE_Y, Key.UP, 1);
+        spare(builder, keys, MOVE_Y, Key.DOWN, -1);
+        spare(builder, keys, RUN, Key.SHIFT_RIGHT, 1);
+        spare(builder, keys, BAG, Key.TAB, 1);
         builder.bind(BELT_1, Key.DIGIT_1)
                .bind(BELT_2, Key.DIGIT_2)
                .bind(BELT_3, Key.DIGIT_3)
@@ -131,17 +140,51 @@ final class Controls
                       .build();
     }
 
+    /**
+     * Binds a spare key to an action, unless a slot of the settings took the key.
+     *
+     * @param builder The builder of the bindings.
+     * @param keys The keys of the settings.
+     * @param action The action.
+     * @param code The spare key.
+     * @param sign The sign of the key for the action, {@code -1} or {@code 1}.
+     */
+    private static void spare(BindingsBuilder builder, KeySlots keys, Action action, int code, int sign)
+    {
+        boolean taken = false;
+        for (int slot = 0; slot < keys.size(); slot++)
+        {
+            taken = taken || keys.get(slot) == code;
+        }
+        if (!taken)
+        {
+            builder.bind(action, code, sign);
+        }
+    }
+
     /** Input of the keyboard and the pointer. */
-    private final MenuInput input = new MenuInput(bindings());
+    private final MenuInput input;
     /** The virtual buttons and the finger that aims, enabled when played by touch. */
     private final TouchPad touch = new TouchPad();
 
     /**
      * Creates the input.
+     *
+     * @param settings The settings, with the keys of the hunt.
      */
-    Controls()
+    Controls(Settings settings)
     {
-        super();
+        input = new MenuInput(bindings(settings));
+    }
+
+    /**
+     * Builds the bindings again after a change of key.
+     *
+     * @param settings The settings, with the keys of the hunt.
+     */
+    void apply(Settings settings)
+    {
+        input.setBindings(bindings(settings));
     }
 
     /**

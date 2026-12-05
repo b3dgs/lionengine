@@ -65,8 +65,8 @@ final class MonsterSystem implements GameSystem
 
     /** The objects. */
     private final Realm realm;
-    /** The level. */
-    private final Level level;
+    /** The ground of the hunt. */
+    private final Field level;
     /** The search of the distances to the soldier. */
     private final GridDistances search;
     /** The distance of each cell to the soldier, in moves. */
@@ -91,13 +91,12 @@ final class MonsterSystem implements GameSystem
     /**
      * Creates the system.
      *
-     * @param realm The objects.
-     * @param level The level.
+     * @param realm The objects, and the ground they walk on.
      */
-    MonsterSystem(Realm realm, Level level)
+    MonsterSystem(Realm realm)
     {
         this.realm = realm;
-        this.level = level;
+        level = realm.getField();
         search = new GridDistances(level.getWidth(), level.getHeight());
         distances = new int[level.getWidth() * level.getHeight()];
     }
@@ -297,9 +296,9 @@ final class MonsterSystem implements GameSystem
         {
             monster.think(Mind.REST, SHORT_REST);
         }
-        else if (distance < Tuning.STRIKE_RANGE)
+        else if (distance < monster.getKind().getStrikeRange())
         {
-            monster.think(Mind.STRIKE, Tuning.STRIKE_TIME);
+            monster.think(Mind.STRIKE, monster.getKind().getStrikeTime());
             stop(id, fighter, Pose.ATTACK);
             fighter.restart(Pose.ATTACK);
             fighter.face(Facing.of(dx, dy));
@@ -354,13 +353,14 @@ final class MonsterSystem implements GameSystem
     private void strike(long id, Monster monster, double distance)
     {
         realm.getMotion(id).setVelocity(0.0, 0.0);
-        if (Tuning.STRIKE_TIME - monster.getTimer() >= Tuning.STRIKE_HIT)
+        final Kind kind = monster.getKind();
+        if (kind.getStrikeTime() - monster.getTimer() >= kind.getStrikeHit())
         {
-            monster.deal(hunting && distance <= Tuning.STRIKE_REACH);
+            monster.deal(hunting && distance <= kind.getStrikeReach());
         }
         if (monster.getTimer() < 0.0)
         {
-            monster.think(Mind.RECOVER, Tuning.RECOVER_TIME);
+            monster.think(Mind.RECOVER, kind.getRecover());
         }
     }
 

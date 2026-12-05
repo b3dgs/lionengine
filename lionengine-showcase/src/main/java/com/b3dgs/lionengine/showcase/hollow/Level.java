@@ -38,9 +38,15 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * The layer {@value #GROUND_LAYER} is the ground, drawn first; {@value #THINGS_LAYER} is what stands on it, and its
  * solid tiles stop the walkers (it is the shape query of the collision and the grid of the paths);
  * {@value #TOPS_LAYER} is what rises above the walkers, tree tops, wall tops and peaks, drawn over them. The object
- * layer gives the {@code start} of the soldier, each first {@code monster} and each {@code lair} monsters come out of
- * later, the last two with their {@code kind}. Positions are in tiles from the bottom-left corner of the map, a tile
- * being one meter.
+ * layer gives the {@code start} of the soldier, each first {@code monster}, each {@code lair} monsters come out of
+ * later and each {@code prop} (a tree, a barrel, a fire, ADR-0185), the last three with their {@code kind}. Positions
+ * are in tiles from the bottom-left corner of the map, a tile being one meter.
+ * </p>
+ *
+ * <p>
+ * The same class holds the level drawn in Tiled and a level made by {@link Wilds}: both are layers and objects. The
+ * cell of a tree is closed to the paths; a barrel closes its cell only while it stands, which the {@link Field} of
+ * each hunt knows.
  * </p>
  */
 final class Level implements PathGrid
@@ -54,14 +60,16 @@ final class Level implements PathGrid
     /** Name of the layer of what rises above the walkers. */
     static final String TOPS_LAYER = "tops";
 
+    /** Type of a prop. */
+    static final String TYPE_PROP = "prop";
     /** Type of the start. */
-    private static final String TYPE_START = "start";
+    static final String TYPE_START = "start";
     /** Type of a monster. */
-    private static final String TYPE_MONSTER = "monster";
+    static final String TYPE_MONSTER = "monster";
     /** Type of a lair. */
-    private static final String TYPE_LAIR = "lair";
-    /** Property of the kind of a monster or a lair. */
-    private static final String KIND = "kind";
+    static final String TYPE_LAIR = "lair";
+    /** Property of the kind of a monster, a lair or a prop. */
+    static final String KIND = "kind";
 
     /**
      * Loads the level.
@@ -91,6 +99,57 @@ final class Level implements PathGrid
         return Collections.unmodifiableList(places);
     }
 
+    /**
+     * Reads the cells a walker can enter: those without a solid tile.
+     *
+     * @param things The layer of what stands on the ground.
+     * @return The cells, row by row from the bottom.
+     */
+    private static boolean[] open(TileMap things)
+    {
+        final int width = things.getWidth();
+        final boolean[] open = new boolean[width * things.getHeight()];
+        for (int y = 0; y < things.getHeight(); y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                open[y * width + x] = things.isEmpty(x, y)
+                                      || things.getTileset().getCollision(things.get(x, y)) != TileCollision.SOLID;
+            }
+        }
+        return open;
+    }
+
+    /**
+     * Lists the props, from the farthest to the nearest, each row from the left: the order they are drawn in.
+     *
+     * @param objects The objects of the props.
+     * @return The props, with their kind.
+     */
+    private static List<Prop> props(List<TiledObject> objects)
+    {
+        final List<Prop> props = new ArrayList<>();
+        for (final TiledObject object : objects)
+        {
+            props.add(new Prop(PropKind.of(object.getProperty(KIND, "")), object.getCenterX(), object.getCenterY()));
+        }
+        props.sort(Level::compare);
+        return Collections.unmodifiableList(props);
+    }
+
+    /**
+     * Orders two props as they are drawn.
+     *
+     * @param first The first prop.
+     * @param second The second prop.
+     * @return A negative value if the first is drawn before the second.
+     */
+    private static int compare(Prop first, Prop second)
+    {
+        final int rows = Double.compare(second.y(), first.y());
+        return rows != 0 ? rows : Double.compare(first.x(), second.x());
+    }
+
     /** The layers. */
     private final TiledLayers layers;
     /** The ground. */
@@ -111,12 +170,15 @@ final class Level implements PathGrid
     private final List<Place> monsters;
     /** The lairs. */
     private final List<Place> lairs;
+    /** The props. */
+    private final List<Prop> props;
 
     /**
      * Reads the layers.
      *
      * @param layers The layers and the objects of the map.
-     * @throws IllegalArgumentException If a layer is missing, the map has not one start, or a kind is unknown.
+     * @throws IllegalArgumentException If a layer is missing, the map has not one start, a kind is unknown, or a
+     *             prop stands outside the map.
      */
     Level(TiledLayers layers)
     {
@@ -126,15 +188,7 @@ final class Level implements PathGrid
         tops = layers.getMap(TOPS_LAYER);
         width = things.getWidth();
         height = things.getHeight();
-        passable = new boolean[width * height];
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                passable[y * width + x] = things.isEmpty(x, y)
-                                          || things.getTileset().getCollision(things.get(x, y)) != TileCollision.SOLID;
-            }
-        }
+        passable = open(things);
         final List<TiledObject> starts = layers.getObjects(TYPE_START);
         if (starts.size() != 1)
         {
@@ -143,6 +197,35 @@ final class Level implements PathGrid
         start = starts.get(0);
         monsters = places(layers.getObjects(TYPE_MONSTER));
         lairs = places(layers.getObjects(TYPE_LAIR));
+        props = props(layers.getObjects(TYPE_PROP));
+        for (final Prop prop : props)
+        {
+            root(prop);
+        }
+        ground.setLayer(View.GROUND_LAYER);
+        things.setLayer(View.THING_LAYER);
+        tops.setLayer(View.TOP_LAYER);
+    }
+
+    /**
+     * Closes the cell of a tree to the paths.
+     *
+     * @param prop The prop.
+     * @throws IllegalArgumentException If the prop stands outside the map.
+     */
+    private void root(Prop prop)
+    {
+        final int x = (int) Math.floor(prop.x());
+        final int y = (int) Math.floor(prop.y());
+        final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
+        if (!inside)
+        {
+            throw new IllegalArgumentException("Prop outside the map: " + prop);
+        }
+        if (prop.kind() != PropKind.BARREL && prop.kind().isStanding())
+        {
+            passable[y * width + x] = false;
+        }
     }
 
     /**
@@ -245,6 +328,17 @@ final class Level implements PathGrid
     }
 
     /**
+     * Returns the props.
+     *
+     * @return The trees, the barrels and the fires, from the farthest to the nearest, each row from the left;
+     *         unmodifiable.
+     */
+    List<Prop> getProps()
+    {
+        return props;
+    }
+
+    /**
      * Returns the lairs.
      *
      * @return Their places and the kinds that come out of them, not to be changed.
@@ -262,6 +356,18 @@ final class Level implements PathGrid
      * @param y The vertical coordinate, in meters.
      */
     record Place(Kind kind, double x, double y)
+    {
+        // Value type of the level.
+    }
+
+    /**
+     * A prop of the level.
+     *
+     * @param kind The kind.
+     * @param x The horizontal coordinate of the middle of its cell, in meters.
+     * @param y The vertical coordinate of the middle of its cell, in meters.
+     */
+    record Prop(PropKind kind, double x, double y)
     {
         // Value type of the level.
     }

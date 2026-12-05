@@ -65,8 +65,10 @@ public final class Game extends ShowcaseGame
         Events.DEFEAT,
         Events.VICTORY,
         Events.HURT,
+        Events.BURN,
         Events.START,
         Events.SLAIN,
+        Events.BREAK,
         Events.TIRED,
         Events.DRINK,
         Events.EQUIP,
@@ -78,7 +80,12 @@ public final class Game extends ShowcaseGame
         Events.DROP,
         Events.HIT,
         Events.GROWL,
-        Events.SWING
+        Events.SHOOT,
+        Events.SWING,
+        Events.THUNDER,
+        Events.FIRE,
+        Events.RAIN,
+        Events.WIND
     };
     /** The sound of each event of {@link #EVENTS}. */
     private static final ResourceKey[] EFFECTS =
@@ -86,8 +93,10 @@ public final class Game extends ShowcaseGame
         Assets.DEFEAT,
         Assets.VICTORY,
         Assets.HURT,
+        Assets.BURN,
         Assets.START,
         Assets.SLAIN,
+        Assets.BREAK,
         Assets.TIRED,
         Assets.DRINK,
         Assets.EQUIP,
@@ -99,7 +108,12 @@ public final class Game extends ShowcaseGame
         Assets.DROP,
         Assets.HIT,
         Assets.GROWL,
-        Assets.SWING
+        Assets.SHOOT,
+        Assets.SWING,
+        Assets.THUNDER,
+        Assets.FIRE,
+        Assets.RAIN,
+        Assets.WIND
     };
 
     /**
@@ -168,7 +182,7 @@ public final class Game extends ShowcaseGame
     /** The settings. */
     private final Settings settings = new Settings();
     /** The controls. */
-    private final Controls controls = new Controls();
+    private final Controls controls = new Controls(settings);
     /** The images, the level and the panels. */
     private final Assets assets;
     /** The sounds. */

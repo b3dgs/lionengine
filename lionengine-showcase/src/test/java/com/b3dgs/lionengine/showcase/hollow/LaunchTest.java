@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
@@ -37,7 +38,8 @@ import com.b3dgs.lionengine.showcase.DesktopLauncher;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
- * the launch argument chooses, the menu shown and the CRT offered on both (REQ-DOC-001, REQ-FILTER-001, ADR-0138).
+ * the launch argument chooses, the menu shown, the CRT offered and a hunt started in a random hollow on both, which
+ * the loop of the platform draws on its own thread (REQ-DOC-001, REQ-FILTER-001, ADR-0138, ADR-0185).
  *
  * <p>
  * Platform tests: they need a display and, on LWJGL, OpenGL, as under {@code xvfb-run} with Mesa llvmpipe in the Linux CI
@@ -104,6 +106,23 @@ final class LaunchTest
     }
 
     /**
+     * Chooses the random hollow and starts a hunt from the menu.
+     *
+     * @return {@code true} once the hunt runs in a level that is not the one drawn for the game.
+     */
+    private boolean hunts()
+    {
+        final Game played = game.get();
+        played.getSettings().toggleMap();
+        played.getInput().press(Key.ENTER);
+        final boolean entered = await(() -> played.getScenes().getActive() instanceof PlayScene);
+        played.getInput().release(Key.ENTER);
+        return entered && await(() -> played.getScenes().getActive() instanceof final PlayScene scene
+                                     && scene.getStage().getLevel() != played.getAssets().getLevel()
+                                     && scene.getStage().getTime() > 0.0);
+    }
+
+    /**
      * Runs the body of a watcher on its own thread, then quits the game.
      *
      * @return The thread, started.
@@ -121,6 +140,10 @@ final class LaunchTest
                 else if (!game.get().getDisplay().hasCrt())
                 {
                     failure.set("The CRT is not offered");
+                }
+                else if (!hunts())
+                {
+                    failure.set("No hunt started in a random hollow");
                 }
             }
             finally

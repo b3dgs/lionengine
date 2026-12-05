@@ -122,7 +122,7 @@ final class BattleTest
     {
         for (int i = 0; i < count; i++)
         {
-            soldier.update(realm, EFFORT, orders, STEP);
+            soldier.update(realm, bag.getArm(), orders, STEP);
             seen |= battle.update(soldier, STEP);
             realm.update(STEP);
         }
@@ -440,8 +440,9 @@ final class BattleTest
     void testLootAgainstWall()
     {
         final Query loot = realm.getLootQuery();
-        final double x = 27.8;
-        final double y = 18.5;
+        final double x = 23.8;
+        final double y = 40.5;
+        assertFalse(assets.getLevel().isFree(24, 40));
         for (int i = 0; i < 30; i++)
         {
             realm.getMonster(add(Kind.KNIGHT, x, y)).die(true);
@@ -522,13 +523,13 @@ final class BattleTest
     @Test
     void testRefillMost()
     {
-        fight(Tuning.DEFAULT_FOES);
+        fight(Tuning.MAX_FOES);
         final Level level = assets.getLevel();
         final Level.Place near = level.getLairs().get(0);
         position().setPosition(near.x(), near.y());
         final Query monsters = realm.getMonsterQuery();
 
-        steps(SECOND * 60 * 2);
+        steps((int) (Tuning.RESPAWN_TIME * (Tuning.MAX_MONSTERS + 8)) * SECOND);
 
         assertEquals(Tuning.MAX_MONSTERS, monsters.getCount());
         assertEquals(Tuning.MAX_MONSTERS, battle.getAlive());

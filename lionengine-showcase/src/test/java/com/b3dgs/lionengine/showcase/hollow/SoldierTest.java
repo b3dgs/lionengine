@@ -47,6 +47,8 @@ final class SoldierTest
     private final Assets assets = LevelTest.load();
     /** The objects. */
     private final Realm realm = new Realm(assets.getLevel(), SEED);
+    /** The weapon worn. */
+    private final Arm arm = new Arm();
     /** The body of the soldier. */
     private final Soldier soldier = new Soldier();
     /** What the player asks. */
@@ -87,7 +89,8 @@ final class SoldierTest
         int events = 0;
         for (int i = 0; i < count; i++)
         {
-            events |= soldier.update(realm, effort, orders, STEP);
+            arm.setMelee(Tuning.FIST_DAMAGE, effort, Tuning.SWING_TIME);
+            events |= soldier.update(realm, arm, orders, STEP);
         }
         return events;
     }

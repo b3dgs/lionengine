@@ -27,8 +27,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * swing the effort of the weapon worn. It comes back at {@value Tuning#REGAIN} a second once the soldier neither ran
  * nor swung for {@value Tuning#REGAIN_DELAY} s. A soldier that spends its last endurance is exhausted: it can neither
  * run nor swing until it regained {@value Tuning#RECOVERED}, so it has to walk and keep its distance in the meantime.
- * A swing lasts {@value Tuning#SWING_TIME} s, slows the soldier and lands {@value Tuning#SWING_HIT} s after its
- * start, toward the place aimed at when it started; the rules then deal the blow ({@link #takeBlow()}).
+ * A swing lasts the time of the weapon worn ({@value Tuning#SWING_TIME} s for the bare hands and the rusty sword, less
+ * for a better sword, more for an axe), slows the soldier and lands a third into it, toward the place aimed at when
+ * it started; the rules then deal the blow or let the arrow fly ({@link #takeBlow()}). After a swing the soldier rests
+ * {@value Tuning#SWING_REST} s and the reload of its weapon: nothing for a blade, a moment for a bow, long for a
+ * crossbow. A bow or a crossbow without ammunition does not swing: the order is refused, and asked again
+ * {@value Tuning#DRY_WAIT} s later (ADR-0185).
  * </p>
  */
 final class Soldier
@@ -46,6 +50,12 @@ final class Soldier
     private double swing;
     /** Time left before the next swing, in seconds. */
     private double wait;
+    /** Duration of the swing started, in seconds. */
+    private double span = Tuning.SWING_TIME;
+    /** Rest the weapon asks after the swing started, in seconds. */
+    private double reload;
+    /** Rest given after the last swing of a weapon that reloads, in seconds; {@code 0} for the others. */
+    private double loading;
     /** {@code true} once the blow of the swing landed. */
     private boolean landed;
     /** {@code true} if the blow landed in this step, until the rules take it. */
@@ -77,6 +87,9 @@ final class Soldier
         rest = 0.0;
         swing = 0.0;
         wait = 0.0;
+        span = Tuning.SWING_TIME;
+        reload = 0.0;
+        loading = 0.0;
         landed = false;
         blow = false;
         aimX = 0.0;
@@ -88,12 +101,13 @@ final class Soldier
      * Moves the soldier by one step as ordered.
      *
      * @param realm The objects.
-     * @param effort The endurance a swing costs.
+     * @param arm The weapon worn.
      * @param orders What the player asks.
      * @param seconds The step, in seconds.
-     * @return The events: {@link Events#SWING}, {@link Events#TIRED}.
+     * @return The events: {@link Events#SWING}, {@link Events#TIRED}, {@link Events#REFUSE} for a bow or a crossbow
+     *         without ammunition.
      */
-    int update(Realm realm, int effort, Orders orders, double seconds)
+    int update(Realm realm, Arm arm, Orders orders, double seconds)
     {
         final long id = realm.getSoldier();
         final Fighter fighter = realm.getFighter(id);
@@ -110,7 +124,7 @@ final class Soldier
         }
         else
         {
-            swing(realm.getPosition(id), fighter, effort, orders, seconds);
+            swing(realm.getPosition(id), fighter, arm, orders, seconds);
             walk(fighter, motion, orders, seconds);
         }
         breathe(endurance < before, seconds);
@@ -142,26 +156,43 @@ final class Soldier
      *
      * @param position The position of the soldier.
      * @param fighter Its fighter.
-     * @param effort The endurance a swing costs.
+     * @param arm The weapon worn.
      * @param orders What the player asks.
      * @param seconds The step, in seconds.
      */
-    private void swing(Transformable position, Fighter fighter, int effort, Orders orders, double seconds)
+    private void swing(Transformable position, Fighter fighter, Arm arm, Orders orders, double seconds)
     {
         if (swing > 0.0)
         {
             swing -= seconds;
-            if (!landed && Tuning.SWING_TIME - swing >= Tuning.SWING_HIT)
+            if (!landed && span - swing >= span * Tuning.SWING_HIT / Tuning.SWING_TIME)
             {
                 landed = true;
                 blow = true;
             }
             if (swing <= 0.0)
             {
-                wait = Tuning.SWING_REST;
+                wait = Tuning.SWING_REST + reload;
+                loading = reload > 0.0 ? wait : 0.0;
             }
         }
         else if (orders.isSwing() && wait <= 0.0 && !exhausted)
+        {
+            start(position, fighter, arm, orders);
+        }
+    }
+
+    /**
+     * Starts a swing toward the place aimed at, or refuses it when the weapon has nothing to shoot.
+     *
+     * @param position The position of the soldier.
+     * @param fighter Its fighter.
+     * @param arm The weapon worn.
+     * @param orders What the player asks.
+     */
+    private void start(Transformable position, Fighter fighter, Arm arm, Orders orders)
+    {
+        if (arm.isReady())
         {
             final double dx = orders.getAimX() - position.getX();
             final double dy = orders.getAimY() - position.getY();
@@ -171,12 +202,23 @@ final class Soldier
                 aimX = dx / length;
                 aimY = dy / length;
             }
-            swing = Tuning.SWING_TIME;
+            span = arm.getSwing();
+            reload = arm.getReload();
+            swing = span;
             landed = false;
-            spend(effort);
+            spend(arm.getEffort());
             fighter.restart(Pose.ATTACK);
             fighter.face(Facing.of(aimX, aimY));
-            events |= Events.SWING;
+            if (!arm.isRanged())
+            {
+                events |= Events.SWING;
+            }
+        }
+        else
+        {
+            wait = Tuning.DRY_WAIT;
+            loading = 0.0;
+            events |= Events.REFUSE;
         }
     }
 
@@ -331,6 +373,27 @@ final class Soldier
     boolean isSwinging()
     {
         return swing > 0.0;
+    }
+
+    /**
+     * Returns how far the swing is.
+     *
+     * @return The part of the swing done, from {@code 0} at its start to {@code 1}; {@code 0} when not swinging.
+     */
+    double getSwingPart()
+    {
+        return swing > 0.0 ? Math.clamp((span - swing) / span, 0.0, 1.0) : 0.0;
+    }
+
+    /**
+     * Returns how far the reload of the weapon is.
+     *
+     * @return The part of the reload done, from {@code 0} right after a shot to {@code 1} once the weapon can shoot
+     *         again; {@code 1} for a weapon that does not reload.
+     */
+    double getLoading()
+    {
+        return loading > 0.0 && wait > 0.0 ? 1.0 - wait / loading : 1.0;
     }
 
     /**
