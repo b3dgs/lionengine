@@ -33,6 +33,7 @@ A feature page is the entry point of an implementation batch: it restates every 
 | 5 | [`inventory.md`](inventory.md) | `inventory` (new) | REQ-INV-001 to REQ-INV-010 |
 | 5 | [`inventory-ui.md`](inventory-ui.md) | `inventory-ui` (new) | REQ-INV-011 to REQ-INV-015 |
 | 5–6 | [`save-data.md`](save-data.md) | `core`, `resources`, `resources-memory`, `resources-file`, `resources-android`, `showcase` | REQ-SAVE-* |
+| 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) (PROPOSED) | `core` (proposed), `camera` | REQ-TWEEN-* (to be written) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/` | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
 
 ## Batch status
@@ -71,6 +72,7 @@ Next batch: none queued. The last change done: [`save-data.md`](save-data.md) ba
 | 5 | [`inventory-ui.md`](inventory-ui.md) | 3 | all: 1 (2026-12-04, ADR-0177), 2 (2026-12-04, ADR-0178), 3 (2026-12-04, ADR-0179) | none; `OQ-205` resolved by the follow-up of 2026-12-04 (ADR-0180) |
 | 5–6 | [`save-data.md`](save-data.md) | 4 | all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193) | none |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
+| 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | 4 | none (waiting for `OQ-208`) | `OQ-208` |
 
 Every page here is summarized for readers in [`../engine-features.md`](../engine-features.md); a batch that changes a capability updates that summary too (checked by `scripts/check-docs.py` for links).
 

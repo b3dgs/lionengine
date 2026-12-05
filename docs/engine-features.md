@@ -230,6 +230,16 @@ Specified on 2026-12-05 from rank 1 of the gap analysis and decided the same day
 - A game can save at its checkpoints and when the application goes to the background.
 - The showcase games keep their options, keys, display and CRT choices.
 
+## Tweens, timers and easing
+
+[`features/timing-and-tweens.md`](features/timing-and-tweens.md)
+
+Proposed on 2026-12-05 from rank 5 of the gap analysis; not decided (`OQ-208`). The zoom of the camera is the only easing available today.
+
+- A value moves from one number to another over a duration along an easing curve (slow start, slow end, overshoot, bounce).
+- A delay, a repeating period or a cooldown counts simulated time, so a paused game stops it and a slow machine gives the same result.
+- A long step fires a repeating timer as many times as it elapsed, never fewer.
+
 ## Hardening proposed by the review of 2026-12-01
 
 [`features/review-follow-ups.md`](features/review-follow-ups.md)
