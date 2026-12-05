@@ -27,6 +27,9 @@ import com.b3dgs.lionengine.showcase.GameIcon;
  */
 public final class StarMoth
 {
+    /** Title of the window, the name of the game (as the label of its Android activity). */
+    public static final String TITLE = "Star Moth";
+
     /**
      * Private constructor.
      */
@@ -50,6 +53,7 @@ public final class StarMoth
         DesktopLauncher.launch(arguments,
                                Game.WIDTH,
                                Game.HEIGHT,
+                               TITLE,
                                GameIcon.load(Game.class),
                                (platform, renderer, log) -> Game.create(platform, renderer, System::nanoTime, log));
     }
