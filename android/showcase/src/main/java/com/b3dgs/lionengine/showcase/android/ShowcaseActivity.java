@@ -73,6 +73,8 @@ public abstract class ShowcaseActivity extends Activity
     public static final String MEADOW = "meadow";
     /** Asset folder of Star Moth. */
     public static final String NEBULA = "nebula";
+    /** Asset folder of Grim Hollow. */
+    public static final String HOLLOW = "hollow";
 
     /** Message logged without an audio track. */
     private static final String NO_SOUND = "No audio track, the game plays silently:";

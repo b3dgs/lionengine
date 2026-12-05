@@ -1,14 +1,13 @@
 /*
- * Android showcase (ADR-0145, ADR-0148, REQ-DOC-001): an application whose activities run the showcase games Neon Rally,
- * Pearl Puff, Fox Hop and Star Moth on an Android device, played by touch, keys or gamepads, with the Android platform
- * (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the asset provider (resources-android), the input
- * (input-android) and the audio backend (audio-android). The game code is the same source as on the desktop: the task
- * sharedShowcase copies the sources of lionengine-showcase, its desktop launchers excepted, into the generated sources
- * of this application, compiled here at the shared level (Java 21), and the task showcaseAssets copies the files of
- * each game, packaged with the classes on the desktop, into the generated assets, one asset folder per game. Grim
- * Hollow, played with the keyboard and the mouse, has no activity yet (ADR-0183 decision 15, OQ-206): its sources are
- * compiled with the others, its files are not packaged. The application depends on the engine modules installed in the
- * local Maven repository by `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
+ * Android showcase (ADR-0145, ADR-0148, ADR-0184, REQ-DOC-001): an application whose activities run the showcase games
+ * Neon Rally, Pearl Puff, Fox Hop, Star Moth and Grim Hollow on an Android device, played by touch, keys or gamepads,
+ * with the Android platform (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the asset provider
+ * (resources-android), the input (input-android) and the audio backend (audio-android). The game code is the same
+ * source as on the desktop: the task sharedShowcase copies the sources of lionengine-showcase, its desktop launchers
+ * excepted, into the generated sources of this application, compiled here at the shared level (Java 21), and the task
+ * showcaseAssets copies the files of each game, packaged with the classes on the desktop, into the generated assets,
+ * one asset folder per game. The application depends on the engine modules installed in the local Maven repository by
+ * `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
  * :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the API 26 emulator.
  */
 plugins {
@@ -130,11 +129,12 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW and NEBULA, with their provenance entries.
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA and HOLLOW, with their provenance entries.
     folders.put("rally", "com/b3dgs/lionengine/showcase/rally")
     folders.put("reef", "com/b3dgs/lionengine/showcase/reef")
     folders.put("meadow", "com/b3dgs/lionengine/showcase/meadow")
     folders.put("nebula", "com/b3dgs/lionengine/showcase/nebula")
+    folders.put("hollow", "com/b3dgs/lionengine/showcase/hollow")
     output.set(layout.buildDirectory.dir("generated/showcaseAssets"))
 }
 

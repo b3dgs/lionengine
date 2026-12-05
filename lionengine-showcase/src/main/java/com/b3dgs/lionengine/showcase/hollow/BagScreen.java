@@ -16,15 +16,13 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
-import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.inventory.ui.InventoryPanel;
 import com.b3dgs.lionengine.inventory.ui.InventoryUi;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.MenuInput;
 
 /**
- * The inventory screen of the soldier, played with the mouse: the backpack with the things worn, the belt of flasks
- * and the button of the bag.
+ * The inventory screen of the soldier, played with the mouse or by touch: the backpack with the things worn, the belt
+ * of flasks and the button of the bag.
  *
  * <p>
  * The belt and the button are always shown; the backpack opens and closes with the button, its own close button or
@@ -32,6 +30,13 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * the panels, which throws it on the ground toward the pointer. The secondary button uses a thing: a flask is drunk,
  * a thing of the backpack is worn and a thing worn goes back to the backpack. The belt keys drink the flask of a cell.
  * A press the screen took is not a swing: the pointer swings again only once its button was released.
+ * </p>
+ *
+ * <p>
+ * Played by touch (ADR-0184), the finger that aims is the pointer, read through {@link TouchGesture}: a tap takes,
+ * puts, throws or presses a button, a long press uses, a finger moved carries a thing; the information button of
+ * {@link TouchPad}, shown while the backpack is open, switches the inspect mode of the screen, in which a tap shows the
+ * description of a thing. Closing the backpack ends the inspect mode.
  * </p>
  */
 final class BagScreen
@@ -56,6 +61,8 @@ final class BagScreen
     private final InventoryUi ui;
     /** What the screen asks of the game. */
     private final BagActions actions = new BagActions();
+    /** The finger that aims, when played by touch. */
+    private final TouchGesture gesture = new TouchGesture();
     /** The backpack panel. */
     private final InventoryPanel backpack;
     /** The belt panel. */
@@ -102,6 +109,8 @@ final class BagScreen
         backpack.bind(bag.getEquipment());
         belt.bind(Bag.BELT_GRID, bag.getBelt());
         backpack.setVisible(false);
+        ui.setInspect(false);
+        gesture.reset();
         latched = false;
         events = 0;
     }
@@ -112,32 +121,65 @@ final class BagScreen
      * @param controls The controls.
      * @param worldX The horizontal coordinate of the pointer in the world, in meters.
      * @param worldY The vertical coordinate of the pointer in the world, in meters.
+     * @param seconds The step, in seconds.
      * @return {@code true} if the pointer button belongs to the screen, {@code false} if the hunt may swing with it.
      */
-    boolean update(Controls controls, double worldX, double worldY)
+    boolean update(Controls controls, double worldX, double worldY, double seconds)
     {
-        final MenuInput input = controls.getInput();
-        final InputState state = input.getState();
         actions.aim(worldX, worldY);
-        final boolean over = ui.update(controls.getPointerX(),
-                                       controls.getPointerY(),
-                                       controls.isPointerInside(),
-                                       input.wasPressed(Controls.CLICK),
-                                       input.wasPressed(Controls.USE),
-                                       state.isDown(Controls.SPLIT));
+        final boolean over;
+        if (controls.isTouch())
+        {
+            over = updateTouch(controls, seconds);
+        }
+        else
+        {
+            over = ui.update(controls.getPointerX(),
+                             controls.getPointerY(),
+                             controls.isPointerInside(),
+                             controls.wasPointerPressed(),
+                             controls.wasUse(),
+                             controls.isSplit());
+        }
         final int taken = actions.take();
-        if (input.wasPressed(Controls.BAG) || (taken & BagActions.TOGGLE) != 0)
+        if (controls.wasBag() || (taken & BagActions.TOGGLE) != 0)
         {
             toggle();
         }
+        final TouchPad touch = controls.getTouch();
+        if (touch.wasInfo())
+        {
+            ui.setInspect(!ui.isInspect());
+        }
+        touch.setInfoShown(backpack.isVisible());
         final int cell = controls.getBelt();
         if (cell >= 0)
         {
             stage.use(stage.getBag().getBeltItem(cell));
         }
         final boolean busy = over || (taken & BagActions.TOSSED) != 0;
-        latched = state.isDown(Controls.CLICK) && (latched || busy);
+        latched = controls.isPointerDown() && (latched || busy);
         return busy || latched;
+    }
+
+    /**
+     * Updates the screen with the finger that aims, when played by touch.
+     *
+     * @param controls The controls.
+     * @param seconds The step, in seconds.
+     * @return {@code true} if the finger belongs to the screen.
+     */
+    private boolean updateTouch(Controls controls, double seconds)
+    {
+        gesture.step(controls, ui.getHeld() != null, seconds);
+        final boolean over = ui.update(gesture.getX(),
+                                       gesture.getY(),
+                                       gesture.isInside(),
+                                       gesture.isPrimary(),
+                                       gesture.isSecondary(),
+                                       false);
+        gesture.settle(over, ui.getHeld() != null);
+        return over || gesture.isScreen();
     }
 
     /**
@@ -167,6 +209,7 @@ final class BagScreen
         if (open)
         {
             ui.cancel();
+            ui.setInspect(false);
             backpack.setVisible(false);
             events |= Events.CLOSE;
         }

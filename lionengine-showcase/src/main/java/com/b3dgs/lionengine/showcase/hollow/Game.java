@@ -38,7 +38,9 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
  * chase when they see the soldier, and leave gold, flasks, weapons and armor when slain. The soldier picks them up by
  * walking on them; its backpack, the things it wears and its belt of flasks are an inventory screen of the engine,
  * where the mouse moves, wears, drinks and throws things back on the ground. The hunt is won once the monsters asked
- * for are slain. Played with the keyboard and the mouse only: the game takes no gamepad.
+ * for are slain. Played with the keyboard and the mouse, or by touch on Android (ADR-0184): a pad of virtual buttons
+ * walks and runs, a finger on the world swings toward it, and the inventory screen takes taps, long presses and
+ * carries. The game takes no gamepad.
  * </p>
  *
  * <p>
@@ -193,6 +195,12 @@ public final class Game extends ShowcaseGame
     public InputState getInput()
     {
         return controls.getInput().getState();
+    }
+
+    @Override
+    public void enableTouch()
+    {
+        controls.enableTouch();
     }
 
     @Override
