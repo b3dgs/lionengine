@@ -348,6 +348,6 @@ final class GamepadGameTest
         final MenuScene again = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         assertEquals(Page.OPTIONS, again.getPage());
         assertEquals(without + 1, again.size());
-        assertEquals(MenuOption.MODE, again.getSelected());
+        assertEquals(MenuOption.SPEED, again.getSelected());
     }
 }
