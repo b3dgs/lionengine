@@ -95,6 +95,8 @@ Code pitfalls met before (all modules):
   sub-folder with its own `provenance.json` and serve it first, `new Resources(new ClassPathProvider(loader, sub), new
   ClassPathProvider(loader, root))`; a folder record covers one source, so generated PNG files beside hand-made JSON
   files would each need a `<file>.provenance.json` (inventory-ui batch 3, 2026-12-04).
+- On Windows `File.getCanonicalPath()` resolves a link only as the last existing element of a path: a check that a file
+  stays under a root canonicalizes each folder on the way, not the file alone (save-data batch 2, 2026-12-05).
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 

@@ -33,9 +33,9 @@ import java.util.List;
  *
  * <p>
  * A writable provider replaces the content of a key whole when the stream of {@link #openWrite(ResourceKey)} is first
- * closed: a reader sees the previous content or the new one, never a mix, and a stream never closed changes nothing.
- * It lists the keys stored directly in a folder and deletes a key. Folders are not resources: they are named by the
- * keys under them, and an emptied folder may stay.
+ * closed: a reader sees the previous content or the new one, never a mix, and a stream never closed changes nothing,
+ * nor does a stream whose write or flush failed. It lists the keys stored directly in a folder and deletes a key.
+ * Folders are not resources: they are named by the keys under them, and an emptied folder may stay.
  * </p>
  *
  * <p>
@@ -81,7 +81,8 @@ public interface ResourceProvider
      * The written content becomes readable through {@link #open(ResourceKey)} when the stream is first closed, and
      * replaces the previous content whole: a reader sees the previous content or the new one, never a mix, and a
      * stream never closed changes nothing. A second close has no effect. The stream commits what was written when it
-     * is closed, so the caller encodes the whole content before it opens the stream.
+     * is closed, so the caller encodes the whole content before it opens the stream. A failed write or flush commits
+     * nothing: the close that follows it, as in a {@code try}-with-resources statement, has no effect.
      * </p>
      *
      * @param key The resource key (never {@code null}).

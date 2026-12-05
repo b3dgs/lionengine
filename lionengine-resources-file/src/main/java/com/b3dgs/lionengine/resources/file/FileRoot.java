@@ -178,15 +178,24 @@ final class FileRoot
     }
 
     /**
-     * Tells whether a file resolves under the root, its links followed.
+     * Tells whether a file resolves under the root, its links followed: the file and each folder between it and the
+     * root resolve under the root. Each element is checked on its own because {@link File#getCanonicalPath()} resolves
+     * a link on Windows only when it is the last existing element of the path, not a linked folder in the middle.
      *
-     * @param file The file, existing or not.
-     * @return {@code true} if its canonical path is under the root.
-     * @throws IOException If the canonical path cannot be computed.
+     * @param file The file, existing or not, built from {@link #getRoot()}.
+     * @return {@code true} if the canonical path of the file and of each folder up to the root is under the root.
+     * @throws IOException If a canonical path cannot be computed.
      */
     boolean isUnderRoot(File file) throws IOException
     {
-        return file.getCanonicalPath().startsWith(prefix);
+        boolean under = true;
+        File current = file;
+        while (under && current != null && !root.equals(current))
+        {
+            under = current.getCanonicalPath().startsWith(prefix);
+            current = current.getParentFile();
+        }
+        return under;
     }
 
     /**
