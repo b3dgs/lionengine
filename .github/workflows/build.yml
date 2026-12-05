@@ -209,8 +209,14 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: android
-          # ADR-0145: the showcase games launched on the emulator by their device tests.
-          script: ./gradlew --no-daemon :verification:connectedDebugAndroidTest :showcase:connectedDebugAndroidTest
+          # ADR-0145: the showcase games launched on the emulator by their device tests. ADR-0192: the measures the
+          # device tests log (a line with "median", tag lionengine) are printed here, from a log buffer large enough
+          # to keep them through the run, before the showcase tests.
+          script: |
+            adb logcat -G 16M
+            ./gradlew --no-daemon :verification:connectedDebugAndroidTest
+            adb logcat -d -s lionengine:I | grep median || true
+            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest
 
       - name: Upload the lint, DEX and test reports
         if: always()
