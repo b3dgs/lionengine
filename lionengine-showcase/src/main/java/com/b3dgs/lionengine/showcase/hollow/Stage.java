@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * A hunt takes place in the level drawn for the game or in one made by {@link Wilds}, and its loot is as plentiful as
- * the player chose (ADR-0185).
+ * the player chose (ADR-0188).
  * </p>
  */
 final class Stage

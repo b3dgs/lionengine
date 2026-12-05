@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.showcase.KeySlots;
 
 /**
  * Game options chosen in the menu: the monsters to slay, the hollow hunted in, the share of the loot, the weather,
- * the volumes and the keys of the hunt (ADR-0185). The display options belong to
+ * the volumes and the keys of the hunt (ADR-0188). The display options belong to
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session.
  */
 final class Settings

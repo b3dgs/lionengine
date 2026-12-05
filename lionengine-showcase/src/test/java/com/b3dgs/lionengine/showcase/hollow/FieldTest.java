@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.physics.Box;
 
 /**
  * Tests of the field of the hunt: the cells a walker can enter, the boxes of the trunks and of the barrels, the stop of
- * an arrow, the barrels that break and the fires that burn (REQ-DOC-001, ADR-0185).
+ * an arrow, the barrels that break and the fires that burn (REQ-DOC-001, ADR-0188).
  */
 final class FieldTest
 {

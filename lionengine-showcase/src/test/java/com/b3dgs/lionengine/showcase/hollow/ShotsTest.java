@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the pool of shots in flight: the entries filled in turn, the flight along a direction, the end of a shot at
- * the end of its range or when stopped (REQ-DOC-001, ADR-0185).
+ * the end of its range or when stopped (REQ-DOC-001, ADR-0188).
  */
 final class ShotsTest
 {

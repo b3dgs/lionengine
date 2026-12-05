@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * <p>
  * Each hunt takes place where the {@link Settings} say: in the hollow drawn for the game, or in a random one made for
  * that hunt. The weather runs beside the rules; what it tells to hear and the crackle of a fire are the ambience,
- * played one sound a frame beside the sound of the hunt (ADR-0185).
+ * played one sound a frame beside the sound of the hunt (ADR-0188).
  * </p>
  */
 final class PlayScene implements Scene

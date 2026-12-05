@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the weather: a still weather that stays clear and silent, and a changing one that passes through the rain,
- * the storm and the wind, tells their sounds and moves its drops and its leaves (REQ-DOC-001, ADR-0185).
+ * the storm and the wind, tells their sounds and moves its drops and its leaves (REQ-DOC-001, ADR-0188).
  */
 final class WeatherTest
 {

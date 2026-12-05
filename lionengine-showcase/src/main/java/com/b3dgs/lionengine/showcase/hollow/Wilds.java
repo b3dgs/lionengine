@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
- * Makes a random level: a hollow nobody drew, where every hunt can still be won (ADR-0185).
+ * Makes a random level: a hollow nobody drew, where every hunt can still be won (ADR-0188).
  *
  * <p>
  * The map, {@value #WIDTH} by {@value #HEIGHT} tiles inside a ring of mountains, is cut into four columns and three

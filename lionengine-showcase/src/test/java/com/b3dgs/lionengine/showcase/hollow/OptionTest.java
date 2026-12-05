@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the options of the menu: the three ways to make one and the test of a key option (REQ-DOC-001,
- * ADR-0185).
+ * ADR-0188).
  */
 final class OptionTest
 {

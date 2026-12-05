@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the arm of the soldier: the fists it starts with, a melee weapon and a ranged one (REQ-DOC-001,
- * ADR-0185).
+ * ADR-0188).
  */
 final class ArmTest
 {

@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  *
  * <p>
  * The keys of the walk, the run, the swing and the backpack are those of the {@link Settings}, which the menu changes
- * ({@link #apply(Settings)} builds the bindings again, ADR-0185). The arrows, the right shift and the tabulation keep
+ * ({@link #apply(Settings)} builds the bindings again, ADR-0188). The arrows, the right shift and the tabulation keep
  * their role beside them as long as no slot of the settings takes them.
  * </p>
  *

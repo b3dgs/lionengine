@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +32,9 @@ import org.junit.jupiter.api.Test;
  */
 final class KindTest
 {
+    /** Tolerance of the figures. */
+    private static final double DELTA = 1.0e-9;
+
     /**
      * Creates the test.
      */
@@ -96,6 +101,55 @@ final class KindTest
             assertTrue(kind.getHealth() > 0);
             assertTrue(kind.getDamage() > 0);
             assertTrue(kind.getSpeed() > 0.0);
+        }
+    }
+
+    /**
+     * The troll is heavy, slow, far sturdier and stronger than every other kind, is its own elite and has the wider and
+     * slower blows of the heavy kinds.
+     */
+    @Test
+    void testTroll()
+    {
+        assertSame(Kind.TROLL, Kind.of("troll"));
+        assertEquals("troll", Kind.TROLL.getLabel());
+        assertEquals(240, Kind.TROLL.getHealth());
+        assertEquals(34, Kind.TROLL.getDamage());
+        assertEquals(1.3, Kind.TROLL.getSpeed(), DELTA);
+        assertFalse(Kind.TROLL.isBony());
+        assertFalse(Kind.TROLL.isElite());
+        assertSame(Kind.TROLL, Kind.TROLL.getElite());
+        assertTrue(Kind.TROLL.isHeavy());
+        for (final Kind kind : Kind.values())
+        {
+            if (kind != Kind.TROLL)
+            {
+                assertTrue(Kind.TROLL.getHealth() > kind.getHealth());
+                assertTrue(Kind.TROLL.getDamage() > kind.getDamage());
+                assertTrue(Kind.TROLL.getSpeed() < kind.getSpeed());
+            }
+        }
+    }
+
+    /**
+     * The blows of every kind: the heavy kind has the figures of the heavy blows, the others the usual ones, and a
+     * monster starts a blow within its range and reaches farther than that.
+     */
+    @Test
+    void testStrike()
+    {
+        for (final Kind kind : Kind.values())
+        {
+            final boolean heavy = kind == Kind.TROLL;
+            assertEquals(heavy, kind.isHeavy());
+            assertEquals(heavy ? Tuning.HEAVY_RANGE : Tuning.STRIKE_RANGE, kind.getStrikeRange(), DELTA);
+            assertEquals(heavy ? Tuning.HEAVY_REACH : Tuning.STRIKE_REACH, kind.getStrikeReach(), DELTA);
+            assertEquals(heavy ? Tuning.HEAVY_TIME : Tuning.STRIKE_TIME, kind.getStrikeTime(), DELTA);
+            assertEquals(heavy ? Tuning.HEAVY_HIT : Tuning.STRIKE_HIT, kind.getStrikeHit(), DELTA);
+            assertEquals(heavy ? Tuning.HEAVY_RECOVER : Tuning.RECOVER_TIME, kind.getRecover(), DELTA);
+            assertTrue(kind.getStrikeReach() >= kind.getStrikeRange());
+            assertTrue(kind.getStrikeHit() < kind.getStrikeTime());
+            assertEquals(kind.name().toLowerCase(Locale.ROOT), kind.getLabel());
         }
     }
 }

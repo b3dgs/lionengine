@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * Draws what stands on the ground of the hollow beside its tiles: the shimmer of the water, the shadows, the trees,
- * the barrels and the fires (ADR-0185).
+ * the barrels and the fires (ADR-0188).
  *
  * <p>
  * The shimmer, the shadows and what is left of a broken barrel lie on the ground, under whoever walks there. A tree, a

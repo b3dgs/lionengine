@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * solid tiles stop the walkers (it is the shape query of the collision and the grid of the paths);
  * {@value #TOPS_LAYER} is what rises above the walkers, tree tops, wall tops and peaks, drawn over them. The object
  * layer gives the {@code start} of the soldier, each first {@code monster}, each {@code lair} monsters come out of
- * later and each {@code prop} (a tree, a barrel, a fire, ADR-0185), the last three with their {@code kind}. Positions
+ * later and each {@code prop} (a tree, a barrel, a fire, ADR-0188), the last three with their {@code kind}. Positions
  * are in tiles from the bottom-left corner of the map, a tile being one meter.
  * </p>
  *

@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * The weather over the hollow: it changes by itself between a clear sky, rain, a storm and wind, and tells what is
- * to be heard (ADR-0185).
+ * to be heard (ADR-0188).
  *
  * <p>
  * A weather lasts between {@value #SHORTEST} and {@value #LONGEST} s, then another one is drawn; the rain and the wind

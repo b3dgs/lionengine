@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Draws the soldier as it is equipped: its body, then what it wears, each an image laid out as the sheet of the body
- * (ADR-0185).
+ * (ADR-0188).
  *
  * <p>
  * The layers are the body, the armor, the helm, the shield and the weapon (the bare fist when no weapon is worn).

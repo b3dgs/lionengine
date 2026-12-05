@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.showcase.MenuList;
  * The menu, over the picture of the hollow: play, the options and quit, chosen with the arrows or the mouse.
  *
  * <p>
- * The options page holds every setting of the game (ADR-0185): the monsters to slay, the hollow hunted in (the one
+ * The options page holds every setting of the game (ADR-0188): the monsters to slay, the hollow hunted in (the one
  * drawn for the game or a random one), the share of the loot, the weather, the display and the volumes. It leads to
  * the page of the keys of the hunt, each chosen by pressing it, and to the page of the CRT filter where the platform
  * offers one. Played by touch, the page of the keys is not offered: there is no key to press.

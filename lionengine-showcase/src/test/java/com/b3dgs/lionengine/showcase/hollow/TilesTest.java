@@ -18,8 +18,13 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +34,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
  * Tests of the tiles of the tileset: the water and the tall tiles an arrow cannot cross, and their agreement with the
- * collisions of the tileset of the game (REQ-DOC-001, ADR-0185).
+ * collisions of the tileset of the game (REQ-DOC-001, ADR-0188).
  */
 final class TilesTest
 {
@@ -108,5 +113,22 @@ final class TilesTest
         assertNotEquals(TileCollision.SOLID, tileset.getCollision(Tiles.FENCE_BROKEN));
         assertNotEquals(TileCollision.SOLID, tileset.getCollision(Tiles.BONES));
         assertNotEquals(TileCollision.SOLID, tileset.getCollision(Tiles.CAMPFIRE));
+    }
+
+    /**
+     * The class of tiles only holds constants and functions, and cannot be created.
+     *
+     * @throws ReflectiveOperationException If the constructor cannot be called.
+     */
+    @Test
+    void testPrivateConstructor() throws ReflectiveOperationException
+    {
+        final Constructor<Tiles> constructor = Tiles.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+
+        final InvocationTargetException thrown = assertThrows(InvocationTargetException.class,
+                                                              constructor::newInstance);
+
+        assertInstanceOf(UnsupportedOperationException.class, thrown.getCause());
     }
 }

@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.inventory.Item;
  * skeletons leave bones, old gear and a little gold; the goblins mostly gold and flasks; the knights and the brutes
  * the good iron; a troll the best of it; a broken barrel a little of what a soldier needs, arrows above all. The odds
  * of every entry are multiplied by the share of the loot the player chose, in percent, and capped at a hundred
- * (ADR-0185).
+ * (ADR-0188).
  * </p>
  */
 final class Drops

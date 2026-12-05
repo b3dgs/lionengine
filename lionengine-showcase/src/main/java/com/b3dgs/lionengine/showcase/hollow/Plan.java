@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * the thing or the prop standing on it, a wall, water, the mountain) and which cells are reserved: the scattered
  * trees and rocks stay out of those. Once every site is written, {@link #raise()} turns the walls, the water and the
  * mountains into their tiles and {@link #close(int, int)} walks the plan from the start: a cell no path leads to is
- * filled with a thorn bush, so that nothing of the hunt ever stands out of reach (ADR-0185).
+ * filled with a thorn bush, so that nothing of the hunt ever stands out of reach (ADR-0188).
  * </p>
  */
 final class Plan

@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -1430,5 +1431,341 @@ final class GameTest
         assertEquals(0, game.getSettings().getEffects());
         assertEquals(0.0, sounds.getGroup(MixerGroup.EFFECTS).getGain(), 1.0e-9);
         assertEquals(1, audio.getStreams().size());
+    }
+
+    /**
+     * Counts the commands of the last frame on a layer that draw a texture.
+     *
+     * @param layer The layer.
+     * @param texture The texture.
+     * @return The count.
+     */
+    private int drawn(int layer, int texture)
+    {
+        int count = 0;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            count += command.getLayer() == layer && command.getTexture() == texture ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * Counts the commands of the last frame on a layer that are drawn clear: with half of their opacity.
+     *
+     * @param layer The layer.
+     * @param texture The texture.
+     * @return The count.
+     */
+    private int drawnClear(int layer, int texture)
+    {
+        int count = 0;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            count += command.getLayer() == layer && command.getTexture() == texture
+                     && Math.abs(command.getAlpha() - 0.5F) < 1.0e-3F ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * Puts the soldier somewhere, still, and lets the camera and the frame follow.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    private void teleport(double x, double y)
+    {
+        soldier().setPosition(x, y);
+        soldier().setPreviousPosition(x, y);
+        scene().getCamera().snap();
+        frames(3);
+    }
+
+    /**
+     * Finds the first prop of a kind of the level of the hunt.
+     *
+     * @param kind The kind.
+     * @return The index of the prop.
+     */
+    private int prop(PropKind kind)
+    {
+        final Field field = stage().getRealm().getField();
+        int found = -1;
+        for (int i = 0; i < field.getCount() && found < 0; i++)
+        {
+            found = field.getKind(i) == kind ? i : -1;
+        }
+        assertTrue(found >= 0);
+        return found;
+    }
+
+    /**
+     * Lists what makes a level: its start and its monsters.
+     *
+     * @param level The level.
+     * @return The list.
+     */
+    private static List<Object> places(Level level)
+    {
+        return List.of(level.getStartX(), level.getStartY(), List.copyOf(level.getMonsters()));
+    }
+
+    /**
+     * A hunt in the random map plays in a level made by the generator, which is not the hollow of the game, with the
+     * soldier at its start; another hunt plays in another level, and the hollow comes back with the option.
+     */
+    @Test
+    void testRandomMap()
+    {
+        game.getSettings().toggleMap();
+        assertTrue(game.getSettings().isRandom());
+        play();
+        final Level first = stage().getLevel();
+        final List<Object> firstPlaces = places(first);
+
+        assertNotSame(game.getAssets().getLevel(), first);
+        assertEquals(Wilds.WIDTH, first.getWidth());
+        assertEquals(first.getStartX(), soldier().getX(), 1.0e-6);
+        assertEquals(first.getStartY(), soldier().getY(), 1.0e-6);
+        assertTrue(drawn(View.GROUND_LAYER) > 0);
+
+        tap(Key.ESCAPE);
+        menu();
+        tap(Key.ENTER);
+
+        assertNotSame(game.getAssets().getLevel(), stage().getLevel());
+        assertNotEquals(firstPlaces, places(stage().getLevel()));
+        assertEquals(Phase.READY, stage().getPhase());
+
+        tap(Key.ESCAPE);
+        game.getSettings().toggleMap();
+        tap(Key.ENTER);
+
+        assertSame(game.getAssets().getLevel(), stage().getLevel());
+    }
+
+    /**
+     * With the weather on, the leaves are drawn on the sky layer from the start, and when it rains the sky adds its
+     * gloom and its drops, as many as the weather tells; the storm adds the light of its lightning.
+     */
+    @Test
+    void testSky()
+    {
+        play();
+        final Weather weather = scene().getWeather();
+        boolean rained = false;
+        boolean flashed = false;
+        for (int i = 0; i < SECOND * 60 * 20 && !(rained && flashed); i++)
+        {
+            frames(1);
+            final int expected = (weather.getRain() > 0.0 ? 1 : 0) + weather.getDropCount() + weather.getLeafCount()
+                                 + (weather.getFlash() > 0.0 ? 1 : 0);
+            assertEquals(expected, drawn(View.SKY_LAYER), "Frame " + i);
+            rained |= weather.getDropCount() > 10;
+            flashed |= weather.getFlash() > 0.0;
+        }
+
+        assertTrue(rained);
+        assertTrue(flashed);
+    }
+
+    /**
+     * With the weather off, the sky stays clear: nothing is drawn on its layer, and the weather does not move.
+     */
+    @Test
+    void testSkyClear()
+    {
+        game.getSettings().toggleWeather();
+        play();
+
+        frames(SECOND * 60);
+
+        assertEquals(0, drawn(View.SKY_LAYER));
+        assertEquals(0.0, scene().getWeather().getRain(), 1.0e-9);
+        assertEquals(0, scene().getWeather().getLeafCount());
+    }
+
+    /**
+     * The weather is heard: a sound is played at the frame when the rain gets loud enough to be heard.
+     */
+    @Test
+    void testWeatherSounds()
+    {
+        play();
+        final Weather weather = scene().getWeather();
+        boolean heard = false;
+        for (int i = 0; i < SECOND * 180 && !heard; i++)
+        {
+            final double rain = weather.getRain();
+            final int sounds = played();
+            frames(1);
+            if (rain <= 0.2 && weather.getRain() > 0.2)
+            {
+                heard = true;
+                assertTrue(played() > sounds);
+            }
+        }
+
+        assertTrue(heard);
+    }
+
+    /**
+     * A bow shows its ammunition and its reload on the display, shoots an arrow from the pointer that is drawn while it
+     * flies, takes the arrow from the backpack and plays its sound.
+     */
+    @Test
+    void testBowShot()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        frames(2);
+        final int sword = drawn(Assets.TEXT_LAYER);
+        stage.use(give("short_bow", 1));
+        give(Bag.ARROW, 5);
+        frames(2);
+        final int idle = drawn(Assets.TEXT_LAYER);
+        assertTrue(idle > sword);
+        assertEquals(0, drawn(View.EFFECT_LAYER));
+
+        final int sounds = played();
+        point(CENTER_X - 3.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
+        game.getInput().press(Key.SPACE);
+        frames(8);
+        game.getInput().release(Key.SPACE);
+
+        assertEquals(4, stage.getBag().getAmmoCount());
+        assertTrue(stage.getShots().isActive(0));
+        assertTrue(stage.getShots().getX(0) < soldier().getX() - 0.5);
+        assertTrue(drawn(View.EFFECT_LAYER) >= 1);
+        assertTrue(played() > sounds);
+        frames(SECOND / 5);
+        assertTrue(stage.getSoldier().getLoading() < 1.0);
+        assertTrue(drawn(Assets.TEXT_LAYER) > idle);
+        frames(SECOND * 2);
+        assertEquals(1.0, stage.getSoldier().getLoading(), 1.0e-9);
+        assertFalse(stage.getShots().isActive(0));
+        assertEquals(0, drawn(View.EFFECT_LAYER));
+    }
+
+    /**
+     * A bow without arrows tells it with a notice and plays the refusal.
+     */
+    @Test
+    void testBowDry()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        stage.use(give("short_bow", 1));
+        point(CENTER_X - 3.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
+        final int sounds = played();
+
+        game.getInput().press(Key.SPACE);
+        frames(4);
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(stage.getNotice().startsWith("NO "));
+        assertTrue(played() > sounds);
+        assertFalse(stage.getShots().isActive(0));
+    }
+
+    /**
+     * A barrel is drawn standing, and once broken its sprite is gone from the actors and what is left of it is drawn
+     * on the ground.
+     */
+    @Test
+    void testBarrelDrawn()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int barrel = prop(PropKind.BARREL);
+        teleport(field.getX(barrel) - 1.5, field.getY(barrel) + 1.0);
+        final int texture = game.getAssets().getProps().getImage().getTexture();
+        final int standing = drawn(View.ACTOR_LAYER, texture);
+        final int ground = drawn(View.THING_LAYER, texture);
+        assertTrue(standing >= 1);
+
+        assertTrue(field.strike(barrel, Tuning.BARREL_HEALTH));
+        frames(2);
+
+        assertEquals(standing - 1, drawn(View.ACTOR_LAYER, texture));
+        assertEquals(ground + 1, drawn(View.THING_LAYER, texture));
+    }
+
+    /**
+     * A fire is drawn when it is near the frame and not when it is far from it.
+     */
+    @Test
+    void testFireDrawn()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int fire = prop(PropKind.FIRE);
+        final int texture = game.getAssets().getFire().getImage().getTexture();
+        teleport(field.getX(fire) + 2.5, field.getY(fire) + 2.5);
+        assertTrue(drawn(View.ACTOR_LAYER, texture) >= 1);
+
+        final Level level = stage.getLevel();
+        double farX = -1.0;
+        double farY = -1.0;
+        for (int y = 1; y < level.getHeight() - 1 && farX < 0.0; y++)
+        {
+            for (int x = 1; x < level.getWidth() - 1 && farX < 0.0; x++)
+            {
+                boolean far = level.isFree(x, y);
+                for (int i = 0; i < field.getCount(); i++)
+                {
+                    far &= field.getKind(i) != PropKind.FIRE
+                           || Math.abs(field.getX(i) - x) > 20.0 || Math.abs(field.getY(i) - y) > 14.0;
+                }
+                if (far)
+                {
+                    farX = x + 0.5;
+                    farY = y + 0.5;
+                }
+            }
+        }
+        assertTrue(farX > 0.0);
+
+        teleport(farX, farY);
+
+        assertEquals(0, drawn(View.ACTOR_LAYER, texture));
+    }
+
+    /**
+     * A tree in leaf is drawn half clear while the soldier stands behind it, and whole while the soldier is before it.
+     */
+    @Test
+    void testTreeClear()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int texture = game.getAssets().getTrees().getImage().getTexture();
+        int alone = -1;
+        for (int i = 0; i < field.getCount() && alone < 0; i++)
+        {
+            boolean isolated = field.getKind(i) == PropKind.TREE;
+            for (int other = 0; other < field.getCount() && isolated; other++)
+            {
+                isolated = other == i || field.getKind(other) == PropKind.FIRE
+                           || Math.hypot(field.getX(other) - field.getX(i), field.getY(other) - field.getY(i)) > 6.0;
+            }
+            alone = isolated ? i : -1;
+        }
+        assertTrue(alone >= 0);
+
+        teleport(field.getX(alone), field.getY(alone) - 1.0);
+        final int before = drawnClear(View.ACTOR_LAYER, texture);
+        teleport(field.getX(alone), field.getY(alone) + 1.0);
+        final int behind = drawnClear(View.ACTOR_LAYER, texture);
+        teleport(field.getX(alone) + 3.0, field.getY(alone) + 1.0);
+        final int aside = drawnClear(View.ACTOR_LAYER, texture);
+
+        assertEquals(0, before);
+        assertEquals(1, behind);
+        assertEquals(0, aside);
     }
 }

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * Draws the weather over the hollow: the gloom of the rain, its drops, the leaves the wind carries and the light of
- * a lightning (ADR-0185).
+ * a lightning (ADR-0188).
  *
  * <p>
  * The drops and the leaves of the {@link Weather} live in a square that wraps around: the square is laid over the

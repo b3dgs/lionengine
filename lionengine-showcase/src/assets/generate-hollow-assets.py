@@ -3026,7 +3026,7 @@ def main():
     title().save(os.path.join(IMAGES, "title.png"))
     backdrop().convert("RGB").save(os.path.join(IMAGES, "backdrop.png"))
     canvas(4, color=WHITE).save(os.path.join(IMAGES, "white.png"))
-    provenance(IMAGES, "Images of the Grim Hollow showcase game (ADR-0183, ADR-0185): tiles, the soldier and what it "
+    provenance(IMAGES, "Images of the Grim Hollow showcase game (ADR-0183, ADR-0188): tiles, the soldier and what it "
                        "wears (one sheet per item, laid out as the soldier), skeleton, goblin, troll, trees, barrel, "
                        "fire, shadows, water shimmer, effects, items on the ground, display icons, title, menu "
                        "picture and font. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark "
@@ -3054,12 +3054,12 @@ def main():
     write_json(SHEETS, "font.json", plain_sheet("font.png", 8, 10,
                                                 "The font: 16 columns by 4 rows of 8 by 10 pixels, characters 32 "
                                                 "to 95."))
-    provenance(SHEETS, "Sheet definitions of the Grim Hollow showcase game (ADR-0183, ADR-0185).")
+    provenance(SHEETS, "Sheet definitions of the Grim Hollow showcase game (ADR-0183, ADR-0188).")
 
     level = build_level()
     write_json(LEVELS, "hollow.tmj", level_map(level))
     write_json(LEVELS, "hollow.tsj", level_tileset())
-    provenance(LEVELS, "The level of the Grim Hollow showcase game (ADR-0182, ADR-0183, ADR-0185): a hollow of 80 by "
+    provenance(LEVELS, "The level of the Grim Hollow showcase game (ADR-0182, ADR-0183, ADR-0188): a hollow of 80 by "
                        "60 tiles ringed by mountains, in three tile layers (ground, things, tops) and one object "
                        "layer (start, monsters, lairs, and the props: trees, barrels and fires), openable in Tiled "
                        "1.10 and later; the script checks that every monster and lair can be reached from the "
@@ -3077,12 +3077,12 @@ def main():
     for name, layout in panels().items():
         write_json(INVENTORY, name, layout)
     provenance(INVENTORY, "Item catalog, panel layouts, item icons and panel pictures of the Grim Hollow showcase "
-                          "game (ADR-0183, ADR-0185).")
+                          "game (ADR-0183, ADR-0188).")
 
     sounds()
     music()
     provenance(SOUNDS, "Sound effects, weather and fire sounds and music of the Grim Hollow showcase game (ADR-0183, "
-                       "ADR-0185). The tone shapes come from the Pearl Puff script.", True)
+                       "ADR-0188). The tone shapes come from the Pearl Puff script.", True)
     return 0
 
 

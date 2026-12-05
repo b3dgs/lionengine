@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * it started; the rules then deal the blow or let the arrow fly ({@link #takeBlow()}). After a swing the soldier rests
  * {@value Tuning#SWING_REST} s and the reload of its weapon: nothing for a blade, a moment for a bow, long for a
  * crossbow. A bow or a crossbow without ammunition does not swing: the order is refused, and asked again
- * {@value Tuning#DRY_WAIT} s later (ADR-0185).
+ * {@value Tuning#DRY_WAIT} s later (ADR-0188).
  * </p>
  */
 final class Soldier

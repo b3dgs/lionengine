@@ -29,7 +29,7 @@ enum Kind
     GOBLIN("goblin", 18, 6, 3.1, false, false),
     /** A goblin brute: quick enough, and it hits hard. */
     BRUTE("brute", 48, 12, 2.7, false, true),
-    /** A troll: few, slow, and far stronger than the others; no blow throws it back (ADR-0185). */
+    /** A troll: few, slow, and far stronger than the others; no blow throws it back (ADR-0188). */
     TROLL("troll", 240, 34, 1.3, false, false);
 
     /**

@@ -208,4 +208,79 @@ final class FighterTest
         assertFalse(created.isStunned());
         assertEquals(Pose.IDLE, created.getPose());
     }
+
+    /**
+     * A burn takes health through the time without damage, throws nothing back and does not stun, and the last one
+     * kills with the death pose; a dead fighter does not burn.
+     */
+    @Test
+    void testScorch()
+    {
+        fighter.protect(1.0);
+
+        assertTrue(fighter.scorch(10));
+
+        assertEquals(HEALTH - 10, fighter.getHealth());
+        assertTrue(fighter.isStruck());
+        assertFalse(fighter.isStunned());
+        assertEquals(Pose.IDLE, fighter.getPose());
+        assertEquals(0.0, fighter.getKnockX(), DELTA);
+        assertTrue(fighter.isSafe());
+
+        assertTrue(fighter.scorch(HEALTH));
+        assertEquals(0, fighter.getHealth());
+        assertTrue(fighter.isDead());
+        assertEquals(Pose.DIE, fighter.getPose());
+        assertFalse(fighter.scorch(1));
+        assertEquals(0, fighter.getHealth());
+    }
+
+    /**
+     * A blow shows for a short time, the stun time, and is over after it.
+     */
+    @Test
+    void testStruck()
+    {
+        assertFalse(fighter.isStruck());
+
+        fighter.strike(5, 0.0, 0.0);
+        assertTrue(fighter.isStruck());
+        fighter.tick(Tuning.STUN_TIME / 2.0);
+        assertTrue(fighter.isStruck());
+        fighter.tick(Tuning.STUN_TIME);
+        assertFalse(fighter.isStruck());
+
+        fighter.scorch(5);
+        assertTrue(fighter.isStruck());
+        fighter.spawn(HEALTH);
+        assertFalse(fighter.isStruck());
+    }
+
+    /**
+     * A steady fighter takes the damage of a blow but is neither stunned nor thrown back, and the last blow still kills
+     * it; spawning makes it unsteady again.
+     */
+    @Test
+    void testSteady()
+    {
+        fighter.setSteady(true);
+
+        assertTrue(fighter.strike(10, 4.0, 2.0));
+
+        assertEquals(HEALTH - 10, fighter.getHealth());
+        assertFalse(fighter.isStunned());
+        assertEquals(Pose.IDLE, fighter.getPose());
+        assertEquals(0.0, fighter.getKnockX(), DELTA);
+        assertEquals(0.0, fighter.getKnockY(), DELTA);
+        assertTrue(fighter.isStruck());
+
+        assertTrue(fighter.strike(HEALTH, 4.0, 2.0));
+        assertTrue(fighter.isDead());
+        assertEquals(Pose.DIE, fighter.getPose());
+
+        fighter.spawn(HEALTH);
+        assertTrue(fighter.strike(10, 4.0, 2.0));
+        assertTrue(fighter.isStunned());
+        assertEquals(Pose.HURT, fighter.getPose());
+    }
 }

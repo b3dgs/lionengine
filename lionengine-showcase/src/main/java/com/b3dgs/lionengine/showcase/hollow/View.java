@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * sprite is placed from that same rectangle, so that nothing slides against the tiles. On the layer of the fighters,
  * the bodies come first, then the loot, then the living, the trees, the barrels and the fires from the farthest to
  * the nearest, so that the one in front hides the one behind: the soldier walks behind the leaves of a tree and in
- * front of its trunk (ADR-0185). The tops layer then hides whoever walks behind a wall.
+ * front of its trunk (ADR-0188). The tops layer then hides whoever walks behind a wall.
  * </p>
  */
 final class View

@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of the kinds of props: their names in the level and whether they stand in the way (REQ-DOC-001, ADR-0185).
+ * Tests of the kinds of props: their names in the level and whether they stand in the way (REQ-DOC-001, ADR-0188).
  */
 final class PropKindTest
 {

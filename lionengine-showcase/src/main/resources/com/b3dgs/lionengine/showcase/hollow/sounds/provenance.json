@@ -7,5 +7,5 @@
   "tool": "Python 3 with Pillow 13.0.0, and ffmpeg 6.1.1 with libvorbis for music.ogg: lionengine-showcase/src/assets/generate-hollow-assets.py, deterministic (fixed seeds)",
   "model": "none: drawn, laid out and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
   "date": "2026-12-05",
-  "comment": "Sound effects, weather and fire sounds and music of the Grim Hollow showcase game (ADR-0183, ADR-0185). The tone shapes come from the Pearl Puff script. Run the script again to regenerate everything."
+  "comment": "Sound effects, weather and fire sounds and music of the Grim Hollow showcase game (ADR-0183, ADR-0188). The tone shapes come from the Pearl Puff script. Run the script again to regenerate everything."
 }

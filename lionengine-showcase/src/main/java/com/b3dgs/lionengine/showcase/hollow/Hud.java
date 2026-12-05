@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.showcase.GameText;
  * <p>
  * The endurance gauge turns red and blinks while the soldier is out of breath, with a mark where it will have rested
  * enough to run and swing again. While a bow or a crossbow is worn, its ammunition is counted under the gauges, red
- * when none is left, over a thin bar that fills as the weapon is loaded again (ADR-0185).
+ * when none is left, over a thin bar that fills as the weapon is loaded again (ADR-0188).
  * </p>
  */
 final class Hud

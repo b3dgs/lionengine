@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * </p>
  *
  * <p>
- * Since ADR-0185: a bow or a crossbow spends one ammunition of the backpack and lets an arrow fly straight at
+ * Since ADR-0188: a bow or a crossbow spends one ammunition of the backpack and lets an arrow fly straight at
  * {@value Tuning#SHOT_SPEED} m/s for {@value Tuning#SHOT_RANGE} m at most; it stops in the first tall thing (a wall, a
  * cliff, a rock, a trunk), barrel or living monster it meets, and flies over the water and the low things. A swing
  * also strikes the barrel in front of the soldier: a broken barrel opens its cell and leaves its loot at once. A

@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.showcase.DesktopLauncher;
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
  * the launch argument chooses, the menu shown, the CRT offered and a hunt started in a random hollow on both, which
- * the loop of the platform draws on its own thread (REQ-DOC-001, REQ-FILTER-001, ADR-0138, ADR-0185).
+ * the loop of the platform draws on its own thread (REQ-DOC-001, REQ-FILTER-001, ADR-0138, ADR-0188).
  *
  * <p>
  * Platform tests: they need a display and, on LWJGL, OpenGL, as under {@code xvfb-run} with Mesa llvmpipe in the Linux CI

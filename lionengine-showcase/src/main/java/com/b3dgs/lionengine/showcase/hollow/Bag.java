@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.inventory.ItemDefinition;
  *
  * <p>
  * The weapon worn is an {@link Arm}: its damage, its effort, the time of its swing and, for a bow or a crossbow, its
- * reload and its ammunition, which is counted in the backpack and spent one by shot (ADR-0185).
+ * reload and its ammunition, which is counted in the backpack and spent one by shot (ADR-0188).
  * </p>
  */
 final class Bag
