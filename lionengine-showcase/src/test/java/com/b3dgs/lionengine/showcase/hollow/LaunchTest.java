@@ -176,7 +176,13 @@ final class LaunchTest
         final Thread watcher = watch();
         try
         {
-            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, GrimHollow.TITLE, ICON, this::create);
+            DesktopLauncher.launch(new String[0],
+                                   Game.WIDTH,
+                                   Game.HEIGHT,
+                                   GrimHollow.TITLE,
+                                   ICON,
+                                   null,
+                                   this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -205,7 +211,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, GrimHollow.TITLE, ICON, this::create);
+            }, Game.WIDTH, Game.HEIGHT, GrimHollow.TITLE, ICON, null, this::create);
         }
         catch (final IllegalStateException exception)
         {

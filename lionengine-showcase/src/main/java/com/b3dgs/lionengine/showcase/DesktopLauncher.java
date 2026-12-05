@@ -24,6 +24,8 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 
 /**
  * Runs a game of the showcase on the desktop: a window, the keyboard and the mouse, and Java Sound, on the AWT platform
@@ -36,6 +38,14 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * the icon of the game ({@link GameIcon}, ADR-0187), attach its render backend, create the game,
  * attach the input of the platform to its input state, and open Java Sound on the loop's inbox; without a sound device
  * the game plays silently. The game then runs until the window is closed or the player quits.
+ * </p>
+ *
+ * <p>
+ * The settings of the game are kept between two runs in the per-user data folder of the game id
+ * {@value #GAME_ID} ({@code FileStorageProvider.forUserData}), through one {@link SaveStore}: the game reads them
+ * before it starts and saves them when the player leaves a page of its menu after a change and when the window loses
+ * the application focus (REQ-SAVE-006, ADR-0193). A folder that cannot be created is logged, and the game then keeps
+ * its settings in memory for the session.
  * </p>
  *
  * <p>
@@ -58,6 +68,11 @@ public final class DesktopLauncher
     /** Launch argument of the LWJGL platform. */
     public static final String LWJGL_ARGUMENT = "--lwjgl";
 
+    /** Game id of the showcase, the name of its folder of per-user data. */
+    public static final String GAME_ID = "lionengine-showcase";
+
+    /** Message logged when the per-user folder is not available. */
+    private static final String NO_SAVES = "No folder for the settings, the game keeps them in memory:";
     /** Message logged without a sound device. */
     private static final String NO_SOUND = "No sound device, the game plays silently:";
     /** Error start: unknown launch argument. */
@@ -78,15 +93,41 @@ public final class DesktopLauncher
      */
     public static void launch(String[] arguments, int width, int height, String title, WindowIcon icon, Factory factory)
     {
+        launch(arguments, width, height, title, icon, openSettings(new Log()), factory);
+    }
+
+    /**
+     * Opens the window and runs a game on the platform the arguments choose, keeping its settings in a given store
+     * instead of the per-user data folder.
+     *
+     * @param arguments The launch arguments: {@value #AWT_ARGUMENT} (the default, also without any argument) or
+     *            {@value #LWJGL_ARGUMENT}.
+     * @param width The logical frame width, in pixels.
+     * @param height The logical frame height, in pixels.
+     * @param title The title of the window, the name of the game.
+     * @param icon The icon of the window, {@link GameIcon#load(Class)}.
+     * @param store The store of the saves the settings of the game are kept in, {@code null} to keep none.
+     * @param factory The creation of the game.
+     * @throws IllegalArgumentException If an argument is not one of the two.
+     * @throws IllegalStateException If the environment has no display, or on LWJGL no OpenGL or GLFW.
+     */
+    public static void launch(String[] arguments,
+                              int width,
+                              int height,
+                              String title,
+                              WindowIcon icon,
+                              SaveStore store,
+                              Factory factory)
+    {
         final boolean lwjgl = isLwjgl(arguments);
         final Log log = new Log();
         if (lwjgl)
         {
-            LwjglDesktop.run(width, height, title, icon, factory, log);
+            LwjglDesktop.run(width, height, title, icon, factory, store, log);
         }
         else
         {
-            AwtDesktop.run(width, height, title, icon, factory, log);
+            AwtDesktop.run(width, height, title, icon, factory, store, log);
         }
     }
 
@@ -136,10 +177,15 @@ public final class DesktopLauncher
      * sound output.
      *
      * @param game The game, its input attached.
+     * @param store The store of the saves, {@code null} to keep none.
      * @param log The log of the game.
      */
-    static void play(Showcase game, Log log)
+    static void play(Showcase game, SaveStore store, Log log)
     {
+        if (store != null)
+        {
+            game.keepSettings(store);
+        }
         game.enableCrt();
         final JavaSoundBackend audio = openAudio(game.getInbox(), log);
         game.attach(audio);
@@ -154,6 +200,26 @@ public final class DesktopLauncher
                 audio.close();
             }
         }
+    }
+
+    /**
+     * Opens the store of the settings in the per-user data folder of the showcase.
+     *
+     * @param log The log, given the warning.
+     * @return The store, {@code null} if the folder cannot be created.
+     */
+    private static SaveStore openSettings(Log log)
+    {
+        SaveStore store = null;
+        try
+        {
+            store = new SaveStore(FileStorageProvider.forUserData(GAME_ID));
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            log.log(LogLevel.WARNING, NO_SAVES, exception);
+        }
+        return store;
     }
 
     /**

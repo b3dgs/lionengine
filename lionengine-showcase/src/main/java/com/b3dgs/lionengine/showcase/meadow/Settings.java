@@ -16,19 +16,23 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.KeySlots;
+import com.b3dgs.lionengine.showcase.SettingsContent;
+import com.b3dgs.lionengine.showcase.SettingsReader;
 
 /**
  * Game options chosen in the menu: the lives, the health, the volumes and the keys. The display options belong to
- * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session.
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
+ * (REQ-SAVE-006, ADR-0193): the options by their name, then the keys.
  *
  * <p>
  * Keys: slot {@value #LEFT} runs left, {@value #RIGHT} runs right, {@value #JUMP} jumps; by default the arrows and the
  * space bar.
  * </p>
  */
-final class Settings
+final class Settings implements SettingsContent
 {
     /** Key slot of the run to the left. */
     static final int LEFT = 0;
@@ -41,6 +45,16 @@ final class Settings
     /** Largest volume. */
     static final int MAX_VOLUME = 10;
 
+    /** Member of the settings file: the lives. */
+    private static final String MEMBER_LIVES = "lives";
+    /** Member of the settings file: the health. */
+    private static final String MEMBER_HEALTH = "health";
+    /** Member of the settings file: the music volume. */
+    private static final String MEMBER_MUSIC = "music";
+    /** Member of the settings file: the effects volume. */
+    private static final String MEMBER_EFFECTS = "effects";
+    /** Member of the settings file: the keys, by slot. */
+    private static final String MEMBER_KEYS = "keys";
     /** Labels of the numbers, so that the menu allocates nothing. */
     private static final String[] NUMBERS =
     {
@@ -93,6 +107,30 @@ final class Settings
     Settings()
     {
         super();
+    }
+
+    @Override
+    public void write(JsonWriter writer)
+    {
+        writer.name(MEMBER_LIVES)
+              .value(lives)
+              .name(MEMBER_HEALTH)
+              .value(health)
+              .name(MEMBER_MUSIC)
+              .value(music)
+              .name(MEMBER_EFFECTS)
+              .value(effects);
+        keys.write(writer, MEMBER_KEYS);
+    }
+
+    @Override
+    public void read(SettingsReader reader)
+    {
+        lives = reader.getInt(MEMBER_LIVES, lives, 1, Tuning.MAX_LIVES);
+        health = reader.getInt(MEMBER_HEALTH, health, 1, Tuning.MAX_HEALTH);
+        music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
+        effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
+        keys.read(reader, MEMBER_KEYS);
     }
 
     /**

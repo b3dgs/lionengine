@@ -16,13 +16,17 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.KeySlots;
+import com.b3dgs.lionengine.showcase.SettingsContent;
+import com.b3dgs.lionengine.showcase.SettingsReader;
 
 /**
  * Game options chosen in the menu: who plays, the side, the jellies, the maze, the difficulty, the lives, the volumes
  * and the keys of the two players. The display options belong to
- * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session.
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
+ * (REQ-SAVE-006, ADR-0193): the options by their name, the difficulty by the name of its constant, then the keys.
  *
  * <p>
  * Keys: four per player, in the order of {@link Direction#MOVES} (up, left, down, right), player 1 first: slot
@@ -30,7 +34,7 @@ import com.b3dgs.lionengine.showcase.KeySlots;
  * {@code D}; alone, player 1 uses both.
  * </p>
  */
-final class Settings
+final class Settings implements SettingsContent
 {
     /** The maze choice of a random maze, after the crafted ones. */
     static final int RANDOM_MAZE = MazeLayouts.COUNT;
@@ -50,6 +54,24 @@ final class Settings
     private static final String PUFFER = "PUFFER";
     /** Label of the reverse side. */
     private static final String JELLY = "JELLY";
+    /** Member of the settings file: the number of players. */
+    private static final String MEMBER_PLAYERS = "players";
+    /** Member of the settings file: whether the players are the jellies. */
+    private static final String MEMBER_REVERSE = "reverse";
+    /** Member of the settings file: the number of jellies. */
+    private static final String MEMBER_HUNTERS = "hunters";
+    /** Member of the settings file: the maze. */
+    private static final String MEMBER_MAZE = "maze";
+    /** Member of the settings file: the difficulty. */
+    private static final String MEMBER_DIFFICULTY = "difficulty";
+    /** Member of the settings file: the lives. */
+    private static final String MEMBER_LIVES = "lives";
+    /** Member of the settings file: the music volume. */
+    private static final String MEMBER_MUSIC = "music";
+    /** Member of the settings file: the effects volume. */
+    private static final String MEMBER_EFFECTS = "effects";
+    /** Member of the settings file: the keys, by slot. */
+    private static final String MEMBER_KEYS = "keys";
     /** Music volume by default. */
     private static final int DEFAULT_MUSIC = 6;
     /** Effects volume by default. */
@@ -105,6 +127,42 @@ final class Settings
     Settings()
     {
         super();
+    }
+
+    @Override
+    public void write(JsonWriter writer)
+    {
+        writer.name(MEMBER_PLAYERS)
+              .value(players)
+              .name(MEMBER_REVERSE)
+              .value(reverse)
+              .name(MEMBER_HUNTERS)
+              .value(hunters)
+              .name(MEMBER_MAZE)
+              .value(maze)
+              .name(MEMBER_DIFFICULTY)
+              .value(difficulty.name())
+              .name(MEMBER_LIVES)
+              .value(lives)
+              .name(MEMBER_MUSIC)
+              .value(music)
+              .name(MEMBER_EFFECTS)
+              .value(effects);
+        keys.write(writer, MEMBER_KEYS);
+    }
+
+    @Override
+    public void read(SettingsReader reader)
+    {
+        players = reader.getInt(MEMBER_PLAYERS, players, 1, Round.MAX_PLAYERS);
+        reverse = reader.getBoolean(MEMBER_REVERSE, reverse);
+        hunters = reader.getInt(MEMBER_HUNTERS, hunters, Tuning.MIN_HUNTERS, Tuning.MAX_HUNTERS);
+        maze = reader.getInt(MEMBER_MAZE, maze, 0, RANDOM_MAZE);
+        difficulty = reader.getEnum(MEMBER_DIFFICULTY, Difficulty.class, difficulty);
+        lives = reader.getInt(MEMBER_LIVES, lives, 1, Tuning.MAX_LIVES);
+        music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
+        effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
+        keys.read(reader, MEMBER_KEYS);
     }
 
     /**

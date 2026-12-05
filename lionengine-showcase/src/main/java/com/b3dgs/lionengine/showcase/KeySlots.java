@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.InputCodes;
 
 /**
@@ -24,7 +25,8 @@ import com.b3dgs.lionengine.input.InputCodes;
  * <p>
  * Setting a key already used by another slot moves to that slot the previous key of the slot set, so that two slots
  * never share a key. The labels are computed when a key changes, so a menu draws them without allocation. Shared by the
- * games of the showcase; kept in memory for the session.
+ * games of the showcase; the games keep them in their settings file, as an array of key names, one per slot
+ * ({@link #write(JsonWriter, String)}, {@link #read(SettingsReader, String)}, ADR-0193).
  * </p>
  *
  * @since 11.0.0
@@ -80,6 +82,42 @@ public final class KeySlots
         }
         codes[slot] = code;
         labels[slot] = label(code);
+    }
+
+    /**
+     * Writes the keys as an array of key names, by slot, such as {@code ["KEY_UP", "KEY_SPACE"]}.
+     *
+     * @param writer The writer, inside the object of a settings file.
+     * @param name The member name of the array.
+     */
+    public void write(JsonWriter writer, String name)
+    {
+        writer.name(name).beginArray();
+        for (final int code : codes)
+        {
+            writer.value(InputCodes.getName(code));
+        }
+        writer.endArray();
+    }
+
+    /**
+     * Takes the keys of a settings file. The keys stay as they are when the member is missing or does not name one key
+     * per slot, all different (a warning is logged for the second case).
+     *
+     * @param reader The reader of the settings file.
+     * @param name The member name of the array.
+     */
+    public void read(SettingsReader reader, String name)
+    {
+        final int[] read = reader.getKeys(name, codes.length);
+        if (read != null)
+        {
+            for (int slot = 0; slot < codes.length; slot++)
+            {
+                codes[slot] = read[slot];
+                labels[slot] = label(read[slot]);
+            }
+        }
     }
 
     /**

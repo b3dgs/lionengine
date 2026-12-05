@@ -273,7 +273,7 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public void exit()
     {
-        // The menu holds nothing of its own: the images belong to the game.
+        game.saveSettings();
     }
 
     @Override

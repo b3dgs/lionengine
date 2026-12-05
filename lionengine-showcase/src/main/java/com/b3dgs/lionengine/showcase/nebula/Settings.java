@@ -16,15 +16,26 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import com.b3dgs.lionengine.JsonWriter;
+import com.b3dgs.lionengine.showcase.SettingsContent;
+import com.b3dgs.lionengine.showcase.SettingsReader;
+
 /**
  * Game options chosen in the menu: the shields of the moth and the volumes. The display options belong to
- * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session.
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
+ * (REQ-SAVE-006, ADR-0193); the game has no key to change.
  */
-final class Settings
+final class Settings implements SettingsContent
 {
     /** Largest volume. */
     static final int MAX_VOLUME = 10;
 
+    /** Member of the settings file: the shields. */
+    private static final String MEMBER_SHIELDS = "shields";
+    /** Member of the settings file: the music volume. */
+    private static final String MEMBER_MUSIC = "music";
+    /** Member of the settings file: the effects volume. */
+    private static final String MEMBER_EFFECTS = "effects";
     /** Music volume by default. */
     private static final int DEFAULT_MUSIC = 6;
     /** Effects volume by default. */
@@ -64,6 +75,20 @@ final class Settings
     Settings()
     {
         super();
+    }
+
+    @Override
+    public void write(JsonWriter writer)
+    {
+        writer.name(MEMBER_SHIELDS).value(shields).name(MEMBER_MUSIC).value(music).name(MEMBER_EFFECTS).value(effects);
+    }
+
+    @Override
+    public void read(SettingsReader reader)
+    {
+        shields = reader.getInt(MEMBER_SHIELDS, shields, 1, Tuning.MAX_SHIELDS);
+        music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
+        effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
     }
 
     /**

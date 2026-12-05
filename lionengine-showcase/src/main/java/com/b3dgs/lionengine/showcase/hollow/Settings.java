@@ -16,15 +16,19 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.KeySlots;
+import com.b3dgs.lionengine.showcase.SettingsContent;
+import com.b3dgs.lionengine.showcase.SettingsReader;
 
 /**
  * Game options chosen in the menu: the monsters to slay, the hollow hunted in, the share of the loot, the weather,
  * the volumes and the keys of the hunt (ADR-0188). The display options belong to
- * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session.
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
+ * (REQ-SAVE-006, ADR-0193): the options by their name, then the keys.
  */
-final class Settings
+final class Settings implements SettingsContent
 {
     /** Key slot of the walk up. */
     static final int UP = 0;
@@ -44,6 +48,20 @@ final class Settings
     static final int KEY_COUNT = 7;
     /** Largest volume. */
     static final int MAX_VOLUME = 10;
+    /** Member of the settings file: the monsters to slay. */
+    private static final String MEMBER_FOES = "foes";
+    /** Member of the settings file: the share of the loot, in percent. */
+    private static final String MEMBER_LOOT = "loot";
+    /** Member of the settings file: whether the hollow is a random one. */
+    private static final String MEMBER_RANDOM = "random";
+    /** Member of the settings file: whether the weather changes. */
+    private static final String MEMBER_WEATHER = "weather";
+    /** Member of the settings file: the music volume. */
+    private static final String MEMBER_MUSIC = "music";
+    /** Member of the settings file: the effects volume. */
+    private static final String MEMBER_EFFECTS = "effects";
+    /** Member of the settings file: the keys, by slot. */
+    private static final String MEMBER_KEYS = "keys";
     /** Music volume by default. */
     private static final int DEFAULT_MUSIC = 6;
     /** Effects volume by default. */
@@ -104,6 +122,36 @@ final class Settings
     Settings()
     {
         super();
+    }
+
+    @Override
+    public void write(JsonWriter writer)
+    {
+        writer.name(MEMBER_FOES)
+              .value(foes)
+              .name(MEMBER_LOOT)
+              .value(loot)
+              .name(MEMBER_RANDOM)
+              .value(random)
+              .name(MEMBER_WEATHER)
+              .value(weather)
+              .name(MEMBER_MUSIC)
+              .value(music)
+              .name(MEMBER_EFFECTS)
+              .value(effects);
+        keys.write(writer, MEMBER_KEYS);
+    }
+
+    @Override
+    public void read(SettingsReader reader)
+    {
+        foes = reader.getInt(MEMBER_FOES, foes, Tuning.FOES_STEP, Tuning.MAX_FOES, Tuning.FOES_STEP);
+        loot = reader.getInt(MEMBER_LOOT, loot, Tuning.LOOT_STEP, Tuning.MAX_LOOT, Tuning.LOOT_STEP);
+        random = reader.getBoolean(MEMBER_RANDOM, random);
+        weather = reader.getBoolean(MEMBER_WEATHER, weather);
+        music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
+        effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
+        keys.read(reader, MEMBER_KEYS);
     }
 
     /**

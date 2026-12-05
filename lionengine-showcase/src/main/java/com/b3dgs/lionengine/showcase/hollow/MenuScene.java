@@ -274,6 +274,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private void open(int next)
     {
+        game.saveSettings();
         openers[next] = list.getSelected();
         page = next;
         list.setSelected(0);
@@ -284,6 +285,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private void back()
     {
+        game.saveSettings();
         if (page == MAIN)
         {
             game.quit();
@@ -464,7 +466,7 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public void exit()
     {
-        // The menu holds nothing of its own: the images belong to the game.
+        game.saveSettings();
     }
 
     @Override

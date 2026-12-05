@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
  * The LWJGL desktop of the showcase: a GLFW window drawn with OpenGL, with the keyboard and the mouse of GLFW, the
@@ -48,10 +49,17 @@ final class LwjglDesktop
      * @param title The title of the window.
      * @param icon The icon of the window.
      * @param factory The creation of the game.
+     * @param store The store of the saves, {@code null} to keep the settings in memory.
      * @param log The log of the game.
      * @throws IllegalStateException If GLFW or OpenGL cannot start, or the thread is not the main one on macOS.
      */
-    static void run(int width, int height, String title, WindowIcon icon, DesktopLauncher.Factory factory, Log log)
+    static void run(int width,
+                    int height,
+                    String title,
+                    WindowIcon icon,
+                    DesktopLauncher.Factory factory,
+                    SaveStore store,
+                    Log log)
     {
         final LwjglPlatform platform = new LwjglPlatform(width,
                                                          height,
@@ -69,7 +77,7 @@ final class LwjglDesktop
             {
                 game.attachGamepads(slots(gamepads));
             }
-            DesktopLauncher.play(game, log);
+            DesktopLauncher.play(game, store, log);
         }
         finally
         {
