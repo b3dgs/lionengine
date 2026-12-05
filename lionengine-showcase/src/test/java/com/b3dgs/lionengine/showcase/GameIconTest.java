@@ -44,8 +44,9 @@ import com.b3dgs.lionengine.showcase.reef.PearlPuff;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
- * Tests of {@link GameIcon} and of the icon set by {@link DesktopLauncher}: each game has its own 64 by 64 icon, set
- * on a platform with a window, a platform without one left alone (REQ-PLATFORM-003, ADR-0187).
+ * Tests of {@link GameIcon} and of the title and the icon set by {@link DesktopLauncher}: each game has its own 64 by
+ * 64 icon, set with its title on a platform with a window, a platform without one left alone (REQ-PLATFORM-003,
+ * ADR-0187).
  */
 final class GameIconTest
 {
@@ -115,7 +116,7 @@ final class GameIconTest
     }
 
     /**
-     * The launcher sets the icon on a platform with a window, and leaves a platform without one alone.
+     * The launcher sets the title and the icon on a platform with a window, and leaves a platform without one alone.
      */
     @Test
     void testSetIcon()
@@ -125,9 +126,10 @@ final class GameIconTest
         platform.setCapability(WindowAppearance.class, appearance);
         final WindowIcon icon = GameIcon.load(GAMES.get(0));
 
-        DesktopLauncher.setIcon(platform, icon);
+        DesktopLauncher.setAppearance(platform, NeonRally.TITLE, icon);
 
+        assertEquals("Neon Rally", appearance.getTitle());
         assertSame(icon, appearance.getIcon());
-        assertDoesNotThrow(() -> DesktopLauncher.setIcon(create(), icon));
+        assertDoesNotThrow(() -> DesktopLauncher.setAppearance(create(), NeonRally.TITLE, icon));
     }
 }

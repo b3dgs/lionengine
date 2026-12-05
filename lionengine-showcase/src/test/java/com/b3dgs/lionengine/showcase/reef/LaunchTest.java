@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -185,7 +186,7 @@ final class LaunchTest
         });
         try
         {
-            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, ICON, this::create);
+            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -194,6 +195,7 @@ final class LaunchTest
         watcher.join();
 
         assertInstanceOf(AwtPlatform.class, platform.get());
+        assertEquals(PearlPuff.TITLE, platform.get().getCapability(WindowAppearance.class).getTitle());
         assertSame(ICON, platform.get().getCapability(WindowAppearance.class).getIcon());
         assertNull(failure.get(), failure::get);
     }
@@ -214,7 +216,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, ICON, this::create);
+            }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -312,7 +314,7 @@ final class LaunchTest
                      () -> DesktopLauncher.launch(new String[]
                      {
                          "--vulkan"
-                     }, Game.WIDTH, Game.HEIGHT, ICON, this::create));
+                     }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, this::create));
 
         assertNull(game.get());
         assertNull(platform.get());

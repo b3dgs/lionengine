@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  *
  * <p>
  * The wiring of a desktop game: create the platform with the logical frame size and the first display request (a
- * window twice the frame, {@link DisplayOptions#initialRequest(int, int)}), give the window the icon of the game
- * ({@link GameIcon}, ADR-0187), attach its render backend, create the game,
+ * window twice the frame, {@link DisplayOptions#initialRequest(int, int)}), give the window the title and
+ * the icon of the game ({@link GameIcon}, ADR-0187), attach its render backend, create the game,
  * attach the input of the platform to its input state, and open Java Sound on the loop's inbox; without a sound device
  * the game plays silently. The game then runs until the window is closed or the player quits.
  * </p>
@@ -70,36 +70,39 @@ public final class DesktopLauncher
      *            {@value #LWJGL_ARGUMENT}.
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
+     * @param title The title of the window, the name of the game.
      * @param icon The icon of the window, {@link GameIcon#load(Class)}.
      * @param factory The creation of the game.
      * @throws IllegalArgumentException If an argument is not one of the two.
      * @throws IllegalStateException If the environment has no display, or on LWJGL no OpenGL or GLFW.
      */
-    public static void launch(String[] arguments, int width, int height, WindowIcon icon, Factory factory)
+    public static void launch(String[] arguments, int width, int height, String title, WindowIcon icon, Factory factory)
     {
         final boolean lwjgl = isLwjgl(arguments);
         final Log log = new Log();
         if (lwjgl)
         {
-            LwjglDesktop.run(width, height, icon, factory, log);
+            LwjglDesktop.run(width, height, title, icon, factory, log);
         }
         else
         {
-            AwtDesktop.run(width, height, icon, factory, log);
+            AwtDesktop.run(width, height, title, icon, factory, log);
         }
     }
 
     /**
-     * Gives the window of a platform the icon of the game, before the platform starts.
+     * Gives the window of a platform the title and the icon of the game, before the platform starts.
      *
      * @param platform The platform, with the window appearance capability on the desktop.
+     * @param title The title of the game.
      * @param icon The icon of the game.
      */
-    static void setIcon(Platform platform, WindowIcon icon)
+    static void setAppearance(Platform platform, String title, WindowIcon icon)
     {
         final WindowAppearance appearance = platform.getCapability(WindowAppearance.class);
         if (appearance != null)
         {
+            appearance.setTitle(title);
             appearance.setIcon(icon);
         }
     }
