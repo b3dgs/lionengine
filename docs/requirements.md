@@ -355,6 +355,16 @@ Source: [ADR-0189](decisions/0189-save-data-writable-storage-json-writer-and-sav
 | REQ-SAVE-006 | Save files written with the engine helpers declare a `format` and an `int` `version`, and a game refuses a newer version; saving runs on the runtime thread, at the game's checkpoints and on the background event of the lifecycle listener, never in the per-frame path (ADR-0189, ADR-0032, ADR-0147). | Should | VALIDATED | Example saving on the background event of the headless platform (`SaveOnBackgroundExampleTest`); showcase tests counting the writes (`SettingsFileTest`, `SettingsSaveTest` of each game). |
 | REQ-SAVE-007 | The showcase games keep their options, keys, display and CRT choices between runs on the desktop and on Android; a missing, unreadable or newer settings file, or a value no longer offered, gives the defaults without stopping the game (ADR-0189). | Should | VALIDATED | One headless test per game: options restored over the same storage, corrupt, newer and missing files giving the defaults. |
 
+## Tweens, timers and easing
+
+Source: [ADR-0194](decisions/0194-tweens-timers-and-easing-in-core.md), ACCEPTED on 2026-12-05: the rows below were validated by the owner's answers to `OQ-208`. Feature: [`features/timing-and-tweens.md`](features/timing-and-tweens.md).
+
+| ID | Requirement | Priority | Status | Expected verification |
+|---|---|---|---|---|
+| REQ-TWEEN-001 | `core` gives 11 easing curves, each mapping `0` to `0` and `1` to `1`, refusing a fraction outside [0, 1] or `NaN`; all but `BACK_OUT` and `BOUNCE_OUT` stay in [0, 1] and never decrease (ADR-0194). | Must | VALIDATED | Unit tests of each curve at `0`, `0.25`, `0.5`, `0.75` and `1`, monotony and range of the others, each refusal. |
+| REQ-TWEEN-002 | A tween moves a `double` from a value to another over a duration along a curve, advancing only by the seconds it is given, reaching exactly the target at its end, the same whatever the split of the time into steps within `1.0E-9`; it is reusable and allocates nothing after creation (ADR-0194, REQ-LOOP-004, REQ-PERF-001). | Must | VALIDATED | Unit tests of the end, a zero duration, restart, the split of the time; allocation test. |
+| REQ-TWEEN-003 | A timer, one-shot or repeating, counts simulated seconds, returns the number of fires of a step with catch-up for a repeating one, never fires when stopped or finished, and allocates nothing after creation (ADR-0194, ADR-0017). | Must | VALIDATED | Unit tests: 3.5 periods in one step fire 3 times and keep 0.5 period; stopped and one-shot cases; allocation test. |
+
 ## Non-functional requirements
 
 Constraints on Android versions, the DEX toolchain, concurrency, memory management, API compatibility and licenses are fixed by ADR-0012 to ADR-0020 and ADR-0032. Determinism, budgets and desktop support come from [ADR-0024](decisions/0024-determinism-performance-budgets-and-desktop-support.md) and [ADR-0031](decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md).
