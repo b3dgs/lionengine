@@ -373,6 +373,22 @@ final class LwjglPlatformTest
     }
 
     /**
+     * A window whose game sets no icon opens with the engine icon (ADR-0187).
+     */
+    @Test
+    void testEngineIconByDefault()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        final LwjglPlatform platform = create(glfw, LwjglFixtures.WINDOWED, true);
+
+        platform.start(new ManualLoopDriver(), new InboxSpy());
+
+        assertEquals(1, glfw.getIconCalls());
+        assertArrayEquals(WindowIcon.getEngineIcon().getPixels(), glfw.getIcon().getPixels());
+        platform.close();
+    }
+
+    /**
      * The context capability gives the binding of GLFW, generation 1 on the thread of the loop while the window is
      * open, 0 on another thread and once closed, and GLSL 1.20.
      *

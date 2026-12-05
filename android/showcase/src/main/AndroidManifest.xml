@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android showcase (ADR-0145): one activity per game, each a full-window game surface with its own launcher entry. -->
+<!-- Android showcase (ADR-0145): one activity per game, each a full-window game surface with its own launcher entry and
+     its own launcher icon (ADR-0187, drawn by lionengine-showcase/src/assets/generate-icons.py); the application keeps
+     the engine icon of platform-android. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -10,6 +12,7 @@
              wider than the screen is scaled into it. -->
         <activity
             android:name=".NeonRallyAndroid"
+            android:icon="@mipmap/showcase_rally"
             android:label="Neon Rally"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true">
@@ -21,6 +24,7 @@
 
         <activity
             android:name=".PearlPuffAndroid"
+            android:icon="@mipmap/showcase_reef"
             android:label="Pearl Puff"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true">
@@ -32,6 +36,7 @@
 
         <activity
             android:name=".FoxHopAndroid"
+            android:icon="@mipmap/showcase_meadow"
             android:label="Fox Hop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true">
@@ -43,6 +48,7 @@
 
         <activity
             android:name=".StarMothAndroid"
+            android:icon="@mipmap/showcase_nebula"
             android:label="Star Moth"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true">
@@ -54,6 +60,7 @@
 
         <activity
             android:name=".GrimHollowAndroid"
+            android:icon="@mipmap/showcase_hollow"
             android:label="Grim Hollow"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true">

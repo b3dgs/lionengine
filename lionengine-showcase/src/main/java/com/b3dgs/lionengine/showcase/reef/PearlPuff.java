@@ -17,10 +17,11 @@
 package com.b3dgs.lionengine.showcase.reef;
 
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
+import com.b3dgs.lionengine.showcase.GameIcon;
 
 /**
  * Pearl Puff on the desktop: a window, the keyboard and the mouse, and Java Sound, through the
- * {@link DesktopLauncher} of the showcase (REQ-DOC-001).
+ * {@link DesktopLauncher} of the showcase, with the icon of the game (REQ-DOC-001).
  *
  * @since 11.0.0
  */
@@ -49,6 +50,7 @@ public final class PearlPuff
         DesktopLauncher.launch(arguments,
                                Game.WIDTH,
                                Game.HEIGHT,
+                               GameIcon.load(Game.class),
                                (platform, renderer, log) -> Game.create(platform,
                                                                         renderer,
                                                                         System::nanoTime,
