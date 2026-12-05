@@ -21,8 +21,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -31,7 +33,8 @@ import java.util.Set;
  * resources (ADR-0045, REQ-RES-003, REQ-RES-006).
  *
  * <p>
- * Follows the {@link ResourceProvider} contract. A key can be made unreadable to test the
+ * Follows the {@link ResourceProvider} contract, and the writable one when created writable (list and delete included,
+ * {@link WritableProviderContract}). A key can be made unreadable to test the
  * {@link ResourceException.Reason#INACCESSIBLE} path, and {@link #getUnclosed()} tells whether the code under test
  * closed every stream it opened. Published in the {@code resources} test JAR. Thread-safe.
  * </p>
@@ -40,12 +43,31 @@ import java.util.Set;
  */
 public final class FakeResourceProvider implements ResourceProvider
 {
+    /** Message of a refused call on a read-only provider. */
+    private static final String READ_ONLY = "Read-only provider";
+
+    /**
+     * Checks that a key is not {@code null}.
+     *
+     * @param key The key.
+     * @throws IllegalArgumentException If the key is {@code null}.
+     */
+    private static void checkKey(ResourceKey key)
+    {
+        if (key == null)
+        {
+            throw new IllegalArgumentException("Key must not be null");
+        }
+    }
+
     /** Guards the state. */
     private final Object lock = new Object();
     /** Content by key. */
     private final Map<ResourceKey, byte[]> contents = new HashMap<>();
     /** Keys present but unreadable. */
     private final Set<ResourceKey> failures = new HashSet<>();
+    /** Keys that cannot be written. */
+    private final Set<ResourceKey> writeFailures = new HashSet<>();
     /** {@code true} if writing is accepted. */
     private final boolean writable;
     /** Number of read streams opened. */
@@ -88,6 +110,20 @@ public final class FakeResourceProvider implements ResourceProvider
         synchronized (lock)
         {
             failures.add(key);
+        }
+    }
+
+    /**
+     * Makes a key unwritable: {@link #openWrite(ResourceKey)} throws with reason
+     * {@link ResourceException.Reason#INACCESSIBLE} and changes nothing.
+     *
+     * @param key The resource key.
+     */
+    public void failWriteOn(ResourceKey key)
+    {
+        synchronized (lock)
+        {
+            writeFailures.add(key);
         }
     }
 
@@ -159,9 +195,77 @@ public final class FakeResourceProvider implements ResourceProvider
     {
         if (!writable)
         {
-            throw new IllegalStateException("Read-only provider");
+            throw new IllegalStateException(READ_ONLY);
+        }
+        checkKey(key);
+        synchronized (lock)
+        {
+            if (writeFailures.contains(key))
+            {
+                throw new ResourceException(key,
+                                            ResourceException.Reason.INACCESSIBLE,
+                                            new IOException("Unwritable: " + key.path()));
+            }
         }
         return new CommittedOutput(key);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Lists the readable keys and the unreadable ones of {@link #failOn(ResourceKey)}.
+     * </p>
+     */
+    @Override
+    public List<ResourceKey> list(String folder)
+    {
+        if (!writable)
+        {
+            throw new IllegalStateException(READ_ONLY);
+        }
+        if (folder == null)
+        {
+            throw new IllegalArgumentException("Folder must not be null");
+        }
+        final String prefix = folder.isEmpty() ? folder : new ResourceKey(folder).path() + "/";
+        final List<ResourceKey> keys = new ArrayList<>();
+        synchronized (lock)
+        {
+            final Set<ResourceKey> all = new HashSet<>(contents.keySet());
+            all.addAll(failures);
+            for (final ResourceKey key : all)
+            {
+                if (key.path().startsWith(prefix) && key.path().indexOf('/', prefix.length()) < 0)
+                {
+                    keys.add(key);
+                }
+            }
+        }
+        keys.sort((first, second) -> first.path().compareTo(second.path()));
+        return keys;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Deletes a readable key or an unreadable one of {@link #failOn(ResourceKey)}.
+     * </p>
+     */
+    @Override
+    public boolean delete(ResourceKey key)
+    {
+        if (!writable)
+        {
+            throw new IllegalStateException(READ_ONLY);
+        }
+        checkKey(key);
+        synchronized (lock)
+        {
+            final boolean failed = failures.remove(key);
+            return contents.remove(key) != null || failed;
+        }
     }
 
     /**

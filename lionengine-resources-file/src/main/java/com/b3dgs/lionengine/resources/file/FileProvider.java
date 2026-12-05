@@ -17,8 +17,6 @@
 package com.b3dgs.lionengine.resources.file;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
@@ -40,16 +38,14 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  * The provider never reads outside its root: keys cannot contain {@code .} or {@code ..} segments, and a file that
  * resolves outside the root through a symbolic link is present but refused, with reason
  * {@link ResourceException.Reason#INACCESSIBLE}. Thread-safe; it keeps no state but its root. Android games use the
- * Android asset provider instead.
+ * Android asset provider instead. The game's own files (settings, saves) are written with
+ * {@link FileStorageProvider}.
  * </p>
  *
  * @since 11.0.0
  */
 public final class FileProvider implements ResourceProvider
 {
-    /** Key separator. */
-    private static final String SEPARATOR = "/";
-
     /**
      * Checks that a key is not {@code null}.
      *
@@ -64,33 +60,8 @@ public final class FileProvider implements ResourceProvider
         }
     }
 
-    /**
-     * Tells whether a directory has an entry of this exact name.
-     *
-     * @param directory The directory.
-     * @param name The entry name.
-     * @return {@code true} if the directory lists the name with the same case.
-     */
-    private static boolean contains(File directory, String name)
-    {
-        final String[] names = directory.list();
-        if (names != null)
-        {
-            for (final String entry : names)
-            {
-                if (entry.equals(name))
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** Root directory, canonical. */
-    private final File root;
-    /** Canonical path of the root followed by the system separator: every readable file starts with it. */
-    private final String prefix;
+    /** Files under the root. */
+    private final FileRoot files;
 
     /**
      * Creates a provider of the files under a root directory.
@@ -104,15 +75,7 @@ public final class FileProvider implements ResourceProvider
         {
             throw new IllegalArgumentException("Not a directory: " + root);
         }
-        try
-        {
-            this.root = root.getCanonicalFile();
-        }
-        catch (final IOException exception)
-        {
-            throw new IllegalArgumentException("Root without canonical path: " + root, exception);
-        }
-        prefix = this.root.getPath() + File.separator;
+        files = new FileRoot(root);
     }
 
     /**
@@ -122,42 +85,7 @@ public final class FileProvider implements ResourceProvider
      */
     public File getRoot()
     {
-        return root;
-    }
-
-    /**
-     * Returns the file of a key when it exists with the exact case of the key.
-     *
-     * @param key The key.
-     * @return The file, {@code null} if there is no regular file with this exact path.
-     */
-    private File find(ResourceKey key)
-    {
-        final String[] segments = key.path().split(SEPARATOR);
-        File file = root;
-        int found = 0;
-        while (found < segments.length && contains(file, segments[found]))
-        {
-            file = new File(file, segments[found]);
-            found++;
-        }
-        if (found == segments.length && file.isFile())
-        {
-            return file;
-        }
-        return null;
-    }
-
-    /**
-     * Tells whether a file resolves under the root.
-     *
-     * @param file The file.
-     * @return {@code true} if its canonical path is under the root.
-     * @throws IOException If the canonical path cannot be computed.
-     */
-    private boolean isUnderRoot(File file) throws IOException
-    {
-        return file.getCanonicalPath().startsWith(prefix);
+        return files.getRoot();
     }
 
     /**
@@ -169,7 +97,7 @@ public final class FileProvider implements ResourceProvider
     public boolean has(ResourceKey key)
     {
         checkKey(key);
-        return find(key) != null;
+        return files.find(key) != null;
     }
 
     /**
@@ -183,25 +111,7 @@ public final class FileProvider implements ResourceProvider
     public InputStream open(ResourceKey key)
     {
         checkKey(key);
-        final File file = find(key);
-        if (file == null)
-        {
-            throw new ResourceException(key, ResourceException.Reason.MISSING, null);
-        }
-        try
-        {
-            if (!isUnderRoot(file))
-            {
-                throw new ResourceException(key,
-                                            ResourceException.Reason.INACCESSIBLE,
-                                            new IOException("Outside the root: " + file));
-            }
-            return new FileInputStream(file);
-        }
-        catch (final IOException exception)
-        {
-            throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
-        }
+        return files.open(key);
     }
 
     /**
@@ -225,6 +135,6 @@ public final class FileProvider implements ResourceProvider
     @Override
     public OutputStream openWrite(ResourceKey key)
     {
-        throw new IllegalStateException("Read-only provider of files: " + root);
+        throw new IllegalStateException("Read-only provider of files: " + files.getRoot());
     }
 }

@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -160,6 +161,37 @@ final class ResourcesTest
 
         assertFalse(resources.isWritable());
         assertThrows(IllegalStateException.class, () -> resources.openWrite(KEY));
+        assertThrows(IllegalStateException.class, () -> resources.list(""));
+        assertThrows(IllegalStateException.class, () -> resources.delete(KEY));
+    }
+
+    /**
+     * Listing and deleting go to the first writable provider only; a provider placed before it keeps its key and
+     * still wins for reading (ADR-0189).
+     */
+    @Test
+    void testListAndDeleteOnFirstWritable()
+    {
+        final FakeResourceProvider base = new FakeResourceProvider(false);
+        final FakeResourceProvider saves = new FakeResourceProvider(true);
+        final FakeResourceProvider spare = new FakeResourceProvider(true);
+        base.put(KEY, bytes("base"));
+        saves.put(KEY, bytes("saved"));
+        saves.put(OTHER, bytes("other"));
+        spare.put(new ResourceKey("data/spare.json"), bytes("spare"));
+        final Resources resources = new Resources(base, saves, spare);
+
+        assertEquals(List.of(KEY, OTHER), resources.list("data"));
+        assertEquals(List.of(), resources.list(""));
+        assertTrue(resources.delete(KEY));
+        assertFalse(resources.delete(KEY));
+
+        assertFalse(saves.has(KEY));
+        assertEquals("base", read(resources, KEY));
+        assertEquals(List.of(OTHER), resources.list("data"));
+        assertThrows(IllegalArgumentException.class, () -> resources.list(null));
+        assertThrows(IllegalArgumentException.class, () -> resources.list("/data"));
+        assertThrows(IllegalArgumentException.class, () -> resources.delete(null));
     }
 
     /**

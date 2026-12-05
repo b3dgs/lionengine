@@ -16,6 +16,7 @@
  */
 
 /**
- * Filesystem resource provider: maps resource keys under a configured root directory and never escapes it.
+ * Filesystem resource providers: map resource keys under a configured root directory and never escape it; one reads
+ * game data, the other stores the game's files with an atomic replace.
  */
 package com.b3dgs.lionengine.resources.file;

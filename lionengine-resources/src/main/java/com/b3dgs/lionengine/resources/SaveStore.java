@@ -1,0 +1,417 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.resources;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The saves of a game, kept in one writable provider: whole writes with a backup copy, reads with a fallback to the
+ * backup, slots listed and deleted (ADR-0007, ADR-0032, ADR-0189, REQ-SAVE-005).
+ *
+ * <p>
+ * The store alone reads and writes its provider, so that a packaged file of the same key in another provider never
+ * shadows a save; the same provider may also be one of the providers of the game's {@link Resources}. It deals in
+ * bytes: the game encodes a save before {@link #write(ResourceKey, byte[])} (with the JSON writer of {@code core}) and
+ * decodes it in the {@link SaveDecoder} of {@link #read(ResourceKey, SaveDecoder)} (with its JSON reader).
+ * </p>
+ *
+ * <p>
+ * Backup: each key has a backup key, its path followed by {@link #BACKUP_SUFFIX}. A write first copies the current
+ * content of the key, when there is one, to its backup, then writes the new content to the key, each a whole write,
+ * so that after a stop at any point the key or its backup holds a complete earlier content. A read falls back to the
+ * backup when the key is missing, unreadable, longer than the read limit or refused by the decoder, and
+ * {@link #isLastReadFromBackup()} then tells it; the key itself is replaced by the next write only. A key ending with
+ * {@link #BACKUP_SUFFIX} is refused by every method.
+ * </p>
+ *
+ * <p>
+ * Read limit: each copy is read whole, at most {@link #DEFAULT_READ_LIMIT} bytes unless set otherwise at construction;
+ * a longer copy is unreadable, and a longer content is refused by {@link #write(ResourceKey, byte[])}, so that every
+ * content written can be read back.
+ * </p>
+ *
+ * <p>
+ * Threads: every call runs on the runtime thread, synchronously (ADR-0032). A game saves at its checkpoints (an options
+ * menu closed, a level ended, a slot chosen) and when the application goes to the background; on Android the platform
+ * waits at most 200 ms for that delivery (ADR-0147), which bounds the time a save may take there. A store keeps no
+ * resource open between two calls; it allocates per call (streams, arrays, lists) and is never called per frame.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class SaveStore
+{
+    /** Suffix of the backup key of a save; a key ending with it is refused. */
+    public static final String BACKUP_SUFFIX = ".bak";
+    /** Default read limit of a copy, in bytes (1 MiB). */
+    public static final int DEFAULT_READ_LIMIT = 1024 * 1024;
+    /** Largest read limit of a copy, in bytes (16 MiB). */
+    public static final int MAX_READ_LIMIT = 16 * 1024 * 1024;
+
+    /** Key separator. */
+    private static final char SEPARATOR = '/';
+    /** Current segment, never the name of a save. */
+    private static final String CURRENT = ".";
+    /** Parent segment, never the name of a save. */
+    private static final String PARENT = "..";
+    /** Order of the listed keys: by path, as {@link String#compareTo} sorts. */
+    private static final Comparator<ResourceKey> BY_PATH = (first, second) -> first.path().compareTo(second.path());
+
+    /**
+     * Checks the key of a save: not {@code null}, not a backup key.
+     *
+     * @param key The key.
+     * @throws IllegalArgumentException If the key is {@code null} or ends with {@link #BACKUP_SUFFIX}.
+     */
+    private static void checkKey(ResourceKey key)
+    {
+        if (key == null)
+        {
+            throw new IllegalArgumentException("Key must not be null");
+        }
+        if (key.path().endsWith(BACKUP_SUFFIX))
+        {
+            throw new IllegalArgumentException("Key of a backup: " + key.path());
+        }
+    }
+
+    /**
+     * Returns the backup key of a save.
+     *
+     * @param key The key of the save.
+     * @return The backup key.
+     */
+    private static ResourceKey toBackup(ResourceKey key)
+    {
+        return new ResourceKey(key.path() + BACKUP_SUFFIX);
+    }
+
+    /**
+     * Returns the path of the save of a backup path, when it can be the key of a save.
+     *
+     * @param backup The path of a backup key.
+     * @return The path of its save, {@code null} if it cannot be the key of a save: an empty, {@code .} or {@code ..}
+     *         last segment, or itself a backup key.
+     */
+    private static String toSave(String backup)
+    {
+        final String save = backup.substring(0, backup.length() - BACKUP_SUFFIX.length());
+        final String name = save.substring(save.lastIndexOf(SEPARATOR) + 1);
+        final boolean dots = CURRENT.equals(name) || PARENT.equals(name);
+        if (name.isEmpty() || dots || save.endsWith(BACKUP_SUFFIX))
+        {
+            return null;
+        }
+        return save;
+    }
+
+    /** Provider of the saves, writable. */
+    private final ResourceProvider provider;
+    /** Access to the provider alone, for the whole reads. */
+    private final Resources resources;
+    /** Read limit of a copy, in bytes. */
+    private final int readLimit;
+    /** {@code true} if the last read returned the content of the backup. */
+    private boolean lastReadFromBackup;
+
+    /**
+     * Creates a store over a writable provider, with the default read limit ({@link #DEFAULT_READ_LIMIT}).
+     *
+     * @param provider The provider of the saves, read and written by this store alone.
+     * @throws IllegalArgumentException If {@code provider} is {@code null} or not writable.
+     */
+    public SaveStore(ResourceProvider provider)
+    {
+        this(provider, DEFAULT_READ_LIMIT);
+    }
+
+    /**
+     * Creates a store over a writable provider.
+     *
+     * @param provider The provider of the saves, read and written by this store alone.
+     * @param readLimit The largest size of a copy, in bytes, from 1 to {@link #MAX_READ_LIMIT}.
+     * @throws IllegalArgumentException If {@code provider} is {@code null} or not writable, or if {@code readLimit} is
+     *             out of range.
+     */
+    public SaveStore(ResourceProvider provider, int readLimit)
+    {
+        if (provider == null || !provider.isWritable())
+        {
+            throw new IllegalArgumentException("Provider must be writable: " + provider);
+        }
+        if (readLimit < 1 || readLimit > MAX_READ_LIMIT)
+        {
+            throw new IllegalArgumentException("Read limit out of range: " + readLimit);
+        }
+        this.provider = provider;
+        resources = new Resources(provider);
+        this.readLimit = readLimit;
+    }
+
+    /**
+     * Writes a save whole: the current content of the key, when there is one, is first copied to its backup, then the
+     * new content replaces the key. Runtime thread only.
+     *
+     * <p>
+     * After a stop at any point, the key or its backup holds a complete earlier content. When the current content
+     * cannot be read whole within the read limit, nothing is written; deleting the key lets it be written again.
+     * </p>
+     *
+     * @param key The key of the save, for example {@code saves/slot1.json}.
+     * @param data The whole content, at most the read limit; read during the call only, not kept.
+     * @throws IllegalArgumentException If {@code key} is {@code null} or ends with {@link #BACKUP_SUFFIX}, or if
+     *             {@code data} is {@code null} or longer than the read limit; nothing is written.
+     * @throws ResourceException With reason {@link ResourceException.Reason#INACCESSIBLE} and the key that failed, if
+     *             the current content cannot be read whole within the read limit, or a copy cannot be written: the
+     *             key then keeps its content.
+     */
+    public void write(ResourceKey key, byte[] data)
+    {
+        checkKey(key);
+        if (data == null)
+        {
+            throw new IllegalArgumentException("Data must not be null");
+        }
+        if (data.length > readLimit)
+        {
+            throw new IllegalArgumentException("Data longer than the read limit of " + readLimit + " bytes: "
+                                               + data.length);
+        }
+        if (provider.has(key))
+        {
+            writeWhole(toBackup(key), readWhole(key));
+        }
+        writeWhole(key, data);
+    }
+
+    /**
+     * Reads a save: the key, or its backup when the key is missing, unreadable, longer than the read limit or refused
+     * by the decoder. Runtime thread only.
+     *
+     * <p>
+     * Each copy is read whole and handed to the decoder; the value of the first copy decoded is returned, and
+     * {@link #isLastReadFromBackup()} tells whether it is the backup. A read from the backup does not write the key:
+     * the next {@link #write(ResourceKey, byte[])} does.
+     * </p>
+     *
+     * @param <T> The type of the decoded value.
+     * @param key The key of the save.
+     * @param decoder The decoder of the game, given the key read and its whole content.
+     * @return The value decoded from the key, or from its backup.
+     * @throws IllegalArgumentException If {@code key} is {@code null} or ends with {@link #BACKUP_SUFFIX}, or if
+     *             {@code decoder} is {@code null}.
+     * @throws ResourceException With reason {@link ResourceException.Reason#MISSING} and the key if neither the key nor
+     *             its backup exists; when a copy exists and none is decoded, the failure of the key is thrown again
+     *             (or of the backup when only the backup exists), the failure of the other copy added as suppressed:
+     *             {@link ResourceException.Reason#INACCESSIBLE} for a copy unreadable or longer than the read limit,
+     *             otherwise the exception of the decoder itself, such as the definition exception of a corrupt JSON
+     *             save (corrupt content is a decoding error of the game, ADR-0007).
+     */
+    public <T> T read(ResourceKey key, SaveDecoder<T> decoder)
+    {
+        checkKey(key);
+        if (decoder == null)
+        {
+            throw new IllegalArgumentException("Decoder must not be null");
+        }
+        lastReadFromBackup = false;
+        RuntimeException failure = null;
+        if (provider.has(key))
+        {
+            try
+            {
+                return decoder.decode(key, readWhole(key));
+            }
+            // CHECKSTYLE IGNORE LINE: IllegalCatch
+            catch (final RuntimeException exception)
+            {
+                failure = exception;
+            }
+        }
+        final ResourceKey backup = toBackup(key);
+        if (provider.has(backup))
+        {
+            try
+            {
+                final T value = decoder.decode(backup, readWhole(backup));
+                lastReadFromBackup = true;
+                return value;
+            }
+            // CHECKSTYLE IGNORE LINE: IllegalCatch
+            catch (final RuntimeException exception)
+            {
+                failure = combine(failure, exception);
+            }
+        }
+        if (failure == null)
+        {
+            throw new ResourceException(key, ResourceException.Reason.MISSING, null);
+        }
+        throw failure;
+    }
+
+    /**
+     * Tells whether the last {@link #read(ResourceKey, SaveDecoder)} returned the content of the backup, the key being
+     * missing, unreadable, too long or refused by the decoder. A game may tell the player, or write the save again.
+     *
+     * @return {@code true} if the last read returned the backup; {@code false} if it returned the key, failed, or if
+     *         nothing was read yet.
+     */
+    public boolean isLastReadFromBackup()
+    {
+        return lastReadFromBackup;
+    }
+
+    /**
+     * Lists the saves stored directly in a folder: the keys of the provider without the backup keys, plus the key of
+     * a backup whose key is missing (it can be read), sorted by path in ascending {@link String#compareTo} order.
+     * Runtime thread only.
+     *
+     * @param folder The folder: {@code ""} for the root, otherwise a path following the rules of {@link ResourceKey}.
+     * @return The keys of the saves, in a new list owned by the caller; empty if the folder does not exist.
+     * @throws IllegalArgumentException If {@code folder} is {@code null} or not a valid path.
+     */
+    public List<ResourceKey> list(String folder)
+    {
+        if (folder == null)
+        {
+            throw new IllegalArgumentException("Folder must not be null");
+        }
+        final List<ResourceKey> stored = provider.list(folder);
+        final Set<String> paths = new HashSet<>();
+        for (int i = 0; i < stored.size(); i++)
+        {
+            paths.add(stored.get(i).path());
+        }
+        final List<ResourceKey> saves = new ArrayList<>(stored.size());
+        for (int i = 0; i < stored.size(); i++)
+        {
+            final ResourceKey key = stored.get(i);
+            final String path = key.path();
+            if (!path.endsWith(BACKUP_SUFFIX))
+            {
+                saves.add(key);
+            }
+            else
+            {
+                addLostSave(saves, paths, path);
+            }
+        }
+        saves.sort(BY_PATH);
+        return saves;
+    }
+
+    /**
+     * Deletes a save and its backup: the backup first, so that a stop between the two leaves the newest copy.
+     * Runtime thread only.
+     *
+     * @param key The key of the save.
+     * @return {@code true} if the key or its backup existed and was deleted.
+     * @throws IllegalArgumentException If {@code key} is {@code null} or ends with {@link #BACKUP_SUFFIX}.
+     * @throws ResourceException With reason {@link ResourceException.Reason#INACCESSIBLE} and the key that failed, if a
+     *             copy cannot be deleted.
+     */
+    public boolean delete(ResourceKey key)
+    {
+        checkKey(key);
+        final boolean backup = provider.delete(toBackup(key));
+        final boolean save = provider.delete(key);
+        return save || backup;
+    }
+
+    /**
+     * Reads a copy whole, within the read limit.
+     *
+     * @param key The key of the copy.
+     * @return The content, a new array.
+     * @throws ResourceException With reason {@link ResourceException.Reason#MISSING} if the copy does not exist, or
+     *             {@link ResourceException.Reason#INACCESSIBLE} if it cannot be read or is longer than the read limit.
+     */
+    private byte[] readWhole(ResourceKey key)
+    {
+        final byte[] data = resources.readBytes(key, readLimit);
+        if (data.length > readLimit)
+        {
+            throw new ResourceException(key,
+                                        ResourceException.Reason.INACCESSIBLE,
+                                        new IOException("Longer than the read limit of " + readLimit + " bytes"));
+        }
+        return data;
+    }
+
+    /**
+     * Writes a copy whole, through one stream closed at once.
+     *
+     * @param key The key of the copy.
+     * @param data The content.
+     * @throws ResourceException With reason {@link ResourceException.Reason#INACCESSIBLE} if it cannot be written.
+     */
+    private void writeWhole(ResourceKey key, byte[] data)
+    {
+        try (OutputStream output = provider.openWrite(key))
+        {
+            output.write(data);
+        }
+        catch (final IOException exception)
+        {
+            throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
+        }
+    }
+
+    /**
+     * Adds the save of a backup to a list when its key is missing and the backup can be read through it.
+     *
+     * @param saves The listed saves.
+     * @param paths The paths stored in the folder.
+     * @param backup The path of the backup.
+     */
+    private static void addLostSave(List<ResourceKey> saves, Set<String> paths, String backup)
+    {
+        final String save = toSave(backup);
+        if (save != null && !paths.contains(save))
+        {
+            saves.add(new ResourceKey(save));
+        }
+    }
+
+    /**
+     * Combines the failure of a copy with the failure of the key, if any.
+     *
+     * @param key The failure of the key, {@code null} if it was missing.
+     * @param backup The failure of the backup.
+     * @return The failure of the key with the failure of the backup added as suppressed, or the failure of the backup
+     *         when the key was missing.
+     */
+    private static RuntimeException combine(RuntimeException key, RuntimeException backup)
+    {
+        if (key == null)
+        {
+            return backup;
+        }
+        if (key != backup)
+        {
+            key.addSuppressed(backup);
+        }
+        return key;
+    }
+}

@@ -43,13 +43,14 @@ import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 
 /**
- * Contract suite of {@link ResourceProvider} (ADR-0007, ADR-0032, ADR-0045, REQ-RES-001, REQ-RES-003, REQ-RES-005,
- * REQ-RES-006).
+ * Contract suite of {@link ResourceProvider} (ADR-0007, ADR-0032, ADR-0045, ADR-0189, REQ-RES-001, REQ-RES-003,
+ * REQ-RES-005, REQ-RES-006, REQ-SAVE-002).
  *
  * <p>
  * Published in the {@code resources} test JAR: every provider binds it by extending this class and creating a provider
  * that holds the given content, so that all providers behave the same for the code that reads through them. Writing is
- * checked according to {@link ResourceProvider#isWritable()}.
+ * checked according to {@link ResourceProvider#isWritable()}: a read-only provider refuses writing, listing and
+ * deleting; a writable provider binds {@link WritableProviderContract}, which extends this suite.
  * </p>
  *
  * @since 11.0.0
@@ -237,6 +238,27 @@ public abstract class ResourceProviderContract
         assertTrue(provider.has(ABSENT));
         assertArrayEquals(created, readAll(provider.open(ABSENT)));
         assertArrayEquals(replaced, readAll(provider.open(ROOT)));
+    }
+
+    /**
+     * A read-only provider refuses listing and deleting, and keeps its content; a writable one lists and deletes
+     * ({@link WritableProviderContract}).
+     */
+    @Test
+    void testListAndDeleteRefusedWhenReadOnly()
+    {
+        final ResourceProvider provider = createProvider(content());
+        if (provider.isWritable())
+        {
+            assertTrue(provider.list("").contains(ROOT));
+            return;
+        }
+
+        assertThrows(IllegalStateException.class, () -> provider.list(""));
+        assertThrows(IllegalStateException.class, () -> provider.list("dir"));
+        assertThrows(IllegalStateException.class, () -> provider.delete(ROOT));
+        assertTrue(provider.has(ROOT));
+        assertArrayEquals(content().get(ROOT), readAll(provider.open(ROOT)));
     }
 
     /**
