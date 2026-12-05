@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
 import com.b3dgs.lionengine.input.sdl.SdlGamepads;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
@@ -44,16 +45,18 @@ final class LwjglDesktop
      *
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
+     * @param icon The icon of the window.
      * @param factory The creation of the game.
      * @param log The log of the game.
      * @throws IllegalStateException If GLFW or OpenGL cannot start, or the thread is not the main one on macOS.
      */
-    static void run(int width, int height, DesktopLauncher.Factory factory, Log log)
+    static void run(int width, int height, WindowIcon icon, DesktopLauncher.Factory factory, Log log)
     {
         final LwjglPlatform platform = new LwjglPlatform(width,
                                                          height,
                                                          DisplayOptions.initialRequest(width, height),
                                                          log.getSink());
+        DesktopLauncher.setIcon(platform, icon);
         final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());
         final Showcase game = factory.create(platform, renderer, log);
         final GlfwInput input = new GlfwInput(platform, game.getInbox());

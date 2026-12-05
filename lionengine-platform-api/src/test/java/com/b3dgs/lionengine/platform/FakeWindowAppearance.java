@@ -26,11 +26,11 @@ public final class FakeWindowAppearance implements WindowAppearance
 {
     /** Title. */
     private String title = "";
-    /** Icon. */
-    private WindowIcon icon;
+    /** Icon, the engine icon until one is set (ADR-0186). */
+    private WindowIcon icon = WindowIcon.getEngineIcon();
 
     /**
-     * Creates an appearance with no title and no icon.
+     * Creates an appearance with no title and the engine icon.
      */
     public FakeWindowAppearance()
     {

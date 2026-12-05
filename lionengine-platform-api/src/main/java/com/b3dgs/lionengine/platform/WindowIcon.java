@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.platform;
 
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
 
 /**
@@ -27,10 +30,37 @@ import java.util.Arrays;
  * decoders of {@code graphics} and gives the pixels. Immutable and thread-safe.
  * </p>
  *
+ * <p>
+ * {@link #getEngineIcon()} is the LionEngine icon, which a window of the engine shows until the game gives its own
+ * (ADR-0186).
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class WindowIcon
 {
+    /** Side of the engine icon, in pixels. */
+    private static final int ENGINE_SIDE = 64;
+    /** Resource of the engine icon: 64 by 64 big-endian ARGB values, row by row, no header. */
+    private static final String ENGINE_RESOURCE = "lionengine-icon.argb";
+
+    /**
+     * Returns the LionEngine icon: the default icon of a window of the engine, shown until the game sets its own
+     * (ADR-0186).
+     *
+     * <p>
+     * A 64 by 64 picture of the lion head of {@code docs/logo/lionengine-icon.svg}, read once from the resources of
+     * {@code platform-api}; the same instance is returned on every call.
+     * </p>
+     *
+     * @return The engine icon (never {@code null}).
+     * @since 11.0.0
+     */
+    public static WindowIcon getEngineIcon()
+    {
+        return EngineIcon.INSTANCE;
+    }
+
     /** Width in pixels. */
     private final int width;
     /** Height in pixels. */
@@ -93,5 +123,50 @@ public final class WindowIcon
     public int[] getPixels()
     {
         return pixels.clone();
+    }
+
+    /**
+     * Holder of the engine icon, read at its first use.
+     */
+    private static final class EngineIcon
+    {
+        /** The engine icon. */
+        private static final WindowIcon INSTANCE = readEngineIcon();
+
+        /**
+         * Reads the engine icon from the resources.
+         *
+         * @return The engine icon.
+         * @throws IllegalStateException If the resource is missing or truncated.
+         */
+        private static WindowIcon readEngineIcon()
+        {
+            final int[] argb = new int[ENGINE_SIDE * ENGINE_SIDE];
+            try (InputStream input = WindowIcon.class.getResourceAsStream(ENGINE_RESOURCE))
+            {
+                if (input == null)
+                {
+                    throw new IllegalStateException("Engine icon missing: " + ENGINE_RESOURCE);
+                }
+                final DataInputStream data = new DataInputStream(input);
+                for (int i = 0; i < argb.length; i++)
+                {
+                    argb[i] = data.readInt();
+                }
+            }
+            catch (final IOException exception)
+            {
+                throw new IllegalStateException("Engine icon unreadable: " + ENGINE_RESOURCE, exception);
+            }
+            return new WindowIcon(ENGINE_SIDE, ENGINE_SIDE, argb);
+        }
+
+        /**
+         * Private constructor.
+         */
+        private EngineIcon()
+        {
+            throw new UnsupportedOperationException();
+        }
     }
 }

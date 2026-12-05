@@ -34,6 +34,11 @@ package com.b3dgs.lionengine.platform;
  * has no per-window icon (macOS, which takes it from the application bundle, and Wayland), and that is not an error.
  * </p>
  *
+ * <p>
+ * A window always has an icon: until the game sets its own, it shows the engine icon,
+ * {@link WindowIcon#getEngineIcon()} (ADR-0186).
+ * </p>
+ *
  * @since 11.0.0
  */
 public interface WindowAppearance
@@ -64,7 +69,7 @@ public interface WindowAppearance
     /**
      * Returns the icon last given.
      *
-     * @return The icon, {@code null} until one is set.
+     * @return The icon, the engine icon {@link WindowIcon#getEngineIcon()} until one is set (never {@code null}).
      */
     WindowIcon getIcon();
 }

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ final class LwjglAppearanceTest extends WindowAppearanceContract
     }
 
     /**
-     * Nothing is applied until something is set, and each value is applied once.
+     * The engine icon is applied first, the title only once set, and each value is applied once (ADR-0186).
      */
     @Test
     void testApply()
@@ -50,7 +51,8 @@ final class LwjglAppearanceTest extends WindowAppearanceContract
 
         appearance.apply(glfw, WINDOW);
         assertEquals(0, glfw.getTitleCalls());
-        assertEquals(0, glfw.getIconCalls());
+        assertEquals(1, glfw.getIconCalls());
+        assertArrayEquals(WindowIcon.getEngineIcon().getPixels(), glfw.getIcon().getPixels());
 
         appearance.setTitle("Fox Hop");
         appearance.setIcon(new WindowIcon(1, 1, new int[]
@@ -62,7 +64,7 @@ final class LwjglAppearanceTest extends WindowAppearanceContract
 
         assertEquals("Fox Hop", glfw.getTitle());
         assertEquals(1, glfw.getTitleCalls());
-        assertEquals(1, glfw.getIconCalls());
+        assertEquals(2, glfw.getIconCalls());
         assertEquals(0xFF010203, glfw.getIcon().getPixels()[0]);
 
         appearance.setTitle("Fox Hop 2");
@@ -70,6 +72,6 @@ final class LwjglAppearanceTest extends WindowAppearanceContract
 
         assertEquals("Fox Hop 2", glfw.getTitle());
         assertEquals(2, glfw.getTitleCalls());
-        assertEquals(1, glfw.getIconCalls());
+        assertEquals(2, glfw.getIconCalls());
     }
 }

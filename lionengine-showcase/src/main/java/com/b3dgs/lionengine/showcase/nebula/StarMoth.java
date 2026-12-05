@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.nebula;
 
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
+import com.b3dgs.lionengine.showcase.GameIcon;
 
 /**
  * Star Moth on the desktop: a window, the keyboard and the mouse, and Java Sound, through the {@link DesktopLauncher}
@@ -49,6 +50,7 @@ public final class StarMoth
         DesktopLauncher.launch(arguments,
                                Game.WIDTH,
                                Game.HEIGHT,
+                               GameIcon.load(Game.class),
                                (platform, renderer, log) -> Game.create(platform, renderer, System::nanoTime, log));
     }
 }

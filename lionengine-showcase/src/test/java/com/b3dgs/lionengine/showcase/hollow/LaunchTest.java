@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -30,10 +31,13 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.WindowAppearance;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
+import com.b3dgs.lionengine.showcase.GameIcon;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
@@ -47,6 +51,8 @@ import com.b3dgs.lionengine.showcase.DesktopLauncher;
 @Tag("platform")
 final class LaunchTest
 {
+    /** Icon of the game. */
+    private static final WindowIcon ICON = GameIcon.load(Game.class);
     /** Longest wait, in nanoseconds. */
     private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(20L);
     /** Pause between two checks, in nanoseconds. */
@@ -146,7 +152,7 @@ final class LaunchTest
         final Thread watcher = watch();
         try
         {
-            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, this::create);
+            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, ICON, this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -155,6 +161,7 @@ final class LaunchTest
         watcher.join();
 
         assertInstanceOf(AwtPlatform.class, platform.get());
+        assertSame(ICON, platform.get().getCapability(WindowAppearance.class).getIcon());
         assertNull(failure.get(), failure::get);
     }
 
@@ -173,7 +180,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, this::create);
+            }, Game.WIDTH, Game.HEIGHT, ICON, this::create);
         }
         catch (final IllegalStateException exception)
         {

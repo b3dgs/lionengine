@@ -162,6 +162,14 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- ADR-0186: the fake window appearance, for the icon tests. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- ADR-0121: the virtual gamepads of the input-sdl test JAR, for the launch tests. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

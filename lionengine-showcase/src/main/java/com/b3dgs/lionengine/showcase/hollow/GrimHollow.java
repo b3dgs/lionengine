@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
+import com.b3dgs.lionengine.showcase.GameIcon;
 
 /**
  * Grim Hollow on the desktop: a window, the keyboard and the mouse, and Java Sound, through the {@link DesktopLauncher}
@@ -49,6 +50,7 @@ public final class GrimHollow
         DesktopLauncher.launch(arguments,
                                Game.WIDTH,
                                Game.HEIGHT,
+                               GameIcon.load(Game.class),
                                (platform, renderer, log) -> Game.create(platform, renderer, System::nanoTime, log));
     }
 }

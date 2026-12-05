@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.awt.AwtInput;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 
@@ -33,16 +34,18 @@ final class AwtDesktop
      *
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
+     * @param icon The icon of the window.
      * @param factory The creation of the game.
      * @param log The log of the game.
      * @throws IllegalStateException If the environment has no display.
      */
-    static void run(int width, int height, DesktopLauncher.Factory factory, Log log)
+    static void run(int width, int height, WindowIcon icon, DesktopLauncher.Factory factory, Log log)
     {
         final AwtPlatform platform = new AwtPlatform(width,
                                                      height,
                                                      DisplayOptions.initialRequest(width, height),
                                                      log.getSink());
+        DesktopLauncher.setIcon(platform, icon);
         final AwtRenderBackend renderer = new AwtRenderBackend(platform);
         final Showcase game = factory.create(platform, renderer, log);
         final AwtInput input = new AwtInput(platform, game.getInbox());

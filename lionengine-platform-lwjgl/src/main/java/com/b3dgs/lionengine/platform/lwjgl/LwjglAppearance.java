@@ -26,22 +26,23 @@ import com.b3dgs.lionengine.platform.WindowIcon;
  * GLFW windows are used on the thread that runs the loop only, so the values given by another thread, or before the
  * window exists, are kept and applied by {@link #apply(Glfw, long)}, which the platform calls on the loop thread when
  * the window opens and at each frame boundary. Thread-safe. GLFW ignores the icon where the window system has no
- * per-window icon (macOS, Wayland): that is not an error (ADR-0139).
+ * per-window icon (macOS, Wayland): that is not an error (ADR-0139). The icon is the engine icon until the game sets
+ * its own, applied when the window opens (ADR-0186).
  * </p>
  */
 final class LwjglAppearance implements WindowAppearance
 {
     /** Title. */
     private String title = "";
-    /** Icon. */
-    private WindowIcon icon;
+    /** Icon, the engine icon until one is set (ADR-0186). */
+    private WindowIcon icon = WindowIcon.getEngineIcon();
     /** {@code true} if the title changed since it was applied. */
     private boolean titleChanged;
     /** {@code true} if the icon changed since it was applied. */
-    private boolean iconChanged;
+    private boolean iconChanged = true;
 
     /**
-     * Creates an appearance with no title and no icon.
+     * Creates an appearance with no title and the engine icon.
      */
     LwjglAppearance()
     {

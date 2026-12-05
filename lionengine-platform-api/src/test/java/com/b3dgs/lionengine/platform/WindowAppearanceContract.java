@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.platform;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -29,8 +28,8 @@ import org.junit.jupiter.api.Test;
  *
  * <p>
  * Published in the {@code platform-api} test JAR: an implementation binds it by extending this class and creating an
- * appearance with no title and no icon set. The values given are read back as they were given; what the window system
- * does with them is checked by the platform tests of each implementation.
+ * appearance with no title and no icon set by the game. The values given are read back as they were given; what the
+ * window system does with them is checked by the platform tests of each implementation.
  * </p>
  *
  * @since 11.0.0
@@ -45,7 +44,7 @@ public abstract class WindowAppearanceContract
     protected abstract WindowAppearance createAppearance();
 
     /**
-     * Nothing is set at first: an empty title and no icon.
+     * Nothing is set at first: an empty title and the engine icon (ADR-0186).
      */
     @Test
     void testInitial()
@@ -53,7 +52,7 @@ public abstract class WindowAppearanceContract
         final WindowAppearance appearance = createAppearance();
 
         assertEquals("", appearance.getTitle());
-        assertNull(appearance.getIcon());
+        assertSame(WindowIcon.getEngineIcon(), appearance.getIcon());
     }
 
     /**

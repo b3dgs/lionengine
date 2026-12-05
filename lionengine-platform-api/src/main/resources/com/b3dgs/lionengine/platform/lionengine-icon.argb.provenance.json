@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Chromium through Playwright, rasterizing docs/logo/lionengine-icon.svg at 64 by 64 pixels, then Python 3 with Pillow 13.0.0 writing the pixels as big-endian 0xAARRGGBB values, row by row from the top left, without header",
+  "model": "none: a rasterization of the repository's own logo (docs/logo/README.md), no generative image model, no third-party material",
+  "date": "2026-12-05",
+  "comment": "The engine icon, WindowIcon.getEngineIcon(): the default icon of every window of the engine (ADR-0186). The same rasterization at 192 by 192 pixels is the default Android launcher icon, android/platform-android/src/main/res/mipmap-xxxhdpi/lionengine_icon.png."
+}

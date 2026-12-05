@@ -128,6 +128,27 @@ final class AwtPlatformWindowTest
     }
 
     /**
+     * A window whose game sets no icon opens with the engine icon (ADR-0186).
+     */
+    @Test
+    void testEngineIconByDefault()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK, true);
+        final InboxSpy inbox = new InboxSpy();
+
+        platform.start(new StoppingDriver(inbox, Integer.MAX_VALUE, null), inbox);
+        AwtFixtures.flush();
+        platform.iterate();
+
+        final BufferedImage icon = (BufferedImage) platform.getWindow().getFrame().getIconImage();
+        final WindowIcon engine = WindowIcon.getEngineIcon();
+        assertEquals(engine.getWidth(), icon.getWidth());
+        assertEquals(engine.getHeight(), icon.getHeight());
+        final int middle = engine.getWidth() / 2;
+        assertEquals(engine.getPixels()[middle * engine.getWidth() + middle], icon.getRGB(middle, middle));
+    }
+
+    /**
      * The title and the icon set before the start are those of the window, and a later change reaches it (ADR-0139).
      */
     @Test
