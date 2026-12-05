@@ -142,7 +142,8 @@ final class Court
     }
 
     /**
-     * Advances the animations and the shake by one update step.
+     * Advances the animations and the shake by one update step; each scene that draws the court calls it at each of its
+     * steps.
      *
      * @param seconds The step duration, in seconds.
      */
@@ -166,6 +167,16 @@ final class Court
     {
         camera.shake(amplitude, Tuning.SHAKE_FREQUENCY, duration);
         assets.getFlash().start(color & RGB, duration, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+    }
+
+    /**
+     * Returns the frame of the grid scrolling.
+     *
+     * @return The frame, from {@code 0} to {@code 7}.
+     */
+    int getGridFrame()
+    {
+        return grid.getFrame();
     }
 
     /**

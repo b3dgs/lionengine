@@ -143,7 +143,7 @@ final class TouchGameTest
     @Test
     void testFinger()
     {
-        game.getSettings().cycleMotion(1);
+        game.getSettings().cycleSmoothness(-1);
         tap(Key.ENTER);
         final Match match = getMatch();
         final InputState input = game.getInput();

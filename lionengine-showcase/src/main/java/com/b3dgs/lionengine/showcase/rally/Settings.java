@@ -94,13 +94,47 @@ final class Settings
         }
     }
 
-    /** How the paddles of the players move. */
-    enum Motion
+    /**
+     * How smoothly the paddles of the players move: the rate at which a paddle closes the distance to the mouse, and
+     * the largest change of its speed; the higher, the later the paddle follows.
+     */
+    enum Smoothness
     {
         /** At once at full speed, and onto the mouse. */
-        DIRECT,
-        /** With acceleration and easing. */
-        SMOOTH
+        OFF(0.0, 0.0),
+        /** Slightly eased: the paddle follows almost at once. */
+        LOW(Tuning.LOW_FOLLOW, Tuning.LOW_ACCELERATION),
+        /** Eased. */
+        MEDIUM(Tuning.MEDIUM_FOLLOW, Tuning.MEDIUM_ACCELERATION),
+        /** Strongly eased: the paddle glides. */
+        HIGH(Tuning.HIGH_FOLLOW, Tuning.HIGH_ACCELERATION);
+
+        /** Rate at which the paddle closes the distance to the mouse, per second; unused when {@link #OFF}. */
+        final double follow;
+        /** Largest change of the speed, in court units per second squared; unused when {@link #OFF}. */
+        final double acceleration;
+
+        /**
+         * Creates a smoothness.
+         *
+         * @param follow The rate at which the paddle closes the distance to the mouse.
+         * @param acceleration The largest change of the speed.
+         */
+        Smoothness(double follow, double acceleration)
+        {
+            this.follow = follow;
+            this.acceleration = acceleration;
+        }
+
+        /**
+         * Tells whether the paddle is eased.
+         *
+         * @return {@code false} for {@link #OFF}.
+         */
+        boolean isSmooth()
+        {
+            return this != OFF;
+        }
     }
 
     /** Paddle length, fixed or shrinking at each return. */
@@ -185,16 +219,16 @@ final class Settings
     private Difficulty difficulty = Difficulty.NORMAL;
     /** Game speed. */
     private Speed speed = Speed.STANDARD;
-    /** Motion of the paddles. */
-    private Motion motion = Motion.SMOOTH;
+    /** Smoothness of the paddles. */
+    private Smoothness smoothness = Smoothness.LOW;
     /** Paddle length. */
     private Length length = Length.NORMAL;
     /** View of the court. */
     private View view = View.HORIZONTAL;
 
     /**
-     * Creates the default settings: against the normal computer, standard speed, smooth normal paddles, horizontal
-     * view, arrows and space.
+     * Creates the default settings: against the normal computer, standard speed, slightly smooth normal paddles,
+     * horizontal view, arrows and space.
      */
     Settings()
     {
@@ -232,13 +266,13 @@ final class Settings
     }
 
     /**
-     * Changes the motion of the paddles.
+     * Changes the smoothness of the paddles.
      *
      * @param step {@code 1} for the next one, {@code -1} for the previous one.
      */
-    void cycleMotion(int step)
+    void cycleSmoothness(int step)
     {
-        motion = cycle(motion, step);
+        smoothness = cycle(smoothness, step);
     }
 
     /**
@@ -300,13 +334,13 @@ final class Settings
     }
 
     /**
-     * Returns the motion of the paddles.
+     * Returns the smoothness of the paddles.
      *
-     * @return The motion.
+     * @return The smoothness.
      */
-    Motion getMotion()
+    Smoothness getSmoothness()
     {
-        return motion;
+        return smoothness;
     }
 
     /**

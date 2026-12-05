@@ -173,9 +173,9 @@ final class LaunchTest
         final Thread watcher = watch(() ->
         {
             final MenuScene menu = (MenuScene) game.get().getScenes().getActive();
-            if (menu.size() != MenuOption.values().length || !game.get().getControls().getSeats().getLabel().isEmpty())
+            if (!MenuOption.CRT.isAvailable(game.get()) || !game.get().getControls().getSeats().getLabel().isEmpty())
             {
-                failure.set("The AWT platform lacks the CRT rows or offers gamepads: " + menu.size());
+                failure.set("The AWT platform lacks the CRT option or offers gamepads: " + menu.getPage());
             }
         });
         try
@@ -230,9 +230,9 @@ final class LaunchTest
     {
         final Game running = game.get();
         final MenuScene menu = (MenuScene) running.getScenes().getActive();
-        if (!running.getDisplay().hasCrt() || menu.size() != MenuOption.values().length)
+        if (!running.getDisplay().hasCrt() || !MenuOption.CRT.isAvailable(running))
         {
-            failure.set("The CRT is not offered in the menu: " + menu.size() + " rows");
+            failure.set("The CRT is not offered in the menu: " + menu.getPage());
             return;
         }
         if (running.getControls().getSeats().getLabel().isEmpty())

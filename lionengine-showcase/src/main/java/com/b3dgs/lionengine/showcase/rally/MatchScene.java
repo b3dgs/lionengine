@@ -83,6 +83,7 @@ final class MatchScene implements Scene
     @Override
     public void update(double stepSeconds)
     {
+        game.getCourt().update(stepSeconds);
         final Controls controls = game.getControls();
         if (controls.getInput().wasPressed(Controls.BACK) || match.isOver() && isAgainAsked(controls))
         {
