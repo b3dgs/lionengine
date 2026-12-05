@@ -98,7 +98,7 @@ jobs:
             never delete an open-question row.
             Then run `python3 -I scripts/check-docs.py` and fix what it reports.
             You are already on branch packet/issue-${{ github.event.issue.number }}. Commit your changes on this branch with
-            `git add` and `git commit` (English message referencing the REQ/ADR identifiers), then `git push origin
+            `git add` and `git commit` (English Conventional Commits message, for example `docs(adr): record the decision`, with a `Refs:` footer listing the REQ/ADR identifiers), then `git push origin
             packet/issue-${{ github.event.issue.number }}`. Then open a pull request from that branch into `${{ github.event.repository.default_branch }}`
             (the repository default branch; there is no `main` branch, do not look for one or mention it)
             referencing the issue with `gh pr create --base ${{ github.event.repository.default_branch }} --head packet/issue-${{ github.event.issue.number }}`. Comment on the

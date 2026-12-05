@@ -136,7 +136,7 @@ Reading order:
 7. [`docs/architecture/modules.md`](docs/architecture/modules.md) — modules and their dependencies.
 8. [`docs/architecture/interfaces.md`](docs/architecture/interfaces.md) — public types per module and the contracts that cross modules.
 9. [`docs/architecture/contracts.md`](docs/architecture/contracts.md) — cross-cutting contracts.
-10. [`docs/conventions.md`](docs/conventions.md) — code conventions.
+10. [`docs/conventions.md`](docs/conventions.md) — code conventions, commit and pull request title format.
 11. [`docs/implementation-guide.md`](docs/implementation-guide.md) — how to write code that passes the quality gates.
 12. [`docs/testing.md`](docs/testing.md) — test strategy.
 13. [`docs/android-compatibility.md`](docs/android-compatibility.md) — Android/DEX verification checklist.

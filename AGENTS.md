@@ -69,7 +69,8 @@ Tests must not depend on a real display, a physical audio device or a native win
 ## 6. Commits and batches
 
 - One batch (see `docs/templates/FEATURE-TEMPLATE.md`) corresponds to one reviewable change set.
-- Reference the relevant `REQ-*` and `ADR-NNNN` identifiers in commit messages and pull requests.
+- Write commit messages and pull request titles as [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`, English, imperative; a squash merge turns the pull request title into the commit message): types, scopes, breaking changes and footers are in [`docs/conventions.md`](docs/conventions.md), "Commits and pull requests".
+- Reference the relevant `REQ-*` and `ADR-NNNN` identifiers in a `Refs:` footer of commit messages and in pull requests.
 - Do not mix a functional change with a mass reformatting or reorganization.
 - Branches and pull requests: the version 11 rewrite lives on `rewrite/v11`, the default branch. Start every branch from `origin/rewrite/v11` and open every pull request against `rewrite/v11`. Never target `master`, which holds the previous engine line: a squash merge of a v11 branch into it replaces its whole tree. Check the base of a pull request before merging it.
 
