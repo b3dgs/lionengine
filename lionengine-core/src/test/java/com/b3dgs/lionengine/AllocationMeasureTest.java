@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link AllocationMeasure}: the warm-up ends after rounds in a row without allocation, the smallest measured
- * round is kept, the tolerance stops the measure, and the counter of the JVM is read (ADR-0030, testing.md).
+ * round is kept, the tolerance stops the measure, a result over the tolerance waits for the JIT compiler to be idle, and
+ * the counter of the JVM is read (ADR-0030, ADR-0181, testing.md).
  */
 final class AllocationMeasureTest
 {
@@ -71,8 +72,78 @@ final class AllocationMeasureTest
         }
     }
 
+    /**
+     * A round whose allocation ends with the compilation: it allocates 1,000 bytes until the compiler was read as
+     * having compiled {@code busyReads} times, then nothing. Its clock advances by one millisecond per reading.
+     */
+    private static final class Compiling implements LongSupplier, AllocationMeasure.Jit
+    {
+        /** Readings of the compilation time that see it move. */
+        private final int busyReads;
+        /** Readings of the compilation time so far. */
+        private int reads;
+        /** Time, in nanoseconds. */
+        private long nanos;
+
+        /**
+         * Creates the fake.
+         *
+         * @param busyReads The readings of the compilation time that see it move, a large number for a compiler that
+         *            never rests.
+         */
+        Compiling(int busyReads)
+        {
+            this.busyReads = busyReads;
+        }
+
+        @Override
+        public long getAsLong()
+        {
+            return reads < busyReads ? ALLOCATED : 0L;
+        }
+
+        @Override
+        public long getCompilationMillis()
+        {
+            reads++;
+            return Math.min(reads, busyReads);
+        }
+
+        @Override
+        public long getNanos()
+        {
+            nanos += 1_000_000L;
+            return nanos;
+        }
+
+        /**
+         * Returns the time.
+         *
+         * @return The time, in nanoseconds.
+         */
+        long getTime()
+        {
+            return nanos;
+        }
+    }
+
+    /** Bytes a round allocates while the compiler works. */
+    private static final long ALLOCATED = 1_000L;
+
     /** Where a round stores what it allocates, so that the allocation is kept. */
     private Object sink;
+
+    /**
+     * Measures with a compiler that never compiled.
+     *
+     * @param round The round.
+     * @param tolerance The tolerance.
+     * @return The bytes.
+     */
+    private static long steady(LongSupplier round, long tolerance)
+    {
+        return AllocationMeasure.steadyState(round, tolerance, new Compiling(0));
+    }
 
     /**
      * Regression: a round without allocation followed by compilations in three rounds in a row, the sequence that
@@ -85,7 +156,7 @@ final class AllocationMeasureTest
     {
         final Script script = new Script(500L, 0L, 344L, 72L, 464L);
 
-        assertEquals(0L, AllocationMeasure.steadyState(script, STRICT));
+        assertEquals(0L, steady(script, STRICT));
         assertEquals(5 + AllocationMeasure.QUIET_ROUNDS + 1, script.getRounds());
     }
 
@@ -97,7 +168,7 @@ final class AllocationMeasureTest
     {
         final Script script = new Script();
 
-        assertEquals(0L, AllocationMeasure.steadyState(script, STRICT));
+        assertEquals(0L, steady(script, STRICT));
         assertEquals(AllocationMeasure.QUIET_ROUNDS + 1, script.getRounds());
     }
 
@@ -118,8 +189,8 @@ final class AllocationMeasureTest
         values[AllocationMeasure.WARM_UP_ROUNDS + 2] = 250L;
         final Script script = new Script(values);
 
-        assertEquals(200L, AllocationMeasure.steadyState(script, STRICT));
-        assertEquals(values.length, script.getRounds());
+        assertEquals(200L, steady(script, STRICT));
+        assertTrue(script.getRounds() >= values.length);
     }
 
     /**
@@ -130,8 +201,47 @@ final class AllocationMeasureTest
     {
         final Script script = new Script(0L, 0L, 0L, 500L, 100L);
 
-        assertEquals(500L, AllocationMeasure.steadyState(script, 1_024L));
+        assertEquals(500L, steady(script, 1_024L));
         assertEquals(AllocationMeasure.QUIET_ROUNDS + 1, script.getRounds());
+    }
+
+    /**
+     * Regression: the drawing code of the AWT frame was still being compiled after the warm-up of a loaded runner
+     * (78,080 bytes a round over the tolerance, seen on a runner of the CI): a result over the tolerance goes on while
+     * the compiler compiles, then measures again.
+     */
+    @Test
+    void testCompilationAfterWarmUp()
+    {
+        final Compiling compiling = new Compiling(50);
+
+        assertEquals(0L, AllocationMeasure.steadyState(compiling, STRICT, compiling));
+    }
+
+    /**
+     * A round that allocates while the compiler is idle is a real allocation: it is kept, after the idle wait only.
+     */
+    @Test
+    void testAllocationWithIdleCompiler()
+    {
+        final Compiling compiling = new Compiling(0);
+        final LongSupplier always = () -> ALLOCATED;
+
+        assertEquals(ALLOCATED, AllocationMeasure.steadyState(always, STRICT, compiling));
+        assertTrue(compiling.getTime() < AllocationMeasure.IDLE_MILLIS * 1_000_000L * 2L);
+    }
+
+    /**
+     * A compiler that never rests does not hold the measure beyond the limit.
+     */
+    @Test
+    void testCompilerNeverIdle()
+    {
+        final Compiling compiling = new Compiling(Integer.MAX_VALUE);
+        final LongSupplier always = () -> ALLOCATED;
+
+        assertEquals(ALLOCATED, AllocationMeasure.steadyState(always, STRICT, compiling));
+        assertTrue(compiling.getTime() >= AllocationMeasure.SETTLE_SECONDS * 1_000_000_000L);
     }
 
     /**

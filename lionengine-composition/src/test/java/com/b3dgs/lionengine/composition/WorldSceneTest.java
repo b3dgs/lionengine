@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.WavWriter;
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.Image;
@@ -534,7 +535,9 @@ final class WorldSceneTest
     }
 
     /**
-     * A step and a frame of a scene with every part allocate nothing beyond the view transforms of the cameras.
+     * A step and a frame of a scene with every part allocate nothing beyond the view transforms of the cameras. The
+     * baseline keeps its transforms, as the scene does: a transform that stays in the method is replaced by scalars once
+     * the code is compiled, which would make the baseline depend on the compiler.
      */
     @Test
     void testNoAllocation()
@@ -548,11 +551,15 @@ final class WorldSceneTest
                                            .build();
         scene.enter();
         final double[] sink = new double[1];
+        final ViewTransform[] kept = new ViewTransform[1];
         final long baseline = AllocationMeasure.steadyState(() ->
         {
             for (int i = 0; i < ROUNDS; i++)
             {
-                sink[0] += left.getViewTransform(1.0).scale() + right.getViewTransform(1.0).scale();
+                kept[0] = left.getViewTransform(1.0);
+                sink[0] += kept[0].scale();
+                kept[0] = right.getViewTransform(1.0);
+                sink[0] += kept[0].scale();
             }
         }, ALLOCATION_TOLERANCE);
         final long allocated = AllocationMeasure.steadyState(() ->

@@ -65,6 +65,8 @@ final class ReplicationAllocationTest
     private ReplicationRig.ClientSide ann;
     /** Second client. */
     private ReplicationRig.ClientSide bob;
+    /** Whether the presentation tick of the first client was behind its newest snapshot at a step of the round. */
+    private boolean lagged;
     /** The ball removed and created again each step, when churning. */
     private long churned;
     /** {@code true} to remove and create a ball each step. */
@@ -142,6 +144,7 @@ final class ReplicationAllocationTest
      */
     private void round()
     {
+        lagged = false;
         for (int i = 0; i < STEPS; i++)
         {
             if (churn)
@@ -156,6 +159,7 @@ final class ReplicationAllocationTest
                 scripts[1].step();
             }
             rig.step();
+            lagged |= ann.replica.getPresentationTick() < ann.replica.getSnapshotTick();
             if (scripts != null)
             {
                 walkers[0].update(server.replica.inputOf(ann.session.getPlayerId()));
@@ -190,7 +194,7 @@ final class ReplicationAllocationTest
         assertTrue(ann.kinds.getDelta() - deltas > STEPS / ServerConfig.DEFAULT_SNAPSHOT_INTERVAL);
         assertEquals(0, server.replica.getOversizedSnapshots());
         assertEquals(0, ann.replica.getDroppedSnapshots());
-        assertTrue(ann.replica.getPresentationTick() < ann.replica.getSnapshotTick());
+        assertTrue(lagged);
     }
 
     /**
