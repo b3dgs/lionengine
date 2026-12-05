@@ -27,12 +27,13 @@ import com.b3dgs.lionengine.showcase.MenuList;
  * The menu: the title, a page of options and a help line, over the animated background.
  *
  * <p>
- * Pages ({@link Page}): the main page (play, options, quit), the options (who plays, the game, the paddles, the view,
- * the display, the CRT and the keys), the CRT page and the keys page. The arrows choose an option and change its value,
- * {@code ENTER} activates it, {@code ESCAPE} goes back to the previous page or quits from the main page; the mouse
- * chooses the option under the pointer and a click activates it. A key option waits for the next key pressed
- * ({@code ESCAPE} cancels). An option that does not apply to the current settings is dimmed and skipped
- * ({@link MenuList}). Display changes are requested at once, so the window changes while the menu is open.
+ * Pages ({@link Page}): the main page (who plays, the skill of the computer, play, options, quit), the options (the
+ * game speed, the paddles, the view, the display, the CRT and the keys), the CRT page and the keys page. The arrows
+ * choose an option and change its value, {@code ENTER} activates it, {@code ESCAPE} goes back to the previous page or
+ * quits from the main page; the mouse chooses the option under the pointer and a click activates it. A key option
+ * waits for the next key pressed ({@code ESCAPE} cancels). An option that does not apply to the current settings is
+ * dimmed and skipped ({@link MenuList}). Display changes are requested at once, so the window changes while the menu
+ * is open.
  * </p>
  */
 final class MenuScene implements Scene, MenuList.Entries

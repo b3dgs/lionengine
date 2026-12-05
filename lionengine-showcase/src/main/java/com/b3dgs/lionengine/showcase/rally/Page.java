@@ -23,12 +23,15 @@ import java.util.Arrays;
  */
 enum Page
 {
-    /** The main page: the start, the options and the end. */
-    MAIN("A LIONENGINE SHOWCASE", MenuOption.PLAY, MenuOption.OPTIONS, MenuOption.QUIT),
-    /** The options: who plays, the game, the paddles, the view, the display, the CRT and the keys. */
+    /** The main page: who plays, the skill of the computer, the start, the options and the end. */
+    MAIN("A LIONENGINE SHOWCASE",
+         MenuOption.MODE,
+         MenuOption.DIFFICULTY,
+         MenuOption.PLAY,
+         MenuOption.OPTIONS,
+         MenuOption.QUIT),
+    /** The options: the game, the paddles, the view, the display, the CRT and the keys. */
     OPTIONS("OPTIONS",
-            MenuOption.MODE,
-            MenuOption.DIFFICULTY,
             MenuOption.SPEED,
             MenuOption.SMOOTHNESS,
             MenuOption.LENGTH,
