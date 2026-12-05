@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.resources;
 
-import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +43,8 @@ import com.b3dgs.lionengine.resources.file.FileStorageProvider;
  * {@link JsonReader} and {@link Configuration} in the decoder it gives to {@code SaveStore.read}. A damaged save is
  * read from its backup and reported; a save that cannot be read at all gives the defaults (the settings) or is left
  * out (a slot), with a warning: the game never stops on it. Every call runs on the runtime thread, at the game's
- * checkpoints. Headless; {@link #main(String[])} saves and loads in the folder it is given.
+ * checkpoints. Headless; {@link #main(String[])} saves and loads in the folder it is given. The Android example
+ * {@code SaveStoreAndroid} runs the same documents over the application storage.
  * </p>
  *
  * @since 11.0.0
@@ -178,7 +179,7 @@ public final class SaveStoreExample
         log.setLevel(LogLevel.INFO);
         if (args.length == 1)
         {
-            final SaveStore store = new SaveStore(new FileStorageProvider(Path.of(args[0]).toFile()));
+            final SaveStore store = new SaveStore(new FileStorageProvider(Paths.get(args[0]).toFile()));
             final JsonWriter writer = new JsonWriter();
             save(store, writer, Settings.DEFAULTS, List.of(new Slot("forest", FIRST_SCORE)));
             final List<Slot> slots = List.of(new Slot("caves", SECOND_SCORE), new Slot("lake", 0));

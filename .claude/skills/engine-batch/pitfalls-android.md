@@ -17,6 +17,17 @@ Read only for a batch that touches `android/`, a device test or the Android audi
   examples APK; a few minutes the first time, the Gradle plugin downloading the build tools itself), then
   `python3 -I scripts/check-api-index.py --android`. The proxy port changes when the worker restarts: write
   `~/.m2/settings.xml` again (section 1) before the next Maven run.
+- `ANDROID_HOME` is not set in the cloud shell even when `/opt/android-sdk` exists: pass it on each Gradle call. Never
+  stop a Gradle build while it downloads the build tools: the half-written `build-tools/<version>` folder then fails
+  `processDebugResources` ("Installed Build Tools revision ... is corrupted") and `/opt` cannot be cleaned; build with
+  an SDK folder in the scratchpad whose `cmdline-tools`, `licenses`, `platform-tools` and `platforms` are links to
+  `/opt/android-sdk`, the plugin downloading the build tools there (save-data batch 3, 2026-12-05).
+- A value a device test measures on the CI emulator (a save time): write it with `Log.i` (tag `lionengine`, the word
+  `median` in the line); the `android` job prints those lines in its log (ADR-0192), read with `gh api
+  repos/b3dgs/lionengine/actions/jobs/<job id>/logs` (the artifact zip is on a blob host the proxy refuses). To record
+  it before the pull request merges itself, push the branch, start `build.yml` on it by hand (`gh api -X POST
+  repos/b3dgs/lionengine/actions/workflows/build.yml/dispatches -f ref=<branch>`), read the value, then open the pull
+  request with it (save-data batch 3, 2026-12-05).
 - A device test whose clock is an Android `AudioTrack` (Android batch 4, 2026-12-01): the track takes its frames in
   periods of the platform mixer, so the mixed position jumps by a period; drive the time of such a test by a timeline
   that does not follow the jumps (each target the previous one plus the frames), never by the current position plus

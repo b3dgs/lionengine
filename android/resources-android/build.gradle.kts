@@ -1,9 +1,11 @@
 /*
  * resources-android (ADR-0037, ADR-0116): the Android library module of the Android resources, compiled against
  * android.jar, minimum API 26. It holds AssetProvider, the read-only ResourceProvider of the assets packaged in the
- * application (com.b3dgs.lionengine.resources of the resources module). It depends on the engine modules installed in the
- * local Maven repository by `mvn -B install`, like the verification application, whose instrumentation tests run it on
- * an API 26 emulator. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
+ * application (com.b3dgs.lionengine.resources of the resources module), and ApplicationStorage, whose factory gives the
+ * FileStorageProvider of resources-file over the private files folder of the application (ADR-0189, ADR-0192). It
+ * depends on the engine modules installed in the local Maven repository by `mvn -B install`, like the verification
+ * application, whose instrumentation tests run it on an API 26 emulator. Its lint runs with NewApi as an error,
+ * through :api-lint:lintDebug.
  */
 plugins {
     alias(libs.plugins.android.library)
@@ -39,4 +41,5 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     api("com.b3dgs.lionengine:lionengine-resources:$engineVersion")
+    api("com.b3dgs.lionengine:lionengine-resources-file:$engineVersion")
 }
