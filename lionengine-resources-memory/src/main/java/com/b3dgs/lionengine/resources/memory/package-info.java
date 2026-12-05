@@ -16,6 +16,6 @@
  */
 
 /**
- * Memory and temporary-storage resource provider; the only writable provider of the engine.
+ * Memory and temporary-storage resource provider: writable, its content lost at exit; the test double of a storage.
  */
 package com.b3dgs.lionengine.resources.memory;

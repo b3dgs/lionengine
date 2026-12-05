@@ -20,7 +20,10 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -28,23 +31,30 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
- * Writable provider that keeps its resources in memory, for temporary storage and generated content (ADR-0032,
- * REQ-RES-002, REQ-RES-006).
+ * Writable provider that keeps its resources in memory, for temporary storage, generated content and the tests of a
+ * storage (ADR-0032, ADR-0189, REQ-RES-002, REQ-RES-006, REQ-SAVE-002).
  *
  * <p>
  * Content is written with {@link #openWrite(ResourceKey)} and becomes readable when the stream is closed; until then,
  * readers get the previous content, if any. Stored content is never modified: a write replaces it, so streams already
- * opened keep reading the content they started with. Content lives as long as the provider.
+ * opened keep reading the content they started with. Content lives as long as the provider: it is lost at exit.
+ * {@link #list(String)} gives the keys stored directly in a folder and {@link #delete(ResourceKey)} removes a key.
  * </p>
  *
  * <p>
- * Threads: reading is thread-safe; writing runs on the runtime thread only, as for every provider.
+ * Threads: reading and listing are thread-safe; writing and deleting run on the runtime thread only, as for every
+ * provider.
  * </p>
  *
  * @since 11.0.0
  */
 public final class MemoryProvider implements ResourceProvider
 {
+    /** Key separator. */
+    private static final char SEPARATOR = '/';
+    /** Order of the listed keys: by path, as {@link String#compareTo} sorts. */
+    private static final Comparator<ResourceKey> BY_PATH = (first, second) -> first.path().compareTo(second.path());
+
     /**
      * Checks that a key is not {@code null}.
      *
@@ -134,6 +144,75 @@ public final class MemoryProvider implements ResourceProvider
     {
         checkKey(key);
         return new StoredOutput(key);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws IllegalArgumentException If {@code folder} is {@code null} or not a valid path.
+     */
+    @Override
+    public List<ResourceKey> list(String folder)
+    {
+        final String prefix = toPrefix(folder);
+        final List<ResourceKey> keys = new ArrayList<>();
+        synchronized (lock)
+        {
+            for (final ResourceKey key : contents.keySet())
+            {
+                final String path = key.path();
+                if (path.startsWith(prefix) && path.indexOf(SEPARATOR, prefix.length()) < 0)
+                {
+                    keys.add(key);
+                }
+            }
+        }
+        keys.sort(BY_PATH);
+        return keys;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Never throws {@link ResourceException}: memory storage cannot fail to delete.
+     * </p>
+     *
+     * @throws IllegalArgumentException If {@code key} is {@code null}.
+     */
+    @Override
+    public boolean delete(ResourceKey key)
+    {
+        checkKey(key);
+        synchronized (lock)
+        {
+            return contents.remove(key) != null;
+        }
+    }
+
+    /**
+     * Returns the start of the paths of the keys stored directly in a folder.
+     *
+     * @param folder The folder, {@code ""} for the root.
+     * @return {@code ""} for the root, otherwise the folder followed by the separator.
+     * @throws IllegalArgumentException If {@code folder} is {@code null} or not a valid path.
+     */
+    private static String toPrefix(String folder)
+    {
+        if (folder == null)
+        {
+            throw new IllegalArgumentException("Folder must not be null");
+        }
+        final String prefix;
+        if (folder.isEmpty())
+        {
+            prefix = folder;
+        }
+        else
+        {
+            prefix = new ResourceKey(folder).path() + SEPARATOR;
+        }
+        return prefix;
     }
 
     /**

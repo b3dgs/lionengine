@@ -72,6 +72,9 @@ Code pitfalls met before (all modules):
 - An example drawing images reaches the data abstraction coupling of 7 quickly (`SheetGroup`, `BitmapFont`, the loader,
   the panel, the style, the model): take the game's `ImageCache` as an argument and build the `Resources` and the cache in
   its test, as a game owns them (inventory-ui batch 1, 2026-12-04).
+- An example that encodes and decodes its documents (`JsonReader`, `Configuration`) besides its wiring (a store, a
+  provider, the writer, the `Log` of `main`) passes the data abstraction coupling of 7: put each document's `encode` and
+  `decode` in its nested record, which counts its own instantiations (save-data batch 2, 2026-12-05).
 - Start each new Java file from the first 16 lines of an existing one: the license header has lines ending in
   `" * "` with a trailing space, which a generated file easily loses (checkstyle `HeaderCheck` then fails on line 3).
 - An allocation test measures with `AllocationMeasure.steadyState(round, tolerance)` of the `core` test JAR
@@ -109,6 +112,8 @@ Measured in a 4-processor cloud container (2026-11-28):
 - `-T 1C` passed the whole reactor once, but the CI and the documents run the build serially: use it to
   iterate, and run the documented serial `mvn -B verify` before the push. A failure seen only with `-T 1C` is
   investigated, not ignored.
+- The warm-up with `-DskipTests` downloads no test provider: the first offline test run fails on
+  `surefire-junit-platform` (absent); run that first one without `-o` (save-data batch 2, 2026-12-05).
 - `-o` and `-Dtest` are for the loop only. The final check is the full gate of section 4, with no skip flag
   (implementation-guide section 2). Drop `-o` when a plugin artifact is missing.
 - A module that depends on a changed sibling needs it installed first: `mvn -B -q install -DskipTests -pl
@@ -167,9 +172,11 @@ until the first push; later pushes only fix CI, grouped into one push.
 
 Sonar rules missed in earlier batches, beyond the table of implementation-guide section 5:
 
-- restricted names (`record`, `var`, `yield`); wildcard return types; fields differing only by case;
+- restricted names (`record`, `var`, `yield`); wildcard return types; fields differing only by case (S1845, a record's
+  `LEVEL` constant beside its `level` component too);
 - `int` arithmetic widened to `long`; negated ternaries; floating-point equality (S1244: `Double.compare(a, b) == 0`);
-- more than 7 constructor parameters (S107); more than one throwing call in an `assertThrows` lambda (S5778);
+- more than 7 constructor parameters (S107); more than one throwing call in an `assertThrows` lambda (S5778,
+  an argument built inside the lambda counts: build it in a local first);
   `throws` clauses a method cannot throw (S1130);
 - `this` exposed from a constructor (S3366: register listeners in a static factory);
 - an `int` sum passed as a `float` render position: compute it in an `int` local and pass `(float) local` (casting the sum,

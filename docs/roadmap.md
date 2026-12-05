@@ -88,7 +88,7 @@ State (2026-11-25): done are the `core` foundation, the loop, the controllable c
 - create the game repository from [`templates/GAME-AGENTS-TEMPLATE.md`](templates/GAME-AGENTS-TEMPLATE.md) (ADR-0023);
 - build the game in small batches with local and cloud agents ([`agent-workflow.md`](agent-workflow.md));
 - every missing engine capability becomes an engine change request (GitHub issue template, ADR-0023), not a workaround buried in the game;
-- before the game starts, save data (rank 1 of the gap analysis, [`../REVIEW_REPORT.md`](../REVIEW_REPORT.md) section 2.4), specified on 2026-12-05 (owner answers to `OQ-207` the same day), batch 1 (the JSON writer) done on 2026-12-05: [`features/save-data.md`](features/save-data.md) (4 batches, [ADR-0189](decisions/0189-save-data-writable-storage-json-writer-and-save-store.md), ACCEPTED); order: the JSON writer, the writable contract with the desktop storage, the Android storage, the showcase games keeping their settings.
+- before the game starts, save data (rank 1 of the gap analysis, [`../REVIEW_REPORT.md`](../REVIEW_REPORT.md) section 2.4), specified on 2026-12-05 (owner answers to `OQ-207` the same day), batches 1 (the JSON writer) and 2 (the writable contract, the save store and the desktop storage) done on 2026-12-05: [`features/save-data.md`](features/save-data.md) (4 batches, [ADR-0189](decisions/0189-save-data-writable-storage-json-writer-and-save-store.md), ACCEPTED); order: the JSON writer, the writable contract with the desktop storage, the Android storage, the showcase games keeping their settings.
 
 **Expected output:** a playable game built only on the public engine API, plus the list of API gaps and documentation fixes it revealed.
 

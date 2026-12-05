@@ -20,7 +20,7 @@ Read this page before writing Java in the engine. Every rule below is enforced b
    - example with its test run by the build: `DefinitionExampleTest` next to it in `lionengine-examples/src/test/java`;
    - abstract contract suite in a test JAR, bound in another module: `LoopDriverContract` in `lionengine-core/src/test/java`, bound by `GameLoopContractTest` in `lionengine-runtime/src/test/java` (test-scope `test-jar` dependency in `lionengine-runtime/pom.xml`);
    - test fixture published in a test JAR: `ControllableClock`, `RecordingScene` (runtime), `FakeWorkerPool`, `InboxSpy`, `ManualLoopDriver` (core), `FakeResourceProvider` (resources);
-   - contract suite taking the content to hold, bound by each implementation in its own module: `ResourceProviderContract` (resources test JAR), bound by `FileProviderTest` (`@TempDir`) and `MemoryProviderTest`;
+   - contract suite taking the content to hold, bound by each implementation in its own module: `ResourceProviderContract` (resources test JAR), bound by `FileProviderTest` (`@TempDir`), and through `WritableProviderContract`, which extends it, by `MemoryProviderTest` and `FileStorageProviderTest`;
    - contract suite with hooks that inject events and run frames: `PlatformContract` (platform-api test JAR), bound by `HeadlessPlatformTest` in `test-support`; `RenderBackendContract` (render-api test JAR), bound by `RecordingBackendTest`;
    - hot-path data structure without allocation: `CommandBuffer` (parallel primitive arrays, chained setters on the last entry, sort into preallocated arrays) and its allocation test;
    - headless test of a game, the structure a game copies: `HeadlessGameTest` in `lionengine-examples/src/test/java`.
@@ -115,9 +115,9 @@ Shared code is everything except the eight desktop-only modules (`audio-codec-og
 - **Forbidden** (failure observed on the emulator of the minimum API; alternatives in [`android-compatibility.md`](android-compatibility.md)):
   - qualified enum constants in a pattern `switch` over a sealed interface, virtual threads, `VarHandle` (the build fails);
   - `String.lines()`, `HexFormat`, sequenced-collection methods (`getFirst`, `addFirst`, `reversed`, ... on a `List` or a `LinkedHashSet`), `CharSequence.isEmpty()` (also on a `StringBuilder`), `String.formatted`, `InputStream.readAllBytes`, `Collectors.teeing`;
-  - `java.nio.file`, `SplittableRandom`, `Cleaner`.
+  - `Cleaner`.
 - **Not verified, so not used:** anything newer than API 26 that is not in the verified list. When a task needs one, use the basic alternative (a hand-written loop, `java.io`) and say so in the pull request; the Android job then shows whether it works (lint `NewApi`, emulator tests), and a new probe in `android/verification` records it.
-- **Verified:** lambdas, `var`, switch expressions, text blocks, records, sealed classes, pattern matching for `switch` and `instanceof`, default, static and private interface methods, `List.of`, `Map.of`, `Set.of`, `List.copyOf`, `Set.copyOf`, `Map.copyOf`, `String.isBlank`, `strip`, `repeat`, `Math.clamp`, `java.util.zip`.
+- **Verified:** lambdas, `var`, switch expressions, text blocks, records, sealed classes, pattern matching for `switch` and `instanceof`, default, static and private interface methods, `List.of`, `Map.of`, `Set.of`, `List.copyOf`, `Set.copyOf`, `Map.copyOf`, `String.isBlank`, `strip`, `repeat`, `Math.clamp`, `java.util.zip`; since the API 26 minimum (ADR-0162), `java.nio.file` and `SplittableRandom`.
 - **Never** in shared public APIs or hot paths: `java.util.function`, `Optional`, streams, `java.time` (ADR-0037). No reflection, `ServiceLoader` or class scanning (ADR-0020). No `java.desktop` type outside the desktop-only modules.
 
 ## 7. Performance (per-step and per-frame paths)

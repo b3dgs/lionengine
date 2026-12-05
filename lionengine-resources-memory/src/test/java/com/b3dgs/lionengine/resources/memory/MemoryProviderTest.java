@@ -24,46 +24,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
-import com.b3dgs.lionengine.resources.ResourceProviderContract;
+import com.b3dgs.lionengine.resources.WritableProviderContract;
 
 /**
- * Test {@link MemoryProvider} against the {@link ResourceProvider} contract of the {@code resources} test JAR, and its
- * own rules (REQ-RES-002, REQ-RES-006).
+ * Test {@link MemoryProvider} against the writable provider contract of the {@code resources} test JAR (which runs the
+ * provider contract too), and its own rules (REQ-RES-002, REQ-RES-006, REQ-SAVE-002).
  */
-final class MemoryProviderTest extends ResourceProviderContract
+final class MemoryProviderTest extends WritableProviderContract
 {
-    /**
-     * Writes a resource and closes the stream.
-     *
-     * @param provider The provider.
-     * @param key The key.
-     * @param data The content.
-     */
-    private static void write(ResourceProvider provider, ResourceKey key, byte[] data)
-    {
-        try (OutputStream output = provider.openWrite(key))
-        {
-            output.write(data);
-        }
-        catch (final IOException exception)
-        {
-            throw new UncheckedIOException(exception);
-        }
-    }
-
     @Override
-    protected ResourceProvider createProvider(Map<ResourceKey, byte[]> content)
+    protected ResourceProvider createWritableProvider()
     {
-        final MemoryProvider provider = new MemoryProvider();
-        content.forEach((key, data) -> write(provider, key, data));
-        return provider;
+        return new MemoryProvider();
     }
 
     /**

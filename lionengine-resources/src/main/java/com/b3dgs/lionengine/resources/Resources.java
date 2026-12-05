@@ -20,10 +20,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.List;
 
 /**
  * Access to the game data by resource key, through an ordered list of providers (ADR-0005, ADR-0007, ADR-0032,
- * REQ-RES-001, REQ-RES-003, REQ-RES-006).
+ * ADR-0189, REQ-RES-001, REQ-RES-003, REQ-RES-006, REQ-SAVE-002).
  *
  * <p>
  * The application builds it once with its providers, in lookup order: a key is looked up in each provider in turn and
@@ -33,9 +34,10 @@ import java.io.OutputStream;
  * </p>
  *
  * <p>
- * Every opened stream belongs to the caller, who closes it. Threads: {@link #exists(ResourceKey)} and
- * {@link #open(ResourceKey)} are thread-safe, because loading workers read through them;
- * {@link #openWrite(ResourceKey)} runs on the runtime thread only.
+ * Writing, listing and deleting go to the first writable provider. Every opened stream belongs to the caller, who
+ * closes it. Threads: {@link #exists(ResourceKey)}, {@link #open(ResourceKey)} and {@link #list(String)} are
+ * thread-safe, because loading workers read through them; {@link #openWrite(ResourceKey)} and
+ * {@link #delete(ResourceKey)} run on the runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -211,13 +213,70 @@ public final class Resources
     public OutputStream openWrite(ResourceKey key)
     {
         checkKey(key);
+        return getWritable(key.path()).openWrite(key);
+    }
+
+    /**
+     * Lists the keys of the resources stored directly in a folder of the first writable provider, sorted by path
+     * (ADR-0189). Thread-safe.
+     *
+     * <p>
+     * Only that provider is listed: the other providers, before or after it, are not. See
+     * {@link ResourceProvider#list(String)}.
+     * </p>
+     *
+     * @param folder The folder: {@code ""} for the root, otherwise a path following the rules of {@link ResourceKey}.
+     * @return The keys, in a new list owned by the caller; empty if the folder does not exist.
+     * @throws IllegalArgumentException If {@code folder} is {@code null} or not a valid path.
+     * @throws IllegalStateException If no provider is writable.
+     * @since 11.0.0
+     */
+    public List<ResourceKey> list(String folder)
+    {
+        if (folder == null)
+        {
+            throw new IllegalArgumentException("Folder must not be null");
+        }
+        return getWritable(folder).list(folder);
+    }
+
+    /**
+     * Deletes a resource from the first writable provider (ADR-0189). Runtime thread only.
+     *
+     * <p>
+     * A provider placed before the writable one and having the same key keeps it: only the writable provider changes.
+     * </p>
+     *
+     * @param key The resource key.
+     * @return {@code true} if the writable provider had the resource and deleted it, {@code false} otherwise.
+     * @throws IllegalArgumentException If {@code key} is {@code null}.
+     * @throws IllegalStateException If no provider is writable.
+     * @throws ResourceException With reason {@link ResourceException.Reason#INACCESSIBLE} if the writable provider
+     *             cannot delete the resource.
+     * @since 11.0.0
+     */
+    public boolean delete(ResourceKey key)
+    {
+        checkKey(key);
+        return getWritable(key.path()).delete(key);
+    }
+
+    /**
+     * Returns the first writable provider.
+     *
+     * @param path The path written, listed or deleted, for the error message.
+     * @return The first writable provider.
+     * @throws IllegalStateException If no provider is writable.
+     */
+    private ResourceProvider getWritable(String path)
+    {
         for (final ResourceProvider provider : providers)
         {
             if (provider.isWritable())
             {
-                return provider.openWrite(key);
+                return provider;
             }
         }
-        throw new IllegalStateException("No writable provider for: " + key.path());
+        throw new IllegalStateException("No writable provider for: " + path);
     }
 }
