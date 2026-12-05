@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -51,6 +52,10 @@ public abstract class ShowcaseGame implements Showcase
 {
     /** The loop wiring. */
     private final GameWiring wiring;
+    /** The platform. */
+    private final Platform platform;
+    /** The log of the game. */
+    private final Log log;
     /** Display options. */
     private final DisplayOptions display;
     /** The render backend. */
@@ -59,6 +64,8 @@ public abstract class ShowcaseGame implements Showcase
     private final FrameTimes frames;
     /** Text drawer, once the font is set. */
     private GameText text;
+    /** The settings file, once the game keeps its settings. */
+    private SettingsFile settings;
     /** The menu, once open. */
     private Scene menu;
     /** The game scene, once open. */
@@ -77,6 +84,8 @@ public abstract class ShowcaseGame implements Showcase
     protected ShowcaseGame(Platform platform, RenderBackend renderer, int capacity, Clock clock, Log log)
     {
         wiring = new GameWiring(platform, renderer, capacity, LoopConfig.DEFAULT, clock, log);
+        this.platform = platform;
+        this.log = log;
         display = new DisplayOptions(platform, platform.getLogicalWidth(), platform.getLogicalHeight());
         this.renderer = renderer;
         frames = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
@@ -121,9 +130,36 @@ public abstract class ShowcaseGame implements Showcase
     }
 
     /**
+     * Keeps the settings of the game in a store: reads its settings file now, and saves it at the checkpoints of the
+     * menu ({@link #saveSettings()}) and when the application goes to the background (REQ-SAVE-006, ADR-0193). A game
+     * overrides {@link #keepSettings(SaveStore)} with a call to it, then applies what it read.
+     *
+     * @param store The store of the saves.
+     * @param name The name of the game, its package: the file is {@code <name>/settings.json}.
+     * @param content The options of the game, which its settings file holds with the display options.
+     */
+    protected final void keep(SaveStore store, String name, SettingsContent content)
+    {
+        settings = SettingsFile.keep(platform, store, name, content, display, log);
+    }
+
+    /**
      * Releases the images and sounds of the game; called once by {@link #close()}.
      */
     protected abstract void release();
+
+    /**
+     * Saves the settings file if an option changed since it was read or saved; nothing if the game keeps no settings.
+     * A menu calls it when the player leaves one of its pages and when the menu ends; a game never calls it during
+     * play.
+     */
+    public final void saveSettings()
+    {
+        if (settings != null)
+        {
+            settings.save();
+        }
+    }
 
     /**
      * Goes to the menu, at the end of the current step.
@@ -230,6 +266,10 @@ public abstract class ShowcaseGame implements Showcase
     public final void close()
     {
         wiring.close();
+        if (settings != null)
+        {
+            settings.detach();
+        }
         release();
     }
 

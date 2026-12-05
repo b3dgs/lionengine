@@ -34,6 +34,8 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.resources.android.ApplicationStorage;
 import com.b3dgs.lionengine.resources.android.AssetProvider;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.Showcase;
@@ -48,15 +50,18 @@ import com.b3dgs.lionengine.showcase.Showcase;
  * OpenGL ES renderer, which the game attaches to the platform, the game over an {@link AssetProvider} rooted at the
  * folder of the game, whose files the task {@code showcaseAssets} copied from the desktop resources, an
  * {@link AndroidInput} attached to the input state of the game with its first two gamepad slots as the gamepads of the
- * players, the touch controls and the CRT setting of the game, and the {@link AndroidAudioBackend} on the inbox of the
+ * players, the settings of the game kept in the private files folder of the application
+ * ({@link ApplicationStorage#forFilesFolder(android.content.Context)}), the touch controls and the CRT setting of the game, and the {@link AndroidAudioBackend} on the inbox of the
  * loop; without an audio track the game plays silently. The game then runs on the GL thread; the back key goes back in
  * the menus and quits from the main menu, the game stopping its loop, which finishes the activity.
  * </p>
  *
  * <p>
  * Background: the activity overrides neither {@code onPause} nor {@code onResume}; the game wires its audio system with
- * the background audio pause of {@code composition} ({@code GameWiring.attachAudio}, ADR-0147, ADR-0153), which the
- * platform tells on the GL thread before {@code onPause} returns and after the resume. No game of the showcase uses the
+ * the background audio pause of {@code composition} ({@code GameWiring.attachAudio}, ADR-0147, ADR-0153) and keeps its
+ * settings file up to date ({@link Showcase#keepSettings(SaveStore)}, ADR-0193), which the platform tells on the GL
+ * thread before {@code onPause} returns and after the resume: the settings are saved, if an option changed, within the
+ * 200 ms of ADR-0147 (about 4 ms, ADR-0192). No game of the showcase uses the
  * network, so none holds the multicast lock (ADR-0117 decision 1). The game is released and the audio backend closed in
  * {@code onDestroy}, once the loop has stopped.
  * </p>
@@ -76,6 +81,8 @@ public abstract class ShowcaseActivity extends Activity
     /** Asset folder of Grim Hollow. */
     public static final String HOLLOW = "hollow";
 
+    /** Message logged when the files folder is not available. */
+    private static final String NO_SAVES = "No folder for the settings, the game keeps them in memory:";
     /** Message logged without an audio track. */
     private static final String NO_SOUND = "No audio track, the game plays silently:";
 
@@ -137,6 +144,7 @@ public abstract class ShowcaseActivity extends Activity
         final Resources resources = new Resources(new AssetProvider(getAssets(), folder));
         final GlRenderBackend renderer = new GlRenderBackend(platform, resources);
         final Showcase created = create(platform, renderer, resources, log);
+        keepSettings(created, log);
         final AndroidInput input = new AndroidInput(platform, created.getInbox());
         input.attach(created.getInput());
         created.attachGamepads(Arrays.asList(input.getGamepad(0), input.getGamepad(1)));
@@ -146,6 +154,25 @@ public abstract class ShowcaseActivity extends Activity
         created.attach(audio);
         game = created;
         created.start();
+    }
+
+    /**
+     * Keeps the settings of the game in the files folder of the application, read now and saved when the application
+     * goes to the background and when a page of the menu is left after a change.
+     *
+     * @param created The game.
+     * @param log The log of the game.
+     */
+    private void keepSettings(Showcase created, Log log)
+    {
+        try
+        {
+            created.keepSettings(new SaveStore(ApplicationStorage.forFilesFolder(this)));
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            log.log(LogLevel.WARNING, NO_SAVES, exception);
+        }
     }
 
     /**

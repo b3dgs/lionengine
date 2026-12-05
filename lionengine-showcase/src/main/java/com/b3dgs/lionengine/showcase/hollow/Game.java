@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
@@ -57,6 +58,8 @@ public final class Game extends ShowcaseGame
     /** Height of the logical frame, in pixels. */
     public static final int HEIGHT = 360;
 
+    /** Name of the game: its package, the folder of its settings file. */
+    private static final String NAME = "hollow";
     /** Capacity of the command buffer: three tile layers, the monsters, the loot, the panels and the texts. */
     private static final int COMMANDS = 4096;
     /** The events with a sound, by decreasing priority. */
@@ -215,6 +218,13 @@ public final class Game extends ShowcaseGame
     public void enableTouch()
     {
         controls.enableTouch();
+    }
+
+    @Override
+    public void keepSettings(SaveStore store)
+    {
+        keep(store, NAME, settings);
+        controls.apply(settings);
     }
 
     @Override

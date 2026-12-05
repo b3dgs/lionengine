@@ -19,15 +19,19 @@ package com.b3dgs.lionengine.showcase.rally;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.KeySlots;
+import com.b3dgs.lionengine.showcase.SettingsContent;
+import com.b3dgs.lionengine.showcase.SettingsReader;
 
 /**
  * Game options chosen in the menu, and their choices; the display options belong to
- * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session. The menu label of a choice is
- * its name, with spaces for the underscores.
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
+ * (REQ-SAVE-006, ADR-0193): each choice by its name, then the keys. The menu label of a choice is its name, with spaces
+ * for the underscores.
  */
-final class Settings
+final class Settings implements SettingsContent
 {
     /** Who plays. */
     enum Mode
@@ -183,6 +187,21 @@ final class Settings
     /** Key slot serving the ball. */
     static final int KEY_SERVE = 4;
 
+    /** Member of the settings file: the mode. */
+    private static final String MEMBER_MODE = "mode";
+    /** Member of the settings file: the difficulty. */
+    private static final String MEMBER_DIFFICULTY = "difficulty";
+    /** Member of the settings file: the speed. */
+    private static final String MEMBER_SPEED = "speed";
+    /** Member of the settings file: the smoothness of the paddles. */
+    private static final String MEMBER_SMOOTHNESS = "smoothness";
+    /** Member of the settings file: the paddle length. */
+    private static final String MEMBER_LENGTH = "length";
+    /** Member of the settings file: the view. */
+    private static final String MEMBER_VIEW = "view";
+    /** Member of the settings file: the keys, by slot. */
+    private static final String MEMBER_KEYS = "keys";
+
     /** Menu labels of the choices, computed once each, so that drawing the menu allocates nothing. */
     private static final Map<Enum<?>, String> LABELS = new HashMap<>();
 
@@ -233,6 +252,36 @@ final class Settings
     Settings()
     {
         super();
+    }
+
+    @Override
+    public void write(JsonWriter writer)
+    {
+        writer.name(MEMBER_MODE)
+              .value(mode.name())
+              .name(MEMBER_DIFFICULTY)
+              .value(difficulty.name())
+              .name(MEMBER_SPEED)
+              .value(speed.name())
+              .name(MEMBER_SMOOTHNESS)
+              .value(smoothness.name())
+              .name(MEMBER_LENGTH)
+              .value(length.name())
+              .name(MEMBER_VIEW)
+              .value(view.name());
+        keys.write(writer, MEMBER_KEYS);
+    }
+
+    @Override
+    public void read(SettingsReader reader)
+    {
+        mode = reader.getEnum(MEMBER_MODE, Mode.class, mode);
+        difficulty = reader.getEnum(MEMBER_DIFFICULTY, Difficulty.class, difficulty);
+        speed = reader.getEnum(MEMBER_SPEED, Speed.class, speed);
+        smoothness = reader.getEnum(MEMBER_SMOOTHNESS, Smoothness.class, smoothness);
+        length = reader.getEnum(MEMBER_LENGTH, Length.class, length);
+        view = reader.getEnum(MEMBER_VIEW, View.class, view);
+        keys.read(reader, MEMBER_KEYS);
     }
 
     /**

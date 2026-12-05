@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -32,8 +33,10 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * of {@link FilterParameter}, so that the CRT looks as the engine gives it until the player changes a value. A change
  * is sent to the renderer at once with {@link RenderBackend#setParameter(OutputFilter, String, float)}, whether the CRT
  * is on or not. The labels (a percentage of the step, such as {@code 30%}) are built when a value changes, so a menu
- * draws them without allocation. The CRT itself is requested by the display request ({@link DisplayOptions}). Runtime
- * thread.
+ * draws them without allocation. The CRT itself is requested by the display request ({@link DisplayOptions}). The
+ * choices are kept in the settings file of a game as an object of the on or off state and the level of each parameter
+ * ({@link #write(JsonWriter)}, {@link #read(SettingsReader)}, ADR-0193); they may be read before a renderer is attached
+ * ({@link #attach(RenderBackend)}), which is given the values that differ from its defaults. Runtime thread.
  * </p>
  *
  * @since 11.0.0
@@ -53,11 +56,17 @@ final class CrtOptions
     private static final int PER_PERCENT = 10;
     /** Suffix of a label. */
     private static final String PERCENT = "%";
+    /** Member of the settings file: the object of the CRT. */
+    private static final String MEMBER_CRT = "crt";
+    /** Member of the settings file: whether the CRT is requested. */
+    private static final String MEMBER_ON = "on";
 
-    /** The renderer given the values. */
-    private final RenderBackend renderer;
+    /** The renderer given the values, {@code null} until it is attached. */
+    private RenderBackend renderer;
     /** Level of each parameter. */
     private final int[] levels = new int[COUNT];
+    /** Level of each parameter at the defaults of the renderer. */
+    private final int[] defaults = new int[COUNT];
     /** Largest level of each parameter. */
     private final int[] maxima = new int[COUNT];
     /** Menu label of each parameter. */
@@ -66,19 +75,83 @@ final class CrtOptions
     private boolean on;
 
     /**
+     * Creates the choices at the default values, the CRT off, with no renderer: the values are given to the renderer
+     * once {@link #attach(RenderBackend)} is called.
+     */
+    CrtOptions()
+    {
+        for (int parameter = 0; parameter < COUNT; parameter++)
+        {
+            final FilterParameter standard = PARAMETERS.get(parameter);
+            maxima[parameter] = (int) Math.round(standard.maximum() * THOUSAND / STEPS[parameter]);
+            defaults[parameter] = (int) Math.round(standard.defaultValue() * THOUSAND / STEPS[parameter]);
+            levels[parameter] = defaults[parameter];
+            labels[parameter] = label(parameter);
+        }
+    }
+
+    /**
      * Creates the choices at the default values, the CRT off.
      *
      * @param renderer The renderer the values are given to.
      */
     CrtOptions(RenderBackend renderer)
     {
-        this.renderer = renderer;
+        this();
+        attach(renderer);
+    }
+
+    /**
+     * Attaches the renderer given the values from now on, and gives it those that differ from its defaults.
+     *
+     * @param backend The renderer.
+     * @throws IllegalArgumentException If the renderer refuses a value.
+     */
+    void attach(RenderBackend backend)
+    {
+        renderer = backend;
         for (int parameter = 0; parameter < COUNT; parameter++)
         {
-            final FilterParameter standard = PARAMETERS.get(parameter);
-            maxima[parameter] = (int) Math.round(standard.maximum() * THOUSAND / STEPS[parameter]);
-            levels[parameter] = (int) Math.round(standard.defaultValue() * THOUSAND / STEPS[parameter]);
+            if (levels[parameter] != defaults[parameter])
+            {
+                send(parameter);
+            }
+        }
+    }
+
+    /**
+     * Writes the choices as the object {@code crt}: {@code on}, then the level of each parameter by its name.
+     *
+     * @param writer The writer, inside an object of a settings file.
+     */
+    void write(JsonWriter writer)
+    {
+        writer.name(MEMBER_CRT).beginObject().name(MEMBER_ON).value(on);
+        for (int parameter = 0; parameter < COUNT; parameter++)
+        {
+            writer.name(PARAMETERS.get(parameter).name()).value(levels[parameter]);
+        }
+        writer.endObject();
+    }
+
+    /**
+     * Takes the choices of the object {@code crt} of a settings file: what is missing or outside its range keeps its
+     * value (a warning is logged for the second case). The levels go to the renderer when it is attached.
+     *
+     * @param reader The reader of the object holding {@code crt}.
+     */
+    void read(SettingsReader reader)
+    {
+        final SettingsReader crt = reader.getObject(MEMBER_CRT);
+        on = crt.getBoolean(MEMBER_ON, on);
+        for (int parameter = 0; parameter < COUNT; parameter++)
+        {
+            levels[parameter] = crt.getInt(PARAMETERS.get(parameter).name(), levels[parameter], 0, maxima[parameter]);
             labels[parameter] = label(parameter);
+            if (renderer != null)
+            {
+                send(parameter);
+            }
         }
     }
 
@@ -112,6 +185,16 @@ final class CrtOptions
     {
         levels[parameter] = Math.floorMod(levels[parameter] + step, maxima[parameter] + 1);
         labels[parameter] = label(parameter);
+        send(parameter);
+    }
+
+    /**
+     * Gives the value of a parameter to the renderer.
+     *
+     * @param parameter The parameter, from {@code 0}.
+     */
+    private void send(int parameter)
+    {
         renderer.setParameter(OutputFilter.CRT, PARAMETERS.get(parameter).name(), getValue(parameter));
     }
 

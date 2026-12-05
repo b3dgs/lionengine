@@ -35,6 +35,12 @@
             <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0193: the per-user data folder of the desktop launchers keeps the settings of the games. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources-file</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-render-api</artifactId>
@@ -182,6 +188,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0193: the writable fake provider the settings tests keep their saves in. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

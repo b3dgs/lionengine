@@ -186,7 +186,13 @@ final class LaunchTest
         });
         try
         {
-            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, this::create);
+            DesktopLauncher.launch(new String[0],
+                                   Game.WIDTH,
+                                   Game.HEIGHT,
+                                   PearlPuff.TITLE,
+                                   ICON,
+                                   null,
+                                   this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -216,7 +222,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, this::create);
+            }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, null, this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -314,7 +320,7 @@ final class LaunchTest
                      () -> DesktopLauncher.launch(new String[]
                      {
                          "--vulkan"
-                     }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, this::create));
+                     }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, null, this::create));
 
         assertNull(game.get());
         assertNull(platform.get());

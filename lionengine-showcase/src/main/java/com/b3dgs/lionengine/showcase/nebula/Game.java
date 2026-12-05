@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
@@ -52,6 +53,8 @@ public final class Game extends ShowcaseGame
     /** Logical frame height in pixels. */
     public static final int HEIGHT = 360;
 
+    /** Name of the game: its package, the folder of its settings file. */
+    private static final String NAME = "nebula";
     /** Initial capacity of the render commands, above the busiest frame. */
     private static final int COMMANDS = 1024;
     /** Events with a sound, by priority. */
@@ -203,6 +206,12 @@ public final class Game extends ShowcaseGame
     {
         sounds.release();
         assets.release();
+    }
+
+    @Override
+    public void keepSettings(SaveStore store)
+    {
+        keep(store, NAME, settings);
     }
 
     /**

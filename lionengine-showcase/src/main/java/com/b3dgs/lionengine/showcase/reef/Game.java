@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
@@ -50,6 +51,8 @@ public final class Game extends ShowcaseGame
     /** Logical frame height in pixels. */
     public static final int HEIGHT = 360;
 
+    /** Name of the game: its package, the folder of its settings file. */
+    private static final String NAME = "reef";
     /** Initial capacity of the render commands, above the busiest frame (a maze full of pearls). */
     private static final int COMMANDS = 1024;
 
@@ -126,6 +129,13 @@ public final class Game extends ShowcaseGame
     public InputState getInput()
     {
         return controls.getInput().getState();
+    }
+
+    @Override
+    public void keepSettings(SaveStore store)
+    {
+        keep(store, NAME, settings);
+        controls.apply(settings);
     }
 
     @Override

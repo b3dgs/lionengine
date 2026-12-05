@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
@@ -43,12 +44,14 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  * platform applies it at the next frame boundary, and reduces or replaces what it cannot apply. The CRT is offered by
  * {@link #enableCrt(RenderBackend)} (on the GPU with LWJGL, on the CPU with AWT), off at first and at the engine's
  * default look; switching it on adds {@link OutputFilter#CRT} to the display request, and a parameter goes to the
- * renderer at once. Shared by the games of the showcase; runtime thread only.
+ * renderer at once. The choices are kept in the settings file of a game as the object {@code display}
+ * ({@link #write(JsonWriter)}, {@link #read(SettingsReader)}, ADR-0193). Shared by the games of the showcase; runtime
+ * thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class DisplayOptions
+public final class DisplayOptions implements SettingsContent
 {
     /** Parameter of the CRT: strength of the scanlines. */
     public static final int CRT_SCANLINE = 0;
@@ -68,6 +71,20 @@ public final class DisplayOptions
     private static final String ON = "ON";
     /** Label of the CRT off. */
     private static final String OFF = "OFF";
+    /** Member of the settings file: the object of the display options. */
+    private static final String MEMBER_DISPLAY = "display";
+    /** Member of the settings file: the screen mode, by its name. */
+    private static final String MEMBER_SCREEN = "screen";
+    /** Member of the settings file: the width of the window, in pixels. */
+    private static final String MEMBER_WINDOW_WIDTH = "windowWidth";
+    /** Member of the settings file: the height of the window, in pixels. */
+    private static final String MEMBER_WINDOW_HEIGHT = "windowHeight";
+    /** Member of the settings file: the width of the display mode of the full screen, in pixels. */
+    private static final String MEMBER_MODE_WIDTH = "modeWidth";
+    /** Member of the settings file: the height of the display mode of the full screen, in pixels. */
+    private static final String MEMBER_MODE_HEIGHT = "modeHeight";
+    /** Largest size read from a settings file, in pixels. */
+    private static final int MAX_SIZE = 65_536;
 
     /**
      * Returns the display request of the first start: a window twice the logical frame.
@@ -151,8 +168,10 @@ public final class DisplayOptions
     private int window;
     /** Index of the display mode. */
     private int mode;
-    /** The CRT choices, {@code null} until {@link #enableCrt(RenderBackend)}. */
-    private CrtOptions crt;
+    /** The CRT choices, kept from the start so that a settings file can set them before the CRT is offered. */
+    private final CrtOptions crt = new CrtOptions();
+    /** Whether the CRT is offered, after {@link #enableCrt(RenderBackend)}. */
+    private boolean crtOffered;
 
     /**
      * Lists the choices of a platform; the current choice is the initial request: its screen mode, the first one
@@ -255,19 +274,25 @@ public final class DisplayOptions
     {
         final ScreenMode current = screens.get(screen);
         final DisplayMode displayMode = current == ScreenMode.FULL_SCREEN ? modes.get(mode) : null;
-        final List<OutputFilter> filters = crt != null && crt.isOn() ? List.of(OutputFilter.CRT) : List.of();
+        final List<OutputFilter> filters = isCrtOn() ? List.of(OutputFilter.CRT) : List.of();
         platform.apply(request(current, displayMode, windows.get(window), filters));
     }
 
     /**
-     * Offers the standard CRT (ADR-0138, ADR-0143): its choices are listed
-     * by {@link #hasCrt()}, off and at the default values.
+     * Offers the standard CRT (ADR-0138, ADR-0143): its choices are listed by {@link #hasCrt()}, off and at the default
+     * values, or as a settings file read before this call set them; the CRT is requested at once when they say it is
+     * on.
      *
      * @param renderer The renderer given the values of the parameters.
      */
     public void enableCrt(RenderBackend renderer)
     {
-        crt = new CrtOptions(renderer);
+        crt.attach(renderer);
+        crtOffered = true;
+        if (crt.isOn())
+        {
+            apply();
+        }
     }
 
     /**
@@ -277,7 +302,7 @@ public final class DisplayOptions
      */
     public boolean hasCrt()
     {
-        return crt != null;
+        return crtOffered;
     }
 
     /**
@@ -287,7 +312,7 @@ public final class DisplayOptions
      */
     public boolean isCrtOn()
     {
-        return crt != null && crt.isOn();
+        return crtOffered && crt.isOn();
     }
 
     /**
@@ -295,7 +320,7 @@ public final class DisplayOptions
      */
     public void toggleCrt()
     {
-        if (crt != null)
+        if (crtOffered)
         {
             crt.toggle();
             apply();
@@ -321,7 +346,7 @@ public final class DisplayOptions
      */
     public void cycleCrtParameter(int parameter, int step)
     {
-        if (crt != null)
+        if (crtOffered)
         {
             crt.cycle(parameter, step);
         }
@@ -335,7 +360,7 @@ public final class DisplayOptions
      */
     public String getCrtParameterLabel(int parameter)
     {
-        return crt == null ? "" : crt.getLabel(parameter);
+        return crtOffered ? crt.getLabel(parameter) : "";
     }
 
     /**
@@ -371,5 +396,116 @@ public final class DisplayOptions
             case FULL_SCREEN -> modeLabels.get(mode);
             case FULL_WINDOW -> DESKTOP;
         };
+    }
+
+    /**
+     * Writes the choices as the object {@code display}: the screen mode by its name, the size of the window, the size
+     * of the display mode of the full screen, then the CRT. The sizes of both are kept whatever the screen mode is.
+     *
+     * @param writer The writer, inside the object of a settings file.
+     */
+    @Override
+    public void write(JsonWriter writer)
+    {
+        final WindowSize size = windows.get(window);
+        final DisplayMode displayMode = modes.get(mode);
+        writer.name(MEMBER_DISPLAY)
+              .beginObject()
+              .name(MEMBER_SCREEN)
+              .value(screens.get(screen).name())
+              .name(MEMBER_WINDOW_WIDTH)
+              .value(size.width())
+              .name(MEMBER_WINDOW_HEIGHT)
+              .value(size.height())
+              .name(MEMBER_MODE_WIDTH)
+              .value(displayMode.width())
+              .name(MEMBER_MODE_HEIGHT)
+              .value(displayMode.height());
+        crt.write(writer);
+        writer.endObject();
+    }
+
+    /**
+     * Takes the choices of the object {@code display} of a settings file and requests them from the platform when they
+     * differ from the current ones. A screen mode the platform does not support, a window size that is not one of the
+     * sizes listed (a display smaller than the one of the file) and a display mode that is not one of the platform
+     * keep the current choice, with a warning; so does a CRT value outside its range. The CRT is requested once
+     * {@link #enableCrt(RenderBackend)} offers it.
+     *
+     * @param parent The reader of the settings file.
+     */
+    @Override
+    public void read(SettingsReader parent)
+    {
+        final SettingsReader reader = parent.getObject(MEMBER_DISPLAY);
+        final int[] before = {screen, window, mode};
+        final boolean crtWasOn = isCrtOn();
+        screen = readScreen(reader);
+        window = readWindow(reader);
+        mode = readMode(reader);
+        crt.read(reader);
+        final boolean moved = screen != before[0] || window != before[1] || mode != before[2];
+        if (moved || isCrtOn() != crtWasOn)
+        {
+            apply();
+        }
+    }
+
+    /**
+     * Reads the screen mode.
+     *
+     * @param reader The reader of the object {@code display}.
+     * @return The index of the screen mode, the current one if the file does not name a supported mode.
+     */
+    private int readScreen(SettingsReader reader)
+    {
+        final ScreenMode wanted = reader.getEnum(MEMBER_SCREEN, ScreenMode.class, screens.get(screen));
+        int index = screens.indexOf(wanted);
+        if (index < 0)
+        {
+            reader.notOffered(MEMBER_SCREEN);
+            index = screen;
+        }
+        return index;
+    }
+
+    /**
+     * Reads the size of the window.
+     *
+     * @param reader The reader of the object {@code display}.
+     * @return The index of the window size, the current one if the file does not name a size of the list.
+     */
+    private int readWindow(SettingsReader reader)
+    {
+        final WindowSize current = windows.get(window);
+        final int wantedWidth = reader.getInt(MEMBER_WINDOW_WIDTH, current.width(), 1, MAX_SIZE);
+        final int wantedHeight = reader.getInt(MEMBER_WINDOW_HEIGHT, current.height(), 1, MAX_SIZE);
+        int index = windows.indexOf(new WindowSize(wantedWidth, wantedHeight));
+        if (index < 0)
+        {
+            reader.notOffered(MEMBER_WINDOW_WIDTH);
+            index = window;
+        }
+        return index;
+    }
+
+    /**
+     * Reads the size of the display mode of the full screen.
+     *
+     * @param reader The reader of the object {@code display}.
+     * @return The index of the display mode, the current one if the file does not name a size of the platform.
+     */
+    private int readMode(SettingsReader reader)
+    {
+        final DisplayMode current = modes.get(mode);
+        final int wantedWidth = reader.getInt(MEMBER_MODE_WIDTH, current.width(), 1, MAX_SIZE);
+        final int wantedHeight = reader.getInt(MEMBER_MODE_HEIGHT, current.height(), 1, MAX_SIZE);
+        int index = modes.indexOf(new DisplayMode(wantedWidth, wantedHeight, DisplayMode.UNKNOWN, DisplayMode.UNKNOWN));
+        if (index < 0)
+        {
+            reader.notOffered(MEMBER_MODE_WIDTH);
+            index = mode;
+        }
+        return index;
     }
 }

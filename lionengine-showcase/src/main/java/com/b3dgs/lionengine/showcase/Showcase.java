@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
  * A game of the showcase, as its launcher sees it: the input state to attach the devices to, the inbox of the loop,
@@ -58,6 +59,20 @@ public interface Showcase
      * @param backend The audio backend, {@code null} to play silently.
      */
     void attach(AudioBackend backend);
+
+    /**
+     * Keeps the settings of the game in a store, before the start (REQ-SAVE-006, ADR-0193): reads its settings file,
+     * which gives the options, the keys, the display and the CRT of the last run, and saves it when the player leaves
+     * a page of the menu after a change and when the application goes to the background. Call it before
+     * {@link #attach(AudioBackend)}, which gives the sounds their volumes. Does nothing by default, for a game that
+     * keeps nothing; without the call a game keeps its settings in memory for the session.
+     *
+     * @param store The store of the saves, read and written by the settings of the game alone.
+     */
+    default void keepSettings(SaveStore store)
+    {
+        // A game that keeps no settings leaves them in memory.
+    }
 
     /**
      * Attaches the gamepad slots to the players, before the start: slot {@code n} plays for player {@code n}, with the
