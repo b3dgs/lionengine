@@ -103,16 +103,7 @@ final class Puppet
         final Facing facing = fighter.getFacing();
         final Animation animation = sheet.getAnimation(fighter.getPose().getAnimation(facing));
         final Soldier soldier = stage.getSoldier();
-        final int cell;
-        if (fighter.getPose() == Pose.ATTACK && soldier.isSwinging())
-        {
-            final int frames = animation.getFrameCount();
-            cell = animation.getFrame(Math.min(frames - 1, (int) (soldier.getSwingPart() * frames)));
-        }
-        else
-        {
-            cell = Brush.frame(animation, fighter.getPoseTime());
-        }
+        final int cell = cell(animation, fighter, soldier);
         dress(stage.getBag().getEquipment(), sheet);
         final double x = brush.interpolate(position.getPreviousX(), position.getX());
         final double feet = brush.interpolate(position.getPreviousY(), position.getY()) - Tuning.BODY_HEIGHT * HALF;
@@ -131,6 +122,30 @@ final class Puppet
                 }
             }
         }
+    }
+
+    /**
+     * Returns the cell of the sheet to draw: the one of the swing while the soldier swings, as far as the swing went,
+     * else the one of the time of the pose.
+     *
+     * @param animation The animation of the pose.
+     * @param fighter The body of the soldier.
+     * @param soldier The soldier.
+     * @return The cell.
+     */
+    private static int cell(Animation animation, Fighter fighter, Soldier soldier)
+    {
+        final int cell;
+        if (fighter.getPose() == Pose.ATTACK && soldier.isSwinging())
+        {
+            final int frames = animation.getFrameCount();
+            cell = animation.getFrame(Math.min(frames - 1, (int) (soldier.getSwingPart() * frames)));
+        }
+        else
+        {
+            cell = Brush.frame(animation, fighter.getPoseTime());
+        }
+        return cell;
     }
 
     /**

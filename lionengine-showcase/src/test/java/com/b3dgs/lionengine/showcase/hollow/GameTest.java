@@ -447,8 +447,8 @@ final class GameTest
     }
 
     /**
-     * The options page changes the monsters to slay, the hollow, the share of the loot, the weather and the volumes,
-     * each shown as its value; play has no value to change, and Enter changes the value of an option.
+     * The options page changes the monsters to slay, the hollow and the share of the loot, each shown as its value;
+     * play has no value to change, and Enter changes the value of an option.
      */
     @Test
     void testOptions()
@@ -492,8 +492,19 @@ final class GameTest
         assertEquals("LOW", menu.getValue(2));
         tap(Key.LEFT);
         assertEquals(Tuning.MAX_LOOT, settings.getLoot());
+    }
 
-        tap(Key.DOWN);
+    /**
+     * The options page turns the weather on and off and changes the volumes, each shown as its value.
+     */
+    @Test
+    void testWeatherAndVolumes()
+    {
+        final MenuScene menu = menu();
+        final Settings settings = game.getSettings();
+        openOptions();
+
+        tap(Key.DOWN, 3);
         assertEquals("WEATHER", menu.getChosen());
         assertEquals("ON", menu.getValue(3));
         tap(Key.ENTER);

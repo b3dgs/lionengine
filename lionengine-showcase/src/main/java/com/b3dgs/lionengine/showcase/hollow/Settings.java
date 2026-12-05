@@ -56,7 +56,7 @@ final class Settings
     /** Label of the hollow drawn for the game. */
     private static final String HOLLOW = "HOLLOW";
     /** Label of a random hollow. */
-    private static final String RANDOM = "RANDOM";
+    private static final String RANDOM_LABEL = "RANDOM";
     /** Label of an option turned on. */
     private static final String ON = "ON";
     /** Label of an option turned off. */
@@ -222,7 +222,7 @@ final class Settings
      */
     String getMapLabel()
     {
-        return random ? RANDOM : HOLLOW;
+        return random ? RANDOM_LABEL : HOLLOW;
     }
 
     /**

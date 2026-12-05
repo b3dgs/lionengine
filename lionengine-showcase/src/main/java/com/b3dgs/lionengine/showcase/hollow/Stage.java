@@ -60,7 +60,7 @@ final class Stage
     /** The level of the hunt. */
     private Level level;
     /** Share of the loot, in percent. */
-    private int loot = Tuning.DEFAULT_LOOT;
+    private int share = Tuning.DEFAULT_LOOT;
     /** Time the rules ran, in seconds: the clock of what is animated on the ground. */
     private double clock;
     /** The catalog of the items. */
@@ -119,7 +119,7 @@ final class Stage
      */
     void start(int foes)
     {
-        start(level, foes, loot);
+        start(level, foes, share);
     }
 
     /**
@@ -132,7 +132,7 @@ final class Stage
     void start(Level hollow, int foes, int rate)
     {
         level = hollow;
-        loot = rate;
+        share = rate;
         realm = new Realm(level, seed + hunts);
         minds = new MonsterSystem(realm);
         realm.addSystem(minds, MonsterSystem.SLOT);

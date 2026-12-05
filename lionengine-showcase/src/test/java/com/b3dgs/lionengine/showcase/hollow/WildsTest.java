@@ -372,7 +372,8 @@ final class WildsTest
                     assertEquals(tileset.getCollision(tile), map.getTileset().getCollision(tile));
                 }
             }
-            assertThrows(UnsupportedOperationException.class, () -> layers.add(layers.get(0)));
+            final TileMap first = layers.get(0);
+            assertThrows(UnsupportedOperationException.class, () -> layers.add(first));
 
             final Level level = Wilds.create(layers, FIRST);
 

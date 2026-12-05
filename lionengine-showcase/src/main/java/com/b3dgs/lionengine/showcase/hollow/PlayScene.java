@@ -41,7 +41,7 @@ final class PlayScene implements Scene
     /** Color of the flash of a burn. */
     private static final int ORANGE = 0xE07020;
     /** The events of the ambience, by decreasing priority. */
-    private static final int[] AMBIENCE =
+    private static final int[] AMBIENT =
     {
         Events.THUNDER, Events.FIRE, Events.RAIN, Events.WIND
     };
@@ -179,13 +179,13 @@ final class PlayScene implements Scene
         game.getSounds().play(events & ~Events.AMBIENCE);
         ambience |= events & Events.AMBIENCE;
         boolean heard = false;
-        for (int i = 0; i < AMBIENCE.length && !heard; i++)
+        for (int i = 0; i < AMBIENT.length && !heard; i++)
         {
-            heard = (ambience & AMBIENCE[i]) != 0;
+            heard = (ambience & AMBIENT[i]) != 0;
             if (heard)
             {
-                game.getSounds().play(AMBIENCE[i]);
-                ambience &= ~AMBIENCE[i];
+                game.getSounds().play(AMBIENT[i]);
+                ambience &= ~AMBIENT[i];
             }
         }
         if ((events & Events.HURT) != 0)

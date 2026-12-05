@@ -195,9 +195,9 @@ final class WeatherTest
     @Test
     void testSeed()
     {
-        final List<Integer> first = record(SEED);
-        final List<Integer> again = record(SEED);
-        final List<Integer> other = record(SEED + 1L);
+        final List<Integer> first = events(SEED);
+        final List<Integer> again = events(SEED);
+        final List<Integer> other = events(SEED + 1L);
 
         assertEquals(first, again);
         assertNotEquals(first, other);
@@ -244,7 +244,7 @@ final class WeatherTest
      * @param seed The seed.
      * @return The events of each step.
      */
-    private List<Integer> record(long seed)
+    private List<Integer> events(long seed)
     {
         final Weather other = new Weather();
         other.reset(seed, true);

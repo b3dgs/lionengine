@@ -459,20 +459,18 @@ final class Plan
             for (int x = RIDGE; x < width - RIDGE; x++)
             {
                 final int cell = y * width + x;
-                if (isBare(cell) && !water[cell])
+                final boolean bare = isBare(cell) && !water[cell];
+                if (bare && value(forests, x, y) > FOREST)
                 {
-                    if (value(forests, x, y) > FOREST)
-                    {
-                        scatter(cell, FOREST_ODDS, FOREST_THINGS);
-                    }
-                    else if (value(bleaks, x, y) > BLEAK)
-                    {
-                        scatter(cell, BLEAK_ODDS, BLEAK_THINGS);
-                    }
-                    else
-                    {
-                        scatter(cell, PLAIN_ODDS, PLAIN_THINGS);
-                    }
+                    scatter(cell, FOREST_ODDS, FOREST_THINGS);
+                }
+                else if (bare && value(bleaks, x, y) > BLEAK)
+                {
+                    scatter(cell, BLEAK_ODDS, BLEAK_THINGS);
+                }
+                else if (bare)
+                {
+                    scatter(cell, PLAIN_ODDS, PLAIN_THINGS);
                 }
             }
         }
@@ -562,11 +560,7 @@ final class Plan
                 final int cell = y * width + x;
                 if (walls[cell])
                 {
-                    things[cell] = walls[cell - width] ? Tiles.WALL_TOP : Tiles.WALL;
-                    if (!walls[cell + width] && tops[cell + width] == NONE)
-                    {
-                        tops[cell + width] = Tiles.WALL_TOP_EDGE;
-                    }
+                    build(cell);
                 }
                 else if (water[cell])
                 {
@@ -581,6 +575,20 @@ final class Plan
             {
                 rise(cell);
             }
+        }
+    }
+
+    /**
+     * Turns a wall cell into its tile, with its upper edge over the cell behind.
+     *
+     * @param cell The cell.
+     */
+    private void build(int cell)
+    {
+        things[cell] = walls[cell - width] ? Tiles.WALL_TOP : Tiles.WALL;
+        if (!walls[cell + width] && tops[cell + width] == NONE)
+        {
+            tops[cell + width] = Tiles.WALL_TOP_EDGE;
         }
     }
 
@@ -764,24 +772,14 @@ final class Plan
     {
         final int kind = kinds[y * width + x];
         final boolean edge = x == 0 || x == width - 1 || y == 0 || y == height - 1;
-        final int tile;
-        if (kind == GRASS)
+        return switch (kind)
         {
-            tile = Tiles.GRASS + GRASSES[random.nextInt(GRASSES.length)];
-        }
-        else if (kind == PLANKS)
-        {
-            tile = Tiles.PLANKS;
-        }
-        else if (kind == COBBLE)
-        {
-            tile = Tiles.COBBLE;
-        }
-        else
-        {
-            tile = (kind == DIRT ? Tiles.DIRT : Tiles.ASH) + (edge ? 0 : mask(x, y, false));
-        }
-        return tile;
+            case GRASS -> Tiles.GRASS + GRASSES[random.nextInt(GRASSES.length)];
+            case PLANKS -> Tiles.PLANKS;
+            case COBBLE -> Tiles.COBBLE;
+            case DIRT -> Tiles.DIRT + (edge ? 0 : mask(x, y, false));
+            default -> Tiles.ASH + (edge ? 0 : mask(x, y, false));
+        };
     }
 
     /**

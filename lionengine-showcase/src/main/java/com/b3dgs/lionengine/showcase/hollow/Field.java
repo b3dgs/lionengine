@@ -199,15 +199,27 @@ final class Field implements PathGrid, ShapeQuery
                 final int index = cells[y * width + x];
                 if (index != NONE && overlaps(index, area))
                 {
-                    if (found < results.length)
-                    {
-                        results[found].set(xs[index], ys[index] - DROP, getBoxWidth(index), getBoxHeight(index));
-                    }
+                    write(index, results, found);
                     found++;
                 }
             }
         }
         return found;
+    }
+
+    /**
+     * Writes the box of a prop in the results, if there is room for it.
+     *
+     * @param index The prop.
+     * @param results The boxes.
+     * @param at The place of the box in the results.
+     */
+    private void write(int index, Box[] results, int at)
+    {
+        if (at < results.length)
+        {
+            results[at].set(xs[index], ys[index] - DROP, getBoxWidth(index), getBoxHeight(index));
+        }
     }
 
     /**
@@ -293,14 +305,11 @@ final class Field implements PathGrid, ShapeQuery
             for (int cx = Math.max(0, column - span); cx <= Math.min(width - 1, column + span); cx++)
             {
                 final int index = cells[cy * width + cx];
-                if (index != NONE && kinds[index] == PropKind.BARREL)
+                final boolean barrel = index != NONE && kinds[index] == PropKind.BARREL;
+                if (barrel && Math.hypot(xs[index] - x, ys[index] - y) <= least)
                 {
-                    final double distance = Math.hypot(xs[index] - x, ys[index] - y);
-                    if (distance <= least)
-                    {
-                        least = distance;
-                        nearest = index;
-                    }
+                    least = Math.hypot(xs[index] - x, ys[index] - y);
+                    nearest = index;
                 }
             }
         }

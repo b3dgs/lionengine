@@ -81,7 +81,7 @@ final class MenuScene implements Scene, MenuList.Entries
     /** Between two keys of the walk in the help line of the game. */
     private static final String AND = " ";
     /** Parts of the help line of the game, each before the key of a slot; the last one ends the line. */
-    private static final String[] HUNT =
+    private static final String[] HUNT_KEYS =
     {
         "WALK: ", AND, AND, AND, "   RUN: ", "   SWING: MOUSE OR ", "   BAG: ", "   FLASKS: 1-4"
     };
@@ -262,9 +262,9 @@ final class MenuScene implements Scene, MenuList.Entries
         hunt.setLength(0);
         for (int slot = 0; slot < Settings.KEY_COUNT; slot++)
         {
-            hunt.append(HUNT[slot]).append(keys.getLabel(slot));
+            hunt.append(HUNT_KEYS[slot]).append(keys.getLabel(slot));
         }
-        hunt.append(HUNT[Settings.KEY_COUNT]);
+        hunt.append(HUNT_KEYS[Settings.KEY_COUNT]);
     }
 
     /**

@@ -159,33 +159,39 @@ final class Scenery
         final double x = field.getX(index);
         final double y = field.getY(index);
         final double foot = y - Field.FOOT;
-        final PropKind kind = field.getKind(index);
-        final int pick = ((int) x * MIX_X + (int) y * MIX_Y) % 2;
         if (!brush.isNear(x, foot, MARGIN) || field.isBroken(index))
         {
             return;
         }
-        if (kind == PropKind.FIRE)
+        final int pick = ((int) x * MIX_X + (int) y * MIX_Y) % 2;
+        switch (field.getKind(index))
         {
-            final SpriteSheet sheet = assets.getFire();
-            final Animation burn = sheet.getAnimation(BURN);
-            final double shift = pick * burn.getFrameDuration(0);
-            brush.draw(sheet, sheet.getImage(), Brush.frame(burn, clock + shift), x, foot).layer(View.ACTOR_LAYER);
+            case FIRE -> renderFire(x, foot, pick, clock);
+            case BARREL -> brush.draw(assets.getProps(), assets.getProps().getImage(), BARREL, x, foot)
+                                .layer(View.ACTOR_LAYER);
+            case TREE -> renderTree(x,
+                                    foot,
+                                    pick,
+                                    soldierY > y && soldierY < y + LEAVES_HEIGHT
+                                          && Math.abs(soldierX - x) < LEAVES_WIDTH);
+            default -> renderTree(x, foot, DEAD + pick, false);
         }
-        else if (kind == PropKind.BARREL)
-        {
-            final SpriteSheet sheet = assets.getProps();
-            brush.draw(sheet, sheet.getImage(), BARREL, x, foot).layer(View.ACTOR_LAYER);
-        }
-        else if (kind == PropKind.TREE)
-        {
-            final boolean above = soldierY > y && soldierY < y + LEAVES_HEIGHT;
-            renderTree(x, foot, pick, above && Math.abs(soldierX - x) < LEAVES_WIDTH);
-        }
-        else
-        {
-            renderTree(x, foot, DEAD + pick, false);
-        }
+    }
+
+    /**
+     * Draws a fire.
+     *
+     * @param x The horizontal coordinate of its foot, in meters.
+     * @param foot The vertical coordinate of its foot, in meters.
+     * @param pick {@code 1} for a fire that burns a frame ahead of the others.
+     * @param clock The time the rules ran, in seconds.
+     */
+    private void renderFire(double x, double foot, int pick, double clock)
+    {
+        final SpriteSheet sheet = assets.getFire();
+        final Animation burn = sheet.getAnimation(BURN);
+        final double shift = pick * burn.getFrameDuration(0);
+        brush.draw(sheet, sheet.getImage(), Brush.frame(burn, clock + shift), x, foot).layer(View.ACTOR_LAYER);
     }
 
     /**

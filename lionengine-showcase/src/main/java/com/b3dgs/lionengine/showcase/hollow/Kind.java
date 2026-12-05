@@ -91,16 +91,16 @@ enum Kind
      */
     Kind getElite()
     {
-        final Kind elite;
+        final Kind stronger;
         if (this == TROLL)
         {
-            elite = TROLL;
+            stronger = TROLL;
         }
         else
         {
-            elite = bony ? KNIGHT : BRUTE;
+            stronger = bony ? KNIGHT : BRUTE;
         }
-        return elite;
+        return stronger;
     }
 
     /**

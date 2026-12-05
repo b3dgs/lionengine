@@ -142,7 +142,7 @@ final class Assets
     /** Color template of the brute, in the goblin sheet. */
     private static final String BRUTE = "brute";
     /** Start of the name of the image of a thing worn, before its id. */
-    private static final String WORN = "images/worn_";
+    private static final String WORN_PATH = "images/worn_";
     /** End of the name of an image. */
     private static final String PNG = ".png";
     /** The bare fist, the weapon layer of a soldier without weapon. */
@@ -225,7 +225,7 @@ final class Assets
                           loader.load(sheets, RIPPLES));
         for (final String id : WEARABLE)
         {
-            worn.put(id, cache.load(new ResourceKey(WORN + id + PNG)));
+            worn.put(id, cache.load(new ResourceKey(WORN_PATH + id + PNG)));
         }
         effectSheet = loader.load(sheets, EFFECTS);
         lootSheet = loader.load(sheets, LOOT);

@@ -46,8 +46,6 @@ final class BattleTest
     private static final long SEED = 3L;
     /** Tolerance of the positions, in meters. */
     private static final double DELTA = 1.0e-6;
-    /** Endurance a swing costs. */
-    private static final int EFFORT = 10;
     /** Id of the iron shield. */
     private static final String IRON_SHIELD = "iron_shield";
     /** Id of the chain mail. */
@@ -1073,7 +1071,7 @@ final class BattleTest
         {
             seen = 0;
             steps(1);
-            burns += (seen & Events.BURN) != 0 ? 1 : 0;
+            burns += (seen & Events.BURN) == 0 ? 0 : 1;
         }
 
         assertTrue(burns >= 4 && burns <= 5, "Burns " + burns);

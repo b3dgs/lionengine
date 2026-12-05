@@ -147,7 +147,7 @@ final class Level implements PathGrid
     private static int compare(Prop first, Prop second)
     {
         final int rows = Double.compare(second.y(), first.y());
-        return rows != 0 ? rows : Double.compare(first.x(), second.x());
+        return rows == 0 ? Double.compare(first.x(), second.x()) : rows;
     }
 
     /** The layers. */

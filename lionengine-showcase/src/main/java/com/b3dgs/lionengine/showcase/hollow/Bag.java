@@ -140,9 +140,9 @@ final class Bag
     /** The weapon worn, as the fight reads it. */
     private final Arm arm = new Arm();
     /** The arrows. */
-    private final ItemDefinition arrow;
+    private final ItemDefinition arrows;
     /** The bolts. */
-    private final ItemDefinition bolt;
+    private final ItemDefinition bolts;
 
     /**
      * Creates what the soldier starts a hunt with.
@@ -152,8 +152,8 @@ final class Bag
     Bag(ItemCatalog catalog)
     {
         this.catalog = catalog;
-        arrow = catalog.getDefinition(ARROW);
-        bolt = catalog.getDefinition(BOLT);
+        arrows = catalog.getDefinition(ARROW);
+        bolts = catalog.getDefinition(BOLT);
         for (final String slot : SLOTS)
         {
             equipment.addSlot(slot, List.of(slot));
@@ -320,7 +320,7 @@ final class Bag
         ItemDefinition ammo = null;
         if (weapon != null && weapon.hasAttribute(AMMO))
         {
-            ammo = bolt.getName().equals(weapon.getText(AMMO)) ? bolt : arrow;
+            ammo = bolts.getName().equals(weapon.getText(AMMO)) ? bolts : arrows;
         }
         return ammo;
     }
@@ -354,7 +354,7 @@ final class Bag
      */
     boolean isBolt()
     {
-        return getAmmo() == bolt;
+        return getAmmo() == bolts;
     }
 
     /**

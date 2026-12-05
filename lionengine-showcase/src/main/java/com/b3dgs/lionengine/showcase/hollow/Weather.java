@@ -77,11 +77,11 @@ final class Weather
     /** Fade of a lightning, per second. */
     private static final double FADE = 3.5;
     /** Shortest time between two lightnings, in seconds. */
-    private static final double CALM = 3.5;
+    private static final double CALM_LEAST = 3.5;
     /** What a draw adds to the time between two lightnings, in seconds. */
     private static final double CALM_SPAN = 6.0;
     /** Shortest time between a lightning and its thunder, in seconds. */
-    private static final double ECHO = 0.3;
+    private static final double ECHO_LEAST = 0.3;
     /** What a draw adds to the time between a lightning and its thunder, in seconds. */
     private static final double ECHO_SPAN = 0.9;
     /** Slowest fall of a drop, in squares per second. */
@@ -189,7 +189,7 @@ final class Weather
             {
                 sky = (sky + 1 + random.nextInt(COUNT - 1)) % COUNT;
                 left = SHORTEST + random.nextDouble() * (LONGEST - SHORTEST);
-                calm = CALM * random.nextDouble();
+                calm = CALM_LEAST * random.nextDouble();
             }
             rain = approach(rain, RAINS[sky], EASE * seconds);
             wind = approach(wind, WINDS[sky], EASE * seconds);
@@ -236,8 +236,8 @@ final class Weather
             if (calm <= 0.0)
             {
                 flash = 1.0;
-                echo = ECHO + random.nextDouble() * ECHO_SPAN;
-                calm = CALM + random.nextDouble() * CALM_SPAN;
+                echo = ECHO_LEAST + random.nextDouble() * ECHO_SPAN;
+                calm = CALM_LEAST + random.nextDouble() * CALM_SPAN;
             }
         }
         return events;

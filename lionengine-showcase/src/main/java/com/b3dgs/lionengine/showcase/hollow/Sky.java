@@ -38,12 +38,14 @@ final class Sky
     private static final int GLOOM = 0xFF101828;
     /** Opacity of the gloom under the heaviest rain. */
     private static final double GLOOM_ALPHA = 0.3;
+    /** Half. */
+    private static final double HALF = 0.5;
     /** Color of a drop. */
     private static final int DROP = 0xFFB4C8E0;
     /** Opacity of a drop. */
     private static final float DROP_ALPHA = 0.55F;
     /** Length of a drop, in pixels. */
-    private static final float DROP_LENGTH = 9.0F;
+    private static final double DROP_LENGTH = 9.0;
     /** Lean of the rain under the full wind, in degrees. */
     private static final double LEAN = 22.0;
     /** Color of a lightning. */
@@ -94,7 +96,7 @@ final class Sky
             commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
                     .position(wrap(weather.getDropX(i) * Game.WIDTH - pixelX, Game.WIDTH),
                               wrap(weather.getDropY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
-                    .scale(1.0F / white.getWidth(), DROP_LENGTH / white.getHeight())
+                    .scale((float) (1.0 / white.getWidth()), (float) (DROP_LENGTH / white.getHeight()))
                     .rotation(lean)
                     .tint(DROP)
                     .alpha(DROP_ALPHA)
@@ -112,7 +114,7 @@ final class Sky
                          sheet.getCellHeight())
                     .position(wrap(weather.getLeafX(i) * Game.WIDTH - pixelX, Game.WIDTH),
                               wrap(weather.getLeafY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
-                    .pivot(sheet.getCellWidth() / 2.0F, sheet.getCellHeight() / 2.0F)
+                    .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF))
                     .rotation((float) (weather.getTime() * SPIN + i * APART))
                     .layer(View.SKY_LAYER);
         }
@@ -133,7 +135,8 @@ final class Sky
         final Image white = assets.getWhite();
         commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
                 .position(0.0F, 0.0F)
-                .scale((float) Game.WIDTH / white.getWidth(), (float) Game.HEIGHT / white.getHeight())
+                .scale((float) ((double) Game.WIDTH / white.getWidth()),
+                       (float) ((double) Game.HEIGHT / white.getHeight()))
                 .tint(color)
                 .alpha(opacity)
                 .layer(View.SKY_LAYER);
