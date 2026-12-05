@@ -28,8 +28,9 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  * <p>
  * The buttons ({@link TouchButtons}): a pad of four strips at the bottom left whose corners overlap, a finger on a
  * corner walking along a diagonal; a run button at the bottom right, beside the button of the bag; a pause button at
- * the top left, under the gauges; and, while the backpack is open, an information button left of it, which switches
- * the inspect mode of the inventory screen and is drawn brighter while that mode is on. A finger that touched down on
+ * the top left, under the gauges; and, while the backpack is open, an information button and a split button under it,
+ * left of the backpack, which switch the inspect mode and the split of a stack of the inventory screen and are drawn
+ * brighter while their mode is on. A finger that touched down on
  * a button stays a finger of the buttons until it is lifted, wherever it slides. The finger that aims is the first
  * other finger on the frame: it swings toward the world and handles the inventory screen ({@link TouchGesture}).
  * Nothing works until {@link #enable()}. Runtime thread only.
@@ -72,6 +73,14 @@ final class TouchPad
     private static final int INFO_WIDTH = 48;
     /** Height of the information button, in pixels. */
     private static final int INFO_HEIGHT = 24;
+    /** Left edge of the split button, in pixels: under the information button. */
+    private static final int SPLIT_LEFT = INFO_LEFT;
+    /** Top edge of the split button, in pixels. */
+    private static final int SPLIT_TOP = INFO_TOP + INFO_HEIGHT + 4;
+    /** Width of the split button, in pixels. */
+    private static final int SPLIT_WIDTH = INFO_WIDTH;
+    /** Height of the split button, in pixels. */
+    private static final int SPLIT_HEIGHT = INFO_HEIGHT;
     /** Number of buttons always shown. */
     private static final int FIXED_BUTTONS = 6;
     /** Opacity of the mark of the inspect mode, over the information button. */
@@ -79,8 +88,8 @@ final class TouchPad
 
     /** The buttons always shown. */
     private final TouchButtons buttons = new TouchButtons(FIXED_BUTTONS);
-    /** The information button, shown while the backpack is open. */
-    private final TouchButtons info = new TouchButtons(1);
+    /** The information and split buttons, shown while the backpack is open. */
+    private final TouchButtons info = new TouchButtons(2);
     /** Strip walking left. */
     private final int left;
     /** Strip walking right. */
@@ -93,6 +102,8 @@ final class TouchPad
     private final int run;
     /** Pause button. */
     private final int pause;
+    /** Split button, in the group of the information button. */
+    private final int split;
     /** {@code true} for each pointer inside the frame at the previous step. */
     private final boolean[] inside = new boolean[InputState.POINTERS];
     /** {@code true} for each pointer that touched down on a button. */
@@ -120,6 +131,7 @@ final class TouchPad
         run = buttons.add("RUN", RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT);
         pause = buttons.add("II", PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
         info.add("INFO", INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT);
+        split = info.add("SPLIT", SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
     }
 
     /**
@@ -191,14 +203,16 @@ final class TouchPad
      *
      * @param x The horizontal position, in pixels.
      * @param y The vertical position, in pixels.
-     * @return {@code true} if on the pad, the run, the pause or the information button shown.
+     * @return {@code true} if on the pad, the run, the pause, or the information or split button shown.
      */
     private boolean isOnButton(double x, double y)
     {
         final boolean fixed = contains(x, y, PAD_LEFT, PAD_TOP, PAD, PAD)
                               || contains(x, y, RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT)
                               || contains(x, y, PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
-        return fixed || infoShown && contains(x, y, INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT);
+        final boolean shown = contains(x, y, INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT)
+                              || contains(x, y, SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
+        return fixed || infoShown && shown;
     }
 
     /**
@@ -290,6 +304,16 @@ final class TouchPad
     }
 
     /**
+     * Tells whether the split button was pressed at this step, while shown.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasSplit()
+    {
+        return infoShown && info.wasPressed(split);
+    }
+
+    /**
      * Tells whether a finger aims.
      *
      * @return {@code true} while a finger that did not touch down on a button is on the frame.
@@ -336,23 +360,44 @@ final class TouchPad
      * @param white A white image, scaled to each button.
      * @param text The text of the labels.
      * @param inspect {@code true} while the inspect mode of the inventory screen is on.
+     * @param splitting {@code true} while the split of a stack is on.
      */
-    void render(CommandBuffer commands, Image white, GameText text, boolean inspect)
+    void render(CommandBuffer commands, Image white, GameText text, boolean inspect, boolean splitting)
     {
         buttons.render(commands, white, text, LAYER);
         if (infoShown)
         {
             info.render(commands, white, text, LAYER);
         }
-        if (infoShown && inspect && isEnabled())
+        if (infoShown && isEnabled())
         {
-            final float scaleX = (float) ((double) INFO_WIDTH / white.getWidth());
-            final float scaleY = (float) ((double) INFO_HEIGHT / white.getHeight());
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                    .position(INFO_LEFT, INFO_TOP)
-                    .scale(scaleX, scaleY)
-                    .alpha(MARK)
-                    .layer(LAYER);
+            if (inspect)
+            {
+                mark(commands, white, INFO_LEFT, INFO_TOP);
+            }
+            if (splitting)
+            {
+                mark(commands, white, SPLIT_LEFT, SPLIT_TOP);
+            }
         }
+    }
+
+    /**
+     * Draws the mark of a mode switched on, over its button.
+     *
+     * @param commands The render commands.
+     * @param white A white image, scaled to the button.
+     * @param left The left edge of the button, in pixels.
+     * @param top The top edge of the button, in pixels.
+     */
+    private static void mark(CommandBuffer commands, Image white, int left, int top)
+    {
+        final float scaleX = (float) ((double) INFO_WIDTH / white.getWidth());
+        final float scaleY = (float) ((double) INFO_HEIGHT / white.getHeight());
+        commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+                .position((float) left, (float) top)
+                .scale(scaleX, scaleY)
+                .alpha(MARK)
+                .layer(LAYER);
     }
 }

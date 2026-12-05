@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -274,20 +275,20 @@ final class GamepadGameTest
         assertTrue(game.getDisplay().hasCrt());
         assertTrue(MenuOption.CRT.isAvailable(game));
         assertEquals("OFF", MenuOption.CRT.getValue(game));
-        assertFalse(MenuOption.CRT_SCANLINE.isActive(game));
+        assertFalse(MenuOption.SCANLINES.isActive(game));
 
         MenuOption.CRT.change(game, 1);
         frames(2);
         assertEquals("ON", MenuOption.CRT.getValue(game));
-        assertTrue(MenuOption.CRT_SCANLINE.isActive(game));
+        assertTrue(MenuOption.SCANLINES.isActive(game));
         assertEquals(List.of(OutputFilter.CRT), platform.getEffectiveResult().effective().filters());
 
-        assertEquals("30%", MenuOption.CRT_SCANLINE.getValue(game));
-        MenuOption.CRT_SCANLINE.change(game, 1);
-        assertEquals("40%", MenuOption.CRT_SCANLINE.getValue(game));
+        assertEquals("30%", MenuOption.SCANLINES.getValue(game));
+        MenuOption.SCANLINES.change(game, 1);
+        assertEquals("40%", MenuOption.SCANLINES.getValue(game));
         assertEquals(0.4F, renderer.getParameter(OutputFilter.CRT, "scanline"), 0.0F);
-        MenuOption.CRT_CURVATURE.change(game, -1);
-        assertEquals("2%", MenuOption.CRT_CURVATURE.getValue(game));
+        MenuOption.CURVATURE.change(game, -1);
+        assertEquals("2%", MenuOption.CURVATURE.getValue(game));
         assertEquals(0.02F, renderer.getParameter(OutputFilter.CRT, "curvature"), 0.0F);
 
         MenuOption.CRT.change(game, 1);
@@ -296,29 +297,46 @@ final class GamepadGameTest
     }
 
     /**
-     * With the CRT offered the menu lists its five rows after the resolution, and without it they are left out.
+     * With the CRT offered the options page lists the CRT after the resolution, which opens the CRT page with its
+     * switch, its four parameters and the way back; without it the CRT is left out.
      */
     @Test
-    void testCrtRowsInMenu()
+    void testCrtPage()
     {
-        final int without = new MenuScene(game).size();
-        game.enableCrt();
         final MenuScene menu = new MenuScene(game);
+        menu.open(Page.OPTIONS);
+        final int without = menu.size();
+        game.enableCrt();
+        menu.open(Page.OPTIONS);
 
-        assertEquals(MenuOption.values().length, menu.size());
-        assertEquals(without + 5, menu.size());
-        assertEquals("CRT", menu.getLabel(MenuOption.RESOLUTION.ordinal() + 1));
-        assertEquals("CRT VIGNETTE", menu.getLabel(MenuOption.RESOLUTION.ordinal() + 5));
+        assertEquals(without + 1, menu.size());
+        final int crt = Arrays.asList(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.CRT);
+        assertEquals(Arrays.asList(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.RESOLUTION) + 1, crt);
+        assertEquals("CRT", menu.getLabel(crt));
+
+        MenuOption.CRT.activate(game, menu);
+        assertEquals(Page.CRT, menu.getPage());
+        assertEquals(6, menu.size());
+        assertEquals("ENABLED", menu.getLabel(0));
+        assertEquals("VIGNETTE", menu.getLabel(4));
+        assertFalse(menu.isActive(1));
+        MenuOption.ENABLED.activate(game, menu);
+        assertTrue(menu.isActive(1));
+
+        menu.back();
+        assertEquals(Page.OPTIONS, menu.getPage());
+        assertEquals(MenuOption.CRT, menu.getSelected());
     }
 
     /**
-     * The menu of a game created before {@code enableCrt}, as the launcher does it, lists the CRT rows once it is
-     * entered again, with rows that fit the frame.
+     * The menu of a game created before {@code enableCrt}, as the launcher does it, lists the CRT on its options page
+     * once it is entered again, and keeps its page and its choice.
      */
     @Test
-    void testMenuLaysOutAfterEnableCrt()
+    void testMenuListsCrtAfterEnableCrt()
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        menu.open(Page.OPTIONS);
         final int without = menu.size();
 
         game.enableCrt();
@@ -328,7 +346,8 @@ final class GamepadGameTest
         frames(2);
 
         final MenuScene again = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        assertEquals(without + 5, again.size());
-        assertEquals(MenuOption.PLAY, again.getSelected());
+        assertEquals(Page.OPTIONS, again.getPage());
+        assertEquals(without + 1, again.size());
+        assertEquals(MenuOption.SPEED, again.getSelected());
     }
 }

@@ -34,6 +34,8 @@ ASSET_EXTENSIONS = {
     ".glsl", ".glslp",
     # shader sources of a custom filter, e.g. the interlace filter of the examples
     ".vert", ".frag",
+    # raw pixels, e.g. the engine icon of platform-api, read without an image decoder (ADR-0187)
+    ".argb",
 }
 FOLDER_FILE = "provenance.json"
 SUFFIX = ".provenance.json"

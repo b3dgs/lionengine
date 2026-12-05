@@ -50,10 +50,18 @@ final class Tuning
     static final double SHRINK_MIN = 24.0;
     /** Length of the paddle image core, which the drawing stretches to the paddle length. */
     static final double IMAGE_LENGTH = 44.0;
-    /** Acceleration of a smooth paddle, in court units per second squared. */
-    static final double SMOOTH_ACCELERATION = 2600.0;
-    /** Rate at which a smooth paddle closes the distance to the mouse, per second. */
-    static final double SMOOTH_FOLLOW = 14.0;
+    /** Acceleration of a paddle of low smoothness, in court units per second squared. */
+    static final double LOW_ACCELERATION = 14_000.0;
+    /** Rate at which a paddle of low smoothness closes the distance to the mouse, per second. */
+    static final double LOW_FOLLOW = 36.0;
+    /** Acceleration of a paddle of medium smoothness, in court units per second squared. */
+    static final double MEDIUM_ACCELERATION = 6000.0;
+    /** Rate at which a paddle of medium smoothness closes the distance to the mouse, per second. */
+    static final double MEDIUM_FOLLOW = 24.0;
+    /** Acceleration of a paddle of high smoothness, in court units per second squared. */
+    static final double HIGH_ACCELERATION = 2600.0;
+    /** Rate at which a paddle of high smoothness closes the distance to the mouse, per second. */
+    static final double HIGH_FOLLOW = 14.0;
     /** Half the thickness of a paddle, along the court. */
     static final double PADDLE_HALF_THICKNESS = 3.0;
     /** Distance from the far goal line to the face of the wall of the solo mode. */

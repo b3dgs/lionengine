@@ -48,11 +48,11 @@ final class MatchTest
      *
      * @param mode The mode.
      * @param speed The speed.
-     * @return The match, with the direct paddle motion.
+     * @return The match, without paddle smoothness.
      */
     private static Match create(Settings.Mode mode, Settings.Speed speed)
     {
-        return create(mode, speed, Settings.Length.NORMAL, Settings.Motion.DIRECT);
+        return create(mode, speed, Settings.Length.NORMAL, Settings.Smoothness.OFF);
     }
 
     /**
@@ -61,13 +61,13 @@ final class MatchTest
      * @param mode The mode.
      * @param speed The speed.
      * @param length The paddle length.
-     * @param motion The paddle motion.
+     * @param smoothness The paddle smoothness.
      * @return The match.
      */
     private static Match create(Settings.Mode mode,
                                 Settings.Speed speed,
                                 Settings.Length length,
-                                Settings.Motion motion)
+                                Settings.Smoothness smoothness)
     {
         final Settings settings = new Settings();
         while (settings.getMode() != mode)
@@ -82,9 +82,9 @@ final class MatchTest
         {
             settings.cycleLength(1);
         }
-        while (settings.getMotion() != motion)
+        while (settings.getSmoothness() != smoothness)
         {
-            settings.cycleMotion(1);
+            settings.cycleSmoothness(1);
         }
         final Match match = new Match(new RandomSource(1L));
         match.start(settings);
@@ -570,17 +570,17 @@ final class MatchTest
     }
 
     /**
-     * The settings give the paddle length and the motion: the second paddle is smooth only for a second player.
+     * The settings give the paddle length and the smoothness: the second paddle is smooth only for a second player.
      */
     @Test
-    void testLengthAndMotion()
+    void testLengthAndSmoothness()
     {
         final Match solo = create(Settings.Mode.SOLO_WALL, Settings.Speed.STANDARD, Settings.Length.SHORT,
-                                  Settings.Motion.SMOOTH);
+                                  Settings.Smoothness.HIGH);
         final Match cpu = create(Settings.Mode.VS_CPU, Settings.Speed.STANDARD, Settings.Length.LONG,
-                                 Settings.Motion.SMOOTH);
+                                 Settings.Smoothness.HIGH);
         final Match duo = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
-                                 Settings.Motion.SMOOTH);
+                                 Settings.Smoothness.HIGH);
 
         assertEquals(Tuning.SHORT_LENGTH, solo.getPaddle(Match.FIRST).getLength(), 0.0);
         assertEquals(Tuning.LONG_LENGTH, cpu.getPaddle(Match.SECOND).getLength(), 0.0);
@@ -598,7 +598,7 @@ final class MatchTest
     void testSmoothFirstPaddle()
     {
         final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.NORMAL,
-                                   Settings.Motion.SMOOTH);
+                                   Settings.Smoothness.HIGH);
 
         match.getPaddle(Match.FIRST).push(Tuning.KEY_SPEED);
         match.update(STEP);
@@ -615,9 +615,9 @@ final class MatchTest
     void testLengthChangesReach()
     {
         final Match shortMatch = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHORT,
-                                        Settings.Motion.DIRECT);
+                                        Settings.Smoothness.OFF);
         final Match longMatch = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.LONG,
-                                       Settings.Motion.DIRECT);
+                                       Settings.Smoothness.OFF);
         serveFirst(shortMatch);
         serveFirst(longMatch);
         shortMatch.getPaddle(Match.SECOND).aim(CENTER - 24.0);
@@ -636,7 +636,7 @@ final class MatchTest
     void testShrinkAtReturns()
     {
         final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
-                                   Settings.Motion.DIRECT);
+                                   Settings.Smoothness.OFF);
         final Paddle first = match.getPaddle(Match.FIRST);
         final Paddle second = match.getPaddle(Match.SECOND);
         serveFirst(match);
@@ -662,7 +662,7 @@ final class MatchTest
     void testShrinkRestoredAfterPoint()
     {
         final Match match = create(Settings.Mode.TWO_PLAYERS, Settings.Speed.STANDARD, Settings.Length.SHRINK,
-                                   Settings.Motion.DIRECT);
+                                   Settings.Smoothness.OFF);
         final Paddle second = match.getPaddle(Match.SECOND);
 
         playPointOfSecond(match);

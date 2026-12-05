@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.rally;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.concurrent.TimeUnit;
@@ -33,10 +34,13 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.WindowAppearance;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
+import com.b3dgs.lionengine.showcase.GameIcon;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
@@ -51,6 +55,8 @@ import com.b3dgs.lionengine.showcase.DesktopLauncher;
 @Tag("platform")
 final class LaunchTest
 {
+    /** Icon of the game. */
+    private static final WindowIcon ICON = GameIcon.load(Game.class);
     /** Longest wait, in nanoseconds. */
     private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(20L);
     /** Pause between two checks, in nanoseconds. */
@@ -173,14 +179,14 @@ final class LaunchTest
         final Thread watcher = watch(() ->
         {
             final MenuScene menu = (MenuScene) game.get().getScenes().getActive();
-            if (menu.size() != MenuOption.values().length || !game.get().getControls().getSeats().getLabel().isEmpty())
+            if (!MenuOption.CRT.isAvailable(game.get()) || !game.get().getControls().getSeats().getLabel().isEmpty())
             {
-                failure.set("The AWT platform lacks the CRT rows or offers gamepads: " + menu.size());
+                failure.set("The AWT platform lacks the CRT option or offers gamepads: " + menu.getPage());
             }
         });
         try
         {
-            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, this::create);
+            DesktopLauncher.launch(new String[0], Game.WIDTH, Game.HEIGHT, ICON, this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -189,6 +195,7 @@ final class LaunchTest
         watcher.join();
 
         assertInstanceOf(AwtPlatform.class, platform.get());
+        assertSame(ICON, platform.get().getCapability(WindowAppearance.class).getIcon());
         assertNull(failure.get(), failure::get);
     }
 
@@ -208,7 +215,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, this::create);
+            }, Game.WIDTH, Game.HEIGHT, ICON, this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -230,9 +237,9 @@ final class LaunchTest
     {
         final Game running = game.get();
         final MenuScene menu = (MenuScene) running.getScenes().getActive();
-        if (!running.getDisplay().hasCrt() || menu.size() != MenuOption.values().length)
+        if (!running.getDisplay().hasCrt() || !MenuOption.CRT.isAvailable(running))
         {
-            failure.set("The CRT is not offered in the menu: " + menu.size() + " rows");
+            failure.set("The CRT is not offered in the menu: " + menu.getPage());
             return;
         }
         if (running.getControls().getSeats().getLabel().isEmpty())
@@ -307,7 +314,7 @@ final class LaunchTest
                      () -> DesktopLauncher.launch(new String[]
                      {
                          "--vulkan"
-                     }, Game.WIDTH, Game.HEIGHT, this::create));
+                     }, Game.WIDTH, Game.HEIGHT, ICON, this::create));
 
         assertNull(game.get());
         assertNull(platform.get());

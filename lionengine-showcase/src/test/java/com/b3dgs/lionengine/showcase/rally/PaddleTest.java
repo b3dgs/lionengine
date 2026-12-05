@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * Test {@link Paddle}: the direct and the smooth motion, the walls, the length and its shrinking, the computer
@@ -37,7 +39,7 @@ final class PaddleTest
     private static final double CENTER = Tuning.WIDTH / 2.0;
 
     /** Largest overshoot of the smooth motion on a target, in court units. */
-    private static final double OVERSHOOT = 5.0;
+    private static final double OVERSHOOT = 1.0;
 
     /** The paddle. */
     private Paddle paddle;
@@ -49,7 +51,7 @@ final class PaddleTest
     void prepare()
     {
         paddle = new Paddle(Tuning.PADDLE_INSET, 1);
-        paddle.reset(Tuning.NORMAL_LENGTH, false);
+        paddle.reset(Tuning.NORMAL_LENGTH, Settings.Smoothness.OFF);
     }
 
     /**
@@ -103,20 +105,23 @@ final class PaddleTest
 
     /**
      * The smooth motion accelerates gradually up to the asked speed, then keeps it.
+     *
+     * @param smoothness The smoothness.
      */
-    @Test
-    void testSmoothPush()
+    @ParameterizedTest
+    @EnumSource(value = Settings.Smoothness.class, names = "OFF", mode = EnumSource.Mode.EXCLUDE)
+    void testSmoothPush(Settings.Smoothness smoothness)
     {
-        paddle.reset(Tuning.NORMAL_LENGTH, true);
+        paddle.reset(Tuning.NORMAL_LENGTH, smoothness);
         assertTrue(paddle.isSmooth());
         double previous;
 
         paddle.push(Tuning.KEY_SPEED);
         paddle.move(STEP);
 
-        assertEquals(Tuning.SMOOTH_ACCELERATION * STEP, paddle.getVelocity(), DELTA);
+        assertEquals(smoothness.acceleration * STEP, paddle.getVelocity(), DELTA);
         assertTrue(paddle.getY() - CENTER < Tuning.KEY_SPEED * STEP);
-        for (int i = 0; i < 4; i++)
+        while (paddle.getVelocity() + smoothness.acceleration * STEP < Tuning.KEY_SPEED)
         {
             previous = paddle.getVelocity();
             paddle.move(STEP);
@@ -131,32 +136,68 @@ final class PaddleTest
 
     /**
      * The smooth motion decelerates gradually when the push stops.
+     *
+     * @param smoothness The smoothness.
      */
-    @Test
-    void testSmoothRelease()
+    @ParameterizedTest
+    @EnumSource(value = Settings.Smoothness.class, names = "OFF", mode = EnumSource.Mode.EXCLUDE)
+    void testSmoothRelease(Settings.Smoothness smoothness)
     {
-        paddle.reset(Tuning.NORMAL_LENGTH, true);
+        paddle.reset(Tuning.NORMAL_LENGTH, smoothness);
         paddle.push(Tuning.KEY_SPEED);
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 10; i++)
         {
             paddle.move(STEP);
         }
+        assertEquals(Tuning.KEY_SPEED, paddle.getVelocity(), DELTA);
         paddle.clear();
         paddle.move(STEP);
 
-        assertEquals(Tuning.KEY_SPEED - Tuning.SMOOTH_ACCELERATION * STEP, paddle.getVelocity(), DELTA);
+        assertEquals(Tuning.KEY_SPEED - smoothness.acceleration * STEP, paddle.getVelocity(), DELTA);
         assertTrue(paddle.getVelocity() > 0.0);
     }
 
     /**
-     * The smooth motion is later than the direct one on the way to a target, but gets there.
+     * A lower smoothness reaches a target sooner: each step of the first ones brings the paddle closer than a higher
+     * smoothness does.
      */
     @Test
-    void testSmoothAim()
+    void testSmoothnessOrder()
+    {
+        final double target = CENTER + 60.0;
+        final Settings.Smoothness[] order =
+        {
+            Settings.Smoothness.OFF, Settings.Smoothness.LOW, Settings.Smoothness.MEDIUM, Settings.Smoothness.HIGH
+        };
+        final double[] reached = new double[order.length];
+        for (int index = 0; index < order.length; index++)
+        {
+            paddle.reset(Tuning.NORMAL_LENGTH, order[index]);
+            paddle.aim(target);
+            for (int i = 0; i < 3; i++)
+            {
+                paddle.move(STEP);
+            }
+            reached[index] = paddle.getY();
+        }
+        for (int index = 1; index < order.length; index++)
+        {
+            assertTrue(reached[index] < reached[index - 1], order[index].name());
+        }
+    }
+
+    /**
+     * The smooth motion is later than the direct one on the way to a target, but gets there.
+     *
+     * @param smoothness The smoothness.
+     */
+    @ParameterizedTest
+    @EnumSource(value = Settings.Smoothness.class, names = "OFF", mode = EnumSource.Mode.EXCLUDE)
+    void testSmoothAim(Settings.Smoothness smoothness)
     {
         final Paddle direct = new Paddle(Tuning.PADDLE_INSET, 1);
-        direct.reset(Tuning.NORMAL_LENGTH, false);
-        paddle.reset(Tuning.NORMAL_LENGTH, true);
+        direct.reset(Tuning.NORMAL_LENGTH, Settings.Smoothness.OFF);
+        paddle.reset(Tuning.NORMAL_LENGTH, smoothness);
         final double target = CENTER + 60.0;
         direct.aim(target);
         paddle.aim(target);
@@ -177,17 +218,26 @@ final class PaddleTest
             assertTrue(paddle.getY() <= target + OVERSHOOT);
         }
         assertEquals(target, paddle.getY(), 0.01);
+
+        final double far = CENTER - 80.0;
+        paddle.aim(far);
+        for (int i = 0; i < 300; i++)
+        {
+            paddle.move(STEP);
+            assertTrue(paddle.getY() >= far - OVERSHOOT);
+        }
+        assertEquals(far, paddle.getY(), 0.01);
     }
 
     /**
-     * The paddle stays within the side walls whatever the motion, with its current length.
+     * The paddle stays within the side walls whatever the smoothness, with its current length.
      */
     @Test
     void testWalls()
     {
-        for (int smooth = 0; smooth < 2; smooth++)
+        for (final Settings.Smoothness smoothness : Settings.Smoothness.values())
         {
-            paddle.reset(Tuning.LONG_LENGTH, smooth == 1);
+            paddle.reset(Tuning.LONG_LENGTH, smoothness);
             paddle.push(Tuning.MOUSE_SPEED);
             for (int i = 0; i < 300; i++)
             {
@@ -214,11 +264,11 @@ final class PaddleTest
     {
         final double distance = 24.0;
 
-        paddle.reset(Tuning.SHORT_LENGTH, false);
+        paddle.reset(Tuning.SHORT_LENGTH, Settings.Smoothness.OFF);
         final double shortOffset = paddle.getOffset(CENTER + distance);
-        paddle.reset(Tuning.NORMAL_LENGTH, false);
+        paddle.reset(Tuning.NORMAL_LENGTH, Settings.Smoothness.OFF);
         final double normalOffset = paddle.getOffset(CENTER + distance);
-        paddle.reset(Tuning.LONG_LENGTH, false);
+        paddle.reset(Tuning.LONG_LENGTH, Settings.Smoothness.OFF);
         final double longOffset = paddle.getOffset(CENTER + distance);
 
         assertEquals(distance / (Tuning.SHORT_LENGTH / 2.0 + Tuning.BALL_RADIUS), shortOffset, DELTA);
@@ -236,7 +286,7 @@ final class PaddleTest
     @Test
     void testShrink()
     {
-        paddle.reset(Tuning.SHRINK_START, false);
+        paddle.reset(Tuning.SHRINK_START, Settings.Smoothness.OFF);
 
         paddle.shrink();
         assertEquals(Tuning.SHRINK_START - Tuning.SHRINK_STEP, paddle.getLength(), 0.0);
@@ -246,7 +296,7 @@ final class PaddleTest
         }
         assertEquals(Tuning.SHRINK_MIN, paddle.getLength(), 0.0);
 
-        paddle.reset(Tuning.SHRINK_START, false);
+        paddle.reset(Tuning.SHRINK_START, Settings.Smoothness.OFF);
         assertEquals(Tuning.SHRINK_START, paddle.getLength(), 0.0);
         assertEquals(CENTER, paddle.getY(), 0.0);
     }
@@ -257,7 +307,7 @@ final class PaddleTest
     @Test
     void testShrinkNearWall()
     {
-        paddle.reset(Tuning.SHRINK_START, false);
+        paddle.reset(Tuning.SHRINK_START, Settings.Smoothness.OFF);
         paddle.push(Tuning.MOUSE_SPEED);
         for (int i = 0; i < 100; i++)
         {

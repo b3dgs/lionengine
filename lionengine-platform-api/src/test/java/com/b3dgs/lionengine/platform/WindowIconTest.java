@@ -18,12 +18,14 @@ package com.b3dgs.lionengine.platform;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of {@link WindowIcon}: the pixels are copied in and out, the size is checked (REQ-PLATFORM-003, ADR-0139).
+ * Tests of {@link WindowIcon}: the pixels are copied in and out, the size is checked, the engine icon is read from the
+ * resources (REQ-PLATFORM-003, ADR-0139, ADR-0187).
  */
 final class WindowIconTest
 {
@@ -72,5 +74,23 @@ final class WindowIconTest
         assertThrows(IllegalArgumentException.class, () -> new WindowIcon(2, 2, null));
         assertThrows(IllegalArgumentException.class, () -> new WindowIcon(3, 2, pixels));
         assertThrows(IllegalArgumentException.class, () -> new WindowIcon(Integer.MAX_VALUE, Integer.MAX_VALUE, pixels));
+    }
+
+    /**
+     * The engine icon is the 64 by 64 lion head: a transparent corner outside the rounded tile, the dark tile, the
+     * orange mane; one instance (ADR-0187).
+     */
+    @Test
+    void testEngineIcon()
+    {
+        final WindowIcon icon = WindowIcon.getEngineIcon();
+        final int[] pixels = icon.getPixels();
+
+        assertEquals(64, icon.getWidth());
+        assertEquals(64, icon.getHeight());
+        assertEquals(0, pixels[0] >>> 24);
+        assertEquals(0xFF14110F, pixels[64 * 60 + 32]);
+        assertEquals(0xFFFF9800, pixels[64 * 32 + 32]);
+        assertSame(icon, WindowIcon.getEngineIcon());
     }
 }

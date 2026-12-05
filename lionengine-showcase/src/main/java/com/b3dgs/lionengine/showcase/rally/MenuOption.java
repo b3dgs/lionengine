@@ -18,16 +18,23 @@ package com.b3dgs.lionengine.showcase.rally;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 
 /**
- * The options of the menu, in their order on screen: the value of each one, what changing it does, and when it
- * applies. The label of an option is its name, with spaces for the underscores.
+ * The options of the menu, gathered in {@link Page}s: the value of each one, what changing it does, what activating it
+ * does, and when it applies. The label of an option is its name, with spaces for the underscores.
  */
 enum MenuOption
 {
+    /** Starts a match. */
+    PLAY((c, m) -> c.showMatch()),
+    /** Opens the options. */
+    OPTIONS((c, m) -> m.open(Page.OPTIONS)),
+    /** Quits the game. */
+    QUIT((c, m) -> c.quit()),
     /** Who plays. */
     MODE(c -> Settings.label(c.getSettings().getMode()), (c, s) -> c.getSettings().cycleMode(s)),
     /** Skill of the computer, only against it. */
@@ -36,8 +43,8 @@ enum MenuOption
                c -> c.getSettings().getMode() == Settings.Mode.VS_CPU),
     /** Game speed. */
     SPEED(c -> Settings.label(c.getSettings().getSpeed()), (c, s) -> c.getSettings().cycleSpeed(s)),
-    /** Motion of the paddles of the players. */
-    PADDLE(c -> Settings.label(c.getSettings().getMotion()), (c, s) -> c.getSettings().cycleMotion(s)),
+    /** Smoothness of the paddles of the players. */
+    SMOOTHNESS(c -> Settings.label(c.getSettings().getSmoothness()), (c, s) -> c.getSettings().cycleSmoothness(s)),
     /** Paddle length, or the shrink mode. */
     LENGTH(c -> Settings.label(c.getSettings().getLength()), (c, s) -> c.getSettings().cycleLength(s)),
     /** View of the court; the keys of the keyboard player follow it. */
@@ -52,69 +59,71 @@ enum MenuOption
     RESOLUTION(c -> c.getDisplay().getResolutionLabel(),
                (c, s) -> c.getDisplay().cycleResolution(s),
                c -> c.getDisplay().hasResolution()),
-    /** The standard CRT, offered on the LWJGL platform only. */
+    /** The standard CRT, where the platform offers it: switched on and off, and its page opened when activated. */
     CRT(c -> c.getDisplay().getCrtLabel(),
         (c, s) -> c.getDisplay().toggleCrt(),
-        c -> true,
-        c -> c.getDisplay().hasCrt()),
+        c -> c.getDisplay().hasCrt(),
+        (c, m) -> m.open(Page.CRT)),
+    /** Opens the keys. */
+    KEYS((c, m) -> m.open(Page.KEYS)),
+    /** The CRT on or off, on its page. */
+    ENABLED(c -> c.getDisplay().getCrtLabel(), (c, s) -> c.getDisplay().toggleCrt()),
     /** Strength of the scanlines of the CRT. */
-    CRT_SCANLINE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE),
-                 (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, s),
-                 c -> c.getDisplay().isCrtOn(),
-                 c -> c.getDisplay().hasCrt()),
+    SCANLINES(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE),
+              (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, s),
+              c -> c.getDisplay().isCrtOn()),
     /** Strength of the aperture grille of the CRT. */
-    CRT_MASK(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_MASK),
-             (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_MASK, s),
-             c -> c.getDisplay().isCrtOn(),
-             c -> c.getDisplay().hasCrt()),
+    MASK(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_MASK),
+         (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_MASK, s),
+         c -> c.getDisplay().isCrtOn()),
     /** Curvature of the CRT. */
-    CRT_CURVATURE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_CURVATURE),
-                  (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_CURVATURE, s),
-                  c -> c.getDisplay().isCrtOn(),
-                  c -> c.getDisplay().hasCrt()),
+    CURVATURE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_CURVATURE),
+              (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_CURVATURE, s),
+              c -> c.getDisplay().isCrtOn()),
     /** Darkness of the corners of the CRT. */
-    CRT_VIGNETTE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_VIGNETTE),
-                 (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_VIGNETTE, s),
-                 c -> c.getDisplay().isCrtOn(),
-                 c -> c.getDisplay().hasCrt()),
+    VIGNETTE(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_VIGNETTE),
+             (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_VIGNETTE, s),
+             c -> c.getDisplay().isCrtOn()),
     /** Key moving the paddle up, in the horizontal view. */
-    KEY_UP(Settings.KEY_UP),
+    UP(Settings.KEY_UP),
     /** Key moving the paddle down, in the horizontal view. */
-    KEY_DOWN(Settings.KEY_DOWN),
+    DOWN(Settings.KEY_DOWN),
     /** Key moving the paddle left, in the vertical view. */
-    KEY_LEFT(Settings.KEY_LEFT),
+    LEFT(Settings.KEY_LEFT),
     /** Key moving the paddle right, in the vertical view. */
-    KEY_RIGHT(Settings.KEY_RIGHT),
+    RIGHT(Settings.KEY_RIGHT),
     /** Key serving the ball. */
-    KEY_SERVE(Settings.KEY_SERVE),
-    /** Starts a match. */
-    PLAY(MenuOption.NO_SLOT),
-    /** Quits the game. */
-    QUIT(MenuOption.NO_SLOT);
+    SERVE(Settings.KEY_SERVE),
+    /** Back to the previous page. */
+    BACK((c, m) -> m.back());
 
     /** No key slot. */
     private static final int NO_SLOT = -1;
+    /** Empty value, of the options that only act. */
+    private static final String NO_VALUE = "";
 
     /** Label shown in the menu. */
     private final String label = name().replace('_', ' ');
-    /** Value shown in the menu. */
+    /** Value shown in the menu, {@code null} for an action or a key. */
     private final Function<Game, String> value;
-    /** Change of the value by a step. */
-    private final BiConsumer<Game, Integer> change;
+    /** Change of the value by a step, {@code null} for an action or a key. */
+    private final ObjIntConsumer<Game> change;
     /** Whether the option applies with the current settings. */
     private final Predicate<Game> active;
     /** Whether the option is offered by the platform. */
     private final Predicate<Game> available;
+    /** Action, {@code null} for a value that only changes or a key. */
+    private final BiConsumer<Game, MenuScene> action;
     /** Key slot, {@link #NO_SLOT} if the option is not a key. */
     private final int slot;
 
     /**
-     * Creates an option that always applies.
+     * Creates an option with a value that always applies.
      *
      * @param value The value shown in the menu.
      * @param change The change of the value by a step.
      */
-    MenuOption(Function<Game, String> value, BiConsumer<Game, Integer> change)
+    MenuOption(Function<Game, String> value, ObjIntConsumer<Game> change)
     {
         this(value, change, c -> true);
     }
@@ -126,45 +135,69 @@ enum MenuOption
      * @param change The change of the value by a step.
      * @param active Whether the option applies with the current settings.
      */
-    MenuOption(Function<Game, String> value, BiConsumer<Game, Integer> change, Predicate<Game> active)
+    MenuOption(Function<Game, String> value, ObjIntConsumer<Game> change, Predicate<Game> active)
     {
-        this(value, change, active, c -> true);
+        this(value, change, active, c -> true, null, NO_SLOT);
     }
 
     /**
-     * Creates an option with a value, offered on some platforms only.
+     * Creates an option with a value that also acts when activated, offered on some platforms only.
      *
      * @param value The value shown in the menu.
      * @param change The change of the value by a step.
-     * @param active Whether the option applies with the current settings.
      * @param available Whether the platform offers the option.
+     * @param action What activating the option does.
      */
     MenuOption(Function<Game, String> value,
-               BiConsumer<Game, Integer> change,
+               ObjIntConsumer<Game> change,
+               Predicate<Game> available,
+               BiConsumer<Game, MenuScene> action)
+    {
+        this(value, change, c -> true, available, action, NO_SLOT);
+    }
+
+    /**
+     * Creates an option that only acts.
+     *
+     * @param action What activating the option does.
+     */
+    MenuOption(BiConsumer<Game, MenuScene> action)
+    {
+        this(null, null, c -> true, c -> true, action, NO_SLOT);
+    }
+
+    /**
+     * Creates a key option, bound by pressing the key.
+     *
+     * @param slot The key slot.
+     */
+    MenuOption(int slot)
+    {
+        this(null, null, c -> true, c -> true, null, slot);
+    }
+
+    /**
+     * Creates an option.
+     *
+     * @param value The value shown in the menu, {@code null} for an action or a key.
+     * @param change The change of the value by a step, {@code null} for an action or a key.
+     * @param active Whether the option applies with the current settings.
+     * @param available Whether the platform offers the option.
+     * @param action What activating the option does, {@code null} to change the value or bind the key.
+     * @param slot The key slot, {@link #NO_SLOT} if the option is not a key.
+     */
+    MenuOption(Function<Game, String> value,
+               ObjIntConsumer<Game> change,
                Predicate<Game> active,
-               Predicate<Game> available)
+               Predicate<Game> available,
+               BiConsumer<Game, MenuScene> action,
+               int slot)
     {
         this.value = value;
         this.change = change;
         this.active = active;
         this.available = available;
-        slot = NO_SLOT;
-    }
-
-    /**
-     * Creates a key option, or an option that only acts.
-     *
-     * @param slot The key slot, {@link #NO_SLOT} for an option that only acts.
-     */
-    MenuOption(int slot)
-    {
-        value = c -> "";
-        change = (c, s) ->
-        {
-            // An option without value acts when activated instead.
-        };
-        active = c -> true;
-        available = c -> true;
+        this.action = action;
         this.slot = slot;
     }
 
@@ -172,7 +205,7 @@ enum MenuOption
      * Tells whether the platform offers the option.
      *
      * @param game The game.
-     * @return {@code false} for a CRT setting when the CRT is not offered.
+     * @return {@code false} for the CRT when it is not offered.
      */
     boolean isAvailable(Game game)
     {
@@ -193,22 +226,56 @@ enum MenuOption
      * Returns the value shown in the menu.
      *
      * @param game The game.
-     * @return The value, empty for an option that only acts.
+     * @return The value, the label of the key of a key option, empty for an option that only acts.
      */
     String getValue(Game game)
     {
-        return isKey() ? game.getSettings().getKeys().getLabel(slot) : value.apply(game);
+        final String shown;
+        if (isKey())
+        {
+            shown = game.getSettings().getKeys().getLabel(slot);
+        }
+        else
+        {
+            shown = value == null ? NO_VALUE : value.apply(game);
+        }
+        return shown;
     }
 
     /**
-     * Changes the value.
+     * Changes the value; an option that only acts, or a key, does nothing.
      *
      * @param game The game.
      * @param step {@code 1} for the next value, {@code -1} for the previous one.
      */
     void change(Game game, int step)
     {
-        change.accept(game, Integer.valueOf(step));
+        if (change != null)
+        {
+            change.accept(game, step);
+        }
+    }
+
+    /**
+     * Activates the option: an action acts, a key waits for the next key pressed, a value goes to the next one.
+     *
+     * @param game The game.
+     * @param menu The menu.
+     */
+    void activate(Game game, MenuScene menu)
+    {
+        if (action != null)
+        {
+            action.accept(game, menu);
+        }
+        else if (isKey())
+        {
+            menu.capture(this);
+        }
+        else
+        {
+            change(game, 1);
+        }
     }
 
     /**
@@ -242,4 +309,3 @@ enum MenuOption
         return slot;
     }
 }
-

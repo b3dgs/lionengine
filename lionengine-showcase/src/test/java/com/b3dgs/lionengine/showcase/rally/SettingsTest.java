@@ -17,7 +17,9 @@
 package com.b3dgs.lionengine.showcase.rally;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +42,7 @@ final class SettingsTest
         assertEquals(Settings.Mode.VS_CPU, settings.getMode());
         assertEquals(Settings.Difficulty.NORMAL, settings.getDifficulty());
         assertEquals(Settings.Speed.STANDARD, settings.getSpeed());
-        assertEquals(Settings.Motion.SMOOTH, settings.getMotion());
+        assertEquals(Settings.Smoothness.LOW, settings.getSmoothness());
         assertEquals(Settings.Length.NORMAL, settings.getLength());
         assertEquals(Settings.View.HORIZONTAL, settings.getView());
         assertEquals(Key.UP, settings.getKeys().get(Settings.KEY_UP));
@@ -128,17 +130,27 @@ final class SettingsTest
     }
 
     /**
-     * The motion cycles between direct and smooth.
+     * The smoothness cycles over its four values, from none to the strongest, and wraps around.
      */
     @Test
-    void testCycleMotion()
+    void testCycleSmoothness()
     {
         final Settings settings = new Settings();
 
-        settings.cycleMotion(1);
-        assertEquals(Settings.Motion.DIRECT, settings.getMotion());
-        settings.cycleMotion(-1);
-        assertEquals(Settings.Motion.SMOOTH, settings.getMotion());
+        settings.cycleSmoothness(1);
+        assertEquals(Settings.Smoothness.MEDIUM, settings.getSmoothness());
+        settings.cycleSmoothness(1);
+        assertEquals(Settings.Smoothness.HIGH, settings.getSmoothness());
+        settings.cycleSmoothness(1);
+        assertEquals(Settings.Smoothness.OFF, settings.getSmoothness());
+        settings.cycleSmoothness(-1);
+        assertEquals(Settings.Smoothness.HIGH, settings.getSmoothness());
+        assertFalse(Settings.Smoothness.OFF.isSmooth());
+        assertTrue(Settings.Smoothness.LOW.isSmooth());
+        assertTrue(Settings.Smoothness.LOW.follow > Settings.Smoothness.MEDIUM.follow);
+        assertTrue(Settings.Smoothness.MEDIUM.follow > Settings.Smoothness.HIGH.follow);
+        assertTrue(Settings.Smoothness.LOW.acceleration > Settings.Smoothness.MEDIUM.acceleration);
+        assertTrue(Settings.Smoothness.MEDIUM.acceleration > Settings.Smoothness.HIGH.acceleration);
     }
 
     /**

@@ -129,6 +129,11 @@ final class TouchGameTest
     {
         386.0, 36.0
     };
+    /** Middle of the split button, in pixels. */
+    private static final double[] SPLIT =
+    {
+        386.0, 64.0
+    };
     /** Id of the iron sword. */
     private static final String IRON_SWORD = "iron_sword";
 
@@ -537,7 +542,7 @@ final class TouchGameTest
 
         tap(BAG_BUTTON);
         assertTrue(scene().getScreen().isOpen());
-        assertEquals(7L, buttons());
+        assertEquals(8L, buttons());
 
         tap(cell(0, 0));
         assertSame(sword, held());
@@ -632,7 +637,7 @@ final class TouchGameTest
 
         tap(INFO);
         assertTrue(scene().getScreen().getUi().isInspect());
-        assertEquals(8L, buttons());
+        assertEquals(9L, buttons());
         tap(cell(0, 0));
         assertNull(held());
         assertSame(sword, scene().getScreen().getUi().getTooltipItem());
@@ -644,6 +649,43 @@ final class TouchGameTest
         assertFalse(scene().getScreen().isOpen());
         assertFalse(scene().getScreen().getUi().isInspect());
         assertEquals(6L, buttons());
+    }
+
+    /**
+     * The split button, shown while the backpack is open, switches the split: a tap then takes half of a stack of
+     * bones, rounded up, and the rest stays; closing the backpack ends the mode.
+     */
+    @Test
+    void testSplit()
+    {
+        play();
+        final Item bones = stage().getBag().create("bone", 6);
+        assertEquals(0, stage().getBag().store(bones));
+        frames(1);
+        tap(SPLIT);
+        tap(BAG_BUTTON);
+
+        tap(cell(0, 0));
+        assertSame(bones, held());
+        assertEquals(6, bones.getCount());
+        tap(cell(0, 0));
+        assertNull(held());
+
+        tap(SPLIT);
+        assertTrue(scene().getScreen().isSplit());
+        assertEquals(9L, buttons());
+        tap(cell(0, 0));
+        assertEquals(3, held().getCount());
+        assertEquals(3, bones.getCount());
+        tap(cell(3, 3));
+        assertNull(held());
+
+        tap(SPLIT);
+        assertFalse(scene().getScreen().isSplit());
+        tap(SPLIT);
+        tap(BAG_BUTTON);
+        assertFalse(scene().getScreen().isOpen());
+        assertFalse(scene().getScreen().isSplit());
     }
 
     /**

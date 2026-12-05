@@ -21,9 +21,10 @@ package com.b3dgs.lionengine.showcase.rally;
  *
  * <p>
  * A human player sets what it asks for the next step (follow the mouse with {@link #aim(double)}, move at a speed
- * with {@link #push(double)}, {@link #serve()}), then {@link #move(double)} applies it: at once in the direct motion,
- * with acceleration and easing in the smooth one. The computer moves it with {@link #steer(double, double, double)}.
- * Its length can change between steps, as in the shrink mode.
+ * with {@link #push(double)}, {@link #serve()}), then {@link #move(double)} applies it: at once without smoothness,
+ * with acceleration and easing as strong as its {@link Settings.Smoothness} otherwise, braking in time to stop on the
+ * mouse. The computer moves it with {@link #steer(double, double, double)}. Its length can change between steps, as
+ * in the shrink mode.
  * </p>
  */
 final class Paddle
@@ -37,8 +38,8 @@ final class Paddle
     private final double face;
     /** Length across the court. */
     private double length = Tuning.NORMAL_LENGTH;
-    /** {@code true} for the smooth motion. */
-    private boolean smooth;
+    /** Smoothness of the motion. */
+    private Settings.Smoothness smoothness = Settings.Smoothness.OFF;
     /** Position of the center across the court. */
     private double y = CENTER;
     /** Position across the court at the previous step. */
@@ -67,15 +68,15 @@ final class Paddle
     }
 
     /**
-     * Brings the paddle back to the center, at rest, with a length and a motion.
+     * Brings the paddle back to the center, at rest, with a length and a smoothness.
      *
      * @param length The length across the court.
-     * @param smooth {@code true} for the smooth motion.
+     * @param smoothness The smoothness of the motion, {@link Settings.Smoothness#OFF} for the direct one.
      */
-    void reset(double length, boolean smooth)
+    void reset(double length, Settings.Smoothness smoothness)
     {
         this.length = length;
-        this.smooth = smooth;
+        this.smoothness = smoothness;
         y = CENTER;
         previousY = CENTER;
         velocity = 0.0;
@@ -147,20 +148,44 @@ final class Paddle
      */
     void move(double seconds)
     {
+        final boolean smooth = smoothness.isSmooth();
         double wanted = speed;
         if (aiming)
         {
             final double distance = target - y;
-            wanted = Math.clamp(smooth ? distance * Tuning.SMOOTH_FOLLOW : distance / seconds,
-                                -Tuning.MOUSE_SPEED,
-                                Tuning.MOUSE_SPEED);
+            if (smooth)
+            {
+                final double brake = getBrakingSpeed(Math.abs(distance), seconds);
+                wanted = Math.clamp(distance * smoothness.follow, -brake, brake);
+            }
+            else
+            {
+                wanted = distance / seconds;
+            }
+            wanted = Math.clamp(wanted, -Tuning.MOUSE_SPEED, Tuning.MOUSE_SPEED);
         }
         if (smooth)
         {
-            final double change = Tuning.SMOOTH_ACCELERATION * seconds;
+            final double change = smoothness.acceleration * seconds;
             wanted = velocity + Math.clamp(wanted - velocity, -change, change);
         }
         moveTo(y + wanted * seconds, seconds);
+    }
+
+    /**
+     * Returns the highest speed from which the smooth paddle still stops on a target, braking at its acceleration from
+     * the next step: the speed {@code v} such that one step at {@code v} then the braking distance {@code v^2 / 2a}
+     * cover the distance.
+     *
+     * @param distance The distance to the target, positive.
+     * @param seconds The step duration, in seconds.
+     * @return The speed, in court units per second.
+     */
+    private double getBrakingSpeed(double distance, double seconds)
+    {
+        final double acceleration = smoothness.acceleration;
+        final double half = seconds / 2.0;
+        return acceleration * (Math.sqrt(half * half + 2.0 * distance / acceleration) - half);
     }
 
     /**
@@ -264,11 +289,21 @@ final class Paddle
     /**
      * Tells whether the paddle moves smoothly.
      *
-     * @return {@code true} for the smooth motion.
+     * @return {@code true} for an eased motion.
      */
     boolean isSmooth()
     {
-        return smooth;
+        return smoothness.isSmooth();
+    }
+
+    /**
+     * Returns the smoothness of the motion.
+     *
+     * @return The smoothness.
+     */
+    Settings.Smoothness getSmoothness()
+    {
+        return smoothness;
     }
 
     /**
