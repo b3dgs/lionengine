@@ -3,7 +3,7 @@
 - Status: ACCEPTED
 - Date: 2026-12-05
 - Decision makers: project owner (request of 2026-12-05, which lists the features of decisions 1 to 13 and leaves their details to the agent); agent, for every value and detail below, reviewed in the pull request
-- Related requirements: `REQ-DOC-001`, `REQ-MAP-011`, `REQ-INV-002`, `REQ-INV-014`, `REQ-AUDIO-003`
+- Related requirements: `REQ-DOC-001`, `REQ-MAP-011`
 - Open questions resolved: none
 - Supersedes / superseded by: supersedes, in [ADR-0183](0183-grim-hollow-the-hack-and-slash-showcase.md), the size and the content of the map (decision 2), the timing of a swing (decision 5), the list of weapons (decision 6) and the counts of the hunt (decision 10); its body is not modified. Follows [ADR-0184](0184-grim-hollow-on-android-touch-play.md) and [ADR-0186](0186-grim-hollow-split-of-a-stack-by-touch.md) (the touch play is kept as it is), [ADR-0018](0018-runtime-thread-events-and-cache-thread-safety.md) and [ADR-0055](0055-cache-thread-check-opt-in-limit-and-development-reload.md)
 

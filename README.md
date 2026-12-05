@@ -61,7 +61,7 @@ git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
 cd lionengine && mvn -B -q install -DskipTests
 ```
 
-Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow; Star Moth, a shooter in a nebula; Grim Hollow, a hack and slash with an inventory):
+Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow; Star Moth, a shooter in a nebula; Grim Hollow, a hack and slash with an inventory, bows and a random map):
 
 ```bash
 mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.FoxHop
