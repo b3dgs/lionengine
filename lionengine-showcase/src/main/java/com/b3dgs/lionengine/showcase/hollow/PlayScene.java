@@ -161,7 +161,11 @@ final class PlayScene implements Scene
         screen.render(game.getCommands());
         game.getControls()
             .getTouch()
-            .render(game.getCommands(), game.getAssets().getWhite(), game.getText(), screen.getUi().isInspect());
+            .render(game.getCommands(),
+                    game.getAssets().getWhite(),
+                    game.getText(),
+                    screen.getUi().isInspect(),
+                    screen.isSplit());
         final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
         flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
