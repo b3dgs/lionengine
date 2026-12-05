@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
-import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.MenuInput;
@@ -33,7 +32,14 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * the left button is held (or the space bar), and drinks the flasks of its belt with the keys 1 to 4. I or the
  * tabulation opens and closes the backpack; there, the left button picks and puts the items (half a stack while a
  * control key is held) and the right button uses one. In the menu the arrows or the pointer choose, Enter or a click
- * selects. P pauses, Escape closes the backpack, then leaves.
+ * selects. P pauses, Escape closes the backpack, then leaves; so does the back key of Android.
+ * </p>
+ *
+ * <p>
+ * Played by touch once {@link #enableTouch()} is called (ADR-0184): the virtual buttons of {@link TouchPad} walk, run,
+ * pause and switch the inspect mode of the backpack, and the first finger that touched down elsewhere is the pointer:
+ * the hunt swings toward it and the inventory screen reads its taps, long presses and carries ({@link TouchGesture}).
+ * In the menu, a tap chooses and activates an option, as a click.
  * </p>
  */
 final class Controls
@@ -119,6 +125,7 @@ final class Controls
                .bind(RIGHT, Key.RIGHT);
         return builder.bind(CONFIRM, Key.ENTER)
                       .bind(BACK, Key.ESCAPE)
+                      .bind(BACK, Key.BACK)
                       .bind(PAUSE, Key.P)
                       .bind(CLICK, PointerButton.LEFT)
                       .build();
@@ -126,6 +133,8 @@ final class Controls
 
     /** Input of the keyboard and the pointer. */
     private final MenuInput input = new MenuInput(bindings());
+    /** The virtual buttons and the finger that aims, enabled when played by touch. */
+    private final TouchPad touch = new TouchPad();
 
     /**
      * Creates the input.
@@ -136,11 +145,30 @@ final class Controls
     }
 
     /**
-     * Advances the input by one update step.
+     * Plays by touch: enables the virtual buttons and the finger that aims.
+     */
+    void enableTouch()
+    {
+        touch.enable();
+    }
+
+    /**
+     * Tells whether the game is played by touch.
+     *
+     * @return {@code true} once {@link #enableTouch()} was called.
+     */
+    boolean isTouch()
+    {
+        return touch.isEnabled();
+    }
+
+    /**
+     * Advances the input by one update step and reads the fingers.
      */
     void advance()
     {
         input.advance();
+        touch.update(input.getState());
     }
 
     /**
@@ -150,7 +178,7 @@ final class Controls
      */
     double getMoveX()
     {
-        return input.getState().getValue(MOVE_X);
+        return Math.clamp(input.getState().getValue(MOVE_X) + touch.getMoveX(), -1.0, 1.0);
     }
 
     /**
@@ -160,30 +188,90 @@ final class Controls
      */
     double getMoveY()
     {
-        return input.getState().getValue(MOVE_Y);
+        return Math.clamp(input.getState().getValue(MOVE_Y) + touch.getMoveY(), -1.0, 1.0);
     }
 
     /**
      * Tells whether the soldier is asked to run.
      *
-     * @return {@code true} while a shift key is held.
+     * @return {@code true} while a shift key or the run button is held.
      */
     boolean isRun()
     {
-        return input.getState().isDown(RUN);
+        return input.getState().isDown(RUN) || touch.isRun();
     }
 
     /**
-     * Tells whether a swing is asked: the swing key, or the pointer button when the inventory screen leaves it to the
-     * hunt.
+     * Tells whether a swing is asked: the swing key, or the pointer button or the finger that aims when the inventory
+     * screen leaves it to the hunt.
      *
-     * @param pointerFree {@code true} if the pointer button is not used by the inventory screen.
+     * @param pointerFree {@code true} if the pointer is not used by the inventory screen.
      * @return {@code true} while a swing is asked.
      */
     boolean isSwing(boolean pointerFree)
     {
-        final InputState state = input.getState();
-        return state.isDown(SWING) || pointerFree && state.isDown(CLICK);
+        return input.getState().isDown(SWING) || pointerFree && isPointerDown();
+    }
+
+    /**
+     * Tells whether the pointer is down: the left button, or a finger that aims when played by touch.
+     *
+     * @return {@code true} while down.
+     */
+    boolean isPointerDown()
+    {
+        return touch.isEnabled() ? touch.isAimDown() : input.getState().isDown(CLICK);
+    }
+
+    /**
+     * Tells whether the pointer was pressed at this step: the left button, or the finger that aims touching down when
+     * played by touch.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasPointerPressed()
+    {
+        return touch.isEnabled() ? touch.wasAimPressed() : input.wasPressed(CLICK);
+    }
+
+    /**
+     * Tells whether the right button was pressed at this step, to use a thing.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasUse()
+    {
+        return input.wasPressed(USE);
+    }
+
+    /**
+     * Tells whether half of a stack is to be taken.
+     *
+     * @return {@code true} while a control key is held.
+     */
+    boolean isSplit()
+    {
+        return input.getState().isDown(SPLIT);
+    }
+
+    /**
+     * Tells whether the backpack is to be opened or closed at this step.
+     *
+     * @return {@code true} if the bag key was pressed.
+     */
+    boolean wasBag()
+    {
+        return input.wasPressed(BAG);
+    }
+
+    /**
+     * Tells whether the pause was asked at this step.
+     *
+     * @return {@code true} if {@code P} or the pause button was pressed.
+     */
+    boolean wasPause()
+    {
+        return input.wasPressed(PAUSE) || touch.wasPause();
     }
 
     /**
@@ -215,13 +303,14 @@ final class Controls
     }
 
     /**
-     * Returns the horizontal position of the pointer.
+     * Returns the horizontal position of the pointer: the mouse, or the finger that aims when played by touch (where
+     * it was lifted when none is down).
      *
      * @return The position, in pixels of the logical frame.
      */
     double getPointerX()
     {
-        return input.getState().getPointerX(POINTER);
+        return touch.isEnabled() ? touch.getAimX() : input.getState().getPointerX(POINTER);
     }
 
     /**
@@ -231,18 +320,27 @@ final class Controls
      */
     double getPointerY()
     {
-        return input.getState().getPointerY(POINTER);
+        return touch.isEnabled() ? touch.getAimY() : input.getState().getPointerY(POINTER);
     }
 
     /**
      * Tells whether the pointer is inside the frame.
      *
-     * @return {@code true} if inside.
+     * @return {@code true} if inside: the mouse, or a finger that aims when played by touch.
      */
     boolean isPointerInside()
     {
-        final InputState state = input.getState();
-        return state.isPointerInside(POINTER);
+        return touch.isEnabled() ? touch.isAimDown() : input.getState().isPointerInside(POINTER);
+    }
+
+    /**
+     * Returns the virtual buttons.
+     *
+     * @return The buttons and the finger that aims.
+     */
+    TouchPad getTouch()
+    {
+        return touch;
     }
 
     /**

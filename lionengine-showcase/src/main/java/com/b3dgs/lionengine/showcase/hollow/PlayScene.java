@@ -102,7 +102,7 @@ final class PlayScene implements Scene
         {
             game.showMenu();
         }
-        if (input.wasPressed(Controls.PAUSE) && !stage.isOver())
+        if (controls.wasPause() && !stage.isOver())
         {
             paused = !paused;
         }
@@ -130,7 +130,7 @@ final class PlayScene implements Scene
         {
             screen.close();
         }
-        final boolean taken = screen.update(controls, worldX, worldY);
+        final boolean taken = screen.update(controls, worldX, worldY, stepSeconds);
         final Orders orders = stage.getOrders();
         orders.move(controls.getMoveX(), controls.getMoveY(), controls.isRun());
         orders.aim(controls.isSwing(!taken), worldX, worldY);
@@ -159,6 +159,9 @@ final class PlayScene implements Scene
         view.render(stage, camera, paused ? 1.0 : alpha);
         hud.render(stage, paused);
         screen.render(game.getCommands());
+        game.getControls()
+            .getTouch()
+            .render(game.getCommands(), game.getAssets().getWhite(), game.getText(), screen.getUi().isInspect());
         final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
         flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);

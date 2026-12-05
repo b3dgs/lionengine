@@ -244,6 +244,17 @@ public final class ShowcaseActivityTest
     }
 
     /**
+     * Grim Hollow starts, plays a hunt and finishes.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testGrimHollow() throws InterruptedException
+    {
+        smoke(GrimHollowAndroid.class);
+    }
+
+    /**
      * Measures the frames of each game during its game scene, on the reference device (REQ-PERF-002, ADR-0117).
      *
      * @throws InterruptedException If interrupted.
@@ -268,6 +279,7 @@ public final class ShowcaseActivityTest
         worst = Math.max(worst, measure(PearlPuffAndroid.class, "Pearl Puff", report));
         worst = Math.max(worst, measure(FoxHopAndroid.class, "Fox Hop", report));
         worst = Math.max(worst, measure(StarMothAndroid.class, "Star Moth", report));
+        worst = Math.max(worst, measure(GrimHollowAndroid.class, "Grim Hollow", report));
         Log.i(TAG, report.toString());
         assertTrue(report.toString(), worst <= BUDGET);
     }

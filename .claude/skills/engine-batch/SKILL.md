@@ -130,7 +130,12 @@ Measured in a 4-processor cloud container (2026-11-28):
 - A showcase game with engine modules the others do not use (Grim Hollow, 2026-12-05): add them to `gameModules` of
   `android/showcase/build.gradle.kts` too, its sources being compiled there even without an activity. Its `Assets` class
   passes the data abstraction coupling of 7 at once: load the catalog, the style and the panels in a second holder
-  through a static factory. Run the tests of a game delegated to `test-writer` only once it has finished: both builds
+  through a static factory.
+- A showcase game played by touch with virtual buttons and a pointer play (Grim Hollow on Android, 2026-12-05): on
+  Android pointer `0` is whichever finger touched first, often the one on a button, so read the aiming finger from every
+  pointer (the first one that did not touch down on a button), not from `PointerButton.LEFT`; `InventoryUi` has no hit
+  test for the game, so a press that must become a tap, a long press or a carry is decided at the release, the screen
+  telling at the touch down (`update` with no press) whether the finger is its own. Run the tests of a game delegated to `test-writer` only once it has finished: both builds
   share the `target` folder of the module.
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
