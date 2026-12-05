@@ -107,6 +107,24 @@ final class TiledObjects
     }
 
     /**
+     * Creates the layers of a map.
+     *
+     * @param layers The tile layers, in their order, for their names.
+     * @param maps The tile map of each tile layer, in the same order.
+     * @param objects The objects.
+     * @return The layers.
+     */
+    static TiledLayers layers(List<Configuration> layers, List<TileMap> maps, List<TiledObject> objects)
+    {
+        final List<String> names = new ArrayList<>();
+        for (final Configuration layer : layers)
+        {
+            names.add(layer.getString(NAME, NONE));
+        }
+        return new TiledLayers(Collections.unmodifiableList(names), Collections.unmodifiableList(maps), objects);
+    }
+
+    /**
      * Reads an object.
      *
      * @param raw The object, for its fields of any kind.

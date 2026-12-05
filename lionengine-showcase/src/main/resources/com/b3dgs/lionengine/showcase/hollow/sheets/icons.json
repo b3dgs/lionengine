@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Display icons: heart, bolt, clock, skull, coin, bag.",
+  "image": "images/icons.png",
+  "cellWidth": 16,
+  "cellHeight": 16
+}

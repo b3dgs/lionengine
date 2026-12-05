@@ -127,6 +127,11 @@ Measured in a 4-processor cloud container (2026-11-28):
   "-screen 0 1400x900x24"`, posts key events to the inbox and saves `java.awt.Robot` screen captures; the pointer of
   Xvfb sits in the middle of the window and chooses the menu option under it. A new game also needs its launcher in the
   `desktop` list and its folder in `showcaseAssets` of `android/showcase/build.gradle.kts`.
+- A showcase game with engine modules the others do not use (Grim Hollow, 2026-12-05): add them to `gameModules` of
+  `android/showcase/build.gradle.kts` too, its sources being compiled there even without an activity. Its `Assets` class
+  passes the data abstraction coupling of 7 at once: load the catalog, the style and the panels in a second holder
+  through a static factory. Run the tests of a game delegated to `test-writer` only once it has finished: both builds
+  share the `target` folder of the module.
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).

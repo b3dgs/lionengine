@@ -95,6 +95,22 @@ final class TiledLayer
     private final int[] cells;
 
     /**
+     * Reads and decodes the cells of a tile layer.
+     *
+     * @param configuration The layer object.
+     * @param width The width of the map in tiles.
+     * @param height The height of the map in tiles, {@code width * height} at most {@link Integer#MAX_VALUE}.
+     * @param firstGid The first global tile id of the tileset, positive.
+     * @param tileCount The number of tiles of the tileset, positive.
+     * @return The cells, from the bottom row: the cell {@code (tx, ty)} at {@code ty * width + tx}.
+     * @throws DefinitionException If the layer is not valid.
+     */
+    static int[] decode(Configuration configuration, int width, int height, int firstGid, int tileCount)
+    {
+        return new TiledLayer(configuration, width, height, firstGid, tileCount).getCells();
+    }
+
+    /**
      * Reads and decodes a tile layer.
      *
      * @param configuration The layer object.

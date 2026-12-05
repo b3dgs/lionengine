@@ -30,10 +30,11 @@ import com.b3dgs.lionengine.JsonValue;
  * <p>
  * Fields read: {@code orientation} ({@code orthogonal} only), {@code infinite} ({@code false} by default, {@code true}
  * refused), {@code width} and {@code height} in tiles and {@code tilewidth} and {@code tileheight} in pixels
- * (positive), {@code layers} (exactly one {@code tilelayer} at the top level; the {@code objectgroup} layers at the top
- * level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} only (ADR-0136); {@code imagelayer} and
- * {@code group} layers ignored with their content; any other type refused) and {@code tilesets} (exactly one).
- * Other fields, properties included, are ignored.
+ * (positive), {@code layers} (exactly one {@code tilelayer} at the top level, or one and more for
+ * {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code objectgroup} layers at the top level kept for
+ * {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} and {@link TiledMapLoader#loadLayers} only (ADR-0136);
+ * {@code imagelayer} and {@code group} layers ignored with their content; any other type refused) and
+ * {@code tilesets} (exactly one). Other fields, properties included, are ignored.
  * </p>
  */
 final class TiledMap
@@ -69,20 +70,32 @@ final class TiledMap
     private final int tileWidth;
     /** The tile height in pixels. */
     private final int tileHeight;
-    /** The tile layer. */
-    private final Configuration layer;
+    /** The tile layers at the top level, in their order: the first one is drawn at the bottom. */
+    private final List<Configuration> tileLayers = new ArrayList<>();
     /** The tileset entry: an embedded tileset or a {@code source} and a {@code firstgid}. */
     private final Configuration tileset;
     /** The object layers at the top level, in their order. */
     private final List<Configuration> objectLayers = new ArrayList<>();
 
     /**
-     * Reads and checks the root of a map.
+     * Reads and checks the root of a map with exactly one tile layer.
      *
      * @param root The root object.
      * @throws DefinitionException If the map is not in the subset.
      */
     TiledMap(Configuration root)
+    {
+        this(root, false);
+    }
+
+    /**
+     * Reads and checks the root of a map.
+     *
+     * @param root The root object.
+     * @param several {@code true} to accept several tile layers, {@code false} to refuse a second one.
+     * @throws DefinitionException If the map is not in the subset.
+     */
+    TiledMap(Configuration root, boolean several)
     {
         super();
 
@@ -103,32 +116,32 @@ final class TiledMap
         }
         tileWidth = TiledTileset.readPositive(root, TiledTileset.TILE_WIDTH);
         tileHeight = TiledTileset.readPositive(root, TiledTileset.TILE_HEIGHT);
-        layer = readLayer(root);
+        readLayers(root, several);
         tileset = readTileset(root);
     }
 
     /**
-     * Finds the tile layer.
+     * Finds the tile layers and the object layers.
      *
      * @param root The root object.
-     * @return The tile layer.
-     * @throws DefinitionException If there is not exactly one tile layer, or a layer type is unknown.
+     * @param several {@code true} to accept several tile layers.
+     * @throws DefinitionException If there is no tile layer, a second one that is not accepted, or a layer type is
+     *             unknown.
      */
-    private Configuration readLayer(Configuration root)
+    private void readLayers(Configuration root, boolean several)
     {
         final JsonArray layers = root.getArray(LAYERS);
-        Configuration found = null;
         for (int i = 0; i < layers.size(); i++)
         {
             final Configuration current = new Configuration(layers.get(i).asObject());
             final String type = current.getString(TYPE);
             if (TILE_LAYER.equals(type))
             {
-                if (found != null)
+                if (!several && !tileLayers.isEmpty())
                 {
                     throw current.createError(TYPE, "Several tile layers are not supported");
                 }
-                found = current;
+                tileLayers.add(current);
             }
             else if (OBJECT_LAYER.equals(type))
             {
@@ -139,11 +152,10 @@ final class TiledMap
                 throw current.createError(TYPE, "Unknown layer type: " + type);
             }
         }
-        if (found == null)
+        if (tileLayers.isEmpty())
         {
             throw root.createError(LAYERS, "No tile layer");
         }
-        return found;
     }
 
     /**
@@ -220,13 +232,13 @@ final class TiledMap
     }
 
     /**
-     * Returns the tile layer.
+     * Returns the tile layers at the top level.
      *
-     * @return The layer object.
+     * @return The layer objects, in their order, at least one; exactly one unless several were accepted.
      */
-    Configuration getLayer()
+    List<Configuration> getTileLayers()
     {
-        return layer;
+        return tileLayers;
     }
 
     /**

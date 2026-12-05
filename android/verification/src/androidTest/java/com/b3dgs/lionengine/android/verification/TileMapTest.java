@@ -45,6 +45,7 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledLevel;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.TiledObject;
@@ -640,6 +641,54 @@ public final class TileMapTest
         final DefinitionException exception = assertThrows(DefinitionException.class,
                                                            () -> loader.loadLevel(group, LEVEL));
         assertTrue(exception.getMessage(), exception.getMessage().startsWith("Object shape not supported: polygon"));
+        group.release();
+    }
+
+    /**
+     * A Tiled map of two tile layers and an object layer loads as one tile map per tile layer, in the order of the
+     * file, found by their names, with the objects; the maps share the sheet of the tileset, released by the last
+     * close, and the loader of one map still refuses the second layer (REQ-MAP-011, ADR-0182, TiledLayersTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testLoadLayers() throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        final String layers = "\"name\": \"ground\", \"data\": [1, 2, 0, 0, 3, 6]}, {\"type\": \"tilelayer\", "
+                              + "\"name\": \"tops\", \"width\": 3, \"height\": 2, \"data\": [0, 0, 4, 5, 0, 0]}, "
+                              + "{\"type\": \"objectgroup\", \"objects\": [{\"type\": \"player\", \"x\": 8, "
+                              + "\"y\": 24, \"point\": true}]}]";
+        write(memory, LEVEL, TILED.replace("DATA}]", layers));
+        final Textures textures = new Textures();
+        final SheetGroup group = new SheetGroup(createCache(textures, memory));
+        final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
+
+        final TiledLayers loaded = loader.loadLayers(group, LEVEL);
+
+        assertEquals(2, loaded.maps().size());
+        assertEquals("ground", loaded.names().get(0));
+        assertEquals("tops", loaded.names().get(1));
+        assertTrue(loaded.hasMap("tops"));
+        final TileMap ground = loaded.getMap("ground");
+        final TileMap tops = loaded.getMap("tops");
+        assertEquals(0, ground.get(0, 1));
+        assertEquals(5, ground.get(2, 0));
+        assertTrue(ground.isEmpty(2, 1));
+        assertEquals(3, tops.get(2, 1));
+        assertEquals(4, tops.get(0, 0));
+        assertTrue(tops.isEmpty(0, 1));
+        assertEquals(1, loaded.getObjects("player").size());
+        assertEquals(0.5, loaded.getObjects("player").get(0).x(), 0.0);
+        ground.set(2, 1, 1);
+        assertTrue(tops.isEmpty(1, 1));
+        assertEquals(3, tops.get(2, 1));
+
+        final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
+        assertTrue(exception.getMessage(), exception.getMessage().startsWith("Several tile layers are not supported"));
+        loaded.close();
+        assertTrue(ground.isClosed());
+        assertTrue(tops.isClosed());
         group.release();
     }
 
