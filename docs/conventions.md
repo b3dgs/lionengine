@@ -77,3 +77,59 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 ## Logging
 
 - Shared modules log only through the `core` logging facade: levels `ERROR`, `WARNING`, `INFO`, `DEBUG`, guarded by `isEnabled`, constant messages with primitive arguments (ADR-0031). No logging library in shared modules.
+
+## Commits and pull requests
+
+Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). A pull request is squash-merged, so its title becomes the one commit message of `rewrite/v11`: it follows the same format as a commit.
+
+```
+<type>(<scope>)<!>: <description>
+
+[optional body]
+
+[optional footers]
+```
+
+- **Type**, lower case, one of:
+
+  | Type | Use |
+  |---|---|
+  | `feat` | a new capability for a game or for the engine API |
+  | `fix` | a defect fix |
+  | `docs` | documentation only (requirements, ADRs, feature pages, Javadoc-only changes) |
+  | `test` | tests only |
+  | `refactor` | a change that neither fixes a defect nor adds a capability |
+  | `perf` | a performance improvement |
+  | `build` | Maven, dependencies, scripts of the build |
+  | `ci` | GitHub workflows and actions |
+  | `chore` | anything else that changes no behavior |
+  | `revert` | the reversal of an earlier change; the body names the reverted commit |
+
+- **Scope**, optional, lower case: the module without the `lionengine-` prefix (`inventory`, `tilemap`, `core`) or the documentation area (`adr`, `features`). Several modules: omit the scope.
+- **Description**: English, imperative mood, lower case first letter, no trailing period, at most 72 characters for the whole first line.
+- **Breaking change** (a change to a public contract, ADR-0015): `!` after the type or scope, and a `BREAKING CHANGE: <what changes and how to migrate>` footer. No backward compatibility is kept without an explicit requirement, so the footer states the replacement.
+- **Footers** use the git trailer format `Token: value`. Identifiers go in a `Refs:` footer, for example `Refs: REQ-INV-006, ADR-0176`; the attribution lines (`Co-Authored-By`, `Claude-Session`) are footers too. Do not put identifiers in the description unless they fit in the 72 characters.
+- A batch of `docs/features/` is a `feat` (or `docs` when it only specifies): `feat(inventory): add pockets and equipment`.
+- One commit, one type: a functional change and a mass reformatting are two commits (AGENTS.md section 6).
+
+Examples:
+
+```
+feat(inventory): add pockets and equipment
+
+Refs: REQ-INV-006, REQ-INV-007, REQ-INV-008, ADR-0176
+```
+
+```
+fix(tilemap)!: reject a negative tile size
+
+BREAKING CHANGE: TileMap.create throws IllegalArgumentException instead of clamping the size to zero.
+```
+
+```
+docs(adr): record the inventory reference content
+
+Refs: ADR-0173
+```
+
+The history before the adoption of this convention keeps its messages; nothing is rewritten.

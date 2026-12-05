@@ -25,7 +25,7 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 
 ## 3. Game rules
 
-- One batch per change set; reference the requirement or design item in commits.
+- One batch per change set; commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`) and reference the requirement or design item in a `Refs:` footer.
 - Game logic is testable headless (no window, no audio device) whenever possible.
 - Assets: lowercase names with hyphens; a `provenance.json` per folder or `<asset>.provenance.json` per file (source, author, SPDX license, tool and model if generated, URL if third-party), checked by CI (ADR-0023, ADR-0032).
 - Data files (sprite sheets, maps, object definitions) are strict JSON with `format` and `version`; maps are made with Tiled and saved as JSON (`.tmj`, `.tsj`) within the supported subset (ADR-0032).

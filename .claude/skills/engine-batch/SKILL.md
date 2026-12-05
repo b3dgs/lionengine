@@ -148,7 +148,7 @@ until the first push; later pushes only fix CI, grouped into one push.
   `lionengine-<module>/target/site/jacoco/jacoco.csv`.
 - [ ] 4. `git add -A`, then `python3 -I scripts/check-sonar.py` in the background (several minutes). It may report issues in
   files the batch did not touch: fix them too, and run it again until it prints `No issue beyond those of rewrite/v11`.
-- [ ] 5. Commit with the attribution lines of the session; reference the `REQ-*` and `ADR-NNNN` identifiers.
+- [ ] 5. Commit as a Conventional Commit (`feat(inventory): ...`, `docs/conventions.md` "Commits and pull requests"; the pull request title follows the same format, it becomes the squash commit), with a `Refs: REQ-*, ADR-NNNN` footer and the attribution lines of the session.
 
 Sonar rules missed in earlier batches, beyond the table of implementation-guide section 5:
 
