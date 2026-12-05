@@ -58,7 +58,7 @@ Works now: one active scene, switched by the game at a frame boundary, with ever
 
 ## Resources and data files
 
-[`features/resources.md`](features/resources.md), [`features/core-foundation.md`](features/core-foundation.md)
+[`features/resources.md`](features/resources.md), [`features/core-foundation.md`](features/core-foundation.md), [`features/save-data.md`](features/save-data.md) (proposed on 2026-12-05, not decided: the choices are `OQ-207` of [`open-questions.md`](open-questions.md); nothing of it works yet)
 
 - Files are named by a logical key (`sprites/hero.png`) wherever they are: folder, ZIP archive, memory, Android assets, or a stream given by the game.
 - Several sources can be stacked; the first one that has a file wins, so a mod folder can override the base data.
