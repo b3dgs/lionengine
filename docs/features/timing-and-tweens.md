@@ -1,0 +1,71 @@
+# Feature: tweens, timers and easing (shared by all modules)
+
+**Status: PROPOSED** (written on 2026-12-05 from rank 5 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; waiting for the owner's answers to `OQ-208`). Every value below marked "proposed" is the recommended option A of `OQ-208`, not an established fact: no batch starts before the answers, then the requirements (`REQ-TWEEN-*`, to add to [`../requirements.md`](../requirements.md)) and an ADR make this page `VALIDATED`.
+
+- Owner: project owner
+- Roadmap phase: before Phase 6 (every game rewrites its timers; [`../roadmap.md`](../roadmap.md))
+- Affected modules: `core` (proposed), `camera` (`ZoomCurve`), `examples`
+- Requirements: `REQ-TWEEN-*` (to be written), `REQ-LOOP-004`, `REQ-DET-003`, `REQ-PERF-001`
+- Applicable ADRs: [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step, seconds), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md) and [`ADR-0093`](../decisions/0093-camera-zoom-animation.md) (the only easing today), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (names and callbacks); a new ADR records the answers
+- Open questions involved: `OQ-208` (open)
+
+## Objective
+
+Give every game and module one deterministic way to change a value over time and to wait: a tween (a value moving from one number to another over a duration along an easing curve), a timer (a delay, a repeating period, a cooldown) and the easing curves. Today `ZoomCurve` of `camera` is the only easing (four curves, bound to the zoom), and each game writes its own countdowns.
+
+## Out of scope
+
+A scripting or timeline editor; sequences of tweens with branching (a game chains two tweens by reading `isFinished()`); tweening of arbitrary object fields by reflection (no reflection, ADR-0001); wall-clock timers (a timer counts simulated time only); a scheduler thread; animation of sprites (`animated-sprite`, already available).
+
+## Expected behavior (proposed)
+
+- **Time source.** A tween or a timer advances only by the seconds the game gives it, in the update step (`LoopConfig.stepSeconds()` times the time scale, ADR-0017): the same inputs give the same values on every machine (`REQ-LOOP-004`), a paused loop advances nothing, and none reads a clock.
+- **Easing.** `Easing`, an enum of curves `apply(t)` with `t` in [0, 1], `0` giving `0` and `1` giving `1` for every curve; `t` outside [0, 1] or `NaN` throws `IllegalArgumentException` (the rule of `ZoomCurve.apply`). Proposed catalogue: `LINEAR`, `SMOOTHSTEP`, `QUAD_IN`, `QUAD_OUT`, `QUAD_IN_OUT`, `CUBIC_IN`, `CUBIC_OUT`, `CUBIC_IN_OUT`, `SINE_IN_OUT`, `BACK_OUT` (overshoots above 1), `BOUNCE_OUT`. The monotone curves stay in [0, 1]; `BACK_OUT` and `BOUNCE_OUT` are documented as leaving the range of their endpoints.
+- **Tween.** `Tween`: a reusable object over a `double` (`from`, `to`, `durationSeconds`, `Easing`). `update(seconds)` advances it; `getValue()` returns `from + (to - from) * easing(elapsed / duration)`; at the end it returns exactly `to` and `isFinished()` is `true`. A duration of `0` finishes at the first update. `restart(...)` reuses the object without allocation. `update` on a finished tween changes nothing. Invalid arguments (`NaN`, infinite, negative duration, `null` easing) throw `IllegalArgumentException`. The time left over after the end is not carried (a game that needs it reads `getOverflow()`, proposed).
+- **Timer.** `Timer`: `start(periodSeconds, repeating)`; `update(seconds)` returns the number of times it fired during the step (a long step of a repeating timer fires several times, never loses one: the same catch-up rule as the loop, ADR-0017); `getRemaining()`, `isRunning()`, `stop()`. A one-shot timer fires once, then stops. A cooldown is a one-shot timer read with `isRunning()`.
+- **No callbacks** (proposed, option A of point 2): the game reads the value and the fired count in its own update; nothing is called back, so nothing captures, allocates or runs outside the update order.
+- **Allocation.** After construction, no call allocates (`REQ-PERF-001`, checked with `AllocationMeasure.steadyState`).
+
+## Envisaged APIs / contracts
+
+`Easing`, `Tween` and `Timer` in the root package of `core` (proposed, point 1), one `package-info` already present. Signatures are proposed by the batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request. `ZoomCurve` (point 4): replaced by `Easing` in `camera` (no backward compatibility is required, AGENTS.md section 2), or kept.
+
+## Batches (order)
+
+1. **Easing and the tween** (`REQ-TWEEN-*`). `Easing`, `Tween`. Depends on: the answers to `OQ-208` and the ADR. Read: this page; the ADR; `ZoomCurve`, `ZoomCurveTest`; `examples/camera/CameraZoomExample`. Acceptance: every curve gives `0` at `0` and `1` at `1` and the documented values at `0.25`, `0.5`, `0.75`; monotone curves never leave [0, 1]; a tween reaches exactly `to` at its duration whatever the step split (one step of 1 s equals ten of 0.1 s within `1.0E-9`); an allocation test. Model Sonnet, effort `medium`.
+2. **The timer** (`REQ-TWEEN-*`). `Timer`. Depends on: batch 1 only for the example. Read: this page; `LoopConfig` and the catch-up rule of `game-loop.md`. Acceptance: a repeating timer fed one step of 3.5 periods fires 3 times and keeps 0.5 period; a stopped, finished or paused timer fires nothing; an allocation test. Model Sonnet, effort `medium`.
+3. **The camera on `Easing`** (point 4, if option A). `Camera.zoomTo` takes an `Easing`; `ZoomCurve` removed with its tests moved. Depends on: batch 1. Read: `camera.md` batch 3, ADR-0093, `ZoomAnimation`, `Camera`, `CameraZoomTest`. Acceptance: the zoom tests pass unchanged in values; `api-index.md` and the compiled example updated. Model Sonnet, effort `medium`.
+4. **The showcase games drop their own timers** (optional, `showcase`). Depends on: batches 1 and 2. Model Sonnet, effort `medium`.
+
+## Lifecycle and concurrency
+
+Plain objects owned by the game; the runtime thread only (`ThreadConfinement`, ADR-0018); no resource to close.
+
+## Units and Android/DEX compatibility
+
+Seconds and unitless fractions, `double`. Only `java.lang.Math` (`sin`, `cos`, `pow`, `sqrt`), available on every API level: nothing new to verify beyond the check of [`../android-compatibility.md`](../android-compatibility.md) in each batch.
+
+## Dependencies
+
+`core` depends on nothing new. `camera` would depend on `core` for batch 3 (to verify against `modules.md` before the batch).
+
+## Tests
+
+- Unit tests: each curve, tween end and restart, timer catch-up, argument refusals.
+- Contract tests: none (one implementation).
+- Integration tests: the camera zoom through `Easing` (batch 3).
+- Platform/performance tests: allocation tests with `AllocationMeasure.steadyState`.
+
+## State
+
+No batch done. Proposal written on 2026-12-05; `OQ-208` is open.
+
+## Acceptance criteria
+
+- [ ] Requirements covered.
+- [ ] API reviewed in the pull request.
+- [ ] Automated tests added and passing.
+- [ ] Complete Javadoc.
+- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [ ] No forbidden coupling.
+- [ ] Android/DEX compatibility verified.
