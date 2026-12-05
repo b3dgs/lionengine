@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -46,6 +47,7 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -66,9 +68,9 @@ final class GameTest
     /** Seed of the hunts. */
     private static final long SEED = 4L;
     /** Height of the first row of the menu, in pixels. */
-    private static final double FIRST_Y = 112.0;
+    private static final double FIRST_Y = 104.0;
     /** Height of a row of the menu, in pixels. */
-    private static final double ROW = 24.0;
+    private static final double ROW = 19.0;
     /** A display mode of the monitor. */
     private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
     /** Pixels of a meter. */
@@ -114,6 +116,12 @@ final class GameTest
     };
     /** Id of the iron sword. */
     private static final String IRON_SWORD = "iron_sword";
+    /** Label of the option that starts a hunt. */
+    private static final String PLAY = "PLAY";
+    /** Label of the option that opens the options. */
+    private static final String OPTIONS = "OPTIONS";
+    /** Label of the option that quits. */
+    private static final String QUIT = "QUIT";
     /** Id of the old bone. */
     private static final String BONE = "bone";
 
@@ -275,6 +283,16 @@ final class GameTest
     }
 
     /**
+     * Opens the options page from the main page of the menu.
+     */
+    private void openOptions()
+    {
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        assertEquals(MenuScene.OPTIONS, menu().getPage());
+    }
+
+    /**
      * Returns the menu shown.
      *
      * @return The menu.
@@ -409,8 +427,9 @@ final class GameTest
     @Test
     void testMenu()
     {
-        assertEquals(MenuEntry.PLAY, menu().getChosen());
-        assertEquals(MenuEntry.values().length, menu().size());
+        assertEquals(PLAY, menu().getChosen());
+        assertEquals(MenuScene.MAIN, menu().getPage());
+        assertEquals(3, menu().size());
         assertEquals(Game.WIDTH * 2, platform.getSurfaceWidth());
         assertFalse(renderer.getLastFrame().isEmpty());
         assertEquals(1, audio.getStreams().size());
@@ -418,56 +437,182 @@ final class GameTest
 
         tap(Key.DOWN);
 
-        assertEquals(MenuEntry.FOES, menu().getChosen());
+        assertEquals(OPTIONS, menu().getChosen());
         assertEquals(sounds + 1, played());
 
         tap(Key.UP, 2);
-        assertEquals(MenuEntry.QUIT, menu().getChosen());
+        assertEquals(QUIT, menu().getChosen());
         tap(Key.DOWN);
-        assertEquals(MenuEntry.PLAY, menu().getChosen());
+        assertEquals(PLAY, menu().getChosen());
     }
 
     /**
-     * The options change the monsters to slay, the CRT and the volumes, each shown as its value; play has no value to
-     * change, and Enter changes the value of an option.
+     * The options page changes the monsters to slay, the hollow and the share of the loot, each shown as its value;
+     * play has no value to change, and Enter changes the value of an option.
      */
     @Test
     void testOptions()
     {
         final MenuScene menu = menu();
-        final int sounds = played();
+        final Settings settings = game.getSettings();
         tap(Key.RIGHT);
-        assertEquals(sounds, played());
-        assertEquals("", menu.getValue(MenuEntry.PLAY.ordinal()));
-        assertEquals(MenuEntry.PLAY.getLabel(), menu.getLabel(MenuEntry.PLAY.ordinal()));
+        assertEquals("", menu.getValue(0));
+        assertEquals(PLAY, menu.getLabel(0));
+
+        openOptions();
+        assertEquals("MONSTERS", menu.getChosen());
+        assertEquals("30", menu.getValue(0));
+        tap(Key.RIGHT);
+        assertEquals(40, settings.getFoes());
+        assertEquals("40", menu.getValue(0));
+        tap(Key.ENTER);
+        assertEquals(50, settings.getFoes());
+        tap(Key.LEFT, 2);
+        assertEquals(30, settings.getFoes());
 
         tap(Key.DOWN);
-        assertEquals("30", menu.getValue(MenuEntry.FOES.ordinal()));
+        assertEquals("MAP", menu.getChosen());
+        assertEquals("HOLLOW", menu.getValue(1));
         tap(Key.RIGHT);
-        assertEquals(40, game.getSettings().getFoes());
-        assertEquals("40", menu.getValue(MenuEntry.FOES.ordinal()));
-        tap(Key.ENTER);
-        assertEquals(50, game.getSettings().getFoes());
-        tap(Key.LEFT, 2);
-        assertEquals(30, game.getSettings().getFoes());
+        assertTrue(settings.isRandom());
+        assertEquals("RANDOM", menu.getValue(1));
+        tap(Key.LEFT);
+        assertFalse(settings.isRandom());
+
+        tap(Key.DOWN);
+        assertEquals("LOOT", menu.getChosen());
+        assertEquals("NORMAL", menu.getValue(2));
+        tap(Key.RIGHT);
+        assertEquals(150, settings.getLoot());
+        assertEquals("HIGH", menu.getValue(2));
+        tap(Key.RIGHT);
+        assertEquals("PLENTY", menu.getValue(2));
+        tap(Key.RIGHT);
+        assertEquals(50, settings.getLoot());
+        assertEquals("LOW", menu.getValue(2));
+        tap(Key.LEFT);
+        assertEquals(Tuning.MAX_LOOT, settings.getLoot());
+    }
+
+    /**
+     * The options page turns the weather on and off and changes the volumes, each shown as its value.
+     */
+    @Test
+    void testWeatherAndVolumes()
+    {
+        final MenuScene menu = menu();
+        final Settings settings = game.getSettings();
+        openOptions();
 
         tap(Key.DOWN, 3);
-        assertEquals(MenuEntry.CRT, menu.getChosen());
-        assertEquals("OFF", menu.getValue(MenuEntry.CRT.ordinal()));
+        assertEquals("WEATHER", menu.getChosen());
+        assertEquals("ON", menu.getValue(3));
+        tap(Key.ENTER);
+        assertFalse(settings.isWeather());
+        assertEquals("OFF", menu.getValue(3));
+        tap(Key.LEFT);
+        assertTrue(settings.isWeather());
+
+        tap(Key.DOWN, 3);
+        assertEquals("MUSIC", menu.getChosen());
+        tap(Key.LEFT);
+        assertEquals(5, settings.getMusic());
+        assertEquals("5", menu.getValue(6));
+        tap(Key.DOWN);
+        tap(Key.RIGHT, 3);
+        assertEquals(0, settings.getEffects());
+        assertEquals("0", menu.getValue(7));
+    }
+
+    /**
+     * The CRT page turns the filter on and changes its parameters, which do not apply while it is off; Escape or
+     * {@code BACK} leads back to the option the page was opened from.
+     */
+    @Test
+    void testCrtPage()
+    {
+        final MenuScene menu = menu();
+        openOptions();
+        tap(Key.DOWN, 8);
+        assertEquals("CRT", menu.getChosen());
+        tap(Key.ENTER);
+        assertEquals(MenuScene.CRT, menu.getPage());
+        assertEquals("ENABLED", menu.getChosen());
+        assertEquals("OFF", menu.getValue(0));
+        assertFalse(menu.isActive(1));
+
         tap(Key.RIGHT);
         assertTrue(game.getDisplay().isCrtOn());
-        assertEquals("ON", menu.getValue(MenuEntry.CRT.ordinal()));
+        assertEquals("ON", menu.getValue(0));
+        assertTrue(menu.isActive(1));
+        tap(Key.DOWN);
+        final String before = menu.getValue(1);
+        tap(Key.RIGHT);
+        assertNotEquals(before, menu.getValue(1));
+        tap(Key.UP);
         tap(Key.ENTER);
         assertFalse(game.getDisplay().isCrtOn());
 
-        tap(Key.DOWN);
-        tap(Key.LEFT);
-        assertEquals(5, game.getSettings().getMusic());
-        assertEquals("5", menu.getValue(MenuEntry.MUSIC.ordinal()));
-        tap(Key.DOWN);
-        tap(Key.RIGHT, 3);
-        assertEquals(0, game.getSettings().getEffects());
-        assertEquals("0", menu.getValue(MenuEntry.EFFECTS.ordinal()));
+        tap(Key.ESCAPE);
+        assertEquals(MenuScene.OPTIONS, menu.getPage());
+        assertEquals("CRT", menu.getChosen());
+        tap(Key.DOWN, 2);
+        assertEquals("BACK", menu.getChosen());
+        tap(Key.ENTER);
+        assertEquals(MenuScene.MAIN, menu.getPage());
+        assertEquals(OPTIONS, menu.getChosen());
+    }
+
+    /**
+     * The keys page binds the key pressed to the chosen action of the hunt: the soldier then walks with it, and no
+     * longer with the key it replaces; Escape cancels a capture.
+     */
+    @Test
+    void testKeysPage()
+    {
+        final MenuScene menu = menu();
+        final MenuInput input = game.getControls().getInput();
+        openOptions();
+        tap(Key.DOWN, 9);
+        assertEquals("KEYS", menu.getChosen());
+        tap(Key.ENTER);
+        assertEquals(MenuScene.KEYS, menu.getPage());
+        assertEquals(Settings.KEY_COUNT + 1, menu.size());
+        assertEquals("WALK UP", menu.getChosen());
+        assertEquals("W", menu.getValue(Settings.UP));
+
+        tap(Key.ENTER);
+        assertTrue(input.isCapturing());
+        assertEquals("...", menu.getValue(Settings.UP));
+        tap(Key.ESCAPE);
+        assertFalse(input.isCapturing());
+        assertEquals(Key.W, game.getSettings().getKeys().get(Settings.UP));
+
+        tap(Key.DOWN, 3);
+        assertEquals("WALK RIGHT", menu.getChosen());
+        tap(Key.ENTER);
+        tap(Key.RIGHT);
+        assertFalse(input.isCapturing());
+        assertEquals(Key.RIGHT, game.getSettings().getKeys().get(Settings.RIGHT));
+        assertEquals("RIGHT", menu.getValue(Settings.RIGHT));
+        tap(Key.ENTER);
+        tap(Key.L);
+        assertEquals(Key.L, game.getSettings().getKeys().get(Settings.RIGHT));
+
+        tap(Key.ESCAPE);
+        assertEquals("KEYS", menu.getChosen());
+        tap(Key.ESCAPE);
+        assertEquals(MenuScene.MAIN, menu.getPage());
+        tap(Key.UP);
+        play();
+        final double start = soldier().getX();
+        game.getInput().press(Key.D);
+        frames(20);
+        game.getInput().release(Key.D);
+        assertEquals(start, soldier().getX(), 1.0e-9);
+        game.getInput().press(Key.L);
+        frames(20);
+        assertTrue(soldier().getX() > start + 0.5);
     }
 
     /**
@@ -478,23 +623,24 @@ final class GameTest
     void testDisplay()
     {
         final MenuScene menu = menu();
-        tap(Key.DOWN, 2);
-        assertEquals(MenuEntry.DISPLAY, menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(), menu.getValue(MenuEntry.DISPLAY.ordinal()));
-        assertEquals(game.getDisplay().getResolutionLabel(), menu.getValue(MenuEntry.RESOLUTION.ordinal()));
+        openOptions();
+        tap(Key.DOWN, 4);
+        assertEquals("DISPLAY", menu.getChosen());
+        assertEquals(game.getDisplay().getScreenLabel(), menu.getValue(4));
+        assertEquals(game.getDisplay().getResolutionLabel(), menu.getValue(5));
 
         tap(Key.RIGHT);
-        assertFalse(menu.isActive(MenuEntry.RESOLUTION.ordinal()));
+        assertFalse(menu.isActive(5));
         tap(Key.DOWN);
-        assertEquals(MenuEntry.CRT, menu.getChosen());
+        assertEquals("MUSIC", menu.getChosen());
 
         tap(Key.UP);
         tap(Key.RIGHT);
         assertEquals(ScreenMode.FULL_SCREEN, platform.getEffectiveResult().effective().screenMode());
         tap(Key.DOWN);
-        assertEquals(MenuEntry.RESOLUTION, menu.getChosen());
+        assertEquals("RESOLUTION", menu.getChosen());
         tap(Key.RIGHT);
-        assertTrue(menu.isActive(MenuEntry.RESOLUTION.ordinal()));
+        assertTrue(menu.isActive(5));
     }
 
     /**
@@ -504,25 +650,33 @@ final class GameTest
     void testMouse()
     {
         point(CENTER_X, FIRST_Y + ROW + ROW / 2.0);
-        assertEquals(MenuEntry.FOES, menu().getChosen());
+        assertEquals(OPTIONS, menu().getChosen());
         final int sounds = played();
 
         tap(PointerButton.LEFT);
 
-        assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, game.getSettings().getFoes());
+        assertEquals(MenuScene.OPTIONS, menu().getPage());
         assertTrue(played() > sounds);
-
-        point(CENTER_X, FIRST_Y + ROW * 7 + ROW / 2.0);
-        assertEquals(MenuEntry.QUIT, menu().getChosen());
         point(CENTER_X, FIRST_Y + ROW / 2.0);
-        assertEquals(MenuEntry.PLAY, menu().getChosen());
+        assertEquals("MONSTERS", menu().getChosen());
+        tap(PointerButton.LEFT);
+        assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, game.getSettings().getFoes());
+
+        point(CENTER_X, FIRST_Y + ROW * 10 + ROW / 2.0);
+        assertEquals("BACK", menu().getChosen());
+        tap(PointerButton.LEFT);
+        assertEquals(MenuScene.MAIN, menu().getPage());
+        point(CENTER_X, FIRST_Y + ROW * 2 + ROW / 2.0);
+        assertEquals(QUIT, menu().getChosen());
+        point(CENTER_X, FIRST_Y + ROW / 2.0);
+        assertEquals(PLAY, menu().getChosen());
         tap(PointerButton.LEFT);
 
         assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, stage().getTarget());
     }
 
     /**
-     * Without CRT on the platform, the menu lists no CRT option.
+     * Without CRT on the platform, the options list no CRT page.
      */
     @Test
     void testNoCrt()
@@ -533,11 +687,24 @@ final class GameTest
         plain.start();
         other.iterate();
         final MenuScene menu = assertInstanceOf(MenuScene.class, plain.getScenes().getActive());
+        for (final int code : new int[]
+        {
+            Key.DOWN, Key.ENTER
+        })
+        {
+            plain.getInput().press(code);
+            now[0] += FRAME;
+            other.iterate();
+            plain.getInput().release(code);
+            now[0] += FRAME;
+            other.iterate();
+        }
 
-        assertEquals(MenuEntry.values().length - 1, menu.size());
+        assertEquals(MenuScene.OPTIONS, menu.getPage());
+        assertEquals(10, menu.size());
         for (int i = 0; i < menu.size(); i++)
         {
-            assertNotEquals(MenuEntry.CRT.getLabel(), menu.getLabel(i));
+            assertNotEquals("CRT", menu.getLabel(i));
         }
         plain.close();
     }
@@ -549,9 +716,7 @@ final class GameTest
     @Test
     void testPlay()
     {
-        tap(Key.DOWN);
-        tap(Key.LEFT);
-        tap(Key.UP);
+        game.getSettings().changeFoes(-1);
         final int sounds = played();
         tap(Key.ENTER);
         final Stage stage = stage();
@@ -608,14 +773,16 @@ final class GameTest
     }
 
     /**
-     * The left button swings the weapon toward the pointer, and so does the space bar, each with its sound.
+     * The left button swings the weapon toward the pointer, aimed from the chest of the soldier, and so does the space
+     * bar, each with its sound.
      */
     @Test
     void testSwing()
     {
         play();
         final int sounds = played();
-        point(CENTER_X + 2.0 * SCALE, CENTER_Y);
+        final double chest = CENTER_Y - Battle.CHEST * SCALE;
+        point(CENTER_X + 2.0 * SCALE, chest);
         game.getInput().press(PointerButton.LEFT);
         frames(2);
 
@@ -629,7 +796,7 @@ final class GameTest
         game.getInput().release(PointerButton.LEFT);
         frames(SECOND);
         assertFalse(stage().getSoldier().isSwinging());
-        point(CENTER_X - 2.0 * SCALE, CENTER_Y);
+        point(CENTER_X - 2.0 * SCALE, chest);
         game.getInput().press(Key.SPACE);
         frames(2);
 
@@ -684,10 +851,12 @@ final class GameTest
         assertSame(scene(), game.getScenes().getActive());
 
         tap(Key.ESCAPE);
-        assertEquals(MenuEntry.PLAY, menu().getChosen());
+        assertEquals(PLAY, menu().getChosen());
         tap(Key.DOWN);
         tap(Key.ENTER);
-        assertEquals(MenuEntry.FOES, menu().getChosen());
+        assertEquals(MenuScene.OPTIONS, menu().getPage());
+        tap(Key.ESCAPE);
+        assertEquals(OPTIONS, menu().getChosen());
         tap(Key.UP);
         tap(Key.ENTER);
         assertEquals(Phase.READY, stage().getPhase());
@@ -701,7 +870,7 @@ final class GameTest
     {
         final int texture = game.getAssets().getWhite().getTexture();
         tap(Key.UP);
-        assertEquals(MenuEntry.QUIT, menu().getChosen());
+        assertEquals(QUIT, menu().getChosen());
         game.getInput().press(Key.ENTER);
         frames(1);
         assertThrows(IllegalStateException.class, platform::iterate);
@@ -1262,8 +1431,9 @@ final class GameTest
         assertEquals(0.6, sounds.getGroup(MixerGroup.MUSIC).getGain(), 1.0e-9);
         assertEquals(0.8, sounds.getGroup(MixerGroup.EFFECTS).getGain(), 1.0e-9);
 
-        tap(Key.DOWN, 5);
-        assertEquals(MenuEntry.MUSIC, menu().getChosen());
+        openOptions();
+        tap(Key.DOWN, 6);
+        assertEquals("MUSIC", menu().getChosen());
         tap(Key.LEFT);
         assertEquals(0.5, sounds.getGroup(MixerGroup.MUSIC).getGain(), 1.0e-9);
         tap(Key.DOWN);
@@ -1272,5 +1442,341 @@ final class GameTest
         assertEquals(0, game.getSettings().getEffects());
         assertEquals(0.0, sounds.getGroup(MixerGroup.EFFECTS).getGain(), 1.0e-9);
         assertEquals(1, audio.getStreams().size());
+    }
+
+    /**
+     * Counts the commands of the last frame on a layer that draw a texture.
+     *
+     * @param layer The layer.
+     * @param texture The texture.
+     * @return The count.
+     */
+    private int drawn(int layer, int texture)
+    {
+        int count = 0;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            count += command.getLayer() == layer && command.getTexture() == texture ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * Counts the commands of the last frame on a layer that are drawn clear: with half of their opacity.
+     *
+     * @param layer The layer.
+     * @param texture The texture.
+     * @return The count.
+     */
+    private int drawnClear(int layer, int texture)
+    {
+        int count = 0;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            count += command.getLayer() == layer && command.getTexture() == texture
+                     && Math.abs(command.getAlpha() - 0.5F) < 1.0e-3F ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * Puts the soldier somewhere, still, and lets the camera and the frame follow.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    private void teleport(double x, double y)
+    {
+        soldier().setPosition(x, y);
+        soldier().setPreviousPosition(x, y);
+        scene().getCamera().snap();
+        frames(3);
+    }
+
+    /**
+     * Finds the first prop of a kind of the level of the hunt.
+     *
+     * @param kind The kind.
+     * @return The index of the prop.
+     */
+    private int prop(PropKind kind)
+    {
+        final Field field = stage().getRealm().getField();
+        int found = -1;
+        for (int i = 0; i < field.getCount() && found < 0; i++)
+        {
+            found = field.getKind(i) == kind ? i : -1;
+        }
+        assertTrue(found >= 0);
+        return found;
+    }
+
+    /**
+     * Lists what makes a level: its start and its monsters.
+     *
+     * @param level The level.
+     * @return The list.
+     */
+    private static List<Object> places(Level level)
+    {
+        return List.of(level.getStartX(), level.getStartY(), List.copyOf(level.getMonsters()));
+    }
+
+    /**
+     * A hunt in the random map plays in a level made by the generator, which is not the hollow of the game, with the
+     * soldier at its start; another hunt plays in another level, and the hollow comes back with the option.
+     */
+    @Test
+    void testRandomMap()
+    {
+        game.getSettings().toggleMap();
+        assertTrue(game.getSettings().isRandom());
+        play();
+        final Level first = stage().getLevel();
+        final List<Object> firstPlaces = places(first);
+
+        assertNotSame(game.getAssets().getLevel(), first);
+        assertEquals(Wilds.WIDTH, first.getWidth());
+        assertEquals(first.getStartX(), soldier().getX(), 1.0e-6);
+        assertEquals(first.getStartY(), soldier().getY(), 1.0e-6);
+        assertTrue(drawn(View.GROUND_LAYER) > 0);
+
+        tap(Key.ESCAPE);
+        menu();
+        tap(Key.ENTER);
+
+        assertNotSame(game.getAssets().getLevel(), stage().getLevel());
+        assertNotEquals(firstPlaces, places(stage().getLevel()));
+        assertEquals(Phase.READY, stage().getPhase());
+
+        tap(Key.ESCAPE);
+        game.getSettings().toggleMap();
+        tap(Key.ENTER);
+
+        assertSame(game.getAssets().getLevel(), stage().getLevel());
+    }
+
+    /**
+     * With the weather on, the leaves are drawn on the sky layer from the start, and when it rains the sky adds its
+     * gloom and its drops, as many as the weather tells; the storm adds the light of its lightning.
+     */
+    @Test
+    void testSky()
+    {
+        play();
+        final Weather weather = scene().getWeather();
+        boolean rained = false;
+        boolean flashed = false;
+        for (int i = 0; i < SECOND * 60 * 20 && !(rained && flashed); i++)
+        {
+            frames(1);
+            final int expected = (weather.getRain() > 0.0 ? 1 : 0) + weather.getDropCount() + weather.getLeafCount()
+                                 + (weather.getFlash() > 0.0 ? 1 : 0);
+            assertEquals(expected, drawn(View.SKY_LAYER), "Frame " + i);
+            rained |= weather.getDropCount() > 10;
+            flashed |= weather.getFlash() > 0.0;
+        }
+
+        assertTrue(rained);
+        assertTrue(flashed);
+    }
+
+    /**
+     * With the weather off, the sky stays clear: nothing is drawn on its layer, and the weather does not move.
+     */
+    @Test
+    void testSkyClear()
+    {
+        game.getSettings().toggleWeather();
+        play();
+
+        frames(SECOND * 60);
+
+        assertEquals(0, drawn(View.SKY_LAYER));
+        assertEquals(0.0, scene().getWeather().getRain(), 1.0e-9);
+        assertEquals(0, scene().getWeather().getLeafCount());
+    }
+
+    /**
+     * The weather is heard: a sound is played at the frame when the rain gets loud enough to be heard.
+     */
+    @Test
+    void testWeatherSounds()
+    {
+        play();
+        final Weather weather = scene().getWeather();
+        boolean heard = false;
+        for (int i = 0; i < SECOND * 180 && !heard; i++)
+        {
+            final double rain = weather.getRain();
+            final int sounds = played();
+            frames(1);
+            if (rain <= 0.2 && weather.getRain() > 0.2)
+            {
+                heard = true;
+                assertTrue(played() > sounds);
+            }
+        }
+
+        assertTrue(heard);
+    }
+
+    /**
+     * A bow shows its ammunition and its reload on the display, shoots an arrow from the pointer that is drawn while it
+     * flies, takes the arrow from the backpack and plays its sound.
+     */
+    @Test
+    void testBowShot()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        frames(2);
+        final int sword = drawn(Assets.TEXT_LAYER);
+        stage.use(give("short_bow", 1));
+        give(Bag.ARROW, 5);
+        frames(2);
+        final int idle = drawn(Assets.TEXT_LAYER);
+        assertTrue(idle > sword);
+        assertEquals(0, drawn(View.EFFECT_LAYER));
+
+        final int sounds = played();
+        point(CENTER_X - 3.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
+        game.getInput().press(Key.SPACE);
+        frames(8);
+        game.getInput().release(Key.SPACE);
+
+        assertEquals(4, stage.getBag().getAmmoCount());
+        assertTrue(stage.getShots().isActive(0));
+        assertTrue(stage.getShots().getX(0) < soldier().getX() - 0.5);
+        assertTrue(drawn(View.EFFECT_LAYER) >= 1);
+        assertTrue(played() > sounds);
+        frames(SECOND / 5);
+        assertTrue(stage.getSoldier().getLoading() < 1.0);
+        assertTrue(drawn(Assets.TEXT_LAYER) > idle);
+        frames(SECOND * 2);
+        assertEquals(1.0, stage.getSoldier().getLoading(), 1.0e-9);
+        assertFalse(stage.getShots().isActive(0));
+        assertEquals(0, drawn(View.EFFECT_LAYER));
+    }
+
+    /**
+     * A bow without arrows tells it with a notice and plays the refusal.
+     */
+    @Test
+    void testBowDry()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        stage.use(give("short_bow", 1));
+        point(CENTER_X - 3.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
+        final int sounds = played();
+
+        game.getInput().press(Key.SPACE);
+        frames(4);
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(stage.getNotice().startsWith("NO "));
+        assertTrue(played() > sounds);
+        assertFalse(stage.getShots().isActive(0));
+    }
+
+    /**
+     * A barrel is drawn standing, and once broken its sprite is gone from the actors and what is left of it is drawn
+     * on the ground.
+     */
+    @Test
+    void testBarrelDrawn()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int barrel = prop(PropKind.BARREL);
+        teleport(field.getX(barrel) - 1.5, field.getY(barrel) + 1.0);
+        final int texture = game.getAssets().getProps().getImage().getTexture();
+        final int standing = drawn(View.ACTOR_LAYER, texture);
+        final int ground = drawn(View.THING_LAYER, texture);
+        assertTrue(standing >= 1);
+
+        assertTrue(field.strike(barrel, Tuning.BARREL_HEALTH));
+        frames(2);
+
+        assertEquals(standing - 1, drawn(View.ACTOR_LAYER, texture));
+        assertEquals(ground + 1, drawn(View.THING_LAYER, texture));
+    }
+
+    /**
+     * A fire is drawn when it is near the frame and not when it is far from it.
+     */
+    @Test
+    void testFireDrawn()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int fire = prop(PropKind.FIRE);
+        final int texture = game.getAssets().getFire().getImage().getTexture();
+        teleport(field.getX(fire) + 2.5, field.getY(fire) + 2.5);
+        assertTrue(drawn(View.ACTOR_LAYER, texture) >= 1);
+
+        final Level level = stage.getLevel();
+        double farX = -1.0;
+        double farY = -1.0;
+        for (int y = 1; y < level.getHeight() - 1 && farX < 0.0; y++)
+        {
+            for (int x = 1; x < level.getWidth() - 1 && farX < 0.0; x++)
+            {
+                boolean far = level.isFree(x, y);
+                for (int i = 0; i < field.getCount(); i++)
+                {
+                    far &= field.getKind(i) != PropKind.FIRE
+                           || Math.abs(field.getX(i) - x) > 20.0 || Math.abs(field.getY(i) - y) > 14.0;
+                }
+                if (far)
+                {
+                    farX = x + 0.5;
+                    farY = y + 0.5;
+                }
+            }
+        }
+        assertTrue(farX > 0.0);
+
+        teleport(farX, farY);
+
+        assertEquals(0, drawn(View.ACTOR_LAYER, texture));
+    }
+
+    /**
+     * A tree in leaf is drawn half clear while the soldier stands behind it, and whole while the soldier is before it.
+     */
+    @Test
+    void testTreeClear()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int texture = game.getAssets().getTrees().getImage().getTexture();
+        int alone = -1;
+        for (int i = 0; i < field.getCount() && alone < 0; i++)
+        {
+            boolean isolated = field.getKind(i) == PropKind.TREE;
+            for (int other = 0; other < field.getCount() && isolated; other++)
+            {
+                isolated = other == i || field.getKind(other) == PropKind.FIRE
+                           || Math.hypot(field.getX(other) - field.getX(i), field.getY(other) - field.getY(i)) > 6.0;
+            }
+            alone = isolated ? i : -1;
+        }
+        assertTrue(alone >= 0);
+
+        teleport(field.getX(alone), field.getY(alone) - 1.0);
+        final int before = drawnClear(View.ACTOR_LAYER, texture);
+        teleport(field.getX(alone), field.getY(alone) + 1.0);
+        final int behind = drawnClear(View.ACTOR_LAYER, texture);
+        teleport(field.getX(alone) + 3.0, field.getY(alone) + 1.0);
+        final int aside = drawnClear(View.ACTOR_LAYER, texture);
+
+        assertEquals(0, before);
+        assertEquals(1, behind);
+        assertEquals(0, aside);
     }
 }

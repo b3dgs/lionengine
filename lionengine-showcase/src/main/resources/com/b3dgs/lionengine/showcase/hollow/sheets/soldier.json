@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The soldier: 10 columns by 4 rows of 48 by 48 pixels; rows face down, right and up.",
+  "comment": "The soldier, bare: 10 columns by 4 rows of 48 by 48 pixels; rows face down, right and up. The images worn_<item>.png share this layout and are drawn over or under it.",
   "image": "images/soldier.png",
   "cellWidth": 48,
   "cellHeight": 48,

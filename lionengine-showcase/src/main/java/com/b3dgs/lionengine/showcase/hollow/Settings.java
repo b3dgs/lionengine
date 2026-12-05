@@ -16,19 +16,51 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.KeySlots;
+
 /**
- * Game options chosen in the menu: the monsters to slay and the volumes. The display options belong to
+ * Game options chosen in the menu: the monsters to slay, the hollow hunted in, the share of the loot, the weather,
+ * the volumes and the keys of the hunt (ADR-0188). The display options belong to
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in memory for the session.
  */
 final class Settings
 {
+    /** Key slot of the walk up. */
+    static final int UP = 0;
+    /** Key slot of the walk down. */
+    static final int DOWN = 1;
+    /** Key slot of the walk to the left. */
+    static final int LEFT = 2;
+    /** Key slot of the walk to the right. */
+    static final int RIGHT = 3;
+    /** Key slot of the run. */
+    static final int RUN = 4;
+    /** Key slot of the swing. */
+    static final int SWING = 5;
+    /** Key slot of the backpack. */
+    static final int BAG = 6;
+    /** Number of key slots. */
+    static final int KEY_COUNT = 7;
     /** Largest volume. */
     static final int MAX_VOLUME = 10;
-
     /** Music volume by default. */
     private static final int DEFAULT_MUSIC = 6;
     /** Effects volume by default. */
     private static final int DEFAULT_EFFECTS = 8;
+    /** Labels of the shares of the loot, from the smallest. */
+    private static final String[] LOOTS =
+    {
+        "LOW", "NORMAL", "HIGH", "PLENTY"
+    };
+    /** Label of the hollow drawn for the game. */
+    private static final String HOLLOW = "HOLLOW";
+    /** Label of a random hollow. */
+    private static final String RANDOM_LABEL = "RANDOM";
+    /** Label of an option turned on. */
+    private static final String ON = "ON";
+    /** Label of an option turned off. */
+    private static final String OFF = "OFF";
     /** Labels of the values, from {@code 0} to the most monsters, so that the menu allocates nothing. */
     private static final String[] LABELS = new String[Tuning.MAX_FOES + 1];
 
@@ -44,15 +76,23 @@ final class Settings
      * Returns the label of a value.
      *
      * @param value The value, from {@code 0} to the most monsters.
-     * @return Its digits.
+     * @return Its label.
      */
     static String label(int value)
     {
         return LABELS[value];
     }
 
+    /** Keys of the hunt, by slot. */
+    private final KeySlots keys = new KeySlots(Key.W, Key.S, Key.A, Key.D, Key.SHIFT_LEFT, Key.SPACE, Key.I);
     /** Monsters to slay. */
     private int foes = Tuning.DEFAULT_FOES;
+    /** Share of the loot, in percent. */
+    private int loot = Tuning.DEFAULT_LOOT;
+    /** {@code true} to hunt in a random hollow. */
+    private boolean random;
+    /** {@code true} for a weather that changes. */
+    private boolean weather = true;
     /** Music volume. */
     private int music = DEFAULT_MUSIC;
     /** Effects volume. */
@@ -67,9 +107,9 @@ final class Settings
     }
 
     /**
-     * Changes the monsters to slay, around its range.
+     * Changes the monsters to slay, cyclically, by steps of {@value Tuning#FOES_STEP}.
      *
-     * @param step {@code 1} for more, {@code -1} for fewer.
+     * @param step The direction, {@code -1} or {@code 1}.
      */
     void changeFoes(int step)
     {
@@ -78,9 +118,37 @@ final class Settings
     }
 
     /**
-     * Changes the music volume, around its range.
+     * Changes the share of the loot, cyclically, by steps of {@value Tuning#LOOT_STEP} percent up to
+     * {@value Tuning#MAX_LOOT}.
      *
-     * @param step {@code 1} for louder, {@code -1} for quieter.
+     * @param step The direction, {@code -1} or {@code 1}.
+     */
+    void changeLoot(int step)
+    {
+        final int count = Tuning.MAX_LOOT / Tuning.LOOT_STEP;
+        loot = (1 + Math.floorMod(loot / Tuning.LOOT_STEP - 1 + step, count)) * Tuning.LOOT_STEP;
+    }
+
+    /**
+     * Switches between the hollow drawn for the game and a random one.
+     */
+    void toggleMap()
+    {
+        random = !random;
+    }
+
+    /**
+     * Switches the weather between one that changes and a clear sky that stays.
+     */
+    void toggleWeather()
+    {
+        weather = !weather;
+    }
+
+    /**
+     * Changes the music volume, cyclically.
+     *
+     * @param step The direction, {@code -1} or {@code 1}.
      */
     void changeMusic(int step)
     {
@@ -88,9 +156,9 @@ final class Settings
     }
 
     /**
-     * Changes the effects volume, around its range.
+     * Changes the effects volume, cyclically.
      *
-     * @param step {@code 1} for louder, {@code -1} for quieter.
+     * @param step The direction, {@code -1} or {@code 1}.
      */
     void changeEffects(int step)
     {
@@ -98,13 +166,83 @@ final class Settings
     }
 
     /**
+     * Returns the keys of the hunt.
+     *
+     * @return The keys, by slot.
+     */
+    KeySlots getKeys()
+    {
+        return keys;
+    }
+
+    /**
      * Returns the monsters to slay.
      *
-     * @return The count that ends a hunt.
+     * @return The count.
      */
     int getFoes()
     {
         return foes;
+    }
+
+    /**
+     * Returns the share of the loot.
+     *
+     * @return The share, in percent of the odds of the tables of {@link Drops}.
+     */
+    int getLoot()
+    {
+        return loot;
+    }
+
+    /**
+     * Returns the label of the share of the loot.
+     *
+     * @return The label.
+     */
+    String getLootLabel()
+    {
+        return LOOTS[loot / Tuning.LOOT_STEP - 1];
+    }
+
+    /**
+     * Tells whether the hunt takes place in a random hollow.
+     *
+     * @return {@code true} for a random hollow, {@code false} for the one drawn for the game.
+     */
+    boolean isRandom()
+    {
+        return random;
+    }
+
+    /**
+     * Returns the label of the hollow hunted in.
+     *
+     * @return The label.
+     */
+    String getMapLabel()
+    {
+        return random ? RANDOM_LABEL : HOLLOW;
+    }
+
+    /**
+     * Tells whether the weather changes.
+     *
+     * @return {@code true} for rain, storms and wind now and then, {@code false} for a clear sky.
+     */
+    boolean isWeather()
+    {
+        return weather;
+    }
+
+    /**
+     * Returns the label of the weather.
+     *
+     * @return The label.
+     */
+    String getWeatherLabel()
+    {
+        return weather ? ON : OFF;
     }
 
     /**

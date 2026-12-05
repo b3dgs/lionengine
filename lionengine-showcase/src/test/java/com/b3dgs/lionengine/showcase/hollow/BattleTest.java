@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -45,8 +46,6 @@ final class BattleTest
     private static final long SEED = 3L;
     /** Tolerance of the positions, in meters. */
     private static final double DELTA = 1.0e-6;
-    /** Endurance a swing costs. */
-    private static final int EFFORT = 10;
     /** Id of the iron shield. */
     private static final String IRON_SHIELD = "iron_shield";
     /** Id of the chain mail. */
@@ -122,7 +121,7 @@ final class BattleTest
     {
         for (int i = 0; i < count; i++)
         {
-            soldier.update(realm, EFFORT, orders, STEP);
+            soldier.update(realm, bag.getArm(), orders, STEP);
             seen |= battle.update(soldier, STEP);
             realm.update(STEP);
         }
@@ -440,8 +439,9 @@ final class BattleTest
     void testLootAgainstWall()
     {
         final Query loot = realm.getLootQuery();
-        final double x = 27.8;
-        final double y = 18.5;
+        final double x = 23.8;
+        final double y = 40.5;
+        assertFalse(assets.getLevel().isFree(24, 40));
         for (int i = 0; i < 30; i++)
         {
             realm.getMonster(add(Kind.KNIGHT, x, y)).die(true);
@@ -522,13 +522,13 @@ final class BattleTest
     @Test
     void testRefillMost()
     {
-        fight(Tuning.DEFAULT_FOES);
+        fight(Tuning.MAX_FOES);
         final Level level = assets.getLevel();
         final Level.Place near = level.getLairs().get(0);
         position().setPosition(near.x(), near.y());
         final Query monsters = realm.getMonsterQuery();
 
-        steps(SECOND * 60 * 2);
+        steps((int) (Tuning.RESPAWN_TIME * (Tuning.MAX_MONSTERS + 8)) * SECOND);
 
         assertEquals(Tuning.MAX_MONSTERS, monsters.getCount());
         assertEquals(Tuning.MAX_MONSTERS, battle.getAlive());
@@ -576,5 +576,660 @@ final class BattleTest
         assertEquals(0, seen & Events.VICTORY);
         assertEquals(3, realm.getMonsterQuery().getCount());
         assertTrue(realm.getLootQuery().getCount() <= Drops.MOST);
+    }
+
+    /**
+     * Puts the soldier somewhere, still.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    private void put(double x, double y)
+    {
+        position().setPosition(x, y);
+        position().setPreviousPosition(x, y);
+    }
+
+    /**
+     * Wears a weapon in place of the one worn.
+     *
+     * @param id The id of the weapon.
+     */
+    private void wield(String id)
+    {
+        bag.getEquipment().unequip(Bag.WEAPON);
+        bag.getEquipment().equip(Bag.WEAPON, bag.create(id, 1));
+    }
+
+    /**
+     * Puts ammunition in the backpack.
+     *
+     * @param id The id of the ammunition.
+     * @param count The count.
+     */
+    private void load(String id, int count)
+    {
+        assertEquals(0, bag.store(bag.create(id, count)));
+    }
+
+    /**
+     * Asks one swing or one shot toward a place near the soldier, and plays it until its blow landed and the rest.
+     *
+     * @param dx The horizontal distance of the place, in meters.
+     * @param dy The vertical distance of the place, in meters.
+     */
+    private void fire(double dx, double dy)
+    {
+        seen = 0;
+        orders.aim(true, position().getX() + dx, position().getY() + dy);
+        steps(1);
+        orders.aim(false, 0.0, 0.0);
+        steps(SECOND * 2 / 3);
+    }
+
+    /**
+     * Counts the shots in flight.
+     *
+     * @return The count.
+     */
+    private int flying()
+    {
+        int count = 0;
+        for (int i = 0; i < Shots.COUNT; i++)
+        {
+            count += battle.getShots().isActive(i) ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * Finds the index of the first prop of a kind with the cells to its left open.
+     *
+     * @param kinds The kinds wanted.
+     * @param open The count of open cells wanted at its left.
+     * @return The index of the prop, negative if none.
+     */
+    private int findProp(PropKind[] kinds, int open)
+    {
+        final Field field = realm.getField();
+        int found = -1;
+        for (int i = 0; i < field.getCount() && found < 0; i++)
+        {
+            boolean wanted = false;
+            for (final PropKind kind : kinds)
+            {
+                wanted |= field.getKind(i) == kind;
+            }
+            final int column = (int) field.getX(i);
+            final int row = (int) field.getY(i);
+            boolean clear = wanted;
+            for (int cell = 1; cell <= open; cell++)
+            {
+                clear &= field.isFree(column - cell, row);
+            }
+            if (clear)
+            {
+                found = i;
+            }
+        }
+        assertTrue(found >= 0);
+        return found;
+    }
+
+    /**
+     * Places the soldier at the left of a prop, in its row.
+     *
+     * @param index The prop.
+     * @param distance The distance to the prop, in meters.
+     */
+    private void leftOf(int index, double distance)
+    {
+        final Field field = realm.getField();
+        put(field.getX(index) - distance, field.getY(index) - 0.1);
+    }
+
+    /**
+     * A bow takes an arrow from the backpack and lets it fly toward the aim, with the damage of the bow, and tells the
+     * shot; the weapon stays in hand.
+     */
+    @Test
+    void testShoot()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+
+        fire(-5.0, 0.0);
+
+        assertEquals(Events.SHOOT, seen & Events.SHOOT);
+        assertEquals(4, bag.getAmmoCount());
+        assertEquals(1, flying());
+        final Shots shots = battle.getShots();
+        assertTrue(shots.isActive(0));
+        assertEquals(13, shots.getDamage(0));
+        assertEquals(-1.0, shots.getDirectionX(0), DELTA);
+        assertEquals(0.0, shots.getDirectionY(0), DELTA);
+        assertFalse(shots.isBolt(0));
+        assertTrue(shots.getX(0) < position().getX() - 0.4);
+        assertEquals(position().getY(), shots.getY(0), DELTA);
+        assertFalse(effectTypes().contains(Effects.SLASH));
+    }
+
+    /**
+     * An arrow flies at its speed and ends after its range if it meets nothing.
+     */
+    @Test
+    void testShotRange()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final double y = position().getY();
+
+        fire(0.0, 1.0);
+
+        assertTrue(battle.getShots().isActive(0));
+        assertTrue(battle.getShots().getY(0) > y + 5.0);
+        steps(SECOND);
+        assertFalse(battle.getShots().isActive(0));
+        assertEquals(y + 0.4 + Tuning.SHOT_RANGE, battle.getShots().getY(0), 0.5);
+    }
+
+    /**
+     * The arrow wounds the first monster on its way for the damage of the bow, which it pushes, and stops there: the
+     * monster behind is not touched.
+     */
+    @Test
+    void testArrowWounds()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final long first = add(Kind.KNIGHT, position().getX() - 3.0, position().getY());
+        final long second = add(Kind.KNIGHT, position().getX() - 5.0, position().getY());
+
+        fire(-5.0, 0.0);
+
+        assertEquals(Kind.KNIGHT.getHealth() - 13, health(first));
+        assertEquals(Kind.KNIGHT.getHealth(), health(second));
+        assertFalse(battle.getShots().isActive(0));
+        assertEquals(Events.HIT, seen & Events.HIT);
+        assertTrue(realm.getFighter(first).isStunned());
+        assertEquals(Mind.CHASE, realm.getMonster(first).getMind());
+        assertEquals(0, seen & Events.SLAIN);
+    }
+
+    /**
+     * An arrow slays a frail monster, which is counted.
+     */
+    @Test
+    void testArrowSlays()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final long goblin = add(Kind.GOBLIN, position().getX() - 2.0, position().getY());
+        assertTrue(Kind.GOBLIN.getHealth() > 13);
+
+        fire(-5.0, 0.0);
+        assertEquals(Kind.GOBLIN.getHealth() - 13, health(goblin));
+        fire(-5.0, 0.0);
+
+        assertEquals(Mind.DEAD, realm.getMonster(goblin).getMind());
+        assertEquals(1, battle.getKills());
+    }
+
+    /**
+     * An arrow stops at a wall, short of its range.
+     */
+    @Test
+    void testArrowWall()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        assertFalse(assets.getLevel().isFree(24, 40));
+        put(23.2, 40.5);
+
+        fire(5.0, 0.0);
+        steps(SECOND);
+
+        assertFalse(battle.getShots().isActive(0));
+        assertTrue(battle.getShots().getX(0) >= 24.0);
+        assertTrue(battle.getShots().getX(0) < 24.5);
+    }
+
+    /**
+     * An arrow stops at the trunk of a tree and does not wound the monster behind it.
+     */
+    @Test
+    void testArrowTrunk()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final int tree = findProp(new PropKind[]
+        {
+            PropKind.TREE, PropKind.DEAD_TREE
+        }, 3);
+        leftOf(tree, 2.0);
+        final double x = realm.getField().getX(tree);
+        final long behind = add(Kind.KNIGHT, x + 1.0, position().getY());
+
+        fire(5.0, 0.0);
+        steps(SECOND);
+
+        assertFalse(battle.getShots().isActive(0));
+        assertTrue(battle.getShots().getX(0) < x);
+        assertTrue(battle.getShots().getX(0) > x - 0.4);
+        assertEquals(Kind.KNIGHT.getHealth(), health(behind));
+    }
+
+    /**
+     * An arrow flies over the water and wounds the monster beyond it.
+     */
+    @Test
+    void testArrowWater()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final Level level = assets.getLevel();
+        final Field field = realm.getField();
+        boolean done = false;
+        for (int y = 0; y < level.getHeight() && !done; y++)
+        {
+            for (int x = 2; x < level.getWidth() - 6 && !done; x++)
+            {
+                final boolean lake = !level.getThings().isEmpty(x, y) && Tiles.isWater(level.getThings().get(x, y));
+                final boolean shore = field.isFree(x - 1, y) && field.isFree(x - 2, y);
+                if (lake && shore)
+                {
+                    for (int far = x + 1; far < x + 6 && !done; far++)
+                    {
+                        done = field.isFree(far, y) && crossable(x - 2, far, y);
+                        if (done)
+                        {
+                            put(x - 1.5, y + 0.5);
+                            final long foe = add(Kind.KNIGHT, far + 0.5, y + 0.5);
+
+                            fire(far + 1.0 - x, 0.0);
+
+                            assertEquals(Kind.KNIGHT.getHealth() - 13, health(foe));
+                            assertFalse(battle.getShots().isActive(0));
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(done);
+    }
+
+    /**
+     * Tells whether an arrow flies along a row between two cells: nothing there stops it, and a lake lies between.
+     *
+     * @param from The first column.
+     * @param to The last column.
+     * @param row The row.
+     * @return {@code true} if the way is clear and holds water.
+     */
+    private boolean crossable(int from, int to, int row)
+    {
+        final Field field = realm.getField();
+        boolean water = false;
+        boolean clear = true;
+        for (double x = from + 0.5; x <= to + 0.5; x += 0.1)
+        {
+            final int column = (int) Math.floor(x);
+            clear &= !field.stops(x, row + 0.5) && field.getBarrel(x, row + 0.5, 0.5) < 0;
+            water |= !assets.getLevel().getThings().isEmpty(column, row)
+                     && Tiles.isWater(assets.getLevel().getThings().get(column, row));
+        }
+        return clear && water;
+    }
+
+    /**
+     * Without ammunition nothing is shot, and a crossbow does not take arrows.
+     */
+    @Test
+    void testNoAmmo()
+    {
+        wield("short_bow");
+        fire(5.0, 0.0);
+        assertEquals(0, seen & Events.SHOOT);
+        assertEquals(0, flying());
+
+        wield("crossbow");
+        load(Bag.ARROW, 5);
+        fire(5.0, 0.0);
+        assertEquals(0, seen & Events.SHOOT);
+        assertEquals(0, flying());
+        assertEquals(5, bag.getBackpack().count(bag.getDefinition(Bag.ARROW)));
+    }
+
+    /**
+     * A crossbow shoots a bolt that wounds harder than an arrow, and an arrow stays in the backpack.
+     */
+    @Test
+    void testBolt()
+    {
+        wield("crossbow");
+        load(Bag.BOLT, 3);
+        final long brute = add(Kind.BRUTE, position().getX() - 3.0, position().getY());
+
+        fire(-5.0, 0.0);
+
+        assertEquals(Events.SHOOT, seen & Events.SHOOT);
+        assertTrue(battle.getShots().isBolt(0));
+        assertEquals(34, battle.getShots().getDamage(0));
+        assertEquals(2, bag.getAmmoCount());
+        assertEquals(Kind.BRUTE.getHealth() - 34, health(brute));
+    }
+
+    /**
+     * A swing breaks the barrel in front of the soldier, which tells it, opens its cell and is found no more.
+     */
+    @Test
+    void testBarrelSwing()
+    {
+        final int barrel = findProp(new PropKind[]
+        {
+            PropKind.BARREL
+        }, 1);
+        final Field field = realm.getField();
+        put(field.getX(barrel) - 0.8, field.getY(barrel));
+
+        fire(1.0, 0.0);
+
+        assertEquals(Events.BREAK, seen & Events.BREAK);
+        assertTrue(field.isBroken(barrel));
+        assertTrue(field.isFree((int) field.getX(barrel), (int) field.getY(barrel)));
+        assertNotEquals(barrel, field.getBarrel(field.getX(barrel), field.getY(barrel), 0.5));
+        assertTrue(effectTypes().contains(Effects.WOOD));
+    }
+
+    /**
+     * A blow too weak to break a barrel only hits it, and a second one breaks it.
+     */
+    @Test
+    void testBarrelWeak()
+    {
+        final int barrel = findProp(new PropKind[]
+        {
+            PropKind.BARREL
+        }, 1);
+        final Field field = realm.getField();
+        bag.getEquipment().unequip(Bag.WEAPON);
+        put(field.getX(barrel) - 0.8, field.getY(barrel));
+
+        fire(1.0, 0.0);
+
+        assertEquals(Events.HIT, seen & Events.HIT);
+        assertEquals(0, seen & Events.BREAK);
+        assertFalse(field.isBroken(barrel));
+
+        fire(1.0, 0.0);
+
+        assertEquals(Events.BREAK, seen & Events.BREAK);
+        assertTrue(field.isBroken(barrel));
+    }
+
+    /**
+     * An arrow breaks a barrel it meets, and stops there.
+     */
+    @Test
+    void testBarrelArrow()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final int barrel = findProp(new PropKind[]
+        {
+            PropKind.BARREL
+        }, 3);
+        final Field field = realm.getField();
+        put(field.getX(barrel) - 2.5, field.getY(barrel));
+
+        fire(5.0, 0.0);
+
+        assertEquals(Events.BREAK, seen & Events.BREAK);
+        assertTrue(field.isBroken(barrel));
+        assertFalse(battle.getShots().isActive(0));
+    }
+
+    /**
+     * Breaks every barrel of the level with a swing each, and counts what they leave.
+     *
+     * @param rate The share of the loot, in percent.
+     * @return The count of items on the ground, all on free cells.
+     */
+    private int breakAll(int rate)
+    {
+        fight(20);
+        battle.setLoot(rate);
+        wield("battle_axe");
+        final Field field = realm.getField();
+        int barrels = 0;
+        for (int i = 0; i < field.getCount(); i++)
+        {
+            if (field.getKind(i) == PropKind.BARREL)
+            {
+                barrels++;
+                soldier.refresh(Tuning.MAX_ENDURANCE);
+                put(field.getX(i) - 0.8, field.getY(i));
+                fire(1.0, 0.0);
+                assertTrue(field.isBroken(i), "Barrel " + i);
+            }
+        }
+        assertTrue(barrels > 3);
+        final Query loot = realm.getLootQuery();
+        for (int i = 0; i < loot.getCount(); i++)
+        {
+            final Transformable place = realm.getPosition(loot.getId(i));
+            assertTrue(assets.getLevel().isFree((int) Math.floor(place.getX()), (int) Math.floor(place.getY())));
+        }
+        return loot.getCount();
+    }
+
+    /**
+     * The broken barrels leave loot as the share asked: the most at the most, fewer at a very low share.
+     */
+    @Test
+    void testBarrelLoot()
+    {
+        final int most = breakAll(Tuning.MAX_LOOT);
+        final int few = breakAll(1);
+
+        assertTrue(most > 0);
+        assertTrue(few < most);
+    }
+
+    /**
+     * Places the soldier in a fire, as the first one of the level.
+     *
+     * @return The index of the fire.
+     */
+    private int inFire()
+    {
+        final Field field = realm.getField();
+        int fire = -1;
+        for (int i = 0; i < field.getCount() && fire < 0; i++)
+        {
+            fire = field.getKind(i) == PropKind.FIRE ? i : -1;
+        }
+        assertTrue(fire >= 0);
+        put(field.getX(fire), field.getY(fire));
+        return fire;
+    }
+
+    /**
+     * A soldier standing in a fire loses the burn damage every burn period whatever its armor and its time without
+     * damage, and the burn is told.
+     */
+    @Test
+    void testBurn()
+    {
+        bag.getEquipment().equip(Bag.ARMOR, bag.create(CHAIN_MAIL, 1));
+        inFire();
+        final Fighter fighter = realm.getFighter(realm.getSoldier());
+        fighter.protect(10.0);
+        int burns = 0;
+
+        for (int i = 0; i < SECOND * 2; i++)
+        {
+            seen = 0;
+            steps(1);
+            burns += (seen & Events.BURN) == 0 ? 0 : 1;
+        }
+
+        assertTrue(burns >= 4 && burns <= 5, "Burns " + burns);
+        assertEquals(Tuning.MAX_HEALTH - burns * Tuning.BURN_DAMAGE, fighter.getHealth());
+        assertTrue(effectTypes().contains(Effects.BURN));
+    }
+
+    /**
+     * The burn waits for its period: one burn at first, none in the half of the period, another after it.
+     */
+    @Test
+    void testBurnPeriod()
+    {
+        inFire();
+        final Fighter fighter = realm.getFighter(realm.getSoldier());
+
+        steps(1);
+        assertEquals(Tuning.MAX_HEALTH - Tuning.BURN_DAMAGE, fighter.getHealth());
+        steps(SECOND / 4);
+        assertEquals(Tuning.MAX_HEALTH - Tuning.BURN_DAMAGE, fighter.getHealth());
+        steps(SECOND / 4 + 3);
+        assertEquals(Tuning.MAX_HEALTH - 2 * Tuning.BURN_DAMAGE, fighter.getHealth());
+    }
+
+    /**
+     * A soldier who burns to its last health dies of it, with the burn and the defeat told, and burns no more.
+     */
+    @Test
+    void testBurnDeath()
+    {
+        inFire();
+        final Fighter fighter = realm.getFighter(realm.getSoldier());
+        fighter.strike(Tuning.MAX_HEALTH - Tuning.BURN_DAMAGE, 0.0, 0.0);
+        fighter.tick(Tuning.STUN_TIME);
+
+        steps(1);
+
+        assertEquals(Events.BURN | Events.DEFEAT, seen & (Events.BURN | Events.DEFEAT));
+        assertTrue(fighter.isDead());
+        seen = 0;
+        steps(SECOND * 2);
+        assertEquals(0, seen & Events.BURN);
+        assertEquals(0, fighter.getHealth());
+    }
+
+    /**
+     * A monster standing in a fire is not burnt.
+     */
+    @Test
+    void testBurnMonster()
+    {
+        final int fire = inFire();
+        final Field field = realm.getField();
+        final long monster = add(Kind.KNIGHT, field.getX(fire), field.getY(fire));
+
+        steps(SECOND * 2);
+
+        assertEquals(Kind.KNIGHT.getHealth(), health(monster));
+    }
+
+    /**
+     * The fire is heard near, every fire period, and not from afar; a soldier far from a fire does not burn.
+     */
+    @Test
+    void testFire()
+    {
+        final Field field = realm.getField();
+        final int fire = inFire();
+        put(field.getX(fire) + 3.0, field.getY(fire));
+
+        steps(1);
+        assertEquals(Events.FIRE, seen & Events.FIRE);
+        seen = 0;
+        steps(SECOND);
+        assertEquals(0, seen & Events.FIRE);
+        steps(SECOND / 2 + 3);
+        assertEquals(Events.FIRE, seen & Events.FIRE);
+        assertEquals(Tuning.MAX_HEALTH, realm.getFighter(realm.getSoldier()).getHealth());
+
+        int far = -1;
+        for (int y = 0; y < assets.getLevel().getHeight() && far < 0; y++)
+        {
+            for (int x = 0; x < assets.getLevel().getWidth() && far < 0; x++)
+            {
+                far = assets.getLevel().isFree(x, y) && !field.isFireNear(x + 0.5, y + 0.5, Tuning.FIRE_HEARD)
+                      ? y * assets.getLevel().getWidth() + x
+                      : -1;
+            }
+        }
+        assertTrue(far >= 0);
+        put(far % assets.getLevel().getWidth() + 0.5, far / assets.getLevel().getWidth() + 0.5);
+        seen = 0;
+        steps(SECOND * 3);
+        assertEquals(0, seen & (Events.FIRE | Events.BURN));
+    }
+
+    /**
+     * A troll that strikes keeps striking when struck and is not thrown back, while a skeleton that strikes is struck
+     * out of its blow to chase; a troll at rest is woken to chase.
+     */
+    @Test
+    void testTroll()
+    {
+        final long troll = add(Kind.TROLL, position().getX() + 1.0, position().getY());
+        final long skeleton = add(Kind.SKELETON, position().getX() + 1.0, position().getY() + 0.3);
+        final long sleeper = add(Kind.TROLL, position().getX() + 1.0, position().getY() - 0.3);
+        realm.getMonster(troll).think(Mind.STRIKE, 5.0);
+        realm.getMonster(skeleton).think(Mind.STRIKE, 5.0);
+        realm.getMonster(sleeper).think(Mind.REST, 5.0);
+
+        fire(1.0, 0.0);
+
+        assertEquals(Kind.TROLL.getHealth() - bag.getDamage(), health(troll));
+        assertEquals(Mind.STRIKE, realm.getMonster(troll).getMind());
+        assertEquals(Mind.CHASE, realm.getMonster(skeleton).getMind());
+        assertEquals(Mind.CHASE, realm.getMonster(sleeper).getMind());
+        assertFalse(realm.getFighter(troll).isStunned());
+        assertEquals(0.0, realm.getFighter(troll).getKnockX(), DELTA);
+        assertEquals(Kind.SKELETON.getHealth() - bag.getDamage(), health(skeleton));
+        assertTrue(realm.getFighter(skeleton).isStunned());
+        assertTrue(realm.getFighter(skeleton).getKnockX() > 0.0);
+    }
+
+    /**
+     * A troll is steady, and an arrow does not throw it back either.
+     */
+    @Test
+    void testTrollArrow()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final long troll = add(Kind.TROLL, position().getX() - 3.0, position().getY());
+
+        fire(-5.0, 0.0);
+
+        assertEquals(Kind.TROLL.getHealth() - 13, health(troll));
+        assertFalse(realm.getFighter(troll).isStunned());
+        assertFalse(battle.getShots().isActive(0));
+    }
+
+    /**
+     * A blow that slays two monsters at the last kill counts only the target, and the hollow is cleansed.
+     */
+    @Test
+    void testKillsTarget()
+    {
+        fight(1);
+        final long first = add(Kind.GOBLIN, position().getX() + 1.0, position().getY());
+        final long second = add(Kind.GOBLIN, position().getX() + 1.0, position().getY() + 0.3);
+        wield("battle_axe");
+
+        fire(1.0, 0.0);
+
+        assertEquals(Mind.DEAD, realm.getMonster(first).getMind());
+        assertEquals(Mind.DEAD, realm.getMonster(second).getMind());
+        assertEquals(1, battle.getKills());
+        assertEquals(1, battle.getTarget());
+        assertTrue(battle.isCleansed());
+        assertEquals(Events.SLAIN | Events.VICTORY, seen & (Events.SLAIN | Events.VICTORY));
     }
 }

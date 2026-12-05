@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameText;
 
@@ -27,7 +28,8 @@ import com.b3dgs.lionengine.showcase.GameText;
  *
  * <p>
  * The endurance gauge turns red and blinks while the soldier is out of breath, with a mark where it will have rested
- * enough to run and swing again.
+ * enough to run and swing again. While a bow or a crossbow is worn, its ammunition is counted under the gauges, red
+ * when none is left, over a thin bar that fills as the weapon is loaded again (ADR-0188).
  * </p>
  */
 final class Hud
@@ -52,6 +54,12 @@ final class Hud
     private static final int HEALTH_Y = 8;
     /** Top edge of the endurance gauge, in pixels. */
     private static final int ENDURANCE_Y = 26;
+    /** Top edge of the ammunition, in pixels. */
+    private static final int AMMO_Y = 46;
+    /** Top edge of the bar of the reload, in pixels. */
+    private static final int RELOAD_Y = 57;
+    /** Height of the bar of the reload, in pixels. */
+    private static final int RELOAD_HEIGHT = 2;
     /** Border of a gauge, in pixels. */
     private static final int BORDER = 2;
     /** Left edge of the inside of a gauge, in pixels. */
@@ -187,7 +195,31 @@ final class Hud
             text.drawNumber(i + 1, BELT_X + (double) i * BELT_CELL, BELT_Y, 1, MenuScene.ASH);
         }
         text.drawCentered(stage.getNotice(), Game.WIDTH / 2.0, NOTICE_Y, 1, MenuScene.EMBER);
+        renderAmmo(stage.getBag(), soldier);
         renderMessage(stage, paused);
+    }
+
+    /**
+     * Draws the ammunition of a bow or a crossbow, and how far its reload is.
+     *
+     * @param bag The bag of the soldier.
+     * @param soldier The soldier.
+     */
+    private void renderAmmo(Bag bag, Soldier soldier)
+    {
+        final ItemDefinition ammo = bag.getAmmo();
+        if (ammo != null)
+        {
+            final int left = bag.getAmmoCount();
+            buffer.setLength(0);
+            buffer.append(ammo.getName()).append(' ').append(left);
+            text.draw(buffer, GAUGE_X, AMMO_Y, 1, left > 0 ? MenuScene.BONE : MenuScene.BLOOD);
+            final double loading = soldier.getLoading();
+            if (loading < 1.0)
+            {
+                bar(INSIDE_X, RELOAD_Y, GAUGE_WIDTH * loading, RELOAD_HEIGHT, MenuScene.EMBER);
+            }
+        }
     }
 
     /**

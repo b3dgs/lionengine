@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -56,6 +57,12 @@ final class BagTest
     private static final int BONES = 10;
     /** Largest stack of gold. */
     private static final int GOLDS = 999;
+    /** Id of the short bow. */
+    private static final String SHORT_BOW = "short_bow";
+    /** Id of the crossbow. */
+    private static final String CROSSBOW = "crossbow";
+    /** Tolerance of the times, in seconds. */
+    private static final double DELTA = 1.0e-9;
     /** Cells of the backpack. */
     private static final int CELLS = Tuning.BACKPACK_COLUMNS * Tuning.BACKPACK_ROWS;
 
@@ -415,5 +422,137 @@ final class BagTest
         assertEquals(IRON_SWORD, item.getDefinition().getId());
         assertSame(item.getDefinition(), bag.getDefinition(IRON_SWORD));
         assertFalse(item.hasInventory());
+    }
+
+    /**
+     * Wears a weapon in place of the one worn.
+     *
+     * @param id The id of the weapon.
+     */
+    private void wield(String id)
+    {
+        bag.getEquipment().unequip(Bag.WEAPON);
+        bag.getEquipment().equip(Bag.WEAPON, bag.create(id, 1));
+    }
+
+    /**
+     * The arm of the soldier with bare hands is the fists, and the same object is given at each call.
+     */
+    @Test
+    void testArmFists()
+    {
+        bag.getEquipment().unequip(Bag.WEAPON);
+
+        final Arm arm = bag.getArm();
+
+        assertEquals(Tuning.FIST_DAMAGE, arm.getDamage());
+        assertEquals(Tuning.FIST_EFFORT, arm.getEffort());
+        assertEquals(Tuning.SWING_TIME, arm.getSwing(), DELTA);
+        assertFalse(arm.isRanged());
+        assertTrue(arm.isReady());
+        assertSame(arm, bag.getArm());
+    }
+
+    /**
+     * The arm of a melee weapon reads the damage, the effort and the swing of its attributes.
+     */
+    @Test
+    void testArmMelee()
+    {
+        wield(IRON_SWORD);
+        Arm arm = bag.getArm();
+        assertEquals(18, arm.getDamage());
+        assertEquals(12, arm.getEffort());
+        assertEquals(0.26, arm.getSwing(), DELTA);
+        assertFalse(arm.isRanged());
+        assertTrue(arm.isReady());
+
+        wield("great_axe");
+        arm = bag.getArm();
+        assertEquals(42, arm.getDamage());
+        assertEquals(26, arm.getEffort());
+        assertEquals(0.58, arm.getSwing(), DELTA);
+        assertEquals(0.0, arm.getReload(), DELTA);
+    }
+
+    /**
+     * The arm of a bow is ranged with its reload, and ready only while the backpack holds arrows.
+     */
+    @Test
+    void testArmBow()
+    {
+        wield(SHORT_BOW);
+
+        Arm arm = bag.getArm();
+        assertTrue(arm.isRanged());
+        assertFalse(arm.isReady());
+        assertEquals(13, arm.getDamage());
+        assertEquals(6, arm.getEffort());
+        assertEquals(0.24, arm.getSwing(), DELTA);
+        assertEquals(0.2, arm.getReload(), DELTA);
+
+        assertEquals(0, bag.store(bag.create(Bag.ARROW, 3)));
+        arm = bag.getArm();
+        assertTrue(arm.isReady());
+        assertTrue(arm.isRanged());
+    }
+
+    /**
+     * The arm of a crossbow is ranged with a long reload, ready with bolts and not with arrows.
+     */
+    @Test
+    void testArmCrossbow()
+    {
+        wield(CROSSBOW);
+        assertEquals(0, bag.store(bag.create(Bag.ARROW, 3)));
+
+        Arm arm = bag.getArm();
+        assertTrue(arm.isRanged());
+        assertFalse(arm.isReady());
+        assertEquals(34, arm.getDamage());
+        assertEquals(9, arm.getEffort());
+        assertEquals(0.2, arm.getSwing(), DELTA);
+        assertEquals(1.2, arm.getReload(), DELTA);
+
+        assertEquals(0, bag.store(bag.create(Bag.BOLT, 2)));
+        arm = bag.getArm();
+        assertTrue(arm.isReady());
+    }
+
+    /**
+     * Ammunition: none without a weapon that shoots, arrows for a bow, bolts for a crossbow, counted in the backpack;
+     * one is taken at a time and none once the backpack holds none.
+     */
+    @Test
+    void testAmmo()
+    {
+        assertNull(bag.getAmmo());
+        assertEquals(0, bag.getAmmoCount());
+        assertFalse(bag.takeAmmo());
+        assertFalse(bag.isBolt());
+
+        wield(SHORT_BOW);
+        assertNotNull(bag.getAmmo());
+        assertEquals(Bag.ARROW, bag.getAmmo().getId());
+        assertFalse(bag.isBolt());
+        assertEquals(0, bag.getAmmoCount());
+        assertFalse(bag.takeAmmo());
+        assertEquals(0, bag.store(bag.create(Bag.ARROW, 2)));
+        assertEquals(0, bag.store(bag.create(Bag.BOLT, 5)));
+        assertEquals(2, bag.getAmmoCount());
+
+        assertTrue(bag.takeAmmo());
+        assertEquals(1, bag.getAmmoCount());
+        assertTrue(bag.takeAmmo());
+        assertEquals(0, bag.getAmmoCount());
+        assertFalse(bag.takeAmmo());
+        assertFalse(bag.getArm().isReady());
+
+        wield(CROSSBOW);
+        assertEquals(Bag.BOLT, bag.getAmmo().getId());
+        assertTrue(bag.isBolt());
+        assertEquals(5, bag.getAmmoCount());
+        assertTrue(bag.takeAmmo());
+        assertEquals(4, bag.getAmmoCount());
     }
 }

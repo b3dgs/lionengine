@@ -45,7 +45,7 @@ final class ControlsTest
     private static final double POINTER_Y = 45.0;
 
     /** The controls. */
-    private final Controls controls = new Controls();
+    private final Controls controls = new Controls(new Settings());
     /** The state of the input, which a test presses. */
     private final InputState state = controls.getInput().getState();
 

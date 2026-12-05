@@ -1,0 +1,22 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "A fire burning on charred beams.",
+  "image": "images/fire.png",
+  "cellWidth": 32,
+  "cellHeight": 48,
+  "pivotX": 16,
+  "pivotY": 42,
+  "animations": {
+    "burn": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameDuration": 0.11,
+      "loop": "loop"
+    }
+  }
+}

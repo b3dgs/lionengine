@@ -38,6 +38,11 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * The same seed and the same orders give the same hunt: every draw comes from the random source of the world.
  * </p>
+ *
+ * <p>
+ * A hunt takes place in the level drawn for the game or in one made by {@link Wilds}, and its loot is as plentiful as
+ * the player chose (ADR-0188).
+ * </p>
  */
 final class Stage
 {
@@ -45,13 +50,19 @@ final class Stage
     private static final String NO_ROOM = "NO ROOM";
     /** Start of the notice of an item picked up. */
     private static final String GAINED = "+ ";
+    /** Start of the notice of a weapon with nothing to shoot. */
+    private static final String NO_AMMO = "NO ";
     /** Time a notice stays, in seconds. */
     private static final double NOTICE_TIME = 1.6;
     /** Shortest toss that has a direction, in meters. */
     private static final double NEAR = 0.01;
 
-    /** The level. */
-    private final Level level;
+    /** The level of the hunt. */
+    private Level level;
+    /** Share of the loot, in percent. */
+    private int share = Tuning.DEFAULT_LOOT;
+    /** Time the rules ran, in seconds: the clock of what is animated on the ground. */
+    private double clock;
     /** The catalog of the items. */
     private final ItemCatalog catalog;
     /** Seed of the first hunt. */
@@ -101,17 +112,33 @@ final class Stage
     }
 
     /**
-     * Starts a new hunt: a rested soldier with its first things, and the first monsters at their places.
+     * Starts a new hunt in the same level, with the same share of the loot: a rested soldier with its first things,
+     * and the first monsters at their places.
      *
      * @param foes The monsters to slay.
      */
     void start(int foes)
     {
+        start(level, foes, share);
+    }
+
+    /**
+     * Starts a new hunt in a level.
+     *
+     * @param hollow The level, which the caller keeps open as long as the hunt lasts.
+     * @param foes The monsters to slay.
+     * @param rate The share of the loot, in percent: {@code 100} keeps the odds of the tables of {@link Drops}.
+     */
+    void start(Level hollow, int foes, int rate)
+    {
+        level = hollow;
+        share = rate;
         realm = new Realm(level, seed + hunts);
-        minds = new MonsterSystem(realm, level);
+        minds = new MonsterSystem(realm);
         realm.addSystem(minds, MonsterSystem.SLOT);
         bag = new Bag(catalog);
         battle = new Battle(level, realm, bag, effects, foes);
+        battle.setLoot(rate);
         hunts++;
         soldier.reset();
         orders.clear();
@@ -139,6 +166,7 @@ final class Stage
     void update(double seconds)
     {
         phaseTime += seconds;
+        clock += seconds;
         noticeTime = Math.max(0.0, noticeTime - seconds);
         if (phase == Phase.READY && phaseTime >= Tuning.READY_TIME)
         {
@@ -149,7 +177,12 @@ final class Stage
         if (hunting)
         {
             time += seconds;
-            events |= soldier.update(realm, bag.getEffort(), orders, seconds);
+            final int done = soldier.update(realm, bag.getArm(), orders, seconds);
+            if ((done & Events.REFUSE) != 0)
+            {
+                tell(NO_AMMO + bag.getAmmo().getName());
+            }
+            events |= done;
         }
         else
         {
@@ -334,7 +367,7 @@ final class Stage
         {
             final double tossedX = x + dx / length * Tuning.TOSS;
             final double tossedY = y + dy / length * Tuning.TOSS;
-            if (level.isFree((int) Math.floor(tossedX), (int) Math.floor(tossedY)))
+            if (realm.getField().isFree((int) Math.floor(tossedX), (int) Math.floor(tossedY)))
             {
                 x = tossedX;
                 y = tossedY;
@@ -444,6 +477,36 @@ final class Stage
     Realm getRealm()
     {
         return realm;
+    }
+
+    /**
+     * Returns the level of the hunt.
+     *
+     * @return The level.
+     */
+    Level getLevel()
+    {
+        return level;
+    }
+
+    /**
+     * Returns the arrows and the bolts in flight.
+     *
+     * @return The pool.
+     */
+    Shots getShots()
+    {
+        return battle.getShots();
+    }
+
+    /**
+     * Returns the time the rules ran.
+     *
+     * @return The time, in seconds, hunts and waits together: it never goes back.
+     */
+    double getClock()
+    {
+        return clock;
     }
 
     /**

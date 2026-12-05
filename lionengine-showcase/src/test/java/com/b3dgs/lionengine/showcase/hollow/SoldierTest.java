@@ -47,6 +47,8 @@ final class SoldierTest
     private final Assets assets = LevelTest.load();
     /** The objects. */
     private final Realm realm = new Realm(assets.getLevel(), SEED);
+    /** The weapon worn. */
+    private final Arm arm = new Arm();
     /** The body of the soldier. */
     private final Soldier soldier = new Soldier();
     /** What the player asks. */
@@ -87,7 +89,8 @@ final class SoldierTest
         int events = 0;
         for (int i = 0; i < count; i++)
         {
-            events |= soldier.update(realm, effort, orders, STEP);
+            arm.setMelee(Tuning.FIST_DAMAGE, effort, Tuning.SWING_TIME);
+            events |= soldier.update(realm, arm, orders, STEP);
         }
         return events;
     }
@@ -477,5 +480,165 @@ final class SoldierTest
         assertFalse(soldier.takeBlow());
         assertEquals(-1.0, soldier.getAimY(), DELTA);
         assertEquals(0.0, soldier.getAimX(), DELTA);
+    }
+
+    /**
+     * Plays steps of the soldier alone with the arm as it was set.
+     *
+     * @param count The steps.
+     * @return The events of all the steps.
+     */
+    private int play(int count)
+    {
+        int events = 0;
+        for (int i = 0; i < count; i++)
+        {
+            events |= soldier.update(realm, arm, orders, STEP);
+        }
+        return events;
+    }
+
+    /**
+     * Plays a swing with a melee arm and counts the steps up to its blow.
+     *
+     * @param seconds The duration of the swing.
+     * @return The steps played, the first one being the start of the swing.
+     */
+    private int blowStep(double seconds)
+    {
+        soldier.reset();
+        arm.setMelee(Tuning.FIST_DAMAGE, EFFORT, seconds);
+        swing(1.0, 0.0);
+        int count = 0;
+        boolean landed = false;
+        while (!landed && count < SECOND)
+        {
+            soldier.update(realm, arm, orders, STEP);
+            count++;
+            landed = soldier.takeBlow();
+        }
+        return count;
+    }
+
+    /**
+     * A ranged weapon that is ready gives no swing event but its blow, spends its effort, and rests for the reload
+     * after the shot: the loading goes from none to complete.
+     */
+    @Test
+    void testShot()
+    {
+        arm.setRanged(13, 6, 0.24, 0.2, true);
+        swing(1.0, 0.0);
+
+        final int started = play(1);
+
+        assertEquals(0, started);
+        assertTrue(soldier.isSwinging());
+        assertEquals(Tuning.MAX_ENDURANCE - 6, soldier.getEndurance(), DELTA);
+        assertEquals(1.0, soldier.getLoading(), DELTA);
+        assertEquals(1.0, soldier.getAimX(), DELTA);
+        orders.aim(false, 0.0, 0.0);
+        int steps = 1;
+        boolean blow = false;
+        while (soldier.isSwinging() && steps < SECOND)
+        {
+            steps += 1;
+            assertEquals(0, play(1) & Events.SWING);
+            blow |= soldier.takeBlow();
+        }
+
+        assertTrue(blow);
+        assertFalse(soldier.isSwinging());
+        assertEquals(0.0, soldier.getLoading(), DELTA);
+        final double rest = Tuning.SWING_REST + 0.2;
+        play((int) (rest * SECOND / 2.0));
+        assertEquals(0.5, soldier.getLoading(), 2.0 * STEP / rest);
+        play(SECOND);
+        assertEquals(1.0, soldier.getLoading(), DELTA);
+    }
+
+    /**
+     * A shot cannot start again before the reload is over: the next swing waits for the rest of the shot.
+     */
+    @Test
+    void testReload()
+    {
+        arm.setRanged(13, 6, 0.24, 0.2, true);
+        swing(1.0, 0.0);
+        play(1);
+        while (soldier.isSwinging())
+        {
+            play(1);
+        }
+
+        play(1);
+        assertFalse(soldier.isSwinging());
+        final int rest = (int) ((Tuning.SWING_REST + 0.2) * SECOND) - 3;
+        play(rest);
+        assertFalse(soldier.isSwinging());
+        play(6);
+        assertTrue(soldier.isSwinging());
+    }
+
+    /**
+     * A ranged weapon that is not ready raises the refusal, does not swing nor spend endurance, and asks again only
+     * after the dry wait.
+     */
+    @Test
+    void testDry()
+    {
+        arm.setRanged(13, 6, 0.24, 0.2, false);
+        swing(1.0, 0.0);
+
+        assertEquals(Events.REFUSE, play(1));
+
+        assertFalse(soldier.isSwinging());
+        assertEquals(Tuning.MAX_ENDURANCE, soldier.getEndurance(), DELTA);
+        assertEquals(1.0, soldier.getLoading(), DELTA);
+        assertFalse(soldier.takeBlow());
+        assertEquals(0, play((int) (Tuning.DRY_WAIT * SECOND) - 5));
+        assertEquals(Events.REFUSE, play(10));
+        assertEquals(0, play(10));
+
+        arm.setRanged(13, 6, 0.24, 0.2, true);
+        play((int) (Tuning.DRY_WAIT * SECOND));
+        assertTrue(soldier.isSwinging());
+    }
+
+    /**
+     * A slower weapon lands its blow later than a quicker one, a third of its swing after it starts.
+     */
+    @Test
+    void testSlowBlow()
+    {
+        final int fast = blowStep(0.26);
+        final int slow = blowStep(0.58);
+
+        assertTrue(slow > fast);
+        assertEquals(0.26 / 3.0, (fast - 1) * STEP, STEP);
+        assertEquals(0.58 / 3.0, (slow - 1) * STEP, STEP);
+    }
+
+    /**
+     * The part of the swing done grows from none at its start to its end, and is none outside a swing.
+     */
+    @Test
+    void testSwingPart()
+    {
+        arm.setMelee(Tuning.FIST_DAMAGE, EFFORT, Tuning.SWING_TIME);
+        assertEquals(0.0, soldier.getSwingPart(), DELTA);
+        swing(1.0, 0.0);
+
+        play(1);
+        assertEquals(0.0, soldier.getSwingPart(), DELTA);
+        play(9);
+        assertEquals(9.0 * STEP / Tuning.SWING_TIME, soldier.getSwingPart(), DELTA);
+        play(8);
+        assertTrue(soldier.getSwingPart() > 0.9);
+        assertTrue(soldier.getSwingPart() <= 1.0);
+        orders.aim(false, 0.0, 0.0);
+        play(2);
+        assertFalse(soldier.isSwinging());
+        assertEquals(0.0, soldier.getSwingPart(), DELTA);
     }
 }

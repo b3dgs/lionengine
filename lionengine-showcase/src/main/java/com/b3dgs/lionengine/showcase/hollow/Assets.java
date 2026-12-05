@@ -16,6 +16,10 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.Image;
@@ -28,6 +32,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
+import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * The images, the level, the catalog of the items and the panels of the game, loaded once when the game is created and
@@ -77,6 +82,20 @@ final class Assets
     static final ResourceKey VICTORY = new ResourceKey("sounds/victory.wav");
     /** Sound of the soldier fallen. */
     static final ResourceKey DEFEAT = new ResourceKey("sounds/defeat.wav");
+    /** Sound of an arrow leaving a bow. */
+    static final ResourceKey SHOOT = new ResourceKey("sounds/shoot.wav");
+    /** Sound of a barrel broken. */
+    static final ResourceKey BREAK = new ResourceKey("sounds/break.wav");
+    /** Sound of the soldier burnt. */
+    static final ResourceKey BURN = new ResourceKey("sounds/burn.wav");
+    /** Sound of the rain. */
+    static final ResourceKey RAIN = new ResourceKey("sounds/rain.wav");
+    /** Sound of the thunder. */
+    static final ResourceKey THUNDER = new ResourceKey("sounds/thunder.wav");
+    /** Sound of the wind. */
+    static final ResourceKey WIND = new ResourceKey("sounds/wind.wav");
+    /** Sound of a fire. */
+    static final ResourceKey FIRE = new ResourceKey("sounds/fire.wav");
     /** Sound of a menu choice. */
     static final ResourceKey MENU = new ResourceKey("sounds/menu.wav");
     /** Music. */
@@ -90,6 +109,18 @@ final class Assets
     private static final ResourceKey SKELETON = new ResourceKey("sheets/skeleton.json");
     /** Sheet of the goblin and, with a template, of the brute. */
     private static final ResourceKey GOBLIN = new ResourceKey("sheets/goblin.json");
+    /** Sheet of the troll. */
+    private static final ResourceKey TROLL = new ResourceKey("sheets/troll.json");
+    /** Sheet of the trees. */
+    private static final ResourceKey TREES = new ResourceKey("sheets/trees.json");
+    /** Sheet of the barrel, standing and broken. */
+    private static final ResourceKey PROPS = new ResourceKey("sheets/props.json");
+    /** Sheet of the fire. */
+    private static final ResourceKey FIRES = new ResourceKey("sheets/fire.json");
+    /** Sheet of the shadows. */
+    private static final ResourceKey SHADOWS = new ResourceKey("sheets/shadows.json");
+    /** Sheet of the shimmer of the water. */
+    private static final ResourceKey RIPPLES = new ResourceKey("sheets/ripples.json");
     /** Sheet of the effects. */
     private static final ResourceKey EFFECTS = new ResourceKey("sheets/effects.json");
     /** Sheet of the items lying on the ground. */
@@ -110,6 +141,18 @@ final class Assets
     private static final String KNIGHT = "knight";
     /** Color template of the brute, in the goblin sheet. */
     private static final String BRUTE = "brute";
+    /** Start of the name of the image of a thing worn, before its id. */
+    private static final String WORN_PATH = "images/worn_";
+    /** End of the name of an image. */
+    private static final String PNG = ".png";
+    /** The bare fist, the weapon layer of a soldier without weapon. */
+    private static final String FIST = "fist";
+    /** The ids of the items with an image worn by the soldier, then the bare fist. */
+    private static final String[] WEARABLE =
+    {
+        Bag.RUSTY_SWORD, "iron_sword", "hatchet", "battle_axe", "great_axe", "short_bow", "crossbow", "wooden_shield",
+        "iron_shield", "leather_armor", "chain_mail", "iron_helm", FIST
+    };
     /** Characters of the font, in sheet order. */
     private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
     /** Advance of a font character, in pixels. */
@@ -131,6 +174,14 @@ final class Assets
     private final SpriteSheet skeletonSheet;
     /** The goblin sheet. */
     private final SpriteSheet goblinSheet;
+    /** The troll sheet. */
+    private final SpriteSheet trollSheet;
+    /** The sheets of the scenery: the trees, the barrel, the fire, the shadows and the shimmer of the water. */
+    private final List<SpriteSheet> scenery;
+    /** The image of each thing the soldier wears, by item id, laid out as the sheet of its body. */
+    private final Map<String, Image> worn = new HashMap<>();
+    /** The layers the random hollows are drawn in. */
+    private final List<TileMap> wilds;
     /** The baked images: the knight and the brute. */
     private final Image[] variants;
     /** The images that are not sheets: the title, the backdrop, the gauge and the white pixel. */
@@ -166,6 +217,16 @@ final class Assets
         soldierSheet = loader.load(sheets, SOLDIER);
         skeletonSheet = loader.load(sheets, SKELETON);
         goblinSheet = loader.load(sheets, GOBLIN);
+        trollSheet = loader.load(sheets, TROLL);
+        scenery = List.of(loader.load(sheets, TREES),
+                          loader.load(sheets, PROPS),
+                          loader.load(sheets, FIRES),
+                          loader.load(sheets, SHADOWS),
+                          loader.load(sheets, RIPPLES));
+        for (final String id : WEARABLE)
+        {
+            worn.put(id, cache.load(new ResourceKey(WORN_PATH + id + PNG)));
+        }
         effectSheet = loader.load(sheets, EFFECTS);
         lootSheet = loader.load(sheets, LOOT);
         iconSheet = loader.load(sheets, ICONS);
@@ -181,6 +242,7 @@ final class Assets
             cache.load(TITLE), cache.load(BACKDROP), cache.load(GAUGE), cache.load(WHITE)
         };
         hollow = Level.load(resources, sheets);
+        wilds = Wilds.layers(sheets, hollow.getThings().getTileset());
         wares = Wares.load(resources, cache, bitmapFont);
         flash = new ScreenFlash(textures);
     }
@@ -191,7 +253,15 @@ final class Assets
     void release()
     {
         wares.release();
+        for (final TileMap map : wilds)
+        {
+            map.close();
+        }
         hollow.close();
+        for (final Image image : worn.values())
+        {
+            image.release();
+        }
         for (final Image variant : variants)
         {
             variant.release();
@@ -222,7 +292,99 @@ final class Assets
      */
     SpriteSheet getMonsterSheet(Kind kind)
     {
-        return kind.isBony() ? skeletonSheet : goblinSheet;
+        final SpriteSheet sheet;
+        if (kind == Kind.TROLL)
+        {
+            sheet = trollSheet;
+        }
+        else
+        {
+            sheet = kind.isBony() ? skeletonSheet : goblinSheet;
+        }
+        return sheet;
+    }
+
+    /**
+     * Returns the image of a thing the soldier wears.
+     *
+     * @param id The id of the item.
+     * @return The image, laid out as the sheet of the soldier; {@code null} for an item that is not worn.
+     */
+    Image getWorn(String id)
+    {
+        return worn.get(id);
+    }
+
+    /**
+     * Returns the image of the bare fist.
+     *
+     * @return The weapon layer of a soldier without weapon, laid out as the sheet of the soldier.
+     */
+    Image getFist()
+    {
+        return worn.get(FIST);
+    }
+
+    /**
+     * Returns the sheet of the trees.
+     *
+     * @return The sheet: two trees in leaf, then two dead trees.
+     */
+    SpriteSheet getTrees()
+    {
+        return scenery.get(0);
+    }
+
+    /**
+     * Returns the sheet of the barrel.
+     *
+     * @return The sheet: the barrel standing, then broken.
+     */
+    SpriteSheet getProps()
+    {
+        return scenery.get(1);
+    }
+
+    /**
+     * Returns the sheet of the fire.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getFire()
+    {
+        return scenery.get(2);
+    }
+
+    /**
+     * Returns the sheet of the shadows.
+     *
+     * @return The sheet: a wide, a middle and a small shadow.
+     */
+    SpriteSheet getShadows()
+    {
+        return scenery.get(scenery.size() - 2);
+    }
+
+    /**
+     * Returns the sheet of the shimmer of the water.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getRipples()
+    {
+        return scenery.get(scenery.size() - 1);
+    }
+
+    /**
+     * Makes the level of a hunt in a random hollow, drawn over the one made for the previous hunt.
+     *
+     * @param seed The seed: the same seed gives the same level.
+     * @return The level, which the assets own; the level drawn for the game if no random one could be made.
+     */
+    Level createWilds(long seed)
+    {
+        final Level level = Wilds.create(wilds, seed);
+        return level == null ? hollow : level;
     }
 
     /**
@@ -239,6 +401,7 @@ final class Assets
             case KNIGHT -> variants[0];
             case GOBLIN -> goblinSheet.getImage();
             case BRUTE -> variants[1];
+            case TROLL -> trollSheet.getImage();
         };
     }
 

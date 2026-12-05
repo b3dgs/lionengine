@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
@@ -48,17 +49,17 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
 final class LevelTest
 {
     /** Width of the level, in tiles. */
-    private static final int WIDTH = 48;
+    private static final int WIDTH = 80;
     /** Height of the level, in tiles. */
-    private static final int HEIGHT = 36;
+    private static final int HEIGHT = 60;
     /** Column of the start of the soldier, in tiles. */
-    private static final double START_X = 24.5;
+    private static final double START_X = 40.5;
     /** Row of the start of the soldier, in tiles. */
-    private static final double START_Y = 18.5;
+    private static final double START_Y = 30.5;
     /** Monsters of the level at the start. */
-    private static final int MONSTERS = 17;
+    private static final int MONSTERS = 31;
     /** Lairs of the level. */
-    private static final int LAIRS = 5;
+    private static final int LAIRS = 9;
     /** A step of the rules, in seconds. */
     private static final double STEP = 1.0 / 60.0;
     /** Type of an object of the level. */
@@ -94,6 +95,25 @@ final class LevelTest
     void release()
     {
         assets.release();
+    }
+
+    /**
+     * Tells whether a place is open ground: inside the map, in a cell without wall, rock or water. The cell of a tree
+     * is open ground, as only its trunk stops a walker.
+     *
+     * @param level The level.
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     * @return {@code true} if the place is open.
+     */
+    static boolean isOpen(Level level, double x, double y)
+    {
+        final int column = (int) Math.floor(x);
+        final int row = (int) Math.floor(y);
+        final TileMap things = level.getThings();
+        final boolean inside = column >= 0 && column < level.getWidth() && row >= 0 && row < level.getHeight();
+        return inside && (things.isEmpty(column, row)
+                          || things.getTileset().getCollision(things.get(column, row)) != TileCollision.SOLID);
     }
 
     /**
@@ -177,7 +197,7 @@ final class LevelTest
     }
 
     /**
-     * The level is 48 by 36 tiles, its three layers have that size, and the start is where the soldier stands.
+     * The level is 80 by 60 tiles, its three layers have that size, and the start is where the soldier stands.
      */
     @Test
     void testFile()
@@ -259,7 +279,7 @@ final class LevelTest
         assertFalse(level.isFree(WIDTH, 0));
         assertFalse(level.isFree(0, HEIGHT));
         assertFalse(level.isFree(0, 0));
-        assertFalse(level.isFree(28, 18));
+        assertFalse(level.isFree(24, 40));
     }
 
     /**

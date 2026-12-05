@@ -55,6 +55,22 @@ final class Events
     static final int VICTORY = 1 << 15;
     /** The soldier fell. */
     static final int DEFEAT = 1 << 16;
+    /** An arrow or a bolt left the weapon. */
+    static final int SHOOT = 1 << 17;
+    /** A barrel was broken. */
+    static final int BREAK = 1 << 18;
+    /** The soldier burnt in a fire. */
+    static final int BURN = 1 << 19;
+    /** Ambience: the rain falls. */
+    static final int RAIN = 1 << 20;
+    /** Ambience: the thunder of a lightning. */
+    static final int THUNDER = 1 << 21;
+    /** Ambience: the wind blows. */
+    static final int WIND = 1 << 22;
+    /** Ambience: a fire crackles near the soldier. */
+    static final int FIRE = 1 << 23;
+    /** The events of the ambience, which sound beside the events of the hunt. */
+    static final int AMBIENCE = RAIN | THUNDER | WIND | FIRE;
 
     /**
      * Private constructor.

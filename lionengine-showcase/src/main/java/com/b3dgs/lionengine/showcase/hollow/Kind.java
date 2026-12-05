@@ -28,7 +28,9 @@ enum Kind
     /** A goblin: quick and frail. */
     GOBLIN("goblin", 18, 6, 3.1, false, false),
     /** A goblin brute: quick enough, and it hits hard. */
-    BRUTE("brute", 48, 12, 2.7, false, true);
+    BRUTE("brute", 48, 12, 2.7, false, true),
+    /** A troll: few, slow, and far stronger than the others; no blow throws it back (ADR-0188). */
+    TROLL("troll", 240, 34, 1.3, false, false);
 
     /**
      * Returns the kind of a name of the level.
@@ -89,7 +91,86 @@ enum Kind
      */
     Kind getElite()
     {
-        return bony ? KNIGHT : BRUTE;
+        final Kind stronger;
+        if (this == TROLL)
+        {
+            stronger = TROLL;
+        }
+        else
+        {
+            stronger = bony ? KNIGHT : BRUTE;
+        }
+        return stronger;
+    }
+
+    /**
+     * Tells whether the monster is heavy: a wider body, slower and longer blows, and no blow throws it back.
+     *
+     * @return {@code true} for the troll.
+     */
+    boolean isHeavy()
+    {
+        return this == TROLL;
+    }
+
+    /**
+     * Returns the distance at which the monster starts a blow.
+     *
+     * @return The distance, in meters.
+     */
+    double getStrikeRange()
+    {
+        return isHeavy() ? Tuning.HEAVY_RANGE : Tuning.STRIKE_RANGE;
+    }
+
+    /**
+     * Returns the reach of the blow of the monster when it lands.
+     *
+     * @return The reach, in meters.
+     */
+    double getStrikeReach()
+    {
+        return isHeavy() ? Tuning.HEAVY_REACH : Tuning.STRIKE_REACH;
+    }
+
+    /**
+     * Returns the duration of a blow of the monster.
+     *
+     * @return The duration, in seconds.
+     */
+    double getStrikeTime()
+    {
+        return isHeavy() ? Tuning.HEAVY_TIME : Tuning.STRIKE_TIME;
+    }
+
+    /**
+     * Returns the time of a blow of the monster at which it lands.
+     *
+     * @return The time, in seconds.
+     */
+    double getStrikeHit()
+    {
+        return isHeavy() ? Tuning.HEAVY_HIT : Tuning.STRIKE_HIT;
+    }
+
+    /**
+     * Returns the rest of the monster after a blow.
+     *
+     * @return The rest, in seconds.
+     */
+    double getRecover()
+    {
+        return isHeavy() ? Tuning.HEAVY_RECOVER : Tuning.RECOVER_TIME;
+    }
+
+    /**
+     * Returns the name of the monster in the level.
+     *
+     * @return The name.
+     */
+    String getLabel()
+    {
+        return label;
     }
 
     /**

@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,11 @@ final class StageTest
     private static final String DRAUGHT = "stamina_draught";
     /** Cells of the backpack. */
     private static final int CELLS = Tuning.BACKPACK_COLUMNS * Tuning.BACKPACK_ROWS;
+
+    /** Left side of a wall of the level with open ground at its left, in meters: the mountains of the east. */
+    private static final double WALL = 78.0;
+    /** A row of that open ground, in meters. */
+    private static final double ROW = 26.5;
 
     /** The assets, which hold the level and the catalog. */
     private final Assets assets = LevelTest.load();
@@ -145,6 +152,18 @@ final class StageTest
     private Fighter fighter()
     {
         return stage.getRealm().getFighter(stage.getRealm().getSoldier());
+    }
+
+    /**
+     * Puts the soldier somewhere, still.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    private void put(double x, double y)
+    {
+        soldier().setPosition(x, y);
+        soldier().setPreviousPosition(x, y);
     }
 
     /**
@@ -326,10 +345,11 @@ final class StageTest
     void testWalls()
     {
         arena();
+        put(WALL - 2.5, ROW);
         stage.getOrders().move(1.0, 0.0, false);
         steps(SECOND * 2);
 
-        final double wall = 28.0;
+        final double wall = WALL;
         assertTrue(soldier().getX() < wall - Tuning.BODY_WIDTH / 2.0 + DELTA);
         assertTrue(soldier().getX() > wall - Tuning.BODY_WIDTH);
         final double stopped = soldier().getX();
@@ -724,6 +744,7 @@ final class StageTest
     void testTossAtFeet()
     {
         arena();
+        put(WALL - 1.5, ROW);
         stage.getOrders().move(1.0, 0.0, false);
         steps(SECOND);
         stage.getOrders().move(0.0, 0.0, false);
@@ -895,6 +916,99 @@ final class StageTest
         assertEquals(first.getPhase(), second.getPhase());
         assertNotEquals(positions(first), positions(other));
         assertNotEquals(0, events);
+    }
+
+    /**
+     * Counts the shots in flight.
+     *
+     * @return The count.
+     */
+    private int flying()
+    {
+        int count = 0;
+        for (int i = 0; i < Shots.COUNT; i++)
+        {
+            count += stage.getShots().isActive(i) ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * A hunt can start in another level, such as one made by the generator: the soldier starts at its start, the
+     * monsters are those of that level, and the hunts that follow go on in it.
+     */
+    @Test
+    void testStartInLevel()
+    {
+        final Level wilds = assets.createWilds(SEED);
+        assertNotSame(assets.getLevel(), wilds);
+
+        stage.start(wilds, Tuning.FOES_STEP, Tuning.DEFAULT_LOOT);
+        steps(1);
+
+        assertSame(wilds, stage.getLevel());
+        assertEquals(wilds.getStartX(), soldier().getX(), DELTA);
+        assertEquals(wilds.getStartY(), soldier().getY(), DELTA);
+        assertEquals(Phase.READY, stage.getPhase());
+        assertEquals(Tuning.FOES_STEP, stage.getTarget());
+        assertEquals(Math.min(wilds.getMonsters().size(), Tuning.MAX_MONSTERS),
+                     stage.getRealm().getMonsterQuery().getCount());
+        assertEquals(Events.START, seen & Events.START);
+
+        stage.start(Tuning.FOES_STEP);
+        assertSame(wilds, stage.getLevel());
+    }
+
+    /**
+     * A bow without arrows tells it in a notice that goes after a while; one with arrows tells nothing and shoots.
+     */
+    @Test
+    void testNoAmmoNotice()
+    {
+        arena();
+        wear("short_bow");
+        swing(1.0, 0.0);
+
+        steps(1);
+
+        assertEquals(Events.REFUSE, seen & Events.REFUSE);
+        assertTrue(stage.getNotice().startsWith("NO "));
+        assertTrue(stage.getNotice().toLowerCase(Locale.ROOT)
+                        .contains(stage.getBag().getAmmo().getName().toLowerCase(Locale.ROOT)));
+        assertEquals(0, flying());
+
+        stage.getOrders().aim(false, 0.0, 0.0);
+        steps(SECOND * 2);
+        assertEquals("", stage.getNotice());
+    }
+
+    /**
+     * A shot of the bow adds an arrow in flight and takes one from the backpack, and the clock of the rules runs on
+     * through the hunts.
+     */
+    @Test
+    void testShotsAndClock()
+    {
+        assertEquals(0, flying());
+        assertEquals(0.0, stage.getClock(), DELTA);
+        arena();
+        final double clock = stage.getClock();
+        assertTrue(clock > 0.0);
+        wear("short_bow");
+        stage.getBag().store(stage.getBag().create(Bag.ARROW, 4));
+        swing(1.0, 0.0);
+
+        steps(SECOND / 4);
+        stage.getOrders().aim(false, 0.0, 0.0);
+
+        assertEquals(Events.SHOOT, seen & Events.SHOOT);
+        assertEquals(1, flying());
+        assertEquals(3, stage.getBag().getAmmoCount());
+        assertEquals(clock + SECOND / 4 * STEP, stage.getClock(), DELTA);
+
+        stage.start(Tuning.FOES_STEP);
+        assertTrue(stage.getClock() >= clock);
+        assertEquals(0, flying());
     }
 
     /**

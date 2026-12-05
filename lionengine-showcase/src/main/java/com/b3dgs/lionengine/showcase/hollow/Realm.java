@@ -70,11 +70,13 @@ final class Realm implements FollowLookup
     private final Query lootQuery;
     /** The soldier. */
     private final long soldier;
+    /** The ground of the hunt. */
+    private final Field field;
 
     /**
      * Creates the world with the soldier at the start of the level.
      *
-     * @param level The level: its layer of the things stops the walkers.
+     * @param level The level: its solid tiles, the trunks of its trees and its barrels stop the walkers.
      * @param seed The seed of the random source of the world.
      */
     Realm(Level level, long seed)
@@ -90,15 +92,15 @@ final class Realm implements FollowLookup
         monsters = world.register(Monster.TYPE);
         loots = world.register(Loot.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        field = new Field(level);
         monsterQuery = world.createQuery(transformables, monsters);
         lootQuery = world.createQuery(transformables, loots);
         world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables,
-                                            level.getThings()),
+        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, field),
                         CollisionSystem.SLOT);
         world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
-        soldier = addWalker(level.getStartX(), level.getStartY(), Tuning.MAX_HEALTH);
+        soldier = addWalker(level.getStartX(), level.getStartY(), false, Tuning.MAX_HEALTH);
         world.flush();
     }
 
@@ -123,7 +125,7 @@ final class Realm implements FollowLookup
      */
     void addMonster(Kind kind, double x, double y, double rest)
     {
-        final long id = addWalker(x, y, kind.getHealth());
+        final long id = addWalker(x, y, kind.isHeavy(), kind.getHealth());
         monsters.add(id).spawn(kind, rest);
     }
 
@@ -149,21 +151,25 @@ final class Realm implements FollowLookup
      *
      * @param x The horizontal coordinate of its feet, in meters.
      * @param y The vertical coordinate of its feet, in meters.
+     * @param heavy {@code true} for a heavy walker: a wider body, and no blow throws it back.
      * @param health Its health.
      * @return Its id.
      */
-    private long addWalker(double x, double y, int health)
+    private long addWalker(double x, double y, boolean heavy, int health)
     {
+        final double width = heavy ? Tuning.HEAVY_WIDTH : Tuning.BODY_WIDTH;
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setSize(Tuning.BODY_WIDTH, Tuning.BODY_HEIGHT);
+        transformable.setSize(width, Tuning.BODY_HEIGHT);
         transformable.setPosition(x, y);
         transformable.setPreviousPosition(x, y);
         movables.add(id);
         final Collidable collidable = collidables.add(id);
-        collidable.setSize(Tuning.BODY_WIDTH, Tuning.BODY_HEIGHT);
+        collidable.setSize(width, Tuning.BODY_HEIGHT);
         collidable.setMask(0);
-        fighters.add(id).spawn(health);
+        final Fighter fighter = fighters.add(id);
+        fighter.spawn(health);
+        fighter.setSteady(heavy);
         return id;
     }
 
@@ -218,6 +224,16 @@ final class Realm implements FollowLookup
     RandomSource getRandom()
     {
         return world.getRandomSource();
+    }
+
+    /**
+     * Returns the ground of the hunt.
+     *
+     * @return The cells and the props, as the hunt left them.
+     */
+    Field getField()
+    {
+        return field;
     }
 
     /**

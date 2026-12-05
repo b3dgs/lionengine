@@ -1,0 +1,87 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.hollow;
+
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
+
+/**
+ * An option of the menu: a label, and either a value with its change, an action, or a key to choose.
+ *
+ * @param label The label shown.
+ * @param slot The key slot of the settings the option binds, negative if it binds none.
+ * @param value Gives the value shown, {@code null} for none.
+ * @param change Changes the value by a step of {@code -1} or {@code 1}, {@code null} for an option that has none.
+ * @param action What the option does when activated, {@code null} to change its value instead.
+ */
+record Option(String label,
+              int slot,
+              Function<Game, String> value,
+              ObjIntConsumer<Game> change,
+              Consumer<MenuScene> action)
+{
+    /** No key slot. */
+    private static final int NO_SLOT = -1;
+
+    /**
+     * Creates an option that shows a value and changes it.
+     *
+     * @param label The label shown.
+     * @param value Gives the value shown.
+     * @param change Changes the value by a step.
+     * @return The option.
+     */
+    static Option value(String label, Function<Game, String> value, ObjIntConsumer<Game> change)
+    {
+        return new Option(label, NO_SLOT, value, change, null);
+    }
+
+    /**
+     * Creates an option that does something when activated.
+     *
+     * @param label The label shown.
+     * @param action What it does.
+     * @return The option.
+     */
+    static Option action(String label, Consumer<MenuScene> action)
+    {
+        return new Option(label, NO_SLOT, null, null, action);
+    }
+
+    /**
+     * Creates an option that chooses a key.
+     *
+     * @param label The label shown.
+     * @param slot The key slot of the settings.
+     * @return The option.
+     */
+    static Option key(String label, int slot)
+    {
+        return new Option(label, slot, null, null, null);
+    }
+
+    /**
+     * Tells whether the option chooses a key.
+     *
+     * @return {@code true} if it binds a key slot.
+     */
+    boolean isKey()
+    {
+        return slot != NO_SLOT;
+    }
+}

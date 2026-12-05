@@ -5,11 +5,11 @@
   "name": "hollow",
   "image": "../images/tiles.png",
   "imagewidth": 256,
-  "imageheight": 288,
+  "imageheight": 384,
   "tilewidth": 32,
   "tileheight": 32,
   "columns": 8,
-  "tilecount": 72,
+  "tilecount": 96,
   "margin": 0,
   "spacing": 0,
   "tiles": [
@@ -205,6 +205,166 @@
     },
     {
       "id": 67,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 76,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 82,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 83,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 85,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 86,
+      "properties": [
+        {
+          "name": "collision",
+          "type": "string",
+          "value": "solid"
+        }
+      ]
+    },
+    {
+      "id": 87,
       "properties": [
         {
           "name": "collision",

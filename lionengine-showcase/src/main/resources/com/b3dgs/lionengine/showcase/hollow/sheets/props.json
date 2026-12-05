@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The barrel, then what is left of it once broken.",
+  "image": "images/props.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "pivotX": 16,
+  "pivotY": 26
+}

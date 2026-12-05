@@ -7,5 +7,5 @@
   "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-hollow-assets.py, deterministic (fixed seeds)",
   "model": "none: drawn, laid out and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
   "date": "2026-12-05",
-  "comment": "Images of the Grim Hollow showcase game (ADR-0183): tiles, soldier, skeleton, goblin, effects, items on the ground, display icons, title, menu picture and font. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline. Run the script again to regenerate everything."
+  "comment": "Images of the Grim Hollow showcase game (ADR-0183, ADR-0188): tiles, the soldier and what it wears (one sheet per item, laid out as the soldier), skeleton, goblin, troll, trees, barrel, fire, shadows, water shimmer, effects, items on the ground, display icons, title, menu picture and font. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline. Run the script again to regenerate everything."
 }

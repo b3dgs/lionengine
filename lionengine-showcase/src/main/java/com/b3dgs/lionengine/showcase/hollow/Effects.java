@@ -28,13 +28,17 @@ final class Effects
     static final int BLOOD = 1;
     /** Bone shards. */
     static final int BONES = 2;
+    /** Splinters of a broken barrel. */
+    static final int WOOD = 3;
+    /** Flames on who burns. */
+    static final int BURN = 4;
     /** Size of the pool. */
     static final int COUNT = 24;
 
     /** Duration of each type, in seconds: the length of its animation. */
     private static final double[] DURATIONS =
     {
-        0.18, 0.28, 0.28
+        0.18, 0.28, 0.28, 0.28, 0.28
     };
 
     /** Type of each effect. */

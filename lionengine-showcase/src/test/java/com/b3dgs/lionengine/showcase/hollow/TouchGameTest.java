@@ -70,9 +70,9 @@ final class TouchGameTest
     /** Middle of the frame, in pixels. */
     private static final double CENTER_Y = Game.HEIGHT / 2.0;
     /** Top of the first option of the menu, in pixels. */
-    private static final double FIRST_Y = 112.0;
+    private static final double FIRST_Y = 104.0;
     /** Height of an option of the menu, in pixels. */
-    private static final double ROW = 24.0;
+    private static final double ROW = 19.0;
     /** Middle of the first cell of the backpack, in pixels. */
     private static final double CELL_X = 438.0;
     /** Middle of the first cell of the backpack, in pixels. */

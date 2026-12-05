@@ -1,7 +1,7 @@
 {
   "format": "lionengine.items",
   "version": 1,
-  "comment": "Items of Grim Hollow: damage is dealt by a blow, effort is the endurance a swing costs, armor weakens the blows taken, heal and vigor are given back by a flask.",
+  "comment": "Items of Grim Hollow: damage is dealt by a blow or a shot, effort is the endurance a swing costs, swing is its duration in seconds, reload is the rest after a shot in seconds, ammo is the item a bow or a crossbow shoots, armor weakens the blows taken, heal and vigor are given back by a flask.",
   "qualities": [
     {
       "id": "common",
@@ -31,6 +31,21 @@
       "color": "#8CE296"
     },
     {
+      "id": "swing",
+      "label": "SWING TIME",
+      "color": "#E4DCC4"
+    },
+    {
+      "id": "reload",
+      "label": "RELOAD",
+      "color": "#E4DCC4"
+    },
+    {
+      "id": "ammo",
+      "label": "SHOOTS",
+      "color": "#E8BC48"
+    },
+    {
       "id": "armor",
       "label": "ARMOR",
       "color": "#8CC4FF"
@@ -57,7 +72,8 @@
       "quality": "common",
       "attributes": {
         "damage": 12,
-        "effort": 10
+        "effort": 10,
+        "swing": 0.3
       },
       "description": [
         "PITTED BY YEARS IN THE MUD, IT STILL BITES."
@@ -73,7 +89,8 @@
       "quality": "fine",
       "attributes": {
         "damage": 18,
-        "effort": 12
+        "effort": 12,
+        "swing": 0.26
       },
       "description": [
         "A SOLDIER'S BLADE, KEPT KEEN."
@@ -86,10 +103,11 @@
       "category": "weapon",
       "width": 2,
       "height": 3,
-      "quality": "rare",
+      "quality": "fine",
       "attributes": {
         "damage": 30,
-        "effort": 20
+        "effort": 20,
+        "swing": 0.5
       },
       "description": [
         "IT CLEAVES BONE, AND TIRES THE ARM."
@@ -228,6 +246,104 @@
         "SOMEONE'S. OF NO USE TO ANYONE NOW."
       ],
       "icon": "inventory/bone.png"
+    },
+    {
+      "id": "hatchet",
+      "name": "HATCHET",
+      "category": "weapon",
+      "width": 1,
+      "height": 3,
+      "quality": "common",
+      "attributes": {
+        "damage": 22,
+        "effort": 15,
+        "swing": 0.44
+      },
+      "description": [
+        "A WOODCUTTER'S TOOL, HEAVY ENOUGH FOR SKULLS."
+      ],
+      "icon": "inventory/hatchet.png"
+    },
+    {
+      "id": "great_axe",
+      "name": "GREAT AXE",
+      "category": "weapon",
+      "width": 2,
+      "height": 3,
+      "quality": "rare",
+      "attributes": {
+        "damage": 42,
+        "effort": 26,
+        "swing": 0.58
+      },
+      "description": [
+        "SLOW AS A FALLING TREE, AND AS FINAL."
+      ],
+      "icon": "inventory/great_axe.png"
+    },
+    {
+      "id": "short_bow",
+      "name": "SHORT BOW",
+      "category": "weapon",
+      "width": 1,
+      "height": 3,
+      "quality": "fine",
+      "attributes": {
+        "damage": 13,
+        "effort": 6,
+        "swing": 0.24,
+        "reload": 0.2,
+        "ammo": "ARROW"
+      },
+      "description": [
+        "QUICK TO DRAW. IT STINGS FROM AFAR."
+      ],
+      "icon": "inventory/short_bow.png"
+    },
+    {
+      "id": "crossbow",
+      "name": "CROSSBOW",
+      "category": "weapon",
+      "width": 2,
+      "height": 2,
+      "quality": "rare",
+      "attributes": {
+        "damage": 34,
+        "effort": 9,
+        "swing": 0.2,
+        "reload": 1.2,
+        "ammo": "BOLT"
+      },
+      "description": [
+        "LONG TO SPAN. ITS BOLT GOES THROUGH MAIL."
+      ],
+      "icon": "inventory/crossbow.png"
+    },
+    {
+      "id": "arrow",
+      "name": "ARROW",
+      "category": "ammo",
+      "width": 1,
+      "height": 1,
+      "maxStack": 40,
+      "quality": "common",
+      "description": [
+        "ASH SHAFTS, GREY GOOSE FEATHERS."
+      ],
+      "icon": "inventory/arrow.png"
+    },
+    {
+      "id": "bolt",
+      "name": "BOLT",
+      "category": "ammo",
+      "width": 1,
+      "height": 1,
+      "maxStack": 30,
+      "quality": "common",
+      "description": [
+        "SHORT, THICK AND SQUARE-HEADED."
+      ],
+      "icon": "inventory/bolt.png"
     }
   ]
 }

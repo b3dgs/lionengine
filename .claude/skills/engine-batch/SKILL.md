@@ -137,6 +137,11 @@ Measured in a 4-processor cloud container (2026-11-28):
   test for the game, so a press that must become a tap, a long press or a carry is decided at the release, the screen
   telling at the touch down (`update` with no press) whether the finger is its own. Run the tests of a game delegated to `test-writer` only once it has finished: both builds
   share the `target` folder of the module.
+- A showcase game that builds something from the sheets during play (a `TileMap` of a generated level) passes its headless
+  `GameTest` and fails in a real window: the loop of a desktop platform runs on another thread than the one that loaded
+  the cache (ADR-0018). Create such objects with the assets and draw over them, and start that path from the game's
+  `LaunchTest`. `jacoco.exec` appends: delete `target/jacoco*.exec` after a probe run, before reading the coverage
+  (Grim Hollow update, 2026-12-05).
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).

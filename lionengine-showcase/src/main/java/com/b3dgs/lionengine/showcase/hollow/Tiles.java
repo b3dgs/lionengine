@@ -1,0 +1,120 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.hollow;
+
+/**
+ * The tiles of the tileset the game names: the indices are those the asset script gives them
+ * ({@code generate-hollow-assets.py}), so both change together.
+ */
+final class Tiles
+{
+    /** First of the grass tiles. */
+    static final int GRASS = 0;
+    /** Count of grass tiles. */
+    static final int GRASS_COUNT = 4;
+    /** Board floor. */
+    static final int PLANKS = 4;
+    /** Old paving. */
+    static final int COBBLE = 6;
+    /** First of the dirt tiles: the mask of its sides that join the grass is added. */
+    static final int DIRT = 8;
+    /** First of the ash tiles: the mask of its sides that join the grass is added. */
+    static final int ASH = 24;
+    /** A rock. */
+    static final int ROCK = 42;
+    /** Smaller rocks. */
+    static final int STONES = 43;
+    /** A thorn bush. */
+    static final int BUSH = 44;
+    /** A stump. */
+    static final int STUMP = 45;
+    /** A grave. */
+    static final int GRAVE = 46;
+    /** A cross. */
+    static final int CROSS = 47;
+    /** The face of a wall. */
+    static final int WALL = 48;
+    /** A pillar. */
+    static final int PILLAR = 50;
+    /** A broken fence, which stops nobody. */
+    static final int FENCE_BROKEN = 52;
+    /** Rubble. */
+    static final int RUBBLE = 53;
+    /** Old bones. */
+    static final int BONES = 54;
+    /** The remains of a campfire. */
+    static final int CAMPFIRE = 60;
+    /** The face of a cliff. */
+    static final int CLIFF = 61;
+    /** The top of a cliff. */
+    static final int CLIFF_TOP = 62;
+    /** The top of a cliff, mirrored. */
+    static final int CLIFF_TOP_2 = 63;
+    /** A peak, drawn over the walkers behind a cliff. */
+    static final int PEAK = 66;
+    /** The top of a wall. */
+    static final int WALL_TOP = 67;
+    /** The upper edge of a wall, drawn over the walkers behind it. */
+    static final int WALL_TOP_EDGE = 68;
+    /** A fallen beam, drawn over the walkers. */
+    static final int BEAM = 70;
+    /** First of the water tiles: the mask of its sides where the bank lies is added. */
+    static final int WATER = 72;
+    /** Count of masks of a tile that joins its neighbors. */
+    static final int MASKS = 16;
+    /** Bit of the north side in a mask. */
+    static final int NORTH = 1;
+    /** Bit of the east side in a mask. */
+    static final int EAST = 1 << 1;
+    /** Bit of the south side in a mask. */
+    static final int SOUTH = 1 << 2;
+    /** Bit of the west side in a mask. */
+    static final int WEST = 1 << 3;
+
+    /**
+     * Tells whether a tile is water.
+     *
+     * @param tile The tile.
+     * @return {@code true} for the water tiles.
+     */
+    static boolean isWater(int tile)
+    {
+        return tile >= WATER && tile < WATER + MASKS;
+    }
+
+    /**
+     * Tells whether a tile is tall enough to stop an arrow: the walls, the pillars, the cliffs and the rocks. The
+     * other solid tiles, water, fences and graves, stop the walkers only.
+     *
+     * @param tile The tile.
+     * @return {@code true} if an arrow stops there.
+     */
+    static boolean isTall(int tile)
+    {
+        final boolean wall = tile == WALL || tile == WALL_TOP || tile == PILLAR;
+        final boolean cliff = tile >= CLIFF && tile <= CLIFF_TOP_2;
+        return wall || cliff || tile == ROCK;
+    }
+
+    /**
+     * Not to be created.
+     */
+    private Tiles()
+    {
+        throw new UnsupportedOperationException();
+    }
+}

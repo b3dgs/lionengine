@@ -36,6 +36,11 @@ import com.b3dgs.lionengine.inventory.ItemDefinition;
  * add up. A hunt starts with a rusty sword in hand and two health potions at the belt. An item picked up goes to its
  * empty slot if it can be worn, to the belt then the backpack if it is a flask, to the backpack otherwise.
  * </p>
+ *
+ * <p>
+ * The weapon worn is an {@link Arm}: its damage, its effort, the time of its swing and, for a bow or a crossbow, its
+ * reload and its ammunition, which is counted in the backpack and spent one by shot (ADR-0188).
+ * </p>
  */
 final class Bag
 {
@@ -57,6 +62,12 @@ final class Bag
     static final String DAMAGE = "damage";
     /** Attribute of the endurance a swing of a weapon costs. */
     static final String EFFORT = "effort";
+    /** Attribute of the duration of a swing of a weapon, in seconds. */
+    static final String SWING = "swing";
+    /** Attribute of the rest of a bow or a crossbow after a shot, in seconds. */
+    static final String RELOAD = "reload";
+    /** Attribute of the name of the ammunition of a bow or a crossbow. */
+    static final String AMMO = "ammo";
     /** Attribute of the health a flask gives back. */
     static final String HEAL = "heal";
     /** Attribute of the endurance a flask gives back. */
@@ -67,6 +78,10 @@ final class Bag
     static final String RUSTY_SWORD = "rusty_sword";
     /** Id of the flask that heals. */
     static final String HEALTH_POTION = "health_potion";
+    /** Id of the arrows, the ammunition of the bows. */
+    static final String ARROW = "arrow";
+    /** Id of the bolts, the ammunition of the crossbows. */
+    static final String BOLT = "bolt";
 
     /** The slots, each accepting the category of its name. */
     private static final String[] SLOTS =
@@ -122,6 +137,12 @@ final class Bag
                                                  definition -> POTION.equals(definition.getCategory()));
     /** What the soldier wears. */
     private final Equipment equipment = new Equipment();
+    /** The weapon worn, as the fight reads it. */
+    private final Arm arm = new Arm();
+    /** The arrows. */
+    private final ItemDefinition arrows;
+    /** The bolts. */
+    private final ItemDefinition bolts;
 
     /**
      * Creates what the soldier starts a hunt with.
@@ -131,6 +152,8 @@ final class Bag
     Bag(ItemCatalog catalog)
     {
         this.catalog = catalog;
+        arrows = catalog.getDefinition(ARROW);
+        bolts = catalog.getDefinition(BOLT);
         for (final String slot : SLOTS)
         {
             equipment.addSlot(slot, List.of(slot));
@@ -256,6 +279,82 @@ final class Bag
     int getDamage()
     {
         return number(equipment.getItem(WEAPON), DAMAGE, Tuning.FIST_DAMAGE);
+    }
+
+    /**
+     * Reads the weapon worn.
+     *
+     * @return The weapon as the fight reads it, the same object at each call: the bare hands when no weapon is worn,
+     *         and a bow or a crossbow ready only while the backpack holds its ammunition.
+     */
+    Arm getArm()
+    {
+        final Item weapon = equipment.getItem(WEAPON);
+        final int damage = getDamage();
+        final int effort = getEffort();
+        double swing = Tuning.SWING_TIME;
+        if (weapon != null && weapon.hasAttribute(SWING))
+        {
+            swing = weapon.getNumber(SWING);
+        }
+        final ItemDefinition ammo = getAmmo();
+        if (ammo == null)
+        {
+            arm.setMelee(damage, effort, swing);
+        }
+        else
+        {
+            arm.setRanged(damage, effort, swing, weapon.getNumber(RELOAD), backpack.count(ammo) > 0);
+        }
+        return arm;
+    }
+
+    /**
+     * Returns the ammunition of the weapon worn.
+     *
+     * @return The arrows for a bow, the bolts for a crossbow, {@code null} for another weapon or none.
+     */
+    ItemDefinition getAmmo()
+    {
+        final Item weapon = equipment.getItem(WEAPON);
+        ItemDefinition ammo = null;
+        if (weapon != null && weapon.hasAttribute(AMMO))
+        {
+            ammo = bolts.getName().equals(weapon.getText(AMMO)) ? bolts : arrows;
+        }
+        return ammo;
+    }
+
+    /**
+     * Counts the ammunition of the weapon worn.
+     *
+     * @return The arrows or the bolts in the backpack; {@code 0} for a weapon that shoots nothing.
+     */
+    int getAmmoCount()
+    {
+        final ItemDefinition ammo = getAmmo();
+        return ammo == null ? 0 : backpack.count(ammo);
+    }
+
+    /**
+     * Spends one ammunition of the weapon worn.
+     *
+     * @return {@code true} if the backpack held one, which is taken.
+     */
+    boolean takeAmmo()
+    {
+        final ItemDefinition ammo = getAmmo();
+        return ammo != null && backpack.take(ammo, 1);
+    }
+
+    /**
+     * Tells whether the weapon worn shoots bolts.
+     *
+     * @return {@code true} for a crossbow.
+     */
+    boolean isBolt()
+    {
+        return getAmmo() == bolts;
     }
 
     /**

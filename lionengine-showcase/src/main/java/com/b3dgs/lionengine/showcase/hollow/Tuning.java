@@ -66,6 +66,36 @@ final class Tuning
     static final int FIST_DAMAGE = 5;
     /** Endurance a blow of the bare hands costs. */
     static final int FIST_EFFORT = 8;
+    /** Rest of the soldier after it found nothing to shoot, in seconds. */
+    static final double DRY_WAIT = 0.5;
+    /** Speed of an arrow, in meters per second. */
+    static final double SHOT_SPEED = 16.0;
+    /** Farthest an arrow flies, in meters. */
+    static final double SHOT_RANGE = 11.0;
+    /** Distance under which an arrow strikes a monster, in meters. */
+    static final double SHOT_RADIUS = 0.45;
+    /** Part of the speed of the throw of a blow an arrow gives. */
+    static final double SHOT_PUSH = 0.5;
+    /** Health of a barrel: a blow of the bare hands does not break it, any weapon does. */
+    static final int BARREL_HEALTH = 10;
+    /** Distance of a barrel from the place a swing aims at under which it is struck, in meters. */
+    static final double BARREL_REACH = 0.85;
+    /** Distance from a fire under which the soldier burns, in meters. */
+    static final double FIRE_RADIUS = 0.7;
+    /** Distance from a fire under which it is heard, in meters. */
+    static final double FIRE_HEARD = 4.5;
+    /** Time between two crackles of a fire heard, in seconds. */
+    static final double FIRE_PERIOD = 1.5;
+    /** Health a burn takes, whatever the armor. */
+    static final int BURN_DAMAGE = 6;
+    /** Time between two burns of a soldier standing in a fire, in seconds. */
+    static final double BURN_PERIOD = 0.5;
+    /** Share of the loot, in percent, by default. */
+    static final int DEFAULT_LOOT = 100;
+    /** Step of the share of the loot in the menu, in percent. */
+    static final int LOOT_STEP = 50;
+    /** Largest share of the loot the menu offers, in percent. */
+    static final int MAX_LOOT = 200;
     /** Armor that halves the damage of a blow. */
     static final double ARMOR_HALF = 12.0;
     /** Speed at which a struck walker is thrown back. */
@@ -102,6 +132,18 @@ final class Tuning
     static final double REST_MAX = 2.2;
     /** Farthest a wandering monster walks, in tiles. */
     static final int WANDER_TILES = 5;
+    /** Distance at which a heavy monster starts a blow. */
+    static final double HEAVY_RANGE = 1.4;
+    /** Reach of the blow of a heavy monster when it lands. */
+    static final double HEAVY_REACH = 1.9;
+    /** Time of a blow of a heavy monster at which it lands. */
+    static final double HEAVY_HIT = 0.4;
+    /** Duration of a blow of a heavy monster. */
+    static final double HEAVY_TIME = 0.7;
+    /** Rest of a heavy monster after a blow. */
+    static final double HEAVY_RECOVER = 1.1;
+    /** Width of the box of a heavy monster, at its feet. */
+    static final double HEAVY_WIDTH = 0.8;
     /** Distance under which two monsters push each other apart. */
     static final double CROWD = 0.6;
     /** Speed at which two monsters push each other apart. */
@@ -113,7 +155,7 @@ final class Tuning
     /** Distance at which the soldier throws an item of its backpack. */
     static final double TOSS = 1.0;
     /** Most monsters alive at once. */
-    static final int MAX_MONSTERS = 18;
+    static final int MAX_MONSTERS = 34;
     /** Time between two monsters coming out of the lairs. */
     static final double RESPAWN_TIME = 2.5;
     /** Closest to the soldier a lair may be to let a monster out. */
