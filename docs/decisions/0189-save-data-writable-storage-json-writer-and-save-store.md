@@ -1,10 +1,10 @@
 # ADR-0189 — Save data: a writable file storage behind the provider contract, a JSON writer in `core` and a save store
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-05
-- Decision makers: the owner (proposal written by the agent at the owner's request of 2026-12-05, rank 1 of the gap analysis)
-- Related requirements: `REQ-SAVE-001` to `REQ-SAVE-007` (PROPOSED); completes `REQ-RES-002` and `REQ-RES-006` without changing them; keeps `REQ-DISPLAY-009`
-- Open questions resolved: none yet; the owner's choices are the points of `OQ-207`
+- Decision makers: project owner (answers of 2026-12-05 to `OQ-207`, `1ok 2ok 3ok 4ok 5ok 6ok 7ok 8ok`: the recommended option A of each point); proposal written by the agent at the owner's request of 2026-12-05, rank 1 of the gap analysis
+- Related requirements: `REQ-SAVE-001` to `REQ-SAVE-007` (VALIDATED on 2026-12-05); completes `REQ-RES-002` and `REQ-RES-006` without changing them; keeps `REQ-DISPLAY-009`
+- Open questions resolved: `OQ-207` (points 1 to 8)
 - Supersedes / superseded by: none; completes [ADR-0032](0032-definition-files-registry-ids-resource-providers-dependency-policy.md) decision 3 (the "application storage" it names as writable) and applies [ADR-0007](0007-resource-convention-keys-release-and-errors.md), [ADR-0146](0146-composition-feature-page-lifecycle-listener-android-background-order-and-batches.md) and [ADR-0147](0147-lifecycle-listener-android-background-wait-and-background-audio-pause.md), all unchanged
 
 ## Context
@@ -23,7 +23,7 @@ Constraints: no platform type in `core`, `resources` or shared code (`AGENTS.md`
 
 ## Decision
 
-Proposed; each numbered point stands unless a point of `OQ-207` changes it. The rules and values are restated in [`../features/save-data.md`](../features/save-data.md), "Expected behavior".
+Accepted on 2026-12-05: the owner took option A of each point of `OQ-207`, so every numbered point below stands as written. The rules and values are restated in [`../features/save-data.md`](../features/save-data.md), "Expected behavior".
 
 1. **Placement (`OQ-207` point 1).** No new module. The storage is a writable provider of the existing contract: `FileStorageProvider` in `resources-file` (java.io and java.nio.file, the same code on the desktop and on Android), with a factory of `resources-android` for its Android root; the small save API, `SaveStore`, is in `resources` and deals in bytes; the JSON writer is in `core`. A game uses the provider through its `Resources` like any other, and saves through the store.
 2. **JSON writer (`OQ-207` point 2).** `JsonWriter` in `core`, a streaming writer driven value by value (no tree, so `JsonValue` keeps its constructors private to the package), writing standard JSON that the strict reader reads back to equal values and kinds. It refuses what the reader would refuse (`NaN`, infinities, lone surrogates, duplicate names, the reader's default limits of depth, string and document size) and the misuses of its structure. One layout: two-space indentation, one member per line, UTF-8 without a byte-order mark. A reset writer reuses its buffer; one thread at a time.
@@ -41,44 +41,44 @@ Proposed; each numbered point stands unless a point of `OQ-207` changes it. The 
 
 ### Placement (`OQ-207` point 1)
 
-- **A — a writable storage provider per platform behind the provider contract, plus a small save API (recommended).** ADR-0032 already names application storage as a writable provider, `Resources` and `openWrite` exist, and `java.io` works on both platforms, so one class serves both and only the Android root needs Android code. Costs: two default methods on a public interface, a new edge `resources-android` → `resources-file`.
+- **A — a writable storage provider per platform behind the provider contract, plus a small save API (recommended, taken).** ADR-0032 already names application storage as a writable provider, `Resources` and `openWrite` exist, and `java.io` works on both platforms, so one class serves both and only the Android root needs Android code. Costs: two default methods on a public interface, a new edge `resources-android` → `resources-file`.
 - **B — a new module `save` with its own `SaveStore` contract and one implementation per platform.** An isolated contract shaped for saves (slots, atomicity) that leaves `ResourceProvider` as it is; but a second I/O abstraction beside the providers, two or three modules to declare and keep under the Android job, and file code duplicated from `resources-file`. Flow B of [`../change-process.md`](../change-process.md).
 - **C — game responsibility, documentation only.** Nothing to maintain in the engine; but every game rewrites the atomic write and the per-user folder, and a shared game module cannot reach `Context.getFilesDir()` without an Android type, so each game needs code per platform; the showcase keeps losing its settings or carries that code itself.
 
 ### Content format (`OQ-207` point 2)
 
-- **A — a JSON writer in `core`, the counterpart of `JsonReader`, with a `format` and `version` convention, the game choosing its fields (recommended).** One text format for data and saves, readable and editable by a player, read back by the strict reader with its error positions.
+- **A — a JSON writer in `core`, the counterpart of `JsonReader`, with a `format` and `version` convention, the game choosing its fields (recommended, taken).** One text format for data and saves, readable and editable by a player, read back by the strict reader with its error positions.
 - **B — raw bytes only.** The engine stores what the game encodes (a `DataOutputStream`, a format of its own); smallest engine change, but every game writes its own encoder and nothing ties a save to the definition-file rules.
 - **C — a key-value preferences store beside it (typed get and put by name, one file per store).** Convenient for settings; a second API with its own typing and file format, while A already writes a flat settings object in a few lines.
 
 ### Durability (`OQ-207` point 3)
 
-- **A — a temporary file then an atomic replace, the previous copy kept as a backup, a corrupt file reported with the ADR-0007 rules (recommended).** A stop at any point (an Android process killed in the background, a crash, a power loss after the sync) leaves a complete earlier save; a corrupted key still loads from its backup.
+- **A — a temporary file then an atomic replace, the previous copy kept as a backup, a corrupt file reported with the ADR-0007 rules (recommended, taken).** A stop at any point (an Android process killed in the background, a crash, a power loss after the sync) leaves a complete earlier save; a corrupted key still loads from its backup.
 - **B — plain overwrite.** Simplest; a stop during the write leaves a truncated file and the save is lost.
 
 ### Desktop location (`OQ-207` point 4)
 
-- **A — the per-user data folder of each system plus a game id, a game's own folder still accepted; Android `Context.getFilesDir()` (recommended).** The place players and backup tools expect, nothing written beside the game's installation (often read-only).
+- **A — the per-user data folder of each system plus a game id, a game's own folder still accepted; Android `Context.getFilesDir()` (recommended, taken).** The place players and backup tools expect, nothing written beside the game's installation (often read-only).
 - **B — a folder given by the game only; Android `Context.getFilesDir()`.** No system rules in the engine; every game writes them again.
 
 ### Slots (`OQ-207` point 5)
 
-- **A — `list` and `delete` added to the writable contract (recommended).** A load menu lists the slots of a folder and a slot is deleted; read-only providers refuse both through default methods.
+- **A — `list` and `delete` added to the writable contract (recommended, taken).** A load menu lists the slots of a folder and a slot is deleted; read-only providers refuse both through default methods.
 - **B — slots as fixed keys chosen by the game.** No contract change; a game probes each key with `has`, cannot remove a slot (it writes an empty one) and cannot offer named or unbounded slots.
 
 ### Threading (`OQ-207` point 6)
 
-- **A — runtime thread only, synchronously (ADR-0032 decision 3) (recommended).** No new threading rule; settings and slots of a few kilobytes are written in milliseconds, which the device test of batch 3 measures against the 200 ms of ADR-0147.
+- **A — runtime thread only, synchronously (ADR-0032 decision 3) (recommended, taken).** No new threading rule; settings and slots of a few kilobytes are written in milliseconds, which the device test of batch 3 measures against the 200 ms of ADR-0147.
 - **B — the write handed to a worker with a completion handle (as `AsyncLoading`).** Large saves without a frame drop; but a new ADR replacing part of ADR-0032 decision 3, a copy of the bytes per save, and on Android a worker still writing after the loop is parked, when the process may be killed.
 
 ### Consistency with `REQ-DISPLAY-009` (`OQ-207` point 7)
 
-- **A — the engine stores bytes and still defines no display settings file; no ADR change (recommended).** The game decides what to keep; the showcase shows how.
+- **A — the engine stores bytes and still defines no display settings file; no ADR change (recommended, taken).** The game decides what to keep; the showcase shows how.
 - **B — the engine offers a display settings helper (screen mode, size, filter in an engine file).** Less code per game; a new ADR replacing that part of ADR-0025 decision 3 and a changed `REQ-DISPLAY-009`.
 
 ### Inventory content (`OQ-207` point 8)
 
-- **A — stays out of scope, now possible later (recommended).** No game asks for an engine format yet; the model is readable and a game writes it with `JsonWriter`.
+- **A — stays out of scope, now possible later (recommended, taken).** No game asks for an engine format yet; the model is readable and a game writes it with `JsonWriter`.
 - **B — planned as a later batch.** A content file of an inventory read and written by `inventory` (a fifth batch of [`../features/inventory.md`](../features/inventory.md)), after batch 2 of this feature.
 
 ## Consequences
@@ -90,4 +90,4 @@ Proposed; each numbered point stands unless a point of `OQ-207` changes it. The 
 
 ## Validation
 
-PROPOSED. The owner answers the points of `OQ-207`; the answers are applied to this ADR and to [`../features/save-data.md`](../features/save-data.md), the requirements become VALIDATED and the status ACCEPTED in one documentation pull request, before the first batch starts.
+ACCEPTED on 2026-12-05 with the owner's answers to `OQ-207` (`1ok 2ok 3ok 4ok 5ok 6ok 7ok 8ok`, option A of each point): no decision changed. `REQ-SAVE-001` to `REQ-SAVE-007` and [`../features/save-data.md`](../features/save-data.md) are VALIDATED; its batch 1 may start. Each batch proves its part of the decision with the tests and the example the feature page names.

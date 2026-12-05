@@ -29,6 +29,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Platforms](#platforms) | In progress | 1–4 |
 | [Multiplayer and network](#multiplayer-and-network) | Available | 5 |
 | [Inventory](#inventory) | Available | 5 |
+| [Save data](#save-data) | Specified | 5–6 |
 
 ## Game loop and timing
 
@@ -58,7 +59,7 @@ Works now: one active scene, switched by the game at a frame boundary, with ever
 
 ## Resources and data files
 
-[`features/resources.md`](features/resources.md), [`features/core-foundation.md`](features/core-foundation.md), [`features/save-data.md`](features/save-data.md) (proposed on 2026-12-05, not decided: the choices are `OQ-207` of [`open-questions.md`](open-questions.md); nothing of it works yet)
+[`features/resources.md`](features/resources.md), [`features/core-foundation.md`](features/core-foundation.md)
 
 - Files are named by a logical key (`sprites/hero.png`) wherever they are: folder, ZIP archive, memory, Android assets, or a stream given by the game.
 - Several sources can be stacked; the first one that has a file wins, so a mod folder can override the base data.
@@ -213,6 +214,20 @@ Specified on 2026-12-04 at the owner's request and decided the same day (owner a
 - The model works without a window, for a server and for tests.
 
 Works now: a backpack of any size up to 4,096 cells holds items of one or several cells, placed at a chosen cell, moved or removed, refused on taken cells or across an edge, and kept to some kinds of items when the game wants; adding an item fills the stacks of its kind first, then puts the rest at the first free place from the top-left; stacks are merged, split, counted and used up (arrows shot, potions drunk), all or nothing; items are described in code or in a data file (name, size, category, quality, attributes, description, icon, pocket size), every mistake of the file reported with its line and field, and an item can carry its own level or durability; an item gives its description as colored lines: its name in the color of its quality, its attributes with their labels and colors, then its description text, or the game's own lines; a sort merges the stacks and packs the items again from the top-left, the tallest first or in the game's own order, and puts everything back when one item would find no room; the game and the screen are told of every item added, removed or moved and of every count changed; a pocket such as a belt pouch holds a small grid of its own, for the kinds of items it lists and never another pocket, which follows it wherever it goes; equipment slots declared by the game (weapon, shield, armor) each take one item of the kinds they accept, equipping returns the item replaced, and the game and the screen are told of every item equipped or taken off; the model runs without a window and its queries cost no memory churn; a panel read from a data file (its size, a background, the grids of cells, the equipment slots and the buttons placed in pixels) draws the backpack and the equipment: the background, the cells, each icon over its cells, the count of each stack at the bottom right, each equipped item centered in its slot, hidden or shown, every image loaded when the panel is made and released when it is closed, with no memory churn per frame; a screen of several panels (a backpack, a pocket, a chest) lets the player pick an item with the mouse or by touch and carry it under the pointer, take half a stack, put it on free cells, pour it into a stack, exchange it with the item under it, equip it in a slot, throw it away outside the panels when the game agrees, press the panel's buttons (a sort) and use an item with the other button, the cells aimed at lit in green or red, the item put back where it came from when the panels close, and the game told whether the pointer is over the interface so that the press does not also act in its world; the description of the item under the pointer shows beside it in colored lines (its name in the color of its quality, its attributes, its text, or the game's own lines), kept inside the screen and computed again only when the item changes, and on a touch screen an inspect mode shows the description of the item tapped (examples `InventoryExample`, `ItemCatalogExample`, `InventorySortExample`, `PocketExample`, `InventoryPanelExample`, `InventoryUiExample`; a whole inventory screen played with the mouse in a desktop window, with a heads-up button, the key `I`, a belt pouch opened beside the backpack and the items thrown away counted: `InventoryDesktop`).
+
+## Save data
+
+[`features/save-data.md`](features/save-data.md)
+
+Specified on 2026-12-05 from rank 1 of the gap analysis and decided the same day (owner answers to `OQ-207`, [ADR-0189](decisions/0189-save-data-writable-storage-json-writer-and-save-store.md)); nothing works now, the first batch is [`features/save-data.md`](features/save-data.md) batch 1.
+
+- A game keeps its settings, save slots and bindings between runs, on the desktop and on Android, with the same code.
+- Save files are written in JSON, with a format name and a version the game checks; the engine reads them back with the same rules as its data files.
+- On the desktop, files go to the usual per-user data folder of the system (or a folder the game chooses); on Android, to the private files folder of the application.
+- A save interrupted at any moment (a crash, an Android application killed in the background) never destroys the previous one; a damaged save loads from its backup copy.
+- Save slots are listed, read, written and deleted by name.
+- A game can save at its checkpoints and when the application goes to the background.
+- The showcase games keep their options, keys, display and CRT choices.
 
 ## Hardening proposed by the review of 2026-12-01
 
