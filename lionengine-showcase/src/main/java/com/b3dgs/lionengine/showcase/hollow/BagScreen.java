@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * Played by touch (ADR-0184), the finger that aims is the pointer, read through {@link TouchGesture}: a tap takes,
  * puts, throws or presses a button, a long press uses, a finger moved carries a thing; the information button of
  * {@link TouchPad}, shown while the backpack is open, switches the inspect mode of the screen, in which a tap shows the
- * description of a thing. Closing the backpack ends the inspect mode.
+ * description of a thing, and the split button under it switches the split, in which a tap takes half of a stack.
+ * Closing the backpack ends both modes.
  * </p>
  */
 final class BagScreen
@@ -71,6 +72,8 @@ final class BagScreen
     private Stage stage;
     /** {@code true} while the pointer button, pressed on the screen, is still down. */
     private boolean latched;
+    /** {@code true} while the split of a stack is on, by touch. */
+    private boolean split;
     /** Events of the screen not taken yet. */
     private int events;
 
@@ -110,6 +113,7 @@ final class BagScreen
         belt.bind(Bag.BELT_GRID, bag.getBelt());
         backpack.setVisible(false);
         ui.setInspect(false);
+        split = false;
         gesture.reset();
         latched = false;
         events = 0;
@@ -146,12 +150,7 @@ final class BagScreen
         {
             toggle();
         }
-        final TouchPad touch = controls.getTouch();
-        if (touch.wasInfo())
-        {
-            ui.setInspect(!ui.isInspect());
-        }
-        touch.setInfoShown(backpack.isVisible());
+        switchModes(controls.getTouch());
         final int cell = controls.getBelt();
         if (cell >= 0)
         {
@@ -177,9 +176,27 @@ final class BagScreen
                                        gesture.isInside(),
                                        gesture.isPrimary(),
                                        gesture.isSecondary(),
-                                       false);
+                                       split);
         gesture.settle(over, ui.getHeld() != null);
         return over || gesture.isScreen();
+    }
+
+    /**
+     * Switches the inspect and split modes with the buttons of the touch play, and shows or hides them.
+     *
+     * @param touch The buttons.
+     */
+    private void switchModes(TouchPad touch)
+    {
+        if (touch.wasInfo())
+        {
+            ui.setInspect(!ui.isInspect());
+        }
+        if (touch.wasSplit())
+        {
+            split = !split;
+        }
+        touch.setInfoShown(backpack.isVisible());
     }
 
     /**
@@ -210,6 +227,7 @@ final class BagScreen
         {
             ui.cancel();
             ui.setInspect(false);
+            split = false;
             backpack.setVisible(false);
             events |= Events.CLOSE;
         }
@@ -246,6 +264,16 @@ final class BagScreen
     boolean isOpen()
     {
         return backpack.isVisible();
+    }
+
+    /**
+     * Tells whether the split of a stack is on, by touch.
+     *
+     * @return {@code true} while a primary press picks half of a stack.
+     */
+    boolean isSplit()
+    {
+        return split;
     }
 
     /**
