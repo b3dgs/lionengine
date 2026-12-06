@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
+import com.b3dgs.lionengine.graphics.PngEncoder;
 
 /**
  * Tests {@link ImageIoDecoder} on the formats that {@link PngDecoder} does not read (REQ-SPRITE-009, ADR-0054,
@@ -237,5 +239,35 @@ final class ImageIoDecoderTest
     {
         assertThrows(IllegalArgumentException.class, () -> new ImageIoDecoder(0));
         assertThrows(IllegalArgumentException.class, () -> new ImageIoDecoder(-1));
+    }
+
+    /**
+     * A file written by {@link PngEncoder} decodes to the same pixels, opaque (RGB) and translucent (RGBA, straight
+     * alpha) (REQ-FE-004, ADR-0199).
+     *
+     * @throws IOException If reading or writing fails.
+     */
+    @Test
+    void testPngEncoder() throws IOException
+    {
+        final int[][] images =
+        {
+            OPAQUE,
+            {
+                0xFFFF0000, 0x8000FF00, 0x000000FF, 0xFFFFFFFF, 0x40123456, 0xFF808080
+            }
+        };
+        for (final int[] argb : images)
+        {
+            final PixelBuffer source = new PixelBuffer(3, 2);
+            source.setPixels(argb);
+            final ByteArrayOutputStream output = new ByteArrayOutputStream();
+            new PngEncoder().encode(source, output);
+            final PixelBuffer pixels = decode(output.toByteArray());
+
+            assertEquals(3, pixels.getWidth());
+            assertEquals(2, pixels.getHeight());
+            assertArrayEquals(argb, pixels.copyPixels());
+        }
     }
 }

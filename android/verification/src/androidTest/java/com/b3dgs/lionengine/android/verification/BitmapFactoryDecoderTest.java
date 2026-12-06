@@ -53,6 +53,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecoder;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
+import com.b3dgs.lionengine.graphics.PngEncoder;
 import com.b3dgs.lionengine.graphics.android.BitmapFactoryDecoder;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -223,6 +224,35 @@ public final class BitmapFactoryDecoderTest
     public void testDecode() throws IOException
     {
         assertPixels(expectedBmp(), decode("colors.bmp"));
+    }
+
+    /**
+     * A PNG file written by {@code PngEncoder}, opaque (RGB) and translucent (RGBA, straight alpha), decodes to the
+     * same pixels as the JVM writes them (REQ-FE-004, ADR-0199).
+     *
+     * @throws IOException If reading or writing fails.
+     */
+    @Test
+    public void testPngEncoderFile() throws IOException
+    {
+        final int[][] images =
+        {
+            {
+                RED, GREEN, BLUE, WHITE, BLACK, YELLOW
+            },
+            {
+                RED, HALF_RED, BLUE, WHITE, CLEAR, YELLOW
+            }
+        };
+        for (final int[] argb : images)
+        {
+            final PixelBuffer source = new PixelBuffer(3, 2);
+            source.setPixels(argb);
+            final ByteArrayOutputStream output = new ByteArrayOutputStream();
+            new PngEncoder().encode(source, output);
+
+            assertPixels(source, new BitmapFactoryDecoder().decode(new ByteArrayInputStream(output.toByteArray())));
+        }
     }
 
     /**
