@@ -246,6 +246,12 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-TEXT-001 | Must | VALIDATED | ADR-0195 | — | `BitmapFontMetricsTest` (glyphs and advances, width with kerning and the space, offsets, an empty glyph, alignment, kerning after the fallbacks and not around a character without glyph, supplementary and lone surrogates, refusals, `testSteadyStateAllocatesNothing`), `BitmapFontTest` (the grid font unchanged) | partially verified (batch 1 of `features/text.md` done on 2026-12-06; the device test comes with batch 2) |
 | REQ-TEXT-002 | Must | VALIDATED | ADR-0195 | — | not started (batch 2) | no test yet |
 | REQ-TEXT-003 | Must | VALIDATED | ADR-0195 | — | not started (batch 3) | no test yet |
+| REQ-UI-001 | Must | VALIDATED | ADR-0198 | — | not started (batch 1 of `features/ui-widgets.md`) | no test yet |
+| REQ-UI-002 | Must | VALIDATED | ADR-0198 | — | not started (batch 1) | no test yet |
+| REQ-UI-003 | Must | VALIDATED | ADR-0198 | — | not started (batch 1) | no test yet |
+| REQ-UI-004 | Must | VALIDATED | ADR-0198 | — | not started (batch 2) | no test yet |
+| REQ-UI-005 | Must | VALIDATED | ADR-0198 | — | not started (batches 1, 3 and 4) | no test yet |
+| REQ-UI-006 | Must | VALIDATED | ADR-0198 | — | not started (batches 1 and 5) | no test yet |
 | REQ-DET-001 | Should | VALIDATED | ADR-0024, ADR-0078 | — | `WorldRandomTest` (same seed same draws, different seeds different draws, a system drawing during `World.update` gives the same world in two identical runs, listener draws reproducible), `WorldFlushOrderTest`, `TraitFlushOrderTest`, `QueryTest` (same order across two runs), `RandomSpawnExampleTest`, `InputStateLoopTest` (the same input events at the same times give the same states at the same steps) | partially verified (the world's randomness and flush order, the per-step input states; recorded inputs and the full loop with later batches) |
 | REQ-DET-002 | Could | VALIDATED | ADR-0024, ADR-0038, ADR-0041, ADR-0044 | — | — | no test yet |
 | REQ-DET-003 | Should | VALIDATED | ADR-0031, ADR-0078 | — | `RandomSourceTest` (SplitMix64 and xoshiro256** reference outputs, seed expansion, bias, reseeding), `WorldRandomTest` (the world's generator gives the same reference outputs for the same seed, default seed `0x4C494F4E`), `WorldConfigTest`, `RandomAllocationTest` (0 bytes over 4 million draws); device tests `CoreTest`, `EcsTest.testRandomSource` | verified by tests |
