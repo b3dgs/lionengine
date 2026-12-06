@@ -151,14 +151,14 @@ final class GamepadGameTest
     @Test
     void testMenuAndHotPlug()
     {
-        assertEquals("PAD 1: OFF   PAD 2: OFF", game.getControls().getSeats().getLabel());
+        assertEquals("PAD 1: OFF   PAD 2: OFF", game.getControls().getSeats().getLabel(game.getStrings()));
         pads.get(1).connect();
         frames(1);
-        assertEquals("PAD 1: OFF   PAD 2: ON", game.getControls().getSeats().getLabel());
+        assertEquals("PAD 1: OFF   PAD 2: ON", game.getControls().getSeats().getLabel(game.getStrings()));
         pads.get(1).disconnect();
         pads.get(0).connect();
         frames(1);
-        assertEquals("PAD 1: ON   PAD 2: OFF", game.getControls().getSeats().getLabel());
+        assertEquals("PAD 1: ON   PAD 2: OFF", game.getControls().getSeats().getLabel(game.getStrings()));
 
         final int played = audio.getPlayed().size();
         tap(pads.get(0), GamepadButton.DPAD_DOWN);

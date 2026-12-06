@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -154,7 +155,7 @@ final class Assets
         "iron_shield", "leather_armor", "chain_mail", "iron_helm", FIST
     };
     /** Characters of the font, in sheet order. */
-    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
+    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
     /** Advance of a font character, in pixels. */
     private static final int FONT_ADVANCE = 7;
 

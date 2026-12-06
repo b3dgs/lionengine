@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.rally;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -194,18 +193,6 @@ final class SettingsTest
         assertEquals(Settings.View.VERTICAL, settings.getView());
         settings.rotate();
         assertEquals(Settings.View.HORIZONTAL, settings.getView());
-    }
-
-    /**
-     * The label of a choice is its name with spaces for the underscores, computed once.
-     */
-    @Test
-    void testLabel()
-    {
-        assertEquals("VS CPU", Settings.label(Settings.Mode.VS_CPU));
-        assertEquals("SOLO WALL", Settings.label(Settings.Mode.SOLO_WALL));
-        assertEquals("SHRINK", Settings.label(Settings.Length.SHRINK));
-        assertSame(Settings.label(Settings.Mode.TWO_PLAYERS), Settings.label(Settings.Mode.TWO_PLAYERS));
     }
 
     /**

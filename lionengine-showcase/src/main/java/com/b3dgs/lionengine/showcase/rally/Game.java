@@ -117,7 +117,7 @@ public final class Game extends ShowcaseGame
      */
     private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
     {
-        super(platform, renderer, COMMANDS, clock, log);
+        super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new Sounds(resources);
         setFont(assets.getFont());

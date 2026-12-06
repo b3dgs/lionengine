@@ -97,6 +97,56 @@ FONT = {
     "_": "..... ..... ..... ..... ..... ..... #####",
 }
 
+# Accented capitals and the inverted marks of French, Spanish, German, Portuguese and Italian, after the characters 32
+# to 95, in the order of the font sheets (and of GameText.CHARACTERS): each letter is its 5 by 7 glyph squeezed to 5
+# rows under an accent row and an empty row, the cedilla under a C squeezed to 6 rows, the inverted marks turned upside
+# down.
+ACCENTS = {
+    "acute": "...#.",
+    "grave": ".#...",
+    "circumflex": ".###.",
+    "diaeresis": ".#.#.",
+    "tilde": ".##.#",
+}
+EXTRA = [
+    ("\u00c0", "A", "grave"), ("\u00c1", "A", "acute"), ("\u00c2", "A", "circumflex"), ("\u00c3", "A", "tilde"),
+    ("\u00c4", "A", "diaeresis"), ("\u00c7", "C", "cedilla"), ("\u00c8", "E", "grave"), ("\u00c9", "E", "acute"),
+    ("\u00ca", "E", "circumflex"), ("\u00cb", "E", "diaeresis"), ("\u00cc", "I", "grave"), ("\u00cd", "I", "acute"),
+    ("\u00ce", "I", "circumflex"), ("\u00cf", "I", "diaeresis"), ("\u00d1", "N", "tilde"), ("\u00d2", "O", "grave"),
+    ("\u00d3", "O", "acute"), ("\u00d4", "O", "circumflex"), ("\u00d5", "O", "tilde"), ("\u00d6", "O", "diaeresis"),
+    ("\u00d9", "U", "grave"), ("\u00da", "U", "acute"), ("\u00db", "U", "circumflex"), ("\u00dc", "U", "diaeresis"),
+    ("\u00a1", "!", "inverted"), ("\u00bf", "?", "inverted"),
+]
+
+
+def squeeze(rows):
+    """Drops one row of a 7-row glyph: the first one equal to the next, else the second one."""
+    for index in range(len(rows) - 1):
+        if rows[index] == rows[index + 1]:
+            return rows[:index] + rows[index + 1:]
+    return rows[:1] + rows[2:]
+
+
+def accented(base, mark):
+    """The glyph of an accented capital or an inverted mark, from its base glyph."""
+    rows = FONT[base].split(" ")
+    if mark == "inverted":
+        rows = [row[::-1] for row in reversed(rows)]
+    elif mark == "cedilla":
+        rows = squeeze(rows) + ["..#.."]
+    else:
+        rows = [ACCENTS[mark], "....."] + squeeze(squeeze(rows))
+    return " ".join(rows)
+
+
+for _character, _base, _mark in EXTRA:
+    FONT[_character] = accented(_base, _mark)
+
+# Every character of the font sheets, in sheet order: 32 to 95, then the accented capitals and the inverted marks.
+CHARACTERS = [chr(code) for code in range(32, 96)] + [character for character, _, _ in EXTRA]
+# Rows of 16 characters of the font sheets.
+FONT_ROWS = (len(CHARACTERS) + 15) // 16
+
 
 def glow(size, draw_core, blur, strength):
     """Draws a white core on a transparent image and adds a soft glow around it."""
@@ -109,12 +159,12 @@ def glow(size, draw_core, blur, strength):
 
 
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 8 cells, characters 32 to 95; white glyphs, a little gray toward
-    their foot and on their lower right edge so that a tint keeps a shade, with a dark shadow."""
-    sheet = Image.new("RGBA", (16 * 8, 4 * 8), (0, 0, 0, 0))
+    """Font sheet: 16 columns by 6 rows of 8 by 8 cells, the characters of CHARACTERS; white glyphs, a little gray
+    toward their foot and on their lower right edge so that a tint keeps a shade, with a dark shadow."""
+    sheet = Image.new("RGBA", (16 * 8, FONT_ROWS * 8), (0, 0, 0, 0))
     pixels = sheet.load()
-    for index in range(64):
-        rows = FONT[chr(32 + index)].split(" ")
+    for index, character in enumerate(CHARACTERS):
+        rows = FONT[character].split(" ")
         left, top = (index % 16) * 8 + 1, (index // 16) * 8
         lit = {(x, y) for y, row in enumerate(rows) for x, cell in enumerate(row) if cell == "#"}
         for x, y in lit:

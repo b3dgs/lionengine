@@ -25,18 +25,25 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * A {@link ClassPathProvider} rooted at the package of the class given serves every file under its resource key, the
  * path of the file relative to that package, so that the image cache and the sound caches read them as any other
- * resource and no file is listed. Shared by the games of the showcase.
+ * resource and no file is listed. A second provider, rooted at the folder {@value #COMMON}, serves the files shared
+ * by every game, such as the common strings files ({@link GameStrings}), for the keys the folder of the game does not
+ * have.
+ * Shared by the games of the showcase.
  * </p>
  *
  * @since 11.0.0
  */
 public final class PackagedResources
 {
+    /** The folder of the files shared by every game, in the class path. */
+    public static final String COMMON = "com/b3dgs/lionengine/showcase/common";
+
     /**
      * Creates the resources of the files packaged next to a class.
      *
      * @param owner The class whose package holds the files, and whose class loader reads them.
-     * @return The resources, served by a class-path provider rooted at the package of the class.
+     * @return The resources, served by a class-path provider rooted at the package of the class, then by one rooted at
+     *         the common folder.
      */
     public static Resources create(Class<?> owner)
     {
@@ -44,7 +51,8 @@ public final class PackagedResources
         // compiled with the shared game code (ADR-0145).
         final String name = owner.getName();
         final String folder = name.substring(0, Math.max(0, name.lastIndexOf('.'))).replace('.', '/');
-        return new Resources(new ClassPathProvider(owner.getClassLoader(), folder));
+        final ClassLoader loader = owner.getClassLoader();
+        return new Resources(new ClassPathProvider(loader, folder), new ClassPathProvider(loader, COMMON));
     }
 
     /**

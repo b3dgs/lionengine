@@ -93,14 +93,14 @@ def lit(width=CELL, height=None, **options):
 
 
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: glyphs of the 5 by 7 table, white with
-    a warm shade toward their foot and toward the right, on a dark brown outline that is darker under the glyph, as
-    its shadow."""
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: glyphs of the 5 by
+    7 table, white with a warm shade toward their foot and toward the right, on a dark brown outline that is darker
+    under the glyph, as its shadow."""
     glyphs = RALLY.FONT
-    image = sheet(16, 4, 8, 10)
+    image = sheet(16, RALLY.FONT_ROWS, 8, 10)
     pixels = image.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
+    for index, character in enumerate(RALLY.CHARACTERS):
+        rows = glyphs[character].split(" ")
         lit_pixels = set()
         for y, row in enumerate(rows):
             for x, value in enumerate(row):

@@ -66,7 +66,8 @@ abstract class SharedShowcase : DefaultTask() {
 
 /**
  * Copies the files of each game, packaged with the classes of lionengine-showcase, into the generated assets: the
- * folder of a game becomes an asset folder with its sub-folders, read by the asset provider of its activity.
+ * folder of a game becomes an asset folder with its sub-folders, read by the asset provider of its activity, and the
+ * common folder the asset folder of the files shared by every game, read by its second provider.
  */
 abstract class ShowcaseAssets : DefaultTask() {
     /** The resource root of lionengine-showcase. */
@@ -129,12 +130,13 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA and HOLLOW, with their provenance entries.
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW and COMMON, with their provenance entries.
     folders.put("rally", "com/b3dgs/lionengine/showcase/rally")
     folders.put("reef", "com/b3dgs/lionengine/showcase/reef")
     folders.put("meadow", "com/b3dgs/lionengine/showcase/meadow")
     folders.put("nebula", "com/b3dgs/lionengine/showcase/nebula")
     folders.put("hollow", "com/b3dgs/lionengine/showcase/hollow")
+    folders.put("common", "com/b3dgs/lionengine/showcase/common")
     output.set(layout.buildDirectory.dir("generated/showcaseAssets"))
 }
 

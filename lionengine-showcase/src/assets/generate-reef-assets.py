@@ -56,19 +56,20 @@ DEEP = SHADING.Light(glow=(150, 214, 232), dusk=(0.66, 0.74, 0.90), gains=(0.18,
 PALE = SHADING.Light(glow=(255, 255, 255), dusk=(0.74, 0.78, 0.88), gains=(0.4, 0.7, 0.9))
 
 
-def rally_glyphs():
-    """Returns the 5 by 7 glyph table of the Neon Rally script."""
-    return load("generate-assets.py").FONT
+def rally_module():
+    """Returns the Neon Rally script, whose 5 by 7 glyph table and character order the font takes."""
+    return load("generate-assets.py")
 
 
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: bold glyphs, white to light gray from
-    top to bottom and darker on their lower right edge, with a dark blue drop shadow."""
-    glyphs = rally_glyphs()
-    sheet = Image.new("RGBA", (16 * 8, 4 * 10), (0, 0, 0, 0))
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: bold glyphs, white
+    to light gray from top to bottom and darker on their lower right edge, with a dark blue drop shadow."""
+    rally = rally_module()
+    glyphs = rally.FONT
+    sheet = Image.new("RGBA", (16 * 8, rally.FONT_ROWS * 10), (0, 0, 0, 0))
     pixels = sheet.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
+    for index, character in enumerate(rally.CHARACTERS):
+        rows = glyphs[character].split(" ")
         bold = set()
         for y, row in enumerate(rows):
             for x, cell in enumerate(row):

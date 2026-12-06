@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -220,8 +221,8 @@ final class SettingsSaveTest
     }
 
     /**
-     * The options, the keys, the display and the CRT changed in the menu are written when the page is left, and found
-     * by the next start.
+     * The options, the language, the keys, the display and the CRT changed in the menu are written when the page is
+     * left, and found by the next start.
      */
     @Test
     void testOptionsComeBack()
@@ -231,6 +232,8 @@ final class SettingsSaveTest
         choose(MenuOption.SPEED);
         tap(Key.RIGHT);
         choose(MenuOption.LENGTH);
+        tap(Key.RIGHT);
+        choose(MenuOption.LANGUAGE);
         tap(Key.RIGHT);
         game.getSettings().getKeys().set(Settings.KEY_SERVE, Key.ENTER);
         game.getDisplay().cycleResolution(1);
@@ -248,8 +251,9 @@ final class SettingsSaveTest
         assertEquals(warnings, saves.getWarnings());
         assertEquals(Settings.Speed.FAST, game.getSettings().getSpeed());
         assertEquals(Settings.Length.LONG, game.getSettings().getLength());
+        assertEquals(Language.FRENCH, game.getStrings().getLanguage());
         assertEquals(Key.ENTER, game.getSettings().getKeys().get(Settings.KEY_SERVE));
-        assertEquals("1920X1080", game.getDisplay().getResolutionLabel());
+        assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertTrue(game.getDisplay().isCrtOn());
         assertEquals("40%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
         assertEquals(1, saves.getWrites(NAME));
@@ -366,7 +370,7 @@ final class SettingsSaveTest
         assertEquals(Settings.Difficulty.HARD, game.getSettings().getDifficulty());
         assertEquals(Settings.View.HORIZONTAL, game.getSettings().getView());
         assertEquals(Key.SPACE, game.getSettings().getKeys().get(Settings.KEY_SERVE));
-        assertEquals("1280X720", game.getDisplay().getResolutionLabel());
+        assertEquals("1280X720", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertEquals("30%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
         assertFalse(game.getDisplay().isCrtOn());
         assertEquals(0, saves.getWrites(NAME));

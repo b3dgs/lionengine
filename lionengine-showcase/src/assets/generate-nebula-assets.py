@@ -130,13 +130,13 @@ def haloed(image, color, reach=2, strength=0.5):
 
 
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: white glyphs fading to a pale violet,
-    deeper on their lower right edge, with a dark indigo outline that is darker under the glyph."""
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: white glyphs fading
+    to a pale violet, deeper on their lower right edge, with a dark indigo outline that is darker under the glyph."""
     glyphs = RALLY.FONT
-    image = sheet(16, 4, 8, 10)
+    image = sheet(16, RALLY.FONT_ROWS, 8, 10)
     pixels = image.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
+    for index, character in enumerate(RALLY.CHARACTERS):
+        rows = glyphs[character].split(" ")
         lit = set()
         for y, row in enumerate(rows):
             for x, value in enumerate(row):
@@ -504,7 +504,7 @@ def wasp_template():
 def sheets():
     """Sheet definitions: the grid of each image, its named animations and, for the foes, the colors of the wasp."""
     write_sheet("font.json", {
-        "comment": "The font: 16 columns by 4 rows of 8 by 10 pixels, characters 32 to 95.",
+        "comment": "The font: 16 columns by 6 rows of 8 by 10 pixels, the characters of GameText.CHARACTERS in order.",
         "image": "images/font.png", "cellWidth": 8, "cellHeight": 10})
     write_sheet("moth.json", {
         "comment": "The moth: four frames of 48 by 32 pixels, its wings beating.",

@@ -18,6 +18,9 @@
              part of an Android build. -->
         <jdk.version>25</jdk.version>
         <radial.base-package>com.b3dgs.lionengine.showcase</radial.base-package>
+        <!-- ADR-0204: the games take the language of the system on their first run, so the tests run in English
+             whatever the machine. -->
+        <showcase.testLocale>-Duser.language=en -Duser.country=US</showcase.testLocale>
     </properties>
     <dependencies>
         <dependency>
@@ -214,8 +217,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator. -->
-                    <argLine>@{argLine} ${lwjgl.jvmArgs}</argLine>
+                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator; ADR-0204: the tests in English. -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${showcase.testLocale}</argLine>
                 </configuration>
                 <!-- ADR-0164: on macOS the tests tagged "lwjgl" open GLFW windows, which need -XstartOnFirstThread,
                      while the AWT tests keep a JVM without it: there the default execution leaves them out and the
@@ -236,7 +239,7 @@
                         <configuration>
                             <skip>${lwjgl.firstThreadSkip}</skip>
                             <groups>lwjgl</groups>
-                            <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
+                            <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} ${showcase.testLocale}</argLine>
                             <reportsDirectory>${project.build.directory}/surefire-reports-lwjgl</reportsDirectory>
                         </configuration>
                     </execution>

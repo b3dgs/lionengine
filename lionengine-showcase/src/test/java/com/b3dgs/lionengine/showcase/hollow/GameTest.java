@@ -626,8 +626,8 @@ final class GameTest
         openOptions();
         tap(Key.DOWN, 4);
         assertEquals("DISPLAY", menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(), menu.getValue(4));
-        assertEquals(game.getDisplay().getResolutionLabel(), menu.getValue(5));
+        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(4));
+        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(5));
 
         tap(Key.RIGHT);
         assertFalse(menu.isActive(5));
