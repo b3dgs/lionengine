@@ -3,7 +3,12 @@
 #   more than documentation);
 # - auto-merge-agent-prs.yml, job "merge", for a pull request of documentation only, a local/* pull request on its
 #   label and a draft made ready.
-# The callers check who may be merged (branch prefix, author allow-list, not a draft); this workflow only merges.
+# - build.yml, job "merge", in a build started by workflow_dispatch with the input pull_request: the build of an
+#   agent pull request whose branch update-agent-branches.yml has just updated (ADR-0219); the pull request is read
+#   here by its number.
+# The callers of a pull_request event check who may be merged (branch prefix, author allow-list, not a draft); for a
+# number, the "resolve" job checks the same rules, and that the head of the pull request is the commit just built.
+# The "merge" job only merges.
 #
 # Notes:
 # - The branch ruleset requires signed commits, so this workflow only squash-merges (GitHub signs the resulting
@@ -37,11 +42,77 @@ on:
           The pull request changes more than documentation: build.yml is started on the target branch after the merge
         type: boolean
         required: true
+      number:
+        description: >-
+          The number of the pull request, for a build started by workflow_dispatch (no pull_request event); empty for
+          the callers of a pull_request event
+        type: string
+        required: false
+        default: ''
 
 permissions: {}
 
 jobs:
+  # The pull request to merge: from the event, or read by its number and checked like the callers check the event
+  # (same repository, author of the allow-list, agent branch, not a draft, open) and against the commit just built.
+  # Runs no code of the pull request.
+  resolve:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      url: ${{ steps.read.outputs.url }}
+      sha: ${{ steps.read.outputs.sha }}
+      base: ${{ steps.read.outputs.base }}
+      head_ref: ${{ steps.read.outputs.head_ref }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ inputs.number }}
+      EVENT_URL: ${{ github.event.pull_request.html_url }}
+      EVENT_SHA: ${{ github.event.pull_request.head.sha }}
+      EVENT_BASE: ${{ github.event.pull_request.base.ref }}
+      EVENT_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      BUILT_SHA: ${{ github.sha }}
+    steps:
+      - name: Read the pull request
+        id: read
+        run: |
+          if [ -z "$NUMBER" ]; then
+            {
+              echo "url=$EVENT_URL"
+              echo "sha=$EVENT_SHA"
+              echo "base=$EVENT_BASE"
+              echo "head_ref=$EVENT_HEAD_REF"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$NUMBER" in
+            ''|*[!0-9]*) echo "::error::Not a pull request number: $NUMBER"; exit 1 ;;
+          esac
+          read -r url sha base head_ref state draft repo author < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" \
+            --jq '[.html_url, .head.sha, .base.ref, .head.ref, .state, .draft, .head.repo.full_name, .user.login] | @tsv')
+          case "$author" in
+            claude\[bot\]|DjThunder|b3dgs) ;;
+            *) echo "::error::Pull request $NUMBER: author $author is not in the allow-list."; exit 1 ;;
+          esac
+          case "$head_ref" in
+            packet/*|claude/*|ccr-*) ;;
+            *) echo "::error::Pull request $NUMBER: branch $head_ref is not an agent branch."; exit 1 ;;
+          esac
+          if [ "$state" != "open" ] || [ "$draft" != "false" ] || [ "$repo" != "$GITHUB_REPOSITORY" ] ||
+             [ "$base" != "rewrite/v11" ] || [ "$sha" != "$BUILT_SHA" ]; then
+            echo "::error::Pull request $NUMBER is $state, draft $draft, from $repo into $base, head $sha: not the open agent pull request of the commit built, $BUILT_SHA. Not merged."
+            exit 1
+          fi
+          {
+            echo "url=$url"
+            echo "sha=$sha"
+            echo "base=$base"
+            echo "head_ref=$head_ref"
+          } >> "$GITHUB_OUTPUT"
+
   merge:
+    needs: resolve
     runs-on: ubuntu-latest
     concurrency:
       group: merge-agent-pr
@@ -52,10 +123,10 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
-      URL: ${{ github.event.pull_request.html_url }}
-      SHA: ${{ github.event.pull_request.head.sha }}
-      BASE: ${{ github.event.pull_request.base.ref }}
-      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      URL: ${{ needs.resolve.outputs.url }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      BASE: ${{ needs.resolve.outputs.base }}
+      HEAD_REF: ${{ needs.resolve.outputs.head_ref }}
     steps:
       - name: Flag pull requests that validate a decision
         run: |
@@ -97,3 +168,11 @@ jobs:
         run: >
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches"
           -f ref="$BASE" -f "inputs[after_merge]=true"
+
+      # The merge may leave other agent pull requests in conflict with the base: update-agent-branches.yml merges the
+      # base into them (ADR-0219). A merge made with the workflow token starts no push event, so it is dispatched.
+      - name: Update the agent pull requests that now conflict
+        if: steps.state.outputs.open == 'true'
+        run: >
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/update-agent-branches.yml/dispatches"
+          -f ref="$BASE"

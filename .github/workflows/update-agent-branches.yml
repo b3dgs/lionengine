@@ -1,0 +1,232 @@
+# Branch update of the agent pull requests that conflict with rewrite/v11 (ADR-0218 decision 6, step 2; ADR-0219).
+# After a merge into rewrite/v11, every open agent pull request (branches packet/*, claude/* and ccr-*, authors in the
+# allow-list, not a draft, from this repository) that GitHub reports in conflict gets the base merged into its branch
+# by scripts/update-branch.py: the merge driver of the documents with generated regions, then their regeneration and
+# the structural checks. A conflict the script cannot resolve (exit code 2: Java code, a source, a hand-written
+# document), or a merge that leaves a source to fix (exit code 1), is reported once in a comment of the pull request,
+# for its agent; nothing is pushed then.
+#
+# Started by merge-agent-pr.yml after each merge (a merge made with the workflow token starts no push event), by a
+# push to rewrite/v11 (a merge by hand), and by hand.
+#
+# Notes:
+# - No stored token (owner decision of 2026-12-06, ADR-0219): the merge commit is pushed with the workflow token, and
+#   since such a push starts no pull_request build, the "push" job starts build.yml on the branch by
+#   workflow_dispatch with the input pull_request; its merge job merges the pull request once linux, android and both
+#   desktop jobs pass, as for a pull_request build.
+# - The code of the pull request (update-branch.py, the generator and the checks of its branch) runs only in the
+#   "update" job, which has read-only permissions and no stored credentials. It hands the merge commit to the "push"
+#   job as a git bundle; the "push" job runs no code of the pull request: it checks that the commit is a merge of
+#   the head of the pull request, unchanged since, with a commit of rewrite/v11, then pushes it without force.
+# - Only conflicts are updated: a pull request that is only behind is merged by GitHub as it is, its checks having run
+#   on its merge result.
+# - Keep the allow-list the same as in build.yml and auto-merge-agent-prs.yml.
+# - Actions are pinned to the commits used by the master workflow ci-cd.yml.
+name: update-agent-branches
+
+on:
+  push:
+    branches: [rewrite/v11]
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time; a run waiting behind it is replaced by a newer one, which reads the pull requests afresh.
+concurrency:
+  group: update-agent-branches
+  cancel-in-progress: false
+
+jobs:
+  # The open agent pull requests that GitHub reports in conflict. GitHub computes the mergeability of a pull request
+  # when asked, so an unknown state is read again for at most two minutes. Runs no code of the pull requests.
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      pulls: ${{ steps.list.outputs.pulls }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: List the conflicting agent pull requests
+        id: list
+        run: |
+          candidates=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=rewrite/v11&per_page=100" --jq '
+            .[] | select(.draft == false and .head.repo.full_name == env.GITHUB_REPOSITORY and
+                         (.user.login | IN("claude[bot]", "DjThunder", "b3dgs")) and
+                         (.head.ref | startswith("packet/") or startswith("claude/") or startswith("ccr-")))
+                | .number')
+          pulls="[]"
+          for number in $candidates; do
+            mergeable=null
+            for _ in 1 2 3 4 5 6 7 8; do
+              mergeable=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.mergeable')
+              [ "$mergeable" != "null" ] && break
+              sleep 15
+            done
+            echo "Pull request $number: mergeable $mergeable"
+            if [ "$mergeable" = "false" ]; then
+              pull=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '{number, ref: .head.ref, sha: .head.sha}')
+              pulls=$(jq -c --argjson pull "$pull" '. + [$pull]' <<< "$pulls")
+            fi
+          done
+          echo "pulls=$pulls" >> "$GITHUB_OUTPUT"
+
+  # Merges the base into the branch with the scripts of the branch. Read-only, no stored credentials.
+  update:
+    needs: find
+    if: needs.find.outputs.pulls != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pull: ${{ fromJSON(needs.find.outputs.pulls) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NUMBER: ${{ matrix.pull.number }}
+      HEAD_REF: ${{ matrix.pull.ref }}
+      HEAD_SHA: ${{ matrix.pull.sha }}
+    steps:
+      - name: Checkout the branch of the pull request
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ matrix.pull.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge the base, regenerate, run the structural checks
+        run: |
+          mkdir -p "$RUNNER_TEMP/update"
+          out="$RUNNER_TEMP/update"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # update-branch.py needs a branch, not a detached head; its name goes into the merge message.
+          git checkout -q -B "$HEAD_REF"
+          set +e
+          python3 -I scripts/update-branch.py > "$out/report.txt" 2>&1
+          code=$?
+          set -e
+          cat "$out/report.txt"
+          echo "$code" > "$out/code"
+          echo "$NUMBER" > "$out/number"
+          echo "$HEAD_SHA" > "$out/head"
+          new=$(git rev-parse HEAD)
+          if [ "$code" = "0" ] && [ "$new" != "$HEAD_SHA" ]; then
+            # Only the merge commit: its two parents, the head and the base, are already on GitHub.
+            git bundle create "$out/update.bundle" HEAD "^$HEAD_SHA" "^$new^2"
+            echo "$new" > "$out/new"
+          fi
+          git diff --name-only --diff-filter=U > "$out/conflicts" || true
+
+      - name: Hand the result to the push job
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: update-${{ matrix.pull.number }}
+          path: ${{ runner.temp }}/update
+          retention-days: 1
+
+  # Pushes the merge commit with the workflow token and starts build.yml on the branch, or reports the conflict.
+  # Runs no code of the pull request: no checkout, only git on the bundle and the GitHub API.
+  push:
+    needs: [find, update]
+    if: ${{ !cancelled() && needs.find.outputs.pulls != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pull: ${{ fromJSON(needs.find.outputs.pulls) }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ matrix.pull.number }}
+      HEAD_REF: ${{ matrix.pull.ref }}
+      HEAD_SHA: ${{ matrix.pull.sha }}
+    steps:
+      - name: Receive the result of the update job
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: update-${{ matrix.pull.number }}
+          path: update
+
+      - name: Push the merge commit and start the build, or report the conflict
+        run: |
+          code=$(cat update/code)
+          marker="<!-- update-agent-branches $HEAD_SHA -->"
+          comment() {
+            if gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" --jq '.[].body' |
+               grep -qF "$marker"; then
+              echo "Already reported for the head $HEAD_SHA."
+              return
+            fi
+            {
+              echo "$marker"
+              echo "$1"
+              echo
+              echo '```'
+              tail -n 40 update/report.txt
+              echo '```'
+              echo
+              echo "Run \`python3 -I scripts/update-branch.py\` on the branch, resolve what it reports, then push (ADR-0219)."
+              echo
+              echo "---"
+              echo "_Posted by the workflow update-agent-branches._"
+            } > comment.md
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@comment.md > /dev/null
+          }
+          case "$code" in
+            0) ;;
+            2) comment "The merge of \`rewrite/v11\` into this branch has a real conflict, to resolve by hand: $(paste -sd ' ' update/conflicts)."
+               exit 0 ;;
+            1) comment "The merge of \`rewrite/v11\` into this branch needs a fix of its sources or a check: nothing was pushed."
+               exit 0 ;;
+            *) echo "::error::update-branch.py ended with $code: nothing pushed."
+               cat update/report.txt
+               exit 1 ;;
+          esac
+          if [ ! -f update/new ]; then
+            echo "Nothing to push: the branch already contains the base."
+            exit 0
+          fi
+          new=$(cat update/new)
+          # The files of the update job come from a job that ran code of the pull request: checked before use.
+          if ! [[ "$new" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Not a commit id: $new. Nothing pushed."
+            exit 1
+          fi
+          # The pull request must still be the one that was merged: same head, still open.
+          read -r state head < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '[.state, .head.sha] | @tsv')
+          if [ "$state" != "open" ] || [ "$head" != "$HEAD_SHA" ]; then
+            echo "Pull request $NUMBER is $state with head $head, no longer $HEAD_SHA: nothing pushed."
+            exit 0
+          fi
+          git init -q repo
+          cd repo
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          # The last commits only: the head of the pull request and the base commit of the merge are among them.
+          git fetch -q --no-tags --depth=200 origin "+refs/heads/$HEAD_REF:refs/remotes/origin/head" \
+            "+refs/heads/rewrite/v11:refs/remotes/origin/base"
+          git bundle verify ../update/update.bundle
+          git fetch -q ../update/update.bundle "HEAD:refs/heads/update"
+          if [ "$(git rev-parse refs/heads/update)" != "$new" ]; then
+            echo "::error::The bundle does not hold $new. Nothing pushed."
+            exit 1
+          fi
+          # A merge commit of exactly two parents: the head of the pull request and a commit of rewrite/v11.
+          read -r commit first second extra <<< "$(git rev-list --parents -n 1 "$new")"
+          if [ -n "$extra" ] || [ -z "$second" ] || [ "$commit" != "$new" ] || [ "$first" != "$HEAD_SHA" ] ||
+             ! git merge-base --is-ancestor "$second" refs/remotes/origin/base; then
+            echo "::error::$new is not a merge of $HEAD_SHA with a commit of rewrite/v11: nothing pushed."
+            exit 1
+          fi
+          # Without force: GitHub refuses the push if the branch moved meanwhile.
+          git -c http.extraHeader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            push origin "$new:refs/heads/$HEAD_REF"
+          echo "Pushed $new to $HEAD_REF."
+          # A push of the workflow token starts no pull_request build: start build.yml on the branch, for this pull
+          # request; its merge job merges it once the jobs pass.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches" \
+            -f ref="$HEAD_REF" -f "inputs[pull_request]=$NUMBER"
