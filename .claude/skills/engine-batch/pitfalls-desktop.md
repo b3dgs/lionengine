@@ -64,7 +64,10 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   run (`SdlGamepadsNativeTest`, 80,000 bytes per round on the CI, ADR-0206, 2026-12-06). A path that must not allocate
   calls the function through a downcall handle bound once to `<Module>.Functions.<Name>` with primitive arguments, and its
   allocation test runs with `-XX:-DoEscapeAnalysis`; find such an object with JFR under `-Xint -XX:-UseTLAB`
-  (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`).
+  (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`). The OpenGL bindings are native
+  methods of LWJGL and allocate nothing; the GLFW calls of a frame go through `GlfwFrameCalls` and `platform-lwjgl` runs
+  its tests without escape analysis too (ADR-0208). A probe that drives frames through `InboxSpy.deliverAll()` measures
+  its copy of the list (about 40 bytes per frame): drive them with a `ManualLoopDriver` that delivers nothing.
 - A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164, 2026-12-03):
   on macOS only those tests get `-XstartOnFirstThread`, in the Surefire execution `lwjgl-first-thread`; an untagged one is
   skipped on a Mac. Check the split on Linux with `-Dlwjgl.firstThreadSkip=false -Dlwjgl.firstThreadExcluded=,lwjgl`
