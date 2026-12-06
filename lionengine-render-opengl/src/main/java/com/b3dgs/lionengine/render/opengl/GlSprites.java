@@ -22,20 +22,24 @@ import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Sprite pass of the OpenGL renderer: draws the entries of a command buffer on the logical frame, a render target of
- * the logical frame size cleared to opaque black (ADR-0026, ADR-0114, REQ-SPRITE-008, REQ-SPRITE-010, REQ-PERF-002).
+ * the logical frame size cleared to opaque black (ADR-0026, ADR-0114, ADR-0196, REQ-SPRITE-008, REQ-SPRITE-010,
+ * REQ-SPRITE-014, REQ-PERF-002).
  *
  * <p>
  * The entries are drawn by ascending layer, then submission order, as quads of {@link GlQuads}, in batches of at most
- * {@link #BATCH_QUADS} quads that share a texture and a viewport; each viewport clips its entries with the scissor
- * test. The source color is blended over the frame with its opacity, and the frame keeps an opaque alpha. An entry
- * whose texture is not alive, or whose source rectangle has no part inside its texture, draws nothing. The program, the
- * buffers and the target are made at the first frame of each context. A frame allocates nothing. Thread: the thread of
- * the context.
+ * {@link #BATCH_QUADS} quads that share a texture, a viewport and a blend mode; each viewport clips its entries with
+ * the scissor test. The fragment shader gives the source color premultiplied by its opacity, and each blend mode is
+ * one blend function, set when the mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)},
+ * {@link BlendMode#ADDITIVE} {@code (ONE, ONE)}, {@link BlendMode#MULTIPLY}
+ * {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry whose texture is not alive, or
+ * whose source rectangle has no part inside its texture, draws nothing. The program, the buffers and the target are
+ * made at the first frame of each context. A frame allocates nothing. Thread: the thread of the context.
  * </p>
  *
  * <p>
@@ -80,6 +84,28 @@ final class GlSprites
     };
     /** No texture handle. */
     private static final int NO_TEXTURE = 0;
+
+    /**
+     * Sets the blend function of a mode: the source premultiplied by the shader, the frame alpha kept opaque.
+     *
+     * @param gl The binding.
+     * @param mode The blend mode.
+     */
+    private static void blendFunction(Gl gl, BlendMode mode)
+    {
+        switch (mode)
+        {
+            case ADDITIVE -> gl.glBlendFuncSeparate(GlValues.ONE, GlValues.ONE, GlValues.ZERO, GlValues.ONE);
+            case MULTIPLY -> gl.glBlendFuncSeparate(GlValues.DST_COLOR,
+                                                    GlValues.ONE_MINUS_SRC_ALPHA,
+                                                    GlValues.ZERO,
+                                                    GlValues.ONE);
+            default -> gl.glBlendFuncSeparate(GlValues.ONE,
+                                              GlValues.ONE_MINUS_SRC_ALPHA,
+                                              GlValues.ONE,
+                                              GlValues.ONE_MINUS_SRC_ALPHA);
+        }
+    }
 
     /**
      * Creates the indices of the quads.
@@ -141,6 +167,8 @@ final class GlSprites
     private int written;
     /** Texture handle of the batch, {@link #NO_TEXTURE} at the start of a frame. */
     private int texture;
+    /** Blend mode of the batch, {@link BlendMode#NORMAL} at the start of a frame. */
+    private BlendMode blend = BlendMode.NORMAL;
     /** Whether the texture of the batch can be drawn. */
     private boolean drawable;
     /** Left edge of the viewport of the batch. */
@@ -208,10 +236,8 @@ final class GlSprites
         gl.glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
         gl.glClear(GlValues.COLOR_BUFFER_BIT);
         gl.glEnable(GlValues.BLEND);
-        gl.glBlendFuncSeparate(GlValues.SRC_ALPHA,
-                               GlValues.ONE_MINUS_SRC_ALPHA,
-                               GlValues.ONE,
-                               GlValues.ONE_MINUS_SRC_ALPHA);
+        blend = BlendMode.NORMAL;
+        blendFunction(gl, blend);
         gl.glUseProgram(program);
         gl.glUniform2f(frameLocation, (float) (2.0 / width), (float) (2.0 / height));
         gl.glUniform1i(textureLocation, 0);
@@ -233,8 +259,8 @@ final class GlSprites
     }
 
     /**
-     * Adds the entry read to the batch, drawing the batch first when the entry needs another texture or viewport, or
-     * when it is full.
+     * Adds the entry read to the batch, drawing the batch first when the entry needs another blend mode, texture or
+     * viewport, or when it is full.
      *
      * @param gl The binding.
      * @param textures The textures.
@@ -242,6 +268,13 @@ final class GlSprites
      */
     private void add(Gl gl, GlTextures textures, int current)
     {
+        final BlendMode mode = command.getBlend();
+        if (mode != blend)
+        {
+            flush(gl);
+            blend = mode;
+            blendFunction(gl, mode);
+        }
         final int handle = command.getTexture();
         if (handle != texture)
         {

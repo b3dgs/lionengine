@@ -36,7 +36,7 @@ The camera alone converts world to logical-frame pixels through its view transfo
 
 ### Render commands (ADR-0026, ADR-0033)
 
-- Rendering code never draws directly: it writes entries into a preallocated command buffer of parallel primitive arrays (texture handle, source rectangle, position, scale, rotation in degrees, pivot, tint, alpha, layer). Entries are presented by ascending layer, then submission order. No allocation per frame.
+- Rendering code never draws directly: it writes entries into a preallocated command buffer of parallel primitive arrays (texture handle, source rectangle, position, scale, rotation in degrees, pivot, tint, alpha, layer, blend mode, ADR-0196). Entries are presented by ascending layer, then submission order. No allocation per frame.
 - A **viewport** (rectangle in logical-frame pixels) clips and offsets the following commands; a scene with several views sets one viewport per view (ADR-0031).
 - Pixel buffers are packed `int` ARGB with straight alpha; texture sampling is nearest-neighbor by default; per-frame tint and alpha are a typed capability of `render-api` (`ColorCapability`, implemented by every backend: an effect it does not apply is drawn as the field's default), other color effects are baked on the CPU and cached (ADR-0056).
 - Textures are created through the `render-api` texture contract from primitive data in that layout (width, height, `int[]`), shared read-only: the backend may keep the array as its context-loss copy, and the `graphics` cache releases the texture with its source (ADR-0047).

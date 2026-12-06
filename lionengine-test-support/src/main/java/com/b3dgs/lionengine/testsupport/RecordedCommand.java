@@ -16,14 +16,17 @@
  */
 package com.b3dgs.lionengine.testsupport;
 
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Copy of one render command presented to the {@link RecordingBackend} (ADR-0045, REQ-SPRITE-010).
+ * Copy of one render command presented to the {@link RecordingBackend} (ADR-0045, ADR-0196, REQ-SPRITE-010,
+ * REQ-SPRITE-014).
  *
  * <p>
- * Holds the values of the entry as written in the {@link CommandBuffer}, its viewport included. Immutable.
+ * Holds the values of the entry as written in the {@link CommandBuffer}, its blend mode and its viewport included.
+ * Immutable.
  * </p>
  *
  * @since 11.0.0
@@ -60,6 +63,8 @@ public final class RecordedCommand
     private final float alpha;
     /** Layer. */
     private final int layer;
+    /** Blend mode. */
+    private final BlendMode blend;
     /** Viewport. */
     private final Viewport viewport;
 
@@ -86,6 +91,7 @@ public final class RecordedCommand
         tint = commands.getTint(entry);
         alpha = commands.getAlpha(entry);
         layer = commands.getLayer(entry);
+        blend = commands.getBlend(entry);
         viewport = new Viewport(commands.getViewportX(entry),
                                 commands.getViewportY(entry),
                                 commands.getViewportWidth(entry),
@@ -240,6 +246,16 @@ public final class RecordedCommand
     public int getLayer()
     {
         return layer;
+    }
+
+    /**
+     * Returns the blend mode.
+     *
+     * @return The blend mode, {@link BlendMode#NORMAL} by default.
+     */
+    public BlendMode getBlend()
+    {
+        return blend;
     }
 
     /**
