@@ -70,7 +70,7 @@ Claude Code can delegate token-heavy, well-specified work to local models and re
 
 ## Running batches in parallel
 
-Rules of [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) (proposed, `OQ-221`), so that parallel batches do not edit the same lines:
+Rules of [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) (accepted 2026-12-06), so that parallel batches do not edit the same lines:
 
 - **Declared files.** Every batch prompt declares the files the batch may edit ("Files you may edit", [`templates/BATCH-PROMPT-TEMPLATE.md`](templates/BATCH-PROMPT-TEMPLATE.md)): code as module or package folders (`lionengine-ui/**`, `lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/ui/`); documents as files, or `file#section` for one section of a shared document (`docs/requirements.md#audio`, `docs/engine-features.md#audio`: the anchor of its heading); and the sources of the generated documents (its feature page with its `batch-status` block, `docs/api-index/NNN-<part>.txt`, `docs/traceability/NNN-<AREA>.txt`, `docs/decisions/NNNN-*.md` with `docs/decisions/index/NNNN.txt`, `docs/open-questions/OQ-NNN.txt`). A generated region is never declared: every batch regenerates it with `python3 -I scripts/generate-docs.py`.
 - **Dispatch rule.** Two batches run at the same time only if their declared sets are disjoint. Shared build files count: the aggregator `pom.xml`, `lionengine-examples/pom.xml`, `android/settings.gradle.kts` and the Gradle files of an Android project are declared by the batch that changes them.
