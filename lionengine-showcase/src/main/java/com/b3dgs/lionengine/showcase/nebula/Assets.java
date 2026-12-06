@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.nebula;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorTransform;
+import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
@@ -27,7 +28,6 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 
 /**
@@ -35,12 +35,12 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  *
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The moth, the foes, the
- * rocks, the effects and the font are sheets described by definition files of the engine ({@code sheets/*.json}, read
+ * rocks, and the effects are sheets described by definition files of the engine ({@code sheets/*.json}, read
  * by a {@link SheetLoader}): the grid of each image, its named animations, and for the foes the template {@code wasp},
  * which maps the three shell colors of the drone. From them the image cache bakes the variants the game draws
  * without any other file: the wasp, a drone in the colors of its template, and the white silhouettes of the foes and
- * of the rocks, shown for a moment when a bolt hits. The font has cells of 8 by 10 pixels, the characters of
- * {@link GameText#CHARACTERS}; the nebula and the two layers of stars are the background.
+ * of the rocks, shown for a moment when a bolt hits. The font is the proportional file {@code fonts/proportional.fnt}
+ * (ADR-0195); the nebula and the two layers of stars are the background.
  * </p>
  *
  * <p>
@@ -66,8 +66,8 @@ final class Assets
     static final ResourceKey STARS_NEAR = new ResourceKey("images/stars-near.png");
     /** White, tinted for the bar of the display. */
     static final ResourceKey WHITE = new ResourceKey("images/white.png");
-    /** Sheet definition of the font. */
-    static final ResourceKey FONT = new ResourceKey("sheets/font.json");
+    /** Font file, a proportional BMFont (ADR-0195). */
+    static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Sound of a shot. */
     static final ResourceKey SHOT = new ResourceKey("sounds/shot.wav");
     /** Sound of a foe hit. */
@@ -105,10 +105,6 @@ final class Assets
     private static final String WASP = "wasp";
     /** Color of the silhouette of a foe hit. */
     private static final int SILHOUETTE = 0xFFFFFF;
-    /** Characters of the font cells, in sheet order. */
-    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
-    /** Horizontal advance of a character, in pixels. */
-    private static final int FONT_ADVANCE = 7;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -163,7 +159,7 @@ final class Assets
             cache.bake(foeSheet.getImage(), silhouette),
             cache.bake(rockSheet.getImage(), silhouette)
         };
-        bitmapFont = new BitmapFont(loader.load(sheets, FONT), FONT_CHARACTERS, FONT_ADVANCE);
+        bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         layers = new Image[]
         {

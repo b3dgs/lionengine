@@ -16,35 +16,27 @@
  */
 package com.b3dgs.lionengine.examples.inventory;
 
-import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.SheetGrid;
+import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.UiStyle;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The font and the backpack of {@link InventoryScene} (REQ-INV-014, REQ-DOC-001, ADR-0179).
  */
 final class InventoryContent
 {
-    /** Key of the font image: {@link #CHARACTERS}, 8 by 8 pixels each, in one row. */
-    static final ResourceKey FONT_IMAGE = new ResourceKey("fonts/text.png");
-    /** Id of the font sheet. */
-    static final ResourceKey FONT = new ResourceKey("sheets/text");
-    /** Characters of the font cells, in cell order; a lower-case letter is drawn with its upper-case glyph. */
-    static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.,'!?-";
+    /** Key of the font file, a proportional BMFont (ADR-0195), also the id of its sheet. */
+    static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Columns of the backpack. */
     static final int COLUMNS = 10;
     /** Rows of the backpack. */
     static final int ROWS = 4;
 
-    /** Size of a glyph cell, in pixels. */
-    private static final int GLYPH = 8;
-    /** Horizontal advance of a character, in pixels. */
-    private static final int ADVANCE = 6;
     /** Health potion id. */
     private static final String POTION = "health_potion";
     /** Arrow id. */
@@ -79,14 +71,13 @@ final class InventoryContent
     /**
      * Creates the style of the screen with the font of the demonstrator.
      *
+     * @param resources The resources serving the font file and its page image.
      * @param sheets The sheets acquiring the font image, released by the scene.
      * @return The style: the font at scale 1 and the default colors.
      */
-    static UiStyle createStyle(SheetGroup sheets)
+    static UiStyle createStyle(Resources resources, SheetGroup sheets)
     {
-        return new UiStyle(new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH, GLYPH)),
-                                          CHARACTERS,
-                                          ADVANCE));
+        return new UiStyle(new FontLoader(resources).load(sheets, FONT));
     }
 
     /**

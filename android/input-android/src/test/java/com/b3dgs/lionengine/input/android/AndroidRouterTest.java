@@ -105,6 +105,29 @@ final class AndroidRouterTest
     }
 
     /**
+     * A typed character reaches the built-in device as typed text, repeats and capitals included; a dead key, a key
+     * without character and a control character give none.
+     */
+    @Test
+    void testTyped()
+    {
+        router.type('h');
+        router.type('h');
+        router.type('H');
+        router.type(0x1F600);
+        router.type(0);
+        router.type('\n');
+        router.type(0x80000000 | '`');
+        step();
+
+        assertEquals("hhH" + new String(Character.toChars(0x1F600)),
+                     state.getTypedText().appendTo(new StringBuilder()).toString());
+        assertEquals(0, pad.getTypedText().getCount());
+        step();
+        assertEquals(0, state.getTypedText().getCount());
+    }
+
+    /**
      * A repeated key down is consumed but is no press, even after a focus loss forgot the key.
      */
     @Test

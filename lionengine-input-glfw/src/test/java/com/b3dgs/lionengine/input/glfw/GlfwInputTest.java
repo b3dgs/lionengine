@@ -126,6 +126,31 @@ final class GlfwInputTest
     }
 
     /**
+     * Typed characters reach the step as typed text, repeats included, whatever the keys held; a character that is
+     * not typable is dropped.
+     */
+    @Test
+    void testTyped()
+    {
+        final LwjglInputListener listener = attach();
+
+        listener.onKey(GLFW.GLFW_KEY_SPACE, true);
+        listener.onCharacter(' ');
+        listener.onCharacter(' ');
+        listener.onCharacter(0xE9);
+        listener.onCharacter(0x1F600);
+        listener.onCharacter('\n');
+        listener.onCharacter(0xD800);
+        step();
+
+        assertTrue(state.wasPressed(JUMP));
+        assertEquals("  \u00e9" + new String(Character.toChars(0x1F600)),
+                     state.getTypedText().appendTo(new StringBuilder()).toString());
+        step();
+        assertEquals(0, state.getTypedText().getCount());
+    }
+
+    /**
      * Keys map by their GLFW token, the left and right modifiers apart, and mouse buttons 1 to 3 by their position;
      * presses and releases reach the state at the next step.
      */

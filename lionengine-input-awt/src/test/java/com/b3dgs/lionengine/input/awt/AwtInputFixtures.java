@@ -85,6 +85,22 @@ final class AwtInputFixtures
     }
 
     /**
+     * Sends a typed key event to the key listeners of a canvas.
+     *
+     * @param canvas The canvas.
+     * @param typed The character typed (a UTF-16 unit).
+     */
+    static void type(Canvas canvas, char typed)
+    {
+        final KeyEvent event = new KeyEvent(canvas, KeyEvent.KEY_TYPED, 0L, 0, KeyEvent.VK_UNDEFINED, typed);
+        final KeyListener[] listeners = canvas.getKeyListeners();
+        for (int i = 0; i < listeners.length; i++)
+        {
+            listeners[i].keyTyped(event);
+        }
+    }
+
+    /**
      * Creates a mouse button event of a canvas.
      *
      * @param canvas The canvas.
