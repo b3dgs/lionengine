@@ -136,7 +136,7 @@ Compared with what LibGDX, MonoGame/FNA, Godot (2D), LÖVE and Phaser give a 2D 
 | 3 | Particles (emitters, pooled, data-driven) | High | M | Images, sprites and animations | Needs rank 2 for additive blending; zero-allocation pool fits the engine rules |
 | 4 | Text: proportional bitmap fonts (BMFont/AngelCode), line wrapping, alignment in a box | High | M | Images, sprites and animations | `BitmapFont` is monospaced, one line |
 | 5 | Tweens, timers and easing shared by all modules | High | S | Game loop and timing | `ZoomCurve` of `camera` is the only easing; every game rewrites its timers |
-| 6 | Interface widgets: focus navigation, buttons, lists, sliders for menus, with gamepad and touch | High | L | Scenes and navigation | The three showcase games each hand-write their menus |
+| 6 | Interface widgets: focus navigation, buttons, lists, sliders for menus, with gamepad and touch | High | L | Scenes and navigation | The showcase games each hand-write their menus. State (2026-12-06): proposed in [`docs/features/ui-widgets.md`](docs/features/ui-widgets.md), 6 batches, waiting for the owner's answers to `OQ-211` |
 | 7 | Scene composition and split screen (`composition`, already Phase 3, no feature page) | Medium–high | M | Multiplayer and network (local) | Declared module without code; `OQ-191` waits for it too |
 | 8 | Texture atlas (packing at load, sub-rectangles) and Aseprite sheet import | Medium–high on Android | M–L | Images, sprites and animations | One texture per image today: one draw call per texture change (review finding P5) |
 | 9 | Tile maps: several layers, flipped and rotated tiles, animated tiles, slopes (ADR-0034 defers them), LDtk import | Medium–high | M each | Tile maps | The Tiled loader refuses these with a message today |
