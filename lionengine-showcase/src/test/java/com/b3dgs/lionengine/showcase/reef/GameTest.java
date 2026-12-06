@@ -297,7 +297,7 @@ final class GameTest
         tap(Key.LEFT);
         assertEquals(5, context.getSettings().getMusic());
 
-        tap(Key.DOWN, 2);
+        tap(Key.DOWN, 3);
         tap(Key.ENTER);
         assertEquals(Page.KEYS, menu.getPage());
         tap(Key.ENTER);

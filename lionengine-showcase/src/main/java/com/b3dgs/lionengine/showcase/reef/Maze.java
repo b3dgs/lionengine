@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
+import java.util.Locale;
+
 import com.b3dgs.lionengine.pathfinding.GridDistances;
 import com.b3dgs.lionengine.pathfinding.PathGrid;
 
@@ -74,6 +76,8 @@ final class Maze
     private static final byte GATE = 2;
     /** Inside of the house. */
     private static final byte ROOM = 3;
+    /** Start of the key of the text of the name of a layout. */
+    static final String KEY_START = "maze.";
     /** Error of an invalid layout. */
     private static final String ERROR_LAYOUT = "Invalid maze layout: ";
 
@@ -229,8 +233,10 @@ final class Maze
         return tail;
     }
 
-    /** Name shown in the menu and the display. */
+    /** Name of the layout, such as {@code CORAL}. */
     private final String name;
+    /** Key of the text of the name shown in the menu and the display, such as {@code maze.coral}. */
+    private final String key;
     /** Kind of each tile. */
     private final byte[] cells = new byte[SIZE];
     /** Tiles with a pearl at the start of a level. */
@@ -258,7 +264,8 @@ final class Maze
     /**
      * Reads a layout.
      *
-     * @param name The name shown in the menu and the display.
+     * @param name The name of the layout, whose text in the strings has the key {@code maze.} and the name in small
+     *            letters.
      * @param grid The layout, the top row first.
      * @throws IllegalArgumentException If the layout is not playable, or lacks the door or a spawn.
      */
@@ -269,6 +276,7 @@ final class Maze
             throw new IllegalArgumentException(ERROR_LAYOUT + name);
         }
         this.name = name;
+        key = KEY_START + name.toLowerCase(Locale.ROOT);
         final int door = read(grid);
         if (door == NONE || spawns[1] == NONE || getY(spawns[0]) != getY(spawns[1]))
         {
@@ -465,11 +473,21 @@ final class Maze
     /**
      * Returns the name.
      *
-     * @return The name shown in the menu and the display.
+     * @return The name of the layout, such as {@code CORAL}.
      */
     String getName()
     {
         return name;
+    }
+
+    /**
+     * Returns the key of the text of the name, shown in the menu and the display in the language of the player.
+     *
+     * @return The key, {@code maze.} and the name in small letters.
+     */
+    String getKey()
+    {
+        return key;
     }
 
     /**
