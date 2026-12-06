@@ -1,2 +1,13 @@
 # Shell scripts run in Git Bash on Windows: they must keep Unix line endings whatever core.autocrlf says.
 *.sh text eol=lf
+
+# Documents with generated regions (ADR-0214): scripts/merge-docs.py merges the text outside the regions and keeps the
+# regions of the current branch, which scripts/update-branch.py then regenerates (it also configures the driver in the
+# clone; without it, git falls back to its ordinary text merge). Never merge=union. scripts/generate-docs.py --check
+# fails when this list and its own list of generated documents differ.
+docs/features/README.md merge=lionengine-docs
+docs/engine-features.md merge=lionengine-docs
+docs/decisions/README.md merge=lionengine-docs
+docs/open-questions.md merge=lionengine-docs
+docs/api-index.md merge=lionengine-docs
+docs/traceability.md merge=lionengine-docs

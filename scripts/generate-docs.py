@@ -11,7 +11,9 @@ source is invalid or, with --check, when a region is stale. scripts/check-docs.p
 A generated region of a document sits between the lines
     <!-- generated:begin <name> ... -->
     <!-- generated:end <name> -->
-and is never edited by hand: edit its sources, then run this script. Regions and their sources:
+and is never edited by hand: edit its sources, then run this script. Every document with regions carries the merge
+driver merge=lionengine-docs in .gitattributes (scripts/merge-docs.py); the check fails otherwise, and on any
+merge=union. Regions and their sources:
   docs/features/README.md   feature-pages, batch-status, next-batch: the batch-status block at the end of each
                             feature page of docs/features/;
   docs/engine-features.md   area-states, area-summary: the area-state line under each area heading of the same file;
@@ -32,6 +34,7 @@ import sys
 BEGIN = re.compile(r"^<!-- generated:begin ([a-z-]+)(?: .*)? -->$")
 END = re.compile(r"^<!-- generated:end ([a-z-]+) -->$")
 COMMAND = "python3 -I scripts/generate-docs.py"
+MERGE_DRIVER = "lionengine-docs"
 
 
 class SourceError(Exception):
@@ -427,11 +430,29 @@ def run(root, check_only):
     return errors, changed
 
 
+def check_attributes(root):
+    """Return the problems of .gitattributes: every generated document uses the merge driver, and only those."""
+    path = os.path.join(os.path.abspath(root), ".gitattributes")
+    declared = set()
+    if os.path.exists(path):
+        for line in read(path).splitlines():
+            fields = line.split("#", 1)[0].split()
+            if len(fields) == 2 and fields[1] == f"merge={MERGE_DRIVER}":
+                declared.add(fields[0])
+            elif any(field.startswith("merge=union") for field in fields):
+                return [f".gitattributes: merge=union is not allowed ({line.strip()}, ADR-0214)"]
+    expected = {"/".join(parts) for parts, _ in GENERATORS}
+    return ([f".gitattributes: {path} has generated regions but no 'merge={MERGE_DRIVER}'"
+             for path in sorted(expected - declared)]
+            + [f".gitattributes: {path} has 'merge={MERGE_DRIVER}' but no generated regions"
+               for path in sorted(declared - expected)])
+
+
 def check(root):
-    """Return the problems check-docs.py reports: invalid sources and stale regions."""
+    """Return the problems check-docs.py reports: invalid sources, stale regions and the merge attributes."""
     errors, stale = run(root, True)
     return errors + [f"generated regions of {where} differ from their sources (hand-edited or stale): "
-                     f"run {COMMAND}" for where in stale]
+                     f"run {COMMAND}" for where in stale] + check_attributes(root)
 
 
 def main(arguments):
