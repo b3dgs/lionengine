@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.SettingsContent;
 import com.b3dgs.lionengine.showcase.SettingsReader;
@@ -66,19 +67,15 @@ final class Settings implements SettingsContent
     private static final int DEFAULT_MUSIC = 6;
     /** Effects volume by default. */
     private static final int DEFAULT_EFFECTS = 8;
-    /** Labels of the shares of the loot, from the smallest. */
+    /** Keys of the texts of the shares of the loot, from the smallest (ADR-0204). */
     private static final String[] LOOTS =
     {
-        "LOW", "NORMAL", "HIGH", "PLENTY"
+        "loot.low", "loot.normal", "loot.high", "loot.plenty"
     };
-    /** Label of the hollow drawn for the game. */
-    private static final String HOLLOW = "HOLLOW";
-    /** Label of a random hollow. */
-    private static final String RANDOM_LABEL = "RANDOM";
-    /** Label of an option turned on. */
-    private static final String ON = "ON";
-    /** Label of an option turned off. */
-    private static final String OFF = "OFF";
+    /** Key of the text of the hollow drawn for the game. */
+    private static final String HOLLOW = "map.hollow";
+    /** Key of the text of a random hollow. */
+    private static final String RANDOM_KEY = "map.random";
     /** Labels of the values, from {@code 0} to the most monsters, so that the menu allocates nothing. */
     private static final String[] LABELS = new String[Tuning.MAX_FOES + 1];
 
@@ -244,11 +241,11 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Returns the label of the share of the loot.
+     * Returns the key of the text of the share of the loot.
      *
-     * @return The label.
+     * @return The key, such as {@code loot.normal}.
      */
-    String getLootLabel()
+    String getLootKey()
     {
         return LOOTS[loot / Tuning.LOOT_STEP - 1];
     }
@@ -264,13 +261,13 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Returns the label of the hollow hunted in.
+     * Returns the key of the text of the hollow hunted in.
      *
-     * @return The label.
+     * @return The key, {@code map.random} or {@code map.hollow}.
      */
-    String getMapLabel()
+    String getMapKey()
     {
-        return random ? RANDOM_LABEL : HOLLOW;
+        return random ? RANDOM_KEY : HOLLOW;
     }
 
     /**
@@ -284,13 +281,13 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Returns the label of the weather.
+     * Returns the key of the text of the weather.
      *
-     * @return The label.
+     * @return The key, {@value DisplayOptions#KEY_ON} or {@value DisplayOptions#KEY_OFF}.
      */
-    String getWeatherLabel()
+    String getWeatherKey()
     {
-        return weather ? ON : OFF;
+        return weather ? DisplayOptions.KEY_ON : DisplayOptions.KEY_OFF;
     }
 
     /**

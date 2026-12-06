@@ -46,12 +46,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Stage
 {
-    /** Notice of a full bag. */
-    private static final String NO_ROOM = "NO ROOM";
-    /** Start of the notice of an item picked up. */
-    private static final String GAINED = "+ ";
-    /** Start of the notice of a weapon with nothing to shoot. */
-    private static final String NO_AMMO = "NO ";
+    /** Key of the notice of a full bag. */
+    private static final String NO_ROOM = "notice.no_room";
+    /** Key of the notice of an item picked up: its name is {@code {0}}. */
+    private static final String GAINED = "notice.gained";
+    /** Key of the notice of a weapon with nothing to shoot: the name of the ammunition is {@code {0}}. */
+    private static final String NO_AMMO = "notice.no_ammo";
     /** Time a notice stays, in seconds. */
     private static final double NOTICE_TIME = 1.6;
     /** Shortest toss that has a direction, in meters. */
@@ -65,6 +65,8 @@ final class Stage
     private double clock;
     /** The catalog of the items. */
     private final ItemCatalog catalog;
+    /** The names of the items, and the texts of the notices. */
+    private final ItemTexts items;
     /** Seed of the first hunt. */
     private final long seed;
     /** The body of the soldier. */
@@ -101,12 +103,14 @@ final class Stage
      *
      * @param level The level.
      * @param catalog The catalog of the items.
+     * @param items The names of the items, and the texts of the game in which the notices are written.
      * @param seed The seed of the first hunt; each following hunt uses the next one.
      */
-    Stage(Level level, ItemCatalog catalog, long seed)
+    Stage(Level level, ItemCatalog catalog, ItemTexts items, long seed)
     {
         this.level = level;
         this.catalog = catalog;
+        this.items = items;
         this.seed = seed;
         start(Tuning.DEFAULT_FOES);
     }
@@ -180,7 +184,7 @@ final class Stage
             final int done = soldier.update(realm, bag.getArm(), orders, seconds);
             if ((done & Events.REFUSE) != 0)
             {
-                tell(NO_AMMO + bag.getAmmo().getName());
+                tell(NO_AMMO, items.getName(bag.getAmmo()));
             }
             events |= done;
         }
@@ -266,14 +270,14 @@ final class Stage
     private void pick(long id, Loot loot)
     {
         final Item item = loot.getItem();
-        final String name = item.getDefinition().getName();
+        final String name = items.getName(item.getDefinition());
         final boolean gold = Bag.GOLD.equals(item.getDefinition().getId());
         final int before = item.getCount();
         final int left = bag.store(item);
         if (left < before)
         {
             events |= gold ? Events.GOLD : Events.PICKUP;
-            tell(GAINED + name);
+            tell(GAINED, name);
         }
         if (left > 0)
         {
@@ -291,13 +295,14 @@ final class Stage
     }
 
     /**
-     * Shows a notice.
+     * Shows a notice, in the language of the player.
      *
-     * @param text The notice.
+     * @param key The key of the text of the notice.
+     * @param arguments The arguments of its placeholders.
      */
-    private void tell(String text)
+    private void tell(String key, CharSequence... arguments)
     {
-        notice = text;
+        notice = items.getStrings().append(new StringBuilder(), key, arguments).toString();
         noticeTime = NOTICE_TIME;
     }
 
@@ -537,6 +542,16 @@ final class Stage
     Effects getEffects()
     {
         return effects;
+    }
+
+    /**
+     * Returns the names of the items, in the language of the player.
+     *
+     * @return The names.
+     */
+    ItemTexts getItems()
+    {
+        return items;
     }
 
     /**
