@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
  * state, and a tint multiplies each channel as the former {@code RescaleOp} did (REQ-PERF-001, REQ-SPRITE-010,
- * REQ-SPRITE-014).
+ * REQ-SPRITE-014, REQ-SPRITE-016).
  */
 final class AwtFrameAllocationTest
 {
@@ -188,6 +188,26 @@ final class AwtFrameAllocationTest
         commands.effect(0, InvertFilter.ID);
         commands.setViewport(new Viewport(4, 4, 20, 10));
         commands.effect(1, InvertFilter.ID);
+
+        final long allocated = measure(texture, true, false, true);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Lighting stages, one on the whole frame with two lights and one in a viewport with a light across its edge,
+     * besides alternating entries, allocate nothing once the arrays of the light map exist (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingsAllocateNothing()
+    {
+        final int texture = texture();
+        commands.lighting(0, 0x202020);
+        commands.light(10.0F, 12.0F, 16.0F, 0xFFC080, 1.5F);
+        commands.light(40.5F, 30.5F, 24.0F, 0x4080FF, 0.75F);
+        commands.setViewport(new Viewport(4, 4, 20, 10));
+        commands.lighting(1, 0x808080);
+        commands.light(18.0F, 5.0F, 8.0F, 0xFFFFFF, 1.0F);
 
         final long allocated = measure(texture, true, false, true);
 

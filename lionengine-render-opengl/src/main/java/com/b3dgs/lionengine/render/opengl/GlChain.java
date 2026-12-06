@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.render.RenderStage;
 /**
  * Presentation of the logical frame on the surface with the effective filter chain (ADR-0006, ADR-0043, ADR-0062,
  * ADR-0064, ADR-0114, ADR-0135, ADR-0169, ADR-0209, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-007, REQ-FILTER-009,
- * REQ-DISPLAY-007), and the effect stages of the render commands on the logical frame.
+ * REQ-DISPLAY-007), and the effect and lighting stages of the render commands on the logical frame (REQ-SPRITE-016).
  *
  * <p>
  * The surface is cleared to opaque black, then the logical frame is drawn into the presentation geometry, in device
@@ -121,6 +121,8 @@ final class GlChain
     private final GlTarget second = new GlTarget();
     /** Output of the effect stages, of the logical frame size. */
     private final GlTarget effect = new GlTarget();
+    /** Lighting stages. */
+    private final GlLights lights;
     /** Filters of the backend. */
     private final GlFilters filters;
     /** Values of the passes: the clock of the frame and the sizes of each pass. */
@@ -143,6 +145,7 @@ final class GlChain
     {
         this.filters = filters;
         presenter = new GlPresenter(version);
+        lights = new GlLights(version);
     }
 
     /**
@@ -199,6 +202,22 @@ final class GlChain
             presenter.draw(gl, effect.getTexture(), GlValues.NEAREST);
         }
         return run;
+    }
+
+    /**
+     * Runs a lighting stage on the logical frame (ADR-0209, REQ-SPRITE-016): the frame inside the viewport of the
+     * stage, clipped to the frame, multiplied by its light map ({@link GlLights}). A viewport outside the frame changes
+     * nothing. The frame stays bound, with the scissor test and blending on when the lighting ran.
+     *
+     * @param gl The binding.
+     * @param frame The logical frame, drawn up to the stage.
+     * @param stage The stage.
+     * @return {@code true} if the lighting ran and changed the state of the binding.
+     */
+    boolean lighting(Gl gl, GlTarget frame, RenderStage stage)
+    {
+        presenter.prepare(gl, values.current);
+        return lights.run(gl, presenter, frame, stage, values.current);
     }
 
     /**

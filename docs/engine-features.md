@@ -303,12 +303,12 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 
 [`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md)
 
-Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); batch 1 done the same day: the effects after a layer on every renderer.
+Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); batches 1 and 2 done the same day: the effects after a layer and the 2D lights on every renderer.
 
 - A game applies one of its filters to the frame drawn so far, after a chosen layer and inside a view, so that it blurs, distorts or grades its world and keeps its heads-up display sharp (available: `CommandBuffer.effect(layer, filter)` with a registered custom post filter).
-- A game darkens a scene with an ambient color and lights it with colored point lights that move, the layers drawn after the lights staying unlit (its interface, its glowing parts) (specified).
+- A game darkens a scene with an ambient color and lights it with colored point lights that move, the layers drawn after the lights staying unlit (its interface, its glowing parts) (available: `CommandBuffer.lighting(layer, ambient)`, then `light(x, y, radius, color, intensity)` for each light).
 - A game gives its sprites and tiles a normal map, so that a light lights them by the direction they face (specified).
-- The same pixels on every renderer, desktop and Android (specified).
+- The same pixels on every renderer, desktop and Android (available for the effects and the lights; specified for the normal maps).
 
 ## Kinematic collision
 

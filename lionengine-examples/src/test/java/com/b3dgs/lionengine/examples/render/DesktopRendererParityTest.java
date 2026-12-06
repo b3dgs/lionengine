@@ -70,8 +70,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
  * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
- * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, REQ-FILTER-009,
- * ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196, ADR-0197, ADR-0209).
+ * REQ-SPRITE-016, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007,
+ * REQ-FILTER-009, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196, ADR-0197, ADR-0209).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
@@ -88,7 +88,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * and its CPU version on the AWT renderer (ADR-0135); then with {@code HQ2X} and {@code HQ3X}, drawn by the hqx scaler
  * on the CPU by the AWT renderer and by its shaders on the OpenGL one, at the scales 2, 3 and 4 (the window resized to
  * each, ADR-0169). In every frame, an effect after layer 0 inverts the colors of the entries drawn so far inside a
- * viewport, under the shapes of layer 1 (ADR-0209).
+ * viewport, and a lighting after layer 0 multiplies the frame inside another viewport by a light map of an ambient
+ * color and two point lights, one saturated by its intensity, under the shapes of layer 1 (ADR-0209).
  * </p>
  *
  * <p>
@@ -534,6 +535,10 @@ final class DesktopRendererParityTest
         commands.add(quad, 0, 0, 2, 2).position(76.0F, 40.0F).scale(6.0F, 6.0F).alpha(0.6F).blend(BlendMode.MULTIPLY);
         commands.setViewport(new Viewport(40, 0, 24, 30));
         commands.effect(0, INVERT);
+        commands.setViewport(new Viewport(0, 32, 40, 32));
+        commands.lighting(0, 0x606060);
+        commands.light(14.0F, 12.0F, 14.0F, 0xFFD080, 1.25F);
+        commands.light(32.5F, 24.5F, 6.0F, 0x80C0FF, 1.0F);
         commands.resetViewport();
         shapes.layer(1).color(0xC0FF00FF).fillRectangle(commands, 22.0F, 54.0F, 6.0F, 5.0F);
         shapes.color(0xFF00FFFF).width(1.5F).rectangle(commands, 30.25F, 53.4F, 9.5F, 9.2F);
