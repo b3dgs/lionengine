@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.Inbox;
 
 /**
  * Audio backend that plays nothing, for headless tests of the audio logic (ADR-0045, ADR-0065, ADR-0068, ADR-0069,
- * ADR-0071, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012).
+ * ADR-0071, ADR-0213, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016).
  *
  * <p>
  * Each buffer voice counts down the frames of its sound; each streamed voice pulls the frames of its stream, in pieces
@@ -39,8 +39,10 @@ import com.b3dgs.lionengine.Inbox;
  * to samples. A fade ramps the gain of its voice linearly over the frames the voice moves, its audio buffer being the
  * frame: a fade of {@code s} seconds lasts {@code ceil(s × rate)} frames of the voice (at least one), the rate being
  * the sample rate of its sound; the voice is at the target gain once they are played, and the completion is then
- * posted to the inbox (ADR-0071). Not thread-safe: the test drives it from its runtime thread, which also pulls the
- * streams.
+ * posted to the inbox (ADR-0071). The pan, the pitch and the low-pass cutoff of each voice are recorded; the frames
+ * given to {@link #advance(int)} are time, so that a voice of pitch {@code p} moves {@code p} times as many frames of
+ * its sound (rounded down, the remainder kept for the next advance), while its fade counts the frames of time
+ * (ADR-0213). Not thread-safe: the test drives it from its runtime thread, which also pulls the streams.
  * </p>
  *
  * @since 11.0.0
@@ -104,7 +106,8 @@ public final class FakeAudioBackend implements AudioBackend
     }
 
     /**
-     * Moves every playing voice forward; each one that runs out ends and its end is posted to the inbox. A streamed
+     * Moves every playing voice forward, by the frames times its pitch; each one that runs out ends and its end is
+     * posted to the inbox. A streamed
      * voice pulls up to {@code frames} frames from its stream, and runs out when the stream returns fewer frames than
      * asked: a stream that gave exactly its last frame runs out at the next advance, as on a real backend. A looping
      * buffer voice wraps and never runs out; a paused voice does not move; nothing moves while the output is paused.
@@ -129,14 +132,14 @@ public final class FakeAudioBackend implements AudioBackend
             final Voice voice = entry.getValue();
             if (!voice.paused)
             {
-                final long before = voice.played;
                 final int number = entry.getKey().intValue();
-                if (voice.stream == null ? countDown(voice, frames) : pull(voice, frames))
+                final int moved = voice.move(frames);
+                if (voice.stream == null ? countDown(voice, moved) : pull(voice, moved))
                 {
                     iterator.remove();
                     inbox.post(() -> deliver(number));
                 }
-                else if (voice.ramp(voice.played - before))
+                else if (voice.ramp(frames))
                 {
                     inbox.post(() -> deliverFade(number));
                 }
@@ -296,15 +299,54 @@ public final class FakeAudioBackend implements AudioBackend
         fadeListener = listener;
     }
 
+    /**
+     * Returns the pan of a voice.
+     *
+     * @param voice The voice.
+     * @return Its pan, NaN if it is not playing.
+     */
+    public double getPan(int voice)
+    {
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        return playingVoice == null ? Double.NaN : playingVoice.pan;
+    }
+
+    /**
+     * Returns the pitch of a voice.
+     *
+     * @param voice The voice.
+     * @return Its pitch, NaN if it is not playing.
+     */
+    public double getPitch(int voice)
+    {
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        return playingVoice == null ? Double.NaN : playingVoice.pitch;
+    }
+
+    /**
+     * Returns the low-pass cutoff of a voice.
+     *
+     * @param voice The voice.
+     * @return Its cutoff in Hz, {@link Audio#NO_LOW_PASS} for none, NaN if it is not playing.
+     */
+    public double getLowPass(int voice)
+    {
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        return playingVoice == null ? Double.NaN : playingVoice.lowPass;
+    }
+
     @Override
-    public int play(PcmBuffer buffer, double gain, boolean looping)
+    public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
         if (buffer == null)
         {
             throw new IllegalArgumentException("Buffer must not be null");
         }
         checkGain(gain);
-        final int voice = start(new Voice(buffer.getFrames(), null, buffer.getFormat().sampleRate(), gain, looping));
+        checkShape(pan, pitch, lowPass);
+        final Voice state = new Voice(buffer.getFrames(), null, buffer.getFormat().sampleRate(), gain, looping);
+        state.shape(pan, pitch, lowPass);
+        final int voice = start(state);
         if (voice != NO_VOICE)
         {
             played.add(buffer);
@@ -313,14 +355,17 @@ public final class FakeAudioBackend implements AudioBackend
     }
 
     @Override
-    public int play(PcmStream stream, double gain)
+    public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
         if (stream == null)
         {
             throw new IllegalArgumentException("Stream must not be null");
         }
         checkGain(gain);
-        final int voice = start(new Voice(0, stream, stream.getFormat().sampleRate(), gain, false));
+        checkShape(pan, pitch, lowPass);
+        final Voice state = new Voice(0, stream, stream.getFormat().sampleRate(), gain, false);
+        state.shape(pan, pitch, lowPass);
+        final int voice = start(state);
         if (voice != NO_VOICE)
         {
             streams.add(stream);
@@ -359,6 +404,39 @@ public final class FakeAudioBackend implements AudioBackend
         {
             playingVoice.fadeTarget = gain;
             playingVoice.fadeLeft = Math.max(1L, (long) Math.ceil(seconds * playingVoice.rate));
+        }
+    }
+
+    @Override
+    public void setPan(int voice, double pan)
+    {
+        checkShape(pan, Audio.NORMAL_PITCH, Audio.NO_LOW_PASS);
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        if (playingVoice != null)
+        {
+            playingVoice.pan = pan;
+        }
+    }
+
+    @Override
+    public void setPitch(int voice, double pitch)
+    {
+        checkShape(Audio.CENTER_PAN, pitch, Audio.NO_LOW_PASS);
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        if (playingVoice != null)
+        {
+            playingVoice.pitch = pitch;
+        }
+    }
+
+    @Override
+    public void setLowPass(int voice, double cutoff)
+    {
+        checkShape(Audio.CENTER_PAN, Audio.NORMAL_PITCH, cutoff);
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        if (playingVoice != null)
+        {
+            playingVoice.lowPass = cutoff;
         }
     }
 
@@ -417,6 +495,30 @@ public final class FakeAudioBackend implements AudioBackend
         if (!(gain >= 0.0 && gain <= 1.0))
         {
             throw new IllegalArgumentException("Gain outside 0 to 1: " + gain);
+        }
+    }
+
+    /**
+     * Checks a pan, a pitch and a low-pass cutoff.
+     *
+     * @param pan The pan.
+     * @param pitch The pitch.
+     * @param lowPass The cutoff.
+     * @throws IllegalArgumentException If one is NaN or outside its range.
+     */
+    private static void checkShape(double pan, double pitch, double lowPass)
+    {
+        if (!(pan >= Audio.MIN_PAN && pan <= Audio.MAX_PAN))
+        {
+            throw new IllegalArgumentException("Pan outside -1 to 1: " + pan);
+        }
+        if (!(pitch >= Audio.MIN_PITCH && pitch <= Audio.MAX_PITCH))
+        {
+            throw new IllegalArgumentException("Pitch outside 0.5 to 2: " + pitch);
+        }
+        if (Double.isNaN(lowPass) || lowPass <= 0.0)
+        {
+            throw new IllegalArgumentException("Low-pass cutoff not positive: " + lowPass);
         }
     }
 
@@ -576,6 +678,14 @@ public final class FakeAudioBackend implements AudioBackend
         private double fadeTarget;
         /** The frames left of the fade, {@code 0} when not fading. */
         private long fadeLeft;
+        /** The pan. */
+        private double pan = Audio.CENTER_PAN;
+        /** The pitch. */
+        private double pitch = Audio.NORMAL_PITCH;
+        /** The low-pass cutoff, in Hz. */
+        private double lowPass = Audio.NO_LOW_PASS;
+        /** The part of a frame of the sound moved by the previous advances, in {@code [0, 1)}. */
+        private double remainder;
 
         /**
          * Creates the state.
@@ -594,6 +704,34 @@ public final class FakeAudioBackend implements AudioBackend
             this.rate = rate;
             this.gain = gain;
             this.looping = looping;
+        }
+
+        /**
+         * Sets the pan, the pitch and the low-pass cutoff.
+         *
+         * @param voicePan The pan.
+         * @param voicePitch The pitch.
+         * @param voiceLowPass The cutoff.
+         */
+        void shape(double voicePan, double voicePitch, double voiceLowPass)
+        {
+            pan = voicePan;
+            pitch = voicePitch;
+            lowPass = voiceLowPass;
+        }
+
+        /**
+         * Returns the frames of the sound the voice moves in frames of time, at its pitch.
+         *
+         * @param frames The frames of time.
+         * @return The frames of the sound, rounded down, the remainder kept.
+         */
+        int move(int frames)
+        {
+            final double exact = frames * pitch + remainder;
+            final int moved = (int) exact;
+            remainder = exact - moved;
+            return moved;
         }
 
         /**
