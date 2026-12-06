@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.b3dgs.lionengine.Easing;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -146,7 +147,7 @@ final class CameraZoomTest
 
         run(camera, 15, STEP);
 
-        assertEquals(1.0 + ZoomCurve.SMOOTHSTEP.apply(0.25), camera.getZoom(), TOLERANCE);
+        assertEquals(1.0 + Easing.SMOOTHSTEP.apply(0.25), camera.getZoom(), TOLERANCE);
 
         run(camera, 15, STEP);
 
@@ -170,8 +171,11 @@ final class CameraZoomTest
      * @param curve The curve.
      */
     @ParameterizedTest
-    @EnumSource(ZoomCurve.class)
-    void testSameEndAtRates(ZoomCurve curve)
+    @EnumSource(value = Easing.class, mode = EnumSource.Mode.EXCLUDE, names =
+    {
+        "BACK_OUT", "BOUNCE_OUT"
+    })
+    void testSameEndAtRates(Easing curve)
     {
         for (final int rate : new int[]
         {
@@ -207,7 +211,7 @@ final class CameraZoomTest
         final Camera camera = create();
         camera.setPosition(2.0, 3.0);
         camera.capture();
-        camera.zoomTo(2.0, 1.0, ZoomCurve.LINEAR);
+        camera.zoomTo(2.0, 1.0, Easing.LINEAR);
         camera.update(0.5);
 
         assertEquals(1.5, camera.getZoom());
@@ -240,7 +244,7 @@ final class CameraZoomTest
         assertEquals(32.0, camera.getViewTransform(0.0).scale());
         assertEquals(32.0, camera.getViewTransform(1.0).scale());
 
-        camera.zoomTo(9.0, 0.0, ZoomCurve.EASE_IN);
+        camera.zoomTo(9.0, 0.0, Easing.QUAD_IN);
 
         assertEquals(Camera.DEFAULT_ZOOM_MAX, camera.getZoom());
 
@@ -267,8 +271,11 @@ final class CameraZoomTest
      * @param curve The curve.
      */
     @ParameterizedTest
-    @EnumSource(ZoomCurve.class)
-    void testAnchorKeepsPixel(ZoomCurve curve)
+    @EnumSource(value = Easing.class, mode = EnumSource.Mode.EXCLUDE, names =
+    {
+        "BACK_OUT", "BOUNCE_OUT"
+    })
+    void testAnchorKeepsPixel(Easing curve)
     {
         final Camera camera = create();
         camera.zoomTo(4.0, 0.5, curve, 5.0, 2.0);
@@ -298,7 +305,7 @@ final class CameraZoomTest
         camera.setPosition(4.0, 0.0);
         final ViewTransform before = camera.getViewTransform(0.5);
 
-        camera.zoomTo(2.0, 0.0, ZoomCurve.LINEAR, 8.0, 0.0);
+        camera.zoomTo(2.0, 0.0, Easing.LINEAR, 8.0, 0.0);
 
         assertEquals(6.0, camera.getX());
         assertEquals(2.0, camera.getZoom());
@@ -326,7 +333,7 @@ final class CameraZoomTest
         final Camera camera = create();
         camera.getFollow().setLookup(lookup);
         camera.getFollow().start(HERO);
-        camera.zoomTo(3.0, 1.0, ZoomCurve.LINEAR, 10.0, 10.0);
+        camera.zoomTo(3.0, 1.0, Easing.LINEAR, 10.0, 10.0);
         for (int i = 0; i < 30; i++)
         {
             camera.capture();
@@ -370,7 +377,7 @@ final class CameraZoomTest
         camera.getFollow().setLookup(lookup);
         camera.getFollow().start(HERO);
         camera.snap();
-        camera.zoomTo(2.0, 0.0, ZoomCurve.LINEAR, -7.0, 5.0);
+        camera.zoomTo(2.0, 0.0, Easing.LINEAR, -7.0, 5.0);
 
         assertEquals(1.0, camera.getX());
         assertEquals(2.0, camera.getY());
@@ -385,13 +392,13 @@ final class CameraZoomTest
     void testReplacement()
     {
         final Camera camera = create();
-        camera.zoomTo(4.0, 1.0, ZoomCurve.LINEAR, 6.0, 0.0);
+        camera.zoomTo(4.0, 1.0, Easing.LINEAR, 6.0, 0.0);
         run(camera, 30, STEP);
 
         assertEquals(2.5, camera.getZoom(), TOLERANCE);
         final double x = camera.getX();
 
-        camera.zoomTo(1.0, 0.5, ZoomCurve.LINEAR);
+        camera.zoomTo(1.0, 0.5, Easing.LINEAR);
 
         assertEquals(1.0, camera.getZoomTarget());
 
@@ -453,7 +460,7 @@ final class CameraZoomTest
         final Camera camera = create();
         camera.getFollow().setLookup(lookup);
         camera.getFollow().start(HERO);
-        camera.zoomTo(2.0, 1.0, ZoomCurve.LINEAR);
+        camera.zoomTo(2.0, 1.0, Easing.LINEAR);
         camera.capture();
         camera.update(0.5);
         camera.snap();
@@ -481,8 +488,30 @@ final class CameraZoomTest
 
         assertRefused(camera, () -> camera.zoomTo(target, 1.0), "Zoom not positive and finite: " + target);
         assertRefused(camera,
-                      () -> camera.zoomTo(target, 1.0, ZoomCurve.LINEAR, 0.0, 0.0),
+                      () -> camera.zoomTo(target, 1.0, Easing.LINEAR, 0.0, 0.0),
                       "Zoom not positive and finite: " + target);
+    }
+
+    /**
+     * The default curve is {@link Easing#SMOOTHSTEP} (ADR-0029, ADR-0034), and a curve that leaves the range of its
+     * endpoints is refused, nothing changed (ADR-0194).
+     *
+     * @param curve The curve.
+     */
+    @ParameterizedTest
+    @EnumSource(value = Easing.class, names =
+    {
+        "BACK_OUT", "BOUNCE_OUT"
+    })
+    void testRefusedOvershootingCurve(Easing curve)
+    {
+        assertEquals(Easing.SMOOTHSTEP, Camera.DEFAULT_ZOOM_CURVE);
+
+        final Camera camera = create();
+        final String message = "Zoom curve leaves the range of its endpoints: " + curve;
+
+        assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, curve), message);
+        assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, curve, 0.0, 0.0), message);
     }
 
     /**
@@ -511,15 +540,15 @@ final class CameraZoomTest
     void testRefusedCurveAndAnchor()
     {
         final Camera camera = create();
-        camera.zoomTo(3.0, 1.0, ZoomCurve.EASE_OUT, 1.0, 1.0);
+        camera.zoomTo(3.0, 1.0, Easing.QUAD_OUT, 1.0, 1.0);
         run(camera, 2, STEP);
 
         assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, null), "Zoom curve null");
         assertRefused(camera,
-                      () -> camera.zoomTo(2.0, 1.0, ZoomCurve.LINEAR, Double.NaN, 0.0),
+                      () -> camera.zoomTo(2.0, 1.0, Easing.LINEAR, Double.NaN, 0.0),
                       "Zoom anchor not finite: NaN, 0.0");
         assertRefused(camera,
-                      () -> camera.zoomTo(2.0, 1.0, ZoomCurve.LINEAR, 0.0, Double.POSITIVE_INFINITY),
+                      () -> camera.zoomTo(2.0, 1.0, Easing.LINEAR, 0.0, Double.POSITIVE_INFINITY),
                       "Zoom anchor not finite: 0.0, Infinity");
     }
 
@@ -536,7 +565,7 @@ final class CameraZoomTest
         camera.capture();
 
         assertRefused(camera,
-                      () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, ZoomCurve.LINEAR, -1.0E308, 0.0),
+                      () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, Easing.LINEAR, -1.0E308, 0.0),
                       "Camera position not finite: Infinity, 0.0");
 
         camera.setPosition(0.0, 0.0);
@@ -544,10 +573,10 @@ final class CameraZoomTest
         camera.setPosition(1.0E308, 0.0);
 
         assertRefused(camera,
-                      () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, ZoomCurve.LINEAR, 0.0, 0.0),
+                      () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, Easing.LINEAR, 0.0, 0.0),
                       "Camera position not finite: Infinity, 0.0");
 
-        camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 1.0, ZoomCurve.LINEAR, 0.0, 0.0);
+        camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 1.0, Easing.LINEAR, 0.0, 0.0);
 
         assertThrows(IllegalArgumentException.class, () -> camera.update(0.5));
         assertEquals(Camera.DEFAULT_ZOOM_MAX, camera.getZoom());

@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.b3dgs.lionengine.Easing;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -343,7 +344,7 @@ final class CameraBoundsTest
         final Camera camera = new Camera(320, 240, VIEW_WIDTH);
         camera.setBounds(0.0, 0.0, 40.0, 30.0);
         camera.setPosition(halfWidth(1.0), halfHeight(1.0));
-        camera.zoomTo(0.5, 0.5, ZoomCurve.LINEAR);
+        camera.zoomTo(0.5, 0.5, Easing.LINEAR);
 
         while (camera.isZooming())
         {
@@ -357,7 +358,7 @@ final class CameraBoundsTest
         camera.setPosition(0.0, 0.0);
         step(camera);
         assertCenter(halfWidth(1.0), halfHeight(1.0), camera);
-        camera.zoomTo(0.5, 0.5, ZoomCurve.SMOOTHSTEP, 2.0, 2.0);
+        camera.zoomTo(0.5, 0.5, Easing.SMOOTHSTEP, 2.0, 2.0);
         while (camera.isZooming())
         {
             step(camera);
@@ -375,7 +376,7 @@ final class CameraBoundsTest
     {
         final Camera camera = create();
         camera.setPosition(10.0, 7.5);
-        camera.zoomTo(3.0, 0.5, ZoomCurve.EASE_OUT, 0.0, 0.0);
+        camera.zoomTo(3.0, 0.5, Easing.QUAD_OUT, 0.0, 0.0);
         while (camera.isZooming())
         {
             step(camera);

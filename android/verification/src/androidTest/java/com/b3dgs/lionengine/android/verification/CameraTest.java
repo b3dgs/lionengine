@@ -26,11 +26,11 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
 import com.b3dgs.lionengine.camera.ViewRectangle;
 import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.camera.ZoomCurve;
 
 /**
  * Runs {@code camera} on Android API 26 (ADR-0044): the scale, the view transform and the view rectangle at the zoom
@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.camera.ZoomCurve;
  * shake winning, the reseed at the next shake and picking without the shake; the bounds clamp on the edges, centered
  * on smaller bounds and with the zoom of each step, the shake shown outside the bounds, the dead zone with its
  * smoothing, the follow offset and the snap ignoring the zone. Expected values are the ones of the JVM tests of
- * {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, ZoomCurveTest, CameraShakeTest,
+ * {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, EasingTest, CameraShakeTest,
  * CameraBoundsTest, CameraDeadZoneTest, ViewTransformTest, ViewRectangleTest).
  */
 @RunWith(AndroidJUnit4.class)
@@ -375,13 +375,17 @@ public final class CameraTest
     @Test
     public void testZoomAnimation()
     {
-        assertEquals(0.15625, ZoomCurve.SMOOTHSTEP.apply(0.25), EXACT);
-        assertEquals(0.5, ZoomCurve.SMOOTHSTEP.apply(0.5), EXACT);
-        assertEquals(0.5625, ZoomCurve.EASE_IN.apply(0.75), EXACT);
-        assertEquals(0.4375, ZoomCurve.EASE_OUT.apply(0.25), EXACT);
-        assertEquals(0.75, ZoomCurve.LINEAR.apply(0.75), EXACT);
-        for (final ZoomCurve curve : ZoomCurve.values())
+        assertEquals(0.15625, Easing.SMOOTHSTEP.apply(0.25), EXACT);
+        assertEquals(0.5, Easing.SMOOTHSTEP.apply(0.5), EXACT);
+        assertEquals(0.5625, Easing.QUAD_IN.apply(0.75), EXACT);
+        assertEquals(0.4375, Easing.QUAD_OUT.apply(0.25), EXACT);
+        assertEquals(0.75, Easing.LINEAR.apply(0.75), EXACT);
+        for (final Easing curve : Easing.values())
         {
+            if (!curve.isMonotone())
+            {
+                continue;
+            }
             for (final int rate : new int[]
             {
                 30, 60, 120
@@ -407,7 +411,7 @@ public final class CameraTest
         final Camera camera = create();
         camera.setPosition(2.0, 3.0);
         camera.capture();
-        camera.zoomTo(2.0, 1.0, ZoomCurve.LINEAR);
+        camera.zoomTo(2.0, 1.0, Easing.LINEAR);
         camera.update(0.5);
 
         assertEquals(new ViewTransform(20.0, 120.0, 180.0), camera.getViewTransform(0.5));
@@ -422,7 +426,7 @@ public final class CameraTest
     public void testZoomAnchor()
     {
         final Camera camera = create();
-        camera.zoomTo(4.0, 0.5, ZoomCurve.SMOOTHSTEP, 5.0, 2.0);
+        camera.zoomTo(4.0, 0.5, Easing.SMOOTHSTEP, 5.0, 2.0);
         for (int i = 0; i < 30; i++)
         {
             step(camera, 1, 1.0 / 60.0);
@@ -445,14 +449,14 @@ public final class CameraTest
         final Camera following = create();
         following.getFollow().setLookup((key, position) -> locate(hero, key, position));
         following.getFollow().start(HERO);
-        following.zoomTo(4.0, 1.0, ZoomCurve.LINEAR, 10.0, 10.0);
+        following.zoomTo(4.0, 1.0, Easing.LINEAR, 10.0, 10.0);
         step(following, 30, 1.0 / 60.0);
 
         assertEquals(1.0, following.getX(), EXACT);
         assertEquals(1.0, following.getY(), EXACT);
         assertEquals(2.5, following.getZoom(), TOLERANCE);
 
-        following.zoomTo(1.0, 0.5, ZoomCurve.LINEAR);
+        following.zoomTo(1.0, 0.5, Easing.LINEAR);
         step(following, 15, 1.0 / 60.0);
 
         assertEquals(1.75, following.getZoom(), TOLERANCE);
@@ -554,7 +558,7 @@ public final class CameraTest
         camera.setBounds(0.0, 0.0, 40.0, 30.0);
         camera.setPosition(0.0, 0.0);
         camera.update(1.0 / 60.0);
-        camera.zoomTo(0.5, 0.5, ZoomCurve.LINEAR);
+        camera.zoomTo(0.5, 0.5, Easing.LINEAR);
         while (camera.isZooming())
         {
             camera.capture();

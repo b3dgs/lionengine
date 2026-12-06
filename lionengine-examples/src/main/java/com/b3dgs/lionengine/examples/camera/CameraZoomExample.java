@@ -16,9 +16,9 @@
  */
 package com.b3dgs.lionengine.examples.camera;
 
+import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.camera.ZoomCurve;
 
 /**
  * A camera zooming towards a hero, its anchor, then back out on its center (REQ-CAM-002, ADR-0017, ADR-0029, ADR-0034,
@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.camera.ZoomCurve;
  * {@link Camera#capture()} then {@link Camera#update(double)}; each frame reads the view transform with the
  * {@code alpha} of the loop. The hero stays on its pixel in every frame, and the animation ends on step
  * {@code 0.5 * 60 = 30}, with the center moved to {@code (11, 3.25)}. Then the game zooms back to {@code 1} over
- * {@link #ZOOM_OUT_SECONDS} s with {@link ZoomCurve#EASE_OUT}, pivoting on the center, which does not move. Headless.
+ * {@link #ZOOM_OUT_SECONDS} s with {@link Easing#QUAD_OUT}, pivoting on the center, which does not move. Headless.
  * </p>
  *
  * @since 11.0.0
@@ -102,7 +102,7 @@ public final class CameraZoomExample
         final double zoomedX = camera.getX();
         final double zoomedY = camera.getY();
 
-        camera.zoomTo(Camera.DEFAULT_ZOOM, ZOOM_OUT_SECONDS, ZoomCurve.EASE_OUT);
+        camera.zoomTo(Camera.DEFAULT_ZOOM, ZOOM_OUT_SECONDS, Easing.QUAD_OUT);
         int outSteps = 0;
         while (camera.isZooming())
         {

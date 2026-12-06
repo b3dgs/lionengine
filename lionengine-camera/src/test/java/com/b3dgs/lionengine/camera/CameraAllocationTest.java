@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.b3dgs.lionengine.Easing;
 import java.lang.management.ManagementFactory;
 
 import org.junit.jupiter.api.Test;
@@ -165,7 +166,7 @@ final class CameraAllocationTest
     void testZoomAnimationAllocatesNothing()
     {
         final Camera camera = new Camera(320, 240, 20.0);
-        final ZoomCurve[] curves = ZoomCurve.values();
+        final Easing[] curves = Easing.values();
         final long[] total = new long[1];
 
         final long allocated = measureSteadyState(s ->

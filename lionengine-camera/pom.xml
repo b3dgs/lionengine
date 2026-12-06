@@ -15,4 +15,12 @@
     <properties>
         <radial.base-package>com.b3dgs.lionengine.camera</radial.base-package>
     </properties>
+    <dependencies>
+        <!-- Easing of the zoom animation (ADR-0194 decision 4). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
 </project>

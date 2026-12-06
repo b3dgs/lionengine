@@ -236,6 +236,17 @@ public enum Easing
     }
 
     /**
+     * Tells whether the curve never decreases and stays in [0, 1], so that a change between two values never leaves
+     * the range of its endpoints.
+     *
+     * @return {@code false} for {@link #BACK_OUT} and {@link #BOUNCE_OUT}, {@code true} for every other curve.
+     */
+    public boolean isMonotone()
+    {
+        return this != BACK_OUT && this != BOUNCE_OUT;
+    }
+
+    /**
      * Returns the fraction of the change reached at a fraction of the duration, without check.
      *
      * @param t The fraction of the duration, in ]0, 1[.

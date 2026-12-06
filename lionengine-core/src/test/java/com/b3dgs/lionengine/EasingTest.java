@@ -128,6 +128,18 @@ final class EasingTest
     }
 
     /**
+     * Only {@link Easing#BACK_OUT} and {@link Easing#BOUNCE_OUT} are not monotone.
+     *
+     * @param easing The curve.
+     */
+    @ParameterizedTest
+    @EnumSource(Easing.class)
+    void testIsMonotone(Easing easing)
+    {
+        assertEquals(easing != Easing.BACK_OUT && easing != Easing.BOUNCE_OUT, easing.isMonotone());
+    }
+
+    /**
      * A fraction outside [0, 1], infinite or {@code NaN} is refused by every curve.
      *
      * @param easing The curve.
