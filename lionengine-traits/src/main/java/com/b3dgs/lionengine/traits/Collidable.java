@@ -17,23 +17,28 @@
 
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.physics.Box;
 
 /**
- * Standard trait: the collision box of an object, its layers and the layers it collides with (REQ-STD-005,
- * REQ-STD-010, ADR-0011, ADR-0013, ADR-0014, ADR-0030, ADR-0034, ADR-0082).
+ * Standard trait: the collision shape of an object, a box or a circle, its layers and the layers it collides with
+ * (REQ-STD-005, REQ-STD-010, REQ-STD-014, ADR-0011, ADR-0013, ADR-0014, ADR-0030, ADR-0034, ADR-0082, ADR-0210).
  *
  * <p>
  * Data only, no logic. Fields:
  * </p>
  * <ul>
+ * <li>the shape kind ({@link #isCircle()}): an axis-aligned box, the default, set by {@link #setSize(double, double)},
+ * or a circle, set by {@link #setRadius(double)};</li>
  * <li>the box size ({@link #getWidth()}, {@link #getHeight()}), the full width and height of an axis-aligned box, in
- * meters, positive or zero, finite, {@code double};</li>
- * <li>the offset of the box center from the position of the {@link Transformable} ({@link #getOffsetX()},
- * {@link #getOffsetY()}), in meters, Y up, finite, {@code double}: the box center is
+ * meters, positive or zero, finite, {@code double}; for a circle, the bounding box: both twice the radius;</li>
+ * <li>the circle radius ({@link #getRadius()}), in meters, positive or zero, finite, {@code double}; {@code 0} for a
+ * box;</li>
+ * <li>the offset of the shape center from the position of the {@link Transformable} ({@link #getOffsetX()},
+ * {@link #getOffsetY()}), in meters, Y up, finite, {@code double}: the center of the box or the circle is
  * {@code (x + offsetX, y + offsetY)};</li>
  * <li>the layer ({@link #getLayer()}), an {@code int} bit set: the layers the object is in, one bit per layer, 32
  * layers;</li>
@@ -54,6 +59,12 @@ import com.b3dgs.lionengine.physics.Box;
  * </p>
  *
  * <p>
+ * A circle collides with the other objects by its exact shape (the strict tests of
+ * {@link com.b3dgs.lionengine.physics.Circle}), and with the solid tiles and the platforms by its bounding box: it is
+ * pushed out of a tile as a box of its diameter, without rounded corners (ADR-0210).
+ * </p>
+ *
+ * <p>
  * Interactions: {@link CollisionSystem} (slot {@value CollisionSystem#SLOT}) finds the overlapping pairs of the objects
  * having a {@link Collidable} and a {@link Transformable}, after {@link MovementSystem} has moved them, and reports
  * the pairs that start and stop overlapping to its {@link CollisionListener}s. Object versus object is detection only:
@@ -63,7 +74,7 @@ import com.b3dgs.lionengine.physics.Box;
  * </p>
  *
  * <p>
- * Memory: 56 bytes per instance on the desktop JVM (64-bit HotSpot, compressed class pointers), measured with the
+ * Memory: 64 bytes per instance on the desktop JVM (64-bit HotSpot, compressed class pointers), measured with the
  * per-thread allocation counter by {@code TraitMemoryTest} (ADR-0034); the pool also holds one reference per instance.
  * </p>
  *
@@ -78,6 +89,12 @@ public final class Collidable
 
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
+    /** Parameter of the radius. */
+    private static final String PARAMETER_RADIUS = "radius";
+    /** Parameter of the width. */
+    private static final String PARAMETER_WIDTH = "width";
+    /** Parameter of the height. */
+    private static final String PARAMETER_HEIGHT = "height";
 
     /**
      * The trait type to register in a world: creates instances in the reset state, and resets them to it on removal.
@@ -94,13 +111,7 @@ public final class Collidable
         @Override
         public void reset(Collidable trait)
         {
-            trait.width = 0.0;
-            trait.height = 0.0;
-            trait.offsetX = 0.0;
-            trait.offsetY = 0.0;
-            trait.layer = DEFAULT_LAYER;
-            trait.mask = ALL_LAYERS;
-            trait.trigger = false;
+            trait.reset();
         }
     };
 
@@ -110,7 +121,8 @@ public final class Collidable
      * {@link TraitFactoryRegistry}.
      *
      * <p>
-     * Parameters: {@code width} and {@code height} (m, positive or zero, finite, required), {@code offsetX} and
+     * Parameters: {@code width} and {@code height} (m, positive or zero, finite, required for a box), or instead
+     * {@code radius} (m, positive or zero, finite, for a circle; refused with a width or a height), {@code offsetX} and
      * {@code offsetY} (m, finite, {@code 0} by default), {@code layer} (an {@code int} bit set,
      * {@value #DEFAULT_LAYER} by default), {@code mask} (an {@code int} bit set, {@value #ALL_LAYERS} for every layer
      * by default; a bit 31 is the negative value) and {@code trigger} (boolean, {@code false} by default).
@@ -119,8 +131,7 @@ public final class Collidable
      */
     public static final TraitFactory<Collidable> FACTORY = parameters ->
     {
-        final double readWidth = Parameters.positive(parameters, "width");
-        final double readHeight = Parameters.positive(parameters, "height");
+        final double[] readShape = readShape(parameters);
         final double readOffsetX = Parameters.finite(parameters, "offsetX", 0.0);
         final double readOffsetY = Parameters.finite(parameters, "offsetY", 0.0);
         final int readLayer = parameters.getInt("layer", DEFAULT_LAYER);
@@ -128,7 +139,7 @@ public final class Collidable
         final boolean readTrigger = parameters.getBoolean("trigger", false);
         return trait ->
         {
-            trait.setSize(readWidth, readHeight);
+            trait.setShape(readShape);
             trait.setOffset(readOffsetX, readOffsetY);
             trait.setLayer(readLayer);
             trait.setMask(readMask);
@@ -136,10 +147,14 @@ public final class Collidable
         };
     };
 
-    /** Full box width, in meters. */
+    /** Full box width, in meters, twice the radius for a circle. */
     private double width;
-    /** Full box height, in meters. */
+    /** Full box height, in meters, twice the radius for a circle. */
     private double height;
+    /** Circle radius, in meters, {@code 0} for a box. */
+    private double radius;
+    /** Circle flag. */
+    private boolean circle;
     /** Horizontal offset of the box center from the position, in meters. */
     private double offsetX;
     /** Vertical offset of the box center from the position, in meters, Y up. */
@@ -163,7 +178,7 @@ public final class Collidable
     /**
      * Returns the box width.
      *
-     * @return The full width of the box, in meters, positive or zero.
+     * @return The full width of the box, in meters, positive or zero; twice the radius for a circle.
      */
     public double getWidth()
     {
@@ -173,7 +188,7 @@ public final class Collidable
     /**
      * Returns the box height.
      *
-     * @return The full height of the box, in meters, positive or zero.
+     * @return The full height of the box, in meters, positive or zero; twice the radius for a circle.
      */
     public double getHeight()
     {
@@ -181,11 +196,11 @@ public final class Collidable
     }
 
     /**
-     * Sets the box size.
+     * Sets the box size: the shape becomes a box, its radius {@code 0}.
      *
      * @param width The full width of the box, in meters, positive or zero, finite.
      * @param height The full height of the box, in meters, positive or zero, finite.
-     * @throws IllegalArgumentException If a size is negative, infinite or not a number; the size is left unchanged.
+     * @throws IllegalArgumentException If a size is negative, infinite or not a number; the shape is left unchanged.
      */
     public void setSize(double width, double height)
     {
@@ -198,6 +213,51 @@ public final class Collidable
         }
         this.width = width;
         this.height = height;
+        radius = 0.0;
+        circle = false;
+    }
+
+    /**
+     * Tells whether the shape is a circle.
+     *
+     * @return {@code true} for a circle ({@link #setRadius(double)}), {@code false} for a box (the default).
+     * @since 11.0.0
+     */
+    public boolean isCircle()
+    {
+        return circle;
+    }
+
+    /**
+     * Returns the circle radius.
+     *
+     * @return The radius, in meters, positive or zero; {@code 0} for a box.
+     * @since 11.0.0
+     */
+    public double getRadius()
+    {
+        return radius;
+    }
+
+    /**
+     * Sets the circle radius: the shape becomes a circle, its width and height twice the radius (its bounding box).
+     *
+     * @param radius The radius, in meters, positive or zero, finite, and twice it finite.
+     * @throws IllegalArgumentException If the radius is negative, infinite or not a number, or twice it is infinite;
+     *             the shape is left unchanged.
+     * @since 11.0.0
+     */
+    public void setRadius(double radius)
+    {
+        final double diameter = radius * 2.0;
+        if (!isSize(radius) || !isSize(diameter))
+        {
+            throw new IllegalArgumentException("Collidable radius is negative or not finite: " + radius);
+        }
+        this.radius = radius;
+        width = diameter;
+        height = diameter;
+        circle = true;
     }
 
     /**
@@ -298,6 +358,75 @@ public final class Collidable
     }
 
     /**
+     * Resets the fields: a box of size {@code 0} on the position, layer {@link #DEFAULT_LAYER}, mask
+     * {@link #ALL_LAYERS}, not a trigger.
+     */
+    private void reset()
+    {
+        width = 0.0;
+        height = 0.0;
+        radius = 0.0;
+        circle = false;
+        offsetX = 0.0;
+        offsetY = 0.0;
+        layer = DEFAULT_LAYER;
+        mask = ALL_LAYERS;
+        trigger = false;
+    }
+
+    /**
+     * Reads the shape: the radius of a circle, refused with a width or a height, or the size of a box.
+     *
+     * @param parameters The parameter object.
+     * @return The radius, positive or zero, then {@link Double#NaN} twice for a circle; {@link Double#NaN}, then the
+     *         width and the height for a box.
+     */
+    private static double[] readShape(Configuration parameters)
+    {
+        final double read = Parameters.positive(parameters, PARAMETER_RADIUS, Double.NaN);
+        final double[] shape;
+        if (Double.isNaN(read))
+        {
+            shape = new double[]
+            {
+                Double.NaN,
+                Parameters.positive(parameters, PARAMETER_WIDTH),
+                Parameters.positive(parameters, PARAMETER_HEIGHT)
+            };
+        }
+        else if (Double.isNaN(parameters.getDouble(PARAMETER_WIDTH, Double.NaN))
+                 && Double.isNaN(parameters.getDouble(PARAMETER_HEIGHT, Double.NaN)))
+        {
+            shape = new double[]
+            {
+                read, Double.NaN, Double.NaN
+            };
+        }
+        else
+        {
+            throw parameters.createError(PARAMETER_RADIUS, "A radius with a width or a height");
+        }
+        return shape;
+    }
+
+    /**
+     * Sets the shape read by {@link #readShape(Configuration)}.
+     *
+     * @param shape The radius, the width and the height, the radius {@link Double#NaN} for a box.
+     */
+    private void setShape(double[] shape)
+    {
+        if (Double.isNaN(shape[0]))
+        {
+            setSize(shape[1], shape[2]);
+        }
+        else
+        {
+            setRadius(shape[0]);
+        }
+    }
+
+    /**
      * Tells whether a value is a valid box size.
      *
      * @param size The size.
@@ -320,7 +449,7 @@ public final class Collidable
     }
 
     /**
-     * Writes the world box of the object.
+     * Writes the world box of the object, the bounding box of a circle.
      *
      * @param transformable The position of the object.
      * @param box The box receiving the center {@code (x + offsetX, y + offsetY)} and the size.

@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -34,7 +35,8 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Tests of {@link BroadPhase}: the pairs against a brute-force reference on random boxes, each pair once, edges,
- * growth, determinism and validation (REQ-PHYS-001, REQ-STD-005, ADR-0030, ADR-0082).
+ * growth, determinism and validation; the area query against a brute-force reference (REQ-PHYS-001, REQ-PHYS-002,
+ * REQ-STD-005, REQ-STD-015, ADR-0030, ADR-0082, ADR-0210).
  */
 final class BroadPhaseTest
 {
@@ -75,6 +77,92 @@ final class BroadPhaseTest
             assertEquals(pairs, broadPhase.getPairCount());
             assertEquals(bruteForce(boxes), found(broadPhase));
         }
+    }
+
+    /**
+     * On random boxes and random areas (degenerate ones included), the query finds exactly the boxes the brute-force
+     * comparison finds, each once, and counts them beyond a short buffer.
+     *
+     * @param cellSize The cell size, in meters.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        0.25, 1.0, 2.0, 5.0, 100.0
+    })
+    void testQueryAgainstBruteForce(double cellSize)
+    {
+        final RandomSource random = new RandomSource(SEED);
+        final BroadPhase broadPhase = new BroadPhase(cellSize, 1);
+        final int[] results = new int[256];
+        final int[] shortResults = new int[2];
+        for (int scene = 0; scene < SCENES; scene++)
+        {
+            final Box[] boxes = randomBoxes(random, 1 + random.nextInt(200));
+            broadPhase.clear();
+            for (final Box box : boxes)
+            {
+                broadPhase.add(box);
+            }
+            for (int q = 0; q < 50; q++)
+            {
+                final Box area = randomBoxes(random, 1)[0];
+                if (q % 5 == 0)
+                {
+                    area.set(area.getX(), area.getY(), 0.0, area.getHeight() * 4.0);
+                }
+                final Set<Integer> expected = new TreeSet<>();
+                for (int i = 0; i < boxes.length; i++)
+                {
+                    if (boxes[i].overlaps(area))
+                    {
+                        expected.add(Integer.valueOf(i));
+                    }
+                }
+
+                final int count = broadPhase.query(area, results);
+
+                final Set<Integer> actual = new TreeSet<>();
+                for (int i = 0; i < count; i++)
+                {
+                    actual.add(Integer.valueOf(results[i]));
+                }
+                assertEquals(expected, actual, area.toString());
+                assertEquals(expected.size(), count, area.toString());
+                assertEquals(count, broadPhase.query(area, shortResults));
+            }
+        }
+    }
+
+    /**
+     * The query refuses a {@code null} area or result array, finds nothing in an empty broad phase, and still finds
+     * each box once when its mark counter wraps.
+     *
+     * @throws ReflectiveOperationException If the counter cannot be set.
+     */
+    @Test
+    void testQueryChecksAndWrap() throws ReflectiveOperationException
+    {
+        final BroadPhase broadPhase = new BroadPhase(1.0, 1);
+        final Box area = new Box(0.0, 0.0, 10.0, 10.0);
+        final int[] results = new int[4];
+
+        assertThrows(IllegalArgumentException.class, () -> broadPhase.query(null, results));
+        assertThrows(IllegalArgumentException.class, () -> broadPhase.query(area, null));
+        assertEquals(0, broadPhase.query(area, results));
+
+        broadPhase.add(new Box(0.0, 0.0, 3.0, 3.0));
+        broadPhase.add(new Box(9.0, 9.0, 1.0, 1.0));
+        assertEquals(1, broadPhase.query(area, results));
+        assertEquals(0, results[0]);
+        final Field query = BroadPhase.class.getDeclaredField("query");
+        query.setAccessible(true);
+        query.setInt(broadPhase, -1);
+
+        assertEquals(1, broadPhase.query(area, results));
+        assertEquals(1, query.getInt(broadPhase));
+        assertEquals(1, broadPhase.query(area, results));
+        assertEquals(0, broadPhase.query(new Box(5.0, 5.0, 1.0, 1.0), results));
     }
 
     /**
