@@ -1,0 +1,2 @@
+index: - [`ADR-0025`](0025-filter-implementation-shaders-and-display-settings.md) — Own filter implementations, common GLSL/GLSL ES shaders through `resources`, display settings persistence left to the game, HiDPI constraint (accepted 2026-11-23, issue #882).
+resolution: | [ADR-0025](decisions/0025-filter-implementation-shaders-and-display-settings.md) filter implementation, shaders, display settings persistence, HiDPI constraint | OQ-093, OQ-094, OQ-095 (OQ-096 constraint; OQ-096 resolved later by ADR-0043) | OQ-159 | #882 |

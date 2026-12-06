@@ -1,0 +1,2 @@
+index: - [`ADR-0143`](0143-showcase-crt-on-the-awt-platform-and-in-fox-hop.md) — The showcase CRT setting on the AWT platform too (the CPU CRT of `render-awt`) and in Fox Hop (a `CRT` page in its options), for every launch through `DesktopLauncher`; supersedes the LWJGL-only part of ADR-0138; `ACCEPTED`.
+supersession: | [`ADR-0143`](0143-showcase-crt-on-the-awt-platform-and-in-fox-hop.md) | [`ADR-0138`](0138-showcase-on-the-lwjgl-platform-with-gamepads-and-crt.md) decision 3 (in part) | the CRT offered on the LWJGL platform only |

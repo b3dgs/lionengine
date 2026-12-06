@@ -1,0 +1,2 @@
+index: - [`ADR-0043`](0043-display-v11-scope-default-monitor-device-pixels.md) — Display scope of version 11: default monitor, sizes in device pixels, no monitor selection (accepted 2026-11-23, owner answer).
+resolution: | [ADR-0043](decisions/0043-display-v11-scope-default-monitor-device-pixels.md) display scope of version 11: default monitor, device pixels | OQ-096 | — | owner answer of 2026-11-23 |

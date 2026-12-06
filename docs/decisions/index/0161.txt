@@ -1,0 +1,2 @@
+index: - [`ADR-0161`](0161-pointer-moves-merged-into-one-event-per-pointer.md) — Pointer moves merged into one event per pointer (review follow-ups, batch 4): a fast mouse cannot fill the event ring and make a press drop; a move after an exit or a connection change is not merged; supersedes part of ADR-0098 decision 6.
+supersession: | [`ADR-0161`](0161-pointer-moves-merged-into-one-event-per-pointer.md) | [`ADR-0098`](0098-input-analog-values-dead-zone-and-pointer-positions.md) decision 6 (in part) | the pointer moves sharing the event ring with the other kinds |

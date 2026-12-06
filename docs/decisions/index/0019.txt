@@ -1,0 +1,2 @@
+index: - [`ADR-0019`](0019-loading-resource-policy-and-memory.md) — Synchronous-first loading with opt-in asynchronous contract, explicit reference-counted resources, hot-path memory policy (accepted 2026-11-22, issue #877).
+resolution: | [ADR-0019](decisions/0019-loading-resource-policy-and-memory.md) loading, resource policy, memory | OQ-031, OQ-032, OQ-033 | OQ-153 | #877 |

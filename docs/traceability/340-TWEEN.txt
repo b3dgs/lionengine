@@ -1,0 +1,3 @@
+| REQ-TWEEN-001 | Must | VALIDATED | ADR-0194 | `Easing` (`core`) | `EasingTest` (ends, the values at 0.25, 0.5 and 0.75, monotony and range, each refusal), `TweenAllocationTest` | batch 1 of `features/timing-and-tweens.md` done (2026-12-05) |
+| REQ-TWEEN-002 | Must | VALIDATED | ADR-0194 | `Tween` (`core`), `TweenExample` | `TweenTest` (exact end, the split of the time, zero duration, restart, finished tween, refusals), `TweenAllocationTest`, `TweenExampleTest` | batch 1 done (2026-12-05) |
+| REQ-TWEEN-003 | Must | VALIDATED | ADR-0194 | `Timer` (`core`), `TimerExample` | `TimerTest` (3.5 periods fire 3 and keep 0.5, one-shot, stopped, finished and zero steps, restart, cap, refusals), `TimerAllocationTest`, `TimerExampleTest` | batch 2 done (2026-12-06) |

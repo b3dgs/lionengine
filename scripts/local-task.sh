@@ -128,7 +128,7 @@ entry="$repo_root/docs/local-agent-entry.md"
 [ -f "$entry" ] || fail "missing $entry"
 
 tools='Read,Edit,Write,Glob,Grep,Bash'
-allowed_tools='Read,Edit,Write,Glob,Grep,Bash(mvn -B:*),Bash(python3 -I scripts/check-docs.py),Bash(python3 -I scripts/check-modules.py),Bash(python3 -I scripts/check-api-index.py),Bash(python3 -I scripts/check-provenance.py),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*)'
+allowed_tools='Read,Edit,Write,Glob,Grep,Bash(mvn -B:*),Bash(python3 -I scripts/check-docs.py),Bash(python3 -I scripts/check-modules.py),Bash(python3 -I scripts/check-api-index.py),Bash(python3 -I scripts/check-provenance.py),Bash(python3 -I scripts/generate-docs.py),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*)'
 disallowed_tools='Bash(git push:*),Bash(git checkout:*),Bash(git switch:*),Bash(git reset:*),Bash(git rebase:*),Bash(git worktree:*),WebFetch,WebSearch'
 # The attribution block changes at every request and would defeat the prompt cache of a local server.
 settings='{"env":{"CLAUDE_CODE_ATTRIBUTION_HEADER":"0","CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":"1"}}'

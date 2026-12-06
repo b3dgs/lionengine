@@ -1,0 +1,1 @@
+open: | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |

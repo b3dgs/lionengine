@@ -1,0 +1,1 @@
+index: - [`ADR-0157`](0157-trait-reader-over-a-query.md) — Trait reader (`OQ-197`, point 3): `TraitStorage.createReader(query)` checks once that the query includes the type, `TraitReader.get(position)` then reads without checking the object again; the standard systems use it (a standard step about a quarter shorter on the desktop reference); the checked access by ID stays.

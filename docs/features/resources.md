@@ -71,3 +71,13 @@ All batches are implemented. Batch 4 for `resources-archive` (2026-12-06, [ADR-0
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example (memory provider overriding a file provider; `ArchiveExample` for the archive); API-index entry.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 60
+phase: 1
+modules: `resources`, `resources-*`
+requirements: REQ-RES-*
+batches: 5
+done: 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `resources-archive`), 5 (2026-12-01, ADR-0140)
+remaining: none
+-->

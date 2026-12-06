@@ -111,3 +111,13 @@ Pixels, Hz, bits; world units unchanged. Own value types with `int` fields only.
 - [x] Headless example (list capabilities, request a mode, print the effective result), API-index entry, traceability updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 110
+phase: 2
+modules: `platform-api`, `platform-awt`, `render-api`
+requirements: REQ-DISPLAY-*
+batches: 5
+done: 1 (2026-11-26, #938), 2 (2026-11-26, #939), 3 (2026-11-26, #940), 4 (2026-11-26, #941), 5 (2026-11-30, ADR-0102); Java2D pipeline on Windows (2026-12-03, ADR-0165)
+remaining: none
+-->

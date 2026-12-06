@@ -16,8 +16,11 @@ Checks:
   6. every document under docs/ declares a Status line near its top;
   7. every feature page of docs/features/ is linked from docs/engine-features.md;
   8. no French accented character in the checked Markdown files (AGENTS.md section 0:
-     repository content is English whatever the language of the request).
+     repository content is English whatever the language of the request);
+  9. every generated region of the shared documents is valid and equal to what its sources give
+     (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails.
 """
+import importlib.util
 import os
 import re
 import sys
@@ -41,6 +44,16 @@ ADR_REF = re.compile(r"ADR-(\d{4})")
 STATUS = re.compile(r"^(\*\*)?(- )?Status:", re.M)
 # Accented letters that French uses and English documentation does not (AGENTS.md section 0).
 FRENCH_ACCENT = re.compile("[àâäçéèêëîïôöùûüÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ]")
+
+
+def load_generator():
+    """Load scripts/generate-docs.py from the folder of this script (python3 -I keeps it off sys.path)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generate-docs.py")
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("generate_docs", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def read(path):
@@ -160,6 +173,9 @@ def main(root):
                     f"French accented character(s) {''.join(found)} in {rel(path)}:{number} "
                     "(repository content is English, AGENTS.md section 0)"
                 )
+
+    # 9: generated regions (ADR-0218)
+    errors.extend(load_generator().check(root))
 
     if errors:
         print(f"{len(errors)} problem(s) found:")

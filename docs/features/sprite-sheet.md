@@ -107,3 +107,13 @@ Pixels. The PNG decoder uses `java.util.zip.Inflater` (verified on the Android m
 - [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002).
 - [x] No forbidden coupling (REQ-CORE-005).
 - [x] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 80
+phase: 2
+modules: `graphics`
+requirements: REQ-SHEET-*, REQ-SPRITE-009
+batches: 5
+done: 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105), `graphics-android` (2026-12-01, ADR-0116), `GifDecoder` (2026-12-01, ADR-0120)
+remaining: none
+-->

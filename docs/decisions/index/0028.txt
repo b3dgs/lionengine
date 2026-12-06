@@ -1,0 +1,2 @@
+index: - [`ADR-0028`](0028-tile-map-collision-json-definitions-and-storage.md) — Tile maps: collision through `physics`, JSON definition files, Tiled JSON, auto-tiling rules, tileset ownership, storage (accepted 2026-11-23, issue #885).
+resolution: | [ADR-0028](decisions/0028-tile-map-collision-json-definitions-and-storage.md) tile map collision, JSON definitions, auto-tiling, tileset ownership, storage | OQ-125 to OQ-129 | OQ-162 | #885 |

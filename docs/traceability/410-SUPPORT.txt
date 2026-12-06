@@ -1,0 +1,1 @@
+| REQ-SUPPORT-001 | Should | VALIDATED | ADR-0024, ADR-0031, ADR-0042, ADR-0152 | — | jobs `linux` and `desktop` (Windows, macOS) of `build.yml`, all blocking | the headless build and its tests on the three systems, on every pull request that changes more than documentation |

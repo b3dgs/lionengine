@@ -128,3 +128,14 @@ Per batch; batches 1 (`REQ-UI-001` to `REQ-UI-003`; `REQ-UI-005` and `REQ-UI-006
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated (batch 1: `MenuExample`; batch 2: its mouse click; batch 3: `ValueWidgetsExample`; batch 4: `ListExample`).
 - [x] No forbidden coupling (batches 1 to 4: `check-modules.py`).
 - [ ] Android/DEX compatibility verified (batch 4 adds no Java API beyond those of batches 1 to 3, `Math.abs`, `Math.max`, `Math.min` and `StringBuilder.setLength`, API 1; batch 3 adds `StringBuilder.append(int)` and `Integer.toString`, API 1, and `Math.clamp`, a D8 backport verified by the job ([`../android-compatibility.md`](../android-compatibility.md)); batch 1 uses only `ArrayList`, `HashSet`, `Collections.unmodifiableList`, `Arrays.copyOf`, `Math.floor`, `Math.floorDiv`, `Math.floorMod` and `Double.isFinite`, API 1 to 24; its shared sources are compiled and linted by the `android` job of the pull request).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 300
+phase: 5–6
+modules: `ui` (new), `examples`, `showcase`
+requirements: REQ-UI-001 to REQ-UI-006
+batches: 6
+done: 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216)
+remaining: 5 and 6; next: batch 5 (images and the demonstrator); batch 6 optional
+next-rank: 2
+-->

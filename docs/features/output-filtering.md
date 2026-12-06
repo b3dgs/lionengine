@@ -137,3 +137,13 @@ Pixels; time uniform in seconds. Own implementations only, no third-party filter
 - [x] Headless example (request a filter, print the effective result), API-index entry, traceability updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified (the device tests of the `android` job: `RenderTest`, `AndroidFilterTest`, `AndroidRenderParityTest`).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 120
+phase: 2
+modules: `render-api`, `render-awt`, `render-opengl`
+requirements: REQ-FILTER-*
+batches: 6
+done: 1 (2026-11-26, #942), 2 (2026-11-26, #943), 3 (2026-11-26, #944), 4 (2026-12-01: the CRT, ADR-0127; `Scale2x` on the GPU, ADR-0144; 2026-12-03: the real `HQ2X` and `HQ3X`, ADR-0169), 5 (2026-12-01, ADR-0131), 6 (2026-12-01, ADR-0135)
+remaining: none
+-->

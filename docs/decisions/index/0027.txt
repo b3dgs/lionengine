@@ -1,0 +1,2 @@
+index: - [`ADR-0027`](0027-audio-policies-formats-latency-and-first-scope.md) — Audio policies: short-sound cache, voices, variants, streaming, playlists, formats, latency targets, first scope (accepted 2026-11-23, issue #884). Decision 6 in part (OGG Vorbis decoded by the platform on Android) superseded by ADR-0126.
+resolution: | [ADR-0027](decisions/0027-audio-policies-formats-latency-and-first-scope.md) audio policies, formats, latency, first scope | OQ-110 to OQ-117 | OQ-161 | #884 |

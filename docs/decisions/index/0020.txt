@@ -1,0 +1,2 @@
+index: - [`ADR-0020`](0020-no-reflection-factory-registry-and-capability-lookup.md) — No reflection: factory registry for data-driven objects, typed capability lookup (accepted 2026-11-22, issue #877).
+resolution: | [ADR-0020](decisions/0020-no-reflection-factory-registry-and-capability-lookup.md) no reflection, factory registry, capabilities | OQ-034, OQ-152 | OQ-154 | #877 |

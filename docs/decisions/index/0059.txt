@@ -1,0 +1,1 @@
+index: - [`ADR-0059`](0059-overlay-stack-one-change-per-frame-switch-replaces-stack.md) — Overlay stack of the scene manager: one change per frame (switch, push or pop), a switch replaces the whole stack, a pop keeps a base scene, every scene left when several leave and one fails (accepted 2026-11-26, owner delegation; needed by scenes batch 2)

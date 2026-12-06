@@ -1,0 +1,2 @@
+index: - [`ADR-0023`](0023-game-repository-change-requests-assets-and-api-index-check.md) — Game repository on pinned Maven artifacts, engine change request issues, asset provenance, API index CI check (accepted 2026-11-23, issue #880).
+resolution: | [ADR-0023](decisions/0023-game-repository-change-requests-assets-and-api-index-check.md) game repository, engine change requests, asset provenance, API index check | OQ-080, OQ-081, OQ-082, OQ-083 | OQ-157 | #880 |

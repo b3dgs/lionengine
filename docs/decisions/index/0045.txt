@@ -1,0 +1,2 @@
+index: - [`ADR-0045`](0045-test-fixtures-with-their-contracts-and-test-support-kit.md) — Test fixtures with their contracts: fakes and contract suites in each module's test JAR, test scope following the main graph, `test-support` as the headless application kit; supersedes the placement of suites "in `test-support`" (accepted 2026-11-23, skeleton-readiness review).
+supersession: | [`ADR-0045`](0045-test-fixtures-with-their-contracts-and-test-support-kit.md) | ADR-0002 to ADR-0009 and ADR-0040 | placement of contract suites and fakes "in `test-support`" |

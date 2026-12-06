@@ -1,0 +1,2 @@
+index: - [`ADR-0215`](0215-debug-overlay-module.md) — Debug overlay in an optional `debug` module: frame statistics, draw calls of the backends (`RenderBackend.getDrawCalls`), heap and an optional allocation counter, a log console sink, collision box outlines (owner answers to `OQ-219`)
+resolution: | [ADR-0215](decisions/0215-debug-overlay-module.md) debug overlay in an optional `debug` module: frame statistics, draw calls of the backends, heap and an optional allocation counter, a log console, collision boxes | OQ-219 | — | owner answers of 2026-12-06 |

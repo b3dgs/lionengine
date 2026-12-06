@@ -104,3 +104,13 @@ Each batch records here what it delivered, with its date, ADR and the gaps it fo
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [x] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 260
+phase: 5
+modules: `inventory-ui` (new)
+requirements: REQ-INV-011 to REQ-INV-015
+batches: 3
+done: all: 1 (2026-12-04, ADR-0177), 2 (2026-12-04, ADR-0178), 3 (2026-12-04, ADR-0179)
+remaining: none; `OQ-205` resolved by the follow-up of 2026-12-04 (ADR-0180)
+-->

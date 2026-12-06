@@ -174,3 +174,13 @@ Seconds for durations and positions, Hz for sample rate, gain in `[0, 1]`. No `j
 - [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002). (batches 1 to 9)
 - [x] No forbidden coupling (REQ-CORE-005). (batches 1 to 9)
 - [x] Android/DEX compatibility verified for `audio-api` (device test `AudioTest` on API 21), `audio-mixer`, `audio-codec-ogg` (device test `OggVorbisTest`) and `audio-android` (device test `AndroidAudioTest`); `audio-javasound` is desktop only.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 130
+phase: 2
+modules: `audio-api`, `audio-*`
+requirements: REQ-AUDIO-*
+batches: 9
+done: 1 (2026-11-26, #945), 2 (2026-11-26, #948), 3 (2026-11-26, #949), 4 (2026-11-26, #950), 5 (2026-11-27, #951), 6 (2026-11-27, #952), 7 (2026-11-27, #956), review (2026-11-27, #957, ADR-0072), 8 (2026-11-27, ADR-0073), 9 (2026-12-01, ADR-0126)
+remaining: none
+-->

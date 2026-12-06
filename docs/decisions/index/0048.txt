@@ -1,0 +1,2 @@
+index: - [`ADR-0048`](0048-composition-dependencies-and-skeleton-declaration.md) — `composition` dependencies (`traits`, `physics`, `input-api`, `platform-api` added) and its declaration at the build skeleton; supersedes the dependency list of ADR-0031 section 3 (accepted 2026-11-23, skeleton-readiness review).
+supersession: | [`ADR-0048`](0048-composition-dependencies-and-skeleton-declaration.md) | [`ADR-0031`](0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md) section 3 | dependency list of `composition` |

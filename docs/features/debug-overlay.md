@@ -71,3 +71,13 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-219`, [ADR-0215](..
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified (no API beyond the verified subset).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 365
+phase: 5–6
+modules: `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`
+requirements: REQ-DEBUG-001 to REQ-DEBUG-004
+batches: 2
+done: 1 (2026-12-06, ADR-0215)
+remaining: 2 optional (the overlay in a showcase game)
+-->

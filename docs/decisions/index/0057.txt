@@ -1,0 +1,1 @@
+index: - [`ADR-0057`](0057-template-color-mapping-exact-argb-keys-first-in-the-transform.md) — Template color mapping: `ColorMapping` of exact ARGB key colors (`#RRGGBB` opaque), one pass over the source colors, first part of the `ColorTransform`, variants cached by mapping, templates kept by the sheet (accepted 2026-11-26, owner delegation; needed by sprite batch 4)

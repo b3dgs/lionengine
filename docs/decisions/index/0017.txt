@@ -1,0 +1,2 @@
+index: - [`ADR-0017`](0017-fixed-step-game-loop.md) — Fixed-step game loop with accumulator, interpolation by default, lag cap, pause and time scale, fail-fast (accepted 2026-11-22, issue #876).
+resolution: | [ADR-0017](decisions/0017-fixed-step-game-loop.md) fixed-step game loop | OQ-020 to OQ-023 | OQ-151 | #876 |

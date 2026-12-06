@@ -1,0 +1,2 @@
+index: - [`ADR-0030`](0030-ecs-details-ids-flush-scheduling-collision-and-traits.md) — ECS details: `long` object ID, flush at the end of the step, benchmark policy, storage, scheduling slots, collision first batches, jump and ground, further traits, iteration order (accepted 2026-11-23, issue #887).
+resolution: | [ADR-0030](decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md) ECS details | OQ-137 to OQ-145 (OQ-142 first batches) | OQ-164 | #887 |

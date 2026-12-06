@@ -1,0 +1,2 @@
+index: - [`ADR-0139`](0139-window-appearance-capability-title-and-icon.md) — Window appearance: a `WindowAppearance` capability of `platform-api` for the title and the icon of a desktop window, pixels carried by a `WindowIcon` value (`OQ-179`).
+resolution: | [ADR-0139](decisions/0139-window-appearance-capability-title-and-icon.md) window title and icon capability | OQ-179 | — | owner answer of 2026-12-01 |

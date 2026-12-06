@@ -1,0 +1,1 @@
+index: - [`ADR-0158`](0158-cached-tile-map-chunks-baked-into-textures.md) — Cached tile map chunks (`OQ-197`, point 2, which closes it): `TileMapChunks`, an opt-in with a chunk size and a limit given by the game; a chunk is baked once into a texture and drawn by the existing command, baked again after a change; `REQ-MAP-005` amended; `render-api` unchanged.

@@ -116,3 +116,14 @@ Proposal written and decided on 2026-12-06 (`OQ-216`, [ADR-0210](../decisions/02
 - [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [ ] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 340
+phase: 5–6
+modules: `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase`
+requirements: REQ-PHYS-002, REQ-STD-014 to REQ-STD-017
+batches: 6
+done: 1, 2 (2026-12-06, ADR-0210)
+remaining: 3 to 6; next: batch 3 (swept objects); batch 6 optional
+next-rank: 1
+-->

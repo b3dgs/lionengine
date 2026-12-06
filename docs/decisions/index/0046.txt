@@ -1,0 +1,1 @@
+index: - [`ADR-0046`](0046-display-state-owned-by-the-platform-and-presentation-geometry.md) — Display state owned by the platform: `platform-api` depends on `render-api`, one request and effective result, render backend attached to the platform, presentation geometry for backends and input adapters (accepted 2026-11-23, skeleton-readiness review).

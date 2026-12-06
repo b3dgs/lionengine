@@ -1,0 +1,2 @@
+index: - [`ADR-0042`](0042-build-skeleton-closure-and-maven-central.md) — Build skeleton closure: artifacts on Maven Central, snapshots on Sonatype Central; commands written by the skeleton batch (accepted 2026-11-23, owner answer).
+resolution: | [ADR-0042](decisions/0042-build-skeleton-closure-and-maven-central.md) build skeleton closure, artifacts on Maven Central | OQ-149 | — | owner answer of 2026-11-23 |
