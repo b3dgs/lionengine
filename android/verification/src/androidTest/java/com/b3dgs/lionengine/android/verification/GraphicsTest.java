@@ -62,6 +62,8 @@ import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextBox;
+import com.b3dgs.lionengine.graphics.VerticalAlign;
 import com.b3dgs.lionengine.render.ColorCapability;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -781,6 +783,64 @@ public final class GraphicsTest
         assertEquals(5, error.getLine());
         assertEquals(26, error.getColumn());
         assertEquals(1, group.size());
+        group.release();
+    }
+
+    /**
+     * A text box over a font read from its file wraps a text at its spaces, kerning inside a line only, keeps the lines
+     * that fit its height, aligns them to the right and the bottom, and pages to the end of the text (REQ-TEXT-003,
+     * TextBoxTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testTextBox() throws IOException
+    {
+        final ResourceKey image = new ResourceKey("fonts/page.png");
+        final ResourceKey key = new ResourceKey("fonts/tiny.fnt");
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(image))
+        {
+            output.write(png(8, 4, 8, GRAY, 0, null, null, new int[8 * 4]));
+        }
+        try (OutputStream output = memory.openWrite(key))
+        {
+            output.write(("info face=\"Tiny\" size=5\n"
+                          + "common lineHeight=5 base=4 scaleW=8 scaleH=4 pages=1\n"
+                          + "page id=0 file=\"page.png\"\n"
+                          + "char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=2\n"
+                          + "char id=65 x=0 y=0 width=3 height=4 xoffset=0 yoffset=1 xadvance=4\n"
+                          + "char id=86 x=3 y=0 width=3 height=4 xoffset=-1 yoffset=1 xadvance=4\n"
+                          + "kerning first=65 second=86 amount=-1\n").getBytes(StandardCharsets.UTF_8));
+        }
+        final Resources resources = new Resources(memory);
+        final SheetGroup group = new SheetGroup(new ImageCache(resources, new Textures()));
+        final BitmapFont font = new FontLoader(resources).load(group, key);
+        final TextBox box = new TextBox(font, 9, 11, 4);
+        box.setSpacing(1);
+        box.setAlign(TextAlign.RIGHT);
+        box.setVerticalAlign(VerticalAlign.BOTTOM);
+        final CommandBuffer commands = new CommandBuffer(32, 16, 1);
+        final String text = "AV A AV";
+
+        box.draw(commands, text, 0, 1.0, 2.0);
+
+        assertEquals(2, box.getLineCount());
+        assertEquals(7, box.getTextWidth());
+        assertEquals(11, box.getTextHeight());
+        assertEquals(5, box.getEnd());
+        assertEquals(3, commands.size());
+        assertEquals(3.0F, commands.getX(0), 0.0F);
+        assertEquals(3.0F, commands.getY(0), 0.0F);
+        assertEquals(5.0F, commands.getX(1), 0.0F);
+        assertEquals(6.0F, commands.getX(2), 0.0F);
+        assertEquals(9.0F, commands.getY(2), 0.0F);
+
+        box.measure(text, box.getEnd());
+
+        assertEquals(1, box.getLineCount());
+        assertEquals(7, box.getTextWidth());
+        assertEquals(text.length(), box.getEnd());
         group.release();
     }
 
