@@ -1,4 +1,4 @@
-# ADR-0212 — Debug overlay in an optional `debug` module
+# ADR-0213 — Debug overlay in an optional `debug` module
 
 - Status: ACCEPTED
 - Date: 2026-12-06

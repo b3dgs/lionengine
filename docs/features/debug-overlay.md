@@ -1,13 +1,13 @@
 # Feature: debug overlay (frame times, draw calls, memory, collision boxes, log console)
 
-**Status: VALIDATED** (written on 2026-12-06 from rank 11 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; decided the same day by the owner's answers to `OQ-218`, the recommended option of each of its four points, recorded in [ADR-0212](../decisions/0212-debug-overlay-module.md) with `REQ-DEBUG-001` to `REQ-DEBUG-004`).
+**Status: VALIDATED** (written on 2026-12-06 from rank 11 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; decided the same day by the owner's answers to `OQ-218`, the recommended option of each of its four points, recorded in [ADR-0213](../decisions/0213-debug-overlay-module.md) with `REQ-DEBUG-001` to `REQ-DEBUG-004`).
 
 - Owner: project owner
 - Roadmap phase: before Phase 6 (tuning the showcase games and the texture atlas of rank 8 need the numbers; [`../roadmap.md`](../roadmap.md))
 - Affected modules: `debug` (new), `render-api` (`RenderBackend.getDrawCalls`), `render-awt`, `render-opengl`, `test-support` (its contract binding), `examples`
 - Requirements: `REQ-DEBUG-001` to `REQ-DEBUG-004`, `REQ-PERF-001`, `REQ-SPRITE-015`, `REQ-CORE-006`
-- Applicable ADRs: [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (no `java.util.function` in shared public APIs), [`ADR-0195`](../decisions/0195-proportional-text-bmfont-files-and-text-boxes.md) (bitmap fonts), [`ADR-0197`](../decisions/0197-drawn-primitives-shapes-of-a-white-pixel.md) (shapes), [`ADR-0199`](../decisions/0199-frame-capture-and-png-encoder.md) (the previous default method of `RenderBackend`), [`ADR-0212`](../decisions/0212-debug-overlay-module.md)
-- Open questions involved: `OQ-218` (resolved by ADR-0212)
+- Applicable ADRs: [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (no `java.util.function` in shared public APIs), [`ADR-0195`](../decisions/0195-proportional-text-bmfont-files-and-text-boxes.md) (bitmap fonts), [`ADR-0197`](../decisions/0197-drawn-primitives-shapes-of-a-white-pixel.md) (shapes), [`ADR-0199`](../decisions/0199-frame-capture-and-png-encoder.md) (the previous default method of `RenderBackend`), [`ADR-0213`](../decisions/0213-debug-overlay-module.md)
+- Open questions involved: `OQ-218` (resolved by ADR-0213)
 
 ## Objective
 
@@ -19,7 +19,7 @@ A profiler (no busy time of the update and the render, no call tree); an engine 
 
 ## Expected behavior
 
-The rules, defaults and limits are those of [ADR-0212](../decisions/0212-debug-overlay-module.md), points 1 to 8; this page does not repeat them. In short:
+The rules, defaults and limits are those of [ADR-0213](../decisions/0213-debug-overlay-module.md), points 1 to 8; this page does not repeat them. In short:
 
 - `FrameStats` keeps the last frames (60 by default) and counts the steps: mean and longest frame time, frames and steps per second (`REQ-DEBUG-001`).
 - `RenderBackend.getDrawCalls()` tells the draw calls of the last present, `-1` when the backend does not count; the overlay shows them with the heap in use and, with an `AllocationCounter`, the bytes allocated per frame (`REQ-DEBUG-002`).
@@ -33,7 +33,7 @@ Package `com.b3dgs.lionengine.debug`: `FrameStats`, `LogConsole`, `AllocationCou
 
 ## Batches (order)
 
-1. **The module, the draw calls and the example** (`REQ-DEBUG-001` to `REQ-DEBUG-004`). `getDrawCalls` and its contract test, counted by `render-awt` and `render-opengl`; the module `debug` with its five types and their tests; `DebugOverlayExample` with its desktop launcher (`F3`, `JdkAllocationCounter`) and its headless test. Acceptance: the tests of ADR-0212, "Validation"; no allocation per frame of the overlay, the console and the boxes.
+1. **The module, the draw calls and the example** (`REQ-DEBUG-001` to `REQ-DEBUG-004`). `getDrawCalls` and its contract test, counted by `render-awt` and `render-opengl`; the module `debug` with its five types and their tests; `DebugOverlayExample` with its desktop launcher (`F3`, `JdkAllocationCounter`) and its headless test. Acceptance: the tests of ADR-0213, "Validation"; no allocation per frame of the overlay, the console and the boxes.
 2. **The showcase** (optional). A showcase game shows the overlay on a key in its development builds.
 
 ## Lifecycle and concurrency
@@ -57,9 +57,9 @@ Seconds for frame times (shown in milliseconds), logical pixels for positions, b
 
 ## State
 
-Proposal written on 2026-12-06 and decided the same day (`OQ-218`, [ADR-0212](../decisions/0212-debug-overlay-module.md)).
+Proposal written on 2026-12-06 and decided the same day (`OQ-218`, [ADR-0213](../decisions/0213-debug-overlay-module.md)).
 
-- Batch 1 (2026-12-06, ADR-0212): `RenderBackend.getDrawCalls()` (default `-1`; `render-awt` one per entry whose texture is alive, `render-opengl` one per `glDrawElements` batch, `0` without context; the recording backend keeps `-1`), checked by `RenderBackendContract.testDrawCalls`; the module `debug` with `FrameStats`, `LogConsole`, `AllocationCounter`, `CollisionBoxes` and `DebugOverlay`; the example `DebugOverlayExample` (`examples.debug`) with `DebugOverlayDesktop` (AWT, `F3`, `JdkAllocationCounter`) and `DebugOverlayExampleTest`.
+- Batch 1 (2026-12-06, ADR-0213): `RenderBackend.getDrawCalls()` (default `-1`; `render-awt` one per entry whose texture is alive, `render-opengl` one per `glDrawElements` batch, `0` without context; the recording backend keeps `-1`), checked by `RenderBackendContract.testDrawCalls`; the module `debug` with `FrameStats`, `LogConsole`, `AllocationCounter`, `CollisionBoxes` and `DebugOverlay`; the example `DebugOverlayExample` (`examples.debug`) with `DebugOverlayDesktop` (AWT, `F3`, `JdkAllocationCounter`) and `DebugOverlayExampleTest`.
 - Next: batch 2 (the showcase) stays optional.
 
 ## Acceptance criteria

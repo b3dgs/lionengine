@@ -163,7 +163,7 @@ public interface RenderBackend extends ColorCapability
 
     /**
      * Returns the number of draw calls the backend made for the entries of the last present, for a debug overlay
-     * (ADR-0212, REQ-DEBUG-002): the batches a GPU backend submits (one per change of texture, blend mode or viewport,
+     * (ADR-0213, REQ-DEBUG-002): the batches a GPU backend submits (one per change of texture, blend mode or viewport,
      * or when its batch is full), one per entry drawn for a CPU backend. An entry whose texture is not alive draws
      * nothing and counts nothing; the presentation of the logical frame on the surface (scaling, bars, filters) is not
      * counted. {@code 0} before the first present and after a present that drew nothing, for example while the context

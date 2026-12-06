@@ -198,7 +198,7 @@ public abstract class RenderBackendContract
     }
 
     /**
-     * Tells whether the backend counts its draw calls ({@link RenderBackend#getDrawCalls()}, ADR-0212). A backend that
+     * Tells whether the backend counts its draw calls ({@link RenderBackend#getDrawCalls()}, ADR-0213). A backend that
      * draws nothing keeps the default method, which returns {@code -1}: its binding returns {@code false}, and the
      * suite checks that value.
      *
@@ -710,7 +710,7 @@ public abstract class RenderBackendContract
     /**
      * The draw calls of the last present: {@code 0} before the first present and for an empty frame, between one and
      * the number of entries for a frame of one texture, {@code 0} for entries whose texture is released; {@code -1}
-     * at any time for a backend that does not count them (ADR-0212, REQ-DEBUG-002).
+     * at any time for a backend that does not count them (ADR-0213, REQ-DEBUG-002).
      */
     @Test
     void testDrawCalls()

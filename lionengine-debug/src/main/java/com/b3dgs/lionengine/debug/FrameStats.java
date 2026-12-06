@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.debug;
 
 /**
- * Frame times and simulation steps of the last frames, for a debug overlay (ADR-0212, REQ-DEBUG-001).
+ * Frame times and simulation steps of the last frames, for a debug overlay (ADR-0213, REQ-DEBUG-001).
  *
  * <p>
  * The game calls {@link #step()} in each update and {@link #frame(double)} in each render, with the real elapsed time

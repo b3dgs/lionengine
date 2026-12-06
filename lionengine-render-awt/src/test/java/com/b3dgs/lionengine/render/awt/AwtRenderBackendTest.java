@@ -219,7 +219,7 @@ final class AwtRenderBackendTest
     }
 
     /**
-     * A CPU backend counts one draw call per entry whose texture is alive (ADR-0212).
+     * A CPU backend counts one draw call per entry whose texture is alive (ADR-0213).
      */
     @Test
     void testDrawCalls()

@@ -325,7 +325,7 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 
 [`features/debug-overlay.md`](features/debug-overlay.md)
 
-Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same day (owner answers to `OQ-218`, [ADR-0212](decisions/0212-debug-overlay-module.md)); batch 1 done the same day, with the example `DebugOverlayExample`; batch 2, the overlay in a showcase game, is optional.
+Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same day (owner answers to `OQ-218`, [ADR-0213](decisions/0213-debug-overlay-module.md)); batch 1 done the same day, with the example `DebugOverlayExample`; batch 2, the overlay in a showcase game, is optional.
 
 - While a game runs, a developer sees its frame rate, its mean and longest frame time and a graph of the last frames against the frame budget (available).
 - The overlay tells the draw calls the renderer made for the last frame, the memory in use and, on the desktop, the memory allocated per frame (available).
