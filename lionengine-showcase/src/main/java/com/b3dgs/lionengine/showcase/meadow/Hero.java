@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import com.b3dgs.lionengine.Timer;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -39,8 +40,8 @@ final class Hero
             trait.move = 0;
             trait.jump = false;
             trait.facing = 1;
-            trait.knock = 0.0;
-            trait.safe = 0.0;
+            trait.knock.stop();
+            trait.safe.stop();
             trait.chain = 0;
         }
     };
@@ -52,9 +53,9 @@ final class Hero
     /** Direction faced: {@code -1} left, {@code 1} right. */
     private int facing = 1;
     /** Time left without control, after a hit. */
-    private double knock;
+    private final Timer knock = new Timer();
     /** Time left without damage, after a hit. */
-    private double safe;
+    private final Timer safe = new Timer();
     /** Monsters stomped since the fox last stood on the ground. */
     private int chain;
 
@@ -125,7 +126,7 @@ final class Hero
      */
     double getKnock()
     {
-        return knock;
+        return knock.getRemaining();
     }
 
     /**
@@ -135,7 +136,7 @@ final class Hero
      */
     double getSafe()
     {
-        return safe;
+        return safe.getRemaining();
     }
 
     /**
@@ -146,8 +147,8 @@ final class Hero
      */
     void hit(double knockTime, double safeTime)
     {
-        knock = knockTime;
-        safe = safeTime;
+        knock.start(knockTime, false);
+        safe.start(safeTime, false);
     }
 
     /**
@@ -157,8 +158,8 @@ final class Hero
      */
     void tick(double seconds)
     {
-        knock = Math.max(0.0, knock - seconds);
-        safe = Math.max(0.0, safe - seconds);
+        knock.update(seconds);
+        safe.update(seconds);
     }
 
     /**
