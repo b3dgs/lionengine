@@ -266,6 +266,15 @@ Proposed on 2026-12-06 from rank 6 of the gap analysis; not decided (`OQ-211`). 
 - The focus moves through a page in order, or along links the game sets for a grid or a dialog.
 - A theme sets the font, the colors of each state and images that stretch to any size; nothing is allocated per frame.
 - The game is told when the focus moves, a button is activated, a value changes or *back* leaves the menu, to play its sounds and apply its settings.
+## Frame capture
+
+[`features/frame-capture.md`](features/frame-capture.md)
+
+Proposed on 2026-12-06 from rank 20 of the gap analysis; not decided (`OQ-212`). Today a game cannot read the frame it draws.
+
+- A game reads the frame it has just shown: its own pixels at the game resolution, or the window as the player sees it, with its scaling and filters.
+- A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses.
+- The tests of every renderer read their frames the same way.
 
 ## Hardening proposed by the review of 2026-12-01
 
