@@ -3,5 +3,15 @@
   "version": 1,
   "language": "de",
   "comment": "The texts of Star Moth in German (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
-  "strings": {}
+  "strings": {
+    "option.shields": "SCHILDE",
+    "menu.best": "BESTWERT {0}",
+    "hud.power": "KRAFT",
+    "hud.score": "PUNKTE",
+    "hud.ready": "MACH DICH BEREIT",
+    "hud.paused": "PAUSE",
+    "hud.crossed": "NEBEL DURCHQUERT",
+    "hud.lost": "MOTTE ABGESCHOSSEN",
+    "hud.prompt": "ENTER DRÜCKEN ODER KLICKEN"
+  }
 }
