@@ -130,6 +130,6 @@
 | View transform | Per-frame immutable value (`scale`, `offsetX`, `offsetY`) converting world meters to logical-frame pixels (ADR-0029, ADR-0034). |
 | Viewport | Rectangle of the logical frame, in pixels, in which a view is presented; it clips and offsets render commands (ADR-0021, ADR-0031). |
 | Viewport culling | Drawing only the tiles that intersect the viewport rectangle (plus a margin). |
-| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, lists later (ADR-0198, ADR-0201, ADR-0207). |
+| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0209). |
 | Worker task | `WorkerTask` of `core`: one unit of read-and-decode work run by the platform's `WorkerPool`; it reports back through the inbox (ADR-0019, ADR-0040). |
 | World | Container owning the objects, traits, queries, systems, flush and seeded random source; hosted by `ecs` (ADR-0021). |

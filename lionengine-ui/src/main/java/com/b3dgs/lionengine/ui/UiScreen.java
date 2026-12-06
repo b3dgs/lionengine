@@ -32,7 +32,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 /**
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
- * the listener, and the values of the value widgets (REQ-UI-001 to REQ-UI-006, ADR-0198, ADR-0201, ADR-0203, ADR-0207).
+ * the listener, the values of the value widgets and the selection and scroll of the lists (REQ-UI-001 to REQ-UI-006,
+ * ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0209).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -86,10 +87,20 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
+ * Lists (ADR-0209): {@link Direction#UP} and {@link Direction#DOWN} go to a focused {@link ListBox} first, whatever the
+ * axis of the page, and move its selection without wrapping, the first visible row following it; at the first or last
+ * row, a held direction stops, and a new press leaves the list by the rule of the page (its link, else the axis).
+ * {@code confirm} activates the selected row. A press and a release of the pointer on one row, the pointer having
+ * moved {@value ListBox#DRAG_DISTANCE} pixels or less vertically, select and activate it; a move beyond that distance
+ * with the button held scrolls the rows by whole rows and activates nothing.
+ * </p>
+ *
+ * <p>
  * Listener ({@link #setListener(UiListener)}, one per screen): told during the update of each move of the focus by a
  * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation of a button
- * ({@link UiListener#onActivated(Widget)}, after the page of a button is opened), of each change of a value by the
- * player ({@link UiListener#onChanged(Widget)}, once per change), and of {@code back} on the only page.
+ * and of the selected row of a list ({@link UiListener#onActivated(Widget)}, after the page of a button is opened), of
+ * each change of a value or of the selection of a list by the player ({@link UiListener#onChanged(Widget)}, once per
+ * change), and of {@code back} on the only page.
  * A focus given by a hovering mouse is told as a move; a focus given by a press, an opening or a {@code back} is not.
  * It may change the widgets, open and close pages, or close the screen: the update reads the top page again after each
  * call and stops once the screen is closed.
@@ -108,8 +119,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * {@link WidgetState#NORMAL} otherwise. A slider draws its track then its knob on the layer of the fills, after its
  * fill ({@link Slider}). When the theme has value markers ({@link UiTheme#hasMarkers()}), a value widget drawn focused
  * or pressed has a {@code <} whose right edge is {@code 5 * scale} pixels left of its value text and a {@code >} whose
- * left edge is {@code 5 * scale} pixels right of it, in the marker color, on the layer of the texts. Updating and
- * drawing allocate nothing (ADR-0019).
+ * left edge is {@code 5 * scale} pixels right of it, in the marker color, on the layer of the texts. A list draws its
+ * visible rows in place of its label and value text, its selected row filled in the selection color of the theme
+ * ({@link ListBox}). Updating and drawing allocate nothing (ADR-0019).
  * </p>
  *
  * <p>
@@ -363,7 +375,7 @@ public final class UiScreen implements AutoCloseable
         if (direction != null && moves > 0)
         {
             focusShown = true;
-            moveFocus(direction, moves, repeat.isPressed());
+            moveRepeated(direction, moves, repeat.isPressed());
         }
         if (input.isConfirmPressed())
         {
@@ -477,6 +489,16 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
+     * Tells the listener that the player activated a widget without page: the selected row of a list.
+     *
+     * @param widget The widget.
+     */
+    void activated(Widget widget)
+    {
+        listener.onActivated(widget);
+    }
+
+    /**
      * Tells the listener that the player changed the value of a widget.
      *
      * @param widget The widget.
@@ -572,7 +594,7 @@ public final class UiScreen implements AutoCloseable
      * @param moves The number of moves.
      * @param pressed {@code true} if the direction was pressed in this step: its first move is the move of the press.
      */
-    private void moveFocus(Direction direction, int moves, boolean pressed)
+    private void moveRepeated(Direction direction, int moves, boolean pressed)
     {
         boolean moving = true;
         for (int i = 0; i < moves && moving && !closed; i++)
@@ -595,23 +617,74 @@ public final class UiScreen implements AutoCloseable
     {
         final Widget focus = page.getFocus();
         final boolean changed;
-        if (focus != null && focus.getLink(direction) == null && page.isAcross(direction))
+        if (focus != null && focus.selects(direction))
         {
-            changed = focus.shift(direction, pressed);
-            if (changed)
-            {
-                listener.onChanged(focus);
-            }
+            changed = select(page, focus, direction, pressed);
+        }
+        else if (focus != null && focus.getLink(direction) == null && page.isAcross(direction))
+        {
+            changed = shift(focus, direction, pressed);
         }
         else
         {
-            changed = page.move(direction);
-            if (changed)
-            {
-                listener.onFocused(page.getFocus());
-            }
+            changed = moveFocus(page, direction);
         }
         return changed;
+    }
+
+    /**
+     * Moves the selection of a list by a direction, and leaves the list by the rule of the page on the press of the
+     * direction at an end.
+     *
+     * @param page The top page.
+     * @param focus The focused list.
+     * @param direction The direction.
+     * @param pressed {@code true} for the move of the press of the direction.
+     * @return {@code true} if the selection or the focus changed.
+     */
+    private boolean select(Page page, Widget focus, Direction direction, boolean pressed)
+    {
+        boolean changed = shift(focus, direction, pressed);
+        if (!changed && pressed)
+        {
+            changed = moveFocus(page, direction);
+        }
+        return changed;
+    }
+
+    /**
+     * Changes the value of the focused widget by a direction, and tells the listener of a change.
+     *
+     * @param focus The focused widget.
+     * @param direction The direction.
+     * @param pressed {@code true} for the move of the press of the direction.
+     * @return {@code true} if the value changed.
+     */
+    private boolean shift(Widget focus, Direction direction, boolean pressed)
+    {
+        final boolean changed = focus.shift(direction, pressed);
+        if (changed)
+        {
+            listener.onChanged(focus);
+        }
+        return changed;
+    }
+
+    /**
+     * Moves the focus of a page by a direction, and tells the listener of a move.
+     *
+     * @param page The top page.
+     * @param direction The direction.
+     * @return {@code true} if the focus moved.
+     */
+    private boolean moveFocus(Page page, Direction direction)
+    {
+        final boolean moved = page.move(direction);
+        if (moved)
+        {
+            listener.onFocused(page.getFocus());
+        }
+        return moved;
     }
 
     /**
@@ -658,12 +731,12 @@ public final class UiScreen implements AutoCloseable
         hover(over, hover);
         if (!closed && input.isPrimaryPressed())
         {
-            press(over, hover);
+            press(over, hover, input);
         }
         drag(input);
         if (!closed && input.isPrimaryReleased())
         {
-            release(over);
+            release(over, input);
         }
         if (!input.isPrimaryHeld())
         {
@@ -721,8 +794,9 @@ public final class UiScreen implements AutoCloseable
      *
      * @param over The widget under the pointer at the start of the step, {@code null} for none.
      * @param hover {@code true} if the pointer hovers.
+     * @param input The input of the step.
      */
-    private void press(Widget over, boolean hover)
+    private void press(Widget over, boolean hover, UiInput input)
     {
         captured = null;
         holding = false;
@@ -734,6 +808,7 @@ public final class UiScreen implements AutoCloseable
         {
             captured = over;
             over.getPage().setFocus(over);
+            over.pressAt(input.getPointerX(), input.getPointerY());
         }
     }
 
@@ -758,7 +833,10 @@ public final class UiScreen implements AutoCloseable
     private void drag(UiInput input)
     {
         final Widget target = captured;
-        if (!closed && target != null && isDragging(input) && target.drag(input.getPointerX(), theme))
+        if (!closed
+            && target != null
+            && isDragging(input)
+            && target.drag(input.getPointerX(), input.getPointerY(), theme))
         {
             listener.onChanged(target);
         }
@@ -777,18 +855,20 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Handles a release: ends the gesture and activates the captured widget when the pointer is over it.
+     * Handles a release: ends the gesture and releases the captured widget when the pointer is over it, which
+     * activates it.
      *
      * @param over The widget under the pointer at the start of the step, {@code null} for none.
+     * @param input The input of the step.
      */
-    private void release(Widget over)
+    private void release(Widget over, UiInput input)
     {
         final Widget target = captured;
         captured = null;
         holding = false;
         if (target != null && target == over)
         {
-            target.activate(this);
+            target.releaseAt(this, input.getPointerX(), input.getPointerY());
         }
     }
 
@@ -876,7 +956,7 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Adds the fill, the label and the value text of a widget.
+     * Adds the fill of a widget, then the rows of a list or the texts of another widget.
      *
      * @param commands The command buffer.
      * @param widget The widget.
@@ -884,15 +964,49 @@ public final class UiScreen implements AutoCloseable
      */
     private void renderWidget(CommandBuffer commands, Widget widget, WidgetState state)
     {
+        fill(commands, widget, widget.getY(), widget.getHeight(), theme.getFillColor(state));
+        if (widget instanceof final ListBox list)
+        {
+            renderList(commands, list, state);
+        }
+        else
+        {
+            renderTexts(commands, widget, state);
+        }
+    }
+
+    /**
+     * Fills a band of the width of a widget, unless the color is {@link UiTheme#NO_FILL}.
+     *
+     * @param commands The command buffer.
+     * @param widget The widget.
+     * @param top The top edge of the band.
+     * @param height The height of the band.
+     * @param argb The color.
+     */
+    private void fill(CommandBuffer commands, Widget widget, int top, int height, int argb)
+    {
+        if (argb != UiTheme.NO_FILL)
+        {
+            final int x = widget.getX();
+            final int width = widget.getWidth();
+            shapes.color(argb).fillRectangle(commands, (float) x, (float) top, (float) width, (float) height);
+        }
+    }
+
+    /**
+     * Adds the label and the value text of a widget, the track and the knob of a slider, and the value markers.
+     *
+     * @param commands The command buffer.
+     * @param widget The widget.
+     * @param state The state of the widget.
+     */
+    private void renderTexts(CommandBuffer commands, Widget widget, WidgetState state)
+    {
         final int x = widget.getX();
         final int y = widget.getY();
         final int width = widget.getWidth();
         final int height = widget.getHeight();
-        final int fill = theme.getFillColor(state);
-        if (fill != UiTheme.NO_FILL)
-        {
-            shapes.color(fill).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
-        }
         final BitmapFont font = theme.getFont();
         final int scale = theme.getScale();
         final int padding = theme.getPadding();
@@ -916,6 +1030,60 @@ public final class UiScreen implements AutoCloseable
             font.draw(commands, MARKER_BEFORE, before, top, TextAlign.RIGHT, scale, marker);
             font.draw(commands, MARKER_AFTER, after, top, TextAlign.LEFT, scale, marker);
         }
+    }
+
+    /**
+     * Adds the visible rows of a list: the selection fill over the selected row on the layer of the fills, and the text
+     * of each row on the layer above.
+     *
+     * @param commands The command buffer.
+     * @param list The list.
+     * @param state The state of the list.
+     */
+    private void renderList(CommandBuffer commands, ListBox list, WidgetState state)
+    {
+        final int first = list.getFirstVisible();
+        final int selected = list.getSelected();
+        final int shown = Math.min(list.getVisibleRows(), list.getRows().size() - first);
+        final int rowHeight = list.getRowHeight();
+        final BitmapFont font = theme.getFont();
+        final int scale = theme.getScale();
+        final int left = list.getX() + theme.getPadding();
+        final int offset = Math.floorDiv(rowHeight - font.getLineHeight() * scale, 2);
+        final int rowColor = getRowColor(state);
+        for (int rank = 0; rank < shown; rank++)
+        {
+            final int index = first + rank;
+            final int top = list.getY() + rank * rowHeight;
+            int color = rowColor;
+            if (index == selected)
+            {
+                fill(commands, list, top, rowHeight, theme.getSelectionColor());
+                color = theme.getTextColor(state);
+            }
+            final int textTop = top + offset;
+            font.draw(commands, list.getRowText(index), left, textTop, TextAlign.LEFT, scale, color);
+        }
+    }
+
+    /**
+     * Returns the text color of the rows of a list that are not selected.
+     *
+     * @param state The state of the list.
+     * @return The disabled text color for a disabled list, the normal one otherwise.
+     */
+    private int getRowColor(WidgetState state)
+    {
+        final WidgetState rows;
+        if (state == WidgetState.DISABLED)
+        {
+            rows = WidgetState.DISABLED;
+        }
+        else
+        {
+            rows = WidgetState.NORMAL;
+        }
+        return theme.getTextColor(rows);
     }
 
     /**

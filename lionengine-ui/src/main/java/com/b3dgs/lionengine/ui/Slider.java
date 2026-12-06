@@ -249,7 +249,7 @@ public final class Slider extends Widget
     }
 
     @Override
-    boolean drag(double px, UiTheme theme)
+    boolean drag(double px, double py, UiTheme theme)
     {
         return change(getValueAt(px, theme));
     }
