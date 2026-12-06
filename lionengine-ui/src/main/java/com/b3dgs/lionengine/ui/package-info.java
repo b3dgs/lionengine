@@ -1,0 +1,30 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+/**
+ * Interface widgets (ADR-0198): menus played with the keys and a gamepad, the same game code on the desktop and on
+ * Android. A {@link com.b3dgs.lionengine.ui.UiScreen} holds a stack of {@link com.b3dgs.lionengine.ui.Page}s of
+ * widgets ({@link com.b3dgs.lionengine.ui.Label}, {@link com.b3dgs.lionengine.ui.Button}); the game fills one
+ * {@link com.b3dgs.lionengine.ui.UiInput} per update from its own actions (the four
+ * {@link com.b3dgs.lionengine.ui.Direction}s held, {@code confirm} and {@code back} pressed), and the screen moves the
+ * focus along the axis of the top page, repeats a held direction, activates the focused button, opens the page of a
+ * button and goes back, telling a {@link com.b3dgs.lionengine.ui.UiListener}. It draws the top page as render
+ * commands with the font and colors of a {@link com.b3dgs.lionengine.ui.UiTheme}, by
+ * {@link com.b3dgs.lionengine.ui.WidgetState}. Positions and sizes are whole pixels of the logical frame, origin at
+ * the top-left, Y downward; times are seconds given to the update. Runtime thread only; updating and drawing allocate
+ * nothing. No input device: the game hands the input to the screen.
+ */
+package com.b3dgs.lionengine.ui;

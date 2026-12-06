@@ -58,7 +58,7 @@ Configures the engine, selects and registers the implementations explicitly (ADR
 - `core` depends on no frontend.
 - An adapter depends on the core contracts, never the reverse.
 - Business modules do not depend directly on each other without contractual need (`ecs` and `tilemap` meet only through `physics` and the scene, ADR-0021).
-- Optional modules (`composition`, `network`, `multiplayer`, `inventory`, `inventory-ui`) are never required to use the foundation.
+- Optional modules (`composition`, `network`, `multiplayer`, `inventory`, `inventory-ui`, `ui`) are never required to use the foundation.
 - Transitive dependencies of a frontend never leak into the public APIs of the core.
 - Dependency cycles between modules are forbidden; a package never depends on a descendant package (ADR-0015).
 - These rules are verified automatically by the build (REQ-CORE-005, ADR-0012).
