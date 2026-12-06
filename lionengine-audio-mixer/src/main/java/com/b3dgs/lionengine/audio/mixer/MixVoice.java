@@ -35,9 +35,8 @@ import com.b3dgs.lionengine.audio.PcmStream;
  * </p>
  *
  * <p>
- * Each frame read goes through a one-pole low-pass filter, {@code y += a × (x - y)} per channel with
- * {@code a = 1 - exp(-2 pi × cutoff / outputRate)}, bypassed ({@code y = x}) when the cutoff is at or above half the
- * output rate; the filter starts at rest with the voice and keeps its state when its cutoff changes. The frame is then
+ * Each frame read goes through a one-pole {@link LowPassFilter}; the filter starts at rest with the voice and keeps
+ * its state when its cutoff changes. The frame is then
  * scaled by the gain and by the balance of the pan: the left channel by {@code min(1, 1 - pan)}, the right one by
  * {@code min(1, 1 + pan)}.
  * </p>
@@ -111,18 +110,12 @@ final class MixVoice
     private double pan;
     /** The pitch, set under the lock. */
     private double pitch;
-    /** The coefficient of the low-pass filter, {@code 1} when bypassed, set under the lock. */
-    private double coefficient;
     /** The scale of the left channel for the buffer being mixed, latched from the pan. */
     private double leftScale;
     /** The scale of the right channel for the buffer being mixed, latched from the pan. */
     private double rightScale;
-    /** The coefficient of the low-pass filter for the buffer being mixed, latched. */
-    private double filter;
-    /** The left output of the low-pass filter, its state, mixing thread only. */
-    private double filteredLeft;
-    /** The right output of the low-pass filter, its state, mixing thread only. */
-    private double filteredRight;
+    /** The low-pass filter. */
+    private final LowPassFilter filter = new LowPassFilter();
 
     /**
      * Creates a free voice.
@@ -198,14 +191,7 @@ final class MixVoice
      */
     void setLowPass(double cutoff)
     {
-        if (cutoff * 2.0 >= outputRate)
-        {
-            coefficient = 1.0;
-        }
-        else
-        {
-            coefficient = 1.0 - Math.exp(-Math.TAU * cutoff / outputRate);
-        }
+        filter.setCutoff(cutoff, outputRate);
     }
 
     /**
@@ -217,7 +203,7 @@ final class MixVoice
         leftScale = Math.min(1.0, 1.0 - pan);
         rightScale = Math.min(1.0, 1.0 + pan);
         step = Math.max(1L, Math.round(baseStep * pitch));
-        filter = coefficient;
+        filter.latch();
     }
 
     /**
@@ -406,9 +392,7 @@ final class MixVoice
         baseStep = (double) format.sampleRate() * (1L << FRACTION_BITS) / outputRate;
         pan = Audio.CENTER_PAN;
         pitch = Audio.NORMAL_PITCH;
-        coefficient = 1.0;
-        filteredLeft = 0.0;
-        filteredRight = 0.0;
+        filter.reset();
         latch();
         position = 0L;
         windowFirst = 0L;
@@ -503,18 +487,8 @@ final class MixVoice
             left += (neighbor(inWindow, next, firstLeft, left) - left) * weight;
             right += (neighbor(inWindow, next + channels - 1, firstRight, right) - right) * weight;
         }
-        if (filter < 1.0)
-        {
-            filteredLeft += (left - filteredLeft) * filter;
-            filteredRight += (right - filteredRight) * filter;
-        }
-        else
-        {
-            filteredLeft = left;
-            filteredRight = right;
-        }
-        mix[target] += filteredLeft * leftGain;
-        mix[target + 1] += filteredRight * rightGain;
+        mix[target] += filter.left(left) * leftGain;
+        mix[target + 1] += filter.right(right) * rightGain;
     }
 
     /**

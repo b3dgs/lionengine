@@ -101,7 +101,7 @@ public final class SoftwareMixer implements AudioBackend
         {
             throw new IllegalArgumentException("Pitch outside 0.5 to 2: " + pitch);
         }
-        if (!(lowPass > 0.0))
+        if (Double.isNaN(lowPass) || lowPass <= 0.0)
         {
             throw new IllegalArgumentException("Low-pass cutoff not positive: " + lowPass);
         }

@@ -119,7 +119,7 @@ public final class MixerGroup
     {
         AudioChecks.checkGain(gain);
         this.gain = gain;
-        audio.updateGain(this);
+        audio.getVoices().updateGain(this);
     }
 
     /**
@@ -138,7 +138,7 @@ public final class MixerGroup
         AudioChecks.checkGain(gain);
         AudioChecks.checkSeconds(seconds);
         this.gain = gain;
-        audio.fade(this, seconds);
+        audio.getVoices().fade(this, seconds);
     }
 
     /**
@@ -163,7 +163,7 @@ public final class MixerGroup
     {
         AudioChecks.checkLowPass(cutoff);
         lowPass = cutoff;
-        audio.updateLowPass(this);
+        audio.getVoices().updateLowPass(this);
     }
 
     /**

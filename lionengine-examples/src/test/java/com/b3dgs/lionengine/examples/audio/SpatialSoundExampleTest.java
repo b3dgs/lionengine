@@ -66,26 +66,34 @@ final class SpatialSoundExampleTest
     }
 
     /**
-     * The motor follows the car, its pitch the speed, the waterfall is heard once the camera comes near, the music
-     * stays centered; the pause menu ducks and muffles, and its exit restores; leaving releases everything.
+     * Enters the valley over a fake backend.
      *
+     * @param audio The audio system.
+     * @return The valley.
      * @throws IOException If the sounds cannot be written.
      */
-    @Test
-    void testRun() throws IOException
+    private static SpatialSoundExample.Valley enter(Audio audio) throws IOException
     {
         final MemoryProvider memory = new MemoryProvider();
         write(memory, SpatialSoundExample.MOTOR);
         write(memory, SpatialSoundExample.WATERFALL);
         write(memory, SpatialSoundExample.THEME);
-        final InboxSpy inbox = new InboxSpy();
-        final FakeAudioBackend backend = new FakeAudioBackend(inbox);
-        final Audio audio = new Audio(backend);
         final Resources resources = new Resources(memory);
+        return SpatialSoundExample.enter(new ShortSoundCache(resources), new LongSoundLoader(resources), audio);
+    }
 
-        final SpatialSoundExample.Valley valley = SpatialSoundExample.enter(new ShortSoundCache(resources),
-                                                                            new LongSoundLoader(resources),
-                                                                            audio);
+    /**
+     * The motor follows the car, its pitch the speed, the waterfall is heard once the camera comes near, the music
+     * stays centered; leaving releases everything.
+     *
+     * @throws IOException If the sounds cannot be written.
+     */
+    @Test
+    void testDrive() throws IOException
+    {
+        final FakeAudioBackend backend = new FakeAudioBackend(new InboxSpy());
+        final Audio audio = new Audio(backend);
+        final SpatialSoundExample.Valley valley = enter(audio);
         final int motor = valley.motorVoice();
         final int waterfall = valley.waterfallVoice();
         final int theme = valley.themeVoice();
@@ -107,6 +115,30 @@ final class SpatialSoundExampleTest
         assertEquals(Audio.CENTER_PAN, backend.getPan(theme));
         assertEquals(1.0, backend.getGain(theme), EPSILON);
 
+        SpatialSoundExample.exit(audio, valley);
+        assertEquals(0, backend.getPlayingCount());
+        assertTrue(valley.motor().isReleased());
+        assertTrue(valley.waterfall().isReleased());
+        assertTrue(valley.theme().isReleased());
+    }
+
+    /**
+     * The pause menu ducks the music and muffles every sound, and its exit restores them.
+     *
+     * @throws IOException If the sounds cannot be written.
+     */
+    @Test
+    void testPauseMenu() throws IOException
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final FakeAudioBackend backend = new FakeAudioBackend(inbox);
+        final Audio audio = new Audio(backend);
+        final SpatialSoundExample.Valley valley = enter(audio);
+        final int motor = valley.motorVoice();
+        final int waterfall = valley.waterfallVoice();
+        final int theme = valley.themeVoice();
+        SpatialSoundExample.update(audio, valley, 26.0, 2.0 * SpatialSoundExample.MAX_SPEED, 24.0);
+
         SpatialSoundExample.openPauseMenu(audio);
         assertEquals(SpatialSoundExample.PAUSE_CUTOFF, backend.getLowPass(theme));
         assertEquals(SpatialSoundExample.PAUSE_CUTOFF, backend.getLowPass(motor));
@@ -123,11 +155,6 @@ final class SpatialSoundExampleTest
         assertEquals(Audio.NO_LOW_PASS, backend.getLowPass(theme));
         assertEquals(Audio.NO_LOW_PASS, backend.getLowPass(motor));
         assertEquals(Audio.NO_LOW_PASS, audio.getGroup(MixerGroup.EFFECTS).getLowPass());
-
         SpatialSoundExample.exit(audio, valley);
-        assertEquals(0, backend.getPlayingCount());
-        assertTrue(valley.motor().isReleased());
-        assertTrue(valley.waterfall().isReleased());
-        assertTrue(valley.theme().isReleased());
     }
 }

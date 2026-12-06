@@ -99,7 +99,7 @@ final class AudioChecks
      */
     static void checkLowPass(double cutoff)
     {
-        if (!(cutoff > 0.0))
+        if (Double.isNaN(cutoff) || cutoff <= 0.0)
         {
             throw new IllegalArgumentException("Low-pass cutoff not positive: " + cutoff);
         }

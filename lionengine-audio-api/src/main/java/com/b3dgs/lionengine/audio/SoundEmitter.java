@@ -194,7 +194,7 @@ public final class SoundEmitter
     {
         if (audio != null)
         {
-            audio.update(this);
+            audio.getVoices().update(this);
         }
     }
 }

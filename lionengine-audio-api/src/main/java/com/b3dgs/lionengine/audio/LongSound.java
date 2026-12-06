@@ -200,7 +200,7 @@ public final class LongSound
         this.gain = gain;
         if (audio != null)
         {
-            audio.updateGain(this, voice);
+            audio.getVoices().updateGain(this, voice);
         }
     }
 
@@ -232,7 +232,7 @@ public final class LongSound
         this.gain = gain;
         if (audio != null)
         {
-            audio.fade(this, voice, seconds);
+            audio.getVoices().fade(this, voice, seconds);
         }
     }
 

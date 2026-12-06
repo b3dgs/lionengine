@@ -224,8 +224,9 @@ final class SoftwareMixerEffectsTest
         for (int i = 0; i < FRAMES; i++)
         {
             expected += (VALUE - expected) * coefficient;
-            assertEquals((int) expected, sample(bytes, i, 0), 1, "Left of frame " + i);
-            assertEquals((int) expected, sample(bytes, i, 1), 1, "Right of frame " + i);
+            final int truncated = (int) expected;
+            assertEquals(truncated, sample(bytes, i, 0), 1.0, "Left of frame " + i);
+            assertEquals(truncated, sample(bytes, i, 1), 1.0, "Right of frame " + i);
         }
         assertTrue(sample(bytes, 0, 0) < VALUE / 4);
         mixer.close();

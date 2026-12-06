@@ -152,7 +152,7 @@ public final class ShortSound
         this.gain = gain;
         if (audio != null)
         {
-            audio.updateGain(this);
+            audio.getVoices().updateGain(this);
         }
     }
 
@@ -185,7 +185,7 @@ public final class ShortSound
         this.gain = gain;
         if (audio != null)
         {
-            audio.fade(this, seconds);
+            audio.getVoices().fade(this, seconds);
         }
     }
 
@@ -246,7 +246,7 @@ public final class ShortSound
             released = true;
             if (audio != null)
             {
-                audio.stopLooping(this);
+                audio.getVoices().stopLooping(this);
             }
             final ShortSoundEntry current = entry;
             entry = null;
