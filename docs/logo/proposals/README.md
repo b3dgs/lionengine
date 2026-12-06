@@ -2,7 +2,7 @@
 
 **Status: PROPOSED, waiting for the owner's choice (2026-12-06).** Ten drawings of [`../lionengine-vector.svg`](../lionengine-vector.svg) that differ only by what is drawn inside the dark plate. The lion head, the lettering, the orange and blue speed lines and the rim highlights of the plate are the ones of the main logo, unchanged.
 
-In all ten, the grey blocks and crosses of the plate were removed, and the holes they left in the dark shape were closed. What each proposal draws instead is clipped to the inside of the plate and passes behind the lion and the lettering, which keep a dark outline.
+The lion head is the detailed one of 2026-12-06, as in the main logo. In all ten, the grey blocks and crosses of the plate were removed, and the holes they left in the dark shape were closed. What each proposal draws instead is clipped to the inside of the plate and passes behind the lion and the lettering, which keep a dark outline.
 
 | # | Preview | Idea |
 |---|---|---|

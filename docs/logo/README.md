@@ -14,8 +14,10 @@ Ten proposals for a cleaner middle of the plate of the main logo are in [`propos
 
 ## How they were made
 
-Traced from [`../../logo.png`](../../logo.png), the painted logo, which stays in the repository as the source: each pixel was given the nearest of ten flat colors, and the outline of each color was followed and smoothed into paths. In the main logo, the pixel blocks of the plate were then set on a grid of 4 pixels, and the orange lettering and the speed lines were given a gradient as in the painting; the lion keeps flat colors. The two marks reuse the traced head on a dark ground.
+The plate, the lettering and the speed lines are traced from [`../../logo.png`](../../logo.png), the painted logo, which stays in the repository as the source: each pixel was given the nearest of ten flat colors, and the outline of each color was followed and smoothed into paths. The pixel blocks of the plate were then set on a grid of 4 pixels, and the orange lettering and the speed lines were given a gradient as in the painting.
+
+The lion head (2026-12-06) is traced from a second painting of the head, supplied by the owner, with more detail than the first: the head was cut out of it by color, and its shades were followed into about 130 flat-colored paths, from cream to dark brown. A dark shape behind the head gives it its outline. The same head is in the three files; in the main logo the name passes in front of the mane.
 
 ## Provenance and license
 
-Derived from the repository's own `logo.png` by an AI agent (Claude Code, 2026-12-02) with a script written for it, without any other asset. They are that logo in another form, so they have its origin and its rights; same license as the repository ([`../../LICENSE`](../../LICENSE)).
+Derived from the repository's own `logo.png` and from a painting of the lion head supplied by the owner, by an AI agent (Claude Code, 2026-12-02 and 2026-12-06) with scripts written for it, without any other asset. They are that logo in another form, so they have its origin and its rights; same license as the repository ([`../../LICENSE`](../../LICENSE)).
