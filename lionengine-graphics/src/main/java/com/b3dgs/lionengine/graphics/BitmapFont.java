@@ -188,7 +188,7 @@ public final class BitmapFont
      * @param index The index, inside the text.
      * @return The number of {@code char} values of the character.
      */
-    private static int units(CharSequence text, int index)
+    static int units(CharSequence text, int index)
     {
         final int next = index + 1;
         final boolean pair = Character.isHighSurrogate(text.charAt(index))
@@ -392,7 +392,7 @@ public final class BitmapFont
      * @param character The character.
      * @return The glyph, {@link #NO_GLYPH} if none.
      */
-    private int resolve(char character)
+    int resolve(char character)
     {
         int glyph;
         if (Character.isSurrogate(character))
@@ -424,7 +424,7 @@ public final class BitmapFont
      * @param glyph The glyph, {@link #NO_GLYPH} for the advance of a character without glyph.
      * @return The advance, in pixels at scale {@code 1}.
      */
-    private int advance(int glyph)
+    int getGlyphAdvance(int glyph)
     {
         return glyph == NO_GLYPH ? spaceAdvance : metrics[glyph * GLYPH_METRICS + ADVANCE];
     }
@@ -466,7 +466,7 @@ public final class BitmapFont
         while (i < end)
         {
             final int glyph = resolve(text.charAt(i));
-            pen += getKerning(previous, glyph) + advance(glyph);
+            pen += getKerning(previous, glyph) + getGlyphAdvance(glyph);
             previous = glyph;
             i += units(text, i);
         }
@@ -492,7 +492,7 @@ public final class BitmapFont
      */
     public int getAdvance(char character)
     {
-        return advance(resolve(character));
+        return getGlyphAdvance(resolve(character));
     }
 
     /**
@@ -603,7 +603,7 @@ public final class BitmapFont
                 final int offset = (pen + metrics[glyph * GLYPH_METRICS + OFFSET_X]) * scale;
                 addGlyph(commands, texture, glyph, left + offset, y, scale, tint);
             }
-            pen += advance(glyph);
+            pen += getGlyphAdvance(glyph);
             previous = glyph;
             i += units(text, i);
         }
