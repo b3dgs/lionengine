@@ -3,5 +3,15 @@
   "version": 1,
   "language": "it",
   "comment": "The texts of Star Moth in Italian (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
-  "strings": {}
+  "strings": {
+    "option.shields": "SCUDI",
+    "menu.best": "RECORD {0}",
+    "hud.power": "POTENZA",
+    "hud.score": "PUNTI",
+    "hud.ready": "PREPARATI",
+    "hud.paused": "PAUSA",
+    "hud.crossed": "NEBULOSA SUPERATA",
+    "hud.lost": "FALENA ABBATTUTA",
+    "hud.prompt": "PREMI INVIO O CLICCA"
+  }
 }
