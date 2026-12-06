@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link UiTheme}: the defaults of ADR-0198 decision 12, each {@code with} method returning a new theme with
- * one value changed, and the refusals (REQ-UI-006, ADR-0201).
+ * one value changed, and the refusals (REQ-UI-006, ADR-0201, ADR-0205).
  */
 final class UiThemeTest
 {
@@ -79,6 +79,9 @@ final class UiThemeTest
         assertEquals(UiTheme.NO_FILL, theme.getFillColor(WidgetState.DISABLED));
         assertFalse(theme.hasMarkers());
         assertEquals(0xFFFFFFFF, theme.getMarkerColor());
+        assertEquals(0xFF808080, theme.getTrackColor());
+        assertEquals(0xFFFFFFFF, theme.getKnobColor());
+        assertEquals(3, theme.getKnobWidth());
     }
 
     /**
@@ -92,7 +95,9 @@ final class UiThemeTest
                                      .withPadding(0)
                                      .withTextColor(WidgetState.PRESSED, COLOR)
                                      .withFillColor(WidgetState.DISABLED, COLOR)
-                                     .withMarkers(true, COLOR);
+                                     .withMarkers(true, COLOR)
+                                     .withSliderColors(COLOR, ~COLOR)
+                                     .withKnobWidth(5);
 
         assertNotSame(theme, changed);
         assertSame(theme.getFont(), changed.getFont());
@@ -104,16 +109,22 @@ final class UiThemeTest
         assertEquals(0x40FFFFFF, changed.getFillColor(WidgetState.FOCUSED));
         assertTrue(changed.hasMarkers());
         assertEquals(COLOR, changed.getMarkerColor());
+        assertEquals(COLOR, changed.getTrackColor());
+        assertEquals(~COLOR, changed.getKnobColor());
+        assertEquals(5, changed.getKnobWidth());
 
         assertEquals(1, theme.getScale());
         assertEquals(2, theme.getPadding());
         assertEquals(0xFFFFC000, theme.getTextColor(WidgetState.PRESSED));
         assertEquals(UiTheme.NO_FILL, theme.getFillColor(WidgetState.DISABLED));
         assertFalse(theme.hasMarkers());
+        assertEquals(UiTheme.DEFAULT_TRACK_COLOR, theme.getTrackColor());
+        assertEquals(UiTheme.DEFAULT_KNOB_COLOR, theme.getKnobColor());
+        assertEquals(UiTheme.DEFAULT_KNOB_WIDTH, theme.getKnobWidth());
     }
 
     /**
-     * A {@code null} font or state, a scale below 1 and a negative padding are refused.
+     * A {@code null} font or state, a scale below 1, a negative padding and a knob width below 1 are refused.
      */
     @Test
     void testRefused()
@@ -125,5 +136,6 @@ final class UiThemeTest
         assertThrows(IllegalArgumentException.class, () -> theme.getFillColor(null));
         assertThrows(IllegalArgumentException.class, () -> theme.withTextColor(null, COLOR));
         assertThrows(IllegalArgumentException.class, () -> theme.withFillColor(null, COLOR));
+        assertThrows(IllegalArgumentException.class, () -> theme.withKnobWidth(0));
     }
 }

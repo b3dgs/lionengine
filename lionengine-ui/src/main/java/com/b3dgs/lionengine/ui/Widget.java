@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * The state every widget shares: an id, a rectangle, a label, a value text, enabled and visible (REQ-UI-005, ADR-0198
- * decision 6, ADR-0201).
+ * decision 6, ADR-0201, ADR-0205).
  *
  * <p>
  * Id: a non-empty text given at creation, unique among the widgets of a screen ({@link Page#add(Widget)} refuses a
@@ -37,8 +37,9 @@ package com.b3dgs.lionengine.ui;
  * </p>
  *
  * <p>
- * The widgets are the module's own: {@link Label} and {@link Button}. A widget belongs to one page once added to it;
- * it owns nothing. Runtime thread only.
+ * The widgets are the module's own: {@link Label} and {@link Button}, and the value widgets {@link Toggle},
+ * {@link Choice} and {@link Slider}, whose value text is the text of their value. A widget belongs to one page once
+ * added to it; it owns nothing. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -106,6 +107,8 @@ public abstract class Widget
     private boolean visible = true;
     /** The page of the widget, {@code null} until added to one. */
     private Page page;
+    /** {@code true} once the rectangle was set. */
+    private boolean placed;
 
     /**
      * Creates an enabled, visible widget at {@code (0, 0)} of size {@code 1} by {@code 1}, without value text.
@@ -185,15 +188,18 @@ public abstract class Widget
      * @param y The top edge, in pixels of the logical frame relative to the viewport, Y down.
      * @param width The width, in pixels (at least {@code 1}).
      * @param height The height, in pixels (at least {@code 1}).
-     * @throws IllegalArgumentException If a size is below {@code 1}; nothing changes then.
+     * @throws IllegalArgumentException If a size is below {@code 1}, or if the track of a {@link Slider} of a page
+     *             would be narrower than {@code 1} pixel; nothing changes then.
      */
     public final void setBounds(int x, int y, int width, int height)
     {
         checkSize(width, height);
+        checkWidth(page, width);
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
+        placed = true;
     }
 
     /**
@@ -321,11 +327,68 @@ public abstract class Widget
     }
 
     /**
-     * Activates the widget, on {@code confirm} while it is focused.
+     * Activates the widget, on {@code confirm} while it is focused or on the release of the pointer over it.
      *
      * @param screen The screen whose update activates it.
      */
     abstract void activate(UiScreen screen);
+
+    /**
+     * Changes the value by a direction across the axis of the page, the focus being on the widget and no link set for
+     * the direction.
+     *
+     * @param direction The direction.
+     * @param pressed {@code true} for the move of the press of the direction, {@code false} for a repeat.
+     * @return {@code true} if the value changed: nothing changes for a widget without value.
+     */
+    boolean shift(Direction direction, boolean pressed)
+    {
+        return false;
+    }
+
+    /**
+     * Sets the value at the pointer while the widget is captured.
+     *
+     * @param px The horizontal position of the pointer, in pixels of the logical frame.
+     * @param theme The theme of the screen.
+     * @return {@code true} if the value changed: nothing changes for a widget without value.
+     */
+    boolean drag(double px, UiTheme theme)
+    {
+        return false;
+    }
+
+    /**
+     * Tells whether the value markers of the theme are drawn around the value text while the widget is focused.
+     *
+     * @return {@code true} for a value widget.
+     */
+    boolean hasValueMarkers()
+    {
+        return false;
+    }
+
+    /**
+     * Checks a width before the widget is placed.
+     *
+     * @param target The page of the widget, {@code null} if not added to one yet.
+     * @param newWidth The width, at least {@code 1}.
+     * @throws IllegalArgumentException If the widget cannot be drawn at that width; nothing changes then.
+     */
+    void checkWidth(Page target, int newWidth)
+    {
+        // Every width of at least 1 is drawable
+    }
+
+    /**
+     * Tells whether the rectangle was set.
+     *
+     * @return {@code true} once placed by {@link #setBounds(int, int, int, int)} or a page.
+     */
+    final boolean isPlaced()
+    {
+        return placed;
+    }
 
     /**
      * Sets the page of the widget, once added.

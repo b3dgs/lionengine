@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A listener recording its calls as {@code focused:<id>}, {@code activated:<id>} and
+ * A listener recording its calls as {@code focused:<id>}, {@code activated:<id>}, {@code changed:<id>} and
  * {@code back:<id of the first widget of the page>} texts.
  */
 final class Recorder implements UiListener
@@ -58,6 +58,12 @@ final class Recorder implements UiListener
     public void onActivated(Widget widget)
     {
         calls.add("activated:" + widget.getId());
+    }
+
+    @Override
+    public void onChanged(Widget widget)
+    {
+        calls.add("changed:" + widget.getId());
     }
 
     @Override
