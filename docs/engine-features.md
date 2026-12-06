@@ -33,6 +33,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
+| [Lights and layer effects](#lights-and-layer-effects) | Specified | 5–6 |
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
 
 ## Game loop and timing
@@ -281,6 +282,17 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 - A game reads the frame it has just shown: its own pixels at the game resolution, or the window as the player sees it, with its scaling and filters (available).
 - A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses (available).
 - The tests of every renderer read their frames the same way.
+
+## Lights and layer effects
+
+[`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md)
+
+Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); no batch done yet.
+
+- A game applies one of its filters to the frame drawn so far, after a chosen layer and inside a view, so that it blurs, distorts or grades its world and keeps its heads-up display sharp (specified).
+- A game darkens a scene with an ambient color and lights it with colored point lights that move, the layers drawn after the lights staying unlit (its interface, its glowing parts) (specified).
+- A game gives its sprites and tiles a normal map, so that a light lights them by the direction they face (specified).
+- The same pixels on every renderer, desktop and Android (specified).
 
 ## Hardening proposed by the review of 2026-12-01
 
