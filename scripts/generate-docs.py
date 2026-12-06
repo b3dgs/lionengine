@@ -22,6 +22,8 @@ and is never edited by hand: edit its sources, then run this script. Regions and
                             file per open question, docs/open-questions/OQ-NNN.txt (its "open:" line);
   docs/api-index.md         index-by-task: one file per module part, docs/api-index/NNN-<part>.txt, holding its rows,
                             concatenated in file name order;
+  docs/traceability.md      matrix: one file per requirement area, docs/traceability/NNN-<AREA>.txt, holding the rows of
+                            that area and the addenda "+ REQ-<ID> | <column> | <text>" that extend a cell of any row.
 """
 import os
 import re
@@ -308,6 +310,53 @@ def api_index(root):
     return {"index-by-task": (rows, "the files docs/api-index/NNN-<part>.txt")}
 
 
+# --- docs/traceability.md: one file per requirement area, with addenda ----------------------------------------------
+
+TRACE_HEADER = ("| Requirement | Priority | Status | ADR | Still open | Tests | Verification state |",
+                "|---|---|---|---|---|---|---|")
+TRACE_AREA = re.compile(r"^\d{3}[a-z]?-([A-Z0-9]+)\.txt$")
+ADDENDUM = re.compile(r"^\+ (REQ-[A-Z0-9]+-\d+) \| (ADR|Still open|Tests) \| (.+)$")
+ADDENDUM_SEPARATORS = {"ADR": ", ", "Still open": ", ", "Tests": "; "}
+
+
+def traceability(root):
+    rows = []
+    addenda = []
+    for path, name in part_files(root, "docs", "traceability"):
+        where = f"docs/traceability/{name}"
+        area = TRACE_AREA.match(name)
+        if not area:
+            raise SourceError(f"{where}: a part file is named NNN-<AREA>.txt after the area of its requirements")
+        for number, line in enumerate(read(path).splitlines(), start=1):
+            if not line.strip():
+                continue
+            if line.startswith("+"):
+                match = ADDENDUM.match(line)
+                if not match or "|" in match.group(3).replace("\\|", ""):
+                    raise SourceError(f"{where}:{number}: an addendum is '+ REQ-<ID> | <ADR, Still open or Tests> | "
+                                      f"<text>', got: {line[:80]}")
+                addenda.append((match.groups(), f"{where}:{number}"))
+                continue
+            check_cells(line, 7, f"{where}:{number}")
+            if not line.startswith(f"| REQ-{area.group(1)}-"):
+                raise SourceError(f"{where}:{number}: only rows of REQ-{area.group(1)}-* belong to this file")
+            rows.append(cells(line))
+    by_id = {}
+    for row in rows:
+        if row[0] in by_id:
+            raise SourceError(f"docs/traceability: {row[0]} has two rows")
+        by_id[row[0]] = row
+    column = {"ADR": 3, "Still open": 4, "Tests": 5}
+    for (ident, name, text), where in addenda:
+        if ident not in by_id:
+            raise SourceError(f"{where}: no row of {ident} to extend")
+        row = by_id[ident]
+        index = column[name]
+        row[index] = text if row[index] == "—" else row[index] + ADDENDUM_SEPARATORS[name] + text
+    lines = list(TRACE_HEADER) + ["| " + " | ".join(row) + " |" for row in rows]
+    return {"matrix": (lines, "the files docs/traceability/NNN-<AREA>.txt")}
+
+
 # --- Registry ------------------------------------------------------------------------------------------------------
 
 GENERATORS = (
@@ -316,6 +365,7 @@ GENERATORS = (
     (("docs", "decisions", "README.md"), decisions_readme),
     (("docs", "open-questions.md"), open_questions),
     (("docs", "api-index.md"), api_index),
+    (("docs", "traceability.md"), traceability),
 )
 
 

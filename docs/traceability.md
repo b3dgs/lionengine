@@ -2,7 +2,9 @@
 
 **Status: VALIDATED — keep in sync with `requirements.md`.**
 
-Maps each requirement to its decisions, the questions that are still open for it, and its tests. The build skeleton and the contract skeleton exist, so a few rows link build checks or value-type tests; a requirement may only leave the state `no test yet` when a test is linked here or it is declared non-automatable with a reason. The "Still open" column lists only open questions; resolved ones are recorded in the ADRs and in `open-questions.md`.
+Maps each requirement to its decisions, the questions that are still open for it, and its tests. The build skeleton and the contract skeleton exist, so a few rows link build checks or value-type tests; a requirement may only leave the state `no test yet` when a test is linked here or it is declared non-automatable with a reason. The "Still open" column lists only open questions; resolved ones are recorded in the ADRs and in `open-questions.md`. The matrix is generated from one file per requirement area, [`traceability/`](traceability/README.md) `NNN-<AREA>.txt`, where a batch edits the rows of its area and extends a cross-cutting row by an addendum line ([ADR-0214](decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)); run `python3 -I scripts/generate-docs.py`, never edit the matrix here.
+
+<!-- generated:begin matrix (do not edit: the sources are the files docs/traceability/NNN-<AREA>.txt; run python3 -I scripts/generate-docs.py) -->
 
 | Requirement | Priority | Status | ADR | Still open | Tests | Verification state |
 |---|---|---|---|---|---|---|
@@ -284,5 +286,7 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-AGENT-002 | Should | VALIDATED | ADR-0053 | OQ-170 | `scripts/local-task.sh --dry-run`; run against a stub gateway (gate, escalation, scope check) | script exercised without a model |
 | REQ-AGENT-003 | Should | VALIDATED | — | — | — | no test yet |
 | REQ-AGENT-004 | Should | VALIDATED | ADR-0053 | — | `auto-merge-agent-prs.yml` (jobs `reset-review`, `verify` on the label) | no test yet: checked on the first `local/` pull request |
+
+<!-- generated:end matrix -->
 
 Retired identifiers are listed in `requirements.md`.
