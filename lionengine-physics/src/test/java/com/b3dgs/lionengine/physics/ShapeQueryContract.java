@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.physics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -304,5 +305,30 @@ public abstract class ShapeQueryContract
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(4 * QUERIES, found[0]);
+    }
+
+    /**
+     * A {@link RayCaster} over the query meets the nearest shape: the floor under a falling ray, the first wall of a
+     * row, nothing along the seam of two shapes (REQ-PHYS-002, ADR-0210).
+     */
+    @Test
+    void testRayCast()
+    {
+        final ShapeQuery query = create(tile(0, 0), tile(1, 0), tile(2, 0), tile(3, 0), tile(4, 1), tile(3, 3));
+        final RayCaster caster = new RayCaster();
+        final RayHit hit = new RayHit();
+        final Box shape = new Box();
+
+        assertTrue(caster.cast(query, 2.5, 5.0, 0.0, -10.0, hit, shape));
+        assertEquals(0.4, hit.getFraction());
+        assertEquals(1.0, hit.getNormalY());
+        assertEquals(2.5, shape.getX());
+        assertEquals(0.5, shape.getY());
+        assertTrue(caster.cast(query, 0.5, 1.5, 9.0, 0.0, hit, shape));
+        assertEquals(4.0, hit.getX());
+        assertEquals(4.5, shape.getX());
+        assertEquals(1.5, shape.getY());
+        assertFalse(caster.cast(query, 2.0, 2.5, 0.0, -10.0, hit, shape));
+        assertFalse(caster.cast(query, 0.5, 2.5, 2.0, 0.0, hit, shape));
     }
 }

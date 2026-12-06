@@ -455,7 +455,7 @@ public final class AudioTest
         }
 
         @Override
-        public int play(PcmBuffer buffer, double gain, boolean looping)
+        public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
         {
             this.gain = gain;
             this.looping = looping;
@@ -463,11 +463,29 @@ public final class AudioTest
         }
 
         @Override
-        public int play(PcmStream stream, double gain)
+        public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
         {
             this.stream = stream;
             this.gain = gain;
             return next++;
+        }
+
+        @Override
+        public void setPan(int voice, double pan)
+        {
+            // Plays nothing, so no pan to apply.
+        }
+
+        @Override
+        public void setPitch(int voice, double pitch)
+        {
+            // Plays nothing, so no pitch to apply.
+        }
+
+        @Override
+        public void setLowPass(int voice, double cutoff)
+        {
+            // Plays nothing, so nothing to filter.
         }
 
         @Override

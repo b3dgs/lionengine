@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * The members of one JSON object of a particle definition file, read by name with their kind checked, every member
- * read being remembered so that the unknown ones are reported at the end (ADR-0032, ADR-0213).
+ * read being remembered so that the unknown ones are reported at the end (ADR-0032, ADR-0214).
  *
  * <p>
  * Every error is a {@link DefinitionException} located at the faulty value (file, line, column and JSON path) that

@@ -35,6 +35,10 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.Ray;
+import com.b3dgs.lionengine.physics.RayCaster;
+import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionListener;
@@ -51,13 +55,13 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Runs {@code physics} and the collision of {@code traits} on Android API 26 (ADR-0044): the strict box overlap, the
- * broad phase against a brute-force comparison on seeded random boxes, the reset state of {@code Collidable}, the
- * layer and mask rule both ways, and the enter and exit events of two objects meeting at steps of 1/30, 1/60 and
- * 1/120 s, exits before enters, with an exit when an object is removed; the tile push-out on a floor, a wall and a
- * ceiling with the grounded flag of {@code Jumpable} at the same step durations, and the reset state of
- * {@code Jumpable}; the {@code Jump} system on a tile floor (the jump, the cut on an early release) and with the
- * grounded flag set by the game (the coyote window and the jump buffer, accepted just inside and refused just
- * outside, no double jump) at the same step durations. Expected values are the ones of the JVM tests of
+ * circles, rays, sweeps and the ray caster, the broad phase against a brute-force comparison on seeded random boxes,
+ * the reset state of {@code Collidable}, the layer and mask rule both ways, and the enter and exit events of two
+ * objects meeting at steps of 1/30, 1/60 and 1/120 s, exits before enters, with an exit when an object is removed; the
+ * tile push-out on a floor, a wall and a ceiling with the grounded flag of {@code Jumpable} at the same step durations,
+ * and the reset state of {@code Jumpable}; the {@code Jump} system on a tile floor (the jump, the cut on an early
+ * release) and with the grounded flag set by the game (the coyote window and the jump buffer, accepted just inside and
+ * refused just outside, no double jump) at the same step durations. Expected values are the ones of the JVM tests of
  * {@code lionengine-physics} and {@code lionengine-traits} (BoxTest, BroadPhaseTest, CollidableTest,
  * CollisionSystemTest, TileCollisionTest, JumpableTest, JumpSystemTest).
  */
@@ -89,6 +93,51 @@ public final class PhysicsTest
         assertEquals(-0.5, new Box(1.0, -2.0, 3.0, 0.5).getMinX(), 0.0);
         assertThrows(IllegalArgumentException.class, () -> new Box(Double.NaN, 0.0, 1.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> new Box(0.0, 0.0, -1.0, 1.0));
+    }
+
+    /**
+     * Circles overlap circles and boxes strictly; rays and sweeps meet boxes and circles at the contacts of the JVM
+     * tests, with their normals; a grazing ray meets nothing; the caster meets the nearest shape of a query
+     * (CircleTest, RayTest, RayCasterTest, REQ-PHYS-002, ADR-0210).
+     */
+    @Test
+    public void testCirclesRaysAndSweeps()
+    {
+        final Circle ball = new Circle(0.0, 0.0, 1.0);
+        final Box box = new Box(1.0, 0.5, 2.0, 1.0);
+        final RayHit hit = new RayHit();
+
+        assertTrue(ball.overlaps(new Circle(1.999, 0.0, 1.0)));
+        assertFalse(ball.overlaps(new Circle(2.0, 0.0, 1.0)));
+        assertFalse(new Circle(2.375, 1.5, 0.625).overlaps(box));
+        assertTrue(new Circle(2.375, 1.5, 0.626).overlaps(box));
+        assertTrue(Ray.box(-2.0, 0.5, 4.0, 0.0, box, hit));
+        assertEquals(0.5, hit.getFraction(), 0.0);
+        assertEquals(-1.0, hit.getNormalX(), 0.0);
+        assertFalse(Ray.box(-1.0, 1.0, 4.0, 0.0, box, hit));
+        assertTrue(Ray.circle(-3.0, 0.0, 4.0, 0.0, ball, hit));
+        assertEquals(-1.0, hit.getX(), 1e-12);
+        assertTrue(Ray.sweepBox(new Box(0.0, 0.0, 1.0, 1.0), 100.0, 0.0, new Box(50.0, 0.0, 0.1, 4.0), hit));
+        assertEquals(0.4945, hit.getFraction(), 1e-12);
+        assertTrue(Ray.sweepCircle(new Circle(-5.0, 0.0, 1.0), 10.0, 0.0, ball, hit));
+        assertEquals(0.3, hit.getFraction(), 1e-12);
+        assertTrue(Ray.sweepBox(new Box(-3.0, -3.0, 2.0, 2.0), 6.0, 6.0, ball, hit));
+        assertEquals(-Math.sqrt(0.5), hit.getNormalX(), 1e-12);
+
+        final Box shape = new Box();
+        final Box tile = new Box(2.5, 0.5, 1.0, 1.0);
+        final ShapeQuery floor = (area, results) ->
+        {
+            final int count = tile.overlaps(area) ? 1 : 0;
+            if (count > 0 && results.length > 0)
+            {
+                results[0].set(tile);
+            }
+            return count;
+        };
+        assertTrue(new RayCaster().cast(floor, 2.5, 5.0, 0.0, -10.0, hit, shape));
+        assertEquals(0.4, hit.getFraction(), 0.0);
+        assertEquals(2.5, shape.getX(), 0.0);
     }
 
     /**

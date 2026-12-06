@@ -1,4 +1,4 @@
-# ADR-0213 — Particle definition files `lionengine.particles` and their loader
+# ADR-0214 — Particle definition files `lionengine.particles` and their loader
 
 - Status: ACCEPTED
 - Date: 2026-12-06
