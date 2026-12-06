@@ -1,4 +1,4 @@
-# ADR-0198 — Frame capture on the render backend and a PNG encoder in `graphics`
+# ADR-0199 — Frame capture on the render backend and a PNG encoder in `graphics`
 
 - Status: ACCEPTED
 - Date: 2026-12-06
