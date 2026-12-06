@@ -20,7 +20,6 @@ Generated from one file per open question, `open-questions/OQ-NNN.txt`, holding 
 | `OQ-174` | Unit of the AWT and GLFW display modes on a scaled macOS display | Postponed by the owner: unverified on a Retina Mac | Before a macOS release of a game using display modes |
 | `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
 | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
-| `OQ-221` | Acceptance of ADR-0218 (generated shared documents, reserved identifiers, disjoint parallel batches) and its CI step | Open, owner decision | Before batches run in parallel again |
 
 <!-- generated:end open-now -->
 
@@ -108,6 +107,7 @@ Summary of the answers recorded so far, by decision, in the order of the decisio
 | [ADR-0211](decisions/0211-particle-emitters-in-graphics.md) particle emitters in `graphics`: plain objects, meters through the view transform, step time and interpolation, a fixed pool dropping and counting, seeded draws, a white pixel or sheet cells, definition files and a showcase game in later batches | OQ-217 | — | owner answers of 2026-12-06 |
 | [ADR-0213](decisions/0213-audio-pan-pitch-positional-sounds-and-low-pass.md) audio pan, pitch, positional sounds through `SoundEmitter`, a low-pass filter per mixer group | OQ-218 | — | owner answers of 2026-12-06 |
 | [ADR-0215](decisions/0215-debug-overlay-module.md) debug overlay in an optional `debug` module: frame statistics, draw calls of the backends, heap and an optional allocation counter, a log console, collision boxes | OQ-219 | — | owner answers of 2026-12-06 |
+| [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) generated shared documents, reserved identifier ranges, disjoint declared file sets for parallel batches, the CI branch update with a GitHub App token | OQ-221 | — | owner answers of 2026-12-06 |
 
 <!-- generated:end resolution-log -->
 
@@ -444,7 +444,7 @@ Raised by [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-
 
 | ID | Question | Needed by |
 |---|---|---|
-| OQ-221 | Open. (1) Accept ADR-0218 as written: generated regions checked fresh, per-entry sources, reserved identifier ranges, disjoint declared file sets, the merge driver and `scripts/update-branch.py`; or B: keep the generated regions and drop the reservation and dispatch rules; or C: revert. (2) Step 2 of decision 6, the CI run of `update-branch.py` on a conflicting agent pull request: A, a GitHub App token (secret of the repository) used by one workflow whose pushes start `build.yml`; B, the `merge` job of `build.yml` also accepting a build dispatched for a pull request number; C, no CI step, the agent runs the script. (3) Extend the per-module sources to `architecture/interfaces.md`, `testing.md`, `architecture/contracts.md`, `android-compatibility.md`, `requirements.md` and the rows of the open questions: A, one batch per document when its conflicts are measured again; B, all in one batch; C, no. (4) Default range sizes: A, one ADR for an implementation batch, two ADRs and two questions for a proposal batch; B, other sizes. Assumption until answered: 1A, 2C, 3A, 4A, all reversible (the generated regions turn back into hand-written text by deleting their markers and sources). | Before batches run in parallel again |
+| OQ-221 | **RESOLVED** by [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) (owner answers of 2026-12-06: the recommended option of each point, 1A, 2A, 3A, 4A). Origin: (1) Accept ADR-0218 as written: generated regions checked fresh, per-entry sources, reserved identifier ranges, disjoint declared file sets, the merge driver and `scripts/update-branch.py`; or B: keep the generated regions and drop the reservation and dispatch rules; or C: revert. (2) Step 2 of decision 6, the CI run of `update-branch.py` on a conflicting agent pull request: A, a GitHub App token (secret of the repository) used by one workflow whose pushes start `build.yml`; B, the `merge` job of `build.yml` also accepting a build dispatched for a pull request number; C, no CI step, the agent runs the script. (3) Extend the per-module sources to `architecture/interfaces.md`, `testing.md`, `architecture/contracts.md`, `android-compatibility.md`, `requirements.md` and the rows of the open questions: A, one batch per document when its conflicts are measured again; B, all in one batch; C, no. (4) Default range sizes: A, one ADR for an implementation batch, two ADRs and two questions for a proposal batch; B, other sizes. Assumption until answered: 1A, 2C, 3A, 4A, all reversible (the generated regions turn back into hand-written text by deleting their markers and sources). | Before batches run in parallel again |
 
 ## Local agents (issue #910, 2026-11-25)
 

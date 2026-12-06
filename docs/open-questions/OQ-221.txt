@@ -1,1 +1,0 @@
-open: | `OQ-221` | Acceptance of ADR-0218 (generated shared documents, reserved identifiers, disjoint parallel batches) and its CI step | Open, owner decision | Before batches run in parallel again |

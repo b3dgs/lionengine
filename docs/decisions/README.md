@@ -237,6 +237,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0214`](0214-particle-definition-files.md) — Particle definition files `lionengine.particles` and their loader (batch 2 of the particles feature): one member per builder method, ranges as a number or `[min, max]`, colors `"#RRGGBB"`, enumerations by name, groups as objects; the static `ParticleLoader.load(Resources, ResourceKey)`; a refusal of the builder is reported at the member that holds the value, with the file, the line, the path and the field.
 - [`ADR-0215`](0215-debug-overlay-module.md) — Debug overlay in an optional `debug` module: frame statistics, draw calls of the backends (`RenderBackend.getDrawCalls`), heap and an optional allocation counter, a log console sink, collision box outlines (owner answers to `OQ-219`)
 - [`ADR-0216`](0216-ui-widgets-batch-4-list.md) — Interface widgets batch 4: `ListBox(id, rows, rowHeight)` over a `ListRows` source read live (`size()`, `get(index, builder)` without allocation); `UP` and `DOWN` move the selection before the page, without wrapping, the view following it; a held direction stops at an end and a new press leaves the list by the rule of the page; `onChanged` for a selection moved, `onActivated` for `confirm` and a tap on one row; a vertical move beyond 4 pixels is a drag scrolling by whole rows with the pointer, activating nothing; the selection color `#40FFFFFF` of the theme; the label not drawn (owner answers to the row height, the ends, the events and the color).
+- [`ADR-0218`](0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) — Generated shared documents: the batch status, the decision index, the open-questions tables, the API index and the traceability matrix generated from one source per entry or per module and checked fresh by `check-docs.py`; identifier ranges reserved per batch in its prompt; parallel batches only with disjoint declared file sets; a merge driver and `scripts/update-branch.py` for the generated regions.
 
 <!-- generated:end accepted-decisions -->
 
@@ -246,7 +247,7 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 <!-- generated:begin proposed-decisions (do not edit: the sources are docs/decisions/index/NNNN.txt and the Status line of each ADR; run python3 -I scripts/generate-docs.py) -->
 
-- [`ADR-0218`](0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) — Generated shared documents: the batch status, the decision index, the open-questions tables, the API index and the traceability matrix generated from one source per entry or per module and checked fresh by `check-docs.py`; identifier ranges reserved per batch in its prompt; parallel batches only with disjoint declared file sets; a merge driver and `scripts/update-branch.py` for the generated regions (PROPOSED 2026-12-06, `OQ-221`).
+None at the moment.
 
 <!-- generated:end proposed-decisions -->
 
