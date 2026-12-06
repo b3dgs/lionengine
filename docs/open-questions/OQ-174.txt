@@ -1,0 +1,1 @@
+open: | `OQ-174` | Unit of the AWT and GLFW display modes on a scaled macOS display | Postponed by the owner: unverified on a Retina Mac | Before a macOS release of a game using display modes |

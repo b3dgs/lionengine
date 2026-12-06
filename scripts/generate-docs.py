@@ -18,7 +18,8 @@ and is never edited by hand: edit its sources, then run this script. Regions and
   docs/decisions/README.md  accepted-decisions, proposed-decisions, supersession-map: one file per decision,
                             docs/decisions/index/NNNN.txt (its "index:" and "supersession:" lines), and the Status line
                             of the ADR, which places it in the accepted or the proposed list;
-  docs/open-questions.md    resolution-log: the "resolution:" lines of docs/decisions/index/NNNN.txt;
+  docs/open-questions.md    resolution-log: the "resolution:" lines of docs/decisions/index/NNNN.txt; open-now: one
+                            file per open question, docs/open-questions/OQ-NNN.txt (its "open:" line);
 """
 import os
 import re
@@ -244,11 +245,35 @@ def decisions_readme(root):
             "supersession-map": (supersessions, DECISIONS_SOURCES)}
 
 
-def resolution_log(root):
-    rows = ["| Decision | Resolved | Follow-ups opened | Issue |", "|---|---|---|---|"]
+# --- docs/open-questions.md: the resolution log and one file per open question -----------------------------------
+
+OQ_FILE = re.compile(r"^OQ-(\d{3,})\.txt$")
+
+
+def open_questions(root):
+    log = ["| Decision | Resolved | Follow-ups opened | Issue |", "|---|---|---|---|"]
     for _, _, _, fields in decision_entries(root):
-        rows += fields["resolution"]
-    return {"resolution-log": (rows, "the resolution lines of docs/decisions/index/NNNN.txt")}
+        log += fields["resolution"]
+    folder = os.path.join(root, "docs", "open-questions")
+    questions = []
+    for name in os.listdir(folder):
+        match = OQ_FILE.match(name)
+        if not match:
+            raise SourceError(f"docs/open-questions/{name}: only files OQ-NNN.txt belong here")
+        questions.append((int(match.group(1)), match.group(1), name))
+    rows = ["| ID | Subject | State | Needed by |", "|---|---|---|---|"]
+    for _, number, name in sorted(questions):
+        where = f"docs/open-questions/{name}"
+        fields = keyed_lines(read(os.path.join(folder, name)), ("open",), where)
+        if len(fields["open"]) != 1:
+            raise SourceError(f"{where}: one open line expected (delete the file once the question is closed)")
+        line = fields["open"][0]
+        if not line.startswith(f"| `OQ-{number}` | "):
+            raise SourceError(f"{where}: the open line starts with '| `OQ-{number}` | ', got: {line[:80]}")
+        check_cells(line, 4, where)
+        rows.append(line)
+    return {"resolution-log": (log, "the resolution lines of docs/decisions/index/NNNN.txt"),
+            "open-now": (rows, "the files docs/open-questions/OQ-NNN.txt")}
 
 
 # --- Registry ------------------------------------------------------------------------------------------------------
@@ -257,7 +282,7 @@ GENERATORS = (
     (("docs", "features", "README.md"), features_readme),
     (("docs", "engine-features.md"), engine_features),
     (("docs", "decisions", "README.md"), decisions_readme),
-    (("docs", "open-questions.md"), resolution_log),
+    (("docs", "open-questions.md"), open_questions),
 )
 
 
