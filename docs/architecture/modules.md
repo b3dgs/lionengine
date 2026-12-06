@@ -116,7 +116,6 @@ Declared by the build skeleton and part of the validated module list, but holdin
 | Module | Planned content | Where it is scheduled |
 |---|---|---|
 | composition | `View`, camera follow adapter, ready-made scene content, audio pause on background and foreground (ADR-0031, ADR-0048, ADR-0117, ADR-0146) | Phase 3, [`../features/composition.md`](../features/composition.md) |
-| resources-archive | ZIP provider | `resources.md` batch 4 |
 
 Update this table in the pull request that adds the first class of a module.
 

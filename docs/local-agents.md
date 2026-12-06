@@ -19,7 +19,7 @@ Hardware confirmed by the owner on 2026-11-25: the RTX 4070 has 12 GB of VRAM (3
 ## 2. What is delegated (decision 2C)
 
 1. **First**: examples, API-index rows and Javadoc for an API that already landed.
-2. **Then**, once the first stage has passed the benchmark of `OQ-170`: bounded batches, starting with Resources batch 4 ([`features/resources.md`](features/resources.md), now `resources-archive` only: its Android provider came with Android batch 2, ADR-0116); Resources batch 3 and Game loop batch 4 were done by a cloud agent on 2026-11-25 and 2026-11-26.
+2. **Then**, once the first stage has passed the benchmark of `OQ-170`: bounded batches, chosen when the benchmark has passed; Resources batch 4, the first one planned here (`resources-archive`), was done by a cloud agent at the owner's request on 2026-12-06 (ADR-0211), as were Resources batch 3 and Game loop batch 4 on 2026-11-25 and 2026-11-26.
 
 Delegation criteria (all must hold):
 

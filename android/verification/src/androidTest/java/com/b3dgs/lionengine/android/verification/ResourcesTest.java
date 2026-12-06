@@ -33,6 +33,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -45,14 +47,16 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
+import com.b3dgs.lionengine.resources.archive.ArchiveProvider;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
- * Runs {@code resources}, {@code resources-memory} and {@code resources-file} on Android API 26 (ADR-0044): keys, the
- * provider contract on the memory provider and on the file provider over the application cache folder, the
- * application-stream provider and the provider chain. Expected values are the ones of the JVM tests
- * (ResourceKeyTest, ResourceProviderContract, StreamProviderTest, ResourcesTest).
+ * Runs {@code resources}, {@code resources-memory}, {@code resources-file} and {@code resources-archive} on Android
+ * API 26 (ADR-0044, ADR-0211): keys, the provider contract on the memory provider, on the file provider over the
+ * application cache folder and on the archive provider over a ZIP archive of that folder, the application-stream
+ * provider and the provider chain. Expected values are the ones of the JVM tests (ResourceKeyTest,
+ * ResourceProviderContract, ArchiveProviderTest, StreamProviderTest, ResourcesTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class ResourcesTest
@@ -247,6 +251,61 @@ public final class ResourcesTest
             checkContract(provider);
             assertThrows(IllegalStateException.class, () -> provider.openWrite(ABSENT));
             assertThrows(IllegalArgumentException.class, () -> new FileProvider(new File(folder, "absent")));
+        }
+        finally
+        {
+            delete(folder);
+        }
+    }
+
+    /**
+     * The archive provider fulfills the provider contract on a ZIP archive of the cache folder, under a root folder
+     * with the entries of its directories, and refuses every read once closed ({@code java.util.zip.ZipFile}, API 1).
+     *
+     * @throws IOException If the archive cannot be written or a stream fails.
+     */
+    @Test
+    public void testArchiveProvider() throws IOException
+    {
+        final File cache = InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir();
+        final File folder = new File(cache, "archive-provider");
+        delete(folder);
+        assertTrue(folder.mkdirs());
+        final File archive = new File(folder, "content.zip");
+        try (ZipOutputStream output = new ZipOutputStream(new FileOutputStream(archive)))
+        {
+            for (final String directory : new String[] {"data/", "data/dir/", "data/dir/sub/"})
+            {
+                output.putNextEntry(new ZipEntry(directory));
+                output.closeEntry();
+            }
+            for (final Map.Entry<ResourceKey, byte[]> entry : content().entrySet())
+            {
+                output.putNextEntry(new ZipEntry("data/" + entry.getKey().path()));
+                output.write(entry.getValue());
+                output.closeEntry();
+            }
+        }
+        try
+        {
+            final ArchiveProvider provider = new ArchiveProvider(archive, "data");
+            final InputStream open;
+            try
+            {
+                assertFalse(provider.isWritable());
+                checkContract(provider);
+                assertThrows(IllegalStateException.class, () -> provider.openWrite(ABSENT));
+                open = provider.open(ROOT);
+                assertEquals(0, open.read());
+            }
+            finally
+            {
+                provider.close();
+            }
+            assertThrows(IOException.class, open::read);
+            open.close();
+            assertThrows(IllegalStateException.class, () -> provider.has(ROOT));
+            assertThrows(IllegalArgumentException.class, () -> new ArchiveProvider(new File(folder, "absent"), ""));
         }
         finally
         {
