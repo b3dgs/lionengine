@@ -159,7 +159,7 @@ Compared with what LibGDX, MonoGame/FNA, Godot (2D), LÖVE and Phaser give a 2D 
 | 17 | Packaging: a game project template (Maven archetype), `jpackage` and Android bundle recipes, releases on Maven Central (ADR-0042) | Medium, high at release | M | Platforms | Phase 6 creates the first game repository: the template shortens it |
 | 18 | ZIP archive provider (`resources-archive`, reserved for the local agents) | Low–medium | S | Resources and data files | Already a batch (resources batch 4) |
 | 19 | Lights and normal maps, screen-space effects per layer | Low–medium | L | Window, display and rendering | After rank 2; the filter chain covers the whole frame only |
-| 20 | Frame capture (screenshot) for the game and for tests | Low–medium | S | Window, display and rendering | The parity test reads frames with private helpers |
+| 20 | Frame capture (screenshot) for the game and for tests | Low–medium | S | Window, display and rendering | **In progress**: proposed in [`docs/features/frame-capture.md`](docs/features/frame-capture.md), 4 batches, waiting for the owner's answers to `OQ-212`. The parity test reads frames with private helpers |
 | 21 | Web target (TeaVM) and iOS | Low now | XL | Platforms | No reflection and no hidden thread help; out of the vision's scope today |
 | 22 | Video playback, a scripting language, an editor | Low | L–XL | — | Non-goals of `docs/vision.md` |
 
