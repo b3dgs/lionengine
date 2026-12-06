@@ -286,7 +286,11 @@ final class MenuScene implements Scene, MenuList.Entries
         text.drawTitle(TITLE_START, TITLE_END, Game.WIDTH / 2.0, TITLE_Y, TITLE_SCALE, GOLD, CORAL);
         text.drawCentered(page.getHeading(), Game.WIDTH / 2.0, HEADING_Y, 1, FOAM);
         list.render(this);
-        text.drawRight(game.getControls().getSeats().getLabel(), (double) Game.WIDTH - PADS_MARGIN, PADS_Y, 1, DIM);
+        text.drawRight(game.getControls().getSeats().getLabel(game.getStrings()),
+                       (double) Game.WIDTH - PADS_MARGIN,
+                       PADS_Y,
+                       1,
+                       DIM);
         final boolean capturing = game.getControls().getInput().isCapturing();
         final String help = page == Page.MAIN ? HELP_MAIN : HELP;
         text.drawCentered(capturing ? capturePrompt : help, Game.WIDTH / 2.0, HELP_Y, 1, capturing ? AQUA : FOAM);

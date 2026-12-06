@@ -52,17 +52,21 @@ enum Option
     LIVES("LIVES", game -> Settings.number(game.getSettings().getLives()),
           (game, step) -> game.getSettings().cycleLives(step)),
     /** Window, full window or full screen. */
-    DISPLAY("DISPLAY", game -> game.getDisplay().getScreenLabel(), (game, step) -> game.getDisplay().cycleScreen(step)),
+    DISPLAY("DISPLAY",
+            game -> game.getDisplay().getScreenLabel(game.getStrings()),
+            (game, step) -> game.getDisplay().cycleScreen(step)),
     /** Window size, or display mode in full screen; not in a full window. */
-    RESOLUTION("RESOLUTION", game -> game.getDisplay().getResolutionLabel(),
+    RESOLUTION("RESOLUTION", game -> game.getDisplay().getResolutionLabel(game.getStrings()),
                (game, step) -> game.getDisplay().cycleResolution(step)),
     /** The standard CRT: opens its page, or switches it on and off. */
     CRT("CRT",
-        game -> game.getDisplay().getCrtLabel(),
+        game -> game.getDisplay().getCrtLabel(game.getStrings()),
         (game, step) -> game.getDisplay().toggleCrt(),
         (game, menu) -> menu.open(Page.CRT)),
     /** The CRT on or off, on its page. */
-    CRT_ON("ENABLED", game -> game.getDisplay().getCrtLabel(), (game, step) -> game.getDisplay().toggleCrt()),
+    CRT_ON("ENABLED",
+           game -> game.getDisplay().getCrtLabel(game.getStrings()),
+           (game, step) -> game.getDisplay().toggleCrt()),
     /** Strength of the scanlines of the CRT. */
     SCANLINE("SCANLINES",
              game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE),

@@ -68,13 +68,13 @@ def paste(target, cell, image, columns, width=CELL, height=CELL):
 
 
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: white glyphs, two pixels wide per
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: white glyphs, two pixels wide per
     column of the 5 by 7 glyphs only where room allows, with a dark brown outline."""
     glyphs = RALLY.FONT
-    image = sheet(16, 4, 8, 10)
+    image = sheet(16, RALLY.FONT_ROWS, 8, 10)
     pixels = image.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
+    for index, character in enumerate(RALLY.CHARACTERS):
+        rows = glyphs[character].split(" ")
         lit = set()
         for y, row in enumerate(rows):
             for x, value in enumerate(row):

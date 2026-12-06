@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
@@ -25,6 +26,8 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
@@ -58,6 +61,8 @@ public abstract class ShowcaseGame implements Showcase
     private final Log log;
     /** Display options. */
     private final DisplayOptions display;
+    /** The texts of the game, in the language of the player. */
+    private final GameStrings strings;
     /** The render backend. */
     private final RenderBackend renderer;
     /** The time of the last frames. */
@@ -72,21 +77,30 @@ public abstract class ShowcaseGame implements Showcase
     private Scene match;
 
     /**
-     * Creates the frame of a game: attaches the render backend to the platform and creates the loop, its scenes and the
-     * render commands of the logical frame of the platform.
+     * Creates the frame of a game: attaches the render backend to the platform, creates the loop, its scenes and the
+     * render commands of the logical frame of the platform, and reads the texts of the game in every language.
      *
      * @param platform The platform, its logical frame the frame of the game, not started.
      * @param renderer The render backend of the platform.
+     * @param resources The resources of the game, serving its strings files then the common ones ({@link GameStrings}).
      * @param capacity The initial capacity of the render commands, above the busiest frame.
      * @param clock The clock of the loop and of the frame times.
      * @param log The log of the game.
+     * @throws ResourceException If a strings file is missing or cannot be read.
+     * @throws DefinitionException If a strings file is invalid.
      */
-    protected ShowcaseGame(Platform platform, RenderBackend renderer, int capacity, Clock clock, Log log)
+    protected ShowcaseGame(Platform platform,
+                           RenderBackend renderer,
+                           Resources resources,
+                           int capacity,
+                           Clock clock,
+                           Log log)
     {
         wiring = new GameWiring(platform, renderer, capacity, LoopConfig.DEFAULT, clock, log);
         this.platform = platform;
         this.log = log;
         display = new DisplayOptions(platform, platform.getLogicalWidth(), platform.getLogicalHeight());
+        strings = new GameStrings(resources);
         this.renderer = renderer;
         frames = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
     }
@@ -140,7 +154,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     protected final void keep(SaveStore store, String name, SettingsContent content)
     {
-        settings = SettingsFile.keep(platform, store, name, content, display, log);
+        settings = SettingsFile.keep(platform, store, name, content, strings, display, log);
     }
 
     /**
@@ -216,6 +230,16 @@ public abstract class ShowcaseGame implements Showcase
     public final GameText getText()
     {
         return text;
+    }
+
+    /**
+     * Returns the texts of the game, in the language of the player.
+     *
+     * @return The texts.
+     */
+    public final GameStrings getStrings()
+    {
+        return strings;
     }
 
     /**

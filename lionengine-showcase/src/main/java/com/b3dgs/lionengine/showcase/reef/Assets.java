@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -35,7 +36,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 16 by
  * 16 pixels: the walls (the tileset of the maze), the puffers, the jellies and the items; the bubbles have cells of 8
- * by 8 pixels, the font of 8 by 10, characters 32 to 95.
+ * by 8 pixels, the font of 8 by 10, the characters of {@link GameText#CHARACTERS}.
  * </p>
  *
  * <p>
@@ -107,8 +108,8 @@ final class Assets
     private static final int FONT_WIDTH = 8;
     /** Height of a font cell, in pixels. */
     private static final int FONT_HEIGHT = 10;
-    /** Characters of the font cells, 32 to 95. */
-    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
+    /** Characters of the font cells, in sheet order. */
+    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
     /** Horizontal advance of a character, in pixels: the shadow of a bold glyph touches the next one. */
     private static final int FONT_ADVANCE = 7;
 

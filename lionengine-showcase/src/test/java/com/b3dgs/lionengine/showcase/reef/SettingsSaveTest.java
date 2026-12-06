@@ -253,7 +253,7 @@ final class SettingsSaveTest
         assertEquals(Tuning.DEFAULT_LIVES + 1, game.getSettings().getLives());
         assertEquals(5, game.getSettings().getMusic());
         assertEquals(Key.ENTER, game.getSettings().getKeys().get(0));
-        assertEquals("1920X1080", game.getDisplay().getResolutionLabel());
+        assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertTrue(game.getDisplay().isCrtOn());
         assertEquals("40%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
         assertEquals(1, saves.getWrites(NAME));
@@ -382,7 +382,7 @@ final class SettingsSaveTest
         assertEquals(2, game.getSettings().getEffects());
         assertEquals(Key.UP, game.getSettings().getKeys().get(0));
         assertEquals(Key.W, game.getSettings().getKeys().get(4));
-        assertEquals("1280X720", game.getDisplay().getResolutionLabel());
+        assertEquals("1280X720", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertEquals("30%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
         assertFalse(game.getDisplay().isCrtOn());
         assertEquals(0, saves.getWrites(NAME));

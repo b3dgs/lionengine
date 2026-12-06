@@ -32,22 +32,23 @@ TILE = 16
 RATE = 22050
 
 
-def rally_glyphs():
-    """Returns the 5 by 7 glyph table of the Neon Rally script."""
+def rally_module():
+    """Returns the Neon Rally script, whose 5 by 7 glyph table and character order the font takes."""
     spec = importlib.util.spec_from_file_location("rally_assets", os.path.join(HERE, "generate-assets.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.FONT
+    return module
 
 
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: bold glyphs, white to light gray from
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: bold glyphs, white to light gray from
     top to bottom, with a dark blue drop shadow."""
-    glyphs = rally_glyphs()
-    sheet = Image.new("RGBA", (16 * 8, 4 * 10), (0, 0, 0, 0))
+    rally = rally_module()
+    glyphs = rally.FONT
+    sheet = Image.new("RGBA", (16 * 8, rally.FONT_ROWS * 10), (0, 0, 0, 0))
     pixels = sheet.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
+    for index, character in enumerate(rally.CHARACTERS):
+        rows = glyphs[character].split(" ")
         bold = set()
         for y, row in enumerate(rows):
             for x, cell in enumerate(row):

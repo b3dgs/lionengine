@@ -194,13 +194,13 @@ def shade(color, factor):
 
 
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: white glyphs fading to a pale bone
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: white glyphs fading to a pale bone
     color, with a near-black outline; tinted by the game."""
     glyphs = RALLY.FONT
-    image = sheet(16, 4, 8, 10)
+    image = sheet(16, RALLY.FONT_ROWS, 8, 10)
     pixels = image.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
+    for index, character in enumerate(RALLY.CHARACTERS):
+        rows = glyphs[character].split(" ")
         lit = set()
         for y, row in enumerate(rows):
             for x, value in enumerate(row):
@@ -3052,8 +3052,8 @@ def main():
     write_json(SHEETS, "icons.json", plain_sheet("icons.png", 16, 16,
                                                  "Display icons: heart, bolt, clock, skull, coin, bag."))
     write_json(SHEETS, "font.json", plain_sheet("font.png", 8, 10,
-                                                "The font: 16 columns by 4 rows of 8 by 10 pixels, characters 32 "
-                                                "to 95."))
+                                                "The font: 16 columns by 6 rows of 8 by 10 pixels, the characters "
+                                                "of GameText.CHARACTERS in order."))
     provenance(SHEETS, "Sheet definitions of the Grim Hollow showcase game (ADR-0183, ADR-0188).")
 
     level = build_level()

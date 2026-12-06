@@ -141,7 +141,7 @@ final class MenuScene implements Scene, MenuList.Entries
         this.game = game;
         list = new MenuList(game.getText(), FIRST_Y, ROW, LABEL_X, VALUE_X);
         list.setColors(BONE, DIM, EMBER);
-        resolution = Option.value("RESOLUTION", g -> g.getDisplay().getResolutionLabel(),
+        resolution = Option.value("RESOLUTION", g -> g.getDisplay().getResolutionLabel(g.getStrings()),
                                   (g, step) -> g.getDisplay().cycleResolution(step));
         buildPages();
         describe();
@@ -156,7 +156,7 @@ final class MenuScene implements Scene, MenuList.Entries
         byTouch = game.getControls().isTouch();
         final Option back = Option.action("BACK", MenuScene::back);
         final List<Option> options = new ArrayList<>(gameOptions());
-        options.add(Option.value("DISPLAY", g -> g.getDisplay().getScreenLabel(),
+        options.add(Option.value("DISPLAY", g -> g.getDisplay().getScreenLabel(g.getStrings()),
                                  (g, step) -> g.getDisplay().cycleScreen(step)));
         options.add(resolution);
         options.add(Option.value("MUSIC", g -> Settings.label(g.getSettings().getMusic()), (g, step) ->
@@ -231,7 +231,9 @@ final class MenuScene implements Scene, MenuList.Entries
         parameters[DisplayOptions.CRT_VIGNETTE] = parameter("VIGNETTE", DisplayOptions.CRT_VIGNETTE);
         return new Option[]
         {
-            Option.value("ENABLED", g -> g.getDisplay().getCrtLabel(), (g, step) -> g.getDisplay().toggleCrt()),
+            Option.value("ENABLED",
+                         g -> g.getDisplay().getCrtLabel(g.getStrings()),
+                         (g, step) -> g.getDisplay().toggleCrt()),
             parameters[DisplayOptions.CRT_SCANLINE],
             parameters[DisplayOptions.CRT_MASK],
             parameters[DisplayOptions.CRT_CURVATURE],

@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -227,6 +228,7 @@ final class GameTest
                              MenuOption.VIEW,
                              MenuOption.DISPLAY,
                              MenuOption.RESOLUTION,
+                             MenuOption.LANGUAGE,
                              MenuOption.KEYS,
                              MenuOption.BACK),
                      List.of(Page.OPTIONS.getOptions(game)));
@@ -278,6 +280,35 @@ final class GameTest
     }
 
     /**
+     * The language option cycles the languages, and the menu, its values and the texts of a match follow it at once.
+     */
+    @Test
+    void testLanguage()
+    {
+        final MenuScene menu = getMenu();
+        assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
+        assertEquals("A LIONENGINE SHOWCASE", Page.MAIN.getHeading(game));
+        openOptions();
+        choose(MenuOption.LANGUAGE);
+        assertEquals("ENGLISH", MenuOption.LANGUAGE.getValue(game));
+
+        tap(Key.RIGHT);
+        assertEquals(Language.FRENCH, game.getStrings().getLanguage());
+        assertEquals("LANGUE", menu.getLabel(List.of(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.LANGUAGE)));
+        assertEquals("FRANÇAIS", MenuOption.LANGUAGE.getValue(game));
+        assertEquals("VITESSE", MenuOption.SPEED.getLabel(game));
+        assertEquals("STANDARD", MenuOption.SPEED.getValue(game));
+        assertEquals("NON", game.getDisplay().getCrtLabel(game.getStrings()));
+
+        tap(Key.LEFT);
+        tap(Key.LEFT);
+        assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
+        assertEquals("VELOCITÀ", MenuOption.SPEED.getLabel(game));
+        tap(Key.RIGHT);
+        assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
+    }
+
+    /**
      * The new options show and cycle their values through the menu option API, and sit after the speed.
      */
     @Test
@@ -285,10 +316,10 @@ final class GameTest
     {
         final Game context = game;
 
-        assertEquals(Settings.label(Settings.Speed.STANDARD), MenuOption.SPEED.getValue(context));
+        assertEquals("STANDARD", MenuOption.SPEED.getValue(context));
         assertEquals(MenuOption.SPEED.ordinal() + 1, MenuOption.SMOOTHNESS.ordinal());
         assertEquals(MenuOption.SMOOTHNESS.ordinal() + 1, MenuOption.LENGTH.ordinal());
-        assertEquals("SMOOTHNESS", MenuOption.SMOOTHNESS.getLabel());
+        assertEquals("SMOOTHNESS", MenuOption.SMOOTHNESS.getLabel(context));
         assertEquals("LOW", MenuOption.SMOOTHNESS.getValue(context));
         MenuOption.SMOOTHNESS.change(context, 1);
         assertEquals("MEDIUM", MenuOption.SMOOTHNESS.getValue(context));
@@ -437,7 +468,7 @@ final class GameTest
         effective = platform.getEffectiveResult().effective();
         assertEquals(ScreenMode.FULL_SCREEN, effective.screenMode());
         assertEquals(LARGE, effective.displayMode());
-        assertEquals("1920X1080", game.getDisplay().getResolutionLabel());
+        assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
     }
 
     /**

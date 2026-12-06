@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The font: 16 columns by 4 rows of 8 by 10 pixels, characters 32 to 95.",
+  "comment": "The font: 16 columns by 6 rows of 8 by 10 pixels, the characters of GameText.CHARACTERS in order.",
   "image": "images/font.png",
   "cellWidth": 8,
   "cellHeight": 10
