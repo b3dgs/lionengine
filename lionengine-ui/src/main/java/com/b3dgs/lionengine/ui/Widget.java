@@ -358,4 +358,19 @@ public abstract class Widget
     {
         links[direction.ordinal()] = target;
     }
+
+    /**
+     * Checks whether a point lies in the rectangle, the left and top edges in, the right and bottom edges out.
+     *
+     * @param px The horizontal position, in pixels of the logical frame.
+     * @param py The vertical position, in pixels of the logical frame, Y down.
+     * @return {@code true} if the point lies in the rectangle.
+     */
+    final boolean contains(double px, double py)
+    {
+        final double left = x;
+        final double top = y;
+        final boolean horizontal = px >= left && px < left + width;
+        return horizontal && py >= top && py < top + height;
+    }
 }

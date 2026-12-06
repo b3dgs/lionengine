@@ -117,10 +117,15 @@ final class TitleMenu implements UiListener
     /**
      * Returns what the game did.
      *
-     * @return The events, in order: {@code move <id>}, {@code activate <id>}, {@code back}.
+     * @param clickTaken {@code true} if the click of the script was the menu's.
+     * @return The events, in order, then {@code click taken} when the click was the menu's.
      */
-    List<String> getEvents()
+    List<String> getEvents(boolean clickTaken)
     {
+        if (clickTaken)
+        {
+            events.add("click taken");
+        }
         return List.copyOf(events);
     }
 

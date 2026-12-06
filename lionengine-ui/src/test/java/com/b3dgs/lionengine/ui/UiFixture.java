@@ -102,7 +102,7 @@ final class UiFixture implements AutoCloseable
      */
     UiScreen createScreen()
     {
-        return new UiScreen(new UiTheme(font), cache);
+        return new UiScreen(new UiTheme(font), cache, backend);
     }
 
     /**
