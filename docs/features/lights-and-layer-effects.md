@@ -43,7 +43,7 @@ Shadows cast by occluders, spot (cone) lights and directional lights (an ambient
 
 ### 2D lights (point 3, batch 2, `REQ-SPRITE-016`)
 
-- **API.** `lighting(layer, ambient)` adds a lighting stage; `light(x, y, radius, color, intensity)` adds a point light to the last lighting stage added since the last `clear()` (signatures reviewed in the pull request of batch 2).
+- **API.** `lighting(layer, ambient)` adds a lighting stage; `light(x, y, radius, color, intensity)` adds a point light to the last lighting stage added since the last `clear()` (signatures reviewed in the pull request of batch 2: `void lighting(int layer, int ambient)` and `void light(float x, float y, float radius, int color, float intensity)`, `x` and `y` not checked, as the positions of the entries). A backend reads the kind of a stage with `RenderStage.getKind()` (`StageKind.EFFECT` or `StageKind.LIGHTING`), the ambient color with `getAmbient()`, and the lights with `getLightCount()` and `getLightX(i)`, `getLightY(i)`, `getLightRadius(i)`, `getLightColor(i)`, `getLightIntensity(i)`, read from the buffer without a copy; `RecordingBackend` records them as `RecordedStage` (its kind, its ambient color, its `RecordedLight`s).
   - `ambient` and `color` are `0xRRGGBB` values; the alpha byte is ignored. An ambient of `0xFFFFFF` leaves the frame unchanged where no light reaches; `0x000000` is total darkness.
   - `x` and `y` are logical-frame pixels relative to the viewport of the stage, as the positions of the entries; `radius` is in pixels, finite and positive; `intensity` is finite and not negative, `1` for the color as given, more to saturate.
   - `light` without a lighting stage since the last clear throws `IllegalStateException`; a value out of range throws `IllegalArgumentException`; nothing is added then.
@@ -75,7 +75,7 @@ On `CommandBuffer` (`render-api`): an effect stage, a lighting stage, a light an
 
 ## Batches (order)
 
-`OQ-215` is answered and ADR-0209 is ACCEPTED (2026-12-06); batch 1 is done (2026-12-06), batch 2 is next. Each batch reads this page (the sections named), ADR-0209 and the files listed; its report ends with the prompt of the next one.
+`OQ-215` is answered and ADR-0209 is ACCEPTED (2026-12-06); batches 1 and 2 are done (2026-12-06), batch 3 is next. Each batch reads this page (the sections named), ADR-0209 and the files listed; its report ends with the prompt of the next one.
 
 1. **Screen-space effects per layer** (`REQ-FILTER-009`). The stage storage and the effect on `CommandBuffer`, its read path; `render-awt` (CPU), `render-opengl` (the effect target, the passes at the logical size, the copy inside the viewport; `GlSprites` flushing its batch at a stage); `RecordingBackend`; `RenderBackendContract` checks through the capture: an effect after layer 0 changes the entries of layer 0 and not those of layer 1, an effect in a viewport leaves the outside unchanged, two effects of one layer in their order, an unsupported effect skipped, the stages removed by `clear()`, steady state allocates nothing; `AndroidRenderParityTest` draws one effect. Depends on: nothing. Read: this page, "Stages" and "Screen-space effects per layer"; ADR-0209; [`output-filtering.md`](output-filtering.md) "Expected behavior"; `CommandBuffer`, `RenderCommand`, `CustomFilter`, `CpuFilter`, `FilterPass`, `PassScale`, `RenderBackendContract`, `AwtRenderBackend`, `AwtFrame`, `AwtCpuChain`, `GlRenderBackend`, `GlSprites`, `GlChain`, `GlPassFilter`, `GlTarget`, `RecordingBackend`. Acceptance: the contract on `render-awt`, over `FakeGl` and on desktop OpenGL (platform test); the parity of an effect on the desktop and on the Android emulator. Model Opus, effort `high`.
 2. **2D lights** (`REQ-SPRITE-016`). The lighting stage and the lights on `CommandBuffer`; the light map on `render-awt` and `render-opengl`; `RecordingBackend`; the contract: the formula at known pixels (ambient only, one light at its center, at half its radius, beyond it, two lights summed and clamped, an intensity above 1), the layers after the stage unlit, the viewport, two stages; the parity tests. Depends on: batch 1 (the stages). Read: this page, "Stages" and "2D lights"; ADR-0209; the classes of batch 1. Acceptance: the contract on the three bindings; the desktop and Android parity within 2 units; an allocation test of a frame with lights. Model Opus, effort `high`.
@@ -88,7 +88,7 @@ The stages and lights are written by the runtime thread in the render phase, wit
 
 ## Units and Android/DEX compatibility
 
-Pixels of the logical frame for every position, radius and height; colors `0xRRGGBB` with channels from `0` to `255`; rotations in degrees, counter-clockwise on screen (ADR-0026). The GPU paths use OpenGL ES 2.0 only: framebuffer objects, `glBlendFuncSeparate`, the scissor test and two texture units, all already used by the renderer or in the core of OpenGL ES 2.0; the shaders stay GLSL ES 1.00. The CPU paths use `int` and `float` arithmetic only. Nothing new to verify beyond the check of [`../android-compatibility.md`](../android-compatibility.md) in each batch.
+Pixels of the logical frame for every position, radius and height; colors `0xRRGGBB` with channels from `0` to `255`; rotations in degrees, counter-clockwise on screen (ADR-0026). The GPU paths use OpenGL ES 2.0 only: framebuffer objects, `glBlendFuncSeparate`, the scissor test and two texture units, all already used by the renderer or in the core of OpenGL ES 2.0; the shaders stay GLSL ES 1.00. The CPU paths use `int`, `float` and `double` arithmetic only. Nothing new to verify beyond the check of [`../android-compatibility.md`](../android-compatibility.md) in each batch.
 
 ## Dependencies
 
@@ -103,7 +103,7 @@ No new dependency between modules: `render-awt`, `render-opengl` and `test-suppo
 
 ## State
 
-Proposal written and decided on 2026-12-06 (`OQ-215`, [ADR-0209](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)). Batch 1 done on 2026-12-06: `CommandBuffer.effect(layer, filter)` adds an effect stage, read by the backends through `getStageCount()` and `readStage(rank, RenderStage)`; `render-awt` runs the `CpuFilter` of the effect, `render-opengl` its shader or passes into a second target then copies it inside the viewport with the scissor test, `RecordingBackend` records the stages (`getStages(index)`, `RecordedStage`). Checked by `RenderBackendContract` on the three bindings (pixels on `render-awt` and desktop OpenGL), `DesktopRendererParityTest` and `AndroidRenderParityTest.testEffectParity`. Batch 2 is next.
+Proposal written and decided on 2026-12-06 (`OQ-215`, [ADR-0209](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)). Batch 1 done on 2026-12-06: `CommandBuffer.effect(layer, filter)` adds an effect stage, read by the backends through `getStageCount()` and `readStage(rank, RenderStage)`; `render-awt` runs the `CpuFilter` of the effect, `render-opengl` its shader or passes into a second target then copies it inside the viewport with the scissor test, `RecordingBackend` records the stages (`getStages(index)`, `RecordedStage`). Checked by `RenderBackendContract` on the three bindings (pixels on `render-awt` and desktop OpenGL), `DesktopRendererParityTest` and `AndroidRenderParityTest.testEffectParity`. Batch 2 done on 2026-12-06: `CommandBuffer.lighting(layer, ambient)` adds a lighting stage and `light(x, y, radius, color, intensity)` a point light to the last one, read by the backends through `RenderStage.getKind()` (`StageKind`), `getAmbient()` and the indexed light getters; `render-awt` adds each light into an `int` light map over its bounding square clipped to the viewport and multiplies the frame (`AwtLighting`), `render-opengl` clears a light-map target to the ambient color, draws each light as one quad of its bounding square clipped to the viewport with `(ONE, ONE)`, in batches of 256, then multiplies the frame with `(DST_COLOR, ZERO)` (`GlLights`); `RecordingBackend` records the lightings (`RecordedStage`, `RecordedLight`). Checked by `RenderBackendContract` on the three bindings (pixels on `render-awt`, exact, and desktop OpenGL, within 2 units), `GlRenderBackendTest` over `FakeGl`, `AwtFrameAllocationTest.testLightingsAllocateNothing`, `DesktopRendererParityTest` and `AndroidRenderParityTest.testLightingParity`. Batch 3 is next.
 
 ## Acceptance criteria
 
@@ -121,7 +121,7 @@ phase: 5–6
 modules: `render-api`, `render-awt`, `render-opengl`, `test-support`, `graphics`, `tilemap`, `examples`
 requirements: REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017
 batches: 4
-done: 1 (2026-12-06, ADR-0209)
-remaining: 2 to 4; next: batch 2 (2D lights)
+done: 1, 2 (2026-12-06, ADR-0209)
+remaining: 3 and 4; next: batch 3 (normal maps)
 next-rank: 3
 -->
