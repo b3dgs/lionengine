@@ -89,6 +89,8 @@ final class TileBenchmarkWorld
     private long[] solids = new long[0];
     /** The solid contacts counted over the steps. */
     private long solidContacts;
+    /** The contacts with a pushable object counted over the steps. */
+    private long pushableContacts;
 
     /**
      * Creates the scene, without objects.
@@ -142,7 +144,8 @@ final class TileBenchmarkWorld
      *
      * @param swept {@code true} to make every second object swept.
      * @param roles {@code true} to make one object in {@value #OBJECTS_PER_SOLID} a solid or platform object without
-     *            gravity, swaying across the arena, alternately on X (a platform) and on Y (a solid).
+     *            gravity, swaying across the arena, alternately on X (a platform) and on Y (a solid), and another one
+     *            in {@value #OBJECTS_PER_SOLID} a pushable object.
      */
     void populate(boolean swept, boolean roles)
     {
@@ -156,6 +159,10 @@ final class TileBenchmarkWorld
                 public void onSolidContact(long object, long solid, TileSide contact)
                 {
                     solidContacts++;
+                    if (collidables.get(solid).getRole() == CollisionRole.PUSHABLE)
+                    {
+                        pushableContacts++;
+                    }
                 }
             });
         }
@@ -188,6 +195,10 @@ final class TileBenchmarkWorld
             {
                 solids[i / OBJECTS_PER_SOLID] = id;
                 setSolid(i / OBJECTS_PER_SOLID, gravity, collidable, movable);
+            }
+            else if (roles && i % OBJECTS_PER_SOLID == OBJECTS_PER_SOLID / 2)
+            {
+                collidable.setRole(CollisionRole.PUSHABLE);
             }
         }
         world.flush();
@@ -245,6 +256,16 @@ final class TileBenchmarkWorld
     long getSolidContacts()
     {
         return solidContacts;
+    }
+
+    /**
+     * Returns the contacts with a pushable object counted over the steps.
+     *
+     * @return The count, positive once a mover walked into or stood on a pushable object.
+     */
+    long getPushableContacts()
+    {
+        return pushableContacts;
     }
 
     /**

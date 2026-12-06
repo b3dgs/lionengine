@@ -120,6 +120,17 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  *
  * <p>
+ * Pushable objects (REQ-STD-017, ADR-0210): the non-trigger objects of role {@link CollisionRole#PUSHABLE} of the
+ * push-out query are movers too (carried, pushed and crushed by the solid and platform objects), resolved before the
+ * other movers, in ascending ID, against the solid tiles, the solid objects, the platforms and the other pushables;
+ * then they block the other movers like solid objects at their current positions. A mover of role {@link
+ * CollisionRole#NONE} walking into one on X (beyond its side at the previous position) first pushes it against its box,
+ * the pushable stopped by the solid tiles, the solid objects and the other pushables (no chain), and keeps its velocity
+ * unless the pushable stops it; it stands on it and bumps under it on Y. The velocity of a pushed pushable is left as
+ * is; a swept mover is stopped by a pushable without pushing it.
+ * </p>
+ *
+ * <p>
  * Otherwise object versus object is detection only (ADR-0030): no object is moved or stopped by another, trigger or
  * not, and every accepted pair is reported, triggers and solid objects included; the game reacts in its listeners or in
  * systems between 4000 and 5000. An object that is not swept and moves more than half of the smallest box per step can
@@ -141,11 +152,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  *
  * <p>
- * Units: meters. Determinism: the pushed positions depend only on each object, the shapes and the solid and platform
- * objects (each mover is resolved alone, after the solids carried and pushed it in ascending ID), the pairs and the
- * events only on the boxes, layers, masks, roles and IDs, never on the iteration order of the
- * query, rendering or a frontend; they are the same on every platform (exact {@code double} comparisons, sort by
- * ID).
+ * Units: meters. Determinism: the pushed positions depend only on each object, the shapes and the solid, platform and
+ * pushable objects (each mover is resolved alone, after the solids carried and pushed it in ascending ID, the pushables
+ * first), the pairs and the events only on the boxes, layers, masks, roles and IDs, never on the iteration order of the
+ * query, rendering or a frontend; they are the same on every platform (exact {@code double} comparisons, sort by ID).
  * </p>
  *
  * <p>

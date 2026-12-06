@@ -18,13 +18,14 @@ package com.b3dgs.lionengine.traits;
 
 /**
  * The collision role of an object: what it does to the other objects in the push-out of {@link CollisionSystem}
- * (REQ-STD-016, ADR-0210).
+ * (REQ-STD-016, REQ-STD-017, ADR-0210).
  *
  * <p>
  * A role acts only in a collision system created with the storages of {@link Movable} and {@link Jumpable} (its tile
  * push-out), and between the objects whose layers and masks accept each other ({@link Collidable#getMask()}); a
  * trigger never blocks and is never blocked, whatever its role. In definition files, the {@code role} parameter of
- * {@code lionengine:collidable} names a role in lower case ({@code "none"}, {@code "solid"}, {@code "platform"}).
+ * {@code lionengine:collidable} names a role in lower case ({@code "none"}, {@code "solid"}, {@code "platform"},
+ * {@code "pushable"}).
  * </p>
  *
  * @since 11.0.0
@@ -47,5 +48,13 @@ public enum CollisionRole
      * positions (the rule of the platform tiles, ADR-0132), never on X nor from below; when it moves, it carries the
      * movers standing on it and, moving up, lifts the movers it meets from above (a moving plank).
      */
-    PLATFORM
+    PLATFORM,
+    /**
+     * A pushable object: with a {@link Movable}, a mover that the other movers do not cross. A mover of role
+     * {@link #NONE} walking into it on X pushes it, itself blocked by the solid tiles, the solid objects and the other
+     * pushables (no chain), and stands on it or bumps under it on Y; another pushable blocks it like a solid object. It
+     * is carried, pushed and crushed by the solid and platform objects like any mover (a crate). Without a
+     * {@link Movable} it does nothing.
+     */
+    PUSHABLE
 }

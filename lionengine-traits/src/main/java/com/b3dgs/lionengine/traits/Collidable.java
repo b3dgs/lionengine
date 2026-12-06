@@ -52,7 +52,8 @@ import com.b3dgs.lionengine.physics.Box;
  * position, against the tiles and the other objects, so that a fast one does not pass through them (ADR-0210);</li>
  * <li>the role ({@link #getRole()}): {@link CollisionRole#NONE} for an object that blocks nothing, the default,
  * {@link CollisionRole#SOLID} for an object that blocks, carries and pushes the movers, {@link CollisionRole#PLATFORM}
- * for a one-way solid object (REQ-STD-016, ADR-0210).</li>
+ * for a one-way solid object (REQ-STD-016, ADR-0210), {@link CollisionRole#PUSHABLE} for a mover the other movers push
+ * on X and stand on (REQ-STD-017).</li>
  * </ul>
  *
  * <p>
@@ -78,9 +79,9 @@ import com.b3dgs.lionengine.physics.Box;
  * having a {@link Collidable} and a {@link Transformable}, after {@link MovementSystem} has moved them, and reports the
  * pairs that start and stop overlapping to its {@link CollisionListener}s. Object versus object is detection only
  * between the objects of role {@link CollisionRole#NONE}: neither object is moved, trigger or not; a solid or platform
- * object blocks, carries and pushes the movers in the push-out ({@link TilePushOut}), which never blocks a trigger.
- * Registered in a world with {@link #TYPE}; instances are pooled by the world and must not be kept after their removal.
- * Runtime thread only.
+ * object blocks, carries and pushes the movers, a pushable object blocks them and is pushed by them, in the push-out
+ * ({@link TilePushOut}), which never blocks a trigger. Registered in a world with {@link #TYPE}; instances are pooled
+ * by the world and must not be kept after their removal. Runtime thread only.
  * </p>
  *
  * <p>
@@ -418,7 +419,8 @@ public final class Collidable
 
     /**
      * Sets the collision role: {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM} for an object that blocks,
-     * carries and pushes the movers, from the next step of the collision system (ADR-0210).
+     * carries and pushes the movers, {@link CollisionRole#PUSHABLE} for a mover the other movers push, from the next
+     * step of the collision system (ADR-0210).
      *
      * @param role The role.
      * @throws IllegalArgumentException If the role is {@code null}; the role is left unchanged.
