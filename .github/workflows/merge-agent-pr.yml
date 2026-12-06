@@ -86,9 +86,10 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          case "$NUMBER" in
-            ''|*[!0-9]*) echo "::error::Not a pull request number: $NUMBER"; exit 1 ;;
-          esac
+          if ! [[ "$NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::Not a pull request number: $NUMBER"
+            exit 1
+          fi
           read -r url sha base head_ref state draft repo author < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" \
             --jq '[.html_url, .head.sha, .base.ref, .head.ref, .state, .draft, .head.repo.full_name, .user.login] | @tsv')
           case "$author" in
