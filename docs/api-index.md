@@ -10,7 +10,7 @@ Purpose: let a developer or an AI agent find, by **task**, which public types to
 - Only list types that exist. An agent must never use a type that is not in this index, the code or the Javadoc.
 - Keep one line per task. Details belong in the Javadoc.
 - The index stays hand-written, by task; a CI check verifies its types and examples once the build skeleton exists (ADR-0023, `REQ-DOC-005`).
-- The rows are written in one file per module part, [`api-index/`](api-index/README.md) `NNN-<part>.txt`, and the table below is generated from them in file name order ([ADR-0214](decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)): a batch adds or changes the rows of its module's part, then runs `python3 -I scripts/generate-docs.py`, never edits the table here. A new module part takes a number between those of its neighbours. A `|` inside a cell, even in a code span, is written `\|`.
+- The rows are written in one file per module part, [`api-index/`](api-index/README.md) `NNN-<part>.txt`, and the table below is generated from them in file name order ([ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)): a batch adds or changes the rows of its module's part, then runs `python3 -I scripts/generate-docs.py`, never edits the table here. A new module part takes a number between those of its neighbours. A `|` inside a cell, even in a code span, is written `\|`.
 
 ## Index by task
 

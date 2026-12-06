@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Git merge driver of the documents with generated regions (ADR-0214).
+"""Git merge driver of the documents with generated regions (ADR-0218).
 
 Configured by scripts/update-branch.py in the clone (merge.lionengine-docs.driver) and selected by .gitattributes:
     python3 -I scripts/merge-docs.py %O %A %B %L %P

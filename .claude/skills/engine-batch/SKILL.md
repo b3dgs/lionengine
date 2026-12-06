@@ -20,7 +20,7 @@ Every step below is a checklist item: do it, do not restate it in the report.
   [`pitfalls-desktop.md`](pitfalls-desktop.md) (`render-opengl`, `platform-lwjgl`, `input-glfw`, `input-sdl`, AWT window tests, shaders, golden images).
 - Not needed for a batch: the whole of `engine-features.md`, `requirements.md`, `traceability.md`, `open-questions.md` and `api-index.md`.
   Grep them for the identifiers of the batch, then edit the lines found in their sources, never in a generated region
-  (`<!-- generated:begin ... -->`, ADR-0214): `docs/api-index/NNN-<part>.txt`, `docs/traceability/NNN-<AREA>.txt`, the
+  (`<!-- generated:begin ... -->`, ADR-0218): `docs/api-index/NNN-<part>.txt`, `docs/traceability/NNN-<AREA>.txt`, the
   `batch-status` block of the feature page, `docs/decisions/index/NNNN.txt`, `docs/open-questions/OQ-NNN.txt`, and the
   `area-state` line of an area of `engine-features.md`.
 - The history before 2026-12-02 is one squashed root commit, so `git log` cannot show "the commit that declared" an old
@@ -55,7 +55,7 @@ Every step below is a checklist item: do it, do not restate it in the report.
 - [ ] List the points the documents leave open (AGENTS.md section 3) and ask them in **one** question round, each
   with the recommended option first. Record the answers and every detail left to the batch in the batch's new ADR.
 - [ ] Take ADR and `OQ-*` numbers only from the "Reserved IDs" of the prompt, and edit only the files of its "Files you
-  may edit" (ADR-0214, `docs/agent-workflow.md` "Running batches in parallel"). A file outside the set may be held by a
+  may edit" (ADR-0218, `docs/agent-workflow.md` "Running batches in parallel"). A file outside the set may be held by a
   running batch: ask; unattended, name it in the pull request. A prompt without reserved numbers, with other batches
   running: ask. Alone: check the next free number right before writing the ADR (`git fetch` then `git ls-tree
   --name-only origin/rewrite/v11 docs/decisions/`) and say in the pull request that it was not reserved.

@@ -34,7 +34,7 @@ Decision taken (to be filled by the owner): `A` / `B` / other — date:
 ## 5. Open questions
 
 - Resolved by this packet: `OQ-...`
-- Created by this packet (with the phase that needs them): `OQ-...` (numbers of the range reserved for the batch that applies the packet, ADR-0214)
+- Created by this packet (with the phase that needs them): `OQ-...` (numbers of the range reserved for the batch that applies the packet, ADR-0218)
 
 ## 6. Architecture decision needed?
 

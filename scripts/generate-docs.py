@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generator of the generated regions of the shared documents (ADR-0214).
+"""Generator of the generated regions of the shared documents (ADR-0218).
 
 Usage (from the repository root):
     python3 -I scripts/generate-docs.py [--check] [repository-root]
@@ -213,7 +213,7 @@ def decision_entries(root):
         name = adrs[number]
         where = f"docs/decisions/index/{number}.txt"
         if number not in indexes:
-            raise SourceError(f"{where} missing: every ADR has its index file (ADR-0214)")
+            raise SourceError(f"{where} missing: every ADR has its index file (ADR-0218)")
         fields = keyed_lines(read(os.path.join(index_folder, number + ".txt")), INDEX_KEYS, where)
         if len(fields["index"]) != 1:
             raise SourceError(f"{where}: one index line expected, found {len(fields['index'])}")
@@ -440,7 +440,7 @@ def check_attributes(root):
             if len(fields) == 2 and fields[1] == f"merge={MERGE_DRIVER}":
                 declared.add(fields[0])
             elif any(field.startswith("merge=union") for field in fields):
-                return [f".gitattributes: merge=union is not allowed ({line.strip()}, ADR-0214)"]
+                return [f".gitattributes: merge=union is not allowed ({line.strip()}, ADR-0218)"]
     expected = {"/".join(parts) for parts, _ in GENERATORS}
     return ([f".gitattributes: {path} has generated regions but no 'merge={MERGE_DRIVER}'"
              for path in sorted(expected - declared)]

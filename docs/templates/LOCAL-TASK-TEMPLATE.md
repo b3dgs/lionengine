@@ -20,7 +20,7 @@ The script reads the fields `Slug`, `Model profile` and `Remove before start` an
 
 ## Files in scope
 - <path that may be created or edited>
-- <a source of a generated document, such as docs/api-index/NNN-<part>.txt, comes with the document it generates, docs/api-index.md: the worker runs python3 -I scripts/generate-docs.py after editing it (ADR-0214)>
+- <a source of a generated document, such as docs/api-index/NNN-<part>.txt, comes with the document it generates, docs/api-index.md: the worker runs python3 -I scripts/generate-docs.py after editing it (ADR-0218)>
 Anything else is out of scope.
 
 ## Steps

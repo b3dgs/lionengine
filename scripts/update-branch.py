@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Merge the base branch into the current branch, regenerate the generated regions and re-run the structural checks
-(ADR-0214, decision 6).
+(ADR-0218, decision 6).
 
 Usage (from the repository root, on the branch of a pull request):
     python3 -I scripts/update-branch.py [--dry-run] [--base rewrite/v11] [--remote origin]
@@ -42,7 +42,7 @@ def git(*arguments, cwd=None, check=True):
 
 def configure_driver(root):
     script = os.path.join(root, "scripts", "merge-docs.py")
-    git("config", f"merge.{DRIVER}.name", "LionEngine documents with generated regions (ADR-0214)", cwd=root)
+    git("config", f"merge.{DRIVER}.name", "LionEngine documents with generated regions (ADR-0218)", cwd=root)
     git("config", f"merge.{DRIVER}.driver", f'python3 -I "{script}" %O %A %B %L %P', cwd=root)
 
 

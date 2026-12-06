@@ -1,6 +1,6 @@
 # Batch history up to 2026-12-06
 
-**Status: VALIDATED — frozen record, never edited: the "Next batch:" line of [`features/README.md`](features/README.md) as it stood on 2026-12-06, before ADR-0214 replaced it with a pointer generated from the feature pages. Its links are rewritten for this folder; the words are unchanged.**
+**Status: VALIDATED — frozen record, never edited: the "Next batch:" line of [`features/README.md`](features/README.md) as it stood on 2026-12-06, before ADR-0218 replaced it with a pointer generated from the feature pages. Its links are rewritten for this folder; the words are unchanged.**
 
 What came after is in the "Done" column of the batch status of [`features/README.md`](features/README.md), in the "State" section of each feature page and in the git history.
 

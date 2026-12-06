@@ -18,7 +18,7 @@ Checks:
   8. no French accented character in the checked Markdown files (AGENTS.md section 0:
      repository content is English whatever the language of the request);
   9. every generated region of the shared documents is valid and equal to what its sources give
-     (scripts/generate-docs.py, ADR-0214): a stale or hand-edited region fails.
+     (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails.
 """
 import importlib.util
 import os
@@ -174,7 +174,7 @@ def main(root):
                     "(repository content is English, AGENTS.md section 0)"
                 )
 
-    # 9: generated regions (ADR-0214)
+    # 9: generated regions (ADR-0218)
     errors.extend(load_generator().check(root))
 
     if errors:

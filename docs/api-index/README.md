@@ -1,6 +1,6 @@
 # API index sources
 
-**Status: VALIDATED — the source of the table "Index by task" of [`../api-index.md`](../api-index.md) ([ADR-0214](../decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
+**Status: VALIDATED — the source of the table "Index by task" of [`../api-index.md`](../api-index.md) ([ADR-0218](../decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
 
 Each file `NNN-<part>.txt` holds the rows of one module part, as table rows of six cells written exactly as they appear in [`../api-index.md`](../api-index.md) (links relative to that document). `python3 -I scripts/generate-docs.py` concatenates the files in name order into the table; `scripts/check-docs.py` fails while the table differs from them, and `scripts/check-api-index.py` checks the types and examples of the generated table.
 

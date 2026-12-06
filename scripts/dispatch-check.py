@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dispatch check of parallel batches (ADR-0214, decisions 4 and 5).
+"""Dispatch check of parallel batches (ADR-0218, decisions 4 and 5).
 
 Usage (from the repository root):
     python3 -I scripts/dispatch-check.py PROMPT...                 before starting batches in parallel

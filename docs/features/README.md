@@ -4,7 +4,7 @@
 
 A feature page is the entry point of an implementation batch: it restates every requirement, default value and rule the batch needs, and links the ADRs that justify them. An agent implements from the page; it reads the ADRs only to understand why. If the page and an ADR disagree, the ADR wins and the page is fixed in the same pull request (see [`../documentation.md`](../documentation.md), "Which document wins").
 
-The two tables and the "Next batch" pointer below are generated ([ADR-0214](../decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)) from the `batch-status` block at the end of each page (an HTML comment, visible in the source of the page): edit the block of the page, then run `python3 -I scripts/generate-docs.py`; `scripts/check-docs.py` fails while a table differs from the blocks.
+The two tables and the "Next batch" pointer below are generated ([ADR-0218](../decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)) from the `batch-status` block at the end of each page (an HTML comment, visible in the source of the page): edit the block of the page, then run `python3 -I scripts/generate-docs.py`; `scripts/check-docs.py` fails while a table differs from the blocks.
 
 <!-- generated:begin feature-pages (do not edit: the sources are the batch-status blocks at the end of the feature pages; run python3 -I scripts/generate-docs.py) -->
 

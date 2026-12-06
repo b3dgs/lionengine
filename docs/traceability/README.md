@@ -1,6 +1,6 @@
 # Traceability sources
 
-**Status: VALIDATED — the source of the matrix of [`../traceability.md`](../traceability.md) ([ADR-0214](../decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
+**Status: VALIDATED — the source of the matrix of [`../traceability.md`](../traceability.md) ([ADR-0218](../decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
 
 Each file `NNN-<AREA>.txt` holds the rows of the requirements `REQ-<AREA>-*` of one group, as table rows of seven cells written exactly as they appear in [`../traceability.md`](../traceability.md) (links relative to that document). `python3 -I scripts/generate-docs.py` concatenates the files in name order into the matrix; `scripts/check-docs.py` fails while the matrix differs from them, and still checks that the matrix and [`../requirements.md`](../requirements.md) list the same requirements with the same priority and status.
 

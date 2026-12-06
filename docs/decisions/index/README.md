@@ -1,6 +1,6 @@
 # Decision index sources
 
-**Status: VALIDATED — the source of the decision lists and the supersession map of [`../README.md`](../README.md), and of the resolution log of [`../../open-questions.md`](../../open-questions.md) ([ADR-0214](../0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
+**Status: VALIDATED — the source of the decision lists and the supersession map of [`../README.md`](../README.md), and of the resolution log of [`../../open-questions.md`](../../open-questions.md) ([ADR-0218](../0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
 
 Each file `NNNN.txt` belongs to the decision `decisions/NNNN-*.md` of the same number and holds `key: value` lines, the value written exactly as it appears in the generated document (links relative to that document):
 
