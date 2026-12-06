@@ -37,18 +37,20 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend that records the frames it presents, for headless tests of rendering code (ADR-0045, ADR-0056,
- * ADR-0131, ADR-0196, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-005).
+ * ADR-0131, ADR-0196, ADR-0199, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-005).
  *
  * <p>
  * Each {@link #present(CommandBuffer)} records one frame: the list of the commands in presentation order (ascending
- * layer, then submission order), copied as {@link RecordedCommand}s with their blend modes; it draws no pixel.
- * Textures are kept with their pixels, so a test can check what was created, prepared and released. The test chooses
- * the output filters it implements; {@link OutputFilter#NONE} always is, and a registered custom filter is when it has
- * a fragment shader, as on a GPU backend (ADR-0064); its shaders are not read. It keeps the values of the parameters of
- * the standard CRT and of the registered custom filters, which a test reads back with
- * {@link #getParameter(OutputFilter, String)} (ADR-0131). It applies every color effect per frame until the test
- * switches one off with {@link #setSupported(ColorEffect, boolean)}, to check the CPU fallback of the rendering code
- * (ADR-0056); the commands are recorded as written either way. Not thread-safe: the test drives it from one thread.
+ * layer, then submission order), copied as {@link RecordedCommand}s with their blend modes; it draws no pixel, so it
+ * keeps the default {@link RenderBackend#capture(com.b3dgs.lionengine.render.FrameSource, int[])}, which throws {@link
+ * UnsupportedOperationException} (ADR-0199). Textures are kept with their pixels, so a test can check what was created,
+ * prepared and released. The test chooses the output filters it implements; {@link OutputFilter#NONE} always is, and a
+ * registered custom filter is when it has a fragment shader, as on a GPU backend (ADR-0064); its shaders are not read.
+ * It keeps the values of the parameters of the standard CRT and of the registered custom filters, which a test reads
+ * back with {@link #getParameter(OutputFilter, String)} (ADR-0131). It applies every color effect per frame until the
+ * test switches one off with {@link #setSupported(ColorEffect, boolean)}, to check the CPU fallback of the rendering
+ * code (ADR-0056); the commands are recorded as written either way. Not thread-safe: the test drives it from one
+ * thread.
  * </p>
  *
  * @since 11.0.0

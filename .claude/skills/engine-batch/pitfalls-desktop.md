@@ -19,6 +19,13 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   images drawn before in the same JVM (the XRender scratch surface, fixed for `BILINEAR` on 2026-12-01): reproduce a
   CI failure with the test classes that ran before it in its log, in the same JVM (`-Dtest=<previous>,<failing>` with
   `-Dsurefire.runOrder=alphabetical` or `reversealphabetical`, whichever runs `<previous>` first).
+- Since frame-capture batch 1 (2026-12-06, ADR-0199) a test reads a frame with `RenderBackend.capture(FrameSource, int[])`
+  right after `present`, never with `glReadPixels` or a buffer strategy of its own; `RenderBackendContract` runs on desktop
+  OpenGL (`LwjglRenderBackendContractTest`, one `LwjglPlatform` per backend, closed in `@AfterEach`, GLFW running one at a
+  time). A platform test of `platform-lwjgl` whose window size changes sees the new surface size only once the inbox
+  delivers the resize: call `inbox.deliverAll()` after `platform.iterate()`, as the `RenderDriver` of
+  `LwjglRenderWindowTest` does; to draw at 1920 × 1080, start `xvfb-run -a -s "-screen 0 1920x1080x24"` with a
+  `FULL_WINDOW` request.
 - A golden-image test proves something only if it fails on a wrong image: invert one expectation once (the orientation
   of a pass, for example), see it fail under `xvfb-run -a`, then restore it (output-filtering batch 6).
 - A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`

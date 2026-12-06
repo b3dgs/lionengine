@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -98,9 +99,11 @@ final class AwtRenderBackendTest
     private final TextureStore textures = backend.getTextureStore();
     /** Commands of the test. */
     private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+    /** Pixels of the logical frame captured. */
+    private final int[] frame = new int[WIDTH * HEIGHT];
 
     /**
-     * Presents the commands and returns a pixel of the logical frame.
+     * Captures the logical frame presented last and returns one of its pixels.
      *
      * @param x The horizontal position.
      * @param y The vertical position.
@@ -108,7 +111,8 @@ final class AwtRenderBackendTest
      */
     private int pixel(int x, int y)
     {
-        return backend.getLogicalFrame().getRGB(x, y);
+        backend.capture(FrameSource.LOGICAL, frame);
+        return frame[y * WIDTH + x];
     }
 
     /**
@@ -150,8 +154,6 @@ final class AwtRenderBackendTest
         assertFalse(backend.isSupported(new OutputFilter("game:sharp", FilterKind.SCALING)));
         assertThrows(IllegalArgumentException.class, () -> backend.isSupported((OutputFilter) null));
         assertThrows(IllegalArgumentException.class, () -> backend.present(null));
-        assertEquals(WIDTH, backend.getLogicalFrame().getWidth());
-        assertEquals(HEIGHT, backend.getLogicalFrame().getHeight());
     }
 
     /**
