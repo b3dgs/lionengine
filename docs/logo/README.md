@@ -10,6 +10,8 @@
 
 All three are plain SVG: shapes and gradients only, no font, no embedded image, no external file. The lettering is drawn as shapes, so it looks the same on every machine.
 
+Ten proposals for a cleaner middle of the plate of the main logo are in [`proposals/`](proposals/README.md), waiting for the owner's choice.
+
 ## How they were made
 
 Traced from [`../../logo.png`](../../logo.png), the painted logo, which stays in the repository as the source: each pixel was given the nearest of ten flat colors, and the outline of each color was followed and smoothed into paths. In the main logo, the pixel blocks of the plate were then set on a grid of 4 pixels, and the orange lettering and the speed lines were given a gradient as in the painting; the lion keeps flat colors. The two marks reuse the traced head on a dark ground.
