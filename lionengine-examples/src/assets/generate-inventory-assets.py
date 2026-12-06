@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the images of the example InventoryDesktop (ADR-0179): the panels, the cell, the item icons and a text font.
+"""Writes the images of the example InventoryDesktop (ADR-0179): the panels, the cell, the item icons. The 8 by 8 cell font only draws the labels of the panels.
 
 Usage (from the repository root): python3 -I lionengine-examples/src/assets/generate-inventory-assets.py
 
@@ -15,7 +15,6 @@ from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "main", "resources", "com", "b3dgs",
                     "lionengine", "examples", "inventory", "desktop")
 IMAGES = os.path.join(ROOT, "inventory")
-FONTS = os.path.join(ROOT, "fonts")
 
 CLEAR = (0, 0, 0, 0)
 BLACK = (0, 0, 0, 255)
@@ -268,9 +267,7 @@ def belt_pouch():
 
 if __name__ == "__main__":
     os.makedirs(IMAGES, exist_ok=True)
-    os.makedirs(FONTS, exist_ok=True)
     outputs = {
-        os.path.join(FONTS, "text.png"): font(),
         os.path.join(IMAGES, "backpack_panel.png"): backpack_panel(),
         os.path.join(IMAGES, "pouch_panel.png"): pouch_panel(),
         os.path.join(IMAGES, "hud_panel.png"): hud_panel(),

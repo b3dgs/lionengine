@@ -22,6 +22,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorTransform;
+import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
@@ -127,8 +128,8 @@ final class Assets
     private static final ResourceKey LOOT = new ResourceKey("sheets/loot.json");
     /** Sheet of the icons of the display. */
     private static final ResourceKey ICONS = new ResourceKey("sheets/icons.json");
-    /** Sheet of the font. */
-    private static final ResourceKey FONT = new ResourceKey("sheets/font.json");
+    /** Font file, a proportional BMFont (ADR-0195). */
+    private static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Title image. */
     private static final ResourceKey TITLE = new ResourceKey("images/title.png");
     /** Backdrop of the menu. */
@@ -153,10 +154,6 @@ final class Assets
         Bag.RUSTY_SWORD, "iron_sword", "hatchet", "battle_axe", "great_axe", "short_bow", "crossbow", "wooden_shield",
         "iron_shield", "leather_armor", "chain_mail", "iron_helm", FIST
     };
-    /** Characters of the font, in sheet order. */
-    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
-    /** Advance of a font character, in pixels. */
-    private static final int FONT_ADVANCE = 7;
 
     /**
      * Creates the resources of the game: the files packaged beside this class.
@@ -235,7 +232,7 @@ final class Assets
             cache.bake(skeletonSheet.getImage(), ColorTransform.NONE.withMapping(skeletonSheet.getTemplate(KNIGHT))),
             cache.bake(goblinSheet.getImage(), ColorTransform.NONE.withMapping(goblinSheet.getTemplate(BRUTE)))
         };
-        bitmapFont = new BitmapFont(loader.load(sheets, FONT), FONT_CHARACTERS, FONT_ADVANCE);
+        bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         images = new Image[]
         {

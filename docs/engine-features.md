@@ -31,7 +31,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Inventory](#inventory) | Available | 5 |
 | [Save data](#save-data) | Available | 5–6 |
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
-| [Text](#text) | In progress | 5–6 |
+| [Text](#text) | Available | 5–6 |
 | [Frame capture](#frame-capture) | In progress | 5–6 |
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
 
@@ -252,7 +252,7 @@ Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day
 
 [`features/text.md`](features/text.md)
 
-Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day (owner answer to `OQ-209`, [ADR-0195](decisions/0195-proportional-text-bmfont-files-and-text-boxes.md)); in progress since [`features/text.md`](features/text.md) batch 1 (2026-12-06). Works now (batches 1 to 3, 2026-12-06): a font whose letters have their own widths, offsets and kerning, read from the BMFont text file that BMFont, Hiero or Littera writes, with every mistake of the file reported by line, column and field, drawn one line at a time like the monospaced font cut from a grid (example `ProportionalFontExample`); text laid out in a box, wrapped at spaces and line breaks, aligned, and paged through for dialogue boxes, with no memory churn (example `TextBoxExample`). Left: the optional batch 4, which moves the showcase games and the inventory demonstrator to a proportional font.
+Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day (owner answer to `OQ-209`, [ADR-0195](decisions/0195-proportional-text-bmfont-files-and-text-boxes.md)); done with [`features/text.md`](features/text.md) batch 4 (2026-12-06). Works now (batches 1 to 4, 2026-12-06): a font whose letters have their own widths, offsets and kerning, read from the BMFont text file that BMFont, Hiero or Littera writes, with every mistake of the file reported by line, column and field, drawn one line at a time like the monospaced font cut from a grid (example `ProportionalFontExample`); text laid out in a box, wrapped at spaces and line breaks, aligned, and paged through for dialogue boxes, with no memory churn (example `TextBoxExample`); the five showcase games and the inventory demonstrator draw with such a font read from its file.
 
 - Fonts whose letters have their own widths and kerning, read from the BMFont text files that BMFont, Hiero and Littera write; a monospaced font cut from a grid keeps working.
 - Text laid out in a box: wrapped at spaces and at line breaks, each line aligned left, centered or right, the lines aligned to the top, middle or bottom, with a line spacing and a whole scale.

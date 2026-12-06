@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.nebula;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorTransform;
+import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
@@ -65,8 +66,8 @@ final class Assets
     static final ResourceKey STARS_NEAR = new ResourceKey("images/stars-near.png");
     /** White, tinted for the bar of the display. */
     static final ResourceKey WHITE = new ResourceKey("images/white.png");
-    /** Sheet definition of the font. */
-    static final ResourceKey FONT = new ResourceKey("sheets/font.json");
+    /** Font file, a proportional BMFont (ADR-0195). */
+    static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Sound of a shot. */
     static final ResourceKey SHOT = new ResourceKey("sounds/shot.wav");
     /** Sound of a foe hit. */
@@ -104,10 +105,6 @@ final class Assets
     private static final String WASP = "wasp";
     /** Color of the silhouette of a foe hit. */
     private static final int SILHOUETTE = 0xFFFFFF;
-    /** Characters of the font cells, 32 to 95. */
-    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
-    /** Horizontal advance of a character, in pixels. */
-    private static final int FONT_ADVANCE = 7;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -162,7 +159,7 @@ final class Assets
             cache.bake(foeSheet.getImage(), silhouette),
             cache.bake(rockSheet.getImage(), silhouette)
         };
-        bitmapFont = new BitmapFont(loader.load(sheets, FONT), FONT_CHARACTERS, FONT_ADVANCE);
+        bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         layers = new Image[]
         {
