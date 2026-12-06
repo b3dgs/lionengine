@@ -27,7 +27,8 @@ package com.b3dgs.lionengine.platform.lwjgl;
  * platform until its window closes. Codes are the values of GLFW 3 as plain integers, no LWJGL type: a key is a GLFW
  * key token ({@code GLFW_KEY_*}), which names a key by its position on a US keyboard whatever the layout of the
  * keyboard, and a mouse button is a GLFW mouse button number. Positions are in device pixels of the surface, as the
- * platform reports its size (ADR-0043). The typed characters (text input) are not given.
+ * platform reports its size (ADR-0043). A typed character is a Unicode code point, as the layout and the
+ * modifiers of the keyboard give it (REQ-IN-008, ADR-0204).
  * </p>
  *
  * @since 11.0.0
@@ -43,6 +44,14 @@ public interface LwjglInputListener
      * @param pressed {@code true} for a press, {@code false} for a release.
      */
     void onKey(int key, boolean pressed);
+
+    /**
+     * Receives a typed character: the character the keyboard layout and the modifiers give, the repeats of a key held
+     * down included, and no control key (backspace, enter and tab are keys, given by {@link #onKey(int, boolean)}).
+     *
+     * @param codePoint The Unicode code point of the character, not a control character.
+     */
+    void onCharacter(int codePoint);
 
     /**
      * Receives the press or the release of a mouse button.

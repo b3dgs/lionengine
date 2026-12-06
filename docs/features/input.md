@@ -15,7 +15,7 @@ Let game logic read actions ("jump", "move") instead of devices, with every pres
 
 ## Out of scope
 
-Text entry (a later character stream); gestures beyond pointer press, move and release; motion sensors, touchpads and custom mapping strings (ADR-0121). Rumble and vibration came with batch 9 (ADR-0202).
+Text entry beyond the character stream of batch 10 (a text field widget, an editing helper, the composition of an input method, the on-screen keyboard of Android); gestures beyond pointer press, move and release; motion sensors, touchpads and custom mapping strings (ADR-0121). Rumble and vibration came with batch 9 (ADR-0202).
 
 ## Expected behavior
 
@@ -44,10 +44,11 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 7. Desktop gamepads: `input-sdl` on SDL3 through LWJGL, with the platform focus listener (`REQ-IN-002`, `REQ-IN-005`, ADR-0121), added at the owner's request of 2026-12-01 (Phase 4), beside the Android track.
 8. Shared pointer conversion: dropped (owner decision of 2026-12-02, [ADR-0159](../decisions/0159-pointer-conversion-adapters-stay-in-the-input-adapters.md)). `AwtPointer` (`input-awt`), `GlfwPointer` (`input-glfw`) and `AndroidPointer` (`input-android`) stay: each is a three-method adapter from `PointerConversion` of `input-api` to `Platform.getPresentationGeometry()` of `platform-api`, the conversion itself is already shared in `PresentationGeometry`, and one class for the three would need a dependency between the two contract modules.
 9. Rumble: the two motors of a gamepad on the desktop and on Android, and the phone vibrator on Android (`REQ-IN-007`, ADR-0202), rank 14 of the gap analysis, added at the owner's request of 2026-12-06, with the rumble of Fox Hop and Star Moth.
+10. Typed text: the characters a player types, as a per-step stream, on AWT, GLFW and the Android hardware keyboard (`REQ-IN-008`, ADR-0204), rank 13 of the gap analysis, added at the owner's request of 2026-12-06.
 
 ## State (2026-12-06)
 
-Batches 1 to 7 and 9 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views come with `composition`.
+Batches 1 to 7, 9 and 10 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views come with `composition`.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -109,7 +110,7 @@ Batch 7 (2026-12-01), desktop gamepads through SDL3 and the platform focus liste
 The keyboard and mouse of the LWJGL platform (2026-12-01), with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3, which holds their expected behavior, the example `InputLwjgl` and its API-index row. The details follow [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (owner answers and delegation of the batch):
 
 - Hook: `LwjglInputListener` and `LwjglPlatform.addInputListener` in `platform-lwjgl`, called on the loop thread during the poll of the window events: plain GLFW key tokens and button numbers, the cursor in device pixels, its exit, the focus; no repeat, no key without a token, no LWJGL type, no removal.
-- `GlfwInput(platform, inbox)` (`input-glfw`, desktop only): one device, index `0`, always connected; keys by GLFW key token (a position on a US keyboard, left and right modifiers by their own tokens, no numeric keypad), mouse buttons 1 to 3 of GLFW as `LEFT`, `RIGHT`, `MIDDLE`, the mouse as pointer `0` converted at delivery, a focus loss taken from the hook releasing everything; the input of a frame reaches the steps of that frame. No text input and always the system cursor (owner answers).
+- `GlfwInput(platform, inbox)` (`input-glfw`, desktop only): one device, index `0`, always connected; keys by GLFW key token (a position on a US keyboard, left and right modifiers by their own tokens, no numeric keypad), mouse buttons 1 to 3 of GLFW as `LEFT`, `RIGHT`, `MIDDLE`, the mouse as pointer `0` converted at delivery, a focus loss taken from the hook releasing everything; the input of a frame reaches the steps of that frame. No text input at that batch (batch 10 added it) and always the system cursor (owner answers).
 - Tests: `LwjglInputTest`, `GlfwCodesTest`, `GlfwInputTest`, `GlfwInputContractTest` (the `InputDeviceContract` suite over a fake of the hook), headless; `LwjglInputWindowTest`, `GlfwInputWindowTest` and `InputLwjglTest` with an AWT robot in a real GLFW window (tag `platform`).
 
 Batch 9 (2026-12-06), rumble and vibration, with the example `GamepadDesktop` (the `RUMBLE` action of `GamepadSquare`) and its API-index row. The details follow [ADR-0202](../decisions/0202-gamepad-rumble-and-android-vibration.md) (owner answers to `OQ-214`):
@@ -119,6 +120,13 @@ Batch 9 (2026-12-06), rumble and vibration, with the example `GamepadDesktop` (t
 - `input-android`: the game declares `android.permission.VIBRATE`, without which nothing rumbles. `AndroidInput` (index 0) vibrates the phone, one motor; a gamepad its own vibrators: two in parallel on API 31 and later (`VibratorManager`), one on API 26 to 30.
 - Showcase: on a hit, Fox Hop and Star Moth rumble their gamepad and the phone; the keyboard ignores it; Fox Hop gains gamepad play (the first slot, as Star Moth); with a menu option `RUMBLE` on by default; `Showcase.attachBuiltIn(device)` gives a game the built-in device of its launcher and `Rumbles` drives several devices.
 - Tests: `FakeDeviceRumbleTest` and the rumble cases of `InputDeviceContract` (arguments on every device; with `hasRumble()`, the rumble, its replacement, its stops); `GamepadSlotsRumbleTest` (packing, a gamepad without motors, focus, removal, no allocation), `SdlGamepadsTest.testRumble`, `SdlGamepadsContractTest`, `SdlGamepadsNativeTest.testRumble` (the motors of a virtual gamepad on the real natives, the expiry, the focus loss, the detachment); `AndroidRumbleTest` (JVM, fake motors), device test `AndroidInputTest.testRumble`; `GamepadDesktopTest`; `RumblesTest`, the `RumbleTest` of each game and the `GamepadTest` of Fox Hop.
+
+Batch 10 (2026-12-06), typed text, with the example `NameEntryExample` and its API-index row. The details follow [ADR-0204](../decisions/0204-typed-text-stream.md) (owner answers: the per-step stream only, AWT, GLFW and the Android hardware keyboard, key repeat repeats the character):
+
+- `TypedText` (`input-api`): the characters of the current step as code points, `getCount()`, `get(index)`, `appendTo(StringBuilder)`, `getDroppedCount()`, `CAPACITY` (64), the static `isTypable(codePoint)` (a valid code point, not an ISO control character, not a surrogate half). `InputState.type(codePoint)` from an inbox event and `getTypedText()`. A step sees the characters typed before it, once, in order; they wait when no step runs; `advance(ActionFrame)` takes them from the devices as it takes the pointers.
+- `DeviceEvents.type(codePoint)`: one event of the ring, repeats included, nothing while disconnected; a focus loss keeps the characters; backspace, enter and the other control keys stay `Key` codes.
+- Adapters: AWT `keyTyped` (a surrogate pair joined, a lone half dropped); GLFW `glfwSetCharCallback` through `Glfw.Receiver.onCharacter` and `LwjglInputListener.onCharacter` (abstract); Android `getUnicodeChar` of a key down not from a gamepad, filtered with `isTypable`. The on-screen keyboard, the composition of an input method and showing the keyboard are not read.
+- Tests: `TypedTextTest`, `AwtInputTest.testTyped`, `LwjglInputTest.testCharacters`, `GlfwInputTest.testTyped`, `AndroidRouterTest.testTyped` (JVM), `NameEntryExampleTest`; a real keyboard and the Android emulator are not checked by the CI.
 
 ## Lifecycle and concurrency
 
@@ -148,4 +156,5 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-002`, `REQ-IN-004` and `REQ-IN-005` on the LWJGL platform: keyboard and mouse through `input-glfw` ([`platform-lwjgl.md`](platform-lwjgl.md) batch 3, `InputLwjgl`).
 - [x] `REQ-IN-006`: key capture, `KeyCaptureExample` (batch 6).
 - [x] `REQ-IN-007`: gamepad rumble on the desktop and on Android, the phone vibration, `GamepadDesktop` and the showcase games (batch 9); a physical gamepad and a phone are not checked by the CI.
+- [x] `REQ-IN-008`: typed text on AWT, GLFW and the Android hardware keyboard, `NameEntryExample` (batch 10); an input method and the on-screen keyboard are not read.
 - [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.

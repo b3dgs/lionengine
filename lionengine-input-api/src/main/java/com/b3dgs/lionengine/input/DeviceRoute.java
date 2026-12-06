@@ -112,6 +112,19 @@ final class DeviceRoute
     }
 
     /**
+     * Applies a delivered typed character to the attached state.
+     *
+     * @param codePoint The Unicode code point.
+     */
+    void applyTyped(int codePoint)
+    {
+        if (target != null)
+        {
+            target.type(codePoint);
+        }
+    }
+
+    /**
      * Applies a delivered pointer exit to the attached state: the last position, flagged outside.
      *
      * @param pointer The pointer index.

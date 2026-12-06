@@ -24,21 +24,21 @@ import com.b3dgs.lionengine.InboxEvent;
 
 /**
  * The raw events of one input device on their way to an {@link InputState}: what an adapter calls from its platform
- * thread, and the {@link InputDevice} it gives the game (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, ADR-0035,
- * ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099).
+ * thread, and the {@link InputDevice} it gives the game (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-008,
+ * ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0204).
  *
  * <p>
- * {@link #press(int)}, {@link #release(int)}, {@link #axis(int, double)}, {@link #move(int, double, double)} and
- * {@link #exit(int)} post an inbox event taken from a ring of {@code capacity} preallocated events, so posting
- * allocates nothing, and the events of one device keep their order. The moves of a pointer are merged: while the move
- * event of a pointer waits for its delivery, a new position of that pointer replaces the waiting one instead of
- * taking another event, so a fast mouse cannot fill the ring during a slow frame; the state of a step is the same,
+ * {@link #press(int)}, {@link #release(int)}, {@link #type(int)}, {@link #axis(int, double)}, {@link #move(int, double,
+ * double)} and {@link #exit(int)} post an inbox event taken from a ring of {@code capacity} preallocated events, so
+ * posting allocates nothing, and the events of one device keep their order. The moves of a pointer are merged: while
+ * the move event of a pointer waits for its delivery, a new position of that pointer replaces the waiting one instead
+ * of taking another event, so a fast mouse cannot fill the ring during a slow frame; the state of a step is the same,
  * since a step sees the last position only. A move that follows an exit of its pointer, or a connection change, is
- * never merged into an event posted before it. Each event is freed at its delivery, on the
- * runtime thread, where it applies the press, release, axis value or pointer position to the attached state. When the
- * next event of the ring still waits for its delivery, or the inbox rejects it, the event is dropped and counted
- * ({@link #getDroppedCount()}). A press of a code already pressed (key repeat), a release of a code not pressed and an
- * axis value equal to the last one posted are not posted.
+ * never merged into an event posted before it. Each event is freed at its delivery, on the runtime thread, where it
+ * applies the press, release, axis value or pointer position to the attached state. When the next event of the ring
+ * still waits for its delivery, or the inbox rejects it, the event is dropped and counted ({@link #getDroppedCount()}).
+ * A press of a code already pressed (key repeat), a release of a code not pressed and an axis value equal to the last
+ * one posted are not posted.
  * </p>
  *
  * <p>
@@ -84,6 +84,8 @@ public final class DeviceEvents implements InputDevice
     private static final int CONNECT = 5;
     /** Event kind: disconnection of the device. */
     private static final int DISCONNECT = 6;
+    /** Event kind: typed character. */
+    private static final int TYPED = 7;
 
     /** Conversion of a device without one: positions already in logical-frame pixels, always inside. */
     private static final PointerConversion IDENTITY = new PointerConversion()
@@ -251,6 +253,29 @@ public final class DeviceEvents implements InputDevice
             }
         }
         return accepted;
+    }
+
+    /**
+     * Posts a typed character: the character the keyboard layout produced for the player, which the attached state
+     * gives to the step as {@link InputState#getTypedText()} (REQ-IN-008, ADR-0204). Platform thread.
+     *
+     * <p>
+     * Unlike a press, a repeat is posted: a key held down types its character again, as the system repeats it. A
+     * character is posted whatever the key codes held. Nothing is posted when the device is disconnected.
+     * </p>
+     *
+     * @param codePoint The Unicode code point, a character that {@link TypedText#isTypable(int)} accepts (never a
+     *            control character such as backspace or enter, which are key codes, nor half of a surrogate pair).
+     * @return {@code true} if posted or the device is disconnected, {@code false} if dropped.
+     * @throws IllegalArgumentException If the code point is a control character, a surrogate half or out of range.
+     */
+    public boolean type(int codePoint)
+    {
+        if (!TypedText.isTypable(codePoint))
+        {
+            throw new IllegalArgumentException("Not a typable code point: " + codePoint);
+        }
+        return !postedConnected || send(TYPED, codePoint, false, 0.0, 0.0);
     }
 
     /**
@@ -578,6 +603,7 @@ public final class DeviceEvents implements InputDevice
                                              conversion.toLogicalY(y),
                                              conversion.contains(x, y));
                 case EXIT -> route.applyExit(code);
+                case TYPED -> route.applyTyped(code);
                 case RELEASE_ALL -> route.releaseAll();
                 case CONNECT -> route.connect();
                 default -> route.disconnect();

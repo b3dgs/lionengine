@@ -17,18 +17,20 @@
 package com.b3dgs.lionengine.input.glfw;
 
 import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.TypedText;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglInputListener;
 
 /**
  * Input listener of the window: maps the GLFW keys and mouse buttons to engine codes and posts them, posts the cursor
- * as pointer {@code 0} in device pixels, and the loss of the focus (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0097,
- * ADR-0098, ADR-0099, ADR-0129).
+ * as pointer {@code 0} in device pixels, and the loss of the focus (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-IN-008,
+ * ADR-0097, ADR-0098, ADR-0099, ADR-0129, ADR-0204).
  *
  * <p>
  * Called by the LWJGL platform on its loop thread, the one platform thread of the device, while it handles the window
- * events. Keys and buttons without an engine code are dropped; the platform gives no key repeat. When the window loses
- * the focus, everything held is released ({@link DeviceEvents#releaseAll()}); gaining it changes nothing, a key still
- * held counting from its next press.
+ * events. Keys and buttons without an engine code are dropped; the platform gives no key repeat. A typed character is
+ * posted as typed text ({@link DeviceEvents#type(int)}), repeats included, unless it is not typable (REQ-IN-008,
+ * ADR-0204). When the window loses the focus, everything held is released ({@link DeviceEvents#releaseAll()}); gaining
+ * it changes nothing, a key still held counting from its next press.
  * </p>
  */
 final class GlfwListener implements LwjglInputListener
@@ -74,6 +76,15 @@ final class GlfwListener implements LwjglInputListener
     public void onKey(int key, boolean pressed)
     {
         post(GlfwCodes.key(key), pressed);
+    }
+
+    @Override
+    public void onCharacter(int codePoint)
+    {
+        if (TypedText.isTypable(codePoint))
+        {
+            events.type(codePoint);
+        }
     }
 
     @Override
