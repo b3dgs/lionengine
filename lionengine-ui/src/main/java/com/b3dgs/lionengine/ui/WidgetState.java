@@ -22,8 +22,8 @@ package com.b3dgs.lionengine.ui;
  *
  * <p>
  * A disabled widget is drawn {@link #DISABLED} whatever else holds; an enabled one is {@link #PRESSED} while a primary
- * press holds it and the pointer stays over it, else {@link #FOCUSED} when it is the focus of its page, else
- * {@link #NORMAL}. A hidden widget is not drawn.
+ * press holds it and the pointer stays over it, else {@link #FOCUSED} when it is the focus of its page and the focus
+ * is shown (not after a touch), else {@link #NORMAL}. A hidden widget is not drawn.
  * </p>
  *
  * @since 11.0.0

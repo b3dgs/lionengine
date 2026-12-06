@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 16 by
  * 16 pixels: the walls (the tileset of the maze), the puffers, the jellies and the items; the bubbles have cells of 8
- * by 8 pixels, the font of 8 by 10, characters 32 to 95.
+ * by 8 pixels, the font is the proportional file
+ * {@code fonts/proportional.fnt} (ADR-0195).
  * </p>
  *
  * <p>

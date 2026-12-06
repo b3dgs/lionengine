@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,13 +29,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 
 /**
  * Tests of the drawing of {@link UiScreen} on the recording backend: the recorded commands of a page of three buttons
- * in each state, the layers, the theme values, the release of the white pixel, and no allocation per update and frame
- * (REQ-UI-001, REQ-UI-006, ADR-0198 decision 9, ADR-0201).
+ * in each state, the fills drawn by the shapes of the screen, the layers, the theme values, the pressed look and the
+ * hidden focus of a touch, the shapes closed with the screen, and no allocation per update and frame with the pointer
+ * moving (REQ-UI-001, REQ-UI-004, REQ-UI-006, ADR-0197, ADR-0198 decisions 4 and 9, ADR-0201, ADR-0203).
  *
  * <p>
  * The page holds {@code PLAY} (focused), {@code OPTIONS} with the value text {@code ON}, and {@code QUIT} (disabled),
@@ -94,7 +97,8 @@ final class UiScreenRenderTest
     }
 
     /**
-     * Checks a fill command.
+     * Checks a fill command: the filled rectangle of the shapes, one entry of their white pixel scaled to the rectangle
+     * of the widget, tinted with the fill color, its alpha the opacity (ADR-0197 decisions 2 and 3).
      *
      * @param command The command.
      * @param row The row of the widget.
@@ -103,6 +107,7 @@ final class UiScreenRenderTest
     private static void assertFill(RecordedCommand command, int row, int argb)
     {
         assertEquals(0, command.getSourceX());
+        assertEquals(0, command.getSourceY());
         assertEquals(1, command.getSourceWidth());
         assertEquals(1, command.getSourceHeight());
         final int top = TOP + row * (ROW + SPACING);
@@ -110,9 +115,11 @@ final class UiScreenRenderTest
         assertEquals((float) top, command.getY());
         assertEquals((float) WIDTH, command.getScaleX());
         assertEquals((float) ROW, command.getScaleY());
-        assertEquals(argb | 0xFF000000, command.getTint());
-        assertEquals((argb >>> 24) / 255.0F, command.getAlpha());
+        assertEquals(0.0F, command.getRotation());
+        assertEquals(argb, command.getTint());
+        assertEquals(1.0F, command.getAlpha());
         assertEquals(LAYER, command.getLayer());
+        assertEquals(BlendMode.NORMAL, command.getBlend());
     }
 
     /**
@@ -234,7 +241,7 @@ final class UiScreenRenderTest
         final UiTheme theme = screen.getTheme()
                                     .withFillColor(WidgetState.NORMAL, normal)
                                     .withFillColor(WidgetState.DISABLED, disabled);
-        try (UiScreen filled = new UiScreen(theme, fixture.getCache()))
+        try (UiScreen filled = new UiScreen(theme, fixture.getCache(), fixture.getBackend()))
         {
             final Page filledPage = createPage(filled);
             filled.open(filledPage);
@@ -263,7 +270,7 @@ final class UiScreenRenderTest
     void testScalePaddingHiddenLabel()
     {
         final UiTheme theme = screen.getTheme().withScale(2).withPadding(4);
-        try (UiScreen scaled = new UiScreen(theme, fixture.getCache()))
+        try (UiScreen scaled = new UiScreen(theme, fixture.getCache(), fixture.getBackend()))
         {
             final Page scaledPage = new Page(scaled);
             final Label title = new Label("title", "AB");
@@ -308,22 +315,74 @@ final class UiScreenRenderTest
     }
 
     /**
-     * Two screens of one cache share the white pixel: the texture lives until both are closed.
+     * Each screen owns the shapes of its fills: their texture of one white pixel lives in the store of the backend
+     * until the close of its screen, not in the image cache, and a second close is harmless.
      */
     @Test
-    void testWhitePixelReleased()
+    void testShapesClosed()
     {
         final int texture = draw(screen).get(0).getTexture();
         assertTrue(fixture.getBackend().isAlive(texture));
         final UiScreen second = fixture.createScreen();
         final Page secondPage = createPage(second);
         second.open(secondPage);
-        assertEquals(texture, draw(second).get(0).getTexture());
+        final int secondTexture = draw(second).get(0).getTexture();
+        assertNotEquals(texture, secondTexture);
 
         screen.close();
-        assertTrue(fixture.getBackend().isAlive(texture));
-        second.close();
         assertFalse(fixture.getBackend().isAlive(texture));
+        assertTrue(fixture.getBackend().isAlive(secondTexture));
+        second.close();
+        second.close();
+        assertFalse(fixture.getBackend().isAlive(secondTexture));
+    }
+
+    /**
+     * A finger pressing the second button draws it pressed (fill and text) and hides the focus of the first; slid off
+     * it, the button is drawn normal and the focus stays hidden; a direction shows the focus again. A mouse press keeps
+     * the focus shown on the pressed button once the pointer slides off.
+     */
+    @Test
+    void testPressedLook()
+    {
+        final UiInput input = new UiInput();
+        final int optionsLeft = LEFT + 1;
+        final int optionsTop = TOP + ROW + SPACING + 1;
+        final double optionsX = (double) optionsLeft;
+        final double optionsY = (double) optionsTop;
+        input.setPointer(optionsX, optionsY, true, false);
+        input.setPrimary(true, true, false);
+        screen.update(input, STEP);
+
+        List<RecordedCommand> frame = draw(screen);
+        assertEquals(1 + PLAY.length() + OPTIONS.length() + ON.length() + QUIT.length(), frame.size());
+        assertFill(frame.get(0), 1, UiTheme.DEFAULT_FILL_PRESSED);
+        int rank = assertText(frame, 1, PLAY, LEFT + 2, textTop(0), UiTheme.DEFAULT_TEXT_NORMAL);
+        assertText(frame, rank, OPTIONS, LEFT + 2, textTop(1), UiTheme.DEFAULT_TEXT_PRESSED);
+
+        input.setPointer(0.0, 0.0, true, false);
+        input.setPrimary(false, true, false);
+        screen.update(input, STEP);
+        frame = draw(screen);
+        assertEquals(PLAY.length() + OPTIONS.length() + ON.length() + QUIT.length(), frame.size());
+        rank = assertText(frame, 0, PLAY, LEFT + 2, textTop(0), UiTheme.DEFAULT_TEXT_NORMAL);
+        assertText(frame, rank, OPTIONS, LEFT + 2, textTop(1), UiTheme.DEFAULT_TEXT_NORMAL);
+
+        input.setPrimary(false, false, true);
+        input.setHeld(Direction.UP, true);
+        screen.update(input, STEP);
+        frame = draw(screen);
+        assertFill(frame.get(0), 0, UiTheme.DEFAULT_FILL_FOCUSED);
+
+        input.setHeld(Direction.UP, false);
+        input.setPointer(optionsX, optionsY, true, true);
+        input.setPrimary(true, true, false);
+        screen.update(input, STEP);
+        input.setPointer(0.0, 0.0, true, true);
+        input.setPrimary(false, true, false);
+        screen.update(input, STEP);
+        frame = draw(screen);
+        assertFill(frame.get(0), 1, UiTheme.DEFAULT_FILL_FOCUSED);
     }
 
     /**
@@ -355,10 +414,10 @@ final class UiScreenRenderTest
     }
 
     /**
-     * Updating with the focus moving, pages opening and closing, then drawing the frame, allocates nothing
-     * (ADR-0019): a round of {@value #STEPS} steps allocates less than {@value #ALLOCATION_TOLERANCE} bytes, the bytes
-     * the JVM may allocate once while it compiles the code, where one allocation per step would be at least 16 bytes
-     * per step.
+     * Updating with the focus moving, the pointer moving, hovering, pressing and releasing, pages opening and closing,
+     * then drawing the frame, allocates nothing (ADR-0019): a round of {@value #STEPS} steps allocates less than
+     * {@value #ALLOCATION_TOLERANCE} bytes, the bytes the JVM may allocate once while it compiles the code, where one
+     * allocation per step would be at least 16 bytes per step.
      */
     @Test
     void testNoAllocation()
@@ -375,16 +434,23 @@ final class UiScreenRenderTest
             title.column(LEFT, TOP, WIDTH, ROW, SPACING);
             menu.open(title);
             final UiInput input = new UiInput();
-            final int[] result = new int[1];
+            final int[] result = new int[2];
 
             final long allocated = AllocationMeasure.steadyState(() ->
             {
                 for (int i = 0; i < STEPS; i++)
                 {
                     input.setHeld(Direction.DOWN, i % 2 == 0);
-                    input.setConfirmPressed(i % 8 == 3);
+                    input.setConfirmPressed(i % 16 == 3);
                     input.setBackPressed(i % 8 == 6);
-                    menu.update(input, STEP);
+                    final int px = LEFT + i % WIDTH;
+                    final int py = TOP + i % (2 * ROW + SPACING);
+                    input.setPointer((double) px, (double) py, i % 64 != 0, i % 32 < 16);
+                    input.setPrimary(i % 4 == 1, i % 4 == 1 || i % 4 == 2, i % 4 == 3);
+                    if (menu.update(input, STEP))
+                    {
+                        result[1]++;
+                    }
                     commands.clear();
                     menu.render(commands, LAYER);
                     result[0] += commands.size();
@@ -393,6 +459,7 @@ final class UiScreenRenderTest
 
             assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
             assertTrue(result[0] > 0);
+            assertTrue(result[1] > 0);
         }
     }
 }

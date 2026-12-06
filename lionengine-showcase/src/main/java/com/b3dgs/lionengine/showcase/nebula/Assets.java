@@ -35,12 +35,12 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  *
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The moth, the foes, the
- * rocks, the effects and the font are sheets described by definition files of the engine ({@code sheets/*.json}, read
+ * rocks, and the effects are sheets described by definition files of the engine ({@code sheets/*.json}, read
  * by a {@link SheetLoader}): the grid of each image, its named animations, and for the foes the template {@code wasp},
  * which maps the three shell colors of the drone. From them the image cache bakes the variants the game draws
  * without any other file: the wasp, a drone in the colors of its template, and the white silhouettes of the foes and
- * of the rocks, shown for a moment when a bolt hits. The font has cells of 8 by 10 pixels, characters 32 to 95; the
- * nebula and the two layers of stars are the background.
+ * of the rocks, shown for a moment when a bolt hits. The font is the proportional file {@code fonts/proportional.fnt}
+ * (ADR-0195); the nebula and the two layers of stars are the background.
  * </p>
  *
  * <p>

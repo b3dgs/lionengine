@@ -179,7 +179,9 @@ final class LaunchTest
     {
         final Thread watcher = watch(() ->
         {
-            if (!game.get().getDisplay().hasCrt() || !game.get().getControls().getSeats().getLabel().isEmpty())
+            final Game started = game.get();
+            if (!started.getDisplay().hasCrt()
+                || !started.getControls().getSeats().getLabel(started.getStrings()).isEmpty())
             {
                 failure.set("The AWT platform lacks the CRT or offers gamepads");
             }
@@ -248,7 +250,7 @@ final class LaunchTest
             failure.set("The CRT is not offered");
             return;
         }
-        if (running.getControls().getSeats().getLabel().isEmpty())
+        if (running.getControls().getSeats().getLabel(running.getStrings()).isEmpty())
         {
             return;
         }
@@ -256,7 +258,8 @@ final class LaunchTest
         {
             if (!await(() -> running.getControls().getSeats().isConnected(0)))
             {
-                failure.set("The gamepad never connected: " + running.getControls().getSeats().getLabel());
+                failure.set("The gamepad never connected: "
+                            + running.getControls().getSeats().getLabel(running.getStrings()));
                 return;
             }
             boolean started = false;

@@ -36,8 +36,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
  * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
- * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16 and the font 8 by 10, characters
- * 32 to 95. The sky, the mountains, the clouds, the hills and the trees are the layers of the background.
+ * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16, and the font is the proportional
+ * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the clouds, the hills and the trees are the
+ * layers of the background.
  * </p>
  *
  * <p>

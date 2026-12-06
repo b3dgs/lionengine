@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Runs {@link MenuExample} on a font image built in memory (REQ-DOC-001, REQ-UI-001, REQ-UI-002, REQ-UI-003).
+ * Runs {@link MenuExample} on a font image built in memory (REQ-DOC-001, REQ-UI-001 to REQ-UI-004).
  */
 final class MenuExampleTest
 {
@@ -44,9 +44,10 @@ final class MenuExampleTest
 
     /**
      * The script moves, opens the options page, repeats down to its last button without wrapping, goes back, tells
-     * {@code back} on the title page and ends on quit. The frame drawn on the options page has the labels and the
-     * value texts on the layer above the fills, and one fill: the focused return button, presented first, its label in
-     * gold; every image is released.
+     * {@code back} on the title page, then the mouse enters quit and clicks it, every step of the click taken by the
+     * menu. The frame drawn on the options page has the labels and the value texts on the layer above the fills, and
+     * one fill drawn by the shapes of the screen: the focused return button, presented first, its label in gold; every
+     * image and texture is released.
      *
      * @throws IOException If the image cannot be written.
      */
@@ -62,7 +63,7 @@ final class MenuExampleTest
         final ImageCache cache = new ImageCache(new Resources(memory), backend);
         final CommandBuffer commands = new CommandBuffer(320, 180, 32);
 
-        final List<String> events = MenuExample.run(cache, commands);
+        final List<String> events = MenuExample.run(cache, backend, commands);
 
         assertEquals(List.of("move options",
                              "activate options",
@@ -71,7 +72,8 @@ final class MenuExampleTest
                              "activate return",
                              "back",
                              "move quit",
-                             "activate quit"),
+                             "activate quit",
+                             "click taken"),
                      events);
         assertEquals(0, cache.size());
 
@@ -88,7 +90,8 @@ final class MenuExampleTest
         assertEquals(86.0F, commands.getY(fill));
         assertEquals(100.0F, commands.getScaleX(fill));
         assertEquals(14.0F, commands.getScaleY(fill));
-        assertEquals(0x40 / 255.0F, commands.getAlpha(fill));
+        assertEquals(0x40FFFFFF, commands.getTint(fill));
+        assertEquals(1.0F, commands.getAlpha(fill));
         assertEquals(MenuExample.LAYER, commands.getLayer(fill));
         assertEquals(MenuExample.GOLD, commands.getTint(fill + 1));
         assertEquals(89.0F, commands.getY(fill + 1));
