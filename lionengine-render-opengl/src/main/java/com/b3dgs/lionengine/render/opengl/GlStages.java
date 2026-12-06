@@ -18,16 +18,18 @@ package com.b3dgs.lionengine.render.opengl;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderStage;
+import com.b3dgs.lionengine.render.StageKind;
 
 /**
- * Effect stages of a frame of the OpenGL renderer, run through the chain between the entries of two layers (ADR-0209,
- * REQ-FILTER-009).
+ * Effect and lighting stages of a frame of the OpenGL renderer, run through the chain between the entries of two layers
+ * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016).
  *
  * <p>
  * At the start of a frame, {@link #begin(CommandBuffer)} reads the first stage of the buffer; before an entry, the
  * sprite pass asks {@link #isDue(int)} with its layer, draws its batch, then {@link #run(Gl, CommandBuffer, GlTarget,
- * int)} runs every stage of a lower layer ({@link GlChain#effect(Gl, GlTarget, RenderStage)}); after the last entry it
- * runs the stages left. A frame allocates nothing. Thread: the thread of the context.
+ * int)} runs every stage of a lower layer ({@link GlChain#effect(Gl, GlTarget, RenderStage)} or
+ * {@link GlChain#lighting(Gl, GlTarget, RenderStage)}); after the last entry it runs the stages left. A frame
+ * allocates nothing. Thread: the thread of the context.
  * </p>
  */
 final class GlStages
@@ -35,7 +37,7 @@ final class GlStages
     /** Layer given after the last entry, to run every stage left. */
     static final int LAST = Integer.MAX_VALUE;
 
-    /** Chain running the effects. */
+    /** Chain running the effects and the lightings. */
     private final GlChain chain;
     /** Next stage to run, read from the render commands. */
     private final RenderStage stage = new RenderStage();
@@ -87,14 +89,21 @@ final class GlStages
      * @param commands The render commands of the frame.
      * @param frame The logical frame.
      * @param layer The layer of the entry, {@link #LAST} after the last entry.
-     * @return {@code true} if an effect ran, the state of the sprite program then changed.
+     * @return {@code true} if an effect or a lighting ran, the state of the sprite program then changed.
      */
     boolean run(Gl gl, CommandBuffer commands, GlTarget frame, int layer)
     {
         boolean changed = false;
         while (next < count && (layer == LAST || stage.getLayer() < layer))
         {
-            changed |= chain.effect(gl, frame, stage);
+            if (stage.getKind() == StageKind.LIGHTING)
+            {
+                changed |= chain.lighting(gl, frame, stage);
+            }
+            else
+            {
+                changed |= chain.effect(gl, frame, stage);
+            }
             next++;
             if (next < count)
             {

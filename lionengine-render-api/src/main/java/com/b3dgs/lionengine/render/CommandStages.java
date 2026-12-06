@@ -19,10 +19,12 @@ package com.b3dgs.lionengine.render;
 import java.util.Arrays;
 
 /**
- * Stages of a {@link CommandBuffer}, in preallocated parallel arrays grown like its entries (ADR-0209, REQ-FILTER-009).
+ * Stages of a {@link CommandBuffer}, in preallocated parallel arrays grown like its entries (ADR-0209, REQ-FILTER-009,
+ * REQ-SPRITE-016).
  *
  * <p>
- * Each stage holds its layer, its filter and the index of its viewport in the viewports of the buffer. The stages are
+ * Each stage holds its kind, its layer, the index of its viewport in the viewports of the buffer, and its filter (an
+ * effect) or its ambient color and the range of its lights in {@link CommandLights} (a lighting). The stages are
  * read in running order, by ascending layer then in the order added, computed once after each change by a stable
  * insertion sort, without allocation; a frame holds few stages. Thread: the thread of its buffer.
  * </p>
@@ -36,8 +38,20 @@ final class CommandStages
 
     /** Layers. */
     private int[] layers = new int[CAPACITY];
-    /** Filters of the effects. */
+    /** Kinds. */
+    private StageKind[] kinds = new StageKind[CAPACITY];
+    /** Filters of the effects, {@code null} for a lighting. */
     private OutputFilter[] filters = new OutputFilter[CAPACITY];
+    /** Ambient colors of the lightings, {@code 0xRRGGBB}. */
+    private int[] ambients = new int[CAPACITY];
+    /** Index of the first light of each lighting in {@link #lights}. */
+    private int[] firstLights = new int[CAPACITY];
+    /** Number of lights of each lighting. */
+    private int[] lightCounts = new int[CAPACITY];
+    /** Lights of the lightings. */
+    private final CommandLights lights = new CommandLights();
+    /** Index of the last lighting added since the last clear, {@code -1} for none. */
+    private int lastLighting = -1;
     /** Viewport index of each stage, in the viewports of the buffer. */
     private int[] viewports = new int[CAPACITY];
     /** Stages in running order. */
@@ -63,6 +77,8 @@ final class CommandStages
     {
         size = 0;
         sorted = false;
+        lights.clear();
+        lastLighting = -1;
     }
 
     /**
@@ -74,19 +90,95 @@ final class CommandStages
      */
     void addEffect(int layer, OutputFilter filter, int viewport)
     {
+        final int stage = add(StageKind.EFFECT, layer, viewport);
+        filters[stage] = filter;
+    }
+
+    /**
+     * Adds a lighting stage, the stage the next lights are added to.
+     *
+     * @param layer The layer after which it runs.
+     * @param ambient The ambient color, {@code 0xRRGGBB}.
+     * @param viewport The index of its viewport in the buffer.
+     */
+    void addLighting(int layer, int ambient, int viewport)
+    {
+        final int stage = add(StageKind.LIGHTING, layer, viewport);
+        filters[stage] = null;
+        ambients[stage] = ambient;
+        firstLights[stage] = lights.size();
+        lastLighting = stage;
+    }
+
+    /**
+     * Adds a light to the last lighting stage.
+     *
+     * @param x The horizontal position, relative to the viewport of the stage.
+     * @param y The vertical position, relative to the viewport of the stage.
+     * @param radius The radius, checked by the buffer.
+     * @param color The color, {@code 0xRRGGBB}.
+     * @param intensity The intensity, checked by the buffer.
+     * @throws IllegalStateException If no lighting stage was added since the last clear.
+     */
+    void addLight(float x, float y, float radius, int color, float intensity)
+    {
+        if (lastLighting < 0)
+        {
+            throw new IllegalStateException("No lighting stage added since the last clear");
+        }
+        lights.add(x, y, radius, color, intensity);
+        lightCounts[lastLighting]++;
+    }
+
+    /**
+     * Adds a stage of a kind, growing the arrays when full.
+     *
+     * @param kind The kind.
+     * @param layer The layer after which it runs.
+     * @param viewport The index of its viewport in the buffer.
+     * @return The index of the stage.
+     */
+    private int add(StageKind kind, int layer, int viewport)
+    {
         if (size == layers.length)
         {
             final int capacity = size * GROWTH;
             layers = Arrays.copyOf(layers, capacity);
+            kinds = Arrays.copyOf(kinds, capacity);
             filters = Arrays.copyOf(filters, capacity);
+            ambients = Arrays.copyOf(ambients, capacity);
+            firstLights = Arrays.copyOf(firstLights, capacity);
+            lightCounts = Arrays.copyOf(lightCounts, capacity);
             viewports = Arrays.copyOf(viewports, capacity);
             order = new int[capacity];
         }
-        layers[size] = layer;
-        filters[size] = filter;
-        viewports[size] = viewport;
+        final int stage = size;
+        layers[stage] = layer;
+        kinds[stage] = kind;
+        viewports[stage] = viewport;
+        ambients[stage] = 0;
+        firstLights[stage] = 0;
+        lightCounts[stage] = 0;
         size++;
         sorted = false;
+        return stage;
+    }
+
+    /**
+     * Reads a stage into a holder, all but its viewport.
+     *
+     * @param stage The stage index.
+     * @param target The holder.
+     */
+    void read(int stage, RenderStage target)
+    {
+        target.layer = layers[stage];
+        target.kind = kinds[stage];
+        target.filter = filters[stage];
+        target.ambient = ambients[stage];
+        target.lights = lights;
+        target.firstLight = firstLights[stage];
+        target.lightCount = lightCounts[stage];
     }
 
     /**
@@ -117,28 +209,6 @@ final class CommandStages
             sort();
         }
         return order[rank];
-    }
-
-    /**
-     * Returns the layer of a stage.
-     *
-     * @param stage The stage index.
-     * @return The layer.
-     */
-    int getLayer(int stage)
-    {
-        return layers[stage];
-    }
-
-    /**
-     * Returns the filter of a stage.
-     *
-     * @param stage The stage index.
-     * @return The filter.
-     */
-    OutputFilter getFilter(int stage)
-    {
-        return filters[stage];
     }
 
     /**

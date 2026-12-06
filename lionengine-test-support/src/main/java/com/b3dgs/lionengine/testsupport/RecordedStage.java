@@ -16,25 +16,38 @@
  */
 package com.b3dgs.lionengine.testsupport;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderStage;
+import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Copy of one stage of a frame presented to the {@link RecordingBackend}: an effect run between the entries of two
- * layers (ADR-0209, REQ-FILTER-009).
+ * Copy of one stage of a frame presented to the {@link RecordingBackend}: an effect or a lighting run between the
+ * entries of two layers (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016).
  *
  * <p>
  * Immutable.
  * </p>
  *
  * @param layer The layer after which the stage runs.
- * @param filter The filter of the effect (never {@code null}).
+ * @param kind The kind of the stage (never {@code null}).
+ * @param filter The filter of an effect, {@code null} for a lighting.
  * @param viewport The viewport the stage writes into (never {@code null}).
+ * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect.
+ * @param lights The lights of a lighting in the order added, empty for an effect (never {@code null}, unmodifiable).
  * @since 11.0.0
  */
-public record RecordedStage(int layer, OutputFilter filter, Viewport viewport)
+public record RecordedStage(int layer,
+                            StageKind kind,
+                            OutputFilter filter,
+                            Viewport viewport,
+                            int ambient,
+                            List<RecordedLight> lights)
 {
     /**
      * Copies the stage running at a rank of a buffer.
@@ -47,11 +60,23 @@ public record RecordedStage(int layer, OutputFilter filter, Viewport viewport)
     static RecordedStage of(CommandBuffer commands, int rank, RenderStage holder)
     {
         commands.readStage(rank, holder);
+        final List<RecordedLight> lights = new ArrayList<>(holder.getLightCount());
+        for (int light = 0; light < holder.getLightCount(); light++)
+        {
+            lights.add(new RecordedLight(holder.getLightX(light),
+                                         holder.getLightY(light),
+                                         holder.getLightRadius(light),
+                                         holder.getLightColor(light),
+                                         holder.getLightIntensity(light)));
+        }
         return new RecordedStage(holder.getLayer(),
+                                 holder.getKind(),
                                  holder.getFilter(),
                                  new Viewport(holder.getViewportX(),
                                               holder.getViewportY(),
                                               holder.getViewportWidth(),
-                                              holder.getViewportHeight()));
+                                              holder.getViewportHeight()),
+                                 holder.getAmbient(),
+                                 Collections.unmodifiableList(lights));
     }
 }

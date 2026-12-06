@@ -125,6 +125,11 @@ final class GlShaders
     private static final String UNIFORM_TEXTURE = "uniform sampler2D u_texture;\n";
     /** Copy of the texture coordinate of a vertex shader. */
     private static final String COPY_TEX_COORD = "    v_texCoord = a_texCoord;\n";
+    /** Copy of the color of a vertex shader. */
+    private static final String COPY_COLOR = "    v_color = a_color;\n";
+    /** Clip position of a vertex shader from a position in logical-frame pixels, Y down, by {@code u_frame}. */
+    private static final String FRAME_POSITION = "    gl_Position = vec4(a_position.x * u_frame.x - 1.0, "
+                                                 + "1.0 - a_position.y * u_frame.y, 0.0, 1.0);\n";
     /** Body of the vertex shader of the sprite program. */
     static final String SPRITE_VERTEX = ATTRIBUTES
                                         + "attribute vec4 a_color;\nuniform vec2 u_frame;\n"
@@ -132,9 +137,8 @@ final class GlShaders
                                         + VARYING_COLOR
                                         + MAIN
                                         + COPY_TEX_COORD
-                                        + "    v_color = a_color;\n"
-                                        + "    gl_Position = vec4(a_position.x * u_frame.x - 1.0, "
-                                        + "1.0 - a_position.y * u_frame.y, 0.0, 1.0);\n"
+                                        + COPY_COLOR
+                                        + FRAME_POSITION
                                         + END;
     /**
      * Body of the fragment shader of the sprite program: the texture color times the tint and the opacity, its color
@@ -246,6 +250,36 @@ final class GlShaders
                                                + " + weights.z * bytes(base, neighbours.z);\n"
                                                + "    gl_FragColor = vec4(floor((sum + 0.5) / 16.0) / 255.0, 1.0);\n"
                                                + END;
+    /** Vertex attribute of the offset of a light quad corner from the light, in radius units. */
+    static final String OFFSET = "a_offset";
+    /** Attributes of the light program, by index. */
+    static final String[] LIGHT_ATTRIBUTES =
+    {
+        POSITION, OFFSET, COLOR
+    };
+    /**
+     * Body of the vertex shader of the light program (ADR-0209): positions in logical-frame pixels, Y down, turned into
+     * clip coordinates by {@code u_frame} as in the sprite program; the offset of the corner from the light in radius
+     * units and the light color times its intensity, in {@code [0, 1]} per unit of intensity, passed to the fragment
+     * stage, so that its precision is enough far from the origin of the frame.
+     */
+    static final String LIGHT_VERTEX = "attribute vec2 a_position;\nattribute vec2 a_offset;\nattribute vec3 a_color;\n"
+                                       + "uniform vec2 u_frame;\nvarying vec2 v_offset;\nvarying vec3 v_color;\n"
+                                       + MAIN
+                                       + "    v_offset = a_offset;\n"
+                                       + COPY_COLOR
+                                       + FRAME_POSITION
+                                       + END;
+    /**
+     * Body of the fragment shader of the light program (ADR-0209): the light color times its intensity times
+     * {@code f(t) = (1 - t) * (1 - t)} below a distance of one radius {@code t}, {@code 0} beyond; added to the light
+     * map by the blend function {@code (ONE, ONE)}, the target clamping each sum at {@code 1}.
+     */
+    static final String LIGHT_FRAGMENT = "varying vec2 v_offset;\nvarying vec3 v_color;\n"
+                                         + MAIN
+                                         + "    float t = min(length(v_offset), 1.0);\n"
+                                         + "    gl_FragColor = vec4(v_color * ((1.0 - t) * (1.0 - t)), 1.0);\n"
+                                         + END;
     /** Body of the fragment shader of the present program: the presented frame is opaque. */
     static final String PRESENT_FRAGMENT = UNIFORM_TEXTURE
                                            + VARYING_TEX_COORD
