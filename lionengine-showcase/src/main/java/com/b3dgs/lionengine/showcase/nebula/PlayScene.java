@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ZoomCurve;
 import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -127,7 +127,7 @@ final class PlayScene implements Scene
         if ((events & Stage.EVENT_LOST) != 0)
         {
             final Transformable moth = stage.getSky().getPosition(stage.getSky().getMoth());
-            camera.zoomTo(Tuning.OVER_ZOOM, Tuning.OVER_SLOW_TIME, ZoomCurve.EASE_OUT, moth.getX(), moth.getY());
+            camera.zoomTo(Tuning.OVER_ZOOM, Tuning.OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
             flash.start(WHITE, Tuning.OVER_SLOW_TIME, 1.0, 0.0, FlashCurve.LINEAR);
             slowDown(Tuning.OVER_SLOW, Tuning.OVER_SLOW_TIME);
         }

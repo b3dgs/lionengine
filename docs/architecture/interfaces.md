@@ -104,7 +104,7 @@ Names already fixed by ADR-0037, ADR-0038, ADR-0040 and the feature pages. *Bold
 | `graphics-imageio` | `.graphics.imageio` | `ImageIoDecoder` (ADR-0105) | [`sprite-sheet.md`](../features/sprite-sheet.md) batch 5 |
 | `graphics-android` | `.graphics.android` | `BitmapFactoryDecoder` (ADR-0116) | [`android-frontend.md`](../features/android-frontend.md) |
 | `tilemap` | `.tilemap` | `TileMap`, `Tileset` (batch 1, ADR-0086), `TileMapLoader`, `TiledMapLoader` (batch 3, ADR-0088: invalid map files are `DefinitionException`, no `MapLoadingException`), `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener` (batch 4, ADR-0089), `TileCollision` (batch 5, ADR-0090: `TileMap` implements `ShapeQuery`), `TiledLevel`, `TiledObject` (batch 7, ADR-0136), `TiledLayers` (batch 9, ADR-0182) | [`tile-map.md`](../features/tile-map.md) |
-| `camera` | `.camera` | `Camera`, `ViewTransform`, `ViewRectangle`, `FollowLookup`, `ZoomCurve`, `CameraFollow` | [`camera.md`](../features/camera.md) |
+| `camera` | `.camera` | `Camera`, `ViewTransform`, `ViewRectangle`, `FollowLookup`, `CameraFollow` | [`camera.md`](../features/camera.md) |
 | `input-api` | `.input` | `Action`, `ActionKind`, `Bindings`, `BindingsBuilder`, `InputState`, `InputCodes`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `Player`, `ActionFrame`, `InputDevice`, `DeviceEvents`, `PointerConversion` | [`input.md`](../features/input.md) |
 | `input-awt` | `.input.awt` | `AwtInput` (ADR-0097) | [`input.md`](../features/input.md) |
 | `input-android` | `.input.android` | `AndroidInput` (ADR-0122) | [`android-frontend.md`](../features/android-frontend.md) |

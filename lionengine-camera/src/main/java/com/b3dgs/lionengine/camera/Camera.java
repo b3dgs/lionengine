@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Easing;
+
 /**
  * A headless camera: the visible area of the world, its position, its zoom and the conversion between meters and
  * pixels of the logical frame, the follow of an object with its smoothing, dead zone and offset, the animated zoom,
@@ -58,11 +60,11 @@ package com.b3dgs.lionengine.camera;
  * <b>Zoom.</b> A dimensionless multiplier of the scale, {@link #DEFAULT_ZOOM} by default, clamped to a range,
  * {@link #DEFAULT_ZOOM_MIN} to {@link #DEFAULT_ZOOM_MAX} by default, configurable with
  * {@link #setZoomRange(double, double)}. It changes at once ({@link #setZoom(double)}) or is animated towards a target
- * over a duration with a {@link ZoomCurve} ({@link #zoomTo(double, double, ZoomCurve)}), {@link #DEFAULT_ZOOM_CURVE}
+ * over a duration with a {@link Easing} ({@link #zoomTo(double, double, Easing)}), {@link #DEFAULT_ZOOM_CURVE}
  * by default, advanced by {@link #update(double)}: the same request reaches its target at the same time whatever the
  * number of steps per second, and a new request replaces the running one from the current zoom. The zoom pivots on the
  * center of the view, or on a world anchor that keeps its place on the screen
- * ({@link #zoomTo(double, double, ZoomCurve, double, double)}); the anchor is ignored while the camera follows an
+ * ({@link #zoomTo(double, double, Easing, double, double)}); the anchor is ignored while the camera follows an
  * object, and the zoom then pivots on the center (ADR-0034), and it may drift where the bounds push the center.
  * </p>
  *
@@ -115,7 +117,7 @@ package com.b3dgs.lionengine.camera;
 public final class Camera
 {
     /** Default curve of an animated zoom (ADR-0029, ADR-0034). */
-    public static final ZoomCurve DEFAULT_ZOOM_CURVE = ZoomCurve.SMOOTHSTEP;
+    public static final Easing DEFAULT_ZOOM_CURVE = Easing.SMOOTHSTEP;
     /** Default zoom: no zoom (ADR-0029). */
     public static final double DEFAULT_ZOOM = 1.0;
     /** Default lowest zoom: a view four times as large (ADR-0029, ADR-0034). */
@@ -234,7 +236,7 @@ public final class Camera
      */
     private void request(double target,
                          double durationSeconds,
-                         ZoomCurve curve,
+                         Easing curve,
                          boolean pivotOnAnchor,
                          double pivotX,
                          double pivotY)
@@ -632,7 +634,7 @@ public final class Camera
 
     /**
      * Animates the zoom towards a target over a duration with the {@linkplain #DEFAULT_ZOOM_CURVE default curve},
-     * pivoting on the center. See {@link #zoomTo(double, double, ZoomCurve)}.
+     * pivoting on the center. See {@link #zoomTo(double, double, Easing)}.
      *
      * @param target The target zoom, positive and finite, clamped to the zoom range now.
      * @param durationSeconds The duration, in seconds, zero or positive and finite: {@code 0} zooms at once.
@@ -655,9 +657,10 @@ public final class Camera
      * @param durationSeconds The duration, in seconds, zero or positive and finite: {@code 0} zooms at once.
      * @param curve The curve, not {@code null}.
      * @throws IllegalArgumentException If the target is not positive and finite, the duration is negative or not
-     *             finite, or the curve is {@code null}; the camera is left unchanged.
+     *             finite, the curve is {@code null} or is {@link Easing#BACK_OUT} or {@link Easing#BOUNCE_OUT} (not
+     *             {@linkplain Easing#isMonotone() monotone}); the camera is left unchanged.
      */
-    public void zoomTo(double target, double durationSeconds, ZoomCurve curve)
+    public void zoomTo(double target, double durationSeconds, Easing curve)
     {
         ZoomAnimation.check(target, durationSeconds, curve);
         request(target, durationSeconds, curve, false, 0.0, 0.0);
@@ -668,7 +671,7 @@ public final class Camera
      * center moves so that the anchor keeps its place on the screen, {@code center = anchor + (center - anchor) *
      * zoom / newZoom}, for a zoom towards a point. While the camera follows an object, the anchor is ignored and the
      * zoom pivots on the center (ADR-0034); the check is made at each step. Otherwise as
-     * {@link #zoomTo(double, double, ZoomCurve)}; a duration of {@code 0} also moves the center of the step start, so
+     * {@link #zoomTo(double, double, Easing)}; a duration of {@code 0} also moves the center of the step start, so
      * that the anchor keeps its place in the frames of the step.
      *
      * @param target The target zoom, positive and finite, clamped to the zoom range now.
@@ -677,10 +680,11 @@ public final class Camera
      * @param anchorX The horizontal coordinate of the anchor, in meters, finite.
      * @param anchorY The vertical coordinate of the anchor, in meters, Y up, finite.
      * @throws IllegalArgumentException If the target is not positive and finite, the duration is negative or not
-     *             finite, the curve is {@code null}, a coordinate of the anchor is not finite, or an immediate zoom
-     *             moves the center to a position that is not finite; the camera is left unchanged.
+     *             finite, the curve is {@code null} or not {@linkplain Easing#isMonotone() monotone}, a coordinate of
+     *             the anchor is not finite, or an immediate zoom moves the center to a position that is not finite;
+     *             the camera is left unchanged.
      */
-    public void zoomTo(double target, double durationSeconds, ZoomCurve curve, double anchorX, double anchorY)
+    public void zoomTo(double target, double durationSeconds, Easing curve, double anchorX, double anchorY)
     {
         ZoomAnimation.check(target, durationSeconds, curve);
         if (!Double.isFinite(anchorX) || !Double.isFinite(anchorY))

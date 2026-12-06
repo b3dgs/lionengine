@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Easing;
+
 /**
  * The state of the zoom animation of a {@link Camera}: its start, target, duration, elapsed time, curve and pivot
  * (REQ-CAM-002, ADR-0093). Package-private; the camera applies the zoom it computes.
@@ -39,7 +41,7 @@ final class ZoomAnimation
     /** Time elapsed in the animation, in seconds. */
     private double elapsed;
     /** Curve of the animation, {@code null} until the first animation. */
-    private ZoomCurve curve;
+    private Easing curve;
     /** {@code true} if the animation pivots on its anchor. */
     private boolean anchored;
     /** Horizontal coordinate of the anchor, in meters. */
@@ -62,9 +64,10 @@ final class ZoomAnimation
      * @param durationSeconds The duration, in seconds.
      * @param curve The curve.
      * @throws IllegalArgumentException If the target is not positive and finite, the duration is negative or not
-     *             finite, or the curve is {@code null}.
+     *             finite, the curve is {@code null} or it is not {@linkplain Easing#isMonotone() monotone}, because
+     *             the zoom must stay in its range (ADR-0029, ADR-0194).
      */
-    static void check(double target, double durationSeconds, ZoomCurve curve)
+    static void check(double target, double durationSeconds, Easing curve)
     {
         if (!(target > 0.0 && Double.isFinite(target)))
         {
@@ -77,6 +80,10 @@ final class ZoomAnimation
         if (curve == null)
         {
             throw new IllegalArgumentException("Zoom curve null");
+        }
+        if (!curve.isMonotone())
+        {
+            throw new IllegalArgumentException("Zoom curve leaves the range of its endpoints: " + curve);
         }
     }
 
@@ -94,7 +101,7 @@ final class ZoomAnimation
     void start(double from,
                double to,
                double durationSeconds,
-               ZoomCurve shape,
+               Easing shape,
                boolean pivotOnAnchor,
                double x,
                double y)
