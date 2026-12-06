@@ -6,8 +6,10 @@ Usage (from the repository root): python3 -I lionengine-examples/src/assets/gene
 
 Deterministic: the same files on every run. Needs Pillow (13.0.0 used). Everything is drawn by this script, no AI
 model and no third-party material: the 95 printable ASCII characters (32 to 126), typed below as pixel rows, 1 to 5
-pixels wide and 7 pixels high above the base line, 2 more below it for g, j, p, q and y; line height 10, base 8, each
-advance the glyph width plus 1, the kerning pairs AV, VA and To at -1; packed on a 128 by 64 page. The files are
+pixels wide and 7 pixels high above the base line, 2 more below it for g, j, p, q and y; the 26 accented capitals and
+inverted marks of the six languages of the showcase (the characters of GameText.CHARACTERS after the ASCII ones),
+made from their capital with a mark of 2 rows above it (yoffset -1) or a cedilla of 2 rows below it; line height 10,
+base 8, each advance the glyph width plus 1, the kerning pairs AV, VA and To at -1; packed on a 128 by 64 page. The files are
 packaged with the classes of lionengine-examples, under the folder graphics/fonts, served as fonts/proportional.fnt
 and fonts/proportional.png.
 """
@@ -127,15 +129,54 @@ GLYPHS = {
     "~": [".....", ".....", ".#...", "#.#.#", "...#.", ".....", "....."],
 }
 
+MARK = 2
+MARKS = {
+    "`": {5: ["..#..", ".#..."], 3: [".#.", "#.."]},
+    "'": {5: ["...#.", "..#.."], 3: ["..#", ".#."]},
+    "^": {5: ["..#..", ".#.#."], 3: [".#.", "#.#"]},
+    '"': {5: [".....", ".#.#."], 3: ["...", "#.#"]},
+    "~": {5: [".##.#", "#.##."], 3: [".##", "#.."]},
+}
+# Accented capitals: the character, its capital and its mark.
+ACCENTED = {
+    "À": ("A", "`"), "Á": ("A", "'"), "Â": ("A", "^"), "Ã": ("A", "~"), "Ä": ("A", '"'),
+    "È": ("E", "`"), "É": ("E", "'"), "Ê": ("E", "^"), "Ë": ("E", '"'),
+    "Ì": ("I", "`"), "Í": ("I", "'"), "Î": ("I", "^"), "Ï": ("I", '"'),
+    "Ñ": ("N", "~"),
+    "Ò": ("O", "`"), "Ó": ("O", "'"), "Ô": ("O", "^"), "Õ": ("O", "~"), "Ö": ("O", '"'),
+    "Ù": ("U", "`"), "Ú": ("U", "'"), "Û": ("U", "^"), "Ü": ("U", '"'),
+}
+CEDILLA = ["..#..", ".##.."]
+# Offset of the glyphs with a mark above them: the mark rows sit above the first row of a capital.
+MARKED_OFFSET = BASE - ABOVE - MARK
+
+
+def build():
+    """Adds the accented capitals and the inverted marks to the ASCII glyphs."""
+    for character, (capital, mark) in ACCENTED.items():
+        rows = GLYPHS[capital]
+        GLYPHS[character] = MARKS[mark][len(rows[0])] + rows
+    GLYPHS["Ç"] = GLYPHS["C"] + CEDILLA
+    GLYPHS["\u00a1"] = ["#", ".", "#", "#", "#", "#", "#"]
+    GLYPHS["\u00bf"] = ["..#..", ".....", "..#..", ".#...", "#....", "#...#", ".###."]
+
+
+def offset(character):
+    """The vertical offset of a glyph: one row below the line top, two rows less for a mark above the capital."""
+    return MARKED_OFFSET if character in ACCENTED else BASE - ABOVE
+
 
 def check():
-    """Every printable ASCII character once, 1 to 5 pixels wide, 7 rows (9 for g, j, p, q and y), rows of one width."""
-    assert sorted(GLYPHS) == [chr(code) for code in range(32, 127)]
+    """Every printable ASCII character once, 1 to 5 pixels wide, 7 rows (9 for g, j, p, q, y, the Ç and the capitals
+    with a mark), rows of one width, and the 26 accented characters."""
+    expected = [chr(code) for code in range(32, 127)] + sorted(ACCENTED) + ["\u00a1", "\u00bf", "Ç"]
+    assert sorted(GLYPHS) == sorted(expected)
     for character, rows in GLYPHS.items():
         width = len(rows[0])
         assert 1 <= width <= 5, character
         assert all(len(row) == width for row in rows), character
-        assert len(rows) == (ABOVE + 2 if character in "gjpqy" else ABOVE), character
+        tall = character in "gjpqyÇ" or character in ACCENTED
+        assert len(rows) == (ABOVE + MARK if tall else ABOVE), character
 
 
 def pack():
@@ -143,13 +184,12 @@ def pack():
     places = {}
     x = 0
     y = 0
-    for code in range(32, 127):
-        rows = GLYPHS[chr(code)]
-        width = len(rows[0])
+    for character in sorted(GLYPHS):
+        width = len(GLYPHS[character][0])
         if x + width > PAGE_WIDTH:
             x = 0
             y += LINE_HEIGHT
-        places[chr(code)] = (x, y)
+        places[character] = (x, y)
         x += width + SPACING
     assert y + LINE_HEIGHT <= PAGE_HEIGHT
     return places
@@ -181,7 +221,7 @@ def font(places):
         rows = GLYPHS[character]
         width = len(rows[0])
         lines.append(f"char id={ord(character):<4} x={x:<5} y={y:<5} width={width:<5} height={len(rows):<5} "
-                     f"xoffset=0     yoffset={BASE - ABOVE:<5} xadvance={width + SPACING:<5} page=0  chnl=15")
+                     f"xoffset=0     yoffset={offset(character):<5} xadvance={width + SPACING:<5} page=0  chnl=15")
     lines.append(f"kernings count={len(KERNING)}")
     for first, second, amount in KERNING:
         lines.append(f"kerning first={ord(first):<4} second={ord(second):<4} amount={amount}")
@@ -189,6 +229,7 @@ def font(places):
 
 
 if __name__ == "__main__":
+    build()
     check()
     os.makedirs(FONTS, exist_ok=True)
     places = pack()

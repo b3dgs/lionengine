@@ -65,7 +65,7 @@ public final class MenuExample
     /** Id of the font sheet. */
     public static final ResourceKey FONT = new ResourceKey("sheets/menu");
     /** Characters of the font cells, in cell order. */
-    public static final String CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    public static final String CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>";
     /** Layer of the fills; the texts are drawn on the layer above. */
     public static final int LAYER = 10;
     /** Text color of the focused button: gold. */

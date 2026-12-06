@@ -124,7 +124,9 @@ Measured in a 4-processor cloud container (2026-11-28):
   (`grep "<error" lionengine-<module>/target/checkstyle-result.xml`), tests in
   `target/surefire-reports/TEST-*.xml`. With `-q`, a successful run prints nothing.
 - To read a value a test measures (an allocation per round), print it and run the `test` phase with `-Dtest`: the bare
-  `surefire:test` goal runs no test of the module (inventory-ui batch 3, 2026-12-04).
+  `surefire:test` goal runs no test of the module (inventory-ui batch 3, 2026-12-04); the printed line is in the
+  `<system-err>` or `<system-out>` of `target/surefire-reports/TEST-<class>.xml`, so a loop of runs greps it there
+  (ui-widgets batch 3, 2026-12-06).
 - To find exact step numbers or values for an example or a test, write a temporary probe test that dumps the
   state per step into the scratchpad, read it, then delete the probe before committing.
 - A showcase game (Star Moth, 2026-12-02): run only its tests with `-Dtest='**/<package>/*Test'` (a class name alone also

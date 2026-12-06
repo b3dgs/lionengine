@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.render.opengl.Gl;
  *
  * <p>
  * The calls of each frame (events, close flag, swap) go through {@link GlfwFrameCalls}, bound by {@link #init()},
- * which allocate nothing (ADR-0207).
+ * which allocate nothing (ADR-0208).
  * </p>
  */
 final class LwjglGlfw implements Glfw

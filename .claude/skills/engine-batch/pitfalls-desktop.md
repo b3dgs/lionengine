@@ -66,7 +66,7 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   allocation test runs with `-XX:-DoEscapeAnalysis`; find such an object with JFR under `-Xint -XX:-UseTLAB`
   (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`). The OpenGL bindings are native
   methods of LWJGL and allocate nothing; the GLFW calls of a frame go through `GlfwFrameCalls` and `platform-lwjgl` runs
-  its tests without escape analysis too (ADR-0207). A probe that drives frames through `InboxSpy.deliverAll()` measures
+  its tests without escape analysis too (ADR-0208). A probe that drives frames through `InboxSpy.deliverAll()` measures
   its copy of the list (about 40 bytes per frame): drive them with a `ManualLoopDriver` that delivers nothing.
 - A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164, 2026-12-03):
   on macOS only those tests get `-XstartOnFirstThread`, in the Surefire execution `lwjgl-first-thread`; an untagged one is

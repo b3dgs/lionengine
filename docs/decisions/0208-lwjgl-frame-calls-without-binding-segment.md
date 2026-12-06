@@ -1,4 +1,4 @@
-# ADR-0207 — The LWJGL platform makes the GLFW calls of a frame through its own downcall handles; the OpenGL and input paths keep the bindings
+# ADR-0208 — The LWJGL platform makes the GLFW calls of a frame through its own downcall handles; the OpenGL and input paths keep the bindings
 
 - Status: ACCEPTED
 - Date: 2026-12-06

@@ -26,7 +26,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * The GLFW calls of each frame, {@code glfwPollEvents}, {@code glfwWindowShouldClose} and {@code glfwSwapBuffers},
- * bound once to downcall handles (ADR-0207).
+ * bound once to downcall handles (ADR-0208).
  *
  * <p>
  * They do not go through the LWJGL bindings: on JDK 25 these make each call through the foreign function API and wrap

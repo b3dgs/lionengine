@@ -230,7 +230,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <!-- ADR-0124, ADR-0164: the LWJGL options of the aggregator, and -XstartOnFirstThread on macOS for
-                         the window tests (profile macos-first-thread of the aggregator). ADR-0207: no escape
+                         the window tests (profile macos-first-thread of the aggregator). ADR-0208: no escape
                          analysis, so that an allocation of a frame is measured whatever the JIT compiler inlines. -->
                     <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} -XX:-DoEscapeAnalysis</argLine>
                 </configuration>

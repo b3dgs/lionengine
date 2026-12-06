@@ -42,10 +42,10 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * A steady frame of the LWJGL platform, the window events, the close flag, the OpenGL drawing of the entries and the
- * swap, allocates nothing (platform test, ADR-0030, ADR-0207).
+ * swap, allocates nothing (platform test, ADR-0030, ADR-0208).
  *
  * <p>
- * The module runs its tests without escape analysis ({@code -XX:-DoEscapeAnalysis}, ADR-0207): an object that a binding
+ * The module runs its tests without escape analysis ({@code -XX:-DoEscapeAnalysis}, ADR-0208): an object that a binding
  * call creates and that only the JIT compiler would remove is counted.
  * </p>
  */

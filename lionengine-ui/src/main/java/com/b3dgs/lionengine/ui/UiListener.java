@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * Hears what the player does in a {@link UiScreen}: a focus move, an activation, a value change and a back on the last
- * page (REQ-UI-003, ADR-0198 decision 7).
+ * page (REQ-UI-003, REQ-UI-005, ADR-0198 decision 7, ADR-0207).
  *
  * <p>
  * One listener per screen, set by {@link UiScreen#setListener(UiListener)}; called synchronously during
@@ -56,7 +56,11 @@ public interface UiListener
     }
 
     /**
-     * The value of a value widget changed, once per change.
+     * The player changed the value of a value widget, once per change: a {@link Toggle} flipped, a {@link Choice} on
+     * another value, a {@link Slider} on another number, by a direction, {@code confirm} or the pointer (a move of the
+     * pointer that keeps the value of a slider tells nothing). A value set by the game ({@link Toggle#setOn(boolean)},
+     * {@link Choice#setIndex(int)}, {@link Slider#setValue(int)}) is not told. The game applies the value here, such as
+     * the volume of a mixer group, and plays its sound.
      *
      * @param widget The widget whose value changed.
      */

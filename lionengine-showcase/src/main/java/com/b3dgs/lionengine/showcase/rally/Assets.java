@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.rally;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
@@ -26,7 +27,6 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 
 /**
@@ -34,8 +34,9 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  *
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}), each served under its
- * resource key, so that the image cache and the sound cache read them as any other resource. The font is a sheet of
- * 8 by 8 cells, the characters of {@link GameText#CHARACTERS} (a {@link BitmapFont}).
+ * resource key, so that the image cache and the sound cache read them as any other resource.
+ * The font is the proportional file {@code fonts/proportional.fnt} (ADR-0195), read by a {@link FontLoader} (a
+ * {@link BitmapFont}).
  * </p>
  */
 final class Assets
@@ -58,10 +59,8 @@ final class Assets
     static final ResourceKey GRID = new ResourceKey("sheets/grid");
     /** Music, an Ogg Vorbis loop. */
     static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
-    /** Font image. */
-    static final ResourceKey FONT_IMAGE = new ResourceKey("images/font.png");
-    /** Font sheet. */
-    static final ResourceKey FONT = new ResourceKey("sheets/font");
+    /** Font file, a proportional BMFont (ADR-0195). */
+    static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Sound of a paddle return. */
     static final ResourceKey HIT = new ResourceKey("sounds/hit.wav");
     /** Sound of a wall bounce. */
@@ -74,8 +73,6 @@ final class Assets
     /** Layer of the text, above everything else. */
     static final int TEXT_LAYER = 10;
 
-    /** Side of a font cell, in pixels. */
-    private static final int FONT_CELL = 8;
     /** Width of a paddle frame, in pixels. */
     private static final int PADDLE_WIDTH = 18;
     /** Height of a paddle frame, in pixels. */
@@ -84,10 +81,6 @@ final class Assets
     private static final int BALL_SIDE = 16;
     /** Height of a grid frame, in pixels: the frame below the horizon. */
     private static final int GRID_HEIGHT = 150;
-    /** Characters of the font cells, in sheet order. */
-    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
-    /** Horizontal advance of a character, in pixels. */
-    private static final int FONT_ADVANCE = 6;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -126,9 +119,7 @@ final class Assets
     {
         final ImageCache cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
-        bitmapFont = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_CELL, FONT_CELL)),
-                                    FONT_CHARACTERS,
-                                    FONT_ADVANCE);
+        bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         paddleSheet = sheets.add(PADDLE, PADDLE_IMAGE, new SheetGrid(PADDLE_WIDTH, PADDLE_HEIGHT));
         ballSheet = sheets.add(BALL, BALL_IMAGE, new SheetGrid(BALL_SIDE, BALL_SIDE));
