@@ -44,10 +44,18 @@ final class MazeLayouts
     /** Name of a random layout. */
     static final String RANDOM = "RANDOM";
 
+    /** Key of the text of the name of a random layout. */
+    static final String RANDOM_KEY = "maze.random";
+
     /** Names of the crafted layouts. */
     private static final String[] NAMES =
     {
         "CORAL", "WRECK", "TRENCH"
+    };
+    /** Keys of the texts of the names of the crafted layouts. */
+    private static final String[] KEYS =
+    {
+        "maze.coral", "maze.wreck", "maze.trench"
     };
     /** Layout of Coral, the top row first. */
     private static final String CORAL = """
@@ -199,6 +207,17 @@ final class MazeLayouts
     static String getName(int index)
     {
         return NAMES[index];
+    }
+
+    /**
+     * Returns the key of the text of the name of a crafted layout.
+     *
+     * @param index The index, in {@code [0, COUNT)}.
+     * @return The key, such as {@code maze.coral}.
+     */
+    static String getKey(int index)
+    {
+        return KEYS[index];
     }
 
     /**

@@ -290,7 +290,7 @@ final class GamepadGameTest
         menu.open(Page.OPTIONS);
         menu.open(Page.CRT);
         assertEquals(Page.CRT, menu.getPage());
-        assertEquals(Option.CRT_ON.getLabel(), menu.getLabel(0));
+        assertEquals(Option.CRT_ON.getLabel(game), menu.getLabel(0));
         assertEquals(6, menu.size());
 
         menu.back();

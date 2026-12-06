@@ -49,14 +49,12 @@ final class MenuScene implements Scene, MenuList.Entries
     private static final String TITLE_START = "PEARL ";
     /** Title, second part. */
     private static final String TITLE_END = "PUFF";
-    /** Help line of the main page. */
-    private static final String HELP_MAIN = "ARROWS OR MOUSE: CHOOSE   ENTER OR CLICK: SELECT   ESC: QUIT";
-    /** Help line of the other pages. */
-    private static final String HELP = "ARROWS OR MOUSE: CHOOSE   ENTER OR CLICK: SELECT   ESC: BACK";
-    /** Start of the help line while a key is captured. */
-    private static final String CAPTURE_START = "PRESS THE NEW KEY FOR ";
-    /** End of the help line while a key is captured. */
-    private static final String CAPTURE_END = "  -  ESC: CANCEL";
+    /** Key of the help line of the main page. */
+    private static final String HELP_MAIN = "menu.help.main";
+    /** Key of the help line of the other pages. */
+    private static final String HELP = "menu.help";
+    /** Key of the help line while a key is captured, the label of the key option its argument. */
+    private static final String CAPTURE = "menu.capture";
     /** Value shown while a key is captured. */
     private static final String WAITING = "...";
     /** Scale of the title. */
@@ -92,8 +90,8 @@ final class MenuScene implements Scene, MenuList.Entries
     private Page page = Page.MAIN;
     /** Options of the page the platform offers, in their order on screen. */
     private Option[] options;
-    /** Help line while a key is captured. */
-    private String capturePrompt = HELP;
+    /** Help line while a key is captured, built when the capture starts. */
+    private String capturePrompt = "";
 
     /**
      * Creates the menu.
@@ -178,7 +176,7 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     void capture(Option option)
     {
-        capturePrompt = CAPTURE_START + option.getLabel() + CAPTURE_END;
+        capturePrompt = game.getStrings().append(new StringBuilder(), CAPTURE, option.getLabel(game)).toString();
         game.getControls().getInput().startCapture();
     }
 
@@ -284,7 +282,7 @@ final class MenuScene implements Scene, MenuList.Entries
         backdrop.renderParade();
         final GameText text = game.getText();
         text.drawTitle(TITLE_START, TITLE_END, Game.WIDTH / 2.0, TITLE_Y, TITLE_SCALE, GOLD, CORAL);
-        text.drawCentered(page.getHeading(), Game.WIDTH / 2.0, HEADING_Y, 1, FOAM);
+        text.drawCentered(page.getHeading(game), Game.WIDTH / 2.0, HEADING_Y, 1, FOAM);
         list.render(this);
         text.drawRight(game.getControls().getSeats().getLabel(game.getStrings()),
                        (double) Game.WIDTH - PADS_MARGIN,
@@ -292,7 +290,7 @@ final class MenuScene implements Scene, MenuList.Entries
                        1,
                        DIM);
         final boolean capturing = game.getControls().getInput().isCapturing();
-        final String help = page == Page.MAIN ? HELP_MAIN : HELP;
+        final String help = game.getStrings().get(page == Page.MAIN ? HELP_MAIN : HELP);
         text.drawCentered(capturing ? capturePrompt : help, Game.WIDTH / 2.0, HELP_Y, 1, capturing ? AQUA : FOAM);
     }
 
@@ -305,7 +303,7 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public String getLabel(int index)
     {
-        return options[index].getLabel();
+        return options[index].getLabel(game);
     }
 
     @Override
