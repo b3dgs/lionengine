@@ -30,6 +30,8 @@ ASSET_EXTENSIONS = {
     ".tmj", ".tsj", ".tmx", ".tsx",
     # definition files
     ".json",
+    # bitmap font files (BMFont text form, ADR-0195)
+    ".fnt",
     # libretro shader files and presets, often third-party (ADR-0135)
     ".glsl", ".glslp",
     # shader sources of a custom filter, e.g. the interlace filter of the examples
