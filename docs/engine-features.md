@@ -235,11 +235,11 @@ Specified on 2026-12-05 from rank 1 of the gap analysis and decided the same day
 
 [`features/timing-and-tweens.md`](features/timing-and-tweens.md)
 
-Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day (owner answers to `OQ-208`, [ADR-0194](decisions/0194-tweens-timers-and-easing-in-core.md)); in progress since [`features/timing-and-tweens.md`](features/timing-and-tweens.md) batch 1 (2026-12-05): the curves and the tween work now (example `TweenExample`); the timer (batch 2) and the zoom of the camera on the same curves (batch 3) are not done.
+Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day (owner answers to `OQ-208`, [ADR-0194](decisions/0194-tweens-timers-and-easing-in-core.md)); in progress since [`features/timing-and-tweens.md`](features/timing-and-tweens.md) batch 1 (2026-12-05): the curves and the tween work now (example `TweenExample`), and since batch 2 (2026-12-06) the timer (example `TimerExample`); the zoom of the camera on the same curves (batch 3) is not done.
 
 - Works now: a value moves from one number to another over a duration along one of 11 easing curves (slow start, slow end, overshoot, bounce), reaching exactly its target, the same whatever the split of the time into steps, and a tween is restarted without allocation.
-- A delay, a repeating period or a cooldown counts simulated time, so a paused game stops it and a slow machine gives the same result.
-- A long step fires a repeating timer as many times as it elapsed, never fewer.
+- Works now: a delay, a repeating period or a cooldown counts simulated time, so a paused game stops it and a slow machine gives the same result.
+- Works now: a long step fires a repeating timer as many times as it elapsed, never fewer.
 
 ## Hardening proposed by the review of 2026-12-01
 
