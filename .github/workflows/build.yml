@@ -11,7 +11,8 @@
 # job of the benchmarks (tag "benchmark", profile benchmark, ADR-0030, ADR-0034, ADR-0079), run on the branch after
 # each merge and by hand, not on pull requests (ADR-0152).
 # The merge job squash-merges the pull request of an agent once linux, android and both desktop jobs pass
-# (docs/change-process.md).
+# (docs/change-process.md), on its pull_request event or in a build started with the input pull_request after
+# update-agent-branches.yml has merged the base into its branch (ADR-0219).
 # Java and Maven are set up by the local action .github/actions/setup-build.
 # Actions are pinned to the commits used by the master workflow ci-cd.yml.
 name: build
@@ -34,7 +35,9 @@ on:
       - 'local-agents/**'
       - '*.md'
   # Started by merge-agent-pr.yml after each merge that changes more than documentation (a merge made with the
-  # workflow token starts no push build), with after_merge true; by hand on any branch, every job.
+  # workflow token starts no push build), with after_merge true; by update-agent-branches.yml on the branch of an
+  # agent pull request it has just updated (a push of the workflow token starts no pull_request build either), with
+  # pull_request set; by hand on any branch, every job.
   workflow_dispatch:
     inputs:
       after_merge:
@@ -43,6 +46,12 @@ on:
           merge result of the pull request
         type: boolean
         default: false
+      pull_request:
+        description: >-
+          Build of the branch of this agent pull request (its number), updated by update-agent-branches.yml: every job
+          but the benchmark, Sonar analysing it as that pull request, then the merge job (ADR-0219)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -63,6 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      PULL_REQUEST: ${{ inputs.pull_request }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -95,6 +105,12 @@ jobs:
             profiles=platform-tests,sonar
             sonar=(-Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs
                    -Dsonar.projectKey=b3dgs_lionengine -Dsonar.qualitygate.wait=true -Dsonar.token="$SONAR_TOKEN")
+            # A dispatched build of an agent pull request is analysed as that pull request, as on its pull_request
+            # event, not as a branch of its own.
+            if [ -n "$PULL_REQUEST" ]; then
+              sonar+=(-Dsonar.pullrequest.key="$PULL_REQUEST" -Dsonar.pullrequest.branch="$GITHUB_REF_NAME"
+                      -Dsonar.pullrequest.base=rewrite/v11)
+            fi
           fi
           xvfb-run -a mvn -B -ntp verify -P"$profiles" "${sonar[@]}"
 
@@ -246,7 +262,7 @@ jobs:
     # or under 1 ms for 1,000 objects x 4 traits). A missed budget marks this job only; the report goes to the job
     # summary and to an artifact kept per run, the trend. Not on pull requests (ADR-0152): the trend is the one of
     # the branch, measured after each merge (push or dispatch), and of a run started by hand on any branch.
-    if: ${{ github.event_name != 'pull_request' }}
+    if: ${{ github.event_name != 'pull_request' && !inputs.pull_request }}
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -290,14 +306,19 @@ jobs:
     # two desktop jobs (Windows and macOS, ADR-0152) passed on its merge result. A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
     # and a draft made ready. Keep the allow-list the same as in auto-merge-agent-prs.yml.
+    # In a dispatched build with the input pull_request, merge-agent-pr.yml reads the pull request by its number and
+    # checks the same rules, and that its head is the commit built.
     needs: [linux, android, desktop]
     if: >
-      github.event_name == 'pull_request' &&
-      !github.event.pull_request.draft &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
-      (startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
-       startsWith(github.head_ref, 'ccr-'))
+      (github.event_name == 'pull_request' &&
+       !github.event.pull_request.draft &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
+       (startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
+        startsWith(github.head_ref, 'ccr-'))) ||
+      (github.event_name == 'workflow_dispatch' && inputs.pull_request != '' &&
+       (startsWith(github.ref_name, 'packet/') || startsWith(github.ref_name, 'claude/') ||
+        startsWith(github.ref_name, 'ccr-')))
     permissions:
       actions: write
       contents: write
@@ -305,3 +326,4 @@ jobs:
     uses: ./.github/workflows/merge-agent-pr.yml
     with:
       build: true
+      number: ${{ inputs.pull_request }}
