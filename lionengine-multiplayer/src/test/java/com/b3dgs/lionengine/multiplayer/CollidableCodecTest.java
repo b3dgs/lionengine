@@ -65,6 +65,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
         trait.setLayer(1 << index);
         trait.setMask(~(1 << index));
         trait.setTrigger(index == 1);
+        trait.setSwept(index == 2);
     }
 
     @Override
@@ -76,7 +77,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
     @Override
     protected int getInvalidCount()
     {
-        return INVALID.length + INVALID_RADII.length + 2;
+        return INVALID.length + INVALID_RADII.length + 3;
     }
 
     @Override
@@ -92,6 +93,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
             writer.writeInt(1);
             writer.writeInt(1);
             writer.writeBoolean(false);
+            writer.writeBoolean(false);
         }
         else if (index < INVALID.length + INVALID_RADII.length)
         {
@@ -101,6 +103,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
             writer.writeDouble(0.0);
             writer.writeInt(1);
             writer.writeInt(1);
+            writer.writeBoolean(false);
             writer.writeBoolean(false);
         }
         else if (index == INVALID.length + INVALID_RADII.length)
@@ -116,6 +119,11 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
             }
             writer.writeInt(1);
             writer.writeInt(1);
+            final boolean badTrigger = index == INVALID.length + INVALID_RADII.length + 1;
+            if (!badTrigger)
+            {
+                writer.writeBoolean(false);
+            }
             writer.writeByte((byte) 2);
         }
     }

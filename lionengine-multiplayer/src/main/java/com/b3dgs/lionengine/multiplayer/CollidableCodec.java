@@ -23,9 +23,9 @@ import com.b3dgs.lionengine.traits.Collidable;
 /**
  * The standard codec of {@link Collidable}: the shape kind, a boolean ({@code true} for a circle), then the radius of a
  * circle or the size of a box, then the offset, all exact {@code double} values, the layer and the mask, two
- * {@code int} values, then the trigger flag: 42 bytes for a box, 34 for a circle, not interpolated (REQ-MP-013,
- * REQ-STD-014, ADR-0130, ADR-0210). A size or a radius negative or not finite, a radius whose double is not finite,
- * or an offset not finite, is refused.
+ * {@code int} values, then the trigger and the swept flags: 43 bytes for a box, 35 for a circle, not interpolated
+ * (REQ-MP-013, REQ-STD-014, REQ-STD-015, ADR-0130, ADR-0210). A size or a radius negative or not finite, a radius
+ * whose double is not finite, an offset not finite, or a flag byte other than {@code 0} and {@code 1}, is refused.
  */
 final class CollidableCodec implements TraitCodec<Collidable>
 {
@@ -55,6 +55,7 @@ final class CollidableCodec implements TraitCodec<Collidable>
         writer.writeInt(trait.getLayer());
         writer.writeInt(trait.getMask());
         writer.writeBoolean(trait.isTrigger());
+        writer.writeBoolean(trait.isSwept());
     }
 
     @Override
@@ -76,6 +77,7 @@ final class CollidableCodec implements TraitCodec<Collidable>
         final int layer = reader.readInt();
         final int mask = reader.readInt();
         final boolean trigger = reader.readBoolean();
+        final boolean swept = reader.readBoolean();
         final boolean size = StandardCodecs.isFinitePositive(width) && StandardCodecs.isFinitePositive(height);
         if (size && Double.isFinite(offsetX + offsetY))
         {
@@ -84,6 +86,7 @@ final class CollidableCodec implements TraitCodec<Collidable>
             trait.setLayer(layer);
             trait.setMask(mask);
             trait.setTrigger(trigger);
+            trait.setSwept(swept);
         }
         else
         {

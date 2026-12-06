@@ -70,9 +70,19 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * resting object is grounded at each step only while something moves it down into the floor, such as a {@link Gravity};
  * an object resting without displacement is not grounded. The X pass at the previous Y keeps an object walking on a
  * floor of several tiles from catching on their seams, and a falling object reaching the corner of a wall lands on it.
- * The tile contacts go to the {@link TileContactListener}s (ADR-0136). No swept detection: the displacement per step
- * must stay under half of the smallest box, the object's and the tile's (for a tile of 1 m, 0.5 m per step, 30 m/s at
- * a step of 1/60 s), or the object can pass through a tile or be pushed out on the wrong side.
+ * The tile contacts go to the {@link TileContactListener}s (ADR-0136). The displacement per step of an object that is
+ * not swept must stay under half of the smallest box, the object's and the tile's (for a tile of 1 m, 0.5 m per step,
+ * 30 m/s at a step of 1/60 s), or the object can pass through a tile or be pushed out on the wrong side.
+ * </p>
+ *
+ * <p>
+ * Swept objects ({@link Collidable#setSwept(boolean)}, ADR-0210): a swept object whose box at its previous position
+ * overlaps no solid shape is not resolved by the two passes but moved along its path: its box is swept from its
+ * previous position along its displacement against the solid shapes and, moving down, the platforms met from above; at
+ * the first contact it is put touching the shape, its velocity component into it is set to {@code 0}, the contact is
+ * reported like a pass (a contact below grounds it; at a corner, the contact below or above), and the rest of its
+ * displacement on the other axis is swept again, so it slides along a floor or a wall; at most two contacts per step.
+ * A swept object overlapping a solid shape at its previous position is resolved by the two passes.
  * </p>
  *
  * <p>
@@ -99,9 +109,14 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <p>
  * Object versus object is detection only (ADR-0030): no object is moved or stopped by another, trigger or not, and
  * every accepted pair is reported, triggers included; the game reacts in its listeners or in systems between 4000 and
- * 5000.
- * No swept detection: an object moving more than half of the smallest box per step can pass through another one
- * unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision 6).
+ * 5000. An object that is not swept and moves more than half of the smallest box per step can pass through another one
+ * unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision 6). A swept object gives
+ * the broad phase its path box, the union of its bounding boxes at the previous and the end positions (and, in a step
+ * with a swept object, every object does, so that the objects crossing by their relative motion are found), and a pair
+ * with it is kept if the shapes overlap at the end of the step or if the swept shape entered the other one during the
+ * step: the sweep of its shape from its previous position along its displacement minus the other's displacement meets
+ * the other's shape at its previous position, the two not overlapping there (ADR-0210). A shot crossing a target in one
+ * step thus reports an enter, then an exit at the next step.
  * </p>
  *
  * <p>
@@ -592,8 +607,8 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
-     * Adds the shape of every colliding object, and its bounding box to the broad phase, the object of index {@code i}
-     * at position {@code i} of the query.
+     * Adds the shape of every colliding object, then its box to the broad phase (its bounding box, or its path box in a
+     * step with a swept object), the object of index {@code i} at position {@code i} of the query.
      */
     private void addBoxes()
     {
@@ -602,7 +617,11 @@ public final class CollisionSystem implements GameSystem
         final int count = colliding.getCount();
         for (int i = 0; i < count; i++)
         {
-            shapes.add(colliding.getId(i), transformables.get(i), collidables.get(i), box);
+            shapes.add(colliding.getId(i), transformables.get(i), collidables.get(i));
+        }
+        for (int i = 0; i < count; i++)
+        {
+            shapes.getBounds(i, box);
             broadPhase.add(box);
         }
     }

@@ -19,7 +19,8 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 
@@ -44,13 +45,19 @@ final class TileCollisionAllocationTest
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
     /**
-     * Steps of 1,000 objects pushed out of the tiles allocate nothing.
+     * Steps of 1,000 objects pushed out of the tiles allocate nothing, with half of them swept too (ADR-0210).
+     *
+     * @param swept {@code true} to make half of the objects swept.
      */
-    @Test
-    void testSteadyStateAllocatesNothing()
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        false, true
+    })
+    void testSteadyStateAllocatesNothing(boolean swept)
     {
         final TileBenchmarkWorld scene = new TileBenchmarkWorld(OBJECTS);
-        scene.populate();
+        scene.populate(swept);
         for (int step = 0; step < STEPS; step++)
         {
             scene.getWorld().update(TileBenchmarkWorld.STEP);
