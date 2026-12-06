@@ -10,7 +10,10 @@ Standard library only, and git. The steps:
      scripts/merge-docs.py and .gitattributes): it keeps the generated regions of the branch, never a union;
   2. fetch the base and merge it (a merge commit, never a rebase: nothing is force-pushed);
   3. regenerate the generated regions from the merged sources (scripts/generate-docs.py) and fold the result into
-     the merge commit;
+     the merge commit, unless the merge put into a region text that is neither the branch's, nor the base's, nor the
+     generated one: that is a hand edit of a region (a branch written before ADR-0218 edits the tables by hand), which
+     regenerating would lose; the script then lists the regions, regenerates nothing and exits with 1, for the edits
+     to be ported to the sources;
   4. run scripts/check-docs.py, check-modules.py and check-provenance.py (check-api-index.py and the Maven build need
      compiled classes: the script says when the merge brought code, so that "mvn -B verify" runs before the push).
 It never pushes. With --dry-run it merges in a temporary worktree, reports, and leaves the branch unchanged.
@@ -22,12 +25,14 @@ with --dry-run, only reported; 3 nothing done (uncommitted changes, detached HEA
 """
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
 DRIVER = "lionengine-docs"
+REGION = re.compile(r"^<!-- generated:begin ([a-z-]+).*?^<!-- generated:end \1 -->$", re.M | re.S)
 CHECKS = ("check-docs.py", "check-modules.py", "check-provenance.py")
 CODE = (".java", ".kts", "pom.xml", ".gradle", ".properties")
 
@@ -63,6 +68,30 @@ def merge(worktree, target, message):
     if not conflicts:
         raise RuntimeError(f"git merge failed: {result.stderr.strip() or result.stdout.strip()}")
     return False, conflicts
+
+
+def regions(text):
+    return {match.group(1): match.group(0) for match in REGION.finditer(text)}
+
+
+def hand_edits(worktree, before, target):
+    """Return the regions whose merged text is neither the branch's, nor the base's, nor the generated one."""
+    module = load_generator(worktree)
+    found = []
+    for parts, generator in module.GENERATORS:
+        path = "/".join(parts)
+        with open(os.path.join(worktree, *parts), encoding="utf-8") as handle:
+            text = handle.read()
+        try:
+            generated = regions(module.regenerate(text, generator(worktree), path))
+        except (module.SourceError, OSError):
+            continue
+        known = [regions(git("show", f"{commit}:{path}", cwd=worktree, check=False).stdout)
+                 for commit in (before, target)]
+        for name, body in regions(text).items():
+            if body != generated.get(name) and all(body != side.get(name) for side in known):
+                found.append(f"{path}: region {name}")
+    return found
 
 
 def regenerate(worktree, merge_commit):
@@ -110,6 +139,14 @@ def update(worktree, target, message):
             print(f"  {path}")
         print("Resolve them, commit, then run python3 -I scripts/generate-docs.py and the checks.")
         return 2
+    edited = hand_edits(worktree, before, target)
+    if edited:
+        print("Merged, but the merge put hand edits into generated regions; nothing was regenerated, since that would")
+        print("lose them. Port them to the sources the begin line of each region names, then run")
+        print("python3 -I scripts/generate-docs.py and the checks, and commit:")
+        for region in edited:
+            print(f"  {region}")
+        return 1
     parents = git("rev-list", "--parents", "-n", "1", "HEAD", cwd=worktree).stdout.split()
     errors = regenerate(worktree, len(parents) == 3)
     for error in errors:
