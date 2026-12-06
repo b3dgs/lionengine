@@ -425,6 +425,17 @@ Source: [ADR-0211](decisions/0211-particle-emitters-in-graphics.md), ACCEPTED on
 | REQ-PART-003 | An emitter draws one render command entry per particle through the view transform values the caller gives, the position and the rotation interpolated between the last two updates, the size, color and opacity going from a start to an end value along an easing curve over the life and kept in their ranges, from a white pixel it owns or the cells of a sprite sheet (one at random, or in order over the life), with the blend mode of its definition and its layer; a particle of size or opacity `0` draws nothing (ADR-0211, REQ-SPRITE-010, REQ-SPRITE-014). | Should | VALIDATED | Unit tests of the commands: position, scale, pivot, rotation, interpolation, tint, opacity, clamps, frames, blend mode, layer; the release of the texture; example test. |
 | REQ-PART-004 | A particle definition is read from a definition file (`"format": "lionengine.particles"`) whose fields are those of the definition built in code, each optional with its default; every mistake is reported with the file, the line and the field (ADR-0211, ADR-0032, REQ-DEF-001). | Should | VALIDATED | Loader tests of a full file, the defaults and each refusal; example test (batch 2 of the feature page). |
 
+## Debug overlay
+
+Source: [ADR-0215](decisions/0215-debug-overlay-module.md), ACCEPTED on 2026-12-06: the rows below were validated by the owner's answers to `OQ-219`. Feature: [`features/debug-overlay.md`](features/debug-overlay.md).
+
+| ID | Requirement | Priority | Status | Expected verification |
+|---|---|---|---|---|
+| REQ-DEBUG-001 | Frame statistics keep the elapsed times of the last frames (60 by default, 1 to 3,600) and the steps run among them, and give the mean and longest frame time and the frames and steps per second; a debug overlay shows them with a graph of the last frames against a frame budget, on the logical frame, shown and hidden by the game, without allocating per frame (ADR-0215, REQ-PERF-001). | Should | VALIDATED | Unit tests, allocation tests |
+| REQ-DEBUG-002 | A render backend tells the draw calls it made for the entries of its last present (`-1` when it does not count, `0` before the first present); the overlay shows them with the entries of the frame, the heap in use and, when the game gives an allocation counter, the bytes allocated per frame (ADR-0215). | Should | VALIDATED | Contract tests, unit tests |
+| REQ-DEBUG-003 | A log console is a log sink that keeps the last lines (8 of 96 characters by default), each with its level and, for an error, its class and message, control characters replaced, and forwards every message to the next sink; it is safe to write from several threads and allocates nothing when it writes (ADR-0215). | Should | VALIDATED | Unit tests, allocation tests |
+| REQ-DEBUG-004 | The collision boxes of the objects with a position and a box are outlined at their interpolated position through the view of a camera, solid and trigger boxes in two colors set by the game, without allocating per frame (ADR-0215). | Should | VALIDATED | Unit tests, allocation tests |
+
 ## Non-functional requirements
 
 Constraints on Android versions, the DEX toolchain, concurrency, memory management, API compatibility and licenses are fixed by ADR-0012 to ADR-0020 and ADR-0032. Determinism, budgets and desktop support come from [ADR-0024](decisions/0024-determinism-performance-budgets-and-desktop-support.md) and [ADR-0031](decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md).
