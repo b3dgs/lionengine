@@ -41,7 +41,8 @@ import java.util.List;
  * a {@link Button} have none. A link ({@link #link(Widget, Direction, Widget)}) overrides both for its widget and
  * direction, for grids and dialogs; a link whose target is not focusable moves nothing. A focused widget made disabled
  * or hidden passes the focus to the next focusable widget in the order of the page, from the end back to the start, or
- * to none, at the next update of the screen; a page without focus takes its first focusable widget there.
+ * to none, at the next update of the screen; a page without focus takes its first focusable widget there. The pointer
+ * gives the focus to the widget it presses, and a hovering mouse to the widget it enters ({@link UiScreen}).
  * </p>
  *
  * <p>
@@ -295,6 +296,38 @@ public final class Page
     void focusFirst()
     {
         focus = search(-1, 1, false);
+    }
+
+    /**
+     * Gives the focus to a widget of the page, by the pointer.
+     *
+     * @param widget The focusable widget.
+     */
+    void setFocus(Widget widget)
+    {
+        focus = widget;
+    }
+
+    /**
+     * Returns the visible widget under a point: the last one in the order of the page, drawn last, when several
+     * overlap.
+     *
+     * @param px The horizontal position, in pixels of the logical frame.
+     * @param py The vertical position, in pixels of the logical frame, Y down.
+     * @return The widget, {@code null} for none.
+     */
+    Widget getWidgetAt(double px, double py)
+    {
+        Widget found = null;
+        for (int i = ordered.size() - 1; i >= 0 && found == null; i--)
+        {
+            final Widget widget = ordered.get(i);
+            if (widget.isVisible() && widget.contains(px, py))
+            {
+                found = widget;
+            }
+        }
+        return found;
     }
 
     /**

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,8 +33,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Tests of the focus navigation, the repeat of a held direction, the page stack and the listener of {@link UiScreen}
- * (REQ-UI-001, REQ-UI-002, REQ-UI-003, ADR-0198 decisions 2, 3, 5, 7 and 8, ADR-0201).
+ * Tests of the focus navigation, the repeat of a held direction, the page stack, the listener and the pointer of
+ * {@link UiScreen} (REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, ADR-0198 decisions 2 to 5, 7 and 8, ADR-0201,
+ * ADR-0202).
+ *
+ * <p>
+ * Each rule of the pointer is checked with a mouse ({@code hover} {@code true}) and a finger ({@code false}). The
+ * buttons of {@link #page(String...)} are 100 pixels wide and 10 high, one under the other from {@code (0, 0)}: the
+ * pointer is over the first at {@link #ROW_A}, the second at {@link #ROW_B}, the third at {@link #ROW_C}, and over none
+ * at {@link #OUTSIDE}.
+ * </p>
  */
 final class UiScreenTest
 {
@@ -41,6 +50,18 @@ final class UiScreenTest
     private static final double STEP = 1.0 / 60.0;
     /** Number of buttons of the long page of the repeat tests. */
     private static final int LONG = 20;
+    /** Horizontal position of the pointer over the buttons. */
+    private static final double MIDDLE = 50.0;
+    /** Horizontal position of the pointer beside the buttons. */
+    private static final double OUTSIDE = 150.0;
+    /** Vertical position of the pointer over the first button. */
+    private static final double ROW_A = 5.0;
+    /** Vertical position of the pointer over the second button. */
+    private static final double ROW_B = 15.0;
+    /** Vertical position of the pointer over the third button. */
+    private static final double ROW_C = 25.0;
+    /** Event of the third button activated. */
+    private static final String ACTIVATED_C = "activated:c";
 
     /** The backend, cache and font. */
     private UiFixture fixture;
@@ -808,5 +829,513 @@ final class UiScreenTest
         thread.join();
 
         assertTrue(failure.get() instanceof IllegalStateException);
+    }
+
+    /**
+     * Updates the screen with the pointer inside the frame and the primary button given; the directions keep their
+     * state.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     * @param pressed {@code true} if pressed in this step.
+     * @param held {@code true} if held.
+     * @param released {@code true} if released in this step.
+     * @return The flag returned by the update.
+     */
+    private boolean pointer(double x, double y, boolean hover, boolean pressed, boolean held, boolean released)
+    {
+        input.setPointer(x, y, true, hover);
+        input.setPrimary(pressed, held, released);
+        return screen.update(input, STEP);
+    }
+
+    /**
+     * Presses the primary button over the buttons.
+     *
+     * @param y The vertical position.
+     * @param hover {@code true} for a mouse.
+     * @return The flag returned by the update.
+     */
+    private boolean pressAt(double y, boolean hover)
+    {
+        return pointer(MIDDLE, y, hover, true, true, false);
+    }
+
+    /**
+     * Moves the pointer with the primary button held.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param hover {@code true} for a mouse.
+     * @return The flag returned by the update.
+     */
+    private boolean dragTo(double x, double y, boolean hover)
+    {
+        return pointer(x, y, hover, false, true, false);
+    }
+
+    /**
+     * Releases the primary button.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param hover {@code true} for a mouse.
+     * @return The flag returned by the update.
+     */
+    private boolean releaseAt(double x, double y, boolean hover)
+    {
+        return pointer(x, y, hover, false, false, true);
+    }
+
+    /**
+     * Moves the pointer without the primary button.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param hover {@code true} for a mouse.
+     * @return The flag returned by the update.
+     */
+    private boolean moveTo(double x, double y, boolean hover)
+    {
+        return pointer(x, y, hover, false, false, false);
+    }
+
+    /**
+     * Returns the events expected for a mouse, or for a finger, which hovers nothing.
+     *
+     * @param hover {@code true} for a mouse.
+     * @param mouse The events of a mouse.
+     * @param finger The events of a finger.
+     * @return The events expected.
+     */
+    private static List<String> expected(boolean hover, List<String> mouse, List<String> finger)
+    {
+        final List<String> events;
+        if (hover)
+        {
+            events = mouse;
+        }
+        else
+        {
+            events = finger;
+        }
+        return events;
+    }
+
+    /**
+     * A press on a button captures it and gives it the focus (told for the mouse that entered it, not for the press);
+     * the release over it activates it once; the flag is {@code true} on every step of the gesture.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testPressAndRelease(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+
+        assertTrue(pressAt(ROW_C, hover));
+        assertEquals("c", screen.getCaptured().getId());
+        assertEquals("c", focusId());
+        assertTrue(dragTo(MIDDLE, ROW_C, hover));
+        assertEquals(expected(hover, List.of("focused:c"), List.of()), listener.take());
+        assertTrue(releaseAt(MIDDLE, ROW_C, hover));
+
+        assertNull(screen.getCaptured());
+        assertEquals(List.of(ACTIVATED_C), listener.take());
+    }
+
+    /**
+     * Sliding off a captured button and releasing elsewhere activates nothing; the flag stays {@code true} until the
+     * release, the step of the release included. Sliding off then back onto the button and releasing over it
+     * activates it.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testSlideOff(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+
+        assertTrue(pressAt(ROW_B, hover));
+        assertTrue(dragTo(OUTSIDE, ROW_B, hover));
+        assertEquals("b", screen.getCaptured().getId());
+        assertTrue(releaseAt(OUTSIDE, ROW_B, hover));
+        assertNull(screen.getCaptured());
+        assertFalse(moveTo(OUTSIDE, ROW_B, hover));
+        assertEquals(expected(hover, List.of("focused:b"), List.of()), listener.take());
+
+        assertTrue(pressAt(ROW_A, hover));
+        assertTrue(dragTo(OUTSIDE, ROW_A, hover));
+        assertTrue(dragTo(MIDDLE, ROW_A, hover));
+        assertTrue(releaseAt(MIDDLE, ROW_A, hover));
+
+        assertEquals(expected(hover, List.of("focused:a", "activated:a"), List.of("activated:a")), listener.take());
+    }
+
+    /**
+     * A release over another button than the one captured activates nothing; while a widget is captured, a mouse
+     * entering another button does not move the focus.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testReleaseOverOther(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+
+        pressAt(ROW_A, hover);
+        dragTo(MIDDLE, ROW_B, hover);
+        assertEquals("a", focusId());
+        assertTrue(releaseAt(MIDDLE, ROW_B, hover));
+        moveTo(MIDDLE, ROW_B, hover);
+
+        assertEquals("a", focusId());
+        assertEquals(List.of(), listener.take());
+    }
+
+    /**
+     * A press and its release in one step are a tap, which activates the button under the pointer.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testTap(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+
+        assertTrue(pointer(MIDDLE, ROW_C, hover, true, false, true));
+
+        assertNull(screen.getCaptured());
+        assertEquals("c", focusId());
+        assertEquals(expected(hover, List.of("focused:c", ACTIVATED_C), List.of(ACTIVATED_C)), listener.take());
+    }
+
+    /**
+     * A press on a label, on a disabled button or beside the widgets captures nothing and moves no focus; the flag is
+     * {@code true} over the label and the disabled button, which are visible, and {@code false} beside them and with
+     * the pointer outside the frame; a hidden button is not under the pointer.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testPressIgnored(boolean hover)
+    {
+        final Page page = new Page(screen);
+        page.add(new Label("title", ""));
+        final Button off = new Button("off", "");
+        off.setEnabled(false);
+        page.add(off);
+        page.add(new Button("on", ""));
+        page.column(0, 0, 100, 10, 0);
+        final Button hidden = new Button("hidden", "");
+        hidden.setBounds(0, 0, 100, 10);
+        hidden.setVisible(false);
+        page.add(hidden);
+        screen.open(page);
+
+        assertTrue(pointer(MIDDLE, ROW_A, hover, true, false, true));
+        assertTrue(pointer(MIDDLE, ROW_B, hover, true, false, true));
+        assertFalse(pointer(OUTSIDE, ROW_C, hover, true, false, true));
+        input.setPointer(MIDDLE, ROW_C, false, hover);
+        input.setPrimary(true, false, true);
+        assertFalse(screen.update(input, STEP));
+
+        assertNull(screen.getCaptured());
+        assertEquals("on", focusId());
+        assertEquals(List.of(), listener.take());
+    }
+
+    /**
+     * A mouse entering a button gives it the focus, told once while the mouse stays over it; leaving the buttons keeps
+     * the focus; a direction moves the focus away from the button under a resting mouse, which does not take it back.
+     * A finger that moves without pressing moves no focus.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testHover(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+
+        assertTrue(moveTo(MIDDLE, ROW_B, hover));
+        assertTrue(moveTo(MIDDLE + 1.0, ROW_B, hover));
+        assertEquals(expected(hover, List.of("b"), List.of("a")), List.of(focusId()));
+        assertFalse(moveTo(OUTSIDE, ROW_C, hover));
+        assertEquals(expected(hover, List.of("b"), List.of("a")), List.of(focusId()));
+        moveTo(MIDDLE, ROW_B, hover);
+        input.setHeld(Direction.DOWN, true);
+        moveTo(MIDDLE, ROW_B, hover);
+        input.setHeld(Direction.DOWN, false);
+        moveTo(MIDDLE, ROW_B, hover);
+
+        assertEquals(expected(hover, List.of("c"), List.of("b")), List.of(focusId()));
+        assertEquals(expected(hover, List.of("focused:b", "focused:c"), List.of("focused:b")), listener.take());
+    }
+
+    /**
+     * The focus is hidden after a press without hover, beside the widgets too, until the next direction or
+     * {@code confirm}; a mouse press keeps it shown.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testFocusShown(boolean hover)
+    {
+        screen.open(page("a", "b"));
+        assertTrue(screen.isFocusShown());
+
+        pointer(MIDDLE, ROW_B, hover, true, false, true);
+        assertEquals(hover, screen.isFocusShown());
+        moveTo(OUTSIDE, ROW_B, hover);
+        assertEquals(hover, screen.isFocusShown());
+        input.setHeld(Direction.UP, true);
+        moveTo(OUTSIDE, ROW_B, hover);
+        input.setHeld(Direction.UP, false);
+        assertTrue(screen.isFocusShown());
+
+        pointer(OUTSIDE, ROW_B, hover, true, false, true);
+        assertEquals(hover, screen.isFocusShown());
+        input.setConfirmPressed(true);
+        moveTo(OUTSIDE, ROW_B, hover);
+        input.setConfirmPressed(false);
+        assertTrue(screen.isFocusShown());
+    }
+
+    /**
+     * A press and a direction in one step: the press captures its button, then the direction moves the focus from it
+     * and shows it; the capture is kept and the release over the button activates it.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testPressAndDirection(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+        input.setHeld(Direction.DOWN, true);
+
+        pressAt(ROW_A, hover);
+        input.setHeld(Direction.DOWN, false);
+
+        assertEquals("a", screen.getCaptured().getId());
+        assertEquals("b", focusId());
+        assertTrue(screen.isFocusShown());
+        releaseAt(MIDDLE, ROW_A, hover);
+        assertEquals(List.of("focused:b", "activated:a"), listener.take());
+    }
+
+    /**
+     * The flag of the update: {@code false} without page; {@code true} over a visible widget of the top page;
+     * {@code false} beside the widgets, for a press there too; {@code true} through a gesture slid off its widget,
+     * its release included, then {@code false}.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testReturnedFlag(boolean hover)
+    {
+        assertFalse(pressAt(ROW_A, hover));
+        assertFalse(releaseAt(MIDDLE, ROW_A, hover));
+        screen.open(page("a", "b"));
+
+        assertTrue(moveTo(MIDDLE, ROW_B, hover));
+        assertFalse(moveTo(OUTSIDE, ROW_B, hover));
+        assertFalse(pointer(OUTSIDE, ROW_B, hover, true, true, false));
+        assertFalse(releaseAt(OUTSIDE, ROW_B, hover));
+        assertTrue(pressAt(ROW_B, hover));
+        assertTrue(dragTo(OUTSIDE, ROW_C, hover));
+        assertTrue(releaseAt(OUTSIDE, ROW_C, hover));
+        assertFalse(moveTo(OUTSIDE, ROW_C, hover));
+    }
+
+    /**
+     * A captured button made hidden, made disabled, or no longer on the top page loses the capture at the next update
+     * without activation; the gesture stays the screen's until the release (the flag {@code true} beside the widgets).
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testCaptureLost(boolean hover)
+    {
+        final Page other = page("x", "y", "z");
+        final Page page = page("a", "b", "c");
+        screen.open(page);
+        final Widget b = page.getWidgets().get(1);
+        final Widget c = page.getWidgets().get(2);
+
+        pressAt(ROW_B, hover);
+        b.setVisible(false);
+        assertTrue(dragTo(OUTSIDE, ROW_B, hover));
+        assertNull(screen.getCaptured());
+        assertTrue(dragTo(OUTSIDE, ROW_B, hover));
+        assertTrue(releaseAt(OUTSIDE, ROW_B, hover));
+        assertFalse(moveTo(OUTSIDE, ROW_B, hover));
+
+        pressAt(ROW_C, hover);
+        c.setEnabled(false);
+        assertTrue(releaseAt(MIDDLE, ROW_C, hover));
+
+        b.setVisible(true);
+        pressAt(ROW_A, hover);
+        screen.open(other);
+        assertTrue(dragTo(OUTSIDE, ROW_A, hover));
+        assertNull(screen.getCaptured());
+        assertTrue(releaseAt(MIDDLE, ROW_A, hover));
+
+        final List<String> events = listener.take();
+        assertFalse(events.contains("activated:a"));
+        assertFalse(events.contains("activated:b"));
+        assertFalse(events.contains(ACTIVATED_C));
+        assertFalse(events.contains("activated:x"));
+    }
+
+    /**
+     * A capture whose primary button is neither held nor released in a step (a release the game missed) ends without
+     * activation; a later release over the button activates nothing.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testCaptureEndedUnheld(boolean hover)
+    {
+        screen.open(page("a", "b"));
+
+        pressAt(ROW_B, hover);
+        assertTrue(moveTo(MIDDLE, ROW_B, hover));
+        assertNull(screen.getCaptured());
+        releaseAt(MIDDLE, ROW_B, hover);
+
+        assertEquals(expected(hover, List.of("focused:b"), List.of()), listener.take());
+    }
+
+    /**
+     * A tap on a button given a page opens it, the focus on its first button, then tells the listener; after a finger,
+     * the focus of the new page stays hidden until a direction.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testTapOpensPage(boolean hover)
+    {
+        final Page options = page("sound", "music");
+        final Page title = new Page(screen);
+        title.add(new Button("options", "", options));
+        title.column(0, 0, 100, 10, 0);
+        screen.open(title);
+
+        pointer(MIDDLE, ROW_A, hover, true, false, true);
+
+        assertSame(options, screen.getPage());
+        assertEquals("sound", focusId());
+        assertEquals(hover, screen.isFocusShown());
+        assertEquals(List.of("activated:options"), listener.take());
+    }
+
+    /**
+     * A listener that closes the screen when the mouse enters a button stops the update before the press; one that
+     * closes it at the activation of a tap stops it before back.
+     */
+    @Test
+    void testPointerListenerClosesScreen()
+    {
+        final AtomicReference<Page> backed = new AtomicReference<>();
+        screen.setListener(new UiListener()
+        {
+            @Override
+            public void onFocused(Widget widget)
+            {
+                screen.close();
+            }
+
+            @Override
+            public void onBack(Page page)
+            {
+                backed.set(page);
+            }
+        });
+        screen.open(page("a", "b"));
+
+        assertTrue(pressAt(ROW_B, true));
+        assertNull(screen.getCaptured());
+        assertThrows(IllegalStateException.class, () -> screen.update(input, STEP));
+    }
+
+    /**
+     * A listener that closes the screen at the activation of a tap stops the update: back pressed in the same step is
+     * not handled.
+     */
+    @Test
+    void testTapListenerClosesScreen()
+    {
+        final AtomicReference<Page> backed = new AtomicReference<>();
+        screen.setListener(new UiListener()
+        {
+            @Override
+            public void onActivated(Widget widget)
+            {
+                screen.close();
+            }
+
+            @Override
+            public void onBack(Page page)
+            {
+                backed.set(page);
+            }
+        });
+        screen.open(page("a"));
+        input.setBackPressed(true);
+
+        assertTrue(pointer(MIDDLE, ROW_A, false, true, false, true));
+
+        assertNull(backed.get());
+        assertNull(screen.getCaptured());
     }
 }

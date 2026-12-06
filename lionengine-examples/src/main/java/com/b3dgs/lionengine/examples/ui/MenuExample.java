@@ -21,15 +21,16 @@ import java.util.List;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.Direction;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiScreen;
 
 /**
- * Plays a title menu with the keys or a gamepad: a title page (new game, options, quit) whose options button opens an
- * options page (music, sound, return), driven by a script of directions, {@code confirm} and {@code back}
- * (REQ-UI-001, REQ-UI-002, REQ-UI-003, ADR-0198, ADR-0201).
+ * Plays a title menu with the keys or a gamepad, then the mouse: a title page (new game, options, quit) whose options
+ * button opens an options page (music, sound, return), driven by a script of directions, {@code confirm}, {@code back}
+ * and a click (REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, ADR-0198, ADR-0201, ADR-0202).
  *
  * <p>
  * The game builds its pages once: each {@link com.b3dgs.lionengine.ui.Page} belongs to the {@link UiScreen}, a
@@ -43,7 +44,16 @@ import com.b3dgs.lionengine.ui.UiScreen;
  * actions: the return button closes the options page ({@link UiScreen#closePage()}), which gives the focus back to the
  * options button; {@code back} on the title page asks the game, which would open a dialog; the quit button would end
  * the game. One frame is drawn on the options page while the return button is focused: its fill on the layer
- * {@value #LAYER}, the labels and the value texts on the layer above, the focused label in gold.
+ * {@value #LAYER}, drawn by the shapes the screen created in the texture store of the backend, the labels and the value
+ * texts on the layer above, the focused label in gold.
+ * </p>
+ *
+ * <p>
+ * The pointer: the game also writes the mouse into the input each step ({@code setPointer} with the position in pixels
+ * of the frame, inside the window, hovering; {@code setPrimary} from the press edge, the held state and the release
+ * edge of its left button). Back on the title page, the mouse enters the quit button, which takes the focus (a move
+ * sound), then clicks it: the press captures it and the release over it activates it. While {@code update} returns
+ * {@code true}, the pointer is over the menu or a click of the menu goes on, and the game ignores it for its world.
  * </p>
  *
  * @since 11.0.0
@@ -77,6 +87,10 @@ public final class MenuExample
     private static final double STEP = 1.0 / 60.0;
     /** Steps a direction stays held after its press: half a second. */
     private static final int HOLD_STEPS = 30;
+    /** Horizontal position of the mouse over the quit button, in pixels of the frame. */
+    private static final double QUIT_X = 160.0;
+    /** Vertical position of the mouse over the quit button, in pixels of the frame. */
+    private static final double QUIT_Y = 93.0;
 
     /**
      * Private constructor.
@@ -133,19 +147,40 @@ public final class MenuExample
     }
 
     /**
+     * Moves the mouse over the quit button, then clicks it: a press, then a release over it.
+     *
+     * @param screen The screen.
+     * @param input The input of the game.
+     * @return {@code true} if every step of the click was the menu's: the game ignores them for its world.
+     */
+    private static boolean click(UiScreen screen, UiInput input)
+    {
+        input.setPointer(QUIT_X, QUIT_Y, true, true);
+        final boolean entered = screen.update(input, STEP);
+        input.setPrimary(true, true, false);
+        final boolean pressed = screen.update(input, STEP);
+        input.setPrimary(false, false, true);
+        final boolean released = screen.update(input, STEP);
+        input.setPrimary(false, false, false);
+        return entered && pressed && released;
+    }
+
+    /**
      * Plays the script on the title menu, draws one frame on the options page, then closes the screen and releases the
-     * font: every image acquired is released.
+     * font: every image and texture acquired is released.
      *
      * @param cache The image cache of the game, whose resources hold {@link #FONT_IMAGE}.
+     * @param textures The texture store of the render backend of the cache, for the fills of the screen.
      * @param commands The command buffer of the frame.
      * @return What the game did, in order: {@code move <id>} for a move sound, {@code activate <id>} for an action,
-     *         {@code back} for back on the title page.
+     *         {@code back} for back on the title page, then {@code click taken} once the click on the quit button was
+     *         the menu's.
      */
-    public static List<String> run(ImageCache cache, CommandBuffer commands)
+    public static List<String> run(ImageCache cache, TextureStore textures, CommandBuffer commands)
     {
         final SheetGroup sheets = new SheetGroup(cache);
         final List<String> events;
-        try (UiScreen screen = new UiScreen(TitleMenu.createTheme(sheets), cache))
+        try (UiScreen screen = new UiScreen(TitleMenu.createTheme(sheets), cache, textures))
         {
             final TitleMenu menu = new TitleMenu(screen);
             screen.setListener(menu);
@@ -160,9 +195,8 @@ public final class MenuExample
             input.setBackPressed(true);
             screen.update(input, STEP);
             input.setBackPressed(false);
-            tap(screen, input, Direction.DOWN);
-            confirm(screen, input);
-            events = menu.getEvents();
+            final boolean taken = click(screen, input);
+            events = menu.getEvents(taken);
         }
         sheets.release();
         return events;

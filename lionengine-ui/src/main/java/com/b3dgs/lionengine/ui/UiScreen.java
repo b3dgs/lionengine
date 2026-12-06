@@ -23,17 +23,16 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
- * focus navigation with the repeat of a held direction, activation, the page stack and the listener (REQ-UI-001,
- * REQ-UI-002, REQ-UI-003, REQ-UI-006, ADR-0198, ADR-0201).
+ * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
+ * the listener (REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-006, ADR-0198, ADR-0201, ADR-0202).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -48,22 +47,41 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * Update ({@link #update(UiInput, double)}, once per update step): in this order, a focused widget made disabled or
- * hidden passes the focus on (a page without focus takes its first focusable widget); the directions held move the
- * focus (the rules of {@link Page}), the last direction pressed moving once on the step where it is first held, then
- * once at the repeat delay ({@value #DEFAULT_REPEAT_DELAY} s by default) and once at each repeat interval
- * ({@value #DEFAULT_REPEAT_INTERVAL} s by default) after it while it stays held, in the seconds given to the updates
- * (a paused overlay menu still counts the steps the game gives it); a step that reaches several repeat instants makes
- * one move per instant, and releasing the last direction pressed stops the repeat until a new press, even while
- * another direction stays held; {@code confirm} activates the focused widget; {@code back} goes back; the focus is
- * checked again. The pointer of the input is not read by this screen yet.
+ * hidden passes the focus on (a page without focus takes its first focusable widget); the pointer is handled (below);
+ * the directions held move the focus (the rules of {@link Page}), the last direction pressed moving once on the step
+ * where it is first held, then once at the repeat delay ({@value #DEFAULT_REPEAT_DELAY} s by default) and once at each
+ * repeat interval ({@value #DEFAULT_REPEAT_INTERVAL} s by default) after it while it stays held, in the seconds given
+ * to the updates (a paused overlay menu still counts the steps the game gives it); a step that reaches several repeat
+ * instants makes one move per instant, and releasing the last direction pressed stops the repeat until a new press,
+ * even while another direction stays held; {@code confirm} activates the focused widget; {@code back} goes back; the
+ * focus is checked again.
+ * </p>
+ *
+ * <p>
+ * Pointer (ADR-0198 decision 4, ADR-0202), read only inside the frame: the widget under the pointer is the visible
+ * widget of the top page whose rectangle holds it (left and top edges in, right and bottom edges out), the last in the
+ * order of the page when several overlap. A primary press on a focusable widget captures it and gives it the focus; the
+ * release over the same widget activates it, as {@code confirm} does, and a release elsewhere activates nothing
+ * (sliding off cancels). A press and its release in one step are a tap, which activates. A captured widget is drawn
+ * pressed while the pointer is over it. The capture ends at the release, at a step where the primary button is neither
+ * held nor released, at a new press, and, without activation, when its widget is no longer focusable or no longer on
+ * the top page; a capture ended so keeps the gesture until the release. When the input says the pointer hovers (a
+ * mouse), the focus goes to the focusable widget the pointer enters, the listener being told; the focus stays when the
+ * pointer leaves the widgets, and does not follow the pointer while a widget is captured. A finger moves the focus by
+ * its presses only. The focus is drawn after a direction, {@code confirm} or a hover, and hidden after a press without
+ * hover, until the next of them, so that a touch menu shows no highlight left behind. The update returns {@code true}
+ * when the pointer was over a visible widget of the top page at the start of the step, or when a gesture of the screen
+ * (a capture, or a capture ended before its release) was in progress during the step, the step of its release included:
+ * the game then ignores that press for its world.
  * </p>
  *
  * <p>
  * Listener ({@link #setListener(UiListener)}, one per screen): told during the update of each move of the focus by a
- * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation ({@link
- * UiListener#onActivated(Widget)}, after the page of a button is opened), and of {@code back} on the only page. It may
- * change the widgets, open and close pages, or close the screen: the update reads the top page again after each call
- * and stops once the screen is closed.
+ * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation
+ * ({@link UiListener#onActivated(Widget)}, after the page of a button is opened), and of {@code back} on the only page.
+ * A focus given by a hovering mouse is told as a move; a focus given by a press, an opening or a {@code back} is not.
+ * It may change the widgets, open and close pages, or close the screen: the update reads the top page again after each
+ * call and stops once the screen is closed.
  * </p>
  *
  * <p>
@@ -72,19 +90,19 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@link UiTheme#NO_FILL}); then, on the layer above, its label, its left edge at the padding from the left edge of the
  * rectangle, and its value text, its right edge at the padding from the right edge, both in the text color of the
  * state, at the scale of the theme, their top at {@code y + floorDiv(height - lineHeight * scale, 2)}, so that the line
- * of the font is centered in the rectangle. A fill is one command of a texture of one opaque white pixel, scaled to the
- * rectangle and tinted with the color made opaque, the opacity of the color given as the alpha of the command: a
- * backend without the tint effect draws a translucent white rectangle. The state is {@link WidgetState#DISABLED} for a
- * disabled widget, {@link WidgetState#FOCUSED} for the focus of the page, {@link WidgetState#NORMAL} otherwise.
- * Updating and drawing allocate nothing (ADR-0019).
+ * of the font is centered in the rectangle. A fill is a filled rectangle of the {@link Shapes} of the screen, one
+ * command of its texture of one white pixel tinted with the fill color, whose alpha is the opacity (ADR-0197). The
+ * state is {@link WidgetState#DISABLED} for a disabled widget, {@link WidgetState#PRESSED} for the captured widget
+ * while the pointer is over it, {@link WidgetState#FOCUSED} for the focus of the page while it is shown,
+ * {@link WidgetState#NORMAL} otherwise. Updating and drawing allocate nothing (ADR-0019).
  * </p>
  *
  * <p>
- * Resources: the screen adds to the {@link ImageCache} at its creation an image of one opaque white pixel, derived from
- * the key {@code lionengine/ui/white-pixel} with the discriminator {@code white} (no resource is read), or acquires it
- * when another screen of the cache added it, and releases it at {@link #close()}, called by the scene that created the
- * screen (twice is harmless). Pages and widgets own nothing; the font of the theme stays owned by the game. Runtime
- * thread only ({@link ThreadConfinement}, ADR-0018): an update or a frame on another thread throws.
+ * Resources: the screen creates its {@link Shapes} in the {@link TextureStore} given at its creation, the store of the
+ * render backend, and closes them, releasing their texture, at {@link #close()}, called by the scene that created the
+ * screen (twice is harmless). Pages and widgets own nothing; the font of the theme and the {@link ImageCache} stay
+ * owned by the game. Runtime thread only ({@link ThreadConfinement}, ADR-0018): an update or a frame on another thread
+ * throws.
  * </p>
  *
  * @since 11.0.0
@@ -96,18 +114,6 @@ public final class UiScreen implements AutoCloseable
     /** Default interval between two repeats of a held direction, in seconds. */
     public static final double DEFAULT_REPEAT_INTERVAL = 0.1;
 
-    /** Opaque white color of the white pixel. */
-    private static final int WHITE = 0xFFFFFFFF;
-    /** Key of the white pixel, from which no resource is read. */
-    private static final ResourceKey WHITE_PIXEL = new ResourceKey("lionengine/ui/white-pixel");
-    /** Discriminator of the white pixel. */
-    private static final String WHITE_DISCRIMINATOR = "white";
-    /** Opaque bits of a color. */
-    private static final int OPAQUE = 0xFF000000;
-    /** Shift of the alpha of a packed color. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Largest alpha of a packed color. */
-    private static final double ALPHA_MAX = 255.0;
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Screen is closed";
     /** Listener of a screen without listener. */
@@ -115,28 +121,6 @@ public final class UiScreen implements AutoCloseable
     {
         // Every event ignored
     };
-
-    /**
-     * Acquires the image of one opaque white pixel: adds it to the cache, or acquires it when another screen added it.
-     *
-     * @param cache The image cache.
-     * @return The image.
-     */
-    private static Image acquireWhite(ImageCache cache)
-    {
-        final Image image;
-        if (cache.has(WHITE_PIXEL, WHITE_DISCRIMINATOR))
-        {
-            image = cache.acquire(WHITE_PIXEL, WHITE_DISCRIMINATOR);
-        }
-        else
-        {
-            final PixelBuffer pixel = new PixelBuffer(1, 1);
-            pixel.setPixel(0, 0, WHITE);
-            image = cache.add(WHITE_PIXEL, WHITE_DISCRIMINATOR, pixel);
-        }
-        return image;
-    }
 
     /**
      * Checks repeat times.
@@ -159,8 +143,8 @@ public final class UiScreen implements AutoCloseable
 
     /** The theme. */
     private final UiTheme theme;
-    /** The image of one opaque white pixel, released at the close. */
-    private final Image fillImage;
+    /** The shapes of the fills, closed at the close. */
+    private final Shapes shapes;
     /** The pages of the stack, the top last. */
     private final List<Page> stack = new ArrayList<>();
     /** The widget that opened each page of the stack, {@code null} for a page the game opened. */
@@ -173,26 +157,39 @@ public final class UiScreen implements AutoCloseable
     private final ThreadConfinement confinement = new ThreadConfinement("UiScreen");
     /** The listener. */
     private UiListener listener = NO_LISTENER;
+    /** The widget captured by a press, {@code null} for none. */
+    private Widget captured;
+    /** {@code true} while the pointer is over the captured widget: it is drawn pressed. */
+    private boolean capturedOver;
+    /** {@code true} while the gesture of a capture ended before its release goes on, until the release. */
+    private boolean holding;
+    /** The widget a hovering pointer was over at the previous update, {@code null} for none. */
+    private Widget hovered;
+    /** {@code true} while the focus is drawn: after a direction, {@code confirm} or a hover, not after a touch. */
+    private boolean focusShown = true;
     /** {@code true} once closed. */
     private boolean closed;
 
     /**
-     * Creates a screen without page, without listener, with the default repeat times, and acquires its white pixel.
+     * Creates a screen without page, without listener, with the default repeat times, and creates its shapes.
      *
      * @param theme The theme (never {@code null}).
-     * @param cache The image cache of the white pixel (never {@code null}).
+     * @param cache The image cache of the game (never {@code null}), the one that loaded the font of the theme; the
+     *            screen acquires no image from it, and the nine-slice images of a theme will come from it (ADR-0198
+     *            decision 9).
+     * @param textures The texture store of the render backend (never {@code null}), in which the shapes of the fills
+     *            create their texture: the store of the cache.
      * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws IllegalStateException If the white pixel would exceed the limit of the cache, or if called on another
-     *             thread than the owner of the cache.
      */
-    public UiScreen(UiTheme theme, ImageCache cache)
+    public UiScreen(UiTheme theme, ImageCache cache, TextureStore textures)
     {
         super();
 
         Widget.checkNotNull(theme, "Theme");
         Widget.checkNotNull(cache, "Cache");
+        Widget.checkNotNull(textures, "Textures");
         this.theme = theme;
-        fillImage = acquireWhite(cache);
+        shapes = new Shapes(textures);
     }
 
     /**
@@ -323,10 +320,12 @@ public final class UiScreen implements AutoCloseable
      * @param input The input of the step, filled by the game (never {@code null}); read, not kept.
      * @param seconds The duration of the step, in seconds (finite, at least {@code 0}); a step of {@code s} seconds
      *            makes at most {@code 1 + s / interval} repeat moves.
+     * @return {@code true} if the pointer was over a visible widget of the top page at the start of the step, or if a
+     *         gesture of the screen was in progress during the step: the game ignores the pointer for its world then.
      * @throws IllegalArgumentException If the input is {@code null} or the duration invalid; nothing changes then.
      * @throws IllegalStateException If the screen is closed, or if called on another thread than the runtime thread.
      */
-    public void update(UiInput input, double seconds)
+    public boolean update(UiInput input, double seconds)
     {
         checkOpen();
         Widget.checkNotNull(input, "Input");
@@ -337,9 +336,17 @@ public final class UiScreen implements AutoCloseable
         confinement.check();
         final int moves = repeat.update(input, seconds);
         validateFocus();
-        moveFocus(repeat.getActive(), moves);
+        validateCapture();
+        final boolean taken = updatePointer(input);
+        final Direction direction = repeat.getActive();
+        if (direction != null && moves > 0)
+        {
+            focusShown = true;
+            moveFocus(direction, moves);
+        }
         if (input.isConfirmPressed())
         {
+            focusShown = true;
             confirm();
         }
         if (input.isBackPressed())
@@ -347,6 +354,8 @@ public final class UiScreen implements AutoCloseable
             back();
         }
         validateFocus();
+        validateCapture();
+        return taken || isGesture();
     }
 
     /**
@@ -382,19 +391,39 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Releases the white pixel. Idempotent; the screen cannot be updated, drawn or changed afterwards. The pages stay
-     * as they are.
-     *
-     * @throws IllegalStateException If called on another thread than the owner of the cache.
+     * Closes the shapes, releasing their texture. Idempotent; the screen cannot be updated, drawn or changed
+     * afterwards. The pages stay as they are.
      */
     @Override
     public void close()
     {
         if (!closed)
         {
-            fillImage.release();
+            shapes.close();
             closed = true;
+            captured = null;
+            capturedOver = false;
         }
+    }
+
+    /**
+     * Returns the widget captured by a press.
+     *
+     * @return The widget, {@code null} for none.
+     */
+    Widget getCaptured()
+    {
+        return captured;
+    }
+
+    /**
+     * Checks whether the focus is drawn.
+     *
+     * @return {@code true} after a direction, {@code confirm} or a hover, {@code false} after a press without hover.
+     */
+    boolean isFocusShown()
+    {
+        return focusShown;
     }
 
     /**
@@ -507,12 +536,12 @@ public final class UiScreen implements AutoCloseable
      * Moves the focus of the top page in a direction, as many times as the repeat says, telling the listener of each
      * move; stops at the first move that does not change the focus.
      *
-     * @param direction The active direction, {@code null} for none.
+     * @param direction The active direction.
      * @param moves The number of moves.
      */
     private void moveFocus(Direction direction, int moves)
     {
-        boolean moving = direction != null;
+        boolean moving = true;
         for (int i = 0; i < moves && moving && !closed; i++)
         {
             final Page page = getPage();
@@ -521,6 +550,156 @@ public final class UiScreen implements AutoCloseable
             {
                 listener.onFocused(page.getFocus());
             }
+        }
+    }
+
+    /**
+     * Checks whether a gesture of the screen is in progress: a widget captured, or a capture ended before its release.
+     *
+     * @return {@code true} while the primary button of a press the screen took is held.
+     */
+    private boolean isGesture()
+    {
+        return captured != null || holding;
+    }
+
+    /**
+     * Ends the capture of a widget that is no longer focusable or no longer on the top page, without activation; its
+     * gesture goes on until the release.
+     */
+    private void validateCapture()
+    {
+        if (captured != null && (closed || !captured.isFocusable() || captured.getPage() != getPage()))
+        {
+            captured = null;
+            capturedOver = false;
+            holding = true;
+        }
+    }
+
+    /**
+     * Handles the pointer of a step: the hover, the press, the release, then the end of the gesture.
+     *
+     * @param input The input of the step.
+     * @return {@code true} if the pointer was over a visible widget of the top page at the start of the step, or a
+     *         gesture was in progress at its start.
+     */
+    private boolean updatePointer(UiInput input)
+    {
+        final Page page = getPage();
+        Widget over = null;
+        if (page != null && input.isPointerInside())
+        {
+            over = page.getWidgetAt(input.getPointerX(), input.getPointerY());
+        }
+        final boolean taken = over != null || isGesture();
+        final boolean hover = input.isPointerHover();
+        hover(over, hover);
+        if (!closed && input.isPrimaryPressed())
+        {
+            press(over, hover);
+        }
+        if (!closed && input.isPrimaryReleased())
+        {
+            release(over);
+        }
+        if (!input.isPrimaryHeld())
+        {
+            captured = null;
+            holding = false;
+        }
+        capturedOver = captured != null && captured == over;
+        return taken;
+    }
+
+    /**
+     * Gives the focus to the focusable widget a hovering pointer enters, unless a widget is captured, and tells the
+     * listener when the focus changes.
+     *
+     * @param over The widget under the pointer, {@code null} for none.
+     * @param hover {@code true} if the pointer hovers.
+     */
+    private void hover(Widget over, boolean hover)
+    {
+        Widget entered = null;
+        if (hover)
+        {
+            entered = over;
+        }
+        if (entered != hovered)
+        {
+            hovered = entered;
+            if (captured == null && entered != null && entered.isFocusable())
+            {
+                enter(entered);
+            }
+        }
+    }
+
+    /**
+     * Shows the focus and gives it to the focusable widget a hovering pointer entered, telling the listener when it
+     * changes.
+     *
+     * @param entered The widget entered.
+     */
+    private void enter(Widget entered)
+    {
+        focusShown = true;
+        final Page page = entered.getPage();
+        if (page.getFocus() != entered)
+        {
+            page.setFocus(entered);
+            listener.onFocused(entered);
+        }
+    }
+
+    /**
+     * Handles a press: hides the focus without hover, then captures a focusable widget of the top page under the
+     * pointer and gives it the focus.
+     *
+     * @param over The widget under the pointer at the start of the step, {@code null} for none.
+     * @param hover {@code true} if the pointer hovers.
+     */
+    private void press(Widget over, boolean hover)
+    {
+        captured = null;
+        holding = false;
+        if (!hover)
+        {
+            focusShown = false;
+        }
+        if (isPressable(over))
+        {
+            captured = over;
+            over.getPage().setFocus(over);
+        }
+    }
+
+    /**
+     * Checks whether a widget can be captured by a press.
+     *
+     * @param over The widget under the pointer, {@code null} for none.
+     * @return {@code true} if the screen is open and the widget is focusable and on the top page.
+     */
+    private boolean isPressable(Widget over)
+    {
+        final boolean present = !closed && over != null;
+        return present && over.isFocusable() && over.getPage() == getPage();
+    }
+
+    /**
+     * Handles a release: ends the gesture and activates the captured widget when the pointer is over it.
+     *
+     * @param over The widget under the pointer at the start of the step, {@code null} for none.
+     */
+    private void release(Widget over)
+    {
+        final Widget target = captured;
+        captured = null;
+        holding = false;
+        if (target != null && target == over)
+        {
+            target.activate(this);
         }
     }
 
@@ -563,14 +742,18 @@ public final class UiScreen implements AutoCloseable
      * @param widget The widget.
      * @return The state that selects its colors.
      */
-    private static WidgetState getState(Page page, Widget widget)
+    private WidgetState getState(Page page, Widget widget)
     {
         final WidgetState state;
         if (!widget.isEnabled())
         {
             state = WidgetState.DISABLED;
         }
-        else if (widget == page.getFocus())
+        else if (capturedOver && widget == captured)
+        {
+            state = WidgetState.PRESSED;
+        }
+        else if (focusShown && widget == page.getFocus())
         {
             state = WidgetState.FOCUSED;
         }
@@ -592,12 +775,13 @@ public final class UiScreen implements AutoCloseable
     {
         final List<Widget> widgets = page.getWidgets();
         final int count = widgets.size();
+        shapes.layer(layer);
         for (int i = 0; i < count; i++)
         {
             final Widget widget = widgets.get(i);
             if (widget.isVisible())
             {
-                renderWidget(commands, widget, getState(page, widget), layer);
+                renderWidget(commands, widget, getState(page, widget));
             }
         }
     }
@@ -608,9 +792,8 @@ public final class UiScreen implements AutoCloseable
      * @param commands The command buffer.
      * @param widget The widget.
      * @param state The state of the widget.
-     * @param layer The layer of the fill; the font is on the layer above.
      */
-    private void renderWidget(CommandBuffer commands, Widget widget, WidgetState state, int layer)
+    private void renderWidget(CommandBuffer commands, Widget widget, WidgetState state)
     {
         final int x = widget.getX();
         final int y = widget.getY();
@@ -619,13 +802,7 @@ public final class UiScreen implements AutoCloseable
         final int fill = theme.getFillColor(state);
         if (fill != UiTheme.NO_FILL)
         {
-            final double alpha = (fill >>> ALPHA_SHIFT) / ALPHA_MAX;
-            commands.add(fillImage.getTexture(), 0, 0, 1, 1)
-                    .position((float) x, (float) y)
-                    .scale((float) width, (float) height)
-                    .tint(fill | OPAQUE)
-                    .alpha((float) alpha)
-                    .layer(layer);
+            shapes.color(fill).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
         }
         final BitmapFont font = theme.getFont();
         final int scale = theme.getScale();
