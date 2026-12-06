@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.audio;
 
 /**
  * Mixer group of an {@link Audio}: a gain shared by every sound of the group, changed at once or faded, and a low-pass
- * filter (ADR-0033, ADR-0071, ADR-0212, REQ-AUDIO-012, REQ-AUDIO-016).
+ * filter (ADR-0033, ADR-0071, ADR-0213, REQ-AUDIO-012, REQ-AUDIO-016).
  *
  * <p>
  * The groups {@link #MUSIC}, {@link #EFFECTS} and {@link #UI} exist in every {@link Audio}; a game adds its own with

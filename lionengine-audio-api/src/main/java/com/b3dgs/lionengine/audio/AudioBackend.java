@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.audio;
 /**
  * Audio backend SPI: plays fully decoded sounds and streamed sounds on voices, with their gain, looping, pause and
  * fades, pan, pitch and low-pass filter (ADR-0004, ADR-0018, ADR-0027, ADR-0031, ADR-0033, ADR-0065, ADR-0068,
- * ADR-0069, ADR-0071, ADR-0212, REQ-AUDIO-001, REQ-AUDIO-007, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012,
+ * ADR-0069, ADR-0071, ADR-0213, REQ-AUDIO-001, REQ-AUDIO-007, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012,
  * REQ-AUDIO-014, REQ-AUDIO-016).
  *
  * <p>
@@ -58,14 +58,14 @@ package com.b3dgs.lionengine.audio;
  * keeps its remaining time, so that a change of the master or of a group gain does not cut a fade short. A ramp holds
  * while its voice or the output is paused, and is dropped without completion when its voice ends, is stopped or the
  * backend closes. A fade to {@code 0} does not stop the voice: it plays on, silent, until it is stopped.</li>
- * <li>Pan (ADR-0212): a {@code double} in {@code [-1, 1]}, a balance: at {@code 0} both channels play at the gain of
+ * <li>Pan (ADR-0213): a {@code double} in {@code [-1, 1]}, a balance: at {@code 0} both channels play at the gain of
  * the voice, a mono sound on both; a negative pan scales the right channel by {@code 1 + pan}, a positive pan the left
  * channel by {@code 1 - pan}, so that {@code -1} is heard on the left only and {@code 1} on the right only. A stereo
  * sound keeps its two channels, each scaled so.</li>
- * <li>Pitch (ADR-0212): the playback rate of a voice, a {@code double} in {@code [0.5, 2]}, {@code 1} for the rate of
+ * <li>Pitch (ADR-0213): the playback rate of a voice, a {@code double} in {@code [0.5, 2]}, {@code 1} for the rate of
  * its sound: the voice reads its sound {@code pitch} times as fast, so its pitch rises and its duration shrinks; a
  * stream is pulled as fast.</li>
- * <li>Low-pass (ADR-0212): the cutoff frequency, in Hz, of a one-pole low-pass filter applied to the samples of the
+ * <li>Low-pass (ADR-0213): the cutoff frequency, in Hz, of a one-pole low-pass filter applied to the samples of the
  * voice before its gain and pan, for a muffled sound; {@link Audio#NO_LOW_PASS} (positive infinity), or any cutoff at
  * or above half the output rate, lets every frequency pass. The filter starts at rest with the voice and keeps its
  * state when its cutoff changes, so that a change makes no click.</li>

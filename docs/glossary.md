@@ -98,7 +98,7 @@
 | Seam (cross-module contract) | A contract defined in one module and implemented or used by another; listed per module in `architecture/interfaces.md` (ADR-0049). |
 | Session | A network server or client connection set with its players, chat and messages (module `network`, ADR-0039). |
 | Shapes | `Shapes` of `render-api`: draws lines, rectangles and circles, outlined or filled, as render command entries of one white pixel it owns, tinted with its color; a shape covers the pixels whose center is inside it (ADR-0197). |
-| Sound emitter | `SoundEmitter` of `audio-api`: the pan, the pitch and the optional position in meters of a game object that makes sounds; the voices played through it follow its changes, and a positional one takes its pan and a distance factor of its gain from the listener of the `Audio` (ADR-0212). |
+| Sound emitter | `SoundEmitter` of `audio-api`: the pan, the pitch and the optional position in meters of a game object that makes sounds; the voices played through it follow its changes, and a positional one takes its pan and a distance factor of its gain from the listener of the `Audio` (ADR-0213). |
 | Short sound | Low-latency sound effect of at most 10 s, cached for heavy reuse; played individually and stopped (ADR-0004, ADR-0033). |
 | Simulation step | Fixed duration, in seconds, by which the simulation advances in one update (default 1/60 s, ADR-0017). |
 | Slot (system) | `int` giving a system's place in the update order, lower first (ADR-0030, ADR-0034). |

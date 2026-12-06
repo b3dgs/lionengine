@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Places sounds in the world, bends a pitch and muffles the sound under a pause menu (REQ-AUDIO-014 to REQ-AUDIO-016,
- * ADR-0033, ADR-0212).
+ * ADR-0033, ADR-0213).
  *
  * <p>
  * A race along a valley: the motor of the car loops through a {@link SoundEmitter} that follows the car, its pitch

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.audio.PcmStream;
 
 /**
  * One voice of the {@link SoftwareMixer}: its sound, gain, fade, looping, pause, pan, pitch, low-pass filter, and its
- * position in the sound (ADR-0070, ADR-0071, ADR-0212).
+ * position in the sound (ADR-0070, ADR-0071, ADR-0213).
  *
  * <p>
  * The voice reads its sound through a window of {@link #WINDOW_FRAMES} frames, copied from the buffer or pulled from

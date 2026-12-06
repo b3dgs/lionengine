@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 
 /**
  * Tests of the pan, the pitch and the low-pass filter of the voices of the {@link SoftwareMixer}, headless, the test
- * mixing the buffers (ADR-0212, REQ-AUDIO-014, REQ-AUDIO-016): the balance of each channel, the playback rate given at
+ * mixing the buffers (ADR-0213, REQ-AUDIO-014, REQ-AUDIO-016): the balance of each channel, the playback rate given at
  * the play and changed later, the response of the filter, its bypass and its state kept across a change, and no
  * allocation while mixing with them.
  */

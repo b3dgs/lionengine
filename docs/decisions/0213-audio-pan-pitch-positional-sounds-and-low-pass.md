@@ -1,4 +1,4 @@
-# ADR-0212 — Audio: stereo pan, pitch, positional sounds through emitters, and a low-pass filter per mixer group
+# ADR-0213 — Audio: stereo pan, pitch, positional sounds through emitters, and a low-pass filter per mixer group
 
 - Status: ACCEPTED
 - Date: 2026-12-06

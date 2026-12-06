@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
 /**
  * Desktop audio backend on Java Sound: mixes its voices in software into one {@code SourceDataLine}, on its own thread,
  * with the {@link SoftwareMixer} shared with the Android backend (ADR-0018, ADR-0027, ADR-0069, ADR-0070, ADR-0071,
- * ADR-0126, ADR-0212, REQ-AUDIO-002, REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016).
+ * ADR-0126, ADR-0213, REQ-AUDIO-002, REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016).
  *
  * <p>
  * Output: {@link #FORMAT}, 44,100 Hz stereo, 16-bit signed little-endian. The mixing thread mixes

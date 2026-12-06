@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 
 /**
- * Contract suite of {@link AudioBackend} (ADR-0045, ADR-0065, ADR-0068, ADR-0069, ADR-0071, ADR-0072, ADR-0212,
+ * Contract suite of {@link AudioBackend} (ADR-0045, ADR-0065, ADR-0068, ADR-0069, ADR-0071, ADR-0072, ADR-0213,
  * REQ-AUDIO-007, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016).
  *
  * <p>
@@ -54,7 +54,7 @@ import com.b3dgs.lionengine.InboxSpy;
  * <p>
  * The pitch is checked in time: a voice of pitch {@code 2} ends in half the frames, one of pitch {@code 0.5} in twice
  * as many; the pan and the low-pass cutoff are checked for their refusals and for changing no time, what they sound
- * like being checked by each backend (ADR-0212).
+ * like being checked by each backend (ADR-0213).
  * </p>
  *
  * @since 11.0.0
