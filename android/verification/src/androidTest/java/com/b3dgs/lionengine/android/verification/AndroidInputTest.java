@@ -34,6 +34,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import android.os.SystemClock;
+import android.os.Vibrator;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -779,6 +780,38 @@ public final class AndroidInputTest
         key(KeyEvent.KEYCODE_SPACE, true);
         step(state);
         assertEquals("D P -", edges(state, JUMP));
+    }
+
+    /**
+     * The device of the keys and touches rumbles the vibrator of the phone, the manifest of this application declaring
+     * {@code android.permission.VIBRATE}: it can when the phone has a vibrator, and a rumble and its stop reach the
+     * system; a gamepad synthesized without a real device has no vibrator (REQ-IN-007, ADR-0202).
+     */
+    @Test
+    public void testRumble()
+    {
+        final Vibrator vibrator = InstrumentationRegistry.getInstrumentation()
+                                                         .getTargetContext()
+                                                         .getSystemService(Vibrator.class);
+        assertEquals(vibrator != null && vibrator.hasVibrator(), input.canRumble());
+        input.rumble(0.5, 0.25, 0.05);
+        input.rumble(0.0, 0.0, 0.05);
+        input.stopRumble();
+        assertThrows(IllegalArgumentException.class, () -> input.rumble(0.5, 0.5, 0.0));
+
+        final InputState state = new InputState(bindings(false));
+        final int slot = freeSlot();
+        final InputDevice pad = input.getGamepad(slot);
+        pad.attach(state);
+        dispatch(pad(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A));
+        step(state);
+        assertTrue(pad.isConnected());
+        assertFalse(pad.canRumble());
+        pad.rumble(1.0, 1.0, 0.05);
+        pad.stopRumble();
+        focusLost();
+        input.rumble(0.5, 0.5, 0.05);
+        assertEquals(vibrator != null && vibrator.hasVibrator(), input.canRumble());
     }
 
     /**

@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.input.android;
 
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.input.DeviceEvents;
@@ -41,7 +43,15 @@ import com.b3dgs.lionengine.input.PointerConversion;
  * </p>
  *
  * <p>
- * Called from the main thread, the platform thread of the devices; plain Java, allocation-free.
+ * Rumble (REQ-IN-007, ADR-0202): a gamepad that takes a slot brings its motors, asked of the {@link MotorSource} when
+ * it connects; the device of the slot can rumble while it is connected and has motors. A request of the runtime thread
+ * drives the motors at once; it is ignored without the input focus. A focus loss stops every rumble, a disconnection
+ * the rumble of its gamepad, a detachment the rumble of its slot.
+ * </p>
+ *
+ * <p>
+ * Called from the main thread, the platform thread of the devices; plain Java, allocation-free; the rumble methods from
+ * the runtime thread.
  * </p>
  */
 final class AndroidGamepads
@@ -53,6 +63,8 @@ final class AndroidGamepads
     private static final int FREE = -1;
     /** Hat value beyond which a direction of the D-pad is pressed. */
     private static final double HAT = 0.5;
+    /** Milliseconds per second. */
+    private static final double MILLIS = 1000.0;
 
     /** Events of each slot. */
     private final DeviceEvents[] events = new DeviceEvents[SLOTS];
@@ -60,6 +72,12 @@ final class AndroidGamepads
     private final InputDevice[] devices = new InputDevice[SLOTS];
     /** Android device id of each slot, {@link #FREE} when free. */
     private final int[] ids = new int[SLOTS];
+    /** Motors of the gamepad of each slot, {@link Motors#NONE} when free. */
+    private final AtomicReferenceArray<Motors> motors = new AtomicReferenceArray<>(SLOTS);
+    /** Source of the motors. */
+    private final MotorSource source;
+    /** Whether the window has the input focus. */
+    private final AtomicBoolean focused = new AtomicBoolean(true);
 
     /**
      * Creates the slots, disconnected and detached.
@@ -69,11 +87,25 @@ final class AndroidGamepads
      */
     AndroidGamepads(Inbox inbox, PointerConversion conversion)
     {
+        this(inbox, conversion, MotorSource.NONE);
+    }
+
+    /**
+     * Creates the slots, disconnected and detached, with the motors of a source.
+     *
+     * @param inbox The inbox of the loop.
+     * @param conversion The pointer conversion of the devices (unused by a gamepad, required by its events).
+     * @param source The source of the motors of the gamepads.
+     */
+    AndroidGamepads(Inbox inbox, PointerConversion conversion, MotorSource source)
+    {
+        this.source = source;
         Arrays.fill(ids, FREE);
         for (int slot = 0; slot < SLOTS; slot++)
         {
             events[slot] = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion, slot + 1, false);
-            devices[slot] = new AndroidGamepad(events[slot]);
+            devices[slot] = new AndroidGamepad(events[slot], motors, slot, focused);
+            motors.set(slot, Motors.NONE);
         }
     }
 
@@ -109,6 +141,7 @@ final class AndroidGamepads
             if (slot != FREE)
             {
                 ids[slot] = id;
+                motors.set(slot, source.getGamepad(id));
                 events[slot].connect();
             }
         }
@@ -126,6 +159,7 @@ final class AndroidGamepads
         final int slot = slotOf(id);
         if (slot != FREE)
         {
+            motors.getAndSet(slot, Motors.NONE).stop();
             events[slot].disconnect();
             ids[slot] = FREE;
         }
@@ -199,7 +233,50 @@ final class AndroidGamepads
     }
 
     /**
-     * Releases what every connected gamepad holds, on focus loss.
+     * Sets whether the window has the input focus: without it, the rumble requests are ignored. Main thread.
+     *
+     * @param focused {@code true} if the window has the input focus.
+     */
+    void setFocused(boolean focused)
+    {
+        this.focused.set(focused);
+    }
+
+    /**
+     * Tells whether the window has the input focus. Any thread.
+     *
+     * @return {@code true} if the window has the input focus, as last told.
+     */
+    boolean isFocused()
+    {
+        return focused.get();
+    }
+
+    /**
+     * Starts a rumble on motors, or stops it when both intensities are {@code 0}.
+     *
+     * @param motors The motors.
+     * @param low The intensity of the heavy motor, in {@code [0, 1]}.
+     * @param high The intensity of the light motor, in {@code [0, 1]}.
+     * @param seconds The duration, in seconds, above {@code 0}.
+     */
+    static void start(Motors motors, double low, double high, double seconds)
+    {
+        if (motors.isAvailable())
+        {
+            if (low > 0.0 || high > 0.0)
+            {
+                motors.start(low, high, Math.max(1L, Math.round(seconds * MILLIS)));
+            }
+            else
+            {
+                motors.stop();
+            }
+        }
+    }
+
+    /**
+     * Releases what every connected gamepad holds and stops its rumble, on focus loss.
      */
     void releaseAll()
     {
@@ -208,6 +285,7 @@ final class AndroidGamepads
             if (ids[slot] != FREE)
             {
                 events[slot].releaseAll();
+                motors.get(slot).stop();
             }
         }
     }

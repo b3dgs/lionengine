@@ -4,6 +4,8 @@
 
     <!-- NetworkTest opens UDP sockets on the loopback address (network batch 2, ADR-0101). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- AndroidInputTest.testRumble: the vibrator of the phone (ADR-0202). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application android:label="LionEngine verification">
 

@@ -140,7 +140,11 @@ final class AndroidListener implements AndroidInputListener
     @Override
     public void onFocusChanged(boolean focused)
     {
-        if (!focused)
+        if (focused)
+        {
+            router.focusGained();
+        }
+        else
         {
             router.focusLost();
         }

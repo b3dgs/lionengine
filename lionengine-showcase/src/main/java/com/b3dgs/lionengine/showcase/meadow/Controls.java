@@ -20,9 +20,13 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
@@ -33,6 +37,12 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  * {@link #apply(Settings)} builds the bindings again when a key changes. The menu keys are fixed: arrows,
  * {@code ENTER}, {@code ESCAPE} and the back key of Android; {@code P} pauses a game; the mouse chooses and clicks in
  * the menu.
+ * </p>
+ *
+ * <p>
+ * Gamepad (ADR-0202): the first gamepad slot plays too, with fixed buttons: the left stick or the D-pad runs and moves
+ * in the menu, {@code A} jumps and activates, {@code B} goes back, {@code START} pauses; the virtual buttons hide while
+ * it is connected.
  * </p>
  *
  * <p>
@@ -65,6 +75,8 @@ final class Controls
     static final Action PAUSE = new Action(Settings.KEY_COUNT + 6, "pause", ActionKind.DIGITAL);
     /** Left mouse button: choice in the menu. */
     static final Action CLICK = new Action(Settings.KEY_COUNT + 7, "click", ActionKind.DIGITAL);
+    /** Run with the left stick of a gamepad: {@code -1} left to {@code 1} right. */
+    static final Action STICK = new Action(Settings.KEY_COUNT + 8, "stick", ActionKind.ANALOG);
 
     /** Side of a move or jump button, in pixels. */
     private static final int BUTTON = 64;
@@ -85,23 +97,39 @@ final class Controls
      */
     static Bindings bindings(Settings settings)
     {
-        return new BindingsBuilder().bind(RUN_LEFT, settings.getKeys().get(Settings.LEFT))
-                                    .bind(RUN_RIGHT, settings.getKeys().get(Settings.RIGHT))
-                                    .bind(JUMP, settings.getKeys().get(Settings.JUMP))
-                                    .bind(UP, Key.UP)
-                                    .bind(DOWN, Key.DOWN)
-                                    .bind(LEFT, Key.LEFT)
-                                    .bind(RIGHT, Key.RIGHT)
-                                    .bind(CONFIRM, Key.ENTER)
-                                    .bind(BACK, Key.ESCAPE)
-                                    .bind(BACK, Key.BACK)
-                                    .bind(PAUSE, Key.P)
-                                    .bind(CLICK, PointerButton.LEFT)
-                                    .build();
+        final BindingsBuilder builder = new BindingsBuilder();
+        builder.bind(RUN_LEFT, settings.getKeys().get(Settings.LEFT))
+               .bind(RUN_LEFT, GamepadButton.DPAD_LEFT)
+               .bind(RUN_RIGHT, settings.getKeys().get(Settings.RIGHT))
+               .bind(RUN_RIGHT, GamepadButton.DPAD_RIGHT)
+               .bind(STICK, GamepadAxis.LEFT_X, 1, Bindings.DEFAULT_DEAD_ZONE)
+               .bind(JUMP, settings.getKeys().get(Settings.JUMP))
+               .bind(JUMP, GamepadButton.A);
+        builder.bind(UP, Key.UP)
+               .bind(UP, GamepadButton.DPAD_UP)
+               .bind(DOWN, Key.DOWN)
+               .bind(DOWN, GamepadButton.DPAD_DOWN)
+               .bind(LEFT, Key.LEFT)
+               .bind(LEFT, GamepadButton.DPAD_LEFT)
+               .bind(RIGHT, Key.RIGHT)
+               .bind(RIGHT, GamepadButton.DPAD_RIGHT);
+        return builder.bind(CONFIRM, Key.ENTER)
+                      .bind(CONFIRM, GamepadButton.A)
+                      .bind(BACK, Key.ESCAPE)
+                      .bind(BACK, Key.BACK)
+                      .bind(BACK, GamepadButton.B)
+                      .bind(PAUSE, Key.P)
+                      .bind(PAUSE, GamepadButton.START)
+                      .bind(CLICK, PointerButton.LEFT)
+                      .build();
     }
 
     /** Input of the keyboard and the mouse. */
     private final MenuInput input;
+    /** Rumble of the device of the player. */
+    private final Rumbles rumbles = new Rumbles();
+    /** Gamepad of the first slot, {@code null} without gamepads. */
+    private InputDevice gamepad;
     /** Virtual buttons, enabled when played by touch. */
     private final TouchButtons touch = new TouchButtons(BUTTONS);
     /** Button running left. */
@@ -127,6 +155,26 @@ final class Controls
         touchJump = touch.add("JUMP", (double) Game.WIDTH - MARGIN - BUTTON, bottom, BUTTON, BUTTON);
         final double pauseLeft = (double) Game.WIDTH - MARGIN - PAUSE_BUTTON;
         touchPause = touch.add("II", pauseLeft, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
+    }
+
+    /**
+     * Sets the gamepad that plays.
+     *
+     * @param gamepad The gamepad of the first slot.
+     */
+    void setGamepad(InputDevice gamepad)
+    {
+        this.gamepad = gamepad;
+    }
+
+    /**
+     * Tells whether the gamepad that plays is connected.
+     *
+     * @return {@code true} if a gamepad is set and connected.
+     */
+    boolean isGamepadConnected()
+    {
+        return gamepad != null && gamepad.isConnected();
     }
 
     /**
@@ -163,8 +211,9 @@ final class Controls
      */
     int getMove()
     {
-        final boolean left = input.getState().isDown(RUN_LEFT) || touch.isDown(touchLeft);
-        final boolean right = input.getState().isDown(RUN_RIGHT) || touch.isDown(touchRight);
+        final double stick = input.getState().getValue(STICK);
+        final boolean left = input.getState().isDown(RUN_LEFT) || touch.isDown(touchLeft) || stick < 0.0;
+        final boolean right = input.getState().isDown(RUN_RIGHT) || touch.isDown(touchRight) || stick > 0.0;
         if (left == right)
         {
             return 0;
@@ -210,6 +259,16 @@ final class Controls
     TouchButtons getTouch()
     {
         return touch;
+    }
+
+    /**
+     * Returns the rumble of the devices of the player.
+     *
+     * @return The rumble.
+     */
+    Rumbles getRumbles()
+    {
+        return rumbles;
     }
 
     /**

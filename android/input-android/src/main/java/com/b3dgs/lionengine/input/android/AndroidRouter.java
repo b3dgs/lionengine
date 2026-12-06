@@ -27,9 +27,10 @@ import com.b3dgs.lionengine.platform.CloseListener;
 
 /**
  * Routing of the Android input, already read from its events, to the engine devices: the keys and touches to the
- * built-in device, the gamepad buttons, axes and hat to the gamepad slots, the focus loss to every device, and the
- * close request of the back key vetoed while the state of the built-in device binds {@link Key#BACK} (REQ-IN-002,
- * REQ-IN-005, ADR-0097, ADR-0099, ADR-0122).
+ * built-in device, the gamepad buttons, axes and hat to the gamepad slots, the focus loss to every device (which also
+ * stops every rumble, the vibrator of the phone included), and the close request of the back key vetoed while the
+ * state of the built-in device binds {@link Key#BACK} (REQ-IN-002, REQ-IN-005, REQ-IN-007, ADR-0097, ADR-0099,
+ * ADR-0122, ADR-0202).
  *
  * <p>
  * Key routing: the back key always goes to the built-in device as {@link Key#BACK}, whatever device sent it; a key
@@ -52,6 +53,8 @@ final class AndroidRouter implements CloseListener
     private final AndroidTouches touches;
     /** Gamepad slots. */
     private final AndroidGamepads gamepads;
+    /** Vibrator of the phone. */
+    private final Motors phone;
     /** State the built-in device is attached to, {@code null} when detached. */
     private volatile InputState state;
 
@@ -63,8 +66,21 @@ final class AndroidRouter implements CloseListener
      */
     AndroidRouter(DeviceEvents keys, AndroidGamepads gamepads)
     {
+        this(keys, gamepads, Motors.NONE);
+    }
+
+    /**
+     * Creates the routing with the vibrator of the phone.
+     *
+     * @param keys The events of the built-in device.
+     * @param gamepads The gamepad slots.
+     * @param phone The vibrator of the phone, driven by the built-in device.
+     */
+    AndroidRouter(DeviceEvents keys, AndroidGamepads gamepads, Motors phone)
+    {
         this.keys = keys;
         this.gamepads = gamepads;
+        this.phone = phone;
         touches = new AndroidTouches(keys);
     }
 
@@ -143,10 +159,31 @@ final class AndroidRouter implements CloseListener
     }
 
     /**
-     * Releases what every device holds, when the window loses the focus; the touch positions are kept.
+     * Returns the vibrator of the phone.
+     *
+     * @return The vibrator, {@link Motors#NONE} if none.
+     */
+    Motors getPhone()
+    {
+        return phone;
+    }
+
+    /**
+     * Gives the rumble back, when the window gains the focus.
+     */
+    void focusGained()
+    {
+        gamepads.setFocused(true);
+    }
+
+    /**
+     * Releases what every device holds and stops every rumble, when the window loses the focus; the touch positions
+     * are kept; the rumble requests are ignored until the focus comes back.
      */
     void focusLost()
     {
+        gamepads.setFocused(false);
+        phone.stop();
         keys.releaseAll();
         gamepads.releaseAll();
     }

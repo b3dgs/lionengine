@@ -36,6 +36,8 @@ final class Settings implements SettingsContent
     private static final String MEMBER_MUSIC = "music";
     /** Member of the settings file: the effects volume. */
     private static final String MEMBER_EFFECTS = "effects";
+    /** Member of the settings file: the rumble. */
+    private static final String MEMBER_RUMBLE = "rumble";
     /** Music volume by default. */
     private static final int DEFAULT_MUSIC = 6;
     /** Effects volume by default. */
@@ -68,6 +70,8 @@ final class Settings implements SettingsContent
     private int music = DEFAULT_MUSIC;
     /** Effects volume. */
     private int effects = DEFAULT_EFFECTS;
+    /** {@code true} if the devices rumble on a hit. */
+    private boolean rumble = true;
 
     /**
      * Creates the default settings.
@@ -80,7 +84,8 @@ final class Settings implements SettingsContent
     @Override
     public void write(JsonWriter writer)
     {
-        writer.name(MEMBER_SHIELDS).value(shields).name(MEMBER_MUSIC).value(music).name(MEMBER_EFFECTS).value(effects);
+        writer.name(MEMBER_SHIELDS).value(shields).name(MEMBER_MUSIC).value(music).name(MEMBER_EFFECTS).value(effects)
+              .name(MEMBER_RUMBLE).value(rumble);
     }
 
     @Override
@@ -89,6 +94,7 @@ final class Settings implements SettingsContent
         shields = reader.getInt(MEMBER_SHIELDS, shields, 1, Tuning.MAX_SHIELDS);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
+        rumble = reader.getBoolean(MEMBER_RUMBLE, rumble);
     }
 
     /**
@@ -119,6 +125,34 @@ final class Settings implements SettingsContent
     void changeEffects(int step)
     {
         effects = Math.floorMod(effects + step, MAX_VOLUME + 1);
+    }
+
+    /**
+     * Turns the rumble on or off.
+     */
+    void toggleRumble()
+    {
+        rumble = !rumble;
+    }
+
+    /**
+     * Tells whether the devices rumble on a hit.
+     *
+     * @return {@code true} if the rumble is on.
+     */
+    boolean isRumble()
+    {
+        return rumble;
+    }
+
+    /**
+     * Returns the label of the rumble option.
+     *
+     * @return {@code "ON"} or {@code "OFF"}.
+     */
+    String getRumbleLabel()
+    {
+        return rumble ? "ON" : "OFF";
     }
 
     /**

@@ -31,10 +31,10 @@ import com.b3dgs.lionengine.showcase.MenuList;
  *
  * <p>
  * Options: play, the shields of the moth, the display and its resolution, the CRT where the platform offers it, the
- * music and effects volumes, quit. The arrows or the pad choose an option and change its value, {@code ENTER} or the
- * button {@code A} activates it, {@code ESCAPE} quits; the pointer chooses the option under it and a click activates
- * it. The resolution is dimmed and skipped in a full window ({@link MenuList}). Display and volume changes apply at
- * once.
+ * music and effects volumes, the rumble, quit. The arrows or the pad choose an option and change its value,
+ * {@code ENTER} or the button {@code A} activates it, {@code ESCAPE} quits; the pointer chooses the option under it
+ * and a click activates it. The resolution is dimmed and skipped in a full window ({@link MenuList}). Display and
+ * volume changes apply at once.
  * </p>
  */
 final class MenuScene implements Scene, MenuList.Entries
@@ -188,9 +188,11 @@ final class MenuScene implements Scene, MenuList.Entries
             case CRT -> display.toggleCrt();
             case MUSIC -> settings.changeMusic(step);
             case EFFECTS -> settings.changeEffects(step);
+            case RUMBLE -> settings.toggleRumble();
             default -> changed = false;
         }
         game.applyVolumes();
+        game.applyRumble();
         return changed;
     }
 
@@ -260,6 +262,7 @@ final class MenuScene implements Scene, MenuList.Entries
             case CRT -> display.getCrtLabel();
             case MUSIC -> Settings.label(settings.getMusic());
             case EFFECTS -> Settings.label(settings.getEffects());
+            case RUMBLE -> settings.getRumbleLabel();
             default -> "";
         };
     }
