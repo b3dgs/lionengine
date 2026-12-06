@@ -121,9 +121,25 @@ final class SurfaceGame
      */
     void start(GameActivity activity)
     {
+        start(activity, new Resources(), backend ->
+        {
+            // Nothing to register.
+        });
+    }
+
+    /**
+     * Creates the platform on an activity, sets the renderer up and starts the loop, on the main thread.
+     *
+     * @param activity The activity.
+     * @param resources The resources of the renderer, holding the shaders of the custom filters.
+     * @param setup The setup of the renderer, before the content is filled.
+     */
+    void start(GameActivity activity, Resources resources, Setup setup)
+    {
         final AndroidLogSink sink = new AndroidLogSink();
         platform = new AndroidPlatform(activity, width, height, request, sink);
-        backend = new GlRenderBackend(platform, new Resources());
+        backend = new GlRenderBackend(platform, resources);
+        setup.apply(backend);
         platform.attach(backend);
         platform.addDisplayListener(posted::add);
         commands = new CommandBuffer(width, height, 16);
@@ -197,6 +213,20 @@ final class SurfaceGame
          * @param commands The commands, kept for every frame.
          */
         void fill(TextureStore textures, CommandBuffer commands);
+    }
+
+    /**
+     * Setup of the renderer, on the main thread before the start.
+     */
+    @FunctionalInterface
+    interface Setup
+    {
+        /**
+         * Sets the renderer up.
+         *
+         * @param backend The renderer.
+         */
+        void apply(GlRenderBackend backend);
     }
 
     /**

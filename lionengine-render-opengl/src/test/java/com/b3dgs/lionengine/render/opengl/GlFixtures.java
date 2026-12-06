@@ -37,6 +37,8 @@ final class GlFixtures
 {
     /** Shader of the contract suite. */
     static final ResourceKey CONTRACT_SHADER = new ResourceKey("shaders/test.frag");
+    /** Inverting shader of the contract, {@code RenderBackendContract.INVERT_SHADER}. */
+    static final ResourceKey CONTRACT_INVERT = new ResourceKey("shaders/invert.frag");
     /** Vertex shader of the contract suite. */
     static final ResourceKey CONTRACT_VERTEX = new ResourceKey("shaders/test.vert");
     /** Vertex shader of a custom filter of the tests. */
@@ -204,6 +206,12 @@ final class GlFixtures
     {
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(CONTRACT_SHADER, "void main() { gl_FragColor = vec4(1.0); }".getBytes(StandardCharsets.UTF_8));
+        provider.put(CONTRACT_INVERT,
+                     """
+                     uniform sampler2D u_source;
+                     varying vec2 v_texCoord;
+                     void main() { gl_FragColor = vec4(vec3(1.0) - texture2D(u_source, v_texCoord).rgb, 1.0); }
+                     """.getBytes(StandardCharsets.UTF_8));
         provider.put(GLOW_SHADER, GLOW.getBytes(StandardCharsets.UTF_8));
         provider.put(CONTRACT_VERTEX,
                      """

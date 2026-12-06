@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
- * REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014).
+ * ADR-0209, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009).
  *
  * <p>
  * Each frame, the render code clears the buffer, then adds one entry per draw with
@@ -42,6 +42,13 @@ import java.util.Arrays;
  * its capacity at the next {@link #add(int, int, int, int, int)}; once it fits the busiest frame, it allocates nothing
  * (ADR-0019). Thread: the runtime thread writes it in the render phase and the backend reads it in
  * {@code present}; not thread-safe.
+ * </p>
+ *
+ * <p>
+ * Between the entries of two layers, the backend runs the stages of the buffer (ADR-0209): an effect added with
+ * {@link #effect(int, OutputFilter)} runs a custom post filter on the logical frame drawn so far, inside the viewport
+ * current when it was added, after every entry of a layer up to its own and before every entry of a higher layer; the
+ * stages of one layer run in the order added. The stages grow like the entries and are removed by {@link #clear()}.
  * </p>
  *
  * @since 11.0.0
@@ -67,6 +74,8 @@ public final class CommandBuffer
     private static final int FIELD_HEIGHT = 3;
     /** Error message of a setter without entry. */
     private static final String ERROR_NO_ENTRY = "No entry added since the last clear";
+    /** Error message of a {@code null} holder. */
+    private static final String ERROR_TARGET = "Target must not be null";
 
     /**
      * Checks that a size is positive.
@@ -131,6 +140,8 @@ public final class CommandBuffer
     private int viewport = FRAME;
     /** {@code true} when {@link #order} is up to date. */
     private boolean sorted;
+    /** Stages run between the entries of two layers. */
+    private final CommandStages stages = new CommandStages();
 
     /**
      * Creates an empty buffer.
@@ -151,11 +162,12 @@ public final class CommandBuffer
     }
 
     /**
-     * Removes every entry and viewport; the next entries use the whole logical frame. Call it at the start of each
-     * frame. The capacity is kept.
+     * Removes every entry, stage and viewport; the next entries use the whole logical frame. Call it at the start of
+     * each frame. The capacity is kept.
      */
     public void clear()
     {
+        stages.clear();
         size = 0;
         viewportCount = 1;
         viewport = FRAME;
@@ -362,6 +374,65 @@ public final class CommandBuffer
         }
         blends[last()] = (byte) mode.ordinal();
         return this;
+    }
+
+    /**
+     * Adds an effect stage (ADR-0209, REQ-FILTER-009): after every entry of a layer lower than or equal to
+     * {@code layer} is drawn, and before every entry of a higher layer, the backend runs the filter on the logical
+     * frame drawn so far, at the logical size, and its output replaces the frame inside the current viewport, clipped
+     * to the frame; the pixels outside it are unchanged, and the entries of the higher layers are drawn over the
+     * result unchanged. The stages of one layer run in the order added. The filter runs as in the output chain: its
+     * shader or its passes on a GPU backend, the logical size being the size of its source and of its output, its
+     * {@link CpuFilter} on a CPU backend, with the values of its parameters set on the backend. A backend that does
+     * not support the filter ({@link RenderBackend#isSupported(OutputFilter)}, for example a filter not registered on
+     * it) skips the stage. The stage does not change the entries, and is not a setter of the last entry.
+     *
+     * @param layer The layer after which the effect runs.
+     * @param filter A custom post filter (never {@code null}, of kind {@link FilterKind#POST}, not standard).
+     * @throws IllegalArgumentException If {@code filter} is {@code null}, standard or a scaling filter.
+     */
+    public void effect(int layer, OutputFilter filter)
+    {
+        if (filter == null || filter.isStandard() || filter.kind() != FilterKind.POST)
+        {
+            throw new IllegalArgumentException("Not a custom post filter: " + filter);
+        }
+        stages.addEffect(layer, filter, viewport);
+    }
+
+    /**
+     * Returns the number of stages.
+     *
+     * @return The number of stages since the last clear.
+     */
+    public int getStageCount()
+    {
+        return stages.size();
+    }
+
+    /**
+     * Reads the stage running at a rank into a holder: stages by ascending layer, then in the order added; the order
+     * is computed once after each change, without allocation (ADR-0209).
+     *
+     * @param rank The rank in running order, in {@code [0, getStageCount())}.
+     * @param target The holder to fill (never {@code null}).
+     * @throws IllegalArgumentException If {@code target} is {@code null}.
+     * @throws IndexOutOfBoundsException If {@code rank} is outside {@code [0, getStageCount())}.
+     */
+    public void readStage(int rank, RenderStage target)
+    {
+        if (target == null)
+        {
+            throw new IllegalArgumentException(ERROR_TARGET);
+        }
+        final int stage = stages.get(rank);
+        target.layer = stages.getLayer(stage);
+        target.filter = stages.getFilter(stage);
+        final int offset = stages.getViewport(stage) * VIEWPORT_FIELDS;
+        target.viewportX = viewports[offset + FIELD_X];
+        target.viewportY = viewports[offset + FIELD_Y];
+        target.viewportWidth = viewports[offset + FIELD_WIDTH];
+        target.viewportHeight = viewports[offset + FIELD_HEIGHT];
     }
 
     /**
@@ -672,7 +743,7 @@ public final class CommandBuffer
     {
         if (target == null)
         {
-            throw new IllegalArgumentException("Target must not be null");
+            throw new IllegalArgumentException(ERROR_TARGET);
         }
         final int entry = getEntry(rank);
         target.texture = textures[entry];
@@ -824,73 +895,25 @@ public final class CommandBuffer
      */
     private void allocate(int capacity)
     {
-        textures = grow(textures, capacity);
-        sourceX = grow(sourceX, capacity);
-        sourceY = grow(sourceY, capacity);
-        sourceWidth = grow(sourceWidth, capacity);
-        sourceHeight = grow(sourceHeight, capacity);
-        positionX = grow(positionX, capacity);
-        positionY = grow(positionY, capacity);
-        scaleX = grow(scaleX, capacity);
-        scaleY = grow(scaleY, capacity);
-        rotations = grow(rotations, capacity);
-        pivotX = grow(pivotX, capacity);
-        pivotY = grow(pivotY, capacity);
-        tints = grow(tints, capacity);
-        alphas = grow(alphas, capacity);
-        layers = grow(layers, capacity);
-        blends = grow(blends, capacity);
-        entryViewports = grow(entryViewports, capacity);
+        textures = ArrayGrowth.grow(textures, capacity);
+        sourceX = ArrayGrowth.grow(sourceX, capacity);
+        sourceY = ArrayGrowth.grow(sourceY, capacity);
+        sourceWidth = ArrayGrowth.grow(sourceWidth, capacity);
+        sourceHeight = ArrayGrowth.grow(sourceHeight, capacity);
+        positionX = ArrayGrowth.grow(positionX, capacity);
+        positionY = ArrayGrowth.grow(positionY, capacity);
+        scaleX = ArrayGrowth.grow(scaleX, capacity);
+        scaleY = ArrayGrowth.grow(scaleY, capacity);
+        rotations = ArrayGrowth.grow(rotations, capacity);
+        pivotX = ArrayGrowth.grow(pivotX, capacity);
+        pivotY = ArrayGrowth.grow(pivotY, capacity);
+        tints = ArrayGrowth.grow(tints, capacity);
+        alphas = ArrayGrowth.grow(alphas, capacity);
+        layers = ArrayGrowth.grow(layers, capacity);
+        blends = ArrayGrowth.grow(blends, capacity);
+        entryViewports = ArrayGrowth.grow(entryViewports, capacity);
         order = new int[capacity];
         scratch = new int[capacity];
         sorted = false;
-    }
-
-    /**
-     * Returns an array of a capacity with the values of another.
-     *
-     * @param array The current array, {@code null} if none.
-     * @param capacity The capacity.
-     * @return The new array.
-     */
-    private static int[] grow(int[] array, int capacity)
-    {
-        if (array == null)
-        {
-            return new int[capacity];
-        }
-        return Arrays.copyOf(array, capacity);
-    }
-
-    /**
-     * Returns an array of a capacity with the values of another.
-     *
-     * @param array The current array, {@code null} if none.
-     * @param capacity The capacity.
-     * @return The new array.
-     */
-    private static float[] grow(float[] array, int capacity)
-    {
-        if (array == null)
-        {
-            return new float[capacity];
-        }
-        return Arrays.copyOf(array, capacity);
-    }
-
-    /**
-     * Returns an array of a capacity with the values of another.
-     *
-     * @param array The current array, {@code null} if none.
-     * @param capacity The capacity.
-     * @return The new array.
-     */
-    private static byte[] grow(byte[] array, int capacity)
-    {
-        if (array == null)
-        {
-            return new byte[capacity];
-        }
-        return Arrays.copyOf(array, capacity);
     }
 }
