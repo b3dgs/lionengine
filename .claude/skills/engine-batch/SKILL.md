@@ -19,7 +19,10 @@ Every step below is a checklist item: do it, do not restate it in the report.
 - [ ] Only when the batch touches them: [`pitfalls-android.md`](pitfalls-android.md) (anything under `android/`, device tests, `AudioTrack`),
   [`pitfalls-desktop.md`](pitfalls-desktop.md) (`render-opengl`, `platform-lwjgl`, `input-glfw`, `input-sdl`, AWT window tests, shaders, golden images).
 - Not needed for a batch: the whole of `engine-features.md`, `requirements.md`, `traceability.md`, `open-questions.md` and `api-index.md`.
-  Grep them for the identifiers of the batch and edit the lines found.
+  Grep them for the identifiers of the batch, then edit the lines found in their sources, never in a generated region
+  (`<!-- generated:begin ... -->`, ADR-0214): `docs/api-index/NNN-<part>.txt`, `docs/traceability/NNN-<AREA>.txt`, the
+  `batch-status` block of the feature page, `docs/decisions/index/NNNN.txt`, `docs/open-questions/OQ-NNN.txt`, and the
+  `area-state` line of an area of `engine-features.md`.
 - The history before 2026-12-02 is one squashed root commit, so `git log` cannot show "the commit that declared" an old
   module: grep its name instead (`grep -rln "<module>" --exclude-dir=target .`). A new module touched (inventory batch 1,
   2026-12-04): the aggregator `pom.xml`, the `examples` POM, `modules.md` (row, status line, diagram), `overview.md`,
@@ -51,11 +54,11 @@ Every step below is a checklist item: do it, do not restate it in the report.
 
 - [ ] List the points the documents leave open (AGENTS.md section 3) and ask them in **one** question round, each
   with the recommended option first. Record the answers and every detail left to the batch in the batch's new ADR.
-- [ ] Check the next free ADR number again right before writing the ADR (`git fetch` then `git ls-tree --name-only
-  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran. The Javadoc
-  written before then cites the number too: renumber it in the batch's own files only (`git status --short` lists
-  them; the merged batch keeps its number), then fast-forward onto the new base before the full build (output-filtering
-  batch 5, 2026-12-01).
+- [ ] Take ADR and `OQ-*` numbers only from the "Reserved IDs" of the prompt, and edit only the files of its "Files you
+  may edit" (ADR-0214, `docs/agent-workflow.md` "Running batches in parallel"). A file outside the set may be held by a
+  running batch: ask; unattended, name it in the pull request. A prompt without reserved numbers, with other batches
+  running: ask. Alone: check the next free number right before writing the ADR (`git fetch` then `git ls-tree
+  --name-only origin/rewrite/v11 docs/decisions/`) and say in the pull request that it was not reserved.
 
 Code pitfalls met before (all modules):
 
@@ -169,7 +172,9 @@ Run in this order; each step must pass before the next. Push once, when everythi
 until the first push; later pushes only fix CI, grouped into one push.
 
 - [ ] 1. `mvn -B verify` on the whole reactor (serial, no skip flag).
-- [ ] 2. `python3 -I scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`.
+- [ ] 2. `python3 -I scripts/generate-docs.py` (its result is committed with the sources), then `python3 -I
+  scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`; with a prompt that declares its files,
+  `python3 -I scripts/dispatch-check.py --changed <prompt file>` (the prompt saved in the scratchpad).
 - [ ] 3. Coverage of the new classes at least 80 %: the build writes only `jacoco.xml`; for the CSV run
   `mvn -B -q org.jacoco:jacoco-maven-plugin:report -pl lionengine-<module>` after the tests ran, then read
   `lionengine-<module>/target/site/jacoco/jacoco.csv`.
@@ -197,10 +202,14 @@ Sonar rules missed in earlier batches, beyond the table of implementation-guide 
 
 AGENTS.md section 7 and implementation-guide section 9 are the rule; in practice a batch edits:
 
-- [ ] its feature page: "State" and the acceptance boxes;
-- [ ] `docs/features/README.md`: its row of the batch status (one line: batch numbers, date, ADR) and the "Next batch" line;
-- [ ] `docs/traceability.md` (its `REQ-*` rows), `docs/api-index.md` (its row and example), `docs/roadmap.md` (one clause);
-- [ ] `docs/engine-features.md` only when what a game can do changes;
+- [ ] its feature page: "State", the acceptance boxes and the `batch-status` block at its end (`done`, `remaining`, and
+  `next-rank` dropped when nothing is left); never the tables or the "Next batch" pointer of `docs/features/README.md`;
+- [ ] its `REQ-*` rows in `docs/traceability/NNN-<AREA>.txt` (a row many batches extend, such as `REQ-DOC-001` or
+  `REQ-RT-006`, through an addendum line `+ REQ-<ID> | Tests | <text>` in the file of its own area), its row and example
+  in `docs/api-index/NNN-<part>.txt`, its ADR with `docs/decisions/index/NNNN.txt`; `docs/roadmap.md` only when a phase,
+  its content or the order changes;
+- [ ] `docs/engine-features.md` only when what a game can do changes: the section of its area and its `area-state` line;
+- [ ] then `python3 -I scripts/generate-docs.py`: the generated regions are committed with their sources;
 - [ ] the others (`contracts.md`, `interfaces.md`, `testing.md`, `android-compatibility.md`, `dependencies.md`, `glossary.md`) only
   when a rule, seam, type list, measured value or dependency changes ([`docs/documentation.md`](../../../docs/documentation.md), "One place per fact").
 
@@ -214,6 +223,9 @@ several documents. To find the stale mentions, grep before editing, for example
 
 - [ ] Branch from `origin/rewrite/v11`, never `master`; one pull request against `rewrite/v11`, opened once, ready for review,
   when the batch is complete, with the headings of `PULL_REQUEST_TEMPLATE.md`; then subscribe to its activity.
+- [ ] Behind `rewrite/v11` or conflicting: `python3 -I scripts/update-branch.py` merges the base, regenerates the generated
+  regions and re-runs the structural checks; then `mvn -B verify` when it says the merge brought code, and push. Only
+  its exit code 2 (a real conflict, listed) needs a hand resolution.
 - [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the `linux` job (build, tests,
   Sonar quality gate, documentation and structural checks), the `android` job and the two `desktop` jobs (Windows, macOS;
   blocking since ADR-0152) of the same run pass. The `benchmark` job does not run on a pull request: a batch that

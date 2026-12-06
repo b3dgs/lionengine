@@ -70,7 +70,7 @@
 - public API documented;
 - errors and limits described;
 - minimal example or demonstrator where it helps validation;
-- traceability matrix updated.
+- traceability matrix updated (in its sources, `traceability/NNN-<AREA>.txt`).
 
 ## Test tooling
 

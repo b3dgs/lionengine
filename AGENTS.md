@@ -72,6 +72,7 @@ Tests must not depend on a real display, a physical audio device or a native win
 - Write commit messages and pull request titles as [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`, English, imperative; a squash merge turns the pull request title into the commit message): types, scopes, breaking changes and footers are in [`docs/conventions.md`](docs/conventions.md), "Commits and pull requests".
 - Reference the relevant `REQ-*` and `ADR-NNNN` identifiers in a `Refs:` footer of commit messages and in pull requests.
 - Do not mix a functional change with a mass reformatting or reorganization.
+- Parallel batches: a batch edits only the files its prompt declares ("Files you may edit") and takes ADR and `OQ-*` numbers only from its "Reserved IDs"; two batches run at the same time only when their declared sets are disjoint ([`docs/agent-workflow.md`](docs/agent-workflow.md), "Running batches in parallel", ADR-0214).
 - Branches and pull requests: the version 11 rewrite lives on `rewrite/v11`, the default branch. Start every branch from `origin/rewrite/v11` and open every pull request against `rewrite/v11`. Never target `master`, which holds the previous engine line: a squash merge of a v11 branch into it replaces its whole tree. Check the base of a pull request before merging it.
 
 ## 7. End of task
@@ -82,11 +83,11 @@ At the end, provide:
 - the files and APIs added/modified;
 - the tests run and their results;
 - known limitations;
-- the documentation updated, including the batch's row in the batch status of [`docs/features/README.md`](docs/features/README.md), and [`docs/engine-features.md`](docs/engine-features.md) whenever the change adds, removes or changes what a game can do, or moves an area to another state (*Specified*, *In progress*, *Available*);
+- the documentation updated through its sources, never in a generated region (`<!-- generated:begin ... -->`, [ADR-0214](docs/decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)): the `batch-status` block at the end of the batch's feature page, not the tables of [`docs/features/README.md`](docs/features/README.md); the section of its area in [`docs/engine-features.md`](docs/engine-features.md) with its `area-state` line, whenever the change adds, removes or changes what a game can do, or moves the area to another state (*Specified*, *In progress*, *Available*); its rows in `docs/api-index/` and `docs/traceability/` (an addendum line for a row many batches extend); a new ADR with its index file `docs/decisions/index/NNNN.txt`; an opened or closed question with its file in `docs/open-questions/`; then `python3 -I scripts/generate-docs.py`, its result committed with the sources;
 - the decisions or questions remaining to be settled.
 - the prompt for the next batch, from [`docs/templates/BATCH-PROMPT-TEMPLATE.md`](docs/templates/BATCH-PROMPT-TEMPLATE.md), with its recommended model (Haiku, Sonnet or Opus) and effort (`low` to `max`, [`docs/agent-workflow.md`](docs/agent-workflow.md), "Cloud model routing").
 
-When documentation was changed, run `python3 -I scripts/check-docs.py` and report its result. A change coming from a decision packet ([`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md)) is applied only as far as the packet states decisions as taken.
+When documentation was changed, run `python3 -I scripts/check-docs.py` and report its result. A pull request that is behind `rewrite/v11` or conflicts is updated with `python3 -I scripts/update-branch.py` (it merges the base, regenerates the generated regions and re-runs the structural checks); resolve by hand only what it reports as a real conflict. A change coming from a decision packet ([`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md)) is applied only as far as the packet states decisions as taken.
 
 Never claim a test was run if it was not. Report each command run and its result; never use a skip flag to make a change pass, and never invent another command. Build and test commands (ADR-0042, JDK 25 and Maven 3.9):
 
@@ -99,6 +100,9 @@ Never claim a test was run if it was not. Report each command run and its result
 | With the tests that need a physical gamepad (a desktop only, never CI, ADR-0121) | `mvn -B verify -Pgamepad-device-tests` |
 | Only the benchmarks, with their time budgets (the non-blocking trend job, ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
 | Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
+| Regenerate the generated regions of the shared documents from their sources (ADR-0214; `check-docs.py` fails while one is stale) | `python3 -I scripts/generate-docs.py` |
+| Merge `rewrite/v11` into a branch that is behind or conflicts, regenerate, re-run the structural checks (exit code 2: a real conflict) | `python3 -I scripts/update-branch.py` |
+| Check the declared files and reserved IDs of batches before running them in parallel; check a branch against its prompt before the push | `python3 -I scripts/dispatch-check.py <prompt files>`, `python3 -I scripts/dispatch-check.py --changed <prompt file>` |
 | Sonar check before the first push of a pull request (needs a token, [`docs/implementation-guide.md`](docs/implementation-guide.md) section 5) | `python3 -I scripts/check-sonar.py` |
 | Android/DEX verification (ADR-0044, ADR-0114, Android SDK needed) | `mvn -B install`, then the Gradle tasks, the API index check `--android` and the emulator run of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", line "Commands": the one place that lists them |
 

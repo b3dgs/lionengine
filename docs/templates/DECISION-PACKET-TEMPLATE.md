@@ -34,11 +34,11 @@ Decision taken (to be filled by the owner): `A` / `B` / other — date:
 ## 5. Open questions
 
 - Resolved by this packet: `OQ-...`
-- Created by this packet (with the phase that needs them): `OQ-...`
+- Created by this packet (with the phase that needs them): `OQ-...` (numbers of the range reserved for the batch that applies the packet, ADR-0214)
 
 ## 6. Architecture decision needed?
 
-- [ ] Yes — proposed ADR title: `ADR-NNNN — ...` (module boundary, public contract, lifecycle strategy or inter-layer dependency changes require one; see `AGENTS.md`).
+- [ ] Yes — proposed ADR title: `ADR-NNNN — ...` (a reserved number) (module boundary, public contract, lifecycle strategy or inter-layer dependency changes require one; see `AGENTS.md`).
 - [ ] No — reason:
 
 ## 7. Checks specific to this engine
@@ -55,21 +55,21 @@ Decision taken (to be filled by the owner): `A` / `B` / other — date:
 Check those that apply; Claude Code must confirm the list before writing.
 
 - [ ] `docs/requirements.md`
-- [ ] `docs/traceability.md`
-- [ ] `docs/open-questions.md`
+- [ ] `docs/traceability/` (the sources of `docs/traceability.md`)
+- [ ] `docs/open-questions.md` and `docs/open-questions/` (the "Open now" table)
 - [ ] `docs/architecture/modules.md`
 - [ ] `docs/architecture/contracts.md`
 - [ ] `docs/architecture/overview.md`
-- [ ] `docs/decisions/` (new ADR and index)
+- [ ] `docs/decisions/` (new ADR and its index file `index/NNNN.txt`)
 - [ ] `docs/glossary.md`
 - [ ] `docs/roadmap.md`
 - [ ] `docs/testing.md`
-- [ ] `docs/api-index.md` and `docs/game-development-guide.md`
-- [ ] `docs/engine-features.md` (what a game can do, state of the area)
+- [ ] `docs/api-index/` (the sources of `docs/api-index.md`) and `docs/game-development-guide.md`
+- [ ] `docs/engine-features.md` (what a game can do, the `area-state` line of the area)
 - [ ] feature file from `docs/templates/FEATURE-TEMPLATE.md`
 
 ## 9. Instruction for Claude Code
 
 Copy the following, with this packet attached or pasted:
 
-> Read `AGENTS.md` and this decision packet. In plan mode, list every file that must change to apply it consistently (requirements, traceability, open questions, engine features summary, modules, contracts, ADR and its index, glossary, roadmap, tests, API index). Wait for my approval. Then apply it, without turning any proposal into a decision that the packet does not state as taken, and run `python3 -I scripts/check-docs.py`. Report the files changed, the checks run and any point left `TO BE DEFINED`.
+> Read `AGENTS.md` and this decision packet. In plan mode, list every file that must change to apply it consistently (requirements, traceability, open questions, engine features summary, modules, contracts, ADR and its index file, glossary, roadmap, tests, API index), editing the sources of the generated documents, never a generated region. Wait for my approval. Then apply it, without turning any proposal into a decision that the packet does not state as taken, and run `python3 -I scripts/generate-docs.py` then `python3 -I scripts/check-docs.py`. Report the files changed, the checks run and any point left `TO BE DEFINED`.

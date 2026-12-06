@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status: VALIDATED — delivery order of the phases; dates are not committed. Each phase is split into batches specified with [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md).**
+**Status: VALIDATED — delivery order of the phases; dates are not committed. Each phase is split into batches specified with [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md). It changes when a phase, its content or the order changes; batches no longer add a clause each, their progress being the batch status of [`features/README.md`](features/README.md) ([ADR-0214](decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
 
 ## Phase 0 — structuring decisions and project skeleton
 

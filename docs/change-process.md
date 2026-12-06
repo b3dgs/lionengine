@@ -28,16 +28,16 @@ If unsure, treat the change as requiring an ADR: it is cheaper than discovering 
 2. **Write the decision packet.** Fill [`templates/DECISION-PACKET-TEMPLATE.md`](templates/DECISION-PACKET-TEMPLATE.md): options, decision taken, requirement changes (`add` / `modify` / `retire`), open questions resolved or created, whether an ADR is needed, expected files.
 3. **Decide.** The owner fills "Decision taken". Anything not stated as taken stays a proposal.
 4. **Plan the propagation (Claude Code, plan mode).** The agent lists every file to change and waits for approval. Typical set:
-   - `requirements.md` and `traceability.md` (new or changed `REQ-*`; never reuse an identifier);
-   - `open-questions.md` (resolved or new items; never delete a row);
+   - `requirements.md` and the sources of `traceability.md`, `traceability/NNN-<AREA>.txt` (new or changed `REQ-*`; never reuse an identifier);
+   - `open-questions.md` (resolved or new items; never delete a row) and `open-questions/OQ-NNN.txt` for the "Open now" table;
    - `architecture/contracts.md` (and `modules.md` if responsibilities or dependencies move);
-   - `decisions/` (new ADR and its index) if the change alters a contract, lifecycle or boundary;
+   - `decisions/` (new ADR and its index file `decisions/index/NNNN.txt`) if the change alters a contract, lifecycle or boundary;
    - `glossary.md`, `roadmap.md`, `testing.md` if concepts, phases or test strategy change;
    - `engine-features.md` if what a game can do changes.
 5. **Specify the batch.** Create a feature file from [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md): scope, out of scope, behavior, contract, lifecycle, units, tests, acceptance criteria.
 6. **Implement in small batches.** Code, tests (unit, contract, integration as needed), complete Javadoc (units, ownership, thread, nullability), Android/DEX check ([`android-compatibility.md`](android-compatibility.md)).
-7. **Make it usable.** Add or update the compiled example and the [`api-index.md`](api-index.md) entry (REQ-DOC-001, REQ-DOC-002); update the game development guide if the usage path changes.
-8. **Verify.** Run the tests and `python3 -I scripts/check-docs.py`. Report real results only.
+7. **Make it usable.** Add or update the compiled example and the [`api-index.md`](api-index.md) entry (its row in `api-index/NNN-<part>.txt`) (REQ-DOC-001, REQ-DOC-002); update the game development guide if the usage path changes.
+8. **Verify.** Run the tests, `python3 -I scripts/generate-docs.py` (the generated regions of the shared documents, [ADR-0214](decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)) and `python3 -I scripts/check-docs.py`. Report real results only.
 9. **Merge.** Pull request referencing the `REQ-*` and `ADR-*` identifiers; review; merge. Update the traceability test column.
 
 ## Flow B — add a new module and insert it into the architecture
@@ -58,9 +58,9 @@ A new module is an architecture change: it always goes through a proposal and an
    - [`architecture/overview.md`](architecture/overview.md) if boundaries or the layer diagram change;
    - [`architecture/contracts.md`](architecture/contracts.md): the new cross-cutting contract section;
    - [`architecture/interfaces.md`](architecture/interfaces.md): the module's root package, public types and seams (ADR-0049);
-   - `requirements.md` and `traceability.md`: new `REQ-*` for the module;
+   - `requirements.md` and `traceability/NNN-<AREA>.txt` (the sources of `traceability.md`): new `REQ-*` for the module;
    - `open-questions.md`: resolved and new questions;
-   - `decisions/` (ADR and index), `glossary.md`, `roadmap.md` (phase and ordering), `testing.md` (new matrix row), `api-index.md`;
+   - `decisions/` (ADR and its index file), `glossary.md`, `roadmap.md` (phase and ordering), `testing.md` (new matrix row), `api-index/NNN-<part>.txt`;
    - build: Maven module declaration and the dependency-rule check (REQ-CORE-005, ADR-0012, ADR-0015), once the build skeleton exists;
    - [`dependencies.md`](dependencies.md) if the module adds a dependency (ADR-0032).
 5. **Create the skeleton first.** Empty module, `package-info.java` describing its responsibility, dependencies as decided, build and dependency-rule check passing, Android/DEX job passing if the module is shared code. No behavior yet.
@@ -84,7 +84,8 @@ A failed or skipped check leaves the pull request open until a new push or a re-
 
 - **Only the owner validates.** Packets stay `PROPOSED`. An agent opens a pull request that adds `Status: ACCEPTED` or a `| VALIDATED` cell only when the owner explicitly asks for it (in a session or on the issue); since the owner's request is the validation, such a pull request is merged automatically like the others (owner decision of 2026-11-22). The run log flags it, and reverting the squash commit undoes it.
 - **Why the workflow runs the check itself.** The branch ruleset requires signed commits (hence squash only: GitHub signs the squash commit) and has no required status check; without one, GitHub's own auto-merge would merge immediately. Adding `docs-check` and the `linux` job of `build.yml` as required checks is an optional second safety net. The pull request's code runs in a read-only job without stored credentials; only the merge job holds the write token.
-- **Number collisions.** The check runs on the merge result computed when the pull request is pushed, so two pull requests taking the same `REQ-*`/`OQ-*`/`ADR-*` number are caught when the second one is pushed after the first one is merged; two pull requests open at the same time are caught only by the conflict of their index lines, or by the check of the next pull request. An agent checks the next free number right before its push.
+- **Number collisions.** ADR and `OQ-*` numbers are reserved per batch in its prompt, and parallel batches have disjoint declared files ([`agent-workflow.md`](agent-workflow.md), "Running batches in parallel", [ADR-0214](decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)). The check still runs on the merge result computed when the pull request is pushed, so a duplicate number is caught when the second pull request is pushed after the first one is merged. A batch without a reservation checks the next free number right before its push.
+- **Pull requests that are behind or conflict.** GitHub merges with its own text merge, without the merge driver of the documents with generated regions (`.gitattributes`): two pull requests that change the same or adjacent generated lines (two new decisions at the end of the list) conflict on GitHub, and the auto-merge waits. The agent runs `python3 -I scripts/update-branch.py` and pushes; it is needed for a hand resolution only when the script reports a real conflict (exit code 2). Running the script in a workflow for every conflicting agent pull request is step 2 of decision 6 of ADR-0214: a push made with the workflow token starts no `build.yml` run, so it waits for the owner's choice (`OQ-219`).
 - **Keep the integrated review.** After a few merges, or before a roadmap phase starts, run the read-only review with the strongest model (see the prompt below) and tag the commit beforehand so that reverting is easy.
 - **Local-agent pull requests (decision 3B of issue #910, [ADR-0053](decisions/0053-local-agent-escalation-branch-hand-off-and-merge-gate.md)).** A pull request that comes from a local agent (branch prefix `local/`, kept from the worker to the pull request, see [`local-agents.md`](local-agents.md)) is not auto-merged until a cloud review approves it: Claude Code with a cloud model (or the owner), not the worker, reviews it and adds the label `cloud-reviewed` from an allow-listed account. The label starts the workflow, which runs the same checks and squash-merges; any push to the pull request removes the label, so a new review is needed. Local work is never re-pushed under `claude/` or `packet/`.
 - **To stop** (when the project matures): delete `auto-merge-agent-prs.yml` and the `merge` job of `build.yml`, or narrow the allow-lists in them.
@@ -102,7 +103,7 @@ Independent review of an ADR (separate session):
 ## Definition of done (either flow)
 
 - [ ] Decision recorded (ADR if required) and open questions updated.
-- [ ] `REQ-*` added/changed/retired, `traceability.md` in sync.
+- [ ] `REQ-*` added/changed/retired, the traceability sources in sync; `python3 -I scripts/generate-docs.py` run.
 - [ ] Architecture documents consistent (`modules.md`, `contracts.md`, `overview.md` when relevant).
 - [ ] Code, tests and complete Javadoc; no forbidden coupling.
 - [ ] Android/DEX compatibility verified; new dependencies recorded in `dependencies.md`.
