@@ -32,7 +32,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Save data](#save-data) | Available | 5–6 |
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | Available | 5–6 |
-| [Frame capture](#frame-capture) | In progress | 5–6 |
+| [Frame capture](#frame-capture) | Available | 5–6 |
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
 
 ## Game loop and timing
@@ -276,10 +276,10 @@ Works now: menus of labels and buttons played with the keys, a gamepad, the mous
 
 [`features/frame-capture.md`](features/frame-capture.md)
 
-Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same day (owner answers to `OQ-212`, [ADR-0199](decisions/0199-frame-capture-and-png-encoder.md)); batch 1 done the same day: both desktop renderers and the OpenGL ES renderer read the frame they presented. Batch 3 done: `PngEncoder` writes a `PixelBuffer` to a PNG stream (RGB when opaque, RGBA otherwise) that the engine and the platform decoders read back to the same pixels, for the game to store with `Resources.openWrite`. The screenshot example comes next.
+Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same day (owner answers to `OQ-212`, [ADR-0199](decisions/0199-frame-capture-and-png-encoder.md)); batch 1 done the same day: both desktop renderers and the OpenGL ES renderer read the frame they presented. Batch 3 done: `PngEncoder` writes a `PixelBuffer` to a PNG stream (RGB when opaque, RGBA otherwise) that the engine and the platform decoders read back to the same pixels, for the game to store with `Resources.openWrite`. Batch 4 done: the example `ScreenshotExample` saves a surface capture as `screenshot-N.png` in the per-user folder of a desktop game, on a key press (`ScreenshotDesktop`, `F12`); the key in the showcase games stays optional and is not done.
 
 - A game reads the frame it has just shown: its own pixels at the game resolution, or the window as the player sees it, with its scaling and filters (available).
-- A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses.
+- A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses (available).
 - The tests of every renderer read their frames the same way.
 
 ## Hardening proposed by the review of 2026-12-01
