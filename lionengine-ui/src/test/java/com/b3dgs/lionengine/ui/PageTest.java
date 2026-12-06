@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link Page}: the widgets and their refusals, the axis, the wrap flag, the links and their refusals, and the
- * column and row placements (REQ-UI-002, REQ-UI-005, ADR-0198 decisions 3, 8 and 10, ADR-0200).
+ * column and row placements (REQ-UI-002, REQ-UI-005, ADR-0198 decisions 3, 8 and 10, ADR-0201).
  */
 final class PageTest
 {

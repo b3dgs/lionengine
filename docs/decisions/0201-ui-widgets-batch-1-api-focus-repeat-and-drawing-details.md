@@ -1,4 +1,4 @@
-# ADR-0200 — Interface widgets batch 1: the API of the screen, its pages and widgets, and the details of focus, repeat and drawing the page leaves open
+# ADR-0201 — Interface widgets batch 1: the API of the screen, its pages and widgets, and the details of focus, repeat and drawing the page leaves open
 
 - Status: ACCEPTED
 - Date: 2026-12-06

@@ -261,7 +261,7 @@ Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day
 
 [`features/ui-widgets.md`](features/ui-widgets.md)
 
-Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); in progress since [`features/ui-widgets.md`](features/ui-widgets.md) batch 1 (2026-12-06, [ADR-0200](decisions/0200-ui-widgets-batch-1-api-focus-repeat-and-drawing-details.md)). The showcase games still write their own menus.
+Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); in progress since [`features/ui-widgets.md`](features/ui-widgets.md) batch 1 (2026-12-06, [ADR-0201](decisions/0201-ui-widgets-batch-1-api-focus-repeat-and-drawing-details.md)). The showcase games still write their own menus.
 
 - Menus built from buttons, labels, on/off settings, choices, sliders and scrolling lists, with pages opened from a button and closed by *back*.
 - The same menu played with the keys, a gamepad, the mouse or a finger, on the desktop and on Android; a held direction repeats.

@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.ui;
 /**
  * The repeat of a held direction: one move on the step where it is first held, then one at the repeat delay and one
  * at each repeat interval after it while it stays held, counted in the seconds given to the updates (REQ-UI-002,
- * ADR-0198 decision 5, ADR-0200).
+ * ADR-0198 decision 5, ADR-0201).
  *
  * <p>
  * The last direction pressed is the active one: a direction first held in a step replaces it (of several first held in

@@ -42,7 +42,7 @@
 | Extrapolation | Presentation-only prediction of a visual state beyond the last known simulation state; opt-in, never fed back into the simulation (ADR-0017). |
 | Filter pass | One pass of a custom filter made of several: `FilterPass` of `render-api`, with its shaders in the engine or the libretro format, its output size (`PassScale`, per axis relative to the source, to the output or absolute), its sampling, a frame-count modulo and an alias; it reads the previous pass and the original frame, the input of the filter (ADR-0135). |
 | Flush | Single point at the end of each simulation step where the command buffer is applied and structural events are delivered (ADR-0011, ADR-0030). |
-| Focus (interface) | The one widget of a page that directions, `confirm` and the look of the `FOCUSED` state apply to (`Page.getFocus()`): the first focusable widget at each opening of the page, moved by a direction along the axis of the page or by a link, none on a page without focusable widget (ADR-0198, ADR-0200). |
+| Focus (interface) | The one widget of a page that directions, `confirm` and the look of the `FOCUSED` state apply to (`Page.getFocus()`): the first focusable widget at each opening of the page, moved by a direction along the axis of the page or by a link, none on a page without focusable widget (ADR-0198, ADR-0201). |
 | Frame boundary | Point between two presentations, outside any simulation update; a display or filter change requested while presentations are skipped applies at the next presentation (ADR-0002). |
 | Frameskipping | Dropping a presentation (render) when the machine cannot keep up, without dropping simulation computations. |
 | Frontend | Adapter to a runtime environment (AWT, OpenGL, Android...). On desktop, `platform-awt` (ADR-0008) and `platform-lwjgl` (ADR-0124) implement `platform-api`; on Android, `platform-android` does (ADR-0114). |
@@ -69,7 +69,7 @@
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |
 | Object ID | Opaque ID of an ECS object: a packed `long`, generation in the high 32 bits, index in the low 32 bits, `0` invalid (ADR-0030). |
 | Output filter | Presentation-time image filter (`NONE`, bilinear, `HQ2X`, `HQ3X`, CRT, custom) applied from the logical frame to the output surface; `NONE` samples nearest-neighbor when the frame is scaled. |
-| Page (interface) | An ordered list of widgets of one interface screen (`Page`), with an axis, a wrap flag, links and a focus; the screen holds a stack of pages, opened by a button or by the game and closed by `back`, and draws only the top one (ADR-0198, ADR-0200). |
+| Page (interface) | An ordered list of widgets of one interface screen (`Page`), with an axis, a wrap flag, links and a focus; the screen holds a stack of pages, opened by a button or by the game and closed by `back`, and draws only the top one (ADR-0198, ADR-0201). |
 | Panel layout | The areas of an inventory panel (`PanelLayout`): a size in pixels, an optional background image, grid areas (`GridArea`: the top-left corner of a grid, the size of a cell, an optional cell image), slot and button areas (`PanelArea`), ids unique in the panel; built in code or read from a `lionengine.panel` file (ADR-0171, ADR-0177). |
 | Pending object | An object created during a step and not yet flushed: not alive, but commands may be queued with its ID (ADR-0030). |
 | Pivot | Internal location (origin) of a sprite, in pixels from the frame's top-left corner, default the frame center; used for placement, rotation and scaling (ADR-0026). |
@@ -83,7 +83,7 @@
 | Query | Cached view of the objects having all of a set of trait types and none of an exclusion set (ADR-0011). |
 | Registry | Explicit instance mapping ids `namespace:name` to factories, used to create data-driven types without reflection (ADR-0020, ADR-0032). |
 | Reliable-ordered channel | Messages delivered once and in order over UDP by resending until acknowledged (ADR-0039). |
-| Repeat (held direction) | The moves of a direction held on an interface screen: one on the step it is first held, then one at the repeat delay (0.4 s) and one at each repeat interval (0.1 s) after it, counted in the seconds given to the updates; the last direction pressed wins (ADR-0198, ADR-0200). |
+| Repeat (held direction) | The moves of a direction held on an interface screen: one on the step it is first held, then one at the repeat delay (0.4 s) and one at each repeat interval (0.1 s) after it, counted in the seconds given to the updates; the last direction pressed wins (ADR-0198, ADR-0201). |
 | Replay (network) | Re-running a client's recent ticks with its recorded input frames after writing the server's state, to correct a misprediction (ADR-0038). |
 | Replicated object | An ECS object of the server world mirrored on clients through snapshots; has a network id, a type and an owner (ADR-0038). |
 | Resource | Data identified logically, independently of its location. |
@@ -123,13 +123,13 @@
 | Transition (scene) | A link of the scene flow from a scene (or any scene) to a target, selected by a trigger and a condition and applied at the next frame boundary (ADR-0036). |
 | Trigger (collision) | A `Collidable` with its trigger flag set: an area that reports the objects entering and leaving it and never blocks (ADR-0030, ADR-0082). |
 | Trigger (scene) | Name (for example `finished`, `pause`) passed to the scene flow to request a transition (ADR-0036). |
-| UI screen | The object of the `ui` module that a game updates with its `UiInput` and draws (`UiScreen`): its stack of pages, the repeat, the listener, the theme and the white pixel it owns until it is closed (ADR-0198, ADR-0200). |
+| UI screen | The object of the `ui` module that a game updates with its `UiInput` and draws (`UiScreen`): its stack of pages, the repeat, the listener, the theme and the white pixel it owns until it is closed (ADR-0198, ADR-0201). |
 | Update and render callbacks | `UpdateCallback` (one fixed step, in seconds) and `RenderCallback` (one frame, with `alpha` and the unscaled delta) of `runtime`, wired to the game loop by the application or `composition` (ADR-0040). |
 | Variant set | Group of short-sound files; playing it selects one variant or plays several at once (composed sound) (ADR-0027). |
 | View | One camera paired with one viewport (ADR-0021); type provided by `composition`. |
 | View transform | Per-frame immutable value (`scale`, `offsetX`, `offsetY`) converting world meters to logical-frame pixels (ADR-0029, ADR-0034). |
 | Viewport | Rectangle of the logical frame, in pixels, in which a view is presented; it clips and offsets render commands (ADR-0021, ADR-0031). |
 | Viewport culling | Drawing only the tiles that intersect the viewport rectangle (plus a margin). |
-| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, toggles, choices, sliders and lists later (ADR-0198, ADR-0200). |
+| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, toggles, choices, sliders and lists later (ADR-0198, ADR-0201). |
 | Worker task | `WorkerTask` of `core`: one unit of read-and-decode work run by the platform's `WorkerPool`; it reports back through the inbox (ADR-0019, ADR-0040). |
 | World | Container owning the objects, traits, queries, systems, flush and seeded random source; hosted by `ecs` (ADR-0021). |

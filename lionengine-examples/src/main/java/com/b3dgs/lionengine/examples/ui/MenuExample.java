@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.ui.UiScreen;
 /**
  * Plays a title menu with the keys or a gamepad: a title page (new game, options, quit) whose options button opens an
  * options page (music, sound, return), driven by a script of directions, {@code confirm} and {@code back}
- * (REQ-UI-001, REQ-UI-002, REQ-UI-003, ADR-0198, ADR-0200).
+ * (REQ-UI-001, REQ-UI-002, REQ-UI-003, ADR-0198, ADR-0201).
  *
  * <p>
  * The game builds its pages once: each {@link com.b3dgs.lionengine.ui.Page} belongs to the {@link UiScreen}, a

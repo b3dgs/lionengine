@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link UiTheme}: the defaults of ADR-0198 decision 12, each {@code with} method returning a new theme with
- * one value changed, and the refusals (REQ-UI-006, ADR-0200).
+ * one value changed, and the refusals (REQ-UI-006, ADR-0201).
  */
 final class UiThemeTest
 {

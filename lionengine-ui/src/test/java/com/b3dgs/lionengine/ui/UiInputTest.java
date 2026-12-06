@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link UiInput}: defaults, every value set and read, and the refusals (REQ-UI-001, ADR-0198 decision 2,
- * ADR-0200).
+ * ADR-0201).
  */
 final class UiInputTest
 {

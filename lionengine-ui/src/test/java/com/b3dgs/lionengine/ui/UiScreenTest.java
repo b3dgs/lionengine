@@ -33,7 +33,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests of the focus navigation, the repeat of a held direction, the page stack and the listener of {@link UiScreen}
- * (REQ-UI-001, REQ-UI-002, REQ-UI-003, ADR-0198 decisions 2, 3, 5, 7 and 8, ADR-0200).
+ * (REQ-UI-001, REQ-UI-002, REQ-UI-003, ADR-0198 decisions 2, 3, 5, 7 and 8, ADR-0201).
  */
 final class UiScreenTest
 {

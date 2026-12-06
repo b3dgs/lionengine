@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the common state of {@link Widget}, of {@link Label} and of {@link Button}: defaults, setters and refusals
- * (REQ-UI-005, ADR-0198 decision 6, ADR-0200).
+ * (REQ-UI-005, ADR-0198 decision 6, ADR-0201).
  */
 final class WidgetTest
 {

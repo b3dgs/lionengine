@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.testsupport.RecordedCommand;
 /**
  * Tests of the drawing of {@link UiScreen} on the recording backend: the recorded commands of a page of three buttons
  * in each state, the layers, the theme values, the release of the white pixel, and no allocation per update and frame
- * (REQ-UI-001, REQ-UI-006, ADR-0198 decision 9, ADR-0200).
+ * (REQ-UI-001, REQ-UI-006, ADR-0198 decision 9, ADR-0201).
  *
  * <p>
  * The page holds {@code PLAY} (focused), {@code OPTIONS} with the value text {@code ON}, and {@code QUIT} (disabled),
