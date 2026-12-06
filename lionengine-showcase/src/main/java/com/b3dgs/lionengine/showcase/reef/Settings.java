@@ -50,10 +50,10 @@ final class Settings implements SettingsContent
     {
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
     };
-    /** Label of the normal side. */
-    private static final String PUFFER = "PUFFER";
-    /** Label of the reverse side. */
-    private static final String JELLY = "JELLY";
+    /** Key of the text of the normal side. */
+    private static final String PUFFER = "side.puffer";
+    /** Key of the text of the reverse side. */
+    private static final String JELLY = "side.jelly";
     /** Member of the settings file: the number of players. */
     private static final String MEMBER_PLAYERS = "players";
     /** Member of the settings file: whether the players are the jellies. */
@@ -275,11 +275,11 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Returns the label of the side of the players.
+     * Returns the key of the text of the side of the players.
      *
-     * @return The label.
+     * @return The key, {@code side.puffer} or {@code side.jelly}.
      */
-    String getSideLabel()
+    String getSideKey()
     {
         return reverse ? JELLY : PUFFER;
     }
@@ -305,13 +305,13 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Returns the label of the maze.
+     * Returns the key of the text of the maze.
      *
-     * @return The label.
+     * @return The key, such as {@code maze.coral} or {@code maze.random}.
      */
-    String getMazeLabel()
+    String getMazeKey()
     {
-        return maze == RANDOM_MAZE ? MazeLayouts.RANDOM : MazeLayouts.getName(maze);
+        return maze == RANDOM_MAZE ? MazeLayouts.RANDOM_KEY : MazeLayouts.getKey(maze);
     }
 
     /**
