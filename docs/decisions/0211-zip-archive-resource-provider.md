@@ -24,7 +24,7 @@ Answers of the owner in the batch session, 2026-12-06 (the recommended option of
 
 Details chosen by the batch, within the page and the contract of `ResourceProvider`:
 
-5. Entry names are matched exactly (case-sensitive, `/` separated) and read as UTF-8, the default of `ZipFile`. Directory entries, and the folders entry names imply, are not resources: `has` is `false`, `open` is `MISSING` (`ZipFile.getEntry` also finds `name/`, so the provider checks `isDirectory`).
+5. Entry names are matched exactly (case-sensitive, `/` separated) and read as UTF-8, the default of `ZipFile`. Directory entries, and the folders entry names imply, are not resources: `has` is `false`, `open` is `MISSING`. `ZipFile.getEntry` also finds `name/`, and on Android 8 (API 26) it gives that directory entry the name looked up, so that `isDirectory` is `false` (found by the `android` job of the batch's pull request): the provider also looks `name/` up, and a name that is also a directory entry of the archive is a folder.
 6. An entry name that no key can write (`../a`, `/a`, `a\b`) is never reached; the provider extracts nothing to the file system.
 7. `open` reports `INACCESSIBLE` when `ZipFile.getInputStream` fails; an entry whose data is damaged fails later, at read, with an `IOException` of its stream, as `ZipFile` reads the local header and inflates lazily.
 8. `isWritable()` is `false`; `openWrite` throws `IllegalStateException`, also after the close; `list` and `delete` keep the refusing defaults.

@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  * the empty root is the root of the archive. A root is a folder name written like a key, without leading or trailing
  * {@code /}; a root that no entry starts with gives a provider without resources. Entry names are matched exactly:
  * case-sensitive, {@code /} separated, read as UTF-8. Directory entries, and the folders that entry names imply, are
- * not resources.
+ * not resources; a name that is also a directory entry of the archive ({@code name/}) is a folder.
  * </p>
  *
  * <p>
@@ -163,12 +163,27 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
         {
             throw new IllegalStateException("Archive provider closed: " + zip.getName());
         }
-        final ZipEntry entry = zip.getEntry(prefix + key.path());
-        if (entry == null || entry.isDirectory())
+        final String name = prefix + key.path();
+        final ZipEntry entry = zip.getEntry(name);
+        if (entry == null || isFolder(entry, name))
         {
             return null;
         }
         return entry;
+    }
+
+    /**
+     * Tells whether an entry found by name is a folder. {@link ZipFile#getEntry(String)} also finds the directory entry
+     * {@code name/}; on Android 8 (API 26) it then gives it the name looked up, without the trailing {@code /}, so that
+     * {@link ZipEntry#isDirectory()} is {@code false}: the directory entry is looked up too.
+     *
+     * @param entry The entry found.
+     * @param name The name looked up.
+     * @return {@code true} if it is a folder.
+     */
+    private boolean isFolder(ZipEntry entry, String name)
+    {
+        return entry.isDirectory() || zip.getEntry(name + SEPARATOR) != null;
     }
 
     /**

@@ -243,6 +243,37 @@ final class ArchiveProviderTest extends ResourceProviderContract
     }
 
     /**
+     * A name that is also a directory entry is a folder, even beside a file entry of that name; a file whose name is
+     * only implied as a folder by other entries stays a resource. Regression of the {@code android} job: the
+     * {@code ZipFile} of Android 8 names the directory entry it finds without its trailing {@code /}.
+     */
+    @Test
+    void testFileAndFolderOfOneName()
+    {
+        final Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("both", new byte[]
+        {
+            5
+        });
+        entries.put("both/", null);
+        entries.put("file", new byte[]
+        {
+            6
+        });
+        entries.put("file/inner.bin", new byte[1]);
+        final ArchiveProvider provider = create(zip(entries), "");
+        final ResourceKey both = new ResourceKey("both");
+
+        assertFalse(provider.has(both));
+        assertEquals(ResourceException.Reason.MISSING,
+                     assertThrows(ResourceException.class, () -> provider.open(both)).getReason());
+        assertArrayEquals(new byte[]
+        {
+            6
+        }, readAll(provider.open(new ResourceKey("file"))));
+    }
+
+    /**
      * Entry names are read as UTF-8, and names that no key can write are never reached.
      */
     @Test
