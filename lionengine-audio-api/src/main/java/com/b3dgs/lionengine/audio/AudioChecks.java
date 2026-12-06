@@ -64,7 +64,7 @@ final class AudioChecks
     }
 
     /**
-     * Checks a pan (ADR-0211).
+     * Checks a pan (ADR-0212).
      *
      * @param pan The pan.
      * @throws IllegalArgumentException If it is NaN or outside {@link Audio#MIN_PAN} to {@link Audio#MAX_PAN}.
@@ -78,7 +78,7 @@ final class AudioChecks
     }
 
     /**
-     * Checks a pitch (ADR-0211).
+     * Checks a pitch (ADR-0212).
      *
      * @param pitch The pitch.
      * @throws IllegalArgumentException If it is NaN or outside {@link Audio#MIN_PITCH} to {@link Audio#MAX_PITCH}.
@@ -92,7 +92,7 @@ final class AudioChecks
     }
 
     /**
-     * Checks the cutoff frequency of a low-pass filter (ADR-0211).
+     * Checks the cutoff frequency of a low-pass filter (ADR-0212).
      *
      * @param cutoff The cutoff, in Hz.
      * @throws IllegalArgumentException If it is NaN, zero or negative; {@link Audio#NO_LOW_PASS} is accepted.

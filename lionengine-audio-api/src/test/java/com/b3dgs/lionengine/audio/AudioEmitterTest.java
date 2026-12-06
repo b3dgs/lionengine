@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * Tests of the emitters, the listener and the low-pass filter of the groups of {@link Audio} on
  * {@link FakeAudioBackend}: the pan and the pitch of an emitter given at the play and followed while the voice plays,
  * the pan and the distance factor of a positional emitter relative to the listener and the range, the low-pass cutoff
- * of a group, the refusals, and no allocation on the update paths (ADR-0033, ADR-0211, REQ-AUDIO-014 to
+ * of a group, the refusals, and no allocation on the update paths (ADR-0033, ADR-0212, REQ-AUDIO-014 to
  * REQ-AUDIO-016).
  */
 final class AudioEmitterTest

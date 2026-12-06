@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.audio.VoiceListener;
 
 /**
  * Software mixer of the audio backends: the voices, their controls, and the mixing of one audio buffer at a time into
- * 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071, ADR-0126, ADR-0211).
+ * 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071, ADR-0126, ADR-0212).
  *
  * <p>
  * It implements the backend SPI without thread or output, so that its mixing is tested headless: {@link #mix(byte[])}
@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * channels, a sound of another sample rate is resampled by linear interpolation, and each voice reads its sound
  * through a window of 1,024 frames, copied from the buffer or pulled from the stream (ADR-0070). The pitch of a voice
  * multiplies its resampling step; each frame goes through the one-pole low-pass filter of the voice, then is scaled by
- * its gain and the balance of its pan (ADR-0211). The pan, the pitch and the cutoff, as the gain, are read once per
+ * its gain and the balance of its pan (ADR-0212). The pan, the pitch and the cutoff, as the gain, are read once per
  * buffer, when the voice is claimed.
  * </p>
  *

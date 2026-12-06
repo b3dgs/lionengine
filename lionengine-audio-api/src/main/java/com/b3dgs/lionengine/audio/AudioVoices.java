@@ -21,7 +21,7 @@ import java.util.Arrays;
 /**
  * The voices an {@link Audio} plays: the short voices within its limit and the long voices, with the sound, priority,
  * pause, mixer group and emitter of each, the master gain and the listener; it gives the backend the effective gain,
- * pan and pitch of each voice (ADR-0066, ADR-0069, ADR-0071, ADR-0211). The arguments are checked by {@link Audio}.
+ * pan and pitch of each voice (ADR-0066, ADR-0069, ADR-0071, ADR-0212). The arguments are checked by {@link Audio}.
  *
  * <p>
  * Threads: runtime thread only (ADR-0018), as its audio system.
@@ -621,7 +621,7 @@ final class AudioVoices
 
     /**
      * Returns the effective gain of a voice: master × group × sound × distance factor of its emitter (ADR-0033,
-     * ADR-0211, REQ-AUDIO-012, REQ-AUDIO-015).
+     * ADR-0212, REQ-AUDIO-012, REQ-AUDIO-015).
      *
      * @param group The mixer group of the voice.
      * @param soundGain The gain of the sound.

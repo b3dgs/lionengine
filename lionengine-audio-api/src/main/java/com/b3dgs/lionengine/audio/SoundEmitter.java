@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.audio;
 
 /**
  * Emitter of sounds: the pan, the pitch and the optional position in the world that the voices played through it
- * follow while they play (ADR-0033, ADR-0211, REQ-AUDIO-014, REQ-AUDIO-015).
+ * follow while they play (ADR-0033, ADR-0212, REQ-AUDIO-014, REQ-AUDIO-015).
  *
  * <p>
  * A game keeps one emitter per object that makes sounds, such as a car, an enemy or a waterfall, and plays its sounds

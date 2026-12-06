@@ -15,7 +15,7 @@ Provide two audio families with different lifecycles: short sounds (low-latency 
 
 ## Out of scope
 
-Spatial audio, pan, pitch and filters (specified and done by [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md), ADR-0211); MP3; sound offsets inside composed sounds.
+Spatial audio, pan, pitch and filters (specified and done by [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md), ADR-0212); MP3; sound offsets inside composed sounds.
 
 ## Expected behavior
 

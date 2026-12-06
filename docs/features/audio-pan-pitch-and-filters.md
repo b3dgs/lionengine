@@ -1,13 +1,13 @@
 # Feature: audio pan, pitch, positional sounds and low-pass filter
 
-**Status: VALIDATED** (written on 2026-12-06 from rank 12 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; owner answers of 2026-12-06 to `OQ-217`, the recommended option of each point; [ADR-0211](../decisions/0211-audio-pan-pitch-positional-sounds-and-low-pass.md) ACCEPTED, `REQ-AUDIO-014` to `REQ-AUDIO-016` VALIDATED).
+**Status: VALIDATED** (written on 2026-12-06 from rank 12 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; owner answers of 2026-12-06 to `OQ-218`, the recommended option of each point; [ADR-0212](../decisions/0212-audio-pan-pitch-positional-sounds-and-low-pass.md) ACCEPTED, `REQ-AUDIO-014` to `REQ-AUDIO-016` VALIDATED).
 
 - Owner: project owner
 - Roadmap phase: before Phase 6 (a game places its sounds and muffles them under its menus; [`../roadmap.md`](../roadmap.md))
 - Affected modules: `audio-api` (the SPI, `Audio`, `SoundEmitter`, `MixerGroup`, the fake and the contract suite of its test JAR), `audio-mixer` (`SoftwareMixer`, `MixVoice`), `audio-javasound` and `android/audio-android` (delegation), `examples`
 - Requirements: `REQ-AUDIO-014` to `REQ-AUDIO-016`, `REQ-AUDIO-009`, `REQ-AUDIO-012`, `REQ-PERF-001`
-- Applicable ADRs: [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md) (meters, Y up), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md) (the listener and the units of spatial audio), [`ADR-0070`](../decisions/0070-audio-javasound-desktop-backend.md) and [`ADR-0126`](../decisions/0126-android-audio-backend-shared-mixer-and-ogg-vorbis-on-jorbis.md) (the shared software mixer), [`ADR-0071`](../decisions/0071-mixer-groups-and-fades.md) (groups and fades, the duck), [`ADR-0160`](../decisions/0160-mixer-lock-released-while-a-voice-is-read.md) (no control read while mixing); [`ADR-0211`](../decisions/0211-audio-pan-pitch-positional-sounds-and-low-pass.md) (ACCEPTED)
-- Open questions involved: none open; `OQ-217` (points 1 to 4) resolved on 2026-12-06, the recommended option of each point
+- Applicable ADRs: [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md) (meters, Y up), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md) (the listener and the units of spatial audio), [`ADR-0070`](../decisions/0070-audio-javasound-desktop-backend.md) and [`ADR-0126`](../decisions/0126-android-audio-backend-shared-mixer-and-ogg-vorbis-on-jorbis.md) (the shared software mixer), [`ADR-0071`](../decisions/0071-mixer-groups-and-fades.md) (groups and fades, the duck), [`ADR-0160`](../decisions/0160-mixer-lock-released-while-a-voice-is-read.md) (no control read while mixing); [`ADR-0212`](../decisions/0212-audio-pan-pitch-positional-sounds-and-low-pass.md) (ACCEPTED)
+- Open questions involved: none open; `OQ-218` (points 1 to 4) resolved on 2026-12-06, the recommended option of each point
 
 ## Objective
 
@@ -19,7 +19,7 @@ Surround and 3D audio (more than two channels, elevation, head-related filters);
 
 ## Expected behavior
 
-- **Pan** ([ADR-0211](../decisions/0211-audio-pan-pitch-positional-sounds-and-low-pass.md) decision 1). A `double` in `[-1, 1]`, a balance: at `0` (`Audio.CENTER_PAN`, the default) both channels play at the gain of the voice, as before this page; the left channel is scaled by `min(1, 1 - pan)`, the right one by `min(1, 1 + pan)`, so `-1` is heard on the left only. A stereo sound keeps its two channels, each scaled so.
+- **Pan** ([ADR-0212](../decisions/0212-audio-pan-pitch-positional-sounds-and-low-pass.md) decision 1). A `double` in `[-1, 1]`, a balance: at `0` (`Audio.CENTER_PAN`, the default) both channels play at the gain of the voice, as before this page; the left channel is scaled by `min(1, 1 - pan)`, the right one by `min(1, 1 + pan)`, so `-1` is heard on the left only. A stereo sound keeps its two channels, each scaled so.
 - **Pitch** (decision 1). The playback rate, a `double` in `[0.5, 2]`, `1` (`Audio.NORMAL_PITCH`) by default: the voice reads its sound `pitch` times as fast, so pitch `2` sounds an octave higher and ends in half the time. A change takes effect from where the voice is. A stream is pulled as fast.
 - **Backend** (decision 2). `AudioBackend.play` takes the gain, the pan, the pitch and the low-pass cutoff, applied from the first frame; `setPan`, `setPitch` and `setLowPass` change a voice from its next audio buffer. Out of range and NaN values are refused with `IllegalArgumentException` whatever the voice; a valid value on an ended or unknown voice changes nothing. The shorter `play` forms play centered, at the normal pitch, unfiltered.
 - **Emitters** (decision 3). `SoundEmitter` holds a pan, a pitch and an optional position. A sound played through it (`Audio.play(ShortSound, int, SoundEmitter)`, `play(VariantSet, int, SoundEmitter)`, `play(VariantSet, int, SoundEmitter, int[])`, `play(LongSound, SoundEmitter)`) starts with its values and follows its changes while it plays; without an emitter a sound is centered, at the normal pitch, not positional. An emitter belongs to the `Audio` of its last play.
@@ -57,7 +57,7 @@ None new.
 
 ## State
 
-Batches 1 and 2 done on 2026-12-06 ([ADR-0211](../decisions/0211-audio-pan-pitch-positional-sounds-and-low-pass.md)), in one pull request: the SPI, the mixer and the fake (batch 1); `SoundEmitter`, the listener, the range, the cutoff of a group and `SpatialSoundExample` (batch 2). No batch left; a showcase game placing its sounds, Doppler, reverberation and other filters wait for a game's request.
+Batches 1 and 2 done on 2026-12-06 ([ADR-0212](../decisions/0212-audio-pan-pitch-positional-sounds-and-low-pass.md)), in one pull request: the SPI, the mixer and the fake (batch 1); `SoundEmitter`, the listener, the range, the cutoff of a group and `SpatialSoundExample` (batch 2). No batch left; a showcase game placing its sounds, Doppler, reverberation and other filters wait for a game's request.
 
 ## Acceptance criteria
 
