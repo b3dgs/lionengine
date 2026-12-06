@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 22 areas stand (the table below): 15 *Available*, 6 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 22 areas stand (the table below): 15 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -42,7 +42,7 @@ Where the 22 areas stand (the table below): 15 *Available*, 6 *In progress*, 1 *
 | [Particles](#particles) | In progress | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
-| [Kinematic collision](#kinematic-collision) | Specified | 5–6 |
+| [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
 
 <!-- generated:end area-states -->
 
@@ -307,13 +307,13 @@ Works now: menus of labels and buttons played with the keys, a gamepad, the mous
 
 [`features/particles.md`](features/particles.md)
 
-Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`); the definition files (batch 2) and a showcase game using particles (batch 3) are not done.
+Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`), and so do the definition files (batch 2, 2026-12-06, [ADR-0214](decisions/0214-particle-definition-files.md), example `ParticleLoaderExample`); a showcase game using particles (batch 3) is not done.
 
 - Works now: sparks, smoke, dust, rain or fire drawn as many small images that appear by bursts or at a rate, in a point, a rectangle or a circle, leave in a direction within a spread, fall, slow down, turn, grow or shrink, change color and fade over their life along an easing curve, and die.
 - Works now: particles live in the world, in meters, follow the scroll and the zoom of the camera, move with the simulation (a pause stops them, a slow motion slows them) and are drawn smoothly between updates.
 - Works now: squares of a color or the frames of a sprite sheet (one at random, or played over the life), glowing with the additive blend mode.
 - Works now: a fixed number of particles per emitter, with no garbage while the game plays; the extra particles are dropped and counted; the same seed gives the same particles on every platform.
-- Planned (batch 2): particles described in data files, changed without touching the code.
+- Works now: particles described in data files (`lionengine.particles`), every value optional with its default, changed without touching the code; a mistake in a file is reported with its file, line and field.
 
 ## Frame capture
 <!-- area-state: Available | phase: 5–6 -->
@@ -339,16 +339,17 @@ Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same da
 - The same pixels on every renderer, desktop and Android (specified).
 
 ## Kinematic collision
-<!-- area-state: Specified | phase: 5–6 -->
+<!-- area-state: In progress | phase: 5–6 -->
 
 [`features/collision.md`](features/collision.md)
 
-Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same day (owner answers to `OQ-216`, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)); no batch done yet.
+Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same day (owner answers to `OQ-216`, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)); batch 1 of 6 done.
 
-- Round objects: a ball, a round enemy or a pickup collides as a circle with boxes and circles.
-- Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met.
-- Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed.
-- Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; crates are pushed by who walks into them; a character crushed between two solids is reported.
+- The geometry, for a game's own code: a circle tested against circles and boxes, a ray against a box or a circle, a box or a circle swept along its move against a box or a circle, and the first solid tile a ray meets in a tile map, with the point and the surface met (available: `physics`, `LineOfSightExample`).
+- Round objects: a ball, a round enemy or a pickup collides as a circle with boxes and circles (specified).
+- Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met (tiles available; objects specified).
+- Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed (specified).
+- Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; crates are pushed by who walks into them; a character crushed between two solids is reported (specified).
 - Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform.
 
 ## Hardening proposed by the review of 2026-12-01

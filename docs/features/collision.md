@@ -101,9 +101,10 @@ No new dependency between modules: `physics` stays on `core` only, `traits` on `
 
 ## State
 
-Proposal written and decided on 2026-12-06 (`OQ-216`, [ADR-0210](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)). No batch done yet.
+Proposal written and decided on 2026-12-06 (`OQ-216`, [ADR-0210](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)). Each batch records here what it delivered, with its date and the gaps it found.
 
-- Next: batch 1, circles, rays and sweeps in `physics`.
+- Batch 1, circles, rays and sweeps in `physics` (2026-12-06, ADR-0210): `Circle` (strict overlap with a circle and a box), `RayHit` (fraction, point, normal), `Ray` (a ray against a box and a circle; a box or a circle swept against a box or a circle) and `RayCaster` (the nearest shape of a `ShapeQuery` a ray meets, in pieces of 1 m by default, no allocation once its buffer fits); the contract suite `ShapeQueryContract` casts a ray too, so `TileMap` and `BoxListQuery` are checked against it; the device `PhysicsTest` checks circles, rays, sweeps and a cast against a floor; the example `LineOfSightExample` (a line of sight and a thrown ball in a room of tiles). Detail left to the batch: a ray or a sweep that only grazes a shape along its edge, or runs along the seam of two tiles, meets nothing, as the strict overlap of ADR-0082 says (a ray along `y = 1` between two rows of tiles reaches its end).
+- Next: batch 2, circle objects and the ray cast of objects (`Collidable` shape and radius, `CollisionSystem.castRay`, the example `RayCastExample`).
 
 ## Acceptance criteria
 
@@ -121,7 +122,7 @@ phase: 5–6
 modules: `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase`
 requirements: REQ-PHYS-002, REQ-STD-014 to REQ-STD-017
 batches: 6
-done: none (decided 2026-12-06, ADR-0210)
-remaining: 1 to 6; next: batch 1 (circles, rays and sweeps in `physics`); batch 6 optional
+done: 1 (2026-12-06, ADR-0210)
+remaining: 2 to 6; next: batch 2 (circle objects and the ray cast of objects); batch 6 optional
 next-rank: 1
 -->

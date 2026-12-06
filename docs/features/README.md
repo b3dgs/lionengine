@@ -58,13 +58,13 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`collision.md`](collision.md): 1 to 6; next: batch 1 (circles, rays and sweeps in `physics`); batch 6 optional
+- [`collision.md`](collision.md): 2 to 6; next: batch 2 (circle objects and the ray cast of objects); batch 6 optional
 
 - [`ui-widgets.md`](ui-widgets.md): 4 to 6; next: batch 4 (the list), then batch 5 (images and the demonstrator); batch 6 optional
 
 - [`lights-and-layer-effects.md`](lights-and-layer-effects.md): 2 to 4; next: batch 2 (2D lights)
 
-- [`particles.md`](particles.md): 2 (definition files), 3 (a showcase game); next: batch 2
+- [`particles.md`](particles.md): 3 (a showcase game); next: batch 3
 
 <!-- generated:end next-batch -->
 
@@ -107,8 +107,8 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1 (2026-12-06, ADR-0209) | 2 to 4; next: batch 2 (2D lights) |
-| 5–6 | [`collision.md`](collision.md) | 6 | none (decided 2026-12-06, ADR-0210) | 1 to 6; next: batch 1 (circles, rays and sweeps in `physics`); batch 6 optional |
-| 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211) | 2 (definition files), 3 (a showcase game); next: batch 2 |
+| 5–6 | [`collision.md`](collision.md) | 6 | 1 (2026-12-06, ADR-0210) | 2 to 6; next: batch 2 (circle objects and the ray cast of objects); batch 6 optional |
+| 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214) | 3 (a showcase game); next: batch 3 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
 

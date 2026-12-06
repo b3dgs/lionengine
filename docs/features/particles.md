@@ -26,16 +26,16 @@ Particles that collide with the world or with each other; particles as ECS objec
 - **Appearance and drawing** (`REQ-PART-003`, decision 9). `render(commands, scale, offsetX, offsetY, alpha)` adds one entry per particle at `x * scale + offsetX`, `offsetY - y * scale` (the values of `camera.ViewTransform`), the position and the rotation interpolated with the alpha of the loop; the size (the width in meters), the color and the opacity go from their start to their end along the `Easing` of the definition over `age / life`, clamped; a particle of size or opacity `0` adds nothing; the blend mode of the definition and the layer of the emitter.
 - **Image** (decision 11). A white pixel owned by the emitter (squares of their color) or the cells of a `SpriteSheet` from the first to the last frame of the definition, one drawn at random and kept (`RANDOM`) or in order over the life (`LIFE`).
 - **Defaults** (decision 12): no rate, a point, every direction, `1` m/s, `1` s, no gravity or drag, `0.25` m, white and opaque, `LINEAR`, no rotation, frame `0`, `NORMAL`, layer `0`.
-- **Definition files** (`REQ-PART-004`, batch 2). `"format": "lionengine.particles"`, one definition per file, every field of the builder optional with its default, each mistake reported with the file, the line and the field (`DefinitionException`, ADR-0032); the field names and the loader signature are proposed by batch 2.
+- **Definition files** (`REQ-PART-004`, batch 2). `"format": "lionengine.particles"`, one definition per file, every field of the builder optional with its default, each mistake reported with the file, the line and the field (`DefinitionException`, ADR-0032); the field names and the loader are those of [ADR-0214](../decisions/0214-particle-definition-files.md) (batch 2).
 
 ## Envisaged APIs / contracts
 
-Batch 1 (delivered): `new ParticleDefinitionBuilder()` with `rate`, `area`, `direction`, `speed`, `life`, `gravity`, `drag`, `size`, `color`, `opacity`, `easing`, `rotation`, `frames`, `blend`, then `build()`; `ParticleRange(min, max)` and `ParticleRange.of(value)`; `new ParticleEmitter(definition, capacity, random, textures | sheet)` with `setPosition`, `setLayer`, `start`, `stop`, `burst`, `update`, `clear`, `render`, `getCount`, `getCapacity`, `getDropped`, `close`. Batch 2 adds the loader of the definition files in `graphics`, its signature proposed by the batch under [`../conventions.md`](../conventions.md).
+Batch 1 (delivered): `new ParticleDefinitionBuilder()` with `rate`, `area`, `direction`, `speed`, `life`, `gravity`, `drag`, `size`, `color`, `opacity`, `easing`, `rotation`, `frames`, `blend`, then `build()`; `ParticleRange(min, max)` and `ParticleRange.of(value)`; `new ParticleEmitter(definition, capacity, random, textures | sheet)` with `setPosition`, `setLayer`, `start`, `stop`, `burst`, `update`, `clear`, `render`, `getCount`, `getCapacity`, `getDropped`, `close`. Batch 2 (delivered): `ParticleLoader.load(resources, key)` and `load(resources, key, reader)` in `graphics`, returning a `ParticleDefinition` ([ADR-0214](../decisions/0214-particle-definition-files.md)).
 
 ## Batches (order)
 
 1. **The emitter and its definition in code** (`REQ-PART-001` to `REQ-PART-003`). Depends on: nothing. Done on 2026-12-06.
-2. **Definition files** (`REQ-PART-004`). A loader of `"format": "lionengine.particles"` files in `graphics`, every field of the builder, errors by file, line and field. Depends on: batch 1. Read: this page; ADR-0211; ADR-0032; `SheetLoader`, `FontLoader` and their tests; `ParticleDefinitionBuilder`. Acceptance: a file with every field gives the definition built in code; a missing field gives its default; each wrong field, kind or range is reported with its line and name; an example reading a file. Model Sonnet, effort `medium`.
+2. **Definition files** (`REQ-PART-004`). A loader of `"format": "lionengine.particles"` files in `graphics`, every field of the builder, errors by file, line and field. Depends on: batch 1. Done on 2026-12-06 (ADR-0214). Read: this page; ADR-0211; ADR-0032; `SheetLoader`, `FontLoader` and their tests; `ParticleDefinitionBuilder`. Acceptance: a file with every field gives the definition built in code; a missing field gives its default; each wrong field, kind or range is reported with its line and name; an example reading a file. Model Sonnet, effort `medium`.
 3. **A showcase game uses particles** (`showcase`). Star Moth (sparks of a hit, additive) or Grim Hollow (blood, bone shards and splinters in place of `hollow.Effects`), its own definition files; the game tests pass. Depends on: batch 2. Model Sonnet, effort `medium`.
 
 ## Lifecycle and concurrency
@@ -62,17 +62,18 @@ None: `graphics` already depends on `core` (`RandomSource`, `Easing`) and `rende
 Specified and decided on 2026-12-06 (`OQ-217`, ADR-0211); each batch records here what it delivered, with its date, ADR and the gaps it found.
 
 - **Batch 1 (2026-12-06), the emitter and its definition in code** (ADR-0211 decisions 6 to 12 are its details): `ParticleEmitter`, `ParticleDefinition`, `ParticleDefinitionBuilder`, `ParticleRange`, `ParticleArea`, `ParticleFrames` and the package-private `ParticleAngles` (the sines and cosines) and `ParticlePool` (the arrays of the particles) in `graphics`; the headless example `ParticleExample` (`examples.graphics`, sparks of a hit and the smoke of a fire); the tests listed above. Details left to the batch: `getDropped()` counts since the creation (a `clear()` keeps it); `clear()` keeps the emitter emitting; `stop()` drops the carried fraction; a burst refuses a negative count; `render` refuses a scale that is not positive and finite, an offset that is not finite and an alpha outside `[0, 1]`; the ellipse of a `CIRCLE` area is uniform over its surface (the square root of a fraction for the radius); a released sheet makes `render` throw `IllegalStateException` even when no particle is alive.
+- **Batch 2 (2026-12-06), definition files** ([ADR-0214](../decisions/0214-particle-definition-files.md)): `ParticleLoader` (public, static `load`) and the package-private `ParticleDefinitionFile` and `ParticleFields` in `graphics`; the headless example `ParticleLoaderExample` (`examples.graphics`, the sparks of `ParticleExample` as a file, and a broken file); `ParticleLoaderTest` and `ParticleLoaderExampleTest`. Field names are those of the builder; a refusal of the builder on a group is located at the group; every member optional with its default. The use in a showcase game is batch 3.
 
 ## Acceptance criteria
 
-Per batch; batch 1 (`REQ-PART-001` to `REQ-PART-003`) is checked here.
+Per batch; batches 1 (`REQ-PART-001` to `REQ-PART-003`) and 2 (`REQ-PART-004`) are checked here.
 
 - [x] Requirements covered (batch 1).
 - [x] API reviewed in the pull request (batch 1).
 - [x] Automated tests added and passing, with allocation tests (batch 1).
 - [x] Complete Javadoc (batch 1).
 - [x] Headless example `ParticleExample`, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batch 1).
-- [ ] Batch 2: definition files `lionengine.particles` and their example.
+- [x] Batch 2: definition files `lionengine.particles`, `ParticleLoaderTest`, the example `ParticleLoaderExample`, `api-index.md`, `traceability.md`, `docs/features/README.md` and `docs/engine-features.md` updated.
 - [ ] Batch 3: a showcase game uses particles.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
@@ -81,7 +82,7 @@ phase: 5–6
 modules: `graphics`, `examples`, `showcase`
 requirements: REQ-PART-001 to REQ-PART-004
 batches: 3
-done: 1 (2026-12-06, ADR-0211)
-remaining: 2 (definition files), 3 (a showcase game); next: batch 2
+done: 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214)
+remaining: 3 (a showcase game); next: batch 3
 next-rank: 4
 -->
