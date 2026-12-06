@@ -1,15 +1,15 @@
-# ADR-0210 — Audio: stereo pan, pitch, positional sounds through emitters, and a low-pass filter per mixer group
+# ADR-0211 — Audio: stereo pan, pitch, positional sounds through emitters, and a low-pass filter per mixer group
 
 - Status: ACCEPTED
 - Date: 2026-12-06
-- Decision makers: project owner (answers of 2026-12-06 to `OQ-216`: the recommended option of each of the four points); proposal written by the agent at the owner's request, rank 12 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4
+- Decision makers: project owner (answers of 2026-12-06 to `OQ-217`: the recommended option of each of the four points); proposal written by the agent at the owner's request, rank 12 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4
 - Related requirements: `REQ-AUDIO-014` to `REQ-AUDIO-016` (VALIDATED on 2026-12-06); keeps `REQ-AUDIO-009`, `REQ-AUDIO-012` and `REQ-PERF-001`
-- Open questions resolved: `OQ-216` (points 1 to 4)
+- Open questions resolved: `OQ-217` (points 1 to 4)
 - Supersedes / superseded by: [`ADR-0027`](0027-audio-policies-formats-latency-and-first-scope.md) decision 8 and [`ADR-0033`](0033-media-defaults-module-names-filters-graphics-data-audio.md) (the line "Spatial audio stays deferred"), in part: spatial audio is now scheduled, with the listener, the units, the pan and the attenuation those decisions named; [`ADR-0070`](0070-audio-javasound-desktop-backend.md) decision on the mono conversion, in part: a mono sound is still played on both channels, now scaled by the pan
 
 ## Context
 
-The audio API plays every sound centered, at its own rate and unfiltered: a game cannot place an enemy to the left, bend the pitch of a motor, vary a footstep, or muffle the music under a pause menu. ADR-0027 and ADR-0033 deferred spatial audio and fixed its frame for later: the center of the camera as listener, positions in meters, stereo pan and distance attenuation. The software mixer of both backends (ADR-0070, ADR-0126) already owns every sample and resamples by linear interpolation, so pan, pitch and a filter are a few operations per frame there. A duck already exists: a fade of a mixer group (ADR-0071). The feature page is [`../features/audio-pan-pitch-and-filters.md`](../features/audio-pan-pitch-and-filters.md); the options are those of `OQ-216`.
+The audio API plays every sound centered, at its own rate and unfiltered: a game cannot place an enemy to the left, bend the pitch of a motor, vary a footstep, or muffle the music under a pause menu. ADR-0027 and ADR-0033 deferred spatial audio and fixed its frame for later: the center of the camera as listener, positions in meters, stereo pan and distance attenuation. The software mixer of both backends (ADR-0070, ADR-0126) already owns every sample and resamples by linear interpolation, so pan, pitch and a filter are a few operations per frame there. A duck already exists: a fade of a mixer group (ADR-0071). The feature page is [`../features/audio-pan-pitch-and-filters.md`](../features/audio-pan-pitch-and-filters.md); the options are those of `OQ-217`.
 
 ## Decision
 
@@ -22,7 +22,7 @@ The audio API plays every sound centered, at its own rate and unfiltered: a game
 
 ## Options considered
 
-- **Recommended (taken) for each point**, see `OQ-216`.
+- **Recommended (taken) for each point**, see `OQ-217`.
 - Point 1: a constant-power pan law (the center at -3 dB, so every mono sound of the existing games becomes quieter); a wider pitch range, `[0.25, 4]` (more aliasing at the top from the linear interpolation, little use in a 2D game).
 - Point 2: arguments per play and per-voice setters on `Audio` (`play(sound, priority, pan, pitch)`, `setPan(voice, pan)`: one overload per play family and per value, a moving source updated voice by voice); properties on the sound handles read at the play (a random pitch per play would change every handle of a variant set).
 - Point 3: an inverse-distance rolloff (never silent, harder to tune for a screen-sized world); the linear model without default range (every game sets the same two numbers).
@@ -36,4 +36,4 @@ The audio API plays every sound centered, at its own rate and unfiltered: a game
 
 ## Validation
 
-`AudioBackendContract` (`testPitchInTime`, `testPanAndLowPassInTime`, `testShapeRefused`) on `FakeAudioBackend`, `SoftwareMixer` (also resampled) and the Java Sound and Android backends; `SoftwareMixerEffectsTest` (balance, pitch, filter response, bypass and kept state, refusals, allocation); `AudioEmitterTest` (emitters, listener, range, group cutoff, refusals, allocation); `SpatialSoundExampleTest` and the `api-index.md` entry. Approved by the project owner on 2026-12-06 (answers to `OQ-216`).
+`AudioBackendContract` (`testPitchInTime`, `testPanAndLowPassInTime`, `testShapeRefused`) on `FakeAudioBackend`, `SoftwareMixer` (also resampled) and the Java Sound and Android backends; `SoftwareMixerEffectsTest` (balance, pitch, filter response, bypass and kept state, refusals, allocation); `AudioEmitterTest` (emitters, listener, range, group cutoff, refusals, allocation); `SpatialSoundExampleTest` and the `api-index.md` entry. Approved by the project owner on 2026-12-06 (answers to `OQ-217`).

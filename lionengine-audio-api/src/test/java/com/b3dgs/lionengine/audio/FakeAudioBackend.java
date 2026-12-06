@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.Inbox;
 
 /**
  * Audio backend that plays nothing, for headless tests of the audio logic (ADR-0045, ADR-0065, ADR-0068, ADR-0069,
- * ADR-0071, ADR-0210, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016).
+ * ADR-0071, ADR-0211, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016).
  *
  * <p>
  * Each buffer voice counts down the frames of its sound; each streamed voice pulls the frames of its stream, in pieces
@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.Inbox;
  * posted to the inbox (ADR-0071). The pan, the pitch and the low-pass cutoff of each voice are recorded; the frames
  * given to {@link #advance(int)} are time, so that a voice of pitch {@code p} moves {@code p} times as many frames of
  * its sound (rounded down, the remainder kept for the next advance), while its fade counts the frames of time
- * (ADR-0210). Not thread-safe: the test drives it from its runtime thread, which also pulls the streams.
+ * (ADR-0211). Not thread-safe: the test drives it from its runtime thread, which also pulls the streams.
  * </p>
  *
  * @since 11.0.0

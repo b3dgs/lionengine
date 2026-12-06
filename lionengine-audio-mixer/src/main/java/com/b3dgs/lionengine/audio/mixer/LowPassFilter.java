@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.audio.mixer;
 /**
  * The one-pole low-pass filter of a {@link MixVoice}, {@code y += a × (x - y)} per channel with
  * {@code a = 1 - exp(-2 pi × cutoff / outputRate)}, bypassed ({@code y = x}) when the cutoff is at or above half the
- * output rate (ADR-0210).
+ * output rate (ADR-0211).
  *
  * <p>
  * Not thread-safe: {@link #setCutoff(double, int)}, {@link #reset()} and {@link #latch()} are called under the lock of

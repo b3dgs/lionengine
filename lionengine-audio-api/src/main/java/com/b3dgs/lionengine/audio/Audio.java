@@ -23,7 +23,7 @@ import java.util.Arrays;
  * {@link AudioBackend}, with priorities and an overflow policy, and long sounds, with their gain, looping, pause,
  * mixer groups and fades, and with the pan, pitch and position of their emitter and the low-pass filter of their group
  * (ADR-0004, ADR-0018, ADR-0027, ADR-0031, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0071,
- * ADR-0210, REQ-AUDIO-001, REQ-AUDIO-003, REQ-AUDIO-004, REQ-AUDIO-005, REQ-AUDIO-007, REQ-AUDIO-010, REQ-AUDIO-011,
+ * ADR-0211, REQ-AUDIO-001, REQ-AUDIO-003, REQ-AUDIO-004, REQ-AUDIO-005, REQ-AUDIO-007, REQ-AUDIO-010, REQ-AUDIO-011,
  * REQ-AUDIO-012, REQ-AUDIO-014 to REQ-AUDIO-016).
  *
  * <p>
@@ -78,14 +78,14 @@ import java.util.Arrays;
  * {@link #stop(int)} without posting an end. The master pause ({@link #setMasterPaused(boolean)}) pauses the output of
  * the backend, for example when the application goes to the background (ADR-0031); it is independent of the pause of
  * each voice, and sounds played meanwhile start when it ends.</li>
- * <li>Emitters (ADR-0210): a sound played through a {@link SoundEmitter} takes its pan and pitch from it, from its
+ * <li>Emitters (ADR-0211): a sound played through a {@link SoundEmitter} takes its pan and pitch from it, from its
  * first frame, and follows its changes while it plays. A positional emitter takes its pan and a distance factor of its
  * gain from its position relative to the listener ({@link #setListener(double, double)}, the center of the camera, in
  * meters): the effective gain becomes master × group × sound × distance factor, the factor being {@code 1} within the
  * near distance and falling linearly to {@code 0} at the far distance ({@link #setSpatialRange(double, double)},
  * {@link #DEFAULT_NEAR_DISTANCE} and {@link #DEFAULT_FAR_DISTANCE} by default). A sound played without an emitter is
  * centered and at its own pitch.</li>
- * <li>Low-pass (ADR-0210): the low-pass filter of a {@link MixerGroup} ({@link MixerGroup#setLowPass(double)}) is
+ * <li>Low-pass (ADR-0211): the low-pass filter of a {@link MixerGroup} ({@link MixerGroup#setLowPass(double)}) is
  * applied to every voice of the group, from its first frame.</li>
  * </ul>
  *
@@ -112,23 +112,23 @@ public final class Audio
     public static final double MIN_GAIN = 0.0;
     /** Highest gain, and the default gain of the master and of each sound. */
     public static final double MAX_GAIN = 1.0;
-    /** Pan of the left side: the right channel is silent (ADR-0210). */
+    /** Pan of the left side: the right channel is silent (ADR-0211). */
     public static final double MIN_PAN = -1.0;
-    /** Pan of the center, the default: both channels at the gain of the voice (ADR-0210). */
+    /** Pan of the center, the default: both channels at the gain of the voice (ADR-0211). */
     public static final double CENTER_PAN = 0.0;
-    /** Pan of the right side: the left channel is silent (ADR-0210). */
+    /** Pan of the right side: the left channel is silent (ADR-0211). */
     public static final double MAX_PAN = 1.0;
-    /** Lowest pitch: half the playback rate, an octave lower and twice as long (ADR-0210). */
+    /** Lowest pitch: half the playback rate, an octave lower and twice as long (ADR-0211). */
     public static final double MIN_PITCH = 0.5;
-    /** Pitch of a sound played at its own rate, the default (ADR-0210). */
+    /** Pitch of a sound played at its own rate, the default (ADR-0211). */
     public static final double NORMAL_PITCH = 1.0;
-    /** Highest pitch: twice the playback rate, an octave higher and half as long (ADR-0210). */
+    /** Highest pitch: twice the playback rate, an octave higher and half as long (ADR-0211). */
     public static final double MAX_PITCH = 2.0;
-    /** Cutoff of no low-pass filter, the default: every frequency passes (ADR-0210). */
+    /** Cutoff of no low-pass filter, the default: every frequency passes (ADR-0211). */
     public static final double NO_LOW_PASS = Double.POSITIVE_INFINITY;
-    /** Default near distance of the positional sounds, in meters: full gain within it (ADR-0210). */
+    /** Default near distance of the positional sounds, in meters: full gain within it (ADR-0211). */
     public static final double DEFAULT_NEAR_DISTANCE = 5.0;
-    /** Default far distance of the positional sounds, in meters: silent from it, full pan at it (ADR-0210). */
+    /** Default far distance of the positional sounds, in meters: silent from it, full pan at it (ADR-0211). */
     public static final double DEFAULT_FAR_DISTANCE = 20.0;
 
     /** Name of the variant set argument. */
@@ -248,7 +248,7 @@ public final class Audio
 
     /**
      * Plays a short sound as {@link #play(ShortSound, int)} does, through an emitter: the voice starts with the pan,
-     * the pitch and the distance factor of the emitter, and follows its changes while it plays (ADR-0210).
+     * the pitch and the distance factor of the emitter, and follows its changes while it plays (ADR-0211).
      *
      * @param sound The sound, not released (never {@code null}).
      * @param priority The priority of the voice, from {@link #MIN_PRIORITY} to {@link #MAX_PRIORITY}.
@@ -305,7 +305,7 @@ public final class Audio
     }
 
     /**
-     * Plays a random variant set as {@link #play(VariantSet, int)} does, through an emitter (ADR-0210).
+     * Plays a random variant set as {@link #play(VariantSet, int)} does, through an emitter (ADR-0211).
      *
      * @param set The random set, of which no variant is released (never {@code null}).
      * @param priority The priority of the voice, from {@link #MIN_PRIORITY} to {@link #MAX_PRIORITY}.
@@ -367,7 +367,7 @@ public final class Audio
 
     /**
      * Plays a variant set of either kind as {@link #play(VariantSet, int, int[])} does, through an emitter: every
-     * voice started follows it (ADR-0210).
+     * voice started follows it (ADR-0211).
      *
      * @param set The set, of which no sound is released (never {@code null}).
      * @param priority The priority of the voices, from {@link #MIN_PRIORITY} to {@link #MAX_PRIORITY}.
@@ -432,7 +432,7 @@ public final class Audio
 
     /**
      * Plays a long sound as {@link #play(LongSound)} does, through an emitter: the voice starts with the pan, the pitch
-     * and the distance factor of the emitter, and follows its changes while it plays (ADR-0210).
+     * and the distance factor of the emitter, and follows its changes while it plays (ADR-0211).
      *
      * @param sound The sound, not released and not playing (never {@code null}).
      * @param emitter The emitter, which this system then updates, {@code null} for none.
@@ -575,7 +575,7 @@ public final class Audio
 
     /**
      * Sets the position of the listener, normally the center of the camera, set at each update; every voice of a
-     * positional emitter gets its new pan and gain at once (ADR-0033, ADR-0210).
+     * positional emitter gets its new pan and gain at once (ADR-0033, ADR-0211).
      *
      * @param x The horizontal position, in meters of the world ({@code 0} by default).
      * @param y The vertical position, in meters of the world, Y up ({@code 0} by default).
@@ -612,7 +612,7 @@ public final class Audio
      * Sets the range of the positional sounds; every voice of a positional emitter gets its new pan and gain at once.
      * Within the near distance of the listener, a positional sound plays at full gain; its gain then falls linearly to
      * {@code 0} at the far distance, and stays {@code 0} beyond; its pan reaches a side at a horizontal offset of the
-     * far distance (ADR-0210).
+     * far distance (ADR-0211).
      *
      * @param near The near distance, in meters, finite and not negative ({@link #DEFAULT_NEAR_DISTANCE} by default).
      * @param far The far distance, in meters, finite and above {@code near} ({@link #DEFAULT_FAR_DISTANCE} by default).
