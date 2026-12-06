@@ -250,6 +250,18 @@ public abstract class RenderBackendContract
     }
 
     /**
+     * Tells whether the backend counts its draw calls ({@link RenderBackend#getDrawCalls()}, ADR-0215). A backend that
+     * draws nothing keeps the default method, which returns {@code -1}: its binding returns {@code false}, and the
+     * suite checks that value.
+     *
+     * @return {@code true} by default.
+     */
+    protected boolean isCounted()
+    {
+        return true;
+    }
+
+    /**
      * Tells whether the frames the backend captures are the pixels its render commands drew. A binding over a fake
      * graphics library, which captures without drawing, returns {@code false}: the suite checks the rules of the
      * capture, and the checks of the pixels are then reported as skipped.
@@ -745,6 +757,43 @@ public abstract class RenderBackendContract
         assertEquals(1, commands.getEntry(0));
         assertEquals(10.0F, commands.getX(0));
         assertThrows(IllegalArgumentException.class, () -> backend.present(null));
+    }
+
+    /**
+     * The draw calls of the last present: {@code 0} before the first present and for an empty frame, between one and
+     * the number of entries for a frame of one texture, {@code 0} for entries whose texture is released; {@code -1}
+     * at any time for a backend that does not count them (ADR-0215, REQ-DEBUG-002).
+     */
+    @Test
+    void testDrawCalls()
+    {
+        final RenderBackend backend = createBackend();
+        final int none = isCounted() ? 0 : -1;
+        assertEquals(none, backend.getDrawCalls());
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+
+        backend.present(commands);
+        assertEquals(none, backend.getDrawCalls());
+
+        final TextureStore store = backend.getTextureStore();
+        final int texture = texture(store, DESTINATION);
+        commands.add(texture, 0, 0, 1, 1).position(1.0F, 1.0F);
+        commands.add(texture, 0, 0, 1, 1).position(3.0F, 1.0F);
+        commands.add(texture, 0, 0, 1, 1).position(5.0F, 1.0F);
+        backend.present(commands);
+        final int calls = backend.getDrawCalls();
+        if (isCounted())
+        {
+            assertTrue(calls >= 1 && calls <= commands.size(), "Draw calls: " + calls);
+        }
+        else
+        {
+            assertEquals(-1, calls);
+        }
+
+        store.release(texture);
+        backend.present(commands);
+        assertEquals(none, backend.getDrawCalls());
     }
 
     /**

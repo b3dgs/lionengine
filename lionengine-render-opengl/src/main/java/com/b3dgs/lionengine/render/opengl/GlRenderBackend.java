@@ -108,6 +108,8 @@ public final class GlRenderBackend implements RenderBackend
     private final GlStages stages;
     /** Capture of the presented frames. */
     private final GlCapture capture = new GlCapture();
+    /** Draw calls of the last present. */
+    private int drawCalls;
 
     /**
      * Creates the backend of a platform.
@@ -228,6 +230,7 @@ public final class GlRenderBackend implements RenderBackend
         final int current = context.getGeneration();
         final int surfaceWidth = platform.getSurfaceWidth();
         final int surfaceHeight = platform.getSurfaceHeight();
+        drawCalls = 0;
         if (current > 0)
         {
             final Gl gl = context.getGl();
@@ -240,8 +243,24 @@ public final class GlRenderBackend implements RenderBackend
                           surfaceWidth,
                           surfaceHeight,
                           current);
+            drawCalls = sprites.getDrawCalls();
         }
         capture.presented(current, surfaceWidth, surfaceHeight);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A GPU backend: one {@code glDrawElements} per batch of quads, the batch being drawn at each change of texture,
+     * blend mode or viewport and when it is full; the passes of the presentation are not counted; {@code 0} after a
+     * present without context.
+     * </p>
+     */
+    @Override
+    public int getDrawCalls()
+    {
+        return drawCalls;
     }
 
     /**
