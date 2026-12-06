@@ -40,7 +40,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend of the AWT platform (ADR-0006, ADR-0022, ADR-0026, ADR-0033, ADR-0043, ADR-0046, ADR-0047, ADR-0127,
- * ADR-0131, ADR-0199, REQ-SPRITE-010, REQ-FE-003, REQ-FE-004, REQ-PLATFORM-001, REQ-FILTER-001, REQ-FILTER-005).
+ * ADR-0131, ADR-0199, ADR-0209, REQ-SPRITE-010, REQ-FE-003, REQ-FE-004, REQ-PLATFORM-001, REQ-FILTER-001,
+ * REQ-FILTER-005, REQ-FILTER-009).
  *
  * <p>
  * Created for a platform that has the {@link AwtSurface} capability ({@code platform-awt}), then attached to it before
@@ -48,7 +49,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * black, with nearest-neighbor sampling; then it scales that image to the canvas with the presentation geometry of the
  * platform, in device pixels (ADR-0043), with the scaling filter of the effective chain, and fills the rest of the
  * canvas with black. A tinted entry
- * copies its source rectangle on the CPU; an entry whose texture is not alive draws nothing. Before the window is
+ * copies its source rectangle on the CPU; an entry whose texture is not alive draws nothing. An effect stage of the
+ * buffer runs the {@link com.b3dgs.lionengine.render.CpuFilter} of its filter on the logical frame between the entries
+ * of two layers, and is skipped when its filter has none (ADR-0209). Before the window is
  * shown, only the logical frame is drawn. A capture copies the logical frame, or draws it again as presented into
  * an image of the surface size ({@link #capture(FrameSource, int[])}).
  * </p>
@@ -128,8 +131,8 @@ public final class AwtRenderBackend implements RenderBackend
         }
         this.platform = platform;
         canvas = surface.getCanvas();
-        frame = new AwtFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
         filters = new AwtFilters(platform.getLogicalWidth(), platform.getLogicalHeight());
+        frame = new AwtFrame(platform.getLogicalWidth(), platform.getLogicalHeight(), filters);
         capture = new AwtCapture(canvas, filters, BARS, platform.getLogicalWidth(), platform.getLogicalHeight());
     }
 

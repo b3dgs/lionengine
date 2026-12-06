@@ -194,6 +194,8 @@ public final class FakeGl implements Gl
     private final List<BufferCall> bufferCalls = new ArrayList<>();
     /** Recorded reads of pixels. */
     private final List<Read> reads = new ArrayList<>();
+    /** Texture attached to each framebuffer, by framebuffer name. */
+    private final Map<Integer, Integer> attachments = new HashMap<>();
     /** Types of the vertex attributes. */
     private final int[] attributeTypes = new int[ATTRIBUTES];
     /** Components of the vertex attributes. */
@@ -541,6 +543,17 @@ public final class FakeGl implements Gl
     public int getFramebuffer()
     {
         return framebuffer;
+    }
+
+    /**
+     * Returns the texture attached to a framebuffer.
+     *
+     * @param name The framebuffer name.
+     * @return The texture name, {@code 0} if none was attached.
+     */
+    public int getAttachment(int name)
+    {
+        return attachments.getOrDefault(Integer.valueOf(name), Integer.valueOf(0)).intValue();
     }
 
     /**
@@ -1002,7 +1015,7 @@ public final class FakeGl implements Gl
     @Override
     public void glFramebufferTexture2D(int target, int attachment, int textureTarget, int name, int level)
     {
-        // The attachment is not tracked.
+        attachments.put(Integer.valueOf(framebuffer), Integer.valueOf(name));
     }
 
     @Override

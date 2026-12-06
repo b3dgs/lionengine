@@ -34,12 +34,14 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * <p>
  * The entries are drawn by ascending layer, then submission order, as quads of {@link GlQuads}, in batches of at most
  * {@link #BATCH_QUADS} quads that share a texture, a viewport and a blend mode; each viewport clips its entries with
- * the scissor test. The fragment shader gives the source color premultiplied by its opacity, and each blend mode is
- * one blend function, set when the mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)},
- * {@link BlendMode#ADDITIVE} {@code (ONE, ONE)}, {@link BlendMode#MULTIPLY}
- * {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry whose texture is not alive, or
- * whose source rectangle has no part inside its texture, draws nothing. The program, the buffers and the target are
- * made at the first frame of each context. A frame allocates nothing. Thread: the thread of the context.
+ * the scissor test. The effect stages of the buffer run between the entries of two layers ({@link GlStages}, ADR-0209):
+ * the batch is drawn first, and the state of the sprite program is set again after an effect that ran. The fragment
+ * shader gives the source color premultiplied by its opacity, and each blend mode is one blend function, set when the
+ * mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)}, {@link BlendMode#ADDITIVE} {@code (ONE,
+ * ONE)}, {@link BlendMode#MULTIPLY} {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry
+ * whose texture is not alive, or whose source rectangle has no part inside its texture, draws nothing. The program, the
+ * buffers and the target are made at the first frame of each context. A frame allocates nothing. Thread: the thread of
+ * the context.
  * </p>
  *
  * <p>
@@ -201,14 +203,16 @@ final class GlSprites
     }
 
     /**
-     * Draws the entries of a buffer on the cleared logical frame.
+     * Draws the entries of a buffer on the cleared logical frame, and runs its stages between the entries of two
+     * layers.
      *
      * @param gl The binding.
      * @param commands The render commands.
      * @param textures The textures.
      * @param current The generation of the current context (positive).
+     * @param stages The stages of the buffer, their chain begun.
      */
-    void draw(Gl gl, CommandBuffer commands, GlTextures textures, int current)
+    void draw(Gl gl, CommandBuffer commands, GlTextures textures, int current, GlStages stages)
     {
         prepare(gl, current);
         begin(gl);
@@ -216,15 +220,45 @@ final class GlSprites
         drawable = false;
         viewportWidth = -1;
         drawCalls = 0;
+        stages.begin(commands);
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
         {
             commands.read(rank, command);
+            if (stages.isDue(command.getLayer()))
+            {
+                flush(gl);
+                if (stages.run(gl, commands, frame, command.getLayer()))
+                {
+                    restore(gl);
+                }
+            }
             add(gl, textures, current);
         }
         flush(gl);
+        stages.run(gl, commands, frame, GlStages.LAST);
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glDisable(GlValues.BLEND);
+    }
+
+    /**
+     * Sets the state of the sprite program again after an effect: the frame, blending with the function of the batch,
+     * the program, the buffers and the texture unit; the next entry binds its texture and its viewport again.
+     *
+     * @param gl The binding.
+     */
+    private void restore(Gl gl)
+    {
+        frame.bind(gl);
+        gl.glDisable(GlValues.SCISSOR_TEST);
+        gl.glEnable(GlValues.BLEND);
+        blendFunction(gl, blend);
+        gl.glUseProgram(program);
+        gl.glActiveTexture(GlValues.TEXTURE0);
+        bindBuffers(gl);
+        texture = NO_TEXTURE;
+        drawable = false;
+        viewportWidth = -1;
     }
 
     /**

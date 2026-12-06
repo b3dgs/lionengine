@@ -1049,6 +1049,61 @@ final class GlRenderBackendTest
     }
 
     /**
+     * An effect stage draws the batch before it, runs the passes of its filter from the logical frame into a target of
+     * the logical size, copies the result into the frame inside its viewport with the scissor test and without
+     * blending, then the sprite program draws the next layers with blending again; an effect whose filter is not
+     * registered draws nothing (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffect()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+        platform.attach(backend);
+        final int texture = backend.getTextureStore().create(4, 4, new int[16]);
+        commands.add(texture, 0, 0, 4, 4);
+        commands.add(texture, 0, 0, 4, 4).layer(1);
+        commands.effect(1, new OutputFilter("game:unknown", FilterKind.POST));
+        commands.setViewport(new Viewport(10, 20, 30, 40));
+        commands.effect(0, GLOW);
+
+        backend.present(commands);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        final int sprites = draws.get(0).framebuffer();
+        assertEquals(GlValues.TRIANGLES, draws.get(0).mode());
+        final FakeGl.Draw pass = draws.get(1);
+        assertEquals(GlValues.TRIANGLE_STRIP, pass.mode());
+        assertNotEquals(sprites, pass.framebuffer());
+        assertNull(pass.scissor());
+        assertFalse(pass.blend());
+        assertArrayEquals(new int[]
+        {
+            0, 0, WIDTH, HEIGHT
+        }, pass.viewport());
+        final FakeGl.Draw copy = draws.get(2);
+        assertEquals(sprites, copy.framebuffer());
+        assertEquals(gl.getAttachment(pass.framebuffer()), copy.texture());
+        assertArrayEquals(new int[]
+        {
+            10, HEIGHT - 60, 30, 40
+        }, copy.scissor());
+        assertFalse(copy.blend());
+        final FakeGl.Draw next = draws.get(3);
+        assertEquals(GlValues.TRIANGLES, next.mode());
+        assertEquals(sprites, next.framebuffer());
+        assertTrue(next.blend());
+        assertArrayEquals(new int[]
+        {
+            0, 0, WIDTH, HEIGHT
+        }, next.scissor());
+        assertEquals(GlValues.TRIANGLE_STRIP, draws.get(4).mode());
+        assertEquals(0, draws.get(4).framebuffer());
+        assertEquals(5, draws.size());
+    }
+
+    /**
      * A steady frame allocates nothing (ADR-0030).
      */
     @Test
@@ -1063,6 +1118,7 @@ final class GlRenderBackendTest
         {
             commands.add(texture, 0, 0, 4, 4).position((float) i, (float) i).layer(i % 2);
         }
+        commands.effect(0, GLOW);
         gl.setRecording(false);
 
         final long allocated = AllocationMeasure.steadyState(() ->

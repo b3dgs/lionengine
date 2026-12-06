@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * tint channel over 255 (the scale rounded to single precision) and truncated. A {@link BlendMode#NORMAL} entry is
  * drawn over the frame with the source-over composite of its opacity; the composites of the last
  * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
- * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}.
+ * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. The stages of the buffer run
+ * between the entries of two layers through {@link AwtEffects} (ADR-0209).
  * </p>
  *
  * <p>
@@ -90,6 +91,8 @@ final class AwtFrame
     private final int height;
     /** Blending of the entries whose mode is not {@link BlendMode#NORMAL}. */
     private final AwtBlend blend;
+    /** Stages run between the entries of two layers. */
+    private final AwtEffects effects;
     /** Opacities of {@link #composites}. */
     private final float[] opacities = new float[MAX_COMPOSITES];
     /** Composite of each opacity of {@link #opacities}, the first {@link #composited} entries. */
@@ -118,12 +121,14 @@ final class AwtFrame
      *
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
+     * @param filters The filters of the backend, for the effect stages.
      */
-    AwtFrame(int width, int height)
+    AwtFrame(int width, int height, AwtFilters filters)
     {
         this.width = width;
         this.height = height;
         blend = new AwtBlend(width, height);
+        effects = new AwtEffects(filters, width, height);
         image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
@@ -132,8 +137,8 @@ final class AwtFrame
     }
 
     /**
-     * Draws the entries of a buffer on the cleared frame, by ascending layer, then submission order. An entry whose
-     * texture is not alive draws nothing.
+     * Draws the entries of a buffer on the cleared frame, by ascending layer, then submission order, and runs its
+     * stages between the entries of two layers (ADR-0209). An entry whose texture is not alive draws nothing.
      *
      * @param commands The render commands.
      * @param textures The textures.
@@ -145,10 +150,12 @@ final class AwtFrame
         graphics.clearRect(0, 0, width, height);
         clipWidth = -1;
         drawn = 0;
+        effects.begin(commands);
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
         {
             commands.read(rank, command);
+            effects.runBefore(command.getLayer(), image);
             final BufferedImage texture = textures.getImage(command.getTexture());
             if (texture != null)
             {
@@ -156,6 +163,7 @@ final class AwtFrame
                 drawn++;
             }
         }
+        effects.runRest(image);
     }
 
     /**

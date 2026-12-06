@@ -125,6 +125,22 @@ final class AwtFilters
     }
 
     /**
+     * Returns the CPU implementation of the filter of an effect stage (ADR-0209).
+     *
+     * @param filter The filter of the effect, a custom post filter.
+     * @return The CPU implementation, {@code null} if the filter is not supported: not registered, of another kind, or
+     *         without a CPU implementation.
+     */
+    CpuFilter getEffect(OutputFilter filter)
+    {
+        if (isSupported(filter))
+        {
+            return cpuFilters.get(filter.id());
+        }
+        return null;
+    }
+
+    /**
      * Returns the values of the parameters of a filter.
      *
      * @param filter The filter (not {@code null}).
