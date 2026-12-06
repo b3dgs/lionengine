@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 /**
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
- * the listener (REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-006, ADR-0198, ADR-0201, ADR-0203).
+ * the listener, and the values of the value widgets (REQ-UI-001 to REQ-UI-006, ADR-0198, ADR-0201, ADR-0203, ADR-0207).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -76,9 +76,20 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
+ * Value widgets (ADR-0207): a direction across the axis of the page, without a link of the focused widget for it, goes
+ * to the focused widget instead of moving the focus: {@link Direction#LEFT} and {@link Direction#RIGHT} flip a
+ * {@link Toggle} (on the step of their press only), go to the previous or next value of a {@link Choice} (wrapping),
+ * and change a {@link Slider} by one step (clamped); the repeat of a held direction stops at the first move that
+ * changes nothing. {@code confirm} and a press and release of the pointer flip a toggle and go to the next value of a
+ * choice. A press on a slider sets its value at the pointer, and the value follows the pointer while the primary button
+ * is held and the pointer inside the frame, the step of the release included.
+ * </p>
+ *
+ * <p>
  * Listener ({@link #setListener(UiListener)}, one per screen): told during the update of each move of the focus by a
- * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation
- * ({@link UiListener#onActivated(Widget)}, after the page of a button is opened), and of {@code back} on the only page.
+ * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation of a button
+ * ({@link UiListener#onActivated(Widget)}, after the page of a button is opened), of each change of a value by the
+ * player ({@link UiListener#onChanged(Widget)}, once per change), and of {@code back} on the only page.
  * A focus given by a hovering mouse is told as a move; a focus given by a press, an opening or a {@code back} is not.
  * It may change the widgets, open and close pages, or close the screen: the update reads the top page again after each
  * call and stops once the screen is closed.
@@ -94,7 +105,11 @@ import com.b3dgs.lionengine.render.TextureStore;
  * command of its texture of one white pixel tinted with the fill color, whose alpha is the opacity (ADR-0197). The
  * state is {@link WidgetState#DISABLED} for a disabled widget, {@link WidgetState#PRESSED} for the captured widget
  * while the pointer is over it, {@link WidgetState#FOCUSED} for the focus of the page while it is shown,
- * {@link WidgetState#NORMAL} otherwise. Updating and drawing allocate nothing (ADR-0019).
+ * {@link WidgetState#NORMAL} otherwise. A slider draws its track then its knob on the layer of the fills, after its
+ * fill ({@link Slider}). When the theme has value markers ({@link UiTheme#hasMarkers()}), a value widget drawn focused
+ * or pressed has a {@code <} whose right edge is {@code 5 * scale} pixels left of its value text and a {@code >} whose
+ * left edge is {@code 5 * scale} pixels right of it, in the marker color, on the layer of the texts. Updating and
+ * drawing allocate nothing (ADR-0019).
  * </p>
  *
  * <p>
@@ -114,6 +129,12 @@ public final class UiScreen implements AutoCloseable
     /** Default interval between two repeats of a held direction, in seconds. */
     public static final double DEFAULT_REPEAT_INTERVAL = 0.1;
 
+    /** Marker drawn before the value text of a focused value widget. */
+    private static final String MARKER_BEFORE = "<";
+    /** Marker drawn after the value text of a focused value widget. */
+    private static final String MARKER_AFTER = ">";
+    /** Distance between a value text and its markers, in pixels at scale {@code 1}. */
+    private static final int MARKER_GAP = 5;
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Screen is closed";
     /** Listener of a screen without listener. */
@@ -342,7 +363,7 @@ public final class UiScreen implements AutoCloseable
         if (direction != null && moves > 0)
         {
             focusShown = true;
-            moveFocus(direction, moves);
+            moveFocus(direction, moves, repeat.isPressed());
         }
         if (input.isConfirmPressed())
         {
@@ -456,6 +477,16 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
+     * Tells the listener that the player changed the value of a widget.
+     *
+     * @param widget The widget.
+     */
+    void changed(Widget widget)
+    {
+        listener.onChanged(widget);
+    }
+
+    /**
      * Checks that the screen is not closed.
      *
      * @throws IllegalStateException If the screen is closed.
@@ -533,24 +564,54 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Moves the focus of the top page in a direction, as many times as the repeat says, telling the listener of each
-     * move; stops at the first move that does not change the focus.
+     * Moves the focus of the top page in a direction, or changes the value of its focused widget across the axis, as
+     * many times as the repeat says, telling the listener of each move or change; stops at the first that changes
+     * nothing.
      *
      * @param direction The active direction.
      * @param moves The number of moves.
+     * @param pressed {@code true} if the direction was pressed in this step: its first move is the move of the press.
      */
-    private void moveFocus(Direction direction, int moves)
+    private void moveFocus(Direction direction, int moves, boolean pressed)
     {
         boolean moving = true;
         for (int i = 0; i < moves && moving && !closed; i++)
         {
             final Page page = getPage();
-            moving = page != null && page.move(direction);
-            if (moving)
+            moving = page != null && move(page, direction, pressed && i == 0);
+        }
+    }
+
+    /**
+     * Moves the focus of a page in a direction, or changes the value of its focused widget when the direction is across
+     * the axis and the widget has no link for it, and tells the listener.
+     *
+     * @param page The top page.
+     * @param direction The direction.
+     * @param pressed {@code true} for the move of the press of the direction.
+     * @return {@code true} if the focus or the value changed.
+     */
+    private boolean move(Page page, Direction direction, boolean pressed)
+    {
+        final Widget focus = page.getFocus();
+        final boolean changed;
+        if (focus != null && focus.getLink(direction) == null && page.isAcross(direction))
+        {
+            changed = focus.shift(direction, pressed);
+            if (changed)
+            {
+                listener.onChanged(focus);
+            }
+        }
+        else
+        {
+            changed = page.move(direction);
+            if (changed)
             {
                 listener.onFocused(page.getFocus());
             }
         }
+        return changed;
     }
 
     /**
@@ -599,6 +660,7 @@ public final class UiScreen implements AutoCloseable
         {
             press(over, hover);
         }
+        drag(input);
         if (!closed && input.isPrimaryReleased())
         {
             release(over);
@@ -685,6 +747,33 @@ public final class UiScreen implements AutoCloseable
     {
         final boolean present = !closed && over != null;
         return present && over.isFocusable() && over.getPage() == getPage();
+    }
+
+    /**
+     * Sets the value of the captured widget at the pointer while the primary button is pressed, held or released in
+     * this step and the pointer inside the frame, and tells the listener of a change.
+     *
+     * @param input The input of the step.
+     */
+    private void drag(UiInput input)
+    {
+        final Widget target = captured;
+        if (!closed && target != null && isDragging(input) && target.drag(input.getPointerX(), theme))
+        {
+            listener.onChanged(target);
+        }
+    }
+
+    /**
+     * Tells whether the pointer of a step drags: inside the frame, the primary button pressed, held or released.
+     *
+     * @param input The input of the step.
+     * @return {@code true} if the captured widget follows the pointer in this step.
+     */
+    private static boolean isDragging(UiInput input)
+    {
+        final boolean primary = input.isPrimaryPressed() || input.isPrimaryHeld() || input.isPrimaryReleased();
+        return primary && input.isPointerInside();
     }
 
     /**
@@ -811,7 +900,54 @@ public final class UiScreen implements AutoCloseable
         final int top = y + Math.floorDiv(height - font.getLineHeight() * scale, 2);
         final int left = x + padding;
         final int right = x + width - padding;
+        if (widget instanceof final Slider slider)
+        {
+            renderSlider(commands, slider, top);
+        }
+        final CharSequence value = widget.getValueText();
         font.draw(commands, widget.getLabel(), left, top, TextAlign.LEFT, scale, color);
-        font.draw(commands, widget.getValueText(), right, top, TextAlign.RIGHT, scale, color);
+        font.draw(commands, value, right, top, TextAlign.RIGHT, scale, color);
+        if (theme.hasMarkers() && widget.hasValueMarkers() && isHighlighted(state))
+        {
+            final int gap = MARKER_GAP * scale;
+            final int before = right - font.getWidth(value, scale) - gap;
+            final int after = right + gap;
+            final int marker = theme.getMarkerColor();
+            font.draw(commands, MARKER_BEFORE, before, top, TextAlign.RIGHT, scale, marker);
+            font.draw(commands, MARKER_AFTER, after, top, TextAlign.LEFT, scale, marker);
+        }
+    }
+
+    /**
+     * Tells whether a state is drawn with the value markers.
+     *
+     * @param state The state.
+     * @return {@code true} for {@link WidgetState#FOCUSED} and {@link WidgetState#PRESSED}.
+     */
+    private static boolean isHighlighted(WidgetState state)
+    {
+        return state == WidgetState.FOCUSED || state == WidgetState.PRESSED;
+    }
+
+    /**
+     * Adds the track and the knob of a slider on the layer of the fills.
+     *
+     * @param commands The command buffer.
+     * @param slider The slider.
+     * @param top The top of its texts, the top of the knob.
+     */
+    private void renderSlider(CommandBuffer commands, Slider slider, int top)
+    {
+        final int scale = theme.getScale();
+        final int trackX = slider.getTrackX();
+        final int trackWidth = slider.getTrackWidth(theme);
+        final int trackY = slider.getY() + Math.floorDiv(slider.getHeight() - scale, 2);
+        shapes.color(theme.getTrackColor())
+              .fillRectangle(commands, (float) trackX, (float) trackY, (float) trackWidth, (float) scale);
+        final int knobWidth = theme.getKnobWidth() * scale;
+        final int knobX = trackX + slider.getKnobOffset(trackWidth) - Math.floorDiv(knobWidth, 2);
+        final int knobHeight = theme.getFont().getLineHeight() * scale;
+        shapes.color(theme.getKnobColor())
+              .fillRectangle(commands, (float) knobX, (float) top, (float) knobWidth, (float) knobHeight);
     }
 }

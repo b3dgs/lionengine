@@ -49,6 +49,8 @@ final class DirectionRepeat
     private double heldSeconds;
     /** The number of repeats made since the press of the active direction. */
     private long repeats;
+    /** {@code true} if the active direction was pressed in the last step read. */
+    private boolean pressedStep;
 
     /**
      * Creates the repeat, with no direction active.
@@ -121,6 +123,7 @@ final class DirectionRepeat
             held[i] = down;
         }
         int moves = 0;
+        pressedStep = pressed != null;
         if (pressed != null)
         {
             active = pressed;
@@ -150,6 +153,17 @@ final class DirectionRepeat
     Direction getActive()
     {
         return active;
+    }
+
+    /**
+     * Tells whether the active direction was pressed in the last step read: its first move is the move of the press,
+     * the others are repeats.
+     *
+     * @return {@code true} if the active direction was first held in the last step read.
+     */
+    boolean isPressed()
+    {
+        return pressedStep;
     }
 
     /**
