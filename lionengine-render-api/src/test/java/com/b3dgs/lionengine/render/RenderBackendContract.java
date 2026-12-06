@@ -36,14 +36,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
- * ADR-0131, ADR-0135, ADR-0196, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
+ * ADR-0131, ADR-0135, ADR-0196, ADR-0197, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
  * REQ-FILTER-006, REQ-FILTER-007).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
  * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels. What a backend draws is checked by its own
- * tests; this suite checks what every backend shares, and the pixels of the blend modes when the binding can read the
- * frame its backend draws ({@link #readFrame(RenderBackend)}). A GPU backend reads the shaders of the suite,
+ * tests; this suite checks what every backend shares, and the pixels of the blend modes and of the drawn primitives of
+ * {@link Shapes} when the binding can read the frame its backend draws ({@link #readFrame(RenderBackend)}). A GPU backend reads the shaders of the suite,
  * {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created
  * with.
  * </p>
@@ -107,6 +107,47 @@ public abstract class RenderBackendContract
         },
         {
             0x406080, 0x203040, 0x404840, 0x304860
+        }
+    };
+
+    /** Color of the shapes checked: opaque green, whose channels every tint keeps exactly. */
+    private static final int SHAPE = 0xFF00FF00;
+    /** Translucent color of the shapes checked. */
+    private static final int HALF_SHAPE = 0x8020C0FF;
+    /** Filled rectangle checked: x, y, width, height. */
+    private static final double[] FILLED_RECTANGLE =
+    {
+        10.0, 10.0, 12.0, 8.0
+    };
+    /** Rectangle outline checked: x, y, width, height, line width. */
+    private static final double[] OUTLINE =
+    {
+        30.25, 10.6, 14.5, 11.2, 2.0
+    };
+    /** Filled circle checked: x, y, radius. */
+    private static final double[] DISC =
+    {
+        70.0, 20.0, 9.5
+    };
+    /** Circle outline checked: x, y, radius, line width. */
+    private static final double[] RING =
+    {
+        100.5, 20.5, 10.0, 2.5
+    };
+    /** Lines checked, horizontal, vertical and diagonal: x1, y1, x2, y2, width. */
+    private static final double[][] LINES =
+    {
+        {
+            120.0, 15.5, 150.0, 15.5, 1.0
+        },
+        {
+            160.3, 8.0, 160.3, 30.0, 3.0
+        },
+        {
+            180.2, 30.3, 215.7, 9.1, 2.2
+        },
+        {
+            230.6, 6.4, 241.9, 33.3, 1.0
         }
     };
 
@@ -702,6 +743,151 @@ public abstract class RenderBackendContract
 
         assertEquals(pixel(frame, 1, 0), pixel(frame, 0, 0));
         assertEquals(BLENDED[0][2], pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+    }
+
+    /**
+     * Each shape covers the pixels of the pixel-center rule, exactly, with its color; the other pixels keep the color
+     * under them; a pixel whose center lies on an edge of a diagonal line may go either way (ADR-0197, REQ-SPRITE-015).
+     */
+    @Test
+    void testShapePixels()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        try (Shapes shapes = new Shapes(store))
+        {
+            shapes.color(SHAPE).layer(1);
+            shapes.fillRectangle(commands,
+                                 (float) FILLED_RECTANGLE[0],
+                                 (float) FILLED_RECTANGLE[1],
+                                 (float) FILLED_RECTANGLE[2],
+                                 (float) FILLED_RECTANGLE[3]);
+            shapes.width((float) OUTLINE[4])
+                  .rectangle(commands, (float) OUTLINE[0], (float) OUTLINE[1], (float) OUTLINE[2], (float) OUTLINE[3]);
+            shapes.fillCircle(commands, (float) DISC[0], (float) DISC[1], (float) DISC[2]);
+            shapes.width((float) RING[3]).circle(commands, (float) RING[0], (float) RING[1], (float) RING[2]);
+            for (final double[] line : LINES)
+            {
+                shapes.width((float) line[4])
+                      .line(commands, (float) line[0], (float) line[1], (float) line[2], (float) line[3]);
+            }
+
+            final int[] frame = presentAndRead(backend, commands);
+
+            final List<String> mismatches = new ArrayList<>();
+            for (int j = 0; j < HEIGHT; j++)
+            {
+                for (int i = 0; i < WIDTH; i++)
+                {
+                    checkShapePixel(frame, i, j, mismatches);
+                }
+            }
+            assertEquals(List.of(), mismatches);
+        }
+    }
+
+    /**
+     * Checks one pixel of {@link #testShapePixels()}.
+     *
+     * @param frame The frame.
+     * @param i The column.
+     * @param j The row.
+     * @param mismatches Receives the first mismatches.
+     */
+    private static void checkShapePixel(int[] frame, int i, int j, List<String> mismatches)
+    {
+        boolean tie = false;
+        boolean covered = ShapeReference.inRectangle(i,
+                                                     j,
+                                                     FILLED_RECTANGLE[0],
+                                                     FILLED_RECTANGLE[1],
+                                                     FILLED_RECTANGLE[2],
+                                                     FILLED_RECTANGLE[3]);
+        covered |= ShapeReference.inOutline(i, j, OUTLINE);
+        covered |= ShapeReference.inCircle(i, j, DISC[0], DISC[1], DISC[2]);
+        covered |= ShapeReference.inRing(i, j, RING);
+        for (final double[] line : LINES)
+        {
+            covered |= ShapeReference.inLine(i, j, line);
+            tie |= ShapeReference.isTie(i, j, line);
+        }
+        final int expected = (covered ? SHAPE : DESTINATION) & RGB;
+        final int actual = frame[j * WIDTH + i] & RGB;
+        if (!tie && expected != actual && mismatches.size() < 10)
+        {
+            mismatches.add(i + "," + j + ": " + hex(actual) + " not " + hex(expected));
+        }
+    }
+
+    /**
+     * A translucent or blended shape draws each pixel it covers once: every pixel of a disc, a rectangle outline and a
+     * circle outline shows the color of a square of one entry drawn with the same color and blend mode (ADR-0197).
+     */
+    @Test
+    void testShapesDrawEachPixelOnce()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final int white = texture(store, 0xFFFFFFFF);
+        background(store, commands);
+        final BlendMode[] modes =
+        {
+            BlendMode.NORMAL, BlendMode.ADDITIVE
+        };
+        try (Shapes shapes = new Shapes(store))
+        {
+            for (int row = 0; row < modes.length; row++)
+            {
+                final float top = 40.0F * row;
+                shapes.color(HALF_SHAPE).width(3.0F).layer(1).blend(modes[row]);
+                shapes.fillCircle(commands, 20.0F, top + 20.0F, 15.0F);
+                shapes.rectangle(commands, 50.0F, top + 5.0F, 30.0F, 30.0F);
+                shapes.circle(commands, 110.0F, top + 20.0F, 15.0F);
+                square(commands, white, 9, 0).position(150.0F, top + 10.0F).tint(HALF_SHAPE).blend(modes[row]);
+            }
+
+            final int[] frame = presentAndRead(backend, commands);
+
+            for (int row = 0; row < modes.length; row++)
+            {
+                final int top = 40 * row;
+                final int reference = frame[(top + 14) * WIDTH + 154] & RGB;
+                assertNotEquals(DESTINATION & RGB, reference);
+                final int[][] points =
+                {
+                    {
+                        20, top + 20
+                    },
+                    {
+                        20, top + 6
+                    },
+                    {
+                        51, top + 20
+                    },
+                    {
+                        51, top + 6
+                    },
+                    {
+                        65, top + 33
+                    },
+                    {
+                        96, top + 20
+                    },
+                    {
+                        110, top + 6
+                    }
+                };
+                for (final int[] point : points)
+                {
+                    final int actual = frame[point[1] * WIDTH + point[0]] & RGB;
+                    assertEquals(reference, actual, () -> point[0] + "," + point[1] + ": " + hex(actual));
+                }
+                assertEquals(DESTINATION & RGB, frame[(top + 20) * WIDTH + 110] & RGB);
+            }
+        }
     }
 
     /**
