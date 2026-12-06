@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import com.b3dgs.lionengine.Timer;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -58,9 +59,9 @@ final class Fighter
     /** Side faced. */
     private Facing facing = Facing.DOWN;
     /** Time left thrown back, in seconds. */
-    private double stun;
+    private final Timer stun = new Timer();
     /** Time left without damage, in seconds. */
-    private double safe;
+    private final Timer safe = new Timer();
     /** Horizontal speed of the throw at its start, in meters per second. */
     private double knockX;
     /** Vertical speed of the throw at its start, in meters per second. */
@@ -68,7 +69,7 @@ final class Fighter
     /** {@code true} if no blow throws it back while it lives. */
     private boolean steady;
     /** Time left shown struck, in seconds. */
-    private double struck;
+    private final Timer struck = new Timer();
 
     /**
      * Creates a fighter with a health of one, standing, facing down.
@@ -90,12 +91,12 @@ final class Fighter
         pose = Pose.IDLE;
         poseTime = 0.0;
         facing = Facing.DOWN;
-        stun = 0.0;
-        safe = 0.0;
+        stun.stop();
+        safe.stop();
         knockX = 0.0;
         knockY = 0.0;
         steady = false;
-        struck = 0.0;
+        struck.stop();
     }
 
     /**
@@ -117,9 +118,9 @@ final class Fighter
     void tick(double seconds)
     {
         poseTime += seconds;
-        stun = Math.max(0.0, stun - seconds);
-        safe = Math.max(0.0, safe - seconds);
-        struck = Math.max(0.0, struck - seconds);
+        stun.update(seconds);
+        safe.update(seconds);
+        struck.update(seconds);
     }
 
     /**
@@ -167,18 +168,18 @@ final class Fighter
      */
     boolean strike(int damage, double pushX, double pushY)
     {
-        final boolean landed = health > 0 && safe <= 0.0;
+        final boolean landed = health > 0 && !safe.isRunning();
         if (landed)
         {
             health = Math.max(0, health - damage);
-            struck = Tuning.STUN_TIME;
+            struck.start(Tuning.STUN_TIME, false);
             if (steady && health > 0)
             {
-                stun = 0.0;
+                stun.stop();
             }
             else
             {
-                stun = Tuning.STUN_TIME;
+                stun.start(Tuning.STUN_TIME, false);
                 knockX = pushX;
                 knockY = pushY;
                 restart(health > 0 ? Pose.HURT : Pose.DIE);
@@ -199,10 +200,10 @@ final class Fighter
         if (burnt)
         {
             health = Math.max(0, health - damage);
-            struck = Tuning.STUN_TIME;
+            struck.start(Tuning.STUN_TIME, false);
             if (health <= 0)
             {
-                stun = 0.0;
+                stun.stop();
                 restart(Pose.DIE);
             }
         }
@@ -215,7 +216,7 @@ final class Fighter
     void slay()
     {
         health = 0;
-        stun = 0.0;
+        stun.stop();
         restart(Pose.DIE);
     }
 
@@ -226,7 +227,14 @@ final class Fighter
      */
     void protect(double seconds)
     {
-        safe = seconds;
+        if (seconds > 0.0)
+        {
+            safe.start(seconds, false);
+        }
+        else
+        {
+            safe.stop();
+        }
     }
 
     /**
@@ -276,7 +284,7 @@ final class Fighter
      */
     boolean isStunned()
     {
-        return stun > 0.0;
+        return stun.isRunning();
     }
 
     /**
@@ -286,7 +294,7 @@ final class Fighter
      */
     boolean isSafe()
     {
-        return safe > 0.0;
+        return safe.isRunning();
     }
 
     /**
@@ -296,7 +304,7 @@ final class Fighter
      */
     boolean isStruck()
     {
-        return struck > 0.0;
+        return struck.isRunning();
     }
 
     /**
@@ -306,7 +314,7 @@ final class Fighter
      */
     double getSafe()
     {
-        return safe;
+        return safe.getRemaining();
     }
 
     /**
@@ -316,7 +324,7 @@ final class Fighter
      */
     double getKnockX()
     {
-        return knockX * stun / Tuning.STUN_TIME;
+        return knockX * stun.getRemaining() / Tuning.STUN_TIME;
     }
 
     /**
@@ -326,7 +334,7 @@ final class Fighter
      */
     double getKnockY()
     {
-        return knockY * stun / Tuning.STUN_TIME;
+        return knockY * stun.getRemaining() / Tuning.STUN_TIME;
     }
 
     /**
