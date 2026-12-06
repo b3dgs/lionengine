@@ -36,12 +36,12 @@ import com.b3dgs.lionengine.render.opengl.Gl;
  * <p>
  * Each method calls the desktop OpenGL function of the same name, from OpenGL 1.1 to 2.0, and the framebuffer
  * functions of OpenGL 3.0, whose entry points are those of {@code ARB_framebuffer_object} on a 2.1 context. Buffers
- * are read from their position through their address. The functions taking arrays of names call the single-name
- * functions of LWJGL once per name; the integer queries of shaders and programs give one value. Stateless: it calls
- * the context current on the calling thread.
+ * are read or written from their position, through their address. The functions taking arrays of names call the
+ * single-name functions of LWJGL once per name. The shader and program functions are those of {@link LwjglProgramGl}.
+ * Stateless: it calls the context current on the calling thread.
  * </p>
  */
-final class LwjglGl implements Gl
+final class LwjglGl extends LwjglProgramGl
 {
     /**
      * Creates the binding.
@@ -55,18 +55,6 @@ final class LwjglGl implements Gl
     public void glActiveTexture(int texture)
     {
         GL13C.glActiveTexture(texture);
-    }
-
-    @Override
-    public void glAttachShader(int program, int shader)
-    {
-        GL20C.glAttachShader(program, shader);
-    }
-
-    @Override
-    public void glBindAttribLocation(int program, int index, String name)
-    {
-        GL20C.glBindAttribLocation(program, index, name);
     }
 
     @Override
@@ -124,24 +112,6 @@ final class LwjglGl implements Gl
     }
 
     @Override
-    public void glCompileShader(int shader)
-    {
-        GL20C.glCompileShader(shader);
-    }
-
-    @Override
-    public int glCreateProgram()
-    {
-        return GL20C.glCreateProgram();
-    }
-
-    @Override
-    public int glCreateShader(int type)
-    {
-        return GL20C.glCreateShader(type);
-    }
-
-    @Override
     public void glDeleteBuffers(int count, int[] names, int offset)
     {
         for (int i = 0; i < count; i++)
@@ -157,18 +127,6 @@ final class LwjglGl implements Gl
         {
             GL30C.glDeleteFramebuffers(names[offset + i]);
         }
-    }
-
-    @Override
-    public void glDeleteProgram(int program)
-    {
-        GL20C.glDeleteProgram(program);
-    }
-
-    @Override
-    public void glDeleteShader(int shader)
-    {
-        GL20C.glDeleteShader(shader);
     }
 
     @Override
@@ -272,57 +230,21 @@ final class LwjglGl implements Gl
     }
 
     @Override
-    public String glGetProgramInfoLog(int program)
-    {
-        return GL20C.glGetProgramInfoLog(program);
-    }
-
-    @Override
-    public void glGetProgramiv(int program, int parameter, int[] values, int offset)
-    {
-        values[offset] = GL20C.glGetProgrami(program, parameter);
-    }
-
-    @Override
-    public String glGetShaderInfoLog(int shader)
-    {
-        return GL20C.glGetShaderInfoLog(shader);
-    }
-
-    @Override
-    public void glGetShaderiv(int shader, int parameter, int[] values, int offset)
-    {
-        values[offset] = GL20C.glGetShaderi(shader, parameter);
-    }
-
-    @Override
-    public int glGetUniformLocation(int program, String name)
-    {
-        return GL20C.glGetUniformLocation(program, name);
-    }
-
-    @Override
-    public void glLinkProgram(int program)
-    {
-        GL20C.glLinkProgram(program);
-    }
-
-    @Override
     public void glPixelStorei(int parameter, int param)
     {
         GL11C.glPixelStorei(parameter, param);
     }
 
     @Override
-    public void glScissor(int x, int y, int width, int height)
+    public void glReadPixels(int x, int y, int width, int height, int format, int type, Buffer pixels)
     {
-        GL11C.glScissor(x, y, width, height);
+        GL11C.nglReadPixels(x, y, width, height, format, type, MemoryUtil.memAddress(pixels));
     }
 
     @Override
-    public void glShaderSource(int shader, String source)
+    public void glScissor(int x, int y, int width, int height)
     {
-        GL20C.glShaderSource(shader, source);
+        GL11C.glScissor(x, y, width, height);
     }
 
     @Override
@@ -336,36 +258,6 @@ final class LwjglGl implements Gl
     public void glTexParameteri(int target, int parameter, int param)
     {
         GL11C.glTexParameteri(target, parameter, param);
-    }
-
-    @Override
-    public void glUniform1f(int location, float value)
-    {
-        GL20C.glUniform1f(location, value);
-    }
-
-    @Override
-    public void glUniform1i(int location, int value)
-    {
-        GL20C.glUniform1i(location, value);
-    }
-
-    @Override
-    public void glUniform2f(int location, float vx, float vy)
-    {
-        GL20C.glUniform2f(location, vx, vy);
-    }
-
-    @Override
-    public void glUniformMatrix4fv(int location, float[] values)
-    {
-        GL20C.glUniformMatrix4fv(location, false, values);
-    }
-
-    @Override
-    public void glUseProgram(int program)
-    {
-        GL20C.glUseProgram(program);
     }
 
     @Override

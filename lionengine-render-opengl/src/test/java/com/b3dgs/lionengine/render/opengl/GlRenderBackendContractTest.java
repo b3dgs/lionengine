@@ -31,9 +31,10 @@ import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * Binding of the {@link RenderBackendContract} suite on the OpenGL renderer, over a fake binding (REQ-SPRITE-010,
- * REQ-SPRITE-014, REQ-SPRITE-015, ADR-0064, ADR-0196, ADR-0197): a GPU backend, which needs the fragment shader of a custom filter. The fake
- * draws no pixel, so the pixel checks of the blend modes are skipped here; this class checks the blend function of each
- * mode instead, and the parity tests of {@code examples} and of the Android verification compare the pixels.
+ * REQ-SPRITE-014, REQ-SPRITE-015, REQ-FE-004, ADR-0064, ADR-0196, ADR-0197, ADR-0199): a GPU backend, which needs the
+ * fragment shader of a custom filter. The fake draws no pixel, so the suite checks the rules of the capture and skips
+ * the checks of the pixels; this class checks the blend function of each mode instead, and the binding of the suite on
+ * desktop OpenGL ({@code platform-lwjgl}) and the parity tests compare the pixels.
  */
 final class GlRenderBackendContractTest extends RenderBackendContract
 {
@@ -63,6 +64,15 @@ final class GlRenderBackendContractTest extends RenderBackendContract
     protected boolean isGpu()
     {
         return true;
+    }
+
+    /**
+     * The fake binding draws no pixel: a capture reads zero bytes, made opaque.
+     */
+    @Override
+    protected boolean isDrawn()
+    {
+        return false;
     }
 
     /**

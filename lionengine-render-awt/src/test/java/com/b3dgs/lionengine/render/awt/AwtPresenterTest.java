@@ -40,31 +40,19 @@ import com.b3dgs.lionengine.render.OutputFilter;
  */
 final class AwtPresenterTest
 {
-    /** Logical frame width. */
-    private static final int WIDTH = 2;
-    /** Logical frame height. */
-    private static final int HEIGHT = 2;
-    /** First color, without alpha as in the logical frame. */
-    private static final int A = 0x000000;
-    /** Second color. */
-    private static final int B = 0xFFFFFF;
-    /** Bytes tolerated for the allocation measurement itself. */
-    private static final long ALLOCATION_TOLERANCE = 1024L;
-    /** Color of the surface around the geometry. */
-    private static final int AROUND = 0x8040C0;
     /** Width of the frame of the hqx tests. */
-    private static final int HQ_WIDTH = 4;
+    static final int HQ_WIDTH = 4;
     /** Height of the frame of the hqx tests. */
-    private static final int HQ_HEIGHT = 3;
+    static final int HQ_HEIGHT = 3;
     /** Frame of the hqx tests: white, black and a red diagonal, without alpha as in the logical frame. */
-    private static final int[] HQ_FRAME =
+    static final int[] HQ_FRAME =
     {
         0x000000, 0xFFFFFF, 0xFFFFFF, 0xC04020,
         0xFFFFFF, 0xFFFFFF, 0xC04020, 0x000000,
         0xFFFFFF, 0xC04020, 0x000000, 0x000000
     };
     /** Image of {@link #HQ_FRAME} by {@code hq2x_32} of hqx (the reference C code). */
-    private static final int[] HQ2X =
+    static final int[] HQ2X =
     {
         0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020,
         0x000000, 0x1F1F1F, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020,
@@ -74,7 +62,7 @@ final class AwtPresenterTest
         0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0x301008, 0x000000, 0x000000, 0x000000
     };
     /** Image of {@link #HQ_FRAME} by {@code hq3x_32} of hqx (the reference C code). */
-    private static final int[] HQ3X =
+    static final int[] HQ3X =
     {
         0x000000, 0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
         0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020, 0xC04020,
@@ -95,6 +83,18 @@ final class AwtPresenterTest
         0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020,
         0x301008, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000
     };
+    /** Logical frame width. */
+    private static final int WIDTH = 2;
+    /** Logical frame height. */
+    private static final int HEIGHT = 2;
+    /** First color, without alpha as in the logical frame. */
+    private static final int A = 0x000000;
+    /** Second color. */
+    private static final int B = 0xFFFFFF;
+    /** Bytes tolerated for the allocation measurement itself. */
+    private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Color of the surface around the geometry. */
+    private static final int AROUND = 0x8040C0;
 
     /**
      * Creates the checkerboard logical frame {@code A B / B A}.

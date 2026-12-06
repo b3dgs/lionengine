@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -31,8 +32,9 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Render backend over OpenGL ES 2.0 or desktop OpenGL 2.1, for the platforms that give the {@link GlContext}
  * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
- * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, REQ-FE-002, REQ-SPRITE-010, REQ-PLATFORM-002,
- * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006).
+ * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, REQ-FE-002, REQ-FE-004,
+ * REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
+ * REQ-FILTER-006).
  *
  * <p>
  * Created for a platform with a {@link GlContext}, then attached to it before its start. Each
@@ -42,7 +44,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * colors multiplied by the tint, and its opacity by the alpha of the tint and its alpha; an entry whose texture is not
  * alive draws nothing. Then it clears the surface to black and draws the frame into the presentation geometry of the
  * platform, in device pixels, through the effective filter chain. Without a context current on the calling thread,
- * nothing is drawn.
+ * nothing is drawn. A capture reads the logical frame or the back buffer before the platform swaps it
+ * ({@link #capture(FrameSource, int[])}).
  * </p>
  *
  * <p>
@@ -97,6 +100,8 @@ public final class GlRenderBackend implements RenderBackend
     private final GlFilters filters;
     /** Presentation with the filter chain. */
     private final GlChain chain;
+    /** Capture of the presented frames. */
+    private final GlCapture capture = new GlCapture();
 
     /**
      * Creates the backend of a platform.
@@ -214,6 +219,8 @@ public final class GlRenderBackend implements RenderBackend
             throw new IllegalArgumentException("Commands must not be null");
         }
         final int current = context.getGeneration();
+        final int surfaceWidth = platform.getSurfaceWidth();
+        final int surfaceHeight = platform.getSurfaceHeight();
         if (current > 0)
         {
             final Gl gl = context.getGl();
@@ -222,9 +229,27 @@ public final class GlRenderBackend implements RenderBackend
                           sprites.getFrame(),
                           platform.getPresentationGeometry(),
                           platform.getEffectiveResult().effective().filters(),
-                          platform.getSurfaceWidth(),
-                          platform.getSurfaceHeight(),
+                          surfaceWidth,
+                          surfaceHeight,
                           current);
         }
+        capture.presented(current, surfaceWidth, surfaceHeight);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Reads with {@code glReadPixels} in {@code GL_RGBA} and {@code GL_UNSIGNED_BYTE}: {@link FrameSource#LOGICAL} from
+     * the render target of the logical frame, {@link FrameSource#SURFACE} from the back buffer, which the platform has
+     * not swapped yet within the render callback; the rows are flipped and the alpha dropped. The read waits for the
+     * GPU to finish the frame. The bytes are read into one direct buffer kept by the backend, grown to the largest size
+     * read.
+     * </p>
+     */
+    @Override
+    public void capture(FrameSource source, int[] target)
+    {
+        capture.capture(context, sprites.getFrame(), source, target);
     }
 }

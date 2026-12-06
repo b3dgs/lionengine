@@ -127,6 +127,16 @@ final class GlTarget
     }
 
     /**
+     * Returns the framebuffer of the target.
+     *
+     * @return The framebuffer name, {@code 0} until made.
+     */
+    int getFramebuffer()
+    {
+        return framebuffer;
+    }
+
+    /**
      * Returns the texture of the target.
      *
      * @return The texture name.

@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
@@ -149,6 +150,22 @@ final class AwtRenderBackendWindowTest
     private static BufferedImage capture(DisplayRequest request)
             throws InterruptedException, InvocationTargetException
     {
+        final Shown shown = present(request);
+        return shown == null ? null : shown.image();
+    }
+
+    /**
+     * Presents a frame whose left half is red and right half green in a window of 3 by 2 logical frames, capturing the
+     * surface after each present, stops the loop, checks the window closed, and returns the last frame as the renderer
+     * drew it with its last capture.
+     *
+     * @param request The initial display request.
+     * @return The last frame presented and its capture, {@code null} if the scale of the screen is not 1.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the resize fails.
+     */
+    private static Shown present(DisplayRequest request) throws InterruptedException, InvocationTargetException
+    {
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request, AwtRenderFixtures.SINK);
         final FrameRecorder recorder = new FrameRecorder(platform);
         final AwtRenderBackend backend = new AwtRenderBackend(recorder.attach());
@@ -161,7 +178,17 @@ final class AwtRenderBackendWindowTest
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         commands.add(backend.getTextureStore().create(WIDTH, HEIGHT, pixels), 0, 0, WIDTH, HEIGHT);
         final InboxSpy inbox = new InboxSpy();
-        final PresentingDriver driver = new PresentingDriver(inbox, () -> backend.present(commands));
+        final int[][] captured = new int[1][];
+        final PresentingDriver driver = new PresentingDriver(inbox, () ->
+        {
+            backend.present(commands);
+            final int size = platform.getSurfaceWidth() * platform.getSurfaceHeight();
+            if (captured[0] == null || captured[0].length != size)
+            {
+                captured[0] = new int[size];
+            }
+            backend.capture(FrameSource.SURFACE, captured[0]);
+        });
         final Thread game = new Thread(() -> platform.start(driver, inbox));
         game.start();
         await(driver, 3);
@@ -178,7 +205,7 @@ final class AwtRenderBackendWindowTest
         game.join(TimeUnit.NANOSECONDS.toMillis(TIMEOUT));
         assertFalse(game.isAlive());
         // The frame is read where the renderer drew it, once the loop stopped: never from the screen.
-        return checked ? recorder.getShown() : null;
+        return checked ? new Shown(recorder.getShown(), captured[0]) : null;
     }
 
     /**
@@ -224,6 +251,61 @@ final class AwtRenderBackendWindowTest
         final int edge = screen.getRGB(WIDTH / 2 + WIDTH - 1, HEIGHT);
         assertTrue((edge >> 16 & 0xFF) > 0 && (edge >> 8 & 0xFF) > 0, Integer.toHexString(edge));
         assertEquals(0xFFFF0000, screen.getRGB(WIDTH / 2 + 2, HEIGHT));
+    }
+
+    /**
+     * A capture of the surface in a real window gives the frame the renderer drew into an image of the graphics
+     * configuration of the window, within 2 units per channel, for each scaling filter and the CRT (ADR-0199,
+     * REQ-FE-004).
+     *
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the resize fails.
+     */
+    @Test
+    void testCaptureIsShown() throws InterruptedException, InvocationTargetException
+    {
+        for (final OutputFilter filter : List.of(OutputFilter.NONE,
+                                                 OutputFilter.BILINEAR,
+                                                 OutputFilter.HQ2X,
+                                                 OutputFilter.HQ3X,
+                                                 OutputFilter.CRT))
+        {
+            final Shown shown = present(new DisplayRequest(ScreenMode.WINDOWED,
+                                                           null,
+                                                           null,
+                                                           ScalingPolicy.FIT,
+                                                           List.of(filter)));
+            assumeTrue(shown != null, "Pixel checks written for a scale of 1");
+
+            final BufferedImage image = shown.image();
+            final int width = image.getWidth();
+            assertEquals(width * image.getHeight(), shown.surface().length);
+            for (int i = 0; i < shown.surface().length; i++)
+            {
+                final int expected = image.getRGB(i % width, i / width);
+                final int actual = shown.surface()[i];
+                assertEquals(0xFF, actual >>> 24);
+                for (int shift = 0; shift < 24; shift += 8)
+                {
+                    final int difference = Math.abs((expected >> shift & 0xFF) - (actual >> shift & 0xFF));
+                    final int index = i;
+                    assertTrue(difference <= 2,
+                               () -> filter + " at " + index + ": " + Integer.toHexString(actual) + " instead of "
+                                     + Integer.toHexString(expected));
+                }
+            }
+        }
+    }
+
+    /**
+     * The last frame the renderer drew, and its last capture.
+     *
+     * @param image The frame drawn, of the surface size.
+     * @param surface The capture of the surface after the same present.
+     */
+    private record Shown(BufferedImage image, int[] surface)
+    {
+        // Values only.
     }
 
     /**

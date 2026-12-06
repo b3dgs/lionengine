@@ -28,9 +28,10 @@ import java.util.List;
  * the platform before starting it, and gives its {@link TextureStore} to the modules that create textures. The
  * platform asks the backend which output filters it implements and reports the others as skipped in its effective
  * result. In the render callback of the loop, the game clears a {@link CommandBuffer}, writes the frame into it, then
- * calls {@link #present(CommandBuffer)}. As a {@link ColorCapability}, the backend tells which color effects of the
- * entries it applies per frame; an effect it does not apply is drawn as if the field kept its default, and the
- * {@code graphics} module bakes it on the CPU instead.
+ * calls {@link #present(CommandBuffer)}; it may then read the frame it presented with
+ * {@link #capture(FrameSource, int[])}, for a screenshot. As a {@link ColorCapability}, the backend tells which color
+ * effects of the entries it applies per frame; an effect it does not apply is drawn as if the field kept its default,
+ * and the {@code graphics} module bakes it on the CPU instead.
  * </p>
  *
  * <p>
@@ -123,4 +124,40 @@ public interface RenderBackend extends ColorCapability
      * @throws IllegalArgumentException If {@code commands} is {@code null}.
      */
     void present(CommandBuffer commands);
+
+    /**
+     * Reads the frame presented last into an array, on the runtime thread, after {@link #present(CommandBuffer)} and
+     * before the next one, in the same render callback (ADR-0199, REQ-FE-004): the back buffer of a GPU backend is
+     * undefined once the platform swaps it, so a capture cannot wait for a later frame. The engine never captures by
+     * itself; a GPU capture waits for the GPU to finish the frame, so a game captures on a request, not every frame.
+     *
+     * <p>
+     * The pixels are written as {@code 0xAARRGGBB} with the alpha always {@code 0xFF} (the frame is opaque), row-major
+     * from the top-left corner, the stride equal to the width of the source: the layout of the textures
+     * ({@link TextureStore#create(int, int, int[])}), so a capture is given as it is to a texture or to an image. The
+     * width and height are, for {@link FrameSource#LOGICAL}, the logical size of the platform, and for
+     * {@link FrameSource#SURFACE}, the surface size of the platform at the last present; the values after the last
+     * pixel are left unchanged. A capture changes nothing of the frame, of the filters, of their parameters or of what
+     * the next present shows. After the first capture of a source at a size, a capture allocates nothing
+     * (REQ-PERF-001).
+     * </p>
+     *
+     * <p>
+     * Implemented by {@code render-awt} and {@code render-opengl}. This default, kept by a backend that draws no pixel
+     * (the recording backend of {@code test-support}), throws {@link UnsupportedOperationException}.
+     * </p>
+     *
+     * @param source The source to read (never {@code null}).
+     * @param target The array the pixels are written to, of at least width times height values of the source (never
+     *            {@code null}); owned by the caller.
+     * @throws IllegalArgumentException If {@code source} or {@code target} is {@code null}, or {@code target} is
+     *             shorter than the source; nothing is written then.
+     * @throws IllegalStateException If no frame was presented yet, or the last present drew nothing because the context
+     *             of a GPU backend was lost and not yet recovered (ADR-0114); nothing is written then.
+     * @throws UnsupportedOperationException If the backend draws no pixel (this default).
+     */
+    default void capture(FrameSource source, int[] target)
+    {
+        throw new UnsupportedOperationException("This render backend draws no pixel to capture: " + this);
+    }
 }
