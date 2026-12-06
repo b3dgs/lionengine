@@ -56,6 +56,10 @@ final class TileBenchmarkWorld
     private static final int PLATFORM_SPACING = 4;
     /** The placement seed. */
     private static final long SEED = 0x4C49_4F4EL;
+    /** The slot of the sway system, after the hop system. */
+    private static final int SWAY_SLOT = 1600;
+    /** Objects per solid or platform object, when the scene has some. */
+    private static final int OBJECTS_PER_SOLID = 8;
 
     /** The world. */
     private final World world;
@@ -81,6 +85,10 @@ final class TileBenchmarkWorld
     private final int population;
     /** The grounded objects counted over the steps. */
     private long grounded;
+    /** The solid and platform objects. */
+    private long[] solids = new long[0];
+    /** The solid contacts counted over the steps. */
+    private long solidContacts;
 
     /**
      * Creates the scene, without objects.
@@ -120,12 +128,37 @@ final class TileBenchmarkWorld
     }
 
     /**
-     * Creates the objects in empty cells, from the seed, and flushes.
+     * Creates the objects in empty cells, from the seed, none solid, and flushes.
      *
      * @param swept {@code true} to make every second object swept.
      */
     void populate(boolean swept)
     {
+        populate(swept, false);
+    }
+
+    /**
+     * Creates the objects in empty cells, from the seed, and flushes.
+     *
+     * @param swept {@code true} to make every second object swept.
+     * @param roles {@code true} to make one object in {@value #OBJECTS_PER_SOLID} a solid or platform object without
+     *            gravity, swaying across the arena, alternately on X (a platform) and on Y (a solid).
+     */
+    void populate(boolean swept, boolean roles)
+    {
+        if (roles)
+        {
+            solids = new long[population / OBJECTS_PER_SOLID];
+            world.addSystem(s -> sway(), SWAY_SLOT);
+            collision.addSolidContactListener(new SolidContactListener()
+            {
+                @Override
+                public void onSolidContact(long object, long solid, TileSide contact)
+                {
+                    solidContacts++;
+                }
+            });
+        }
         final RandomSource random = new RandomSource(SEED);
         for (int i = 0; i < population; i++)
         {
@@ -142,7 +175,8 @@ final class TileBenchmarkWorld
             transformable.setPosition(column + 0.5, row + 0.5);
             transformable.setPreviousPosition(column + 0.5, row + 0.5);
             transformable.setSize(SIZE, SIZE);
-            movables.add(id).setVelocity(random.nextInt(2) == 0 ? -SPEED : SPEED, 0.0);
+            final Movable movable = movables.add(id);
+            movable.setVelocity(random.nextInt(2) == 0 ? -SPEED : SPEED, 0.0);
             final Gravity gravity = gravities.add(id);
             gravity.setAcceleration(GRAVITY);
             gravity.setTerminalVelocity(TERMINAL);
@@ -150,8 +184,37 @@ final class TileBenchmarkWorld
             collidable.setSize(SIZE, SIZE);
             collidable.setSwept(swept && i % 2 == 0);
             jumpables.add(id).setImpulse(HOP);
+            if (roles && i % OBJECTS_PER_SOLID == 0 && i / OBJECTS_PER_SOLID < solids.length)
+            {
+                solids[i / OBJECTS_PER_SOLID] = id;
+                setSolid(i / OBJECTS_PER_SOLID, gravity, collidable, movable);
+            }
         }
         world.flush();
+    }
+
+    /**
+     * Makes an object a solid or platform object swaying across the arena.
+     *
+     * @param index The index of the object among the solid ones.
+     * @param gravity The gravity of the object.
+     * @param collidable The collidable of the object.
+     * @param movable The movable of the object.
+     */
+    private static void setSolid(int index, Gravity gravity, Collidable collidable, Movable movable)
+    {
+        gravity.setAcceleration(0.0);
+        collidable.setSize(1.0, SIZE);
+        if (index % 2 == 0)
+        {
+            collidable.setRole(CollisionRole.PLATFORM);
+            movable.setVelocity(SPEED, 0.0);
+        }
+        else
+        {
+            collidable.setRole(CollisionRole.SOLID);
+            movable.setVelocity(SPEED, 1.0);
+        }
     }
 
     /**
@@ -172,6 +235,40 @@ final class TileBenchmarkWorld
     CollisionSystem getCollision()
     {
         return collision;
+    }
+
+    /**
+     * Returns the solid contacts counted over the steps.
+     *
+     * @return The count, positive once a solid or platform object met a mover.
+     */
+    long getSolidContacts()
+    {
+        return solidContacts;
+    }
+
+    /**
+     * Turns back the solid and platform objects at the sides of the arena.
+     */
+    private void sway()
+    {
+        for (final long id : solids)
+        {
+            final double x = transformables.get(id).getX();
+            final double y = transformables.get(id).getY();
+            final Movable movable = movables.get(id);
+            double vx = movable.getVelocityX();
+            double vy = movable.getVelocityY();
+            if (x < 2.0 && vx < 0.0 || x > side - 2.0 && vx > 0.0)
+            {
+                vx = -vx;
+            }
+            if (y < 2.0 && vy < 0.0 || y > side - 2.0 && vy > 0.0)
+            {
+                vy = -vy;
+            }
+            movable.setVelocity(vx, vy);
+        }
     }
 
     /**

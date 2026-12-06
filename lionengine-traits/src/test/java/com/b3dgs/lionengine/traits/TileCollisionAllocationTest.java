@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 
@@ -45,19 +45,21 @@ final class TileCollisionAllocationTest
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
     /**
-     * Steps of 1,000 objects pushed out of the tiles allocate nothing, with half of them swept too (ADR-0210).
+     * Steps of 1,000 objects pushed out of the tiles allocate nothing, with half of them swept too, and with one in
+     * eight a solid or platform object carrying and pushing the others too (ADR-0210).
      *
      * @param swept {@code true} to make half of the objects swept.
+     * @param roles {@code true} to make some objects solid or platform objects.
      */
     @ParameterizedTest
-    @ValueSource(booleans =
+    @CsvSource(
     {
-        false, true
+        "false, false", "true, false", "false, true", "true, true"
     })
-    void testSteadyStateAllocatesNothing(boolean swept)
+    void testSteadyStateAllocatesNothing(boolean swept, boolean roles)
     {
         final TileBenchmarkWorld scene = new TileBenchmarkWorld(OBJECTS);
-        scene.populate(swept);
+        scene.populate(swept, roles);
         for (int step = 0; step < STEPS; step++)
         {
             scene.getWorld().update(TileBenchmarkWorld.STEP);
@@ -69,6 +71,7 @@ final class TileCollisionAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(scene.getGrounded() > grounded[0], "No landing in the measured steps");
         assertEquals(OBJECTS, scene.getCollision().getTileQuery().getCount());
+        assertEquals(roles, scene.getSolidContacts() > 0);
     }
 
     /**

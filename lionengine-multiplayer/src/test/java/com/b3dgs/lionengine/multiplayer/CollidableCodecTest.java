@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.traits.Collidable;
+import com.b3dgs.lionengine.traits.CollisionRole;
 
 /**
  * Binds {@link TraitCodecContract} to the standard codec of {@link Collidable} (REQ-MP-013, ADR-0130).
@@ -36,6 +37,11 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
         {1.0, Double.POSITIVE_INFINITY, 0.0, 0.0},
         {1.0, 1.0, Double.NaN, 0.0},
         {1.0, 1.0, 0.0, Double.NEGATIVE_INFINITY}
+    };
+    /** Invalid role bytes. */
+    private static final byte[] INVALID_ROLES =
+    {
+        (byte) CollisionRole.values().length, (byte) -1
     };
 
     @Override
@@ -66,6 +72,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
         trait.setMask(~(1 << index));
         trait.setTrigger(index == 1);
         trait.setSwept(index == 2);
+        trait.setRole(CollisionRole.values()[index % CollisionRole.values().length]);
     }
 
     @Override
@@ -77,7 +84,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
     @Override
     protected int getInvalidCount()
     {
-        return INVALID.length + INVALID_RADII.length + 3;
+        return INVALID.length + INVALID_RADII.length + 3 + INVALID_ROLES.length;
     }
 
     @Override
@@ -94,6 +101,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
             writer.writeInt(1);
             writer.writeBoolean(false);
             writer.writeBoolean(false);
+            writer.writeByte((byte) 0);
         }
         else if (index < INVALID.length + INVALID_RADII.length)
         {
@@ -105,10 +113,24 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
             writer.writeInt(1);
             writer.writeBoolean(false);
             writer.writeBoolean(false);
+            writer.writeByte((byte) 0);
         }
         else if (index == INVALID.length + INVALID_RADII.length)
         {
             writer.writeByte((byte) 2);
+        }
+        else if (index >= INVALID.length + INVALID_RADII.length + 3)
+        {
+            writer.writeBoolean(false);
+            for (int i = 0; i < 4; i++)
+            {
+                writer.writeDouble(1.0);
+            }
+            writer.writeInt(1);
+            writer.writeInt(1);
+            writer.writeBoolean(false);
+            writer.writeBoolean(false);
+            writer.writeByte(INVALID_ROLES[index - INVALID.length - INVALID_RADII.length - 3]);
         }
         else
         {
@@ -125,6 +147,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
                 writer.writeBoolean(false);
             }
             writer.writeByte((byte) 2);
+            writer.writeByte((byte) 0);
         }
     }
 }

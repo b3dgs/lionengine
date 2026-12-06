@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,8 +39,8 @@ import com.b3dgs.lionengine.physics.Box;
 final class CollidableTest
 {
     /**
-     * A new or reset collidable has a box of size zero on the position, the default layer, every mask layer, and is
-     * neither a trigger nor swept.
+     * A new or reset collidable has a box of size zero on the position, the default layer, every mask layer, is
+     * neither a trigger nor swept, and has no role.
      */
     @Test
     void testResetState()
@@ -51,6 +53,7 @@ final class CollidableTest
         collidable.setMask(2);
         collidable.setTrigger(true);
         collidable.setSwept(true);
+        collidable.setRole(CollisionRole.SOLID);
         collidable.setRadius(0.75);
         collidable.setSize(1.0, 2.0);
 
@@ -64,6 +67,7 @@ final class CollidableTest
         assertEquals(2, collidable.getMask());
         assertTrue(collidable.isTrigger());
         assertTrue(collidable.isSwept());
+        assertEquals(CollisionRole.SOLID, collidable.getRole());
 
         Collidable.TYPE.reset(collidable);
 
@@ -279,5 +283,29 @@ final class CollidableTest
         assertEquals(Collidable.ALL_LAYERS, collidable.getMask());
         assertFalse(collidable.isTrigger());
         assertFalse(collidable.isSwept());
+        assertEquals(CollisionRole.NONE, collidable.getRole());
+    }
+
+    /**
+     * A {@code null} role is refused and leaves the role unchanged; the factory reads the role names in lower case.
+     */
+    @Test
+    void testRole()
+    {
+        final Collidable collidable = new Collidable();
+        collidable.setRole(CollisionRole.PLATFORM);
+
+        assertThrows(IllegalArgumentException.class, () -> collidable.setRole(null));
+        assertEquals(CollisionRole.PLATFORM, collidable.getRole());
+
+        for (final CollisionRole role : CollisionRole.values())
+        {
+            final String name = role.name().toLowerCase(Locale.ROOT);
+            final String text = "{\"width\": 1, \"height\": 1, \"role\": \"" + name + "\"}";
+            final Configuration parameters = new Configuration(new JsonReader().read(text, "test").asObject());
+            Collidable.FACTORY.read(parameters).initialize(collidable);
+
+            assertEquals(role, collidable.getRole());
+        }
     }
 }

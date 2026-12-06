@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.traits;
 
+import java.util.Locale;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
@@ -25,7 +27,8 @@ import com.b3dgs.lionengine.physics.Box;
 
 /**
  * Standard trait: the collision shape of an object, a box or a circle, its layers and the layers it collides with
- * (REQ-STD-005, REQ-STD-010, REQ-STD-014, ADR-0011, ADR-0013, ADR-0014, ADR-0030, ADR-0034, ADR-0082, ADR-0210).
+ * (REQ-STD-005, REQ-STD-010, REQ-STD-014, REQ-STD-016, ADR-0011, ADR-0013, ADR-0014, ADR-0030, ADR-0034, ADR-0082,
+ * ADR-0210).
  *
  * <p>
  * Data only, no logic. Fields:
@@ -46,7 +49,10 @@ import com.b3dgs.lionengine.physics.Box;
  * <li>the trigger flag ({@link #isTrigger()}): a trigger is an area that reports what enters and leaves it and never
  * blocks;</li>
  * <li>the swept flag ({@link #isSwept()}): a swept object is tested along its path of the step, from its previous
- * position, against the tiles and the other objects, so that a fast one does not pass through them (ADR-0210).</li>
+ * position, against the tiles and the other objects, so that a fast one does not pass through them (ADR-0210);</li>
+ * <li>the role ({@link #getRole()}): {@link CollisionRole#NONE} for an object that blocks nothing, the default,
+ * {@link CollisionRole#SOLID} for an object that blocks, carries and pushes the movers, {@link CollisionRole#PLATFORM}
+ * for a one-way solid object (REQ-STD-016, ADR-0210).</li>
  * </ul>
  *
  * <p>
@@ -56,8 +62,9 @@ import com.b3dgs.lionengine.physics.Box;
  *
  * <p>
  * A new or reset instance has a box of size {@code 0} centered on the position (offset {@code (0, 0)}, ADR-0034), the
- * layer {@link #DEFAULT_LAYER} (bit 0), the mask {@link #ALL_LAYERS}, is not a trigger and is not swept: the game sets
- * the size it wants. A box of size {@code 0} overlaps only a box that strictly contains its center.
+ * layer {@link #DEFAULT_LAYER} (bit 0), the mask {@link #ALL_LAYERS}, is not a trigger, is not swept and has the role
+ * {@link CollisionRole#NONE}: the game sets the size it wants. A box of size {@code 0} overlaps only a box that
+ * strictly contains its center.
  * </p>
  *
  * <p>
@@ -68,15 +75,16 @@ import com.b3dgs.lionengine.physics.Box;
  *
  * <p>
  * Interactions: {@link CollisionSystem} (slot {@value CollisionSystem#SLOT}) finds the overlapping pairs of the objects
- * having a {@link Collidable} and a {@link Transformable}, after {@link MovementSystem} has moved them, and reports
- * the pairs that start and stop overlapping to its {@link CollisionListener}s. Object versus object is detection only:
- * neither object is moved, trigger or not. The trigger flag matters to the tile push-out ({@link TilePushOut}), which
- * never blocks a trigger. Registered in a world with {@link #TYPE}; instances are pooled by the world and must not be
- * kept after their removal. Runtime thread only.
+ * having a {@link Collidable} and a {@link Transformable}, after {@link MovementSystem} has moved them, and reports the
+ * pairs that start and stop overlapping to its {@link CollisionListener}s. Object versus object is detection only
+ * between the objects of role {@link CollisionRole#NONE}: neither object is moved, trigger or not; a solid or platform
+ * object blocks, carries and pushes the movers in the push-out ({@link TilePushOut}), which never blocks a trigger.
+ * Registered in a world with {@link #TYPE}; instances are pooled by the world and must not be kept after their removal.
+ * Runtime thread only.
  * </p>
  *
  * <p>
- * Memory: 64 bytes per instance on the desktop JVM (64-bit HotSpot, compressed class pointers), measured with the
+ * Memory: 72 bytes per instance on the desktop JVM (64-bit HotSpot, compressed class pointers), measured with the
  * per-thread allocation counter by {@code TraitMemoryTest} (ADR-0034); the pool also holds one reference per instance.
  * </p>
  *
@@ -97,6 +105,10 @@ public final class Collidable
     private static final String PARAMETER_WIDTH = "width";
     /** Parameter of the height. */
     private static final String PARAMETER_HEIGHT = "height";
+    /** Parameter of the role. */
+    private static final String PARAMETER_ROLE = "role";
+    /** The roles. */
+    private static final CollisionRole[] ROLES = CollisionRole.values();
 
     /**
      * The trait type to register in a world: creates instances in the reset state, and resets them to it on removal.
@@ -128,7 +140,7 @@ public final class Collidable
      * {@code offsetY} (m, finite, {@code 0} by default), {@code layer} (an {@code int} bit set,
      * {@value #DEFAULT_LAYER} by default), {@code mask} (an {@code int} bit set, {@value #ALL_LAYERS} for every layer
      * by default; a bit 31 is the negative value), {@code trigger} and {@code swept} (booleans, {@code false} by
-     * default).
+     * default), {@code role} (the name of a {@link CollisionRole} in lower case, {@code "none"} by default).
      * </p>
      *
      */
@@ -141,6 +153,7 @@ public final class Collidable
         final int readMask = parameters.getInt("mask", ALL_LAYERS);
         final boolean readTrigger = parameters.getBoolean("trigger", false);
         final boolean readSwept = parameters.getBoolean("swept", false);
+        final CollisionRole readRole = readRole(parameters);
         return trait ->
         {
             trait.setShape(readShape);
@@ -149,6 +162,7 @@ public final class Collidable
             trait.setMask(readMask);
             trait.setTrigger(readTrigger);
             trait.setSwept(readSwept);
+            trait.setRole(readRole);
         };
     };
 
@@ -172,10 +186,12 @@ public final class Collidable
     private boolean trigger;
     /** Swept flag. */
     private boolean swept;
+    /** Collision role. */
+    private CollisionRole role = CollisionRole.NONE;
 
     /**
      * Creates a collidable in its reset state: a box of size {@code 0} on the position, layer {@link #DEFAULT_LAYER},
-     * mask {@link #ALL_LAYERS}, neither a trigger nor swept.
+     * mask {@link #ALL_LAYERS}, neither a trigger nor swept, role {@link CollisionRole#NONE}.
      */
     public Collidable()
     {
@@ -390,8 +406,36 @@ public final class Collidable
     }
 
     /**
+     * Returns the collision role.
+     *
+     * @return The role, {@link CollisionRole#NONE} for an object that blocks nothing.
+     * @since 11.0.0
+     */
+    public CollisionRole getRole()
+    {
+        return role;
+    }
+
+    /**
+     * Sets the collision role: {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM} for an object that blocks,
+     * carries and pushes the movers, from the next step of the collision system (ADR-0210).
+     *
+     * @param role The role.
+     * @throws IllegalArgumentException If the role is {@code null}; the role is left unchanged.
+     * @since 11.0.0
+     */
+    public void setRole(CollisionRole role)
+    {
+        if (role == null)
+        {
+            throw new IllegalArgumentException("Collision role is null");
+        }
+        this.role = role;
+    }
+
+    /**
      * Resets the fields: a box of size {@code 0} on the position, layer {@link #DEFAULT_LAYER}, mask
-     * {@link #ALL_LAYERS}, neither a trigger nor swept.
+     * {@link #ALL_LAYERS}, neither a trigger nor swept, role {@link CollisionRole#NONE}.
      */
     private void reset()
     {
@@ -405,6 +449,26 @@ public final class Collidable
         mask = ALL_LAYERS;
         trigger = false;
         swept = false;
+        role = CollisionRole.NONE;
+    }
+
+    /**
+     * Reads the role: the name of a role in lower case.
+     *
+     * @param parameters The parameter object.
+     * @return The role, {@link CollisionRole#NONE} when missing.
+     */
+    private static CollisionRole readRole(Configuration parameters)
+    {
+        final String name = parameters.getString(PARAMETER_ROLE, "none");
+        for (final CollisionRole value : ROLES)
+        {
+            if (value.name().toLowerCase(Locale.ROOT).equals(name))
+            {
+                return value;
+            }
+        }
+        throw parameters.createError(PARAMETER_ROLE, "Unknown collision role: " + name);
     }
 
     /**

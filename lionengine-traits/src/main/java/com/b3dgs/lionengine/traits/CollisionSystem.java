@@ -107,16 +107,29 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </ol>
  *
  * <p>
- * Object versus object is detection only (ADR-0030): no object is moved or stopped by another, trigger or not, and
- * every accepted pair is reported, triggers included; the game reacts in its listeners or in systems between 4000 and
- * 5000. An object that is not swept and moves more than half of the smallest box per step can pass through another one
- * unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision 6). A swept object gives
- * the broad phase its path box, the union of its bounding boxes at the previous and the end positions (and, in a step
- * with a swept object, every object does, so that the objects crossing by their relative motion are found), and a pair
- * with it is kept if the shapes overlap at the end of the step or if the swept shape entered the other one during the
- * step: the sweep of its shape from its previous position along its displacement minus the other's displacement meets
- * the other's shape at its previous position, the two not overlapping there (ADR-0210). A shot crossing a target in one
- * step thus reports an enter, then an exit at the next step.
+ * Solid and platform objects ({@link Collidable#setRole(CollisionRole)}, REQ-STD-016, ADR-0210): in a system created
+ * with the tile storages, the non-trigger objects of role {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM}
+ * block the movers (the non-trigger objects of role {@link CollisionRole#NONE} of the push-out query) whose layers and
+ * masks accept them, and are never moved by the collision. First in the push-out, each moving one, in ascending ID,
+ * carries its riders (the movers that stood on it at the previous positions) and pushes the movers in its way; then
+ * each mover, in ascending ID, is resolved by the passes above against the solid tiles and the solid objects at their
+ * end positions, and lands on the platform objects by the one-way rule; a mover pushed or carried during the step that
+ * still overlaps a solid tile or a solid object is crushed. The contacts with the objects and the crushes go to the
+ * {@link SolidContactListener}s ({@link #addSolidContactListener(SolidContactListener)}). A carried or pushed mover
+ * keeps its velocity.
+ * </p>
+ *
+ * <p>
+ * Otherwise object versus object is detection only (ADR-0030): no object is moved or stopped by another, trigger or
+ * not, and every accepted pair is reported, triggers and solid objects included; the game reacts in its listeners or in
+ * systems between 4000 and 5000. An object that is not swept and moves more than half of the smallest box per step can
+ * pass through another one unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision
+ * 6). A swept object gives the broad phase its path box, the union of its bounding boxes at the previous and the end
+ * positions (and, in a step with a swept object, every object does, so that the objects crossing by their relative
+ * motion are found), and a pair with it is kept if the shapes overlap at the end of the step or if the swept shape
+ * entered the other one during the step: the sweep of its shape from its previous position along its displacement minus
+ * the other's displacement meets the other's shape at its previous position, the two not overlapping there (ADR-0210).
+ * A shot crossing a target in one step thus reports an enter, then an exit at the next step.
  * </p>
  *
  * <p>
@@ -128,8 +141,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  *
  * <p>
- * Units: meters. Determinism: the pushed positions depend only on each object and the shapes (each object is pushed
- * alone), the pairs and the events only on the boxes, layers, masks and IDs, never on the iteration order of the
+ * Units: meters. Determinism: the pushed positions depend only on each object, the shapes and the solid and platform
+ * objects (each mover is resolved alone, after the solids carried and pushed it in ascending ID), the pairs and the
+ * events only on the boxes, layers, masks, roles and IDs, never on the iteration order of the
  * query, rendering or a frontend; they are the same on every platform (exact {@code double} comparisons, sort by
  * ID).
  * </p>
@@ -347,7 +361,7 @@ public final class CollisionSystem implements GameSystem
         found = new PairList(capacity);
         if (withTiles)
         {
-            pushOut = new TilePushOut(world, transformables, collidables, movables, jumpables, excluded);
+            pushOut = new TilePushOut(world, transformables, collidables, movables, jumpables, excluded, cellSize);
         }
         else
         {
@@ -453,6 +467,33 @@ public final class CollisionSystem implements GameSystem
     public void removeTileContactListener(TileContactListener listener)
     {
         checkTiles().removeListener(listener);
+    }
+
+    /**
+     * Adds a solid contact listener at the end of the list, told of each contact of a mover with a solid or platform
+     * object and of each mover crushed (REQ-STD-016, ADR-0210); it receives them from the next step.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void addSolidContactListener(SolidContactListener listener)
+    {
+        checkTiles().addSolidListener(listener);
+    }
+
+    /**
+     * Removes a solid contact listener; it receives nothing from the next step.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void removeSolidContactListener(SolidContactListener listener)
+    {
+        checkTiles().removeSolidListener(listener);
     }
 
     /**
@@ -582,7 +623,7 @@ public final class CollisionSystem implements GameSystem
     {
         if (pushOut != null)
         {
-            pushOut.update();
+            pushOut.update(colliding, transformables, collidables);
         }
         addBoxes();
         final int candidates = broadPhase.findPairs();
