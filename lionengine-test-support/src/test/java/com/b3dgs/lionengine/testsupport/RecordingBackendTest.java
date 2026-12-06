@@ -33,11 +33,12 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
  * Test {@link RecordingBackend} against the {@link RenderBackend} contract of the {@code render-api} test JAR, and its
- * records (REQ-TEST-001, REQ-SPRITE-010).
+ * records (REQ-TEST-001, REQ-SPRITE-010, REQ-SPRITE-015).
  */
 final class RecordingBackendTest extends RenderBackendContract
 {
@@ -133,6 +134,38 @@ final class RecordingBackendTest extends RenderBackendContract
         assertFalse(backend.isPrepared(texture));
         assertNull(backend.getPixels(texture));
         assertThrows(IllegalArgumentException.class, () -> backend.getTextureWidth(texture));
+    }
+
+    /**
+     * Drawn primitives are recorded as the entries of the white pixel of their {@link Shapes}, with their color, layer
+     * and blend mode; the pixel lives until the shapes are closed (ADR-0197).
+     */
+    @Test
+    void testShapes()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final Shapes shapes = new Shapes(backend);
+        shapes.color(0xFFFF0000).layer(3).blend(BlendMode.ADDITIVE);
+        shapes.rectangle(commands, 2.0F, 2.0F, 10.0F, 6.0F);
+
+        backend.present(commands);
+
+        final List<RecordedCommand> frame = backend.getLastFrame();
+        assertEquals(4, frame.size());
+        for (final RecordedCommand command : frame)
+        {
+            assertEquals(shapes.getTexture(), command.getTexture());
+            assertEquals(0xFFFF0000, command.getTint());
+            assertEquals(3, command.getLayer());
+            assertEquals(BlendMode.ADDITIVE, command.getBlend());
+        }
+        assertArrayEquals(new int[]
+        {
+            Shapes.WHITE
+        }, backend.getPixels(shapes.getTexture()));
+        shapes.close();
+        assertFalse(backend.isAlive(shapes.getTexture()));
     }
 
     /**

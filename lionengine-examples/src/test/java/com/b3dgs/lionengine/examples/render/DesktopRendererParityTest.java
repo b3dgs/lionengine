@@ -67,6 +67,7 @@ import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.PassScale;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
@@ -80,15 +81,17 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 /**
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
- * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-001,
- * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127,
- * ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196).
+ * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
+ * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124,
+ * ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196, ADR-0197).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
  * for 45 degrees: a pixel center exactly on a boundary may take either texel, a tie each renderer breaks its own way),
  * tint, opacity over another entry, a viewport, a source rectangle partly outside its texture, and the blend modes (an
- * additive square over the grid enlarged, a multiplied square overlapping it, drawn after it, ADR-0196), presented with
+ * additive square over the grid enlarged, a multiplied square overlapping it, drawn after it, ADR-0196), and drawn
+ * primitives of {@link Shapes} (a filled and an outlined rectangle, a filled and an outlined circle, translucent ones
+ * among them, a vertical line and two diagonal lines off the pixel centers, ADR-0197), presented with
  * {@code INTEGER} scaling at a scale of 2 with black bars; then with bilinear filtering; then with a custom post filter
  * that has a CPU version for the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post
  * filter, computed on the CPU by the AWT renderer and by its shader on the OpenGL one, first at its default parameters,
@@ -432,9 +435,10 @@ final class DesktopRendererParityTest
      * Fills the commands of the compared frame.
      *
      * @param textures The texture store of the renderer.
+     * @param shapes The shapes drawn by the renderer.
      * @param commands The commands.
      */
-    private static void fill(TextureStore textures, CommandBuffer commands)
+    private static void fill(TextureStore textures, Shapes shapes, CommandBuffer commands)
     {
         final int quad = textures.create(2, 2, new int[]
         {
@@ -470,6 +474,13 @@ final class DesktopRendererParityTest
                 .alpha(0.75F)
                 .blend(BlendMode.ADDITIVE);
         commands.add(quad, 0, 0, 2, 2).position(76.0F, 40.0F).scale(6.0F, 6.0F).alpha(0.6F).blend(BlendMode.MULTIPLY);
+        shapes.layer(1).color(0xC0FF00FF).fillRectangle(commands, 22.0F, 54.0F, 6.0F, 5.0F);
+        shapes.color(0xFF00FFFF).width(1.5F).rectangle(commands, 30.25F, 53.4F, 9.5F, 9.2F);
+        shapes.color(0xFFFFFF00).fillCircle(commands, 46.0F, 58.3F, 4.6F);
+        shapes.color(0x8000FF80).circle(commands, 56.5F, 58.0F, 5.0F);
+        shapes.color(0xFFFF4040).line(commands, 1.3F, 62.2F, 19.1F, 54.7F);
+        shapes.width(1.0F).line(commands, 24.5F, 14.0F, 24.5F, 36.0F);
+        shapes.line(commands, 60.6F, 20.2F, 90.1F, 26.7F);
     }
 
     /**
@@ -486,27 +497,30 @@ final class DesktopRendererParityTest
                                    Capture capture,
                                    StringBuilder diagnosis)
     {
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
-        fill(backend.getTextureStore(), commands);
-        final Session session = new Session(platform, backend, capture);
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        try (Shapes shapes = new Shapes(backend.getTextureStore()))
         {
-            // Nothing to update: the frame is fixed.
-        }, (alpha, delta) ->
-        {
-            backend.present(commands);
-            session.onFrame();
-        });
-        session.loop = loop;
-        platform.start(loop, loop.getInbox());
-        diagnosis.append(session.captures.size())
-                 .append(" captures after ")
-                 .append(session.total)
-                 .append(" frames, last surface size ")
-                 .append(session.lastWidth)
-                 .append('x')
-                 .append(session.lastHeight);
-        return session.captures;
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
+            fill(backend.getTextureStore(), shapes, commands);
+            final Session session = new Session(platform, backend, capture);
+            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+            {
+                // Nothing to update: the frame is fixed.
+            }, (alpha, delta) ->
+            {
+                backend.present(commands);
+                session.onFrame();
+            });
+            session.loop = loop;
+            platform.start(loop, loop.getInbox());
+            diagnosis.append(session.captures.size())
+                     .append(" captures after ")
+                     .append(session.total)
+                     .append(" frames, last surface size ")
+                     .append(session.lastWidth)
+                     .append('x')
+                     .append(session.lastHeight);
+            return session.captures;
+        }
     }
 
     /**
