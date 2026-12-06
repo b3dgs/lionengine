@@ -56,14 +56,15 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Runs {@code physics} and the collision of {@code traits} on Android API 26 (ADR-0044): the strict box overlap, the
  * circles, rays, sweeps and the ray caster, the broad phase against a brute-force comparison on seeded random boxes,
- * the reset state of {@code Collidable}, the layer and mask rule both ways, and the enter and exit events of two
- * objects meeting at steps of 1/30, 1/60 and 1/120 s, exits before enters, with an exit when an object is removed; the
- * tile push-out on a floor, a wall and a ceiling with the grounded flag of {@code Jumpable} at the same step durations,
- * and the reset state of {@code Jumpable}; the {@code Jump} system on a tile floor (the jump, the cut on an early
- * release) and with the grounded flag set by the game (the coyote window and the jump buffer, accepted just inside and
- * refused just outside, no double jump) at the same step durations. Expected values are the ones of the JVM tests of
- * {@code lionengine-physics} and {@code lionengine-traits} (BoxTest, BroadPhaseTest, CollidableTest,
- * CollisionSystemTest, TileCollisionTest, JumpableTest, JumpSystemTest).
+ * the reset state of {@code Collidable}, its circles and the ray cast of the objects, the layer and mask rule both
+ * ways, and the enter and exit events of two objects meeting at steps of 1/30, 1/60 and 1/120 s, exits before enters,
+ * with an exit when an object is removed; the tile push-out on a floor, a wall and a ceiling with the grounded flag of
+ * {@code Jumpable} at the same step durations, and the reset state of {@code Jumpable}; the {@code Jump} system on a
+ * tile floor (the jump, the cut on an early release) and with the grounded flag set by the game (the coyote window and
+ * the jump buffer, accepted just inside and refused just outside, no double jump) at the same step durations. Expected
+ * values are the ones of the JVM tests of {@code lionengine-physics} and {@code lionengine-traits} (BoxTest,
+ * BroadPhaseTest, CollidableTest, CollisionSystemTest, CollisionRayCastTest, TileCollisionTest, JumpableTest,
+ * JumpSystemTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class PhysicsTest
@@ -208,6 +209,50 @@ public final class PhysicsTest
         assertFalse(collidable.isTrigger());
         assertThrows(IllegalArgumentException.class, () -> collidable.setSize(-1.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> collidable.setOffset(Double.NaN, 0.0));
+    }
+
+    /**
+     * Circle collidables: a pair only when the circles overlap exactly, not when their bounding boxes overlap at a
+     * corner; the ray cast of the objects meets the nearest one, by its shape, never a trigger, only on the layers of
+     * its mask (CollisionSystemTest, CollisionRayCastTest).
+     */
+    @Test
+    public void testCirclesAndRayCast()
+    {
+        final World world = new World();
+        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+        world.addSystem(collision, CollisionSystem.SLOT);
+        final long ball = world.create();
+        transformables.add(ball).setPosition(3.5, 0.0);
+        collidables.add(ball).setRadius(0.5);
+        final long box = world.create();
+        transformables.add(box).setPosition(4.4, 0.9);
+        collidables.add(box).setSize(1.0, 1.0);
+        final long trigger = world.create();
+        transformables.add(trigger).setPosition(2.0, 0.0);
+        final Collidable zone = collidables.add(trigger);
+        zone.setSize(1.0, 1.0);
+        zone.setTrigger(true);
+        world.flush();
+        final RayHit hit = new RayHit();
+
+        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 6.0, 0.0, Collidable.ALL_LAYERS, hit));
+        world.update(1.0 / 60.0);
+
+        assertEquals(0, collision.getPairCount());
+        assertEquals(ball, collision.castRay(0.0, 0.0, 6.0, 0.0, Collidable.ALL_LAYERS, hit));
+        assertEquals(0.5, hit.getFraction(), 0.0);
+        assertEquals(-1.0, hit.getNormalX(), 0.0);
+        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 6.0, 0.0, 2, hit));
+
+        transformables.get(box).setPosition(4.3, 0.8);
+        world.update(1.0 / 60.0);
+
+        assertEquals(1, collision.getPairCount());
+        assertEquals(box, collision.castRay(4.3, 3.0, 0.0, -3.0, Collidable.ALL_LAYERS, hit));
+        assertEquals(1.7 / 3.0, hit.getFraction(), 1.0E-15);
     }
 
     /**

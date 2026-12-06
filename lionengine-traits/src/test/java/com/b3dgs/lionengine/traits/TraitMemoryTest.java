@@ -51,7 +51,7 @@ final class TraitMemoryTest
     /** Bytes per {@link Lifetime}, as documented. */
     private static final double LIFETIME_BYTES = 24.0;
     /** Bytes per {@link Collidable}, as documented. */
-    private static final double COLLIDABLE_BYTES = 56.0;
+    private static final double COLLIDABLE_BYTES = 64.0;
     /** Bytes per {@link Jumpable}, as documented. */
     private static final double JUMPABLE_BYTES = 72.0;
     /** Instances created per measure. */
