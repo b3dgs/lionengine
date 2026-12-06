@@ -24,13 +24,14 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
- * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose boxes
- * overlap and reports the pairs that start and stop overlapping (REQ-STD-005, REQ-STD-008, REQ-STD-010, REQ-STD-011,
- * REQ-MAP-008, REQ-MAP-009, REQ-STD-012, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083,
- * ADR-0132, ADR-0136).
+ * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose shapes
+ * overlap and reports the pairs that start and stop overlapping, and casts rays against them (REQ-STD-005,
+ * REQ-STD-008, REQ-STD-010, REQ-STD-011, REQ-MAP-008, REQ-MAP-009, REQ-STD-012, REQ-STD-014, REQ-STD-015, ADR-0011,
+ * ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132, ADR-0136, ADR-0210).
  *
  * <p>
  * Tiles (ADR-0083): a system created with the storages of {@link Movable} and {@link Jumpable} pushes objects out of
@@ -80,10 +81,12 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  * <ol>
  * <li>builds the box of each object, centered on {@code (x + offsetX, y + offsetY)} with the size of its
- * {@link Collidable}, and finds the overlapping boxes with a uniform-grid {@link BroadPhase} of the cell size of the
- * system (one per world, {@link BroadPhase#DEFAULT_CELL_SIZE} by default); boxes that only touch by an edge or a corner
- * do not overlap ({@link Box#overlaps(Box)});</li>
- * <li>keeps the pairs whose layers and masks accept each other: each mask includes the other's layer;</li>
+ * {@link Collidable} (the bounding box of a circle), and finds the overlapping boxes with a uniform-grid
+ * {@link BroadPhase} of the cell size of the system (one per world, {@link BroadPhase#DEFAULT_CELL_SIZE} by default);
+ * boxes that only touch by an edge or a corner do not overlap ({@link Box#overlaps(Box)});</li>
+ * <li>keeps the pairs whose layers and masks accept each other: each mask includes the other's layer; and whose
+ * shapes overlap exactly, a pair with a circle by the strict test of {@link com.b3dgs.lionengine.physics.Circle}
+ * (circles that only touch do not overlap; ADR-0210);</li>
  * <li>sorts them by {@code (objectA, objectB)}, {@code objectA < objectB}: the pairs of the step, read by
  * {@link #getPairCount()}, {@link #getObjectA(int)} and {@link #getObjectB(int)};</li>
  * <li>compares them with the pairs of its previous step and reports to its {@link CollisionListener}s every pair that
@@ -99,6 +102,14 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * 5000.
  * No swept detection: an object moving more than half of the smallest box per step can pass through another one
  * unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision 6).
+ * </p>
+ *
+ * <p>
+ * Ray cast (ADR-0210): {@link #castRay(double, double, double, double, int, RayHit)} returns the nearest object a ray
+ * meets among the objects of the last step, by their shapes at the end of that step (after the push-out), never a
+ * trigger, only those whose layer is in the mask of the ray; on a tie, the lower ID. It walks the cells of the broad
+ * phase along the ray, nearest first, so its cost grows with the cells crossed, not with the number of objects. A
+ * circle is pushed out of the tiles as its bounding box.
  * </p>
  *
  * <p>
@@ -130,6 +141,9 @@ public final class CollisionSystem implements GameSystem
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 4000;
 
+    /** No object met by a ray. */
+    public static final long NO_OBJECT = ObjectRayCaster.NO_OBJECT;
+
     /** No listener. */
     private static final CollisionListener[] NO_LISTENERS = new CollisionListener[0];
 
@@ -143,8 +157,10 @@ public final class CollisionSystem implements GameSystem
     private final BroadPhase broadPhase;
     /** The box of the object being added. */
     private final Box box = new Box();
-    /** The object ID, per broad-phase index. */
-    private long[] ids;
+    /** The shapes of the objects of the last step, per broad-phase index, owned by the caster. */
+    private final ObjectShapes shapes;
+    /** The ray cast of the objects. */
+    private final ObjectRayCaster caster;
     /** The pairs of the last step, sorted. */
     private PairList pairs;
     /** The pairs being found. */
@@ -310,7 +326,8 @@ public final class CollisionSystem implements GameSystem
         }, excluded);
         this.transformables = transformables.createReader(colliding);
         this.collidables = collidables.createReader(colliding);
-        ids = new long[capacity];
+        caster = new ObjectRayCaster(broadPhase, capacity);
+        shapes = caster.getShapes();
         pairs = new PairList(capacity);
         found = new PairList(capacity);
         if (withTiles)
@@ -508,6 +525,36 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
+     * Casts a ray against the objects of the last step of the system and finds the nearest one it meets (REQ-STD-015,
+     * ADR-0210).
+     *
+     * <p>
+     * The ray covers the points {@code (x + t * dx, y + t * dy)} for {@code t} in [0, 1]. The objects tested are those
+     * of the last step, with their shapes at its end (after the push-out): an object moved, removed or changed since
+     * is met as it was, so a game casts from a system after slot {@value #SLOT} or between steps. Triggers are never
+     * met, and an object only if its layer is in the mask. The hit is that of {@link com.b3dgs.lionengine.physics.Ray}:
+     * the fraction of the ray, the contact point and the normal out of the shape; an object strictly containing the
+     * origin is met at {@code 0} with a normal of {@code (0, 0)}, and a ray that only grazes a shape does not meet it.
+     * On a tie, the lower ID. Allocates nothing once its buffer fits the busiest cast (a warm-up cost). Runtime thread
+     * only.
+     * </p>
+     *
+     * @param x The origin horizontal coordinate, in meters, finite.
+     * @param y The origin vertical coordinate, in meters, finite.
+     * @param dx The displacement horizontal component, in meters, finite.
+     * @param dy The displacement vertical component, in meters, finite.
+     * @param mask The layers the ray meets, {@link Collidable#ALL_LAYERS} for every layer.
+     * @param hit The hit receiving the nearest contact, unchanged if none.
+     * @return The ID of the nearest object met, {@link #NO_OBJECT} if none, before the first step included.
+     * @throws IllegalArgumentException If a value is not finite or the hit is {@code null}.
+     * @since 11.0.0
+     */
+    public long castRay(double x, double y, double dx, double dy, int mask, RayHit hit)
+    {
+        return caster.cast(x, y, dx, dy, mask, hit);
+    }
+
+    /**
      * Pushes the objects out of the solid shapes, if any, then finds the overlapping pairs and reports the exits, then
      * the enters, to the listeners.
      *
@@ -529,10 +576,10 @@ public final class CollisionSystem implements GameSystem
         {
             final int first = broadPhase.getFirst(i);
             final int second = broadPhase.getSecond(i);
-            if (collidables.get(first).accepts(collidables.get(second)))
+            if (collidables.get(first).accepts(collidables.get(second)) && shapes.overlaps(first, second))
             {
-                final long a = ids[first];
-                final long b = ids[second];
+                final long a = shapes.getId(first);
+                final long b = shapes.getId(second);
                 found.add(Math.min(a, b), Math.max(a, b));
             }
         }
@@ -545,21 +592,17 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
-     * Adds the box of every colliding object to the broad phase, the object of index {@code i} at position {@code i}
-     * of the query.
+     * Adds the shape of every colliding object, and its bounding box to the broad phase, the object of index {@code i}
+     * at position {@code i} of the query.
      */
     private void addBoxes()
     {
         broadPhase.clear();
+        shapes.clear();
         final int count = colliding.getCount();
-        if (ids.length < count)
-        {
-            ids = new long[Math.max(count, ids.length * 2)];
-        }
         for (int i = 0; i < count; i++)
         {
-            ids[i] = colliding.getId(i);
-            collidables.get(i).toBox(transformables.get(i), box);
+            shapes.add(colliding.getId(i), transformables.get(i), collidables.get(i), box);
             broadPhase.add(box);
         }
     }

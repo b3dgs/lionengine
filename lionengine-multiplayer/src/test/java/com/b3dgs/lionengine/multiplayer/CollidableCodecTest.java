@@ -24,7 +24,12 @@ import com.b3dgs.lionengine.traits.Collidable;
  */
 final class CollidableCodecTest extends TraitCodecContract<Collidable>
 {
-    /** Invalid encodings: width, height, offset x, offset y. */
+    /** Invalid radii of a circle: negative, not finite, or whose double is not finite. */
+    private static final double[] INVALID_RADII =
+    {
+        -0.5, Double.NaN, Double.MAX_VALUE
+    };
+    /** Invalid encodings of a box: width, height, offset x, offset y. */
     private static final double[][] INVALID =
     {
         {-1.0, 1.0, 0.0, 0.0},
@@ -42,13 +47,20 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
     @Override
     protected int getSampleCount()
     {
-        return 3;
+        return 4;
     }
 
     @Override
     protected void setSample(Collidable trait, int index)
     {
-        trait.setSize(0.75 + index, 1.5 + index);
+        if (index == 3)
+        {
+            trait.setRadius(0.625);
+        }
+        else
+        {
+            trait.setSize(0.75 + index, 1.5 + index);
+        }
         trait.setOffset(-0.25 * (index + 1), 0.125 + index);
         trait.setLayer(1 << index);
         trait.setMask(~(1 << index));
@@ -64,7 +76,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
     @Override
     protected int getInvalidCount()
     {
-        return INVALID.length + 1;
+        return INVALID.length + INVALID_RADII.length + 2;
     }
 
     @Override
@@ -72,6 +84,7 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
     {
         if (index < INVALID.length)
         {
+            writer.writeBoolean(false);
             for (final double value : INVALID[index])
             {
                 writer.writeDouble(value);
@@ -80,8 +93,23 @@ final class CollidableCodecTest extends TraitCodecContract<Collidable>
             writer.writeInt(1);
             writer.writeBoolean(false);
         }
+        else if (index < INVALID.length + INVALID_RADII.length)
+        {
+            writer.writeBoolean(true);
+            writer.writeDouble(INVALID_RADII[index - INVALID.length]);
+            writer.writeDouble(0.0);
+            writer.writeDouble(0.0);
+            writer.writeInt(1);
+            writer.writeInt(1);
+            writer.writeBoolean(false);
+        }
+        else if (index == INVALID.length + INVALID_RADII.length)
+        {
+            writer.writeByte((byte) 2);
+        }
         else
         {
+            writer.writeBoolean(false);
             for (int i = 0; i < 4; i++)
             {
                 writer.writeDouble(1.0);

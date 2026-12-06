@@ -21,9 +21,11 @@ import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * The standard codec of {@link Collidable}: the size and the offset, four exact {@code double} values, the layer and
- * the mask, two {@code int} values, then the trigger flag, 41 bytes, not interpolated (REQ-MP-013, ADR-0130). A size
- * negative or not finite, or an offset not finite, is refused.
+ * The standard codec of {@link Collidable}: the shape kind, a boolean ({@code true} for a circle), then the radius of a
+ * circle or the size of a box, then the offset, all exact {@code double} values, the layer and the mask, two
+ * {@code int} values, then the trigger flag: 42 bytes for a box, 34 for a circle, not interpolated (REQ-MP-013,
+ * REQ-STD-014, ADR-0130, ADR-0210). A size or a radius negative or not finite, a radius whose double is not finite,
+ * or an offset not finite, is refused.
  */
 final class CollidableCodec implements TraitCodec<Collidable>
 {
@@ -38,8 +40,16 @@ final class CollidableCodec implements TraitCodec<Collidable>
     @Override
     public void write(Collidable trait, NetWriter writer)
     {
-        writer.writeDouble(trait.getWidth());
-        writer.writeDouble(trait.getHeight());
+        writer.writeBoolean(trait.isCircle());
+        if (trait.isCircle())
+        {
+            writer.writeDouble(trait.getRadius());
+        }
+        else
+        {
+            writer.writeDouble(trait.getWidth());
+            writer.writeDouble(trait.getHeight());
+        }
         writer.writeDouble(trait.getOffsetX());
         writer.writeDouble(trait.getOffsetY());
         writer.writeInt(trait.getLayer());
@@ -50,8 +60,17 @@ final class CollidableCodec implements TraitCodec<Collidable>
     @Override
     public void read(NetReader reader, Collidable trait)
     {
+        final boolean circle = reader.readBoolean();
         final double width = reader.readDouble();
-        final double height = reader.readDouble();
+        final double height;
+        if (circle)
+        {
+            height = width * 2.0;
+        }
+        else
+        {
+            height = reader.readDouble();
+        }
         final double offsetX = reader.readDouble();
         final double offsetY = reader.readDouble();
         final int layer = reader.readInt();
@@ -60,7 +79,7 @@ final class CollidableCodec implements TraitCodec<Collidable>
         final boolean size = StandardCodecs.isFinitePositive(width) && StandardCodecs.isFinitePositive(height);
         if (size && Double.isFinite(offsetX + offsetY))
         {
-            trait.setSize(width, height);
+            setShape(trait, circle, width, height);
             trait.setOffset(offsetX, offsetY);
             trait.setLayer(layer);
             trait.setMask(mask);
@@ -69,6 +88,26 @@ final class CollidableCodec implements TraitCodec<Collidable>
         else
         {
             reader.fail();
+        }
+    }
+
+    /**
+     * Sets the shape of a collidable.
+     *
+     * @param trait The collidable.
+     * @param circle {@code true} for a circle.
+     * @param first The radius of a circle, or the width of a box.
+     * @param height The height of a box.
+     */
+    private static void setShape(Collidable trait, boolean circle, double first, double height)
+    {
+        if (circle)
+        {
+            trait.setRadius(first);
+        }
+        else
+        {
+            trait.setSize(first, height);
         }
     }
 }
