@@ -16,37 +16,47 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import java.util.Locale;
+
 /**
- * The options of the menu, from top to bottom.
+ * The options of the menu, from top to bottom. The label of an option is the text of the key {@code option.} and its
+ * name in small letters, such as {@code option.play}, in the language of the player (ADR-0204).
  */
 enum MenuEntry
 {
     /** Starts a flight. */
-    PLAY("PLAY"),
+    PLAY,
     /** The shields of the moth. */
-    SHIELDS("SHIELDS"),
+    SHIELDS,
     /** The screen mode. */
-    DISPLAY("DISPLAY"),
+    DISPLAY,
     /** The resolution of the window or of the full screen. */
-    RESOLUTION("RESOLUTION"),
+    RESOLUTION,
     /** The CRT filter, where the platform offers it. */
-    CRT("CRT"),
+    CRT,
     /** The music volume. */
-    MUSIC("MUSIC"),
+    MUSIC,
     /** The effects volume. */
-    EFFECTS("EFFECTS"),
+    EFFECTS,
     /** The rumble, on or off. */
-    RUMBLE("RUMBLE"),
+    RUMBLE,
+    /** The language of the texts, shown by its own name. */
+    LANGUAGE,
     /** Quits the game. */
-    QUIT("QUIT");
+    QUIT;
 
     /** The options with the CRT. */
     private static final MenuEntry[] ALL = values();
     /** The options of a platform without CRT. */
     private static final MenuEntry[] PLAIN =
     {
-        PLAY, SHIELDS, DISPLAY, RESOLUTION, MUSIC, EFFECTS, RUMBLE, QUIT
+        PLAY, SHIELDS, DISPLAY, RESOLUTION, MUSIC, EFFECTS, RUMBLE, LANGUAGE, QUIT
     };
+    /** Start of the key of the text of a label. */
+    private static final String KEY_START = "option.";
+
+    /** Key of the text of the label shown. */
+    private final String key = KEY_START + name().toLowerCase(Locale.ROOT);
 
     /**
      * Returns the options of the menu.
@@ -59,26 +69,13 @@ enum MenuEntry
         return crt ? ALL : PLAIN;
     }
 
-    /** Label shown. */
-    private final String label;
-
     /**
-     * Creates an option.
+     * Returns the key of the text of the label.
      *
-     * @param label The label shown.
+     * @return The key, such as {@code option.play}.
      */
-    MenuEntry(String label)
+    String getKey()
     {
-        this.label = label;
-    }
-
-    /**
-     * Returns the label.
-     *
-     * @return The label shown.
-     */
-    String getLabel()
-    {
-        return label;
+        return key;
     }
 }

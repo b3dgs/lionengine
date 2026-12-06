@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.nebula;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
@@ -70,20 +71,22 @@ final class Hud
     private static final int PROMPT_Y = 214;
     /** Scale of the message. */
     private static final int MESSAGE_SCALE = 4;
-    /** Label of the power. */
-    private static final String POWER = "POWER ";
-    /** Label of the score. */
-    private static final String SCORE = "SCORE ";
-    /** Message of the pause before a flight. */
-    private static final String READY = "GET READY";
-    /** Message of a pause. */
-    private static final String PAUSED = "PAUSED";
-    /** Message of the nebula crossed. */
-    private static final String CROSSED = "NEBULA CROSSED";
-    /** Message of the flight lost. */
-    private static final String LOST = "MOTH DOWN";
-    /** Prompt once a flight is over. */
-    private static final String PROMPT = "PRESS ENTER OR CLICK";
+    /** Key of the label of the power. */
+    private static final String POWER = "hud.power";
+    /** Key of the label of the score. */
+    private static final String SCORE = "hud.score";
+    /** Key of the message of the pause before a flight. */
+    private static final String READY = "hud.ready";
+    /** Key of the message of a pause. */
+    private static final String PAUSED = "hud.paused";
+    /** Key of the message of the nebula crossed. */
+    private static final String CROSSED = "hud.crossed";
+    /** Key of the message of the flight lost. */
+    private static final String LOST = "hud.lost";
+    /** Key of the prompt once a flight is over. */
+    private static final String PROMPT = "hud.prompt";
+    /** Separator of a label and its number. */
+    private static final char SPACE = ' ';
     /** Capacity of the buffer of the numbers. */
     private static final int CAPACITY = 24;
 
@@ -93,6 +96,8 @@ final class Hud
     private final CommandBuffer commands;
     /** Text drawer. */
     private final GameText text;
+    /** Texts of the game, in the language of the player. */
+    private final GameStrings strings;
     /** Buffer of the labels with a number. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
 
@@ -106,6 +111,7 @@ final class Hud
         assets = game.getAssets();
         commands = game.getCommands();
         text = game.getText();
+        strings = game.getStrings();
     }
 
     /**
@@ -152,21 +158,21 @@ final class Hud
         if (phase == Phase.CROSSED || phase == Phase.LOST)
         {
             final boolean crossed = phase == Phase.CROSSED;
-            text.drawCentered(crossed ? CROSSED : LOST, center, MESSAGE_Y, MESSAGE_SCALE,
+            text.drawCentered(strings.get(crossed ? CROSSED : LOST), center, MESSAGE_Y, MESSAGE_SCALE,
                               crossed ? MenuScene.GOLD : MenuScene.PINK);
             text.drawCentered(label(SCORE, stage.getScore()), center, DETAIL_Y, 2, MenuScene.WHITE);
             if (stage.isOver())
             {
-                text.drawCentered(PROMPT, center, PROMPT_Y, 1, MenuScene.LILAC);
+                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, MenuScene.LILAC);
             }
         }
         else if (paused)
         {
-            text.drawCentered(PAUSED, center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.WHITE);
+            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.WHITE);
         }
         else if (phase == Phase.READY)
         {
-            text.drawCentered(READY, center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.GOLD);
+            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.GOLD);
         }
     }
 
@@ -190,15 +196,15 @@ final class Hud
     }
 
     /**
-     * Writes a label and a number into the buffer.
+     * Writes a label, in the language of the player, and a number into the buffer.
      *
-     * @param label The label.
+     * @param key The key of the text of the label.
      * @param value The number.
      * @return The buffer, valid until the next call.
      */
-    private StringBuilder label(String label, int value)
+    private StringBuilder label(String key, int value)
     {
         buffer.setLength(0);
-        return buffer.append(label).append(value);
+        return buffer.append(strings.get(key)).append(SPACE).append(value);
     }
 }

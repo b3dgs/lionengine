@@ -49,15 +49,15 @@ final class MenuScene implements Scene, MenuList.Entries
     static final int LILAC = 0xFFD8C8FF;
 
     /** Heading under the title. */
-    private static final String HEADING = "A LIONENGINE SHOWCASE";
+    private static final String HEADING = "page.main";
     /** Title, first part. */
     private static final String TITLE_START = "STAR ";
     /** Title, second part. */
     private static final String TITLE_END = "MOTH";
     /** Help line. */
-    private static final String HELP = "ARROWS OR MOUSE: CHOOSE   ENTER OR CLICK: SELECT   ESC: QUIT";
+    private static final String HELP = "menu.help.main";
     /** Label of the best score. */
-    private static final String BEST = "BEST ";
+    private static final String BEST = "menu.best";
     /** Scale of the title. */
     private static final int TITLE_SCALE = 6;
     /** Top of the title. */
@@ -89,7 +89,7 @@ final class MenuScene implements Scene, MenuList.Entries
     /** Layer of the moth. */
     private static final int MOTH_LAYER = 6;
     /** Capacity of the buffer of the best score. */
-    private static final int CAPACITY = 16;
+    private static final int CAPACITY = 32;
 
     /** The game. */
     private final Game game;
@@ -120,8 +120,16 @@ final class MenuScene implements Scene, MenuList.Entries
     {
         entries = MenuEntry.list(game.getDisplay().hasCrt());
         list.setSelected(0);
+        writeBest();
+    }
+
+    /**
+     * Writes the line of the best score, in the language of the player.
+     */
+    private void writeBest()
+    {
         bestLine.setLength(0);
-        bestLine.append(BEST).append(game.getBest());
+        game.getStrings().append(bestLine, BEST, String.valueOf(game.getBest()));
     }
 
     @Override
@@ -189,6 +197,11 @@ final class MenuScene implements Scene, MenuList.Entries
             case MUSIC -> settings.changeMusic(step);
             case EFFECTS -> settings.changeEffects(step);
             case RUMBLE -> settings.toggleRumble();
+            case LANGUAGE ->
+            {
+                game.getStrings().cycle(step);
+                writeBest();
+            }
             default -> changed = false;
         }
         game.applyVolumes();
@@ -231,10 +244,10 @@ final class MenuScene implements Scene, MenuList.Entries
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
         text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, GOLD, PINK);
-        text.drawCentered(HEADING, center, HEADING_Y, 1, WHITE);
+        text.drawCentered(game.getStrings().get(HEADING), center, HEADING_Y, 1, WHITE);
         list.render(this);
         text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
-        text.drawCentered(HELP, center, HELP_Y, 1, LILAC);
+        text.drawCentered(game.getStrings().get(HELP), center, HELP_Y, 1, LILAC);
     }
 
     @Override
@@ -246,7 +259,7 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public String getLabel(int index)
     {
-        return entries[index].getLabel();
+        return game.getStrings().get(entries[index].getKey());
     }
 
     @Override
@@ -262,7 +275,8 @@ final class MenuScene implements Scene, MenuList.Entries
             case CRT -> display.getCrtLabel(game.getStrings());
             case MUSIC -> Settings.label(settings.getMusic());
             case EFFECTS -> Settings.label(settings.getEffects());
-            case RUMBLE -> settings.getRumbleLabel();
+            case RUMBLE -> game.getStrings().get(settings.getRumbleKey());
+            case LANGUAGE -> game.getStrings().getLanguage().getLabel();
             default -> "";
         };
     }
