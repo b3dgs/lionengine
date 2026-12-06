@@ -33,9 +33,10 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
-| [Lights and layer effects](#lights-and-layer-effects) | Specified | 5–6 |
+| [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
+| [Particles](#particles) | In progress | 5–6 |
 
 ## Game loop and timing
 
@@ -274,6 +275,18 @@ Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day
 - The game is told when the focus moves, a button is activated, a value changes or *back* leaves the menu, to play its sounds and apply its settings.
 
 Works now: menus of labels and buttons played with the keys, a gamepad, the mouse or a finger (example `MenuExample`): the focus moves through a page in order, wrapping at its ends or stopping there, or along links for a grid or a dialog, and skips disabled and hidden entries; a held direction moves again after 0.4 s and every 0.1 s, at any frame rate; a button opens another page, and *back* closes it and puts the focus back on that button, or tells the game on the first page; a button shows a value at its right, such as a key name; a press on a button draws it pressed and the release over it activates it, sliding off cancels, the mouse moves the focus as it passes over the buttons and a finger leaves no highlight behind, and the game is told when the pointer is over the menu so that it ignores that press for its world; on/off settings, choices that wrap and sliders with a step, changed with left and right (a held direction runs through a choice or a slider), `confirm`, a click or a tap, a slider following the mouse or the finger while it is held, the game told once per change to apply the setting, such as a volume (example `ValueWidgetsExample`); the font, the scale, the padding, the text and fill colors of each state, the slider colors and the `<` and `>` around a chosen value come from a theme, and nothing is allocated per frame. Not yet: lists, images that stretch, and the showcase games moved onto it.
+## Particles
+
+[`features/particles.md`](features/particles.md)
+
+Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`); the definition files (batch 2) and a showcase game using particles (batch 3) are not done.
+
+- Works now: sparks, smoke, dust, rain or fire drawn as many small images that appear by bursts or at a rate, in a point, a rectangle or a circle, leave in a direction within a spread, fall, slow down, turn, grow or shrink, change color and fade over their life along an easing curve, and die.
+- Works now: particles live in the world, in meters, follow the scroll and the zoom of the camera, move with the simulation (a pause stops them, a slow motion slows them) and are drawn smoothly between updates.
+- Works now: squares of a color or the frames of a sprite sheet (one at random, or played over the life), glowing with the additive blend mode.
+- Works now: a fixed number of particles per emitter, with no garbage while the game plays; the extra particles are dropped and counted; the same seed gives the same particles on every platform.
+- Planned (batch 2): particles described in data files, changed without touching the code.
+
 ## Frame capture
 
 [`features/frame-capture.md`](features/frame-capture.md)
@@ -288,9 +301,9 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 
 [`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md)
 
-Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); no batch done yet.
+Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); batch 1 done the same day: the effects after a layer on every renderer.
 
-- A game applies one of its filters to the frame drawn so far, after a chosen layer and inside a view, so that it blurs, distorts or grades its world and keeps its heads-up display sharp (specified).
+- A game applies one of its filters to the frame drawn so far, after a chosen layer and inside a view, so that it blurs, distorts or grades its world and keeps its heads-up display sharp (available: `CommandBuffer.effect(layer, filter)` with a registered custom post filter).
 - A game darkens a scene with an ambient color and lights it with colored point lights that move, the layers drawn after the lights staying unlit (its interface, its glowing parts) (specified).
 - A game gives its sprites and tiles a normal map, so that a light lights them by the direction they face (specified).
 - The same pixels on every renderer, desktop and Android (specified).

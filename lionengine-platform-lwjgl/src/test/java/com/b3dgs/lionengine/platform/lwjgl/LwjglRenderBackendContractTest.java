@@ -94,6 +94,12 @@ final class LwjglRenderBackendContractTest extends RenderBackendContract
     {
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(FRAGMENT_SHADER, "void main() { gl_FragColor = vec4(1.0); }".getBytes(StandardCharsets.UTF_8));
+        provider.put(INVERT_SHADER,
+                     """
+                     uniform sampler2D u_source;
+                     varying vec2 v_texCoord;
+                     void main() { gl_FragColor = vec4(vec3(1.0) - texture2D(u_source, v_texCoord).rgb, 1.0); }
+                     """.getBytes(StandardCharsets.UTF_8));
         provider.put(VERTEX_SHADER,
                      """
                      attribute vec2 a_position;
