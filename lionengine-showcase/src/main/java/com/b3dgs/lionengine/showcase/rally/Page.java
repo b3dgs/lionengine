@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * The pages of the menu: the options of each one, in their order on screen, and the page each one goes back to. The
- * heading of a page is the text of its key in the language of the player (ADR-0203).
+ * heading of a page is the text of its key in the language of the player (ADR-0204).
  */
 enum Page
 {

@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 /**
  * The options of the menu, gathered in {@link Page}s: the value of each one, what changing it does, what activating it
  * does, and when it applies. The label of an option is the text of the key {@code option.} and its name in small
- * letters, such as {@code option.play}, in the language of the player (ADR-0203).
+ * letters, such as {@code option.play}, in the language of the player (ADR-0204).
  */
 enum MenuOption
 {

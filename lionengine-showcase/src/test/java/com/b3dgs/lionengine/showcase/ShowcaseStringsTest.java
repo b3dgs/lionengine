@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StringTableLoader;
 
 /**
- * Tests of the strings files of the showcase (ADR-0203): in each folder, every language has exactly the keys of
+ * Tests of the strings files of the showcase (ADR-0204): in each folder, every language has exactly the keys of
  * English, of the same kind and with the same placeholders, and every text is written with the characters of the
  * fonts.
  */

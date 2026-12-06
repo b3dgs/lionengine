@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.showcase.GameText;
  * In the horizontal view the time is above the court and the scores are on the left and right of it, next to their
  * players. In the vertical view the time is on the left of the court and the scores on its right, player 2 at the top
  * and player 1 at the bottom, again next to their players. Every label is a text in the language of the player
- * (ADR-0203), read from the strings each frame or built when a match starts, so drawing allocates nothing.
+ * (ADR-0204), read from the strings each frame or built when a match starts, so drawing allocates nothing.
  * </p>
  */
 final class Hud

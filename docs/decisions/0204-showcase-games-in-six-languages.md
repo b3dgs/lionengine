@@ -1,4 +1,4 @@
-# ADR-0203 — Showcase games in six languages, their texts in strings files
+# ADR-0204 — Showcase games in six languages, their texts in strings files
 
 - Status: ACCEPTED
 - Date: 2026-12-06

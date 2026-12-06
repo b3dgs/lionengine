@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of the texts of Neon Rally (ADR-0203): every label, value and line of the menu and of a match has its text in
+ * Tests of the texts of Neon Rally (ADR-0204): every label, value and line of the menu and of a match has its text in
  * every language, so that no text of the game is missing whatever the language chosen.
  */
 final class StringsTest

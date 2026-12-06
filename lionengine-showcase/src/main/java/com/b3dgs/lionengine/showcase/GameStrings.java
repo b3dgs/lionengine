@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StringTableLoader;
 
 /**
- * The texts of a showcase game in the language of the player, read from its strings files (ADR-0200, ADR-0203).
+ * The texts of a showcase game in the language of the player, read from its strings files (ADR-0200, ADR-0204).
  *
  * <p>
  * A game ships one strings file per {@link Language} under {@code strings/<tag>.json} in its folder; the texts shared

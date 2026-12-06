@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Tests of {@link GameStrings} and {@link Language}: the fallback chain, the change of language, the texts of the
- * choices, and the language kept in the settings (ADR-0203).
+ * choices, and the language kept in the settings (ADR-0204).
  */
 final class GameStringsTest
 {

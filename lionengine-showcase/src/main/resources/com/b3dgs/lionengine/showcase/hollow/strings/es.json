@@ -2,6 +2,6 @@
   "format": "lionengine.strings",
   "version": 1,
   "language": "es",
-  "comment": "The texts of Grim Hollow in Spanish (ADR-0203): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "comment": "The texts of Grim Hollow in Spanish (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
   "strings": {}
 }

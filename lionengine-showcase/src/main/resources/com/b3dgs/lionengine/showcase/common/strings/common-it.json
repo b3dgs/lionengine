@@ -2,7 +2,7 @@
   "format": "lionengine.strings",
   "version": 1,
   "language": "it",
-  "comment": "The texts shared by the showcase games in Italian (ADR-0203): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "comment": "The texts shared by the showcase games in Italian (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
   "strings": {
     "page.main": "UNA VETRINA DI LIONENGINE",
     "page.options": "OPZIONI",

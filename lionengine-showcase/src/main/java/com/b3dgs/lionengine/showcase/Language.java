@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.showcase;
 import java.util.Locale;
 
 /**
- * The languages of the showcase games: English, French, Spanish, German, Portuguese and Italian (ADR-0203).
+ * The languages of the showcase games: English, French, Spanish, German, Portuguese and Italian (ADR-0204).
  *
  * <p>
  * Each language has its tag, which names its strings files ({@code strings/fr.json}), and its name in its own

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.resources.SaveStore;
 /**
  * The settings file of a game of the showcase: its options, its keys, its language, its display and its CRT, kept
  * between two runs in the key {@code <game>/settings.json} of a {@link SaveStore} (REQ-SAVE-006, REQ-SAVE-007, ADR-0189
- * decision 8, ADR-0193, ADR-0203).
+ * decision 8, ADR-0193, ADR-0204).
  *
  * <p>
  * The file is read once, when the game keeps it ({@code keep}), before the first menu. A file that is missing,
