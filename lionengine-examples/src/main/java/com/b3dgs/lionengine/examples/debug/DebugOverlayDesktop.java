@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * Shows {@link DebugOverlayExample} in a desktop window: {@code F3} shows and hides the overlay, which counts the
  * bytes allocated per frame with the counter of the JDK ({@link JdkAllocationCounter}) and the draw calls of the AWT
  * renderer; the log is at {@link LogLevel#INFO}, so the bounces of the crates reach the console (REQ-DEBUG-001 to
- * REQ-DEBUG-004, REQ-DOC-001, ADR-0213).
+ * REQ-DEBUG-004, REQ-DOC-001, ADR-0214).
  *
  * @since 11.0.0
  */

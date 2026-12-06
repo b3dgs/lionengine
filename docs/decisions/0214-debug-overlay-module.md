@@ -1,10 +1,10 @@
-# ADR-0213 — Debug overlay in an optional `debug` module
+# ADR-0214 — Debug overlay in an optional `debug` module
 
 - Status: ACCEPTED
 - Date: 2026-12-06
-- Decision makers: project owner (answers of 2026-12-06 to the question round of the batch, `OQ-218`: the recommended option of each of the four points); agent, under the delegation of the batch, for the details listed as such. Rank 11 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4
+- Decision makers: project owner (answers of 2026-12-06 to the question round of the batch, `OQ-219`: the recommended option of each of the four points); agent, under the delegation of the batch, for the details listed as such. Rank 11 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4
 - Related requirements: `REQ-DEBUG-001` to `REQ-DEBUG-004` (added, VALIDATED); keeps `REQ-PERF-001`, `REQ-SPRITE-015` and `REQ-CORE-006`
-- Open questions resolved: `OQ-218`
+- Open questions resolved: `OQ-219`
 - Supersedes / superseded by: none; adds a default method to `RenderBackend` ([ADR-0026](0026-graphics-pixels-cache-transforms-animation-and-commands.md), [ADR-0199](0199-frame-capture-and-png-encoder.md)), whose bodies stay as they are
 
 ## Context

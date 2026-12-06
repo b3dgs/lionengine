@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.debug;
 
 /**
  * Counter of the bytes allocated by the runtime thread, read once per frame by the {@link DebugOverlay} to show the
- * bytes allocated per frame (ADR-0213, REQ-DEBUG-002).
+ * bytes allocated per frame (ADR-0214, REQ-DEBUG-002).
  *
  * <p>
  * The engine has no counter that works on every platform: the game gives one where its platform has it, for example

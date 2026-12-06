@@ -24,7 +24,7 @@ import com.sun.management.ThreadMXBean;
 /**
  * Allocation counter of the desktop JVM: the bytes allocated by the calling thread, from the per-thread counter of
  * HotSpot ({@link ThreadMXBean#getCurrentThreadAllocatedBytes()}), which Android does not have (REQ-DEBUG-002,
- * ADR-0213). Desktop only.
+ * ADR-0214). Desktop only.
  *
  * @since 11.0.0
  */

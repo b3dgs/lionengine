@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * Debug overlay: a panel drawn over the logical frame with the frame times, the draw calls, the memory and the last log
- * messages (ADR-0213, REQ-DEBUG-001 to REQ-DEBUG-003).
+ * messages (ADR-0214, REQ-DEBUG-001 to REQ-DEBUG-003).
  *
  * <p>
  * In the render callback, after the game has written its frame and before {@code present}, the game calls

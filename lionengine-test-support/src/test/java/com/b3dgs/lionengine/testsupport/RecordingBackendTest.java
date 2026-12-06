@@ -65,7 +65,7 @@ final class RecordingBackendTest extends RenderBackendContract
     }
 
     /**
-     * The recording backend draws nothing: it keeps the default draw calls, {@code -1} (ADR-0213).
+     * The recording backend draws nothing: it keeps the default draw calls, {@code -1} (ADR-0214).
      */
     @Override
     protected boolean isCounted()

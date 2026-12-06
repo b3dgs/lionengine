@@ -47,7 +47,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Runs the debug overlay example headless: over the recording backend, then wired as on the desktop over the AWT
- * renderer drawing into images in memory (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DOC-001, ADR-0213).
+ * renderer drawing into images in memory (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DOC-001, ADR-0214).
  */
 final class DebugOverlayExampleTest
 {
