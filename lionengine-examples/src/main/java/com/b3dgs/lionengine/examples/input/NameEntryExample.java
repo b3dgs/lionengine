@@ -82,11 +82,12 @@ public final class NameEntryExample
         if (!confirmed)
         {
             final TypedText typed = input.getTypedText();
-            for (int i = 0; i < typed.getCount() && length < MAX_LENGTH; i++)
+            final int taken = Math.min(typed.getCount(), MAX_LENGTH - length);
+            for (int i = 0; i < taken; i++)
             {
                 text.appendCodePoint(typed.get(i));
-                length++;
             }
+            length += taken;
             if (input.wasPressed(CLEAR))
             {
                 text.setLength(0);
