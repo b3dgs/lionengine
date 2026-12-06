@@ -68,3 +68,13 @@ Batch 1 done on 2026-12-06 ([ADR-0200](../decisions/0200-localization-string-tab
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified (APIs available on every level, listed above; the Android verification job of the pull request).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 320
+phase: 5–6
+modules: `core`, `resources`, `examples`
+requirements: REQ-L10N-001 to REQ-L10N-003
+batches: 1
+done: 1 (2026-12-06, ADR-0200)
+remaining: none
+-->

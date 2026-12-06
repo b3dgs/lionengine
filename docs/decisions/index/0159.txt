@@ -1,0 +1,2 @@
+index: - [`ADR-0159`](0159-pointer-conversion-adapters-stay-in-the-input-adapters.md) — The pointer conversion adapters stay in the input adapter modules: three-method adapters between `input-api` and `platform-api`, no dependency added between the two; supersedes ADR-0154 decision 5.
+supersession: | [`ADR-0159`](0159-pointer-conversion-adapters-stay-in-the-input-adapters.md) | [`ADR-0154`](0154-shared-platform-support-types-in-platform-api.md) decision 5 | the pointer conversion moved to `input-api` in a second batch |

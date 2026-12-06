@@ -1,0 +1,2 @@
+index: - [`ADR-0050`](0050-test-framework-latest-stable-junit.md) — Test framework: the latest stable JUnit release (JUnit 6, 6.1.3), pinned in the aggregator; supersedes the JUnit 5 of ADR-0012 (accepted 2026-11-24, owner answer to OQ-166).
+supersession: | [`ADR-0050`](0050-test-framework-latest-stable-junit.md) | [`ADR-0012`](0012-platform-and-build-baseline.md) | test framework version (JUnit 5 to the latest stable JUnit) |

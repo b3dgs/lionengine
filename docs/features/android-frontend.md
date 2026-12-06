@@ -150,3 +150,13 @@ Batch 1, names and details chosen within ADR-0114:
 - [x] Batch 6: requirements covered, the three showcase games in `android/showcase` (the same game code as on the desktop), touch controls tested on the JVM, device tests of each game, the frame and step measurements ready for the reference device.
 - [x] No forbidden coupling: no Android type in a shared module, no GL library in `render-opengl`.
 - [x] Android/DEX compatibility verified for batches 1 to 6 (lint `NewApi`, D8, R8, the device tests on API 21 in CI).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 220
+phase: 4
+modules: `render-opengl`, `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `audio-mixer`), `android/examples`, `android/showcase`
+requirements: REQ-FE-001 to REQ-FE-003, REQ-PLATFORM-002, REQ-RES-002, REQ-SPRITE-009, REQ-IN-002, REQ-AUDIO-001 to REQ-AUDIO-003, REQ-PERF-002 and REQ-ECS-009 on Android
+batches: 6
+done: 1 (2026-12-01, ADR-0114), 2 (2026-12-01, ADR-0116), 3 (2026-12-01, ADR-0122), 4 (2026-12-01, ADR-0126), 5 (2026-12-01, ADR-0144), 6 (2026-12-01, ADR-0145); Grim Hollow added to `android/showcase` (2026-12-05, ADR-0184)
+remaining: none
+-->

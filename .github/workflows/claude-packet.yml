@@ -96,7 +96,10 @@ jobs:
             Apply the packet consistently across the repository. Never turn a proposal into a decision that the
             "Taken" column does not state. Keep the ADR PROPOSED. Never reuse an existing REQ/OQ/ADR identifier;
             never delete an open-question row.
-            Then run `python3 -I scripts/check-docs.py` and fix what it reports.
+            Edit the sources of the generated documents (docs/features/<page>.md batch-status blocks,
+            docs/decisions/index/, docs/open-questions/, docs/api-index/, docs/traceability/), never a
+            generated region, then run `python3 -I scripts/generate-docs.py` and `python3 -I scripts/check-docs.py`
+            and fix what they report.
             You are already on branch packet/issue-${{ github.event.issue.number }}. Commit your changes on this branch with
             `git add` and `git commit` (English Conventional Commits message, for example `docs(adr): record the decision`, with a `Refs:` footer listing the REQ/ADR identifiers), then `git push origin
             packet/issue-${{ github.event.issue.number }}`. Then open a pull request from that branch into `${{ github.event.repository.default_branch }}`
@@ -106,4 +109,4 @@ jobs:
             If any of these steps is impossible or fails, say so explicitly in the issue comment: never end silently.
           claude_args: >-
             --max-turns 40
-            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin packet/*),Bash(python3 -I scripts/check-docs.py),Bash(gh pr create:*),Bash(gh issue comment:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin packet/*),Bash(python3 -I scripts/generate-docs.py),Bash(python3 -I scripts/check-docs.py),Bash(gh pr create:*),Bash(gh issue comment:*)"

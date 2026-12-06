@@ -92,3 +92,13 @@ Not in these batches: iterating the member names of a `Configuration` (needed by
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example (read a definition, create an object from a registry); API-index entry.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 30
+phase: 1
+modules: `core`
+requirements: REQ-CORE-006, REQ-DEF-*, REQ-RT-007, REQ-DET-003
+batches: 4
+done: 1 to 4 (2026-11-24)
+remaining: none
+-->

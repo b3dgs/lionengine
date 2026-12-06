@@ -84,3 +84,13 @@ Seconds for durations; cell indices for frames. Pure Java, no platform type.
 - [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002).
 - [x] No forbidden coupling (REQ-CORE-005).
 - [x] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 100
+phase: 2
+modules: `graphics`
+requirements: REQ-ANIM-*
+batches: 3
+done: 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934)
+remaining: none
+-->

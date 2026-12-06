@@ -1,0 +1,2 @@
+index: - [`ADR-0034`](0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md) — Camera and ECS defaults: shake noise, view transform, zoom curves, bounds and dead zone, object reference point, capacities, system slots, listeners, later collision features (accepted 2026-11-23, owner delegation).
+resolution: | [ADR-0034](decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md) camera and ECS defaults | OQ-163, OQ-164, rest of OQ-142 | — | owner delegation of 2026-11-23 |

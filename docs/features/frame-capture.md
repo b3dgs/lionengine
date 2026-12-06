@@ -90,3 +90,13 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-212`, [ADR-0199](..
 - [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [ ] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 310
+phase: 5–6
+modules: `render-api`, `render-awt`, `render-opengl`, `platform-lwjgl`, `platform-android`, `test-support`, `graphics`, `examples`
+requirements: REQ-FE-004
+batches: 4
+done: 1, 2, 3, 4 (2026-12-06, ADR-0199)
+remaining: none; the showcase key (`F12`) stays optional
+-->

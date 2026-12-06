@@ -157,3 +157,13 @@ Meters, m/s, m/s², seconds, constant step (REQ-TECH-003 to REQ-TECH-005); `doub
 - [x] Requirements `REQ-STD-001` to `REQ-STD-010` verified (and `REQ-RT-007`, `REQ-DEF-002` for the standard ids by batch 8; `REQ-STD-001` and `REQ-STD-002` by batch 1, `REQ-STD-003` and `REQ-STD-006` by batch 2, `REQ-STD-005` and `REQ-PHYS-001` by batch 3, `REQ-STD-010` by batches 3 and 4, `REQ-STD-004` by batches 4 and 5, `REQ-STD-011` for every standard system by batches 1 to 5; `REQ-STD-007` and `REQ-STD-008` by batch 6; `REQ-STD-012` and `REQ-STD-013` by batch 9).
 - [x] Automated tests added and passing; complete Javadoc for every trait and system, with units, slot and bytes per instance (done for `Transformable`, `Movable`, `Gravity`, `Lifetime`, `Collidable`, `TransformCaptureSystem`, `MovementSystem`, `GravitySystem`, `CollisionSystem` and `LifetimeSystem`, and for `Box`, `BroadPhase` and `ShapeQuery` in `physics`; `Jumpable` and the tile push-out of `CollisionSystem` by batch 4; `JumpSystem` and the runtime fields of `Jumpable` by batch 5; the pipeline test, the dependency check and the Javadoc pass by batch 6).
 - [x] Example and `api-index.md` entry; no forbidden coupling; Android/DEX compatibility verified (batch 1: `MovementExample`, its row, device test `TraitsTest`; batch 2: `FallExample`, its row, `TraitsTest` extended; batch 3: `CollisionExample`, its row, device test `PhysicsTest`; batch 4: `LandingExample`, its row, `PhysicsTest` extended; batch 5: `JumpExample`, its row, `PhysicsTest` extended; batch 6: `PipelineExample` and `PatrolExample`, their rows, no engine code to verify on Android; batch 8: `HeroDefinitionExample`, its row, `TraitsTest` extended).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 150
+phase: 3
+modules: `traits`, `physics`
+requirements: REQ-STD-*, REQ-PHYS-001
+batches: 9
+done: 1 (2026-11-28, ADR-0080), 2 (2026-11-28, ADR-0081), 3 (2026-11-28, ADR-0082), 4 (2026-11-28, ADR-0083), 5 (2026-11-28, ADR-0084), 6 (2026-11-28, ADR-0085), 7 (with batches 1 to 5), 8 (2026-12-01, ADR-0137), 9 (2026-12-01, ADR-0136)
+remaining: none
+-->

@@ -1,0 +1,2 @@
+index: - [`ADR-0141`](0141-grid-distance-map-in-a-pathfinding-module.md) — A new optional headless module `pathfinding` on `core` alone: a `PathGrid` predicate and an allocation-free breadth-first distance map; A* deferred until a game needs it (`OQ-185`).
+resolution: | [ADR-0141](decisions/0141-grid-distance-map-in-a-pathfinding-module.md) module `pathfinding`, grid distance map | OQ-185 | — | owner answer of 2026-12-01 |

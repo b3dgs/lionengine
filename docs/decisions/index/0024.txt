@@ -1,0 +1,2 @@
+index: - [`ADR-0024`](0024-determinism-performance-budgets-and-desktop-support.md) — Determinism groundwork, performance budgets per tier, supported desktop platforms (accepted 2026-11-23, issue #881).
+resolution: | [ADR-0024](decisions/0024-determinism-performance-budgets-and-desktop-support.md) determinism, budgets, desktop platforms | OQ-060, OQ-070, OQ-071 | OQ-158 | #881 |

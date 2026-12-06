@@ -101,3 +101,13 @@ Batch 4 (2026-11-26), asynchronous handles and load groups, in `core` (ADR-0040)
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example (start, update 3 seconds of simulated time, stop); API-index entry.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 40
+phase: 1–2
+modules: `runtime`
+requirements: REQ-LOOP-*, REQ-RT-001 to REQ-RT-004, REQ-RT-009, REQ-RT-010
+batches: 4
+done: 1 to 3 (2026-11-24), 4 (2026-11-26)
+remaining: none
+-->

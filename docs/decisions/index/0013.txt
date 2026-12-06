@@ -1,0 +1,2 @@
+index: - [`ADR-0013`](0013-world-coordinates-and-angles.md) — World coordinate system and angles: origin (0, 0), Y up, degrees (accepted 2026-11-22, issue #875).
+resolution: | [ADR-0013](decisions/0013-world-coordinates-and-angles.md) coordinates and angles | OQ-010, OQ-011 | — | #875 |

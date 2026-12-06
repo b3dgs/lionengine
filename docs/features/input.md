@@ -158,3 +158,13 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-007`: gamepad rumble on the desktop and on Android, the phone vibration, `GamepadDesktop` and the showcase games (batch 9); a physical gamepad and a phone are not checked by the CI.
 - [x] `REQ-IN-008`: typed text on AWT, GLFW and the Android hardware keyboard, `NameEntryExample` (batch 10); an input method and the on-screen keyboard are not read.
 - [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 190
+phase: 3–4
+modules: `input-api`, `input-awt`, `input-sdl`, `input-android`
+requirements: REQ-IN-*
+batches: 10
+done: 1 (2026-11-30, ADR-0096), 2 (2026-11-30, ADR-0097), 3 (2026-11-30, ADR-0098), 4 (2026-11-30, ADR-0099), 5 (2026-12-01, ADR-0122), 6 (2026-11-30, ADR-0111), 7 (2026-12-01, ADR-0121), 9 (2026-12-06, ADR-0202), 10 (2026-12-06, ADR-0205)
+remaining: none (batch 8, the shared pointer conversion, dropped by ADR-0159)
+-->

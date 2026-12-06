@@ -77,3 +77,13 @@ Android/DEX batch (2026-11-25, pull request #909): the `android/` Gradle build a
 - the probes moved the unverified items of [`../implementation-guide.md`](../implementation-guide.md), section 6, to the verified or forbidden lists.
 
 The next batch, [`contract-skeleton.md`](contract-skeleton.md), declared the cross-module contracts in these modules (ADR-0049).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 10
+phase: 0
+modules: all (empty), `android/`
+requirements: REQ-TECH-*, REQ-CORE-003, REQ-CORE-005, REQ-DOC-*
+batches: items 1 to 6
+done: all: Maven skeleton (2026-11-24), Android/DEX job (2026-11-25, #909)
+remaining: none
+-->

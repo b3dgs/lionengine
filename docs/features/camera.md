@@ -124,3 +124,13 @@ Unit tests with a controllable clock and a fixed seed: view rectangle and transf
 - [x] Requirements `REQ-CAM-001` to `REQ-CAM-010` verified.
 - [x] Automated tests added and passing; complete Javadoc.
 - [x] Example and `api-index.md` entry; no forbidden coupling; Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 170
+phase: 3
+modules: `camera`
+requirements: REQ-CAM-*
+batches: 6
+done: 1 (2026-11-29, ADR-0091), 2 (2026-11-29, ADR-0092), 3 (2026-11-29, ADR-0093), 4 (2026-11-30, ADR-0094), 5 (2026-11-30, ADR-0095), 6 (2026-12-02, ADR-0156)
+remaining: none; rotation deferred (ADR-0029)
+-->

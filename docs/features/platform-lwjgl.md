@@ -117,3 +117,13 @@ Showcase (outside the three batches, [ADR-0138](../decisions/0138-showcase-on-th
 - [x] No forbidden coupling: no LWJGL type in a public API, no engine module depending on `platform-lwjgl` but `input-glfw` (the hook), `examples` and `showcase` (ADR-0138).
 - [x] The showcase games run on this platform with gamepads and the CRT setting, `LaunchTest` on both desktop platforms (ADR-0138).
 - [x] Android/DEX compatibility verified for batches 1 to 3 (`platform-lwjgl` and `input-glfw` left out of the Android builds; the `GlContext` method and the CRT shader checked with `render-opengl`).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 200
+phase: 4
+modules: `platform-lwjgl`, `render-opengl`, `input-glfw`
+requirements: REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-*, REQ-FILTER-002, REQ-FILTER-003, REQ-IN-002 to REQ-IN-005 on the LWJGL platform
+batches: 3
+done: 1 (2026-12-01, ADR-0124), 2 (2026-12-01, ADR-0127), 3 (2026-12-01, ADR-0129); the showcase on it (2026-12-01, ADR-0138, ADR-0143)
+remaining: none; macOS unverified (`OQ-190`, postponed by the owner on 2026-12-03)
+-->

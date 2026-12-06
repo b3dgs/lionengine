@@ -68,3 +68,13 @@ Batches 1 and 2 done on 2026-12-06 ([ADR-0213](../decisions/0213-audio-pan-pitch
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified (APIs available on every level, listed above; the Android verification job of the pull request).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 360
+phase: 5–6
+modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `examples`
+requirements: REQ-AUDIO-014 to REQ-AUDIO-016
+batches: 2
+done: 1, 2 (2026-12-06, ADR-0213)
+remaining: none
+-->

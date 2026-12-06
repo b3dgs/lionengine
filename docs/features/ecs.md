@@ -142,3 +142,13 @@ No unit of its own (systems receive the step in seconds). Plain Java arrays only
 - [x] Automated tests added and passing; complete Javadoc.
 - [x] Headless example (game-defined trait and system) and `api-index.md` entry.
 - [ ] No forbidden coupling; Android/DEX compatibility verified (verified for batches 1 to 5 and 7 by the DEX job and `EcsTest`; the Android benchmark waits for the Android frontend, ADR-0117).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 140
+phase: 3
+modules: `ecs`
+requirements: REQ-ECS-*, REQ-WORLD-001
+batches: 8
+done: 1 (2026-11-27, ADR-0074), 2 (2026-11-27, ADR-0075), 3 (2026-11-27, ADR-0076), 4 (2026-11-27, ADR-0077), 5 (2026-11-27, ADR-0078), 6 (2026-11-27, ADR-0079), 7 (2026-12-01, ADR-0134), 8 (2026-12-02, ADR-0157)
+remaining: none (the Android benchmark, ADR-0145, is run by the owner on the reference device)
+-->

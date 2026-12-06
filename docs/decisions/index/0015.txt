@@ -1,0 +1,2 @@
+index: - [`ADR-0015`](0015-single-version-and-package-dependency-rule.md) — One version for all modules; package dependency rule of `radial-encapsulation-maven-plugin` (accepted 2026-11-22, issue #875).
+resolution: | [ADR-0015](decisions/0015-single-version-and-package-dependency-rule.md) single version, package rule | narrows OQ-005, OQ-149 | — | #875 |

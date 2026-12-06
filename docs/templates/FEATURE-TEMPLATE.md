@@ -57,6 +57,17 @@ No batch done yet. Each batch records here what it delivered, with its date, ADR
 - [ ] API reviewed in the pull request.
 - [ ] Automated tests added and passing.
 - [ ] Complete Javadoc.
-- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [ ] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [ ] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: <a number placing the page in the implementation order of README.md, between those of its neighbours>
+phase: <roadmap phase, for example 5–6>
+modules: <`module`, ...>
+requirements: <REQ-<AREA>-* or a range of identifiers>
+batches: <number of batches>
+done: none
+remaining: <1 to n; next: batch 1 (title)>
+next-rank: <rank in the "Next batch" pointer, given by the owner; delete the line when no batch is to take next>
+-->

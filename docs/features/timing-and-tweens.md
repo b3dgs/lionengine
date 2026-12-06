@@ -80,3 +80,13 @@ Per batch; batches 1 (`REQ-TWEEN-001`, `REQ-TWEEN-002`), 2 (`REQ-TWEEN-003`), 3 
 - [x] Batch 3: zoom tests pass unchanged in values, `ZoomCurve` removed, `api-index.md` and `CameraZoomExample` updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified: only `java.lang.Math` constants and `StrictMath.sin`, available on every API level (batch 1).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 280
+phase: 5–6
+modules: `core` (proposed), `camera`
+requirements: REQ-TWEEN-001 to REQ-TWEEN-003
+batches: 4
+done: 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194)
+remaining: none; batch 4 moved the one-shot countdowns of five showcase games, the signed and overshoot-carrying ones stay
+-->

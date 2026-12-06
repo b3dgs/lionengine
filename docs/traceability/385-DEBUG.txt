@@ -1,0 +1,4 @@
+| REQ-DEBUG-001 | Should | VALIDATED | ADR-0215 | `FrameStats`, `DebugOverlay` (`debug`) | `FrameStatsTest`, `DebugOverlayTest` (lines, graph, hidden, no allocation), `DebugOverlayExampleTest` | batch 1 done (2026-12-06) |
+| REQ-DEBUG-002 | Should | VALIDATED | ADR-0215 | `RenderBackend.getDrawCalls` (`render-api`, `render-awt`, `render-opengl`), `AllocationCounter`, `DebugOverlay` (`debug`) | `RenderBackendContract.testDrawCalls`, `AwtRenderBackendTest.testDrawCalls`, `GlRenderBackendTest`, `DebugOverlayTest` | batch 1 done (2026-12-06) |
+| REQ-DEBUG-003 | Should | VALIDATED | ADR-0215 | `LogConsole` (`debug`) | `LogConsoleTest` (format, ring, forward, two threads, no allocation), `DebugOverlayTest` (console colors) | batch 1 done (2026-12-06) |
+| REQ-DEBUG-004 | Should | VALIDATED | ADR-0215 | `CollisionBoxes` (`debug`) | `CollisionBoxesTest` (view, interpolation, offset, colors, no allocation), `DebugOverlayExampleTest` | batch 1 done (2026-12-06) |

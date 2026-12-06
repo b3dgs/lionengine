@@ -1,0 +1,2 @@
+index: - [`ADR-0142`](0142-screen-flash-and-fade-in-graphics.md) — `ScreenFlash` in `graphics`: a full-frame flash and fade on the unscaled delta, usable for scene transitions (`OQ-186`).
+resolution: | [ADR-0142](decisions/0142-screen-flash-and-fade-in-graphics.md) `ScreenFlash` in `graphics` | OQ-186 | — | owner answer of 2026-12-01 |

@@ -1,0 +1,1 @@
+index: - [`ADR-0049`](0049-interface-catalog-and-contract-skeleton.md) — Interface catalog per module and a Phase 0 contract-skeleton batch declaring the cross-module contracts before the feature batches (accepted 2026-11-23, skeleton-readiness review).

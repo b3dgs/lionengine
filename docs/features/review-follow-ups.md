@@ -89,3 +89,13 @@ Every batch is done or dropped; one measure stays with the owner: the frame time
 - [x] Each performance batch records its measure before and after (batches 1 to 4, in "State" and in `testing.md`); the device measure of batch 2 is the owner's.
 - [x] Each batch adds the test that would have caught its defect (named in "State").
 - [x] `docs/features/README.md` batch status updated by each batch.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 370
+phase: 5–6
+modules: one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`
+requirements: REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement)
+batches: 10
+done: 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered)
+remaining: none left, independent
+-->

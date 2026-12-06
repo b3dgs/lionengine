@@ -2,7 +2,7 @@
 
 **Status: VALIDATED — the format of the prompt that ends every batch report (AGENTS.md section 7). The standing rules (branch, merge, pre-push sequence, Sonar pitfalls, documents to update, token economy) are in `.claude/skills/engine-batch/SKILL.md`; the prompt never repeats them.**
 
-Copy the block, fill the angle brackets, delete the empty lines. Keep it short: every line costs tokens at each read. "Files to read" is exact (paths, and sections for a long document) and complete: the session reads those and the skill, not the documentation at large; write `none beyond the skill` rather than leaving a vague list. "Depends on" names the batches or pull requests that must be merged first, or `nothing`.
+Copy the block, fill the angle brackets, delete the empty lines. Keep it short: every line costs tokens at each read. "Files to read" is exact (paths, and sections for a long document) and complete: the session reads those and the skill, not the documentation at large; write `none beyond the skill` rather than leaving a vague list. "Depends on" names the batches or pull requests that must be merged first, or `nothing`. "Files you may edit" and "Reserved IDs" follow [`../agent-workflow.md`](../agent-workflow.md), "Running batches in parallel" ([ADR-0218](../decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)): the set lists sources only (folders, files, or `file#section` of a shared document), never a generated region; the IDs are given by whoever dispatches the batch, above the high-water mark that `python3 -I scripts/dispatch-check.py` prints, or `none`. When one batch runs at a time, reserve the numbers that follow the last one merged or reserved.
 
 ```text
 Model: <Haiku | Sonnet | Opus>. Effort: <low | medium | high | xhigh | max> (<one reason>, docs/agent-workflow.md "Cloud model routing").
@@ -10,6 +10,15 @@ Model: <Haiku | Sonnet | Opus>. Effort: <low | medium | high | xhigh | max> (<on
 Implement <feature> batch <n> (<title>; <REQ-*>) of docs/features/<feature>.md and open a PR against rewrite/v11. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
 
 Depends on: <batch or pull request that must be merged first | nothing>.
+
+Files you may edit (declared set, docs/agent-workflow.md "Running batches in parallel"; sources only):
+• lionengine-<module>/**, <package folder of lionengine-examples>
+• docs/features/<feature>.md (its State section and batch-status block)
+• docs/api-index/<NNN-part>.txt, docs/traceability/<NNN-AREA>.txt
+• docs/engine-features.md#<area anchor>, <other shared document>#<section anchor>
+• docs/decisions/<NNNN>-*.md, docs/decisions/index/<NNNN>.txt, docs/open-questions/OQ-<NNN>.txt
+
+Reserved IDs: ADR-<NNNN> to ADR-<NNNN>; OQ-<NNN> to OQ-<NNN> | none.
 
 Files to read (exact; nothing else up front):
 • docs/features/<feature>.md: <sections>
@@ -27,7 +36,7 @@ Points to ask me first, in one round (each with the recommended option first):
 
 Scope:
 • <what the batch delivers; what it explicitly leaves to later batches>
-• New ADR: ADR-<NNNN>.
+• New ADR: ADR-<NNNN>, the first reserved number.
 
 Tests:
 • <the tests specific to this batch>
