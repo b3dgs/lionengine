@@ -96,6 +96,20 @@ final class LwjglInput
     }
 
     /**
+     * Gives a typed character to the listeners.
+     *
+     * @param codePoint The Unicode code point.
+     */
+    void character(int codePoint)
+    {
+        final LwjglInputListener[] current = listeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            current[i].onCharacter(codePoint);
+        }
+    }
+
+    /**
      * Gives a mouse button event to the listeners.
      *
      * @param button The GLFW mouse button number.

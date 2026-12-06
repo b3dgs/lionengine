@@ -232,6 +232,7 @@ final class LwjglGlfw implements Glfw
         GLFW.glfwSetWindowIconifyCallback(window, (handle, iconified) -> receiver.onIconify(iconified));
         // The scancode and the modifier bits are not kept: a modifier is a key of its own (ADR-0129).
         GLFW.glfwSetKeyCallback(window, (handle, key, scancode, action, mods) -> receiver.onKey(key, action));
+        GLFW.glfwSetCharCallback(window, (handle, codePoint) -> receiver.onCharacter(codePoint));
         GLFW.glfwSetMouseButtonCallback(window,
                                         (handle, button, action, mods) -> receiver.onMouseButton(button, action));
         GLFW.glfwSetCursorPosCallback(window, (handle, x, y) -> receiver.onCursorPosition(x, y));

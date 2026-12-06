@@ -119,6 +119,35 @@ final class LwjglInputTest
     }
 
     /**
+     * Typed characters reach every listener in order, as Unicode code points, repeats included, during the poll.
+     */
+    @Test
+    void testCharacters()
+    {
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new Recorder("first", calls));
+        platform.addInputListener(new Recorder("second", calls));
+        final Glfw.Receiver receiver = start(platform);
+        glfw.setOnPoll(() ->
+        {
+            receiver.onCharacter('a');
+            receiver.onCharacter('a');
+            receiver.onCharacter(0x1F600);
+        });
+        platform.iterate();
+
+        assertEquals(List.of("first char 97",
+                             "second char 97",
+                             "first char 97",
+                             "second char 97",
+                             "first char 128512",
+                             "second char 128512"),
+                     calls);
+        platform.close();
+    }
+
+    /**
      * Cursor positions in screen coordinates reach the listeners in device pixels, here at a scale of 2; the entry is
      * given by its position only, the exit as such.
      */
@@ -222,6 +251,12 @@ final class LwjglInputTest
         public void onKey(int key, boolean pressed)
         {
             calls.add(name + " key " + key + ' ' + pressed);
+        }
+
+        @Override
+        public void onCharacter(int codePoint)
+        {
+            calls.add(name + " char " + codePoint);
         }
 
         @Override
