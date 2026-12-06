@@ -154,7 +154,7 @@ Compared with what LibGDX, MonoGame/FNA, Godot (2D), LÖVE and Phaser give a 2D 
 | 12 | Audio: stereo pan and positional attenuation, pitch, a low-pass or duck on pause | Medium | S–M | Audio | The software mixer already owns every sample |
 | 13 | Text input (typed characters, IME on Android) | Medium | M | Input | Stated as not read yet on both desktop platforms |
 | 14 | Gamepad rumble and Android vibration | Medium | S | Input | SDL3 exposes rumble; none in `input-api` |
-| 15 | Localization: string tables by language, plural forms | Medium | S | Resources and data files | JSON definition reader already exists |
+| 15 | Localization: string tables by language, plural forms | Medium | S | Resources and data files | **Done** ([`docs/features/localization.md`](docs/features/localization.md), [ADR-0200](docs/decisions/0200-localization-string-tables-and-plural-rules.md), `OQ-213`): `StringTable` and CLDR plural rules in `core`, `StringTableLoader` in `resources` |
 | 16 | A* with costs and diagonal moves, steering helpers, a state machine for AI and animation | Medium | M | Objects and behaviors | `pathfinding` has the distance map only (ADR-0141 leaves the rest to a game need) |
 | 17 | Packaging: a game project template (Maven archetype), `jpackage` and Android bundle recipes, releases on Maven Central (ADR-0042) | Medium, high at release | M | Platforms | Phase 6 creates the first game repository: the template shortens it |
 | 18 | ZIP archive provider (`resources-archive`, reserved for the local agents) | Low–medium | S | Resources and data files | Already a batch (resources batch 4) |
