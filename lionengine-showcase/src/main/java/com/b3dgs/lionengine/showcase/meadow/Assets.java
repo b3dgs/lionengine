@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -35,8 +36,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
  * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
- * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16 and the font 8 by 10, characters
- * 32 to 95. The sky, the mountains, the clouds, the hills and the trees are the layers of the background.
+ * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16 and the font 8 by 10, the
+ * characters of {@link GameText#CHARACTERS}. The sky, the mountains, the clouds, the hills and the trees are the
+ * layers of the background.
  * </p>
  *
  * <p>
@@ -124,8 +126,8 @@ final class Assets
     private static final int FONT_WIDTH = 8;
     /** Height of a font cell, in pixels. */
     private static final int FONT_HEIGHT = 10;
-    /** Characters of the font cells, 32 to 95. */
-    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
+    /** Characters of the font cells, in sheet order. */
+    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
     /** Horizontal advance of a character, in pixels. */
     private static final int FONT_ADVANCE = 7;
 

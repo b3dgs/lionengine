@@ -101,6 +101,7 @@ final class SettingsFileTest
                                  store,
                                  NAME,
                                  content,
+                                 TestStrings.create(),
                                  new DisplayOptions(platform, SIZE, SIZE),
                                  saves.getLog());
     }
@@ -118,7 +119,7 @@ final class SettingsFileTest
 
     /**
      * Without a file the options stay at their defaults with a warning, and saving writes nothing; the document, once
-     * an option changed, has the format, the version, the options then the display.
+     * an option changed, has the format, the version, the options, the language then the display.
      */
     @Test
     void testFirstStart()
@@ -140,6 +141,7 @@ final class SettingsFileTest
               "format": "showcase.test.settings",
               "version": 1,
               "level": 5,
+              "language": "ENGLISH",
               "display": {""";
         assertTrue(text.startsWith(start), text);
         assertTrue(text.endsWith("}\n"), text);

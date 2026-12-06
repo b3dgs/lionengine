@@ -1,0 +1,7 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "fr",
+  "comment": "The texts of Fox Hop in French (ADR-0203): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {}
+}

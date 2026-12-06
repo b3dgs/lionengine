@@ -1,0 +1,7 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "it",
+  "comment": "The texts of Grim Hollow in Italian (ADR-0203): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {}
+}

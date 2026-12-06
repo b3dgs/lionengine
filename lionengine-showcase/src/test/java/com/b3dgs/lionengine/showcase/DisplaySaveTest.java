@@ -47,6 +47,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class DisplaySaveTest
 {
+    /** The texts, in English. */
+    private static final GameStrings STRINGS = TestStrings.create();
     /** Logical frame width. */
     private static final int WIDTH = 320;
     /** Logical frame height. */
@@ -151,7 +153,7 @@ final class DisplaySaveTest
     {
         final DisplayOptions written = new DisplayOptions(first, WIDTH, HEIGHT);
         written.enableCrt(firstRenderer);
-        while (!"FULL SCREEN".equals(written.getScreenLabel()))
+        while (!"FULL SCREEN".equals(written.getScreenLabel(STRINGS)))
         {
             written.cycleScreen(1);
         }
@@ -167,8 +169,8 @@ final class DisplaySaveTest
         final RecordingBackend renderer = renderer(second);
         final DisplayOptions read = new DisplayOptions(second, WIDTH, HEIGHT);
         read(read, data);
-        assertEquals(written.getScreenLabel(), read.getScreenLabel());
-        assertEquals(written.getResolutionLabel(), read.getResolutionLabel());
+        assertEquals(written.getScreenLabel(STRINGS), read.getScreenLabel(STRINGS));
+        assertEquals(written.getResolutionLabel(STRINGS), read.getResolutionLabel(STRINGS));
         assertFalse(read.isCrtOn());
         assertFalse(read.hasCrt());
 
@@ -240,8 +242,8 @@ final class DisplaySaveTest
                             + " \"crt\": {\"on\": true, \"scanline\": 11, \"mask\": 3}"));
 
         assertEquals(3, saves.getWarnings(), saves.getMessages().toString());
-        assertEquals("WINDOWED", read.getScreenLabel());
-        assertEquals("640X360", read.getResolutionLabel());
+        assertEquals("WINDOWED", read.getScreenLabel(STRINGS));
+        assertEquals("640X360", read.getResolutionLabel(STRINGS));
         assertTrue(read.isCrtOn());
         assertEquals("30%", read.getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
         assertEquals("30%", read.getCrtParameterLabel(DisplayOptions.CRT_MASK));

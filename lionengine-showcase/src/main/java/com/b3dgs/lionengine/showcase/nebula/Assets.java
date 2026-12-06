@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 
 /**
@@ -38,8 +39,8 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  * by a {@link SheetLoader}): the grid of each image, its named animations, and for the foes the template {@code wasp},
  * which maps the three shell colors of the drone. From them the image cache bakes the variants the game draws
  * without any other file: the wasp, a drone in the colors of its template, and the white silhouettes of the foes and
- * of the rocks, shown for a moment when a bolt hits. The font has cells of 8 by 10 pixels, characters 32 to 95; the
- * nebula and the two layers of stars are the background.
+ * of the rocks, shown for a moment when a bolt hits. The font has cells of 8 by 10 pixels, the characters of
+ * {@link GameText#CHARACTERS}; the nebula and the two layers of stars are the background.
  * </p>
  *
  * <p>
@@ -104,8 +105,8 @@ final class Assets
     private static final String WASP = "wasp";
     /** Color of the silhouette of a foe hit. */
     private static final int SILHOUETTE = 0xFFFFFF;
-    /** Characters of the font cells, 32 to 95. */
-    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
+    /** Characters of the font cells, in sheet order. */
+    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
     /** Horizontal advance of a character, in pixels. */
     private static final int FONT_ADVANCE = 7;
 

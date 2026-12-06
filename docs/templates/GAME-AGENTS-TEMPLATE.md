@@ -29,6 +29,7 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 - Game logic is testable headless (no window, no audio device) whenever possible.
 - Assets: lowercase names with hyphens; a `provenance.json` per folder or `<asset>.provenance.json` per file (source, author, SPDX license, tool and model if generated, URL if third-party), checked by CI (ADR-0023, ADR-0032).
 - Data files (sprite sheets, maps, object definitions) are strict JSON with `format` and `version`; maps are made with Tiled and saved as JSON (`.tmj`, `.tsj`) within the supported subset (ADR-0032).
+- Every text a player sees (menus, option values, help lines, heads-up display, banners, subtitles, item names and descriptions) is read from strings files (`lionengine.strings`, one per language, loaded with `StringTableLoader`, ADR-0200), never written in the code: English, French, Spanish, German, Portuguese and Italian, a new or changed text written in every file in the same change, a game value given as a placeholder (`{0}`, `{n}` for a plural count), never concatenated. The player chooses the language in the options, kept in the settings, the language of the system on a first run; the font draws every character the texts use. A test checks that each language has every key of English with the same placeholders and only characters of the font. Game names, key names, logs and exception messages stay in English.
 - Do not decide game design questions silently; record them in the design document as `TO BE DEFINED`.
 
 ## 4. End of task

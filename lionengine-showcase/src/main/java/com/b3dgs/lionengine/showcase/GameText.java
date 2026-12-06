@@ -33,6 +33,15 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 public final class GameText
 {
+    /**
+     * The characters of the fonts of the showcase games, in the order of their sheets: the characters 32 to 95 (the
+     * capitals of ASCII, the digits and the signs), then the accented capitals and the inverted marks of French,
+     * Spanish, German, Portuguese and Italian ({@code generate-assets.py} draws them). The fonts have no small letters:
+     * every text is in capitals.
+     */
+    public static final String CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_"
+                                            + "ÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜ¡¿";
+
     /** Seconds per minute. */
     private static final int MINUTE = 60;
     /** Seconds from which the second digit is needed. */

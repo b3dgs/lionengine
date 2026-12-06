@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Claude Code, the coding agent of the project: the English texts taken from the code of the game, the other languages translated from them, written into the JSON files and reviewed in the pull request",
+  "model": "a Claude model through Claude Code (AI translation of the texts); no model identifier recorded",
+  "date": "2026-12-06",
+  "comment": "The texts of Fox Hop, in English, French, Spanish, German, Portuguese and Italian (ADR-0203). A translation fix edits the file of its language; a new text is added to the six files at once."
+}

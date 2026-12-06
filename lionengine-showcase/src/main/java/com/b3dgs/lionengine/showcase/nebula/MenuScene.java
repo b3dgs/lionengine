@@ -257,9 +257,9 @@ final class MenuScene implements Scene, MenuList.Entries
         return switch (entries[index])
         {
             case SHIELDS -> Settings.label(settings.getShields());
-            case DISPLAY -> display.getScreenLabel();
-            case RESOLUTION -> display.getResolutionLabel();
-            case CRT -> display.getCrtLabel();
+            case DISPLAY -> display.getScreenLabel(game.getStrings());
+            case RESOLUTION -> display.getResolutionLabel(game.getStrings());
+            case CRT -> display.getCrtLabel(game.getStrings());
             case MUSIC -> Settings.label(settings.getMusic());
             case EFFECTS -> Settings.label(settings.getEffects());
             case RUMBLE -> settings.getRumbleLabel();

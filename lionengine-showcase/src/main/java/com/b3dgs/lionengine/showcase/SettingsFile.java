@@ -30,9 +30,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
- * The settings file of a game of the showcase: its options, its keys, its display and its CRT, kept between two runs in
- * the key {@code <game>/settings.json} of a {@link SaveStore} (REQ-SAVE-006, REQ-SAVE-007, ADR-0189 decision 8,
- * ADR-0193).
+ * The settings file of a game of the showcase: its options, its keys, its language, its display and its CRT, kept
+ * between two runs in the key {@code <game>/settings.json} of a {@link SaveStore} (REQ-SAVE-006, REQ-SAVE-007, ADR-0189
+ * decision 8, ADR-0193, ADR-0203).
  *
  * <p>
  * The file is read once, when the game keeps it ({@code keep}), before the first menu. A file that is missing,
@@ -43,8 +43,9 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * application goes to the background (a {@link LifecycleListener}, told on the runtime thread, within the 200 ms of
  * ADR-0147 on Android). A write that fails is logged and tried again at the next checkpoint. The document is the save
  * file convention of ADR-0189 decision 3: {@code format} {@code showcase.<game>.settings}, {@code version}
- * {@value #VERSION}, then the members of the game, then {@code display}. Runtime thread only; nothing is written
- * during play, when no option changes.
+ * {@value #VERSION}, then the members of the game, then {@code language}, then {@code display}. A file without
+ * {@code language}, written before the games had languages, keeps the language of the system. Runtime thread only;
+ * nothing is written during play, when no option changes.
  * </p>
  *
  * @since 11.0.0
@@ -76,6 +77,7 @@ public final class SettingsFile implements LifecycleListener
      * @param name The name of the game, its package: {@code rally}, {@code reef}, {@code meadow}, {@code nebula} or
      *            {@code hollow}.
      * @param game The options of the game.
+     * @param strings The texts of the game, whose language the file keeps.
      * @param display The display options of the game.
      * @param log The log of the game, given the warnings.
      * @return The settings file, to {@link #save()} at the checkpoints of the game and to {@link #detach()} at its end.
@@ -84,6 +86,7 @@ public final class SettingsFile implements LifecycleListener
                                     SaveStore store,
                                     String name,
                                     SettingsContent game,
+                                    GameStrings strings,
                                     DisplayOptions display,
                                     Log log)
     {
@@ -91,7 +94,7 @@ public final class SettingsFile implements LifecycleListener
                                                    store,
                                                    new ResourceKey(name + FILE),
                                                    FORMAT_START + name + FORMAT_END,
-                                                   new Document(game, display),
+                                                   new Document(game, strings, display),
                                                    log);
         file.load();
         platform.addLifecycleListener(file);
@@ -116,8 +119,8 @@ public final class SettingsFile implements LifecycleListener
     private byte[] saved = new byte[0];
 
     /**
-     * Creates the file; {@link #keep(Platform, SaveStore, String, SettingsContent, DisplayOptions, Log)} reads it and
-     * registers it.
+     * Creates the file; {@link #keep(Platform, SaveStore, String, SettingsContent, GameStrings, DisplayOptions, Log)}
+     * reads it and registers it.
      *
      * @param platform The platform of the game.
      * @param store The store of the saves.
@@ -235,7 +238,7 @@ public final class SettingsFile implements LifecycleListener
     }
 
     /**
-     * The members of a game, then its display.
+     * The members of a game, then its language, then its display.
      *
      * @since 11.0.0
      */
@@ -243,6 +246,8 @@ public final class SettingsFile implements LifecycleListener
     {
         /** The options of the game. */
         private final SettingsContent game;
+        /** The texts of the game. */
+        private final GameStrings strings;
         /** The display options. */
         private final DisplayOptions display;
 
@@ -250,11 +255,13 @@ public final class SettingsFile implements LifecycleListener
          * Creates the document.
          *
          * @param game The options of the game.
+         * @param strings The texts of the game.
          * @param display The display options.
          */
-        Document(SettingsContent game, DisplayOptions display)
+        Document(SettingsContent game, GameStrings strings, DisplayOptions display)
         {
             this.game = game;
+            this.strings = strings;
             this.display = display;
         }
 
@@ -262,6 +269,7 @@ public final class SettingsFile implements LifecycleListener
         public void write(JsonWriter out)
         {
             game.write(out);
+            strings.write(out);
             display.write(out);
         }
 
@@ -269,6 +277,7 @@ public final class SettingsFile implements LifecycleListener
         public void read(SettingsReader reader)
         {
             game.read(reader);
+            strings.read(reader);
             display.read(reader);
         }
     }

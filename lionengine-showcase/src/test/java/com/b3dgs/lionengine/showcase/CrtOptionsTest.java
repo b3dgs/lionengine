@@ -42,6 +42,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class CrtOptionsTest
 {
+    /** The texts, in English. */
+    private static final GameStrings STRINGS = TestStrings.create();
     /** Logical frame width. */
     private static final int WIDTH = 320;
     /** Logical frame height. */
@@ -85,7 +87,7 @@ final class CrtOptionsTest
     {
         assertFalse(display.hasCrt());
         assertFalse(display.isCrtOn());
-        assertEquals("OFF", display.getCrtLabel());
+        assertEquals("OFF", display.getCrtLabel(STRINGS));
         assertEquals("", display.getCrtParameterLabel(DisplayOptions.CRT_MASK));
 
         display.toggleCrt();
@@ -178,7 +180,7 @@ final class CrtOptionsTest
         display.toggleCrt();
         platform.iterate();
         assertTrue(display.isCrtOn());
-        assertEquals("ON", display.getCrtLabel());
+        assertEquals("ON", display.getCrtLabel(STRINGS));
         assertEquals(List.of(OutputFilter.CRT), platform.getEffectiveResult().effective().filters());
 
         display.cycleResolution(1);
@@ -187,7 +189,7 @@ final class CrtOptionsTest
 
         display.toggleCrt();
         platform.iterate();
-        assertEquals("OFF", display.getCrtLabel());
+        assertEquals("OFF", display.getCrtLabel(STRINGS));
         assertTrue(platform.getEffectiveResult().effective().filters().isEmpty());
     }
 }

@@ -16,9 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.KeySlots;
@@ -202,9 +199,6 @@ final class Settings implements SettingsContent
     /** Member of the settings file: the keys, by slot. */
     private static final String MEMBER_KEYS = "keys";
 
-    /** Menu labels of the choices, computed once each, so that drawing the menu allocates nothing. */
-    private static final Map<Enum<?>, String> LABELS = new HashMap<>();
-
     /**
      * Returns the value after or before one, wrapping around.
      *
@@ -217,17 +211,6 @@ final class Settings implements SettingsContent
     {
         final E[] values = current.getDeclaringClass().getEnumConstants();
         return values[Math.floorMod(current.ordinal() + step, values.length)];
-    }
-
-    /**
-     * Returns the menu label of a choice.
-     *
-     * @param choice The choice.
-     * @return Its name with spaces, such as {@code VS CPU}, computed once.
-     */
-    static String label(Enum<?> choice)
-    {
-        return LABELS.computeIfAbsent(choice, key -> key.name().replace('_', ' '));
     }
 
     /** Keys of the keyboard player, by slot. */

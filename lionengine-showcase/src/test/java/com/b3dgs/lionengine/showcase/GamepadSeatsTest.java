@@ -44,6 +44,8 @@ import com.b3dgs.lionengine.input.InputState;
  */
 final class GamepadSeatsTest
 {
+    /** The texts, in English. */
+    private static final GameStrings STRINGS = TestStrings.create();
     /** Action of the first seat. */
     private static final Action FIRST_JUMP = new Action(0, "jump", ActionKind.DIGITAL);
     /** Action of the second seat. */
@@ -94,7 +96,7 @@ final class GamepadSeatsTest
         seats.advance();
         seats.attach(List.of());
 
-        assertEquals("", seats.getLabel());
+        assertEquals("", seats.getLabel(STRINGS));
         assertFalse(seats.isConnected(0));
         assertFalse(seats.isConnected(1));
         assertSame(first, seats.getState(0));
@@ -119,25 +121,25 @@ final class GamepadSeatsTest
     void testHotPlug()
     {
         seats.attach(List.<InputDevice>copyOf(pads));
-        assertEquals(NONE, seats.getLabel());
+        assertEquals(NONE, seats.getLabel(STRINGS));
         assertTrue(pads.get(0).isAttachedTo(first));
         assertTrue(pads.get(1).isAttachedTo(seats.getState(1)));
         assertFalse(pads.get(2).isAttached() && pads.get(2).isAttachedTo(first));
 
         pads.get(1).connect();
         step();
-        assertEquals("PAD 1: OFF   PAD 2: ON", seats.getLabel());
+        assertEquals("PAD 1: OFF   PAD 2: ON", seats.getLabel(STRINGS));
         assertTrue(seats.isConnected(1));
         assertTrue(seats.getState(1).wasConnected(2));
 
         pads.get(0).connect();
         pads.get(1).disconnect();
         step();
-        assertEquals("PAD 1: ON   PAD 2: OFF", seats.getLabel());
+        assertEquals("PAD 1: ON   PAD 2: OFF", seats.getLabel(STRINGS));
 
         pads.get(0).disconnect();
         step();
-        assertEquals(NONE, seats.getLabel());
+        assertEquals(NONE, seats.getLabel(STRINGS));
     }
 
     /**
@@ -180,6 +182,6 @@ final class GamepadSeatsTest
         step();
 
         assertTrue(seats.getState(1).wasPressed(other));
-        assertEquals("PAD 1: OFF   PAD 2: ON", seats.getLabel());
+        assertEquals("PAD 1: OFF   PAD 2: ON", seats.getLabel(STRINGS));
     }
 }

@@ -38,8 +38,9 @@ import com.b3dgs.lionengine.input.InputState;
  * </p>
  *
  * <p>
- * The label {@code PAD 1: ON   PAD 2: OFF} tells which seats have a gamepad; it is built again only when a gamepad is
- * plugged in or out, so that a menu draws it without allocation. Runtime thread, or the application thread before the
+ * The label {@code PAD 1: ON   PAD 2: OFF}, in the language of the player ({@link GameStrings}), tells which seats have
+ * a gamepad; it is built again only when a gamepad is plugged in or out or the language changes, so that a menu draws
+ * it without allocation. Runtime thread, or the application thread before the
  * loop starts.
  * </p>
  *
@@ -50,16 +51,16 @@ public final class GamepadSeats
     /** Number of seats: the two players of the showcase games. */
     public static final int SEATS = 2;
 
-    /** Start of the label of a seat. */
-    private static final String PAD = "PAD ";
-    /** Separator of a seat and its state. */
-    private static final String COLON = ": ";
-    /** Label of a seat with a gamepad. */
-    private static final String ON = "ON";
-    /** Label of a seat without gamepad. */
-    private static final String OFF = "OFF";
+    /** Key of the text of a seat: its number is {@code {0}}, its state {@code {1}}. */
+    public static final String KEY_SEAT = "gamepad.seat";
+
     /** Separator of two seats in the label. */
     private static final String GAP = "   ";
+    /** The numbers of the seats, as shown. */
+    private static final String[] NUMBERS =
+    {
+        "1", "2"
+    };
 
     /** Action state of each seat. */
     private final InputState[] states = new InputState[SEATS];
@@ -69,6 +70,10 @@ public final class GamepadSeats
     private int connected;
     /** The label, empty without gamepads. */
     private String label = "";
+    /** Whether the label is to build again, a gamepad plugged in or out since it was built. */
+    private boolean stale = true;
+    /** The revision of the texts of the label. */
+    private int revision;
 
     /**
      * Creates the seats: the first one reads the state of the keyboard and mouse player, the second its own.
@@ -148,19 +153,28 @@ public final class GamepadSeats
     }
 
     /**
-     * Returns the label of the seats.
+     * Returns the label of the seats, in the language of the player; built again only when a gamepad was plugged in or
+     * out, or the language changed, since the last call.
      *
-     * @return The label such as {@code PAD 1: ON   PAD 2: OFF}, empty when no slot is attached.
+     * @param strings The texts of the game, with {@value #KEY_SEAT}, {@value DisplayOptions#KEY_ON} and
+     *            {@value DisplayOptions#KEY_OFF}.
+     * @return The label such as {@code PAD 1: ON   PAD 2: OFF} in English, empty when no slot is attached.
      */
-    public String getLabel()
+    public String getLabel(GameStrings strings)
     {
+        if (stale || revision != strings.getRevision())
+        {
+            stale = false;
+            revision = strings.getRevision();
+            label = slots[0] == null ? "" : build(strings);
+        }
         return label;
     }
 
     /**
-     * Builds the label again when a gamepad was plugged in or out since the last refresh.
+     * Marks the label to build again when a gamepad was plugged in or out since the last refresh.
      *
-     * @param force {@code true} to build it even if no seat changed.
+     * @param force {@code true} to mark it even if no seat changed.
      */
     private void refresh(boolean force)
     {
@@ -175,16 +189,17 @@ public final class GamepadSeats
         if (force || mask != connected)
         {
             connected = mask;
-            label = slots[0] == null ? "" : build();
+            stale = true;
         }
     }
 
     /**
      * Builds the label of the seats.
      *
+     * @param strings The texts of the game.
      * @return The label.
      */
-    private String build()
+    private String build(GameStrings strings)
     {
         final StringBuilder text = new StringBuilder();
         for (int seat = 0; seat < SEATS; seat++)
@@ -193,7 +208,10 @@ public final class GamepadSeats
             {
                 text.append(GAP);
             }
-            text.append(PAD).append(seat + 1).append(COLON).append(isConnected(seat) ? ON : OFF);
+            strings.append(text,
+                           KEY_SEAT,
+                           NUMBERS[seat],
+                           strings.get(isConnected(seat) ? DisplayOptions.KEY_ON : DisplayOptions.KEY_OFF));
         }
         return text.toString();
     }

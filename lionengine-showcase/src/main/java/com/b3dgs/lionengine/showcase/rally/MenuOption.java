@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
+import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
@@ -25,7 +26,8 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 
 /**
  * The options of the menu, gathered in {@link Page}s: the value of each one, what changing it does, what activating it
- * does, and when it applies. The label of an option is its name, with spaces for the underscores.
+ * does, and when it applies. The label of an option is the text of the key {@code option.} and its name in small
+ * letters, such as {@code option.play}, in the language of the player (ADR-0203).
  */
 enum MenuOption
 {
@@ -36,38 +38,41 @@ enum MenuOption
     /** Quits the game. */
     QUIT((c, m) -> c.quit()),
     /** Who plays. */
-    MODE(c -> Settings.label(c.getSettings().getMode()), (c, s) -> c.getSettings().cycleMode(s)),
+    MODE(c -> c.getStrings().getChoice(c.getSettings().getMode()), (c, s) -> c.getSettings().cycleMode(s)),
     /** Skill of the computer, only against it. */
-    DIFFICULTY(c -> Settings.label(c.getSettings().getDifficulty()),
+    DIFFICULTY(c -> c.getStrings().getChoice(c.getSettings().getDifficulty()),
                (c, s) -> c.getSettings().cycleDifficulty(s),
                c -> c.getSettings().getMode() == Settings.Mode.VS_CPU),
     /** Game speed. */
-    SPEED(c -> Settings.label(c.getSettings().getSpeed()), (c, s) -> c.getSettings().cycleSpeed(s)),
+    SPEED(c -> c.getStrings().getChoice(c.getSettings().getSpeed()), (c, s) -> c.getSettings().cycleSpeed(s)),
     /** Smoothness of the paddles of the players. */
-    SMOOTHNESS(c -> Settings.label(c.getSettings().getSmoothness()), (c, s) -> c.getSettings().cycleSmoothness(s)),
+    SMOOTHNESS(c -> c.getStrings().getChoice(c.getSettings().getSmoothness()),
+               (c, s) -> c.getSettings().cycleSmoothness(s)),
     /** Paddle length, or the shrink mode. */
-    LENGTH(c -> Settings.label(c.getSettings().getLength()), (c, s) -> c.getSettings().cycleLength(s)),
+    LENGTH(c -> c.getStrings().getChoice(c.getSettings().getLength()), (c, s) -> c.getSettings().cycleLength(s)),
     /** View of the court; the keys of the keyboard player follow it. */
-    VIEW(c -> Settings.label(c.getSettings().getView()), (c, s) ->
+    VIEW(c -> c.getStrings().getChoice(c.getSettings().getView()), (c, s) ->
     {
         c.getSettings().rotate();
         c.getControls().apply(c.getSettings());
     }),
     /** Window, full window or full screen. */
-    DISPLAY(c -> c.getDisplay().getScreenLabel(), (c, s) -> c.getDisplay().cycleScreen(s)),
+    DISPLAY(c -> c.getDisplay().getScreenLabel(c.getStrings()), (c, s) -> c.getDisplay().cycleScreen(s)),
     /** Window size, or display mode in full screen. */
-    RESOLUTION(c -> c.getDisplay().getResolutionLabel(),
+    RESOLUTION(c -> c.getDisplay().getResolutionLabel(c.getStrings()),
                (c, s) -> c.getDisplay().cycleResolution(s),
                c -> c.getDisplay().hasResolution()),
     /** The standard CRT, where the platform offers it: switched on and off, and its page opened when activated. */
-    CRT(c -> c.getDisplay().getCrtLabel(),
+    CRT(c -> c.getDisplay().getCrtLabel(c.getStrings()),
         (c, s) -> c.getDisplay().toggleCrt(),
         c -> c.getDisplay().hasCrt(),
         (c, m) -> m.open(Page.CRT)),
+    /** Language of the texts, shown by its own name. */
+    LANGUAGE(c -> c.getStrings().getLanguage().getLabel(), (c, s) -> c.getStrings().cycle(s)),
     /** Opens the keys. */
     KEYS((c, m) -> m.open(Page.KEYS)),
     /** The CRT on or off, on its page. */
-    ENABLED(c -> c.getDisplay().getCrtLabel(), (c, s) -> c.getDisplay().toggleCrt()),
+    ENABLED(c -> c.getDisplay().getCrtLabel(c.getStrings()), (c, s) -> c.getDisplay().toggleCrt()),
     /** Strength of the scanlines of the CRT. */
     SCANLINES(c -> c.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE),
               (c, s) -> c.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, s),
@@ -97,13 +102,15 @@ enum MenuOption
     /** Back to the previous page. */
     BACK((c, m) -> m.back());
 
+    /** Start of the key of the text of a label. */
+    private static final String KEY_START = "option.";
     /** No key slot. */
     private static final int NO_SLOT = -1;
     /** Empty value, of the options that only act. */
     private static final String NO_VALUE = "";
 
-    /** Label shown in the menu. */
-    private final String label = name().replace('_', ' ');
+    /** Key of the text of the label shown in the menu. */
+    private final String key = KEY_START + name().toLowerCase(Locale.ROOT);
     /** Value shown in the menu, {@code null} for an action or a key. */
     private final Function<Game, String> value;
     /** Change of the value by a step, {@code null} for an action or a key. */
@@ -213,13 +220,14 @@ enum MenuOption
     }
 
     /**
-     * Returns the label shown in the menu.
+     * Returns the label shown in the menu, in the language of the player.
      *
+     * @param game The game.
      * @return The label.
      */
-    String getLabel()
+    String getLabel(Game game)
     {
-        return label;
+        return game.getStrings().get(key);
     }
 
     /**

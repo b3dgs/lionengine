@@ -320,8 +320,8 @@ final class GameTest
         final MenuScene menu = menu();
         tap(Key.DOWN, 2);
         assertEquals(MenuEntry.DISPLAY, menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(), menu.getValue(MenuEntry.DISPLAY.ordinal()));
-        assertEquals(game.getDisplay().getResolutionLabel(), menu.getValue(MenuEntry.RESOLUTION.ordinal()));
+        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(MenuEntry.DISPLAY.ordinal()));
+        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(MenuEntry.RESOLUTION.ordinal()));
 
         tap(Key.RIGHT);
         assertFalse(menu.isActive(MenuEntry.RESOLUTION.ordinal()));
