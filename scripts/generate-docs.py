@@ -14,6 +14,7 @@ A generated region of a document sits between the lines
 and is never edited by hand: edit its sources, then run this script. Regions and their sources:
   docs/features/README.md   feature-pages, batch-status, next-batch: the batch-status block at the end of each
                             feature page of docs/features/;
+  docs/engine-features.md   area-states, area-summary: the area-state line under each area heading of the same file;
 """
 import os
 import re
@@ -140,10 +141,44 @@ def features_readme(root):
             "next-batch": (following, FEATURES_SOURCES)}
 
 
+# --- docs/engine-features.md: the area-state line under each area heading ---------------------------------------
+
+AREA_STATE = re.compile(r"^<!-- area-state: (Specified|In progress|Available|Planned) \| phase: ([^|]+?) -->$")
+AREA_STATES = ("Available", "In progress", "Specified", "Planned")
+AREAS_SOURCES = "the area-state line under each area heading of this page"
+
+
+def slug(title):
+    """Return the anchor GitHub gives a heading."""
+    return re.sub(r"[^a-z0-9 _-]", "", title.lower()).replace(" ", "-")
+
+
+def engine_features(root):
+    path = os.path.join(root, "docs", "engine-features.md")
+    where = rel(root, path)
+    lines = read(path).splitlines()
+    areas = []
+    for number, line in enumerate(lines):
+        if line.startswith("<!-- area-state"):
+            match = AREA_STATE.match(line)
+            if not match:
+                raise SourceError(f"{where}:{number + 1}: expected '<!-- area-state: <{' | '.join(AREA_STATES)}>"
+                                  f" | phase: <phase> -->', got: {line[:80]}")
+            if number == 0 or not lines[number - 1].startswith("## "):
+                raise SourceError(f"{where}:{number + 1}: an area-state line comes right under its area heading")
+            areas.append((lines[number - 1][3:].strip(), match.group(1), match.group(2)))
+    table = ["| Area | State | Phase |", "|---|---|---|"]
+    table += [f"| [{title}](#{slug(title)}) | {state} | {phase} |" for title, state, phase in areas]
+    counts = [f"{sum(1 for area in areas if area[1] == state)} *{state}*" for state in AREA_STATES]
+    summary = [f"Where the {len(areas)} areas stand (the table below): {', '.join(counts)}."]
+    return {"area-summary": (summary, AREAS_SOURCES), "area-states": (table, AREAS_SOURCES)}
+
+
 # --- Registry ------------------------------------------------------------------------------------------------------
 
 GENERATORS = (
     (("docs", "features", "README.md"), features_readme),
+    (("docs", "engine-features.md"), engine_features),
 )
 
 
