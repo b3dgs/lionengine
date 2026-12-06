@@ -32,6 +32,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Save data](#save-data) | Available | 5–6 |
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | In progress | 5–6 |
+| [Frame capture](#frame-capture) | Specified | 5–6 |
 | [Interface widgets](#interface-widgets) | Specified | 5–6 |
 
 ## Game loop and timing
@@ -270,7 +271,7 @@ Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day
 
 [`features/frame-capture.md`](features/frame-capture.md)
 
-Proposed on 2026-12-06 from rank 20 of the gap analysis; not decided (`OQ-212`). Today a game cannot read the frame it draws.
+Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same day (owner answers to `OQ-212`, [ADR-0199](decisions/0199-frame-capture-and-png-encoder.md)); no batch done yet. Today a game cannot read the frame it draws.
 
 - A game reads the frame it has just shown: its own pixels at the game resolution, or the window as the player sees it, with its scaling and filters.
 - A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses.
