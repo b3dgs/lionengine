@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.showcase.MenuList;
  *
  * <p>
  * Pages: the main page (play, options, quit), the options (lives, health, display, resolution, music and effects
- * volumes, the CRT where the platform offers it, keys), the CRT (on or off and its four parameters) and the keys (run
- * left, run right, jump). The arrows choose an option and change its value,
+ * volumes, the rumble, the CRT where the platform offers it, keys), the CRT (on or off and its four parameters) and
+ * the keys (run left, run right, jump). The arrows choose an option and change its value,
  * {@code ENTER} activates it, {@code ESCAPE} goes back to the previous page or quits from the main page; the mouse
  * chooses the option under the pointer and a click activates it. A key option waits for the next key pressed
  * ({@code ESCAPE} cancels). The resolution is dimmed and skipped in a full window ({@link MenuList}). Display and
@@ -160,6 +160,11 @@ final class MenuScene implements Scene, MenuList.Entries
             {
                 g.getSettings().cycleEffects(step);
                 g.applyVolumes();
+            }),
+            Option.value("RUMBLE", g -> g.getSettings().getRumbleLabel(), (g, step) ->
+            {
+                g.getSettings().toggleRumble();
+                g.applyRumble();
             })));
         if (withCrt)
         {

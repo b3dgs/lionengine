@@ -307,7 +307,7 @@ final class GameTest
         assertEquals(Tuning.DEFAULT_HEALTH - 1, game.getSettings().getHealth());
         assertEquals(5, game.getSettings().getMusic());
 
-        tap(Key.DOWN, 2);
+        tap(Key.DOWN, 3);
         tap(Key.ENTER);
         assertEquals(2, menu.getPage());
         tap(Key.DOWN, 2);

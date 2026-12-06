@@ -100,6 +100,28 @@ final class SdlGamepadsTest
     }
 
     /**
+     * The gamepad thread gives SDL the rumble the runtime thread asks, and closing the gamepad stops it.
+     */
+    @Test
+    void testRumble()
+    {
+        final GamepadRig rig = new GamepadRig();
+        final SdlGamepads gamepads = new SdlGamepads(rig.getPlatform(), rig.getInbox(), 1, sdl);
+        rig.attach(gamepads);
+        final InputDevice slot = gamepads.getSlot(1);
+        sdl.send(SdlEvent.ADDED, 3, 0, 0);
+        assertTrue(rig.await(slot::canRumble));
+
+        slot.rumble(1.0, 0.0, 0.5);
+        assertTrue(rig.await(() -> sdl.getRumble(3)[0] == SdlSlot.FULL));
+        assertEquals(500, sdl.getRumble(3)[2]);
+
+        gamepads.close();
+        assertEquals(0, sdl.getRumble(3)[0]);
+        assertTrue(rig.await(() -> !slot.canRumble()));
+    }
+
+    /**
      * Every press and release sent by SDL between two steps is seen: a tap within one step gives both edges.
      */
     @Test

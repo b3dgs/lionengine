@@ -20,6 +20,7 @@ import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLEvents;
 import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLInit;
+import org.lwjgl.sdl.SDLProperties;
 import org.lwjgl.sdl.SDL_Event;
 import org.lwjgl.sdl.SDL_GamepadAxisEvent;
 import org.lwjgl.sdl.SDL_GamepadButtonEvent;
@@ -99,6 +100,22 @@ final class LwjglSdl implements SdlBackend
     public long open(int id)
     {
         return SDLGamepad.SDL_OpenGamepad(id);
+    }
+
+    @Override
+    public boolean canRumble(long handle)
+    {
+        final int properties = SDLGamepad.SDL_GetGamepadProperties(handle);
+        return properties != 0
+               && SDLProperties.SDL_GetBooleanProperty(properties,
+                                                       SDLGamepad.SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN,
+                                                       false);
+    }
+
+    @Override
+    public void rumble(long handle, int low, int high, int millis)
+    {
+        SDLGamepad.SDL_RumbleGamepad(handle, (short) low, (short) high, millis);
     }
 
     @Override

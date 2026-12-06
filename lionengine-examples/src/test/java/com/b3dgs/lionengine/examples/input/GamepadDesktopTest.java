@@ -46,6 +46,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -82,6 +83,8 @@ final class GamepadDesktopTest
     private static final double STICK = 0.25;
     /** Name of the virtual gamepad. */
     private static final String NAME = "Example gamepad";
+    /** Heavy motor of the rumble of the example, as the 16-bit value SDL gives a virtual gamepad. */
+    private static final int FULL_RUMBLE = 0xFFFF;
 
     /**
      * Sends a key to the listeners of the canvas, as AWT would.
@@ -188,8 +191,8 @@ final class GamepadDesktopTest
     }
 
     /**
-     * The arrow keys move the square; a virtual gamepad plugged in lights slot 1 and is logged, its stick moves the
-     * square until the focus is lost; unplugging it is logged and darkens slot 1.
+     * The arrow keys move the square; a virtual gamepad plugged in lights slot 1 and is logged, its button {@code A}
+     * rumbles it, its stick moves the square until the focus is lost; unplugging it is logged and darkens slot 1.
      */
     @Test
     void testHeadless()
@@ -227,6 +230,10 @@ final class GamepadDesktopTest
                 assertTrue(await(game, clock, () -> lines.contains("Gamepad connected in slot: 1")));
                 step(game, clock);
                 assertEquals(2, countLit(backend));
+                assertTrue(game.gamepads().getSlot(1).canRumble());
+                pad.press(GamepadButton.A);
+                assertTrue(await(game, clock, () -> pad.getLow() == FULL_RUMBLE));
+                pad.release(GamepadButton.A);
                 pad.axis(GamepadAxis.LEFT_Y, STICK);
                 assertTrue(await(game, clock, () -> square.getY() > startY + 1.0));
 

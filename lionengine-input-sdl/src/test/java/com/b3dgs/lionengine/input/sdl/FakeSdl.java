@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.input.sdl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -29,6 +30,8 @@ final class FakeSdl implements SdlBackend
 {
     /** Handle of the gamepad of an id: the id plus this offset. */
     static final long HANDLE = 1000L;
+    /** Number of SDL instance ids whose rumble is recorded. */
+    static final int IDS = 64;
 
     /** Events sent by the test: kind, id, control, value. */
     private final BlockingQueue<int[]> events = new LinkedBlockingQueue<>();
@@ -36,6 +39,12 @@ final class FakeSdl implements SdlBackend
     private final List<String> calls = new ArrayList<>();
     /** Ids that cannot be opened. */
     private final List<Integer> refused = new ArrayList<>();
+    /** Ids of gamepads without motors. */
+    private final List<Integer> motorless = new ArrayList<>();
+    /** Last rumble of each gamepad by SDL instance id, below {@link #IDS}: low, high, milliseconds. */
+    private final int[][] rumbles = new int[IDS][3];
+    /** Number of rumble calls. */
+    private int rumbleCalls;
     /** Failure thrown by the initialization, {@code null} if none. */
     private RuntimeException failure;
     /** Linkage failure thrown by the initialization, {@code null} if none. */
@@ -79,6 +88,37 @@ final class FakeSdl implements SdlBackend
     synchronized void refuse(int id)
     {
         refused.add(Integer.valueOf(id));
+    }
+
+    /**
+     * Makes a gamepad have no motors.
+     *
+     * @param id The SDL instance id.
+     */
+    synchronized void motorless(int id)
+    {
+        motorless.add(Integer.valueOf(id));
+    }
+
+    /**
+     * Returns the last rumble given to a gamepad, cleared when it is closed.
+     *
+     * @param id The SDL instance id of the gamepad.
+     * @return The intensities and the milliseconds, zeros if none.
+     */
+    synchronized int[] getRumble(int id)
+    {
+        return rumbles[id].clone();
+    }
+
+    /**
+     * Returns the number of rumble calls.
+     *
+     * @return The number of calls.
+     */
+    synchronized int getRumbleCalls()
+    {
+        return rumbleCalls;
     }
 
     /**
@@ -179,9 +219,33 @@ final class FakeSdl implements SdlBackend
     }
 
     @Override
+    public synchronized boolean canRumble(long handle)
+    {
+        return !motorless.contains(Integer.valueOf((int) (handle - HANDLE)));
+    }
+
+    @Override
+    public synchronized void rumble(long handle, int low, int high, int millis)
+    {
+        rumbleCalls++;
+        final int[] rumble = rumbles[(int) (handle - HANDLE)];
+        rumble[0] = low;
+        rumble[1] = high;
+        rumble[2] = millis;
+    }
+
+    @Override
     public void close(long handle)
     {
         addCall("close " + handle);
+        final int id = (int) (handle - HANDLE);
+        if (id >= 0 && id < IDS)
+        {
+            synchronized (this)
+            {
+                Arrays.fill(rumbles[id], 0);
+            }
+        }
     }
 
     @Override
