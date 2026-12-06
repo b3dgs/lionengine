@@ -15,4 +15,12 @@
     <properties>
         <radial.base-package>com.b3dgs.lionengine.resources</radial.base-package>
     </properties>
+    <dependencies>
+        <!-- ADR-0200: the loader of a strings file reads it into the string table of core. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
 </project>
