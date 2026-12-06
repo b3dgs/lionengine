@@ -3,5 +3,20 @@
   "version": 1,
   "language": "it",
   "comment": "The texts of Fox Hop in Italian (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
-  "strings": {}
+  "strings": {
+    "option.lives": "VITE",
+    "option.health": "SALUTE",
+    "option.run_left": "CORRI A SINISTRA",
+    "option.run_right": "CORRI A DESTRA",
+    "option.jump": "SALTA",
+    "menu.capture": "PREMI IL NUOVO TASTO  -  ESC: ANNULLA",
+    "hud.score": "PUNTI",
+    "hud.press_enter": "PREMI INVIO",
+    "hud.paused": "PAUSA",
+    "hud.ready": "PRONTO!",
+    "hud.over": "PARTITA FINITA",
+    "hud.clear.start": "LIVELLO ",
+    "hud.clear.end": "SUPERATO!",
+    "touch.jump": "SALTO"
+  }
 }

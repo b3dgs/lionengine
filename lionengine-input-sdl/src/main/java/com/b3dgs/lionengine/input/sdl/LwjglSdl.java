@@ -16,6 +16,12 @@
  */
 package com.b3dgs.lionengine.input.sdl;
 
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandleProxies;
+
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLEvents;
 import org.lwjgl.sdl.SDLGamepad;
@@ -36,14 +42,51 @@ import org.lwjgl.sdl.SDL_GamepadDeviceEvent;
  * LWJGL, so reading an event allocates nothing. Refused when the gamepads of SDL are already initialized in the
  * process: two adapters would share one event queue.
  * </p>
+ *
+ * <p>
+ * The two calls the gamepad thread makes in its loop, {@code SDL_WaitEventTimeout} and {@code SDL_RumbleGamepad}, do
+ * not go through the LWJGL bindings: on JDK 25 these make each call through the foreign function API and wrap the
+ * function address in a new {@link MemorySegment} per call, an object only the escape analysis of the C2 compiler
+ * removes, when it inlines the whole call (ADR-0206). They are bound once by {@link #init()} to downcall handles of the
+ * function addresses LWJGL resolved, with the pointers passed as 64-bit integers, so that a call allocates nothing,
+ * compiled or not (ADR-0030).
+ * </p>
  */
 final class LwjglSdl implements SdlBackend
 {
     /** Mask of a byte read as unsigned. */
     private static final int UNSIGNED = 0xFF;
+    /** Error of a system whose pointers are not 64-bit integers. */
+    private static final String ERROR_POINTER = "Pointers of 64 bits expected, found bytes: ";
+
+    /**
+     * Binds a native function to a call that allocates nothing: its address is wrapped once, the arguments and the
+     * result are primitives. The downcall handle is a restricted method of the JDK, allowed by the native access that
+     * LWJGL needs already ({@code --enable-native-access}, ADR-0121).
+     *
+     * @param <T> The type of the call.
+     * @param type The interface of the call, of one method.
+     * @param function The address of the native function.
+     * @param descriptor The signature of the native function.
+     * @return The call.
+     */
+    @SuppressWarnings("restricted")
+    private static <T> T bind(Class<T> type, long function, FunctionDescriptor descriptor)
+    {
+        return MethodHandleProxies.asInterfaceInstance(type,
+                                                       Linker.nativeLinker()
+                                                             .downcallHandle(MemorySegment.ofAddress(function),
+                                                                             descriptor));
+    }
 
     /** Reused SDL event, allocated by {@link #init()}, freed by {@link #quit()}. */
     private SDL_Event sdlEvent;
+    /** Address of {@link #sdlEvent}. */
+    private long sdlEventAddress;
+    /** {@code SDL_WaitEventTimeout}, bound by {@link #init()}. */
+    private WaitEvent waitEvent;
+    /** {@code SDL_RumbleGamepad}, bound by {@link #init()}. */
+    private Rumble rumbleGamepad;
 
     /**
      * Creates the calls; SDL is initialized by {@link #init()}.
@@ -56,6 +99,10 @@ final class LwjglSdl implements SdlBackend
     @Override
     public void init()
     {
+        if (ValueLayout.ADDRESS.byteSize() != Long.BYTES)
+        {
+            throw new IllegalStateException(ERROR_POINTER + ValueLayout.ADDRESS.byteSize());
+        }
         if (SDLInit.SDL_WasInit(SDLInit.SDL_INIT_GAMEPAD) != 0)
         {
             throw new IllegalStateException("SDL gamepads already initialized in this process");
@@ -65,15 +112,26 @@ final class LwjglSdl implements SdlBackend
             throw new IllegalStateException("SDL_Init failed: " + SDLError.SDL_GetError());
         }
         sdlEvent = SDL_Event.calloc();
+        sdlEventAddress = sdlEvent.address();
+        waitEvent = bind(WaitEvent.class,
+                         SDLEvents.Functions.WaitEventTimeout,
+                         FunctionDescriptor.of(ValueLayout.JAVA_BOOLEAN, ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT));
+        rumbleGamepad = bind(Rumble.class,
+                             SDLGamepad.Functions.RumbleGamepad,
+                             FunctionDescriptor.of(ValueLayout.JAVA_BOOLEAN,
+                                                   ValueLayout.JAVA_LONG,
+                                                   ValueLayout.JAVA_SHORT,
+                                                   ValueLayout.JAVA_SHORT,
+                                                   ValueLayout.JAVA_INT));
     }
 
     @Override
     public boolean poll(SdlEvent event, int timeoutMillis)
     {
-        final boolean read = SDLEvents.SDL_WaitEventTimeout(sdlEvent, timeoutMillis);
+        final boolean read = waitEvent.call(sdlEventAddress, timeoutMillis);
         if (read)
         {
-            final long address = sdlEvent.address();
+            final long address = sdlEventAddress;
             switch (SDL_Event.ntype(address))
             {
                 case SDLEvents.SDL_EVENT_GAMEPAD_ADDED ->
@@ -115,7 +173,7 @@ final class LwjglSdl implements SdlBackend
     @Override
     public void rumble(long handle, int low, int high, int millis)
     {
-        SDLGamepad.SDL_RumbleGamepad(handle, (short) low, (short) high, millis);
+        rumbleGamepad.call(handle, (short) low, (short) high, millis);
     }
 
     @Override
@@ -129,6 +187,45 @@ final class LwjglSdl implements SdlBackend
     {
         sdlEvent.free();
         sdlEvent = null;
+        sdlEventAddress = 0L;
+        waitEvent = null;
+        rumbleGamepad = null;
         SDLInit.SDL_Quit();
+    }
+
+    /**
+     * {@code bool SDL_WaitEventTimeout(SDL_Event *event, Sint32 timeoutMS)}. Public as {@link MethodHandleProxies}
+     * requires, out of reach outside the package with its enclosing class.
+     */
+    @FunctionalInterface
+    public interface WaitEvent
+    {
+        /**
+         * Waits for the next SDL event, at most a given time, and removes it from the queue.
+         *
+         * @param event The address of the event structure to fill.
+         * @param timeoutMillis The longest wait, in milliseconds.
+         * @return {@code true} if an event was read, {@code false} if none came in time.
+         */
+        boolean call(long event, int timeoutMillis);
+    }
+
+    /**
+     * {@code bool SDL_RumbleGamepad(SDL_Gamepad *gamepad, Uint16 low, Uint16 high, Uint32 durationMS)}. Public as
+     * {@link MethodHandleProxies} requires, out of reach outside the package with its enclosing class.
+     */
+    @FunctionalInterface
+    public interface Rumble
+    {
+        /**
+         * Starts the rumble of a gamepad, replacing the one running.
+         *
+         * @param gamepad The address of the opened gamepad.
+         * @param low The intensity of the heavy motor, the 16 bits read as unsigned.
+         * @param high The intensity of the light motor, the 16 bits read as unsigned.
+         * @param millis The duration, in milliseconds.
+         * @return {@code true} if SDL started it, {@code false} if the gamepad cannot rumble.
+         */
+        boolean call(long gamepad, short low, short high, int millis);
     }
 }

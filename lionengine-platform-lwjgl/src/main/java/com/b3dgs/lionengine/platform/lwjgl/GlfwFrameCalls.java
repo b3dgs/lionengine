@@ -31,7 +31,7 @@ import org.lwjgl.glfw.GLFW;
  * <p>
  * They do not go through the LWJGL bindings: on JDK 25 these make each call through the foreign function API and wrap
  * the function address in a new {@link MemorySegment} per call, an object only the escape analysis of the C2 compiler
- * removes, when it inlines the whole call. The calls are bound to the function addresses LWJGL resolved,
+ * removes, when it inlines the whole call (ADR-0206). The calls are bound to the function addresses LWJGL resolved,
  * with the window passed as a 64-bit integer, so that a frame allocates nothing, compiled or not (ADR-0030). The
  * thread that initialized GLFW only.
  * </p>
