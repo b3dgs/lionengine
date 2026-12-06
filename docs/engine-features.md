@@ -287,7 +287,7 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 
 [`features/collision.md`](features/collision.md)
 
-Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-kinematic-collision-circles-rays-swept-and-solid-objects.md)); no batch done yet.
+Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same day (owner answers to `OQ-216`, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)); no batch done yet.
 
 - Round objects: a ball, a round enemy or a pickup collides as a circle with boxes and circles.
 - Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met.
@@ -303,7 +303,7 @@ No new capability: ten proposed batches that remove per-frame costs inside one m
 
 ## Not provided
 
-A game editor (maps come from Tiled), a scripting language, a full physics engine (rigid bodies, mass, rotation, friction, bounce, joints; collision is kinematic, [ADR-0209](decisions/0209-kinematic-collision-circles-rays-swept-and-solid-objects.md)), online services (matchmaking, server lists, relays), 3D.
+A game editor (maps come from Tiled), a scripting language, a full physics engine (rigid bodies, mass, rotation, friction, bounce, joints; collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)), online services (matchmaking, server lists, relays), 3D.
 
 ## Keeping this page current
 

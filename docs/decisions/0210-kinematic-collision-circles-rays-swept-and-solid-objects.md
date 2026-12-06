@@ -1,15 +1,15 @@
-# ADR-0209 — Kinematic collision: circles, ray casts, swept objects, solid and pushable objects, moving platforms
+# ADR-0210 — Kinematic collision: circles, ray casts, swept objects, solid and pushable objects, moving platforms
 
 - Status: ACCEPTED
 - Date: 2026-12-06
-- Decision makers: project owner (answers of 2026-12-06 to `OQ-215`: option A of each of the four points, the recommended one); proposal written by the agent at the owner's request, rank 10 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; the rules below the four points (strict tests, hit fields, corner normals, order of the step, rider tolerance, crush) written by the agent with the proposal, reviewed with it
+- Decision makers: project owner (answers of 2026-12-06 to `OQ-216`: option A of each of the four points, the recommended one); proposal written by the agent at the owner's request, rank 10 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; the rules below the four points (strict tests, hit fields, corner normals, order of the step, rider tolerance, crush) written by the agent with the proposal, reviewed with it
 - Related requirements: `REQ-PHYS-002`, `REQ-STD-014`, `REQ-STD-015`, `REQ-STD-016`, `REQ-STD-017` (VALIDATED on 2026-12-06); amends `REQ-STD-009` (circle shapes scheduled) and `REQ-STD-010` (swept detection and object response for the objects that ask for them); keeps `REQ-PHYS-001`, `REQ-STD-005`, `REQ-STD-011`, `REQ-STD-012`, `REQ-MAP-008`, `REQ-MAP-009`, `REQ-DET-001` and `REQ-PERF-001`
-- Open questions resolved: `OQ-215` (points 1 to 4)
+- Open questions resolved: `OQ-216` (points 1 to 4)
 - Supersedes / superseded by: supersedes in part [ADR-0030](0030-ecs-details-ids-flush-scheduling-collision-and-traits.md) decision 6 ("object versus object is detection only", "no continuous (swept) detection yet") and [ADR-0034](0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md) ("object-versus-object response stays game code", "swept detection is added only for a game with fast projectiles") for the objects that ask for a role or the swept flag; the rest of both, and [ADR-0082](0082-standard-traits-collision-box-broad-phase-collidable-and-events.md), [ADR-0083](0083-standard-traits-tile-push-out-grounded-and-shape-query-suite.md), [ADR-0132](0132-one-way-platform-tiles.md) and [ADR-0136](0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md), unchanged
 
 ## Context
 
-Collision is detection plus tile push-out ([`../vision.md`](../vision.md), "Non-goals"): boxes only, each object tested at its end position, so a shot faster than half of the smallest box per step crosses a wall or a target unseen; no ray cast; an object never stops, carries or pushes another one, so a lift, a door, a crate or a crowd is game code (Grim Hollow pushes its monsters apart in `MonsterSystem`). Rank 10 of the gap analysis asks for circles, ray casts, a swept test for fast objects, solid objects pushing each other and moving platforms. The proposal is [`../features/collision.md`](../features/collision.md), which holds every rule and value; the options are those of `OQ-215`.
+Collision is detection plus tile push-out ([`../vision.md`](../vision.md), "Non-goals"): boxes only, each object tested at its end position, so a shot faster than half of the smallest box per step crosses a wall or a target unseen; no ray cast; an object never stops, carries or pushes another one, so a lift, a door, a crate or a crowd is game code (Grim Hollow pushes its monsters apart in `MonsterSystem`). Rank 10 of the gap analysis asks for circles, ray casts, a swept test for fast objects, solid objects pushing each other and moving platforms. The proposal is [`../features/collision.md`](../features/collision.md), which holds every rule and value; the options are those of `OQ-216`.
 
 ## Decision
 
@@ -22,7 +22,7 @@ Collision is detection plus tile push-out ([`../vision.md`](../vision.md), "Non-
 
 ## Options considered
 
-- **A (taken) for each point**, see `OQ-215`.
+- **A (taken) for each point**, see `OQ-216`.
 - Point 1, B: queries only (circles, rays and sweeps as functions; blocking and platforms stay game code). Every platformer would write the same carry and push code against the same push-out, and its order against the tiles would be the game's to get right. C: everything but object pushing. A crate, the most common pushed object, would stay game code beside an engine push-out it cannot join.
 - Point 2, B: a separate trait `CircleCollidable`. Two traits to keep in step (layers, masks, triggers, roles, definition files, codec) and two queries in the system. C: circles in `physics` only. The ball, the round enemy and the round pickup would keep a box.
 - Point 3, B: every moving object swept. Every object pays the sweep, while the half-box rule already holds for most of them. C: a swept query only, called by the game for its shots. The push-out and the pairs would still miss the shot, and the game would redo the contacts and the grounded flag.
@@ -37,4 +37,4 @@ Collision is detection plus tile push-out ([`../vision.md`](../vision.md), "Non-
 
 ## Validation
 
-Owner answers of 2026-12-06 to `OQ-215` (option A of each point). Checked by the tests of each batch of [`../features/collision.md`](../features/collision.md), the allocation tests and the device `PhysicsTest` on the Android emulator.
+Owner answers of 2026-12-06 to `OQ-216` (option A of each point). Checked by the tests of each batch of [`../features/collision.md`](../features/collision.md), the allocation tests and the device `PhysicsTest` on the Android emulator.
