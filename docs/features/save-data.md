@@ -139,3 +139,13 @@ Each batch records here what it delivered, with its date, ADR and the gaps it fo
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 270
+phase: 5–6
+modules: `core`, `resources`, `resources-memory`, `resources-file`, `resources-android`, `showcase`
+requirements: REQ-SAVE-*
+batches: 4
+done: all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193)
+remaining: none
+-->

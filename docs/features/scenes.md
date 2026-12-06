@@ -125,3 +125,13 @@ Batch 4 (2026-11-26), `PUSH` and `POP` in the scene flow, within this page, ADR-
 - [x] Automated tests added and passing; complete Javadoc.
 - [x] Headless example of a four-scene flow and `api-index.md` entry.
 - [x] No forbidden coupling; Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 50
+phase: 1–2
+modules: `runtime`
+requirements: REQ-SCENE-*
+batches: 4
+done: 1 (2026-11-24), 2 (2026-11-26, #935), 3 (2026-11-26, #936), 4 (2026-11-26, #937)
+remaining: none
+-->

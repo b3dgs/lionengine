@@ -237,3 +237,13 @@ Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio
 - [x] Automated tests added and passing; complete Javadoc (units, thread, limits) (the wire encoding, batch 1, the transports, batch 2, the sessions, batch 3, the channels, batch 4, the players, batch 5, the chat and game messages, batch 6, the information and the discovery, batch 7).
 - [x] Headless example (host and two clients, players and chat) and `api-index.md` entry: `ChatExample` and the chat and game messages row (batch 6); the wire-encoding example `MoveOrderExample` and its row exist, batch 1; the transport example `PingExample` and its row, batch 2; the session example `JoinExample` and its row, batch 3; the lobby example `LobbyExample` and its row, batch 5; the discovery example `DiscoveryExample` and its row, batch 7.
 - [x] No forbidden coupling; Android/DEX compatibility of the socket APIs verified (the wire code path runs on API 21 in `NetworkTest`, batch 1; the UDP, loopback and conditioned transports, batch 2; `SecureRandom` and the sessions, batch 3; the broadcast and the multicast lock, batch 7, `NetworkTest` and `MulticastLockTest`).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 230
+phase: 5
+modules: `network`
+requirements: REQ-NET-*
+batches: 7
+done: 1 (2026-11-30, ADR-0100), 2 (2026-11-30, ADR-0101), 3 (2026-11-30, ADR-0103), 4 (2026-11-30, ADR-0106), 5 (2026-11-30, ADR-0108), 6 (2026-11-30, ADR-0109), 7 (2026-12-01, ADR-0110)
+remaining: none
+-->

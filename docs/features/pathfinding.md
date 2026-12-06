@@ -64,3 +64,13 @@ Batch 1 done. Gaps found: Pearl Puff's `EaterSystem` needs a search from several
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility checked by construction (shared module, `int` arrays only); the Android Gradle job runs in CI.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 210
+phase: 4
+modules: `pathfinding`
+requirements: REQ-PATH-001
+batches: 1
+done: 1 (2026-12-01, ADR-0141)
+remaining: none; multi-source and conditional searches stay in the game
+-->

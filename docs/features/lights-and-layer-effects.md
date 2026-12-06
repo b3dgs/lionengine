@@ -114,3 +114,14 @@ Proposal written and decided on 2026-12-06 (`OQ-215`, [ADR-0209](../decisions/02
 - [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [ ] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 330
+phase: 5–6
+modules: `render-api`, `render-awt`, `render-opengl`, `test-support`, `graphics`, `tilemap`, `examples`
+requirements: REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017
+batches: 4
+done: 1 (2026-12-06, ADR-0209)
+remaining: 2 to 4; next: batch 2 (2D lights)
+next-rank: 3
+-->

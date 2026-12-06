@@ -122,3 +122,13 @@ Batches 1 to 3 are implemented. Names and details chosen by the batches, within 
 ## Acceptance criteria
 
 - [ ] Requirements covered; complete Javadoc; headless example and a desktop example (a colored rectangle moving at a fixed speed); API-index entries.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 70
+phase: 1–2
+modules: `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`
+requirements: REQ-FE-*, REQ-PLATFORM-*, REQ-RT-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015
+batches: 8
+done: 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives); the engine icon by default (2026-12-05, ADR-0187)
+remaining: —
+-->

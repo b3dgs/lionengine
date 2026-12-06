@@ -238,3 +238,13 @@ World units of ADR-0013 (meters, seconds, m/s); ticks are `int`; interpolation r
 - [x] Automated tests added and passing, convergence suite included; complete Javadoc (units, thread, which side may call what).
 - [x] Headless examples (platformer with prediction, RTS orders) and `api-index.md` entries.
 - [x] No forbidden coupling; Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 240
+phase: 5
+modules: `multiplayer`, `traits`
+requirements: REQ-MP-004 to REQ-MP-015, REQ-STD-011
+batches: 7
+done: 1 (2026-12-01, ADR-0113), 2 (2026-12-01, ADR-0115), 3 (2026-12-01, ADR-0118), 4 (2026-12-01, ADR-0123), 5 (2026-12-01, ADR-0125), 6 (2026-12-01, ADR-0128), 7 (2026-12-01, ADR-0130)
+remaining: none
+-->

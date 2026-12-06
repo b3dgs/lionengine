@@ -74,3 +74,14 @@ Per batch; batch 1 (`REQ-PART-001` to `REQ-PART-003`) is checked here.
 - [x] Headless example `ParticleExample`, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batch 1).
 - [ ] Batch 2: definition files `lionengine.particles` and their example.
 - [ ] Batch 3: a showcase game uses particles.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 350
+phase: 5–6
+modules: `graphics`, `examples`, `showcase`
+requirements: REQ-PART-001 to REQ-PART-004
+batches: 3
+done: 1 (2026-12-06, ADR-0211)
+remaining: 2 (definition files), 3 (a showcase game); next: batch 2
+next-rank: 4
+-->

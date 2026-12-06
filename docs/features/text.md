@@ -129,3 +129,13 @@ Per batch; batches 1 to 3 (`REQ-TEXT-001` to `REQ-TEXT-003`) are checked here, b
 - [x] Traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batches 1 to 3); example and `api-index.md` row (batch 2: `ProportionalFontExample`; batch 3: `TextBoxExample`).
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified: only `Arrays.fill`, `Arrays.sort`, `Arrays.binarySearch`, `Character.isSurrogate`, `isHighSurrogate`, `isLowSurrogate` and `toUpperCase(char)`, available at API 26 (batch 1); `String(byte[], Charset)`, `StringBuilder`, `ArrayList`, `HashSet` and `Arrays.copyOf` (API 1 to 9) and the device test (batch 2); `CharSequence` and `Math.floorDiv(int, int)` (API 1 and 24) and the device test (batch 3).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 290
+phase: 5–6
+modules: `graphics`, `examples`
+requirements: REQ-TEXT-001 to REQ-TEXT-003
+batches: 4
+done: 1, 2, 3, 4 (2026-12-06, ADR-0195)
+remaining: none; the page is done
+-->

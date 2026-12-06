@@ -146,3 +146,13 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 - [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`; batch 4: `TileMapDestroyExample`; batch 5: `TileCollisionExample`; batch 6: `OneWayPlatformExample`; batch 7: `TiledObjectsExample`; batch 8: `TileMapChunksExample`; batch 9: `TiledLayersExample`).
 - [x] No forbidden coupling (REQ-CORE-005) (batches 1 to 9).
 - [x] Android/DEX compatibility verified (batch 1: device test `TileMapTest`; batch 2: `TileMapTest.testRender`; batch 3: `TileMapTest.testLoadTiled`, `testRefusedTiled`; batch 4: `TileMapTest.testDestroy`, `testLoadAutoTile`; batch 5: `TileMapTest.testCollision`, `testLoadCollision`; batch 6: `testLoadCollision` extended, `PhysicsTest.testPlatforms`; batch 7: `testLoadLevel`; batch 9: `testLoadLayers`, written with the JVM expected values and run by the Android job of the pull request).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 160
+phase: 3
+modules: `tilemap`
+requirements: REQ-MAP-*
+batches: 9
+done: 1 (2026-11-28, ADR-0086), 2 (2026-11-28, ADR-0087), 3 (2026-11-28, ADR-0088), 4 (2026-11-29, ADR-0089), 5 (2026-11-29, ADR-0090), 6 (2026-12-01, ADR-0132), 7 (2026-12-01, ADR-0136), 8 (2026-12-02, ADR-0158), 9 (2026-12-05, ADR-0182)
+remaining: none; slopes wait for a game need (ADR-0034)
+-->
