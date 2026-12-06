@@ -82,6 +82,7 @@ final class UiThemeTest
         assertEquals(0xFF808080, theme.getTrackColor());
         assertEquals(0xFFFFFFFF, theme.getKnobColor());
         assertEquals(3, theme.getKnobWidth());
+        assertEquals(0x40FFFFFF, theme.getSelectionColor());
     }
 
     /**
@@ -97,7 +98,8 @@ final class UiThemeTest
                                      .withFillColor(WidgetState.DISABLED, COLOR)
                                      .withMarkers(true, COLOR)
                                      .withSliderColors(COLOR, ~COLOR)
-                                     .withKnobWidth(5);
+                                     .withKnobWidth(5)
+                                     .withSelectionColor(UiTheme.NO_FILL);
 
         assertNotSame(theme, changed);
         assertSame(theme.getFont(), changed.getFont());
@@ -112,6 +114,7 @@ final class UiThemeTest
         assertEquals(COLOR, changed.getTrackColor());
         assertEquals(~COLOR, changed.getKnobColor());
         assertEquals(5, changed.getKnobWidth());
+        assertEquals(UiTheme.NO_FILL, changed.getSelectionColor());
 
         assertEquals(1, theme.getScale());
         assertEquals(2, theme.getPadding());
@@ -121,6 +124,7 @@ final class UiThemeTest
         assertEquals(UiTheme.DEFAULT_TRACK_COLOR, theme.getTrackColor());
         assertEquals(UiTheme.DEFAULT_KNOB_COLOR, theme.getKnobColor());
         assertEquals(UiTheme.DEFAULT_KNOB_WIDTH, theme.getKnobWidth());
+        assertEquals(UiTheme.DEFAULT_SELECTION_COLOR, theme.getSelectionColor());
     }
 
     /**

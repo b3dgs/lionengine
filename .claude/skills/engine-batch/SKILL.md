@@ -108,6 +108,9 @@ Code pitfalls met before (all modules):
 - A test of an object that holds a file open (`ArchiveProvider`, a `URLClassLoader` over a JAR) closes it in an
   `@AfterEach`: on the Windows `desktop` job the `@TempDir` that holds the file cannot be deleted otherwise, and the
   test fails (resources batch 4, 2026-12-06).
+- The getters of `CommandBuffer` take the submission index; `getEntry(rank)` gives the entry of a presentation rank (by
+  layer, then submission): a widget that interleaves fills and texts (a list fills its selected row just before its
+  text) submits its later fills after earlier texts (ui-widgets batch 4, 2026-12-06).
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 

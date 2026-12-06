@@ -120,7 +120,7 @@ Specified and decided on 2026-12-06 (`OQ-209`, ADR-0195). Each batch records her
 
 ## Acceptance criteria
 
-Per batch; batches 1 to 3 (`REQ-TEXT-001` to `REQ-TEXT-003`) are checked here, batch 4 (optional) is open.
+Per batch; batches 1 to 3 (`REQ-TEXT-001` to `REQ-TEXT-003`) and the optional batch 4 (2026-12-06, the showcase games and the inventory demonstrator on the proportional font) are checked here.
 
 - [x] Requirements covered (batch 1; batch 2, with the device test `GraphicsTest.testFontFile` of both; batch 3, with `GraphicsTest.testTextBox`).
 - [x] API reviewed in the pull request (batch 1: `getAdvance(char)`; batch 2: `FontLoader`; batch 3: `TextBox`, `VerticalAlign`).
