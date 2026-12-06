@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
  * the listener, the values of the value widgets and the selection and scroll of the lists (REQ-UI-001 to REQ-UI-006,
- * ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0209).
+ * ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0210).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -87,7 +87,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
- * Lists (ADR-0209): {@link Direction#UP} and {@link Direction#DOWN} go to a focused {@link ListBox} first, whatever the
+ * Lists (ADR-0210): {@link Direction#UP} and {@link Direction#DOWN} go to a focused {@link ListBox} first, whatever the
  * axis of the page, and move its selection without wrapping, the first visible row following it; at the first or last
  * row, a held direction stops, and a new press leaves the list by the rule of the page (its link, else the axis).
  * {@code confirm} activates the selected row. A press and a release of the pointer on one row, the pointer having

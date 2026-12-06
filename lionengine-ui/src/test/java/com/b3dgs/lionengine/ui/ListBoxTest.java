@@ -32,7 +32,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Tests of {@link ListBox} in a {@link UiScreen}: the selection by the keys and the scroll that follows it at both
  * ends, leaving the list at its ends, an empty source, a source that changes, a tap activating a row, the drag distance
- * and the scroll by whole rows (REQ-UI-005, ADR-0198 decision 6, ADR-0209).
+ * and the scroll by whole rows (REQ-UI-005, ADR-0198 decision 6, ADR-0210).
  *
  * <p>
  * The page of {@link #setUp()} holds the button {@code top} at {@code (0, 0)} 100 by 10 pixels, the list {@code l} of

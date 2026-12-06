@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * A scrolling list of rows of a fixed height, read from a {@link ListRows} source of the game, with one selected row
- * (REQ-UI-005, ADR-0198 decision 6, ADR-0209).
+ * (REQ-UI-005, ADR-0198 decision 6, ADR-0210).
  *
  * <p>
  * Rows: the source gives their number and the text of each, written into a builder the list owns, so that nothing is
