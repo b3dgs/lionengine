@@ -35,7 +35,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Specified | 5–6 |
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
-| [Kinematic collision](#kinematic-collision) | Specified | 5–6 |
+| [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
 
 ## Game loop and timing
 
@@ -299,12 +299,13 @@ Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same da
 
 [`features/collision.md`](features/collision.md)
 
-Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same day (owner answers to `OQ-216`, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)); no batch done yet.
+Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same day (owner answers to `OQ-216`, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)); batch 1 of 6 done.
 
-- Round objects: a ball, a round enemy or a pickup collides as a circle with boxes and circles.
-- Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met.
-- Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed.
-- Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; crates are pushed by who walks into them; a character crushed between two solids is reported.
+- The geometry, for a game's own code: a circle tested against circles and boxes, a ray against a box or a circle, a box or a circle swept along its move against a box or a circle, and the first solid tile a ray meets in a tile map, with the point and the surface met (available: `physics`, `LineOfSightExample`).
+- Round objects: a ball, a round enemy or a pickup collides as a circle with boxes and circles (specified).
+- Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met (tiles available; objects specified).
+- Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed (specified).
+- Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; crates are pushed by who walks into them; a character crushed between two solids is reported (specified).
 - Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform.
 
 ## Hardening proposed by the review of 2026-12-01

@@ -16,6 +16,7 @@
  */
 
 /**
- * Headless collision contracts: shapes, overlap tests, shape query and broad phase; no rigid bodies.
+ * Headless collision contracts: shapes (box, circle), overlap tests, ray casts and sweeps, shape query, ray caster and
+ * broad phase; no rigid bodies.
  */
 package com.b3dgs.lionengine.physics;
