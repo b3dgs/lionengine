@@ -282,7 +282,7 @@ final class GlRenderBackendTest
     /**
      * The entries are drawn on the logical frame in batches sharing a texture, with the uniforms of the frame; the
      * frame is then drawn opaque over the whole surface with nearest-neighbor sampling; the batches are the draw calls
-     * of the frame (ADR-0214).
+     * of the frame (ADR-0215).
      */
     @Test
     void testFrame()

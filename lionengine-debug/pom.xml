@@ -16,7 +16,7 @@
         <radial.base-package>com.b3dgs.lionengine.debug</radial.base-package>
     </properties>
     <dependencies>
-        <!-- ADR-0214 decision 1: core, render-api, graphics, ecs, traits and camera; nothing depends on it. -->
+        <!-- ADR-0215 decision 1: core, render-api, graphics, ecs, traits and camera; nothing depends on it. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>

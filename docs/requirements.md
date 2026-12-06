@@ -427,14 +427,14 @@ Source: [ADR-0211](decisions/0211-particle-emitters-in-graphics.md), ACCEPTED on
 
 ## Debug overlay
 
-Source: [ADR-0214](decisions/0214-debug-overlay-module.md), ACCEPTED on 2026-12-06: the rows below were validated by the owner's answers to `OQ-219`. Feature: [`features/debug-overlay.md`](features/debug-overlay.md).
+Source: [ADR-0215](decisions/0215-debug-overlay-module.md), ACCEPTED on 2026-12-06: the rows below were validated by the owner's answers to `OQ-219`. Feature: [`features/debug-overlay.md`](features/debug-overlay.md).
 
 | ID | Requirement | Priority | Status | Expected verification |
 |---|---|---|---|---|
-| REQ-DEBUG-001 | Frame statistics keep the elapsed times of the last frames (60 by default, 1 to 3,600) and the steps run among them, and give the mean and longest frame time and the frames and steps per second; a debug overlay shows them with a graph of the last frames against a frame budget, on the logical frame, shown and hidden by the game, without allocating per frame (ADR-0214, REQ-PERF-001). | Should | VALIDATED | Unit tests, allocation tests |
-| REQ-DEBUG-002 | A render backend tells the draw calls it made for the entries of its last present (`-1` when it does not count, `0` before the first present); the overlay shows them with the entries of the frame, the heap in use and, when the game gives an allocation counter, the bytes allocated per frame (ADR-0214). | Should | VALIDATED | Contract tests, unit tests |
-| REQ-DEBUG-003 | A log console is a log sink that keeps the last lines (8 of 96 characters by default), each with its level and, for an error, its class and message, control characters replaced, and forwards every message to the next sink; it is safe to write from several threads and allocates nothing when it writes (ADR-0214). | Should | VALIDATED | Unit tests, allocation tests |
-| REQ-DEBUG-004 | The collision boxes of the objects with a position and a box are outlined at their interpolated position through the view of a camera, solid and trigger boxes in two colors set by the game, without allocating per frame (ADR-0214). | Should | VALIDATED | Unit tests, allocation tests |
+| REQ-DEBUG-001 | Frame statistics keep the elapsed times of the last frames (60 by default, 1 to 3,600) and the steps run among them, and give the mean and longest frame time and the frames and steps per second; a debug overlay shows them with a graph of the last frames against a frame budget, on the logical frame, shown and hidden by the game, without allocating per frame (ADR-0215, REQ-PERF-001). | Should | VALIDATED | Unit tests, allocation tests |
+| REQ-DEBUG-002 | A render backend tells the draw calls it made for the entries of its last present (`-1` when it does not count, `0` before the first present); the overlay shows them with the entries of the frame, the heap in use and, when the game gives an allocation counter, the bytes allocated per frame (ADR-0215). | Should | VALIDATED | Contract tests, unit tests |
+| REQ-DEBUG-003 | A log console is a log sink that keeps the last lines (8 of 96 characters by default), each with its level and, for an error, its class and message, control characters replaced, and forwards every message to the next sink; it is safe to write from several threads and allocates nothing when it writes (ADR-0215). | Should | VALIDATED | Unit tests, allocation tests |
+| REQ-DEBUG-004 | The collision boxes of the objects with a position and a box are outlined at their interpolated position through the view of a camera, solid and trigger boxes in two colors set by the game, without allocating per frame (ADR-0215). | Should | VALIDATED | Unit tests, allocation tests |
 
 ## Non-functional requirements
 

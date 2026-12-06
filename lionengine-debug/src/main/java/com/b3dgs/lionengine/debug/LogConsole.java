@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.LogSink;
 
 /**
  * Log sink keeping the last messages for the console of a debug overlay, then giving each message to the next sink
- * (ADR-0214, REQ-DEBUG-003).
+ * (ADR-0215, REQ-DEBUG-003).
  *
  * <p>
  * The game installs it in front of the sink of its log, so the messages still reach the console or the Android log:

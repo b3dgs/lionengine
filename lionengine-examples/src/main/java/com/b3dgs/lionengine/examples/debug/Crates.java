@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The world of {@link DebugOverlayExample}: three crates bouncing between the edges of the frame across a trigger
  * zone, each bounce logged at {@link LogLevel#INFO}, drawn as filled rectangles with their collision boxes outlined by
- * {@link CollisionBoxes} (REQ-DEBUG-004, ADR-0214).
+ * {@link CollisionBoxes} (REQ-DEBUG-004, ADR-0215).
  *
  * @since 11.0.0
  */

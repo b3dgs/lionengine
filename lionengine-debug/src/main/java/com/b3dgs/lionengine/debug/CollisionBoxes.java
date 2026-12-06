@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Outlines the collision boxes of the objects of a world, for a debug overlay (ADR-0214, REQ-DEBUG-004).
+ * Outlines the collision boxes of the objects of a world, for a debug overlay (ADR-0215, REQ-DEBUG-004).
  *
  * <p>
  * Every object having a {@link Transformable} and a {@link Collidable} is drawn as the outline of its box, centered on

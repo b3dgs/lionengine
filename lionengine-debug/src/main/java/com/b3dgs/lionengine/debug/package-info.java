@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Debug overlay (ADR-0214): what a developer looks at while the game runs, drawn as render commands over the logical
+ * Debug overlay (ADR-0215): what a developer looks at while the game runs, drawn as render commands over the logical
  * frame. {@link com.b3dgs.lionengine.debug.FrameStats} keeps the frame times and simulation steps of the last frames;
  * {@link com.b3dgs.lionengine.debug.LogConsole} is a log sink keeping the last messages; the
  * {@link com.b3dgs.lionengine.debug.DebugOverlay} draws them in a panel with a graph of the frame times, the entries
