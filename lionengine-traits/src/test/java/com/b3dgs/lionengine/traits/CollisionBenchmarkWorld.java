@@ -117,9 +117,19 @@ final class CollisionBenchmarkWorld
     }
 
     /**
-     * Creates the population and flushes.
+     * Creates the population, none swept, and flushes.
      */
     void populate()
+    {
+        populate(false);
+    }
+
+    /**
+     * Creates the population and flushes.
+     *
+     * @param swept {@code true} to make every fourth object swept.
+     */
+    void populate(boolean swept)
     {
         final RandomSource random = new RandomSource(SEED);
         for (int i = 0; i < population; i++)
@@ -127,14 +137,16 @@ final class CollisionBenchmarkWorld
             final long id = world.create();
             transformables.add(id).setPosition(random.nextDouble() * side, random.nextDouble() * side);
             movables.add(id).setVelocity(speed(random), speed(random));
+            final Collidable collidable = collidables.add(id);
             if (i % 2 == 0)
             {
-                collidables.add(id).setSize(SIZE, SIZE);
+                collidable.setSize(SIZE, SIZE);
             }
             else
             {
-                collidables.add(id).setRadius(SIZE / 2.0);
+                collidable.setRadius(SIZE / 2.0);
             }
+            collidable.setSwept(swept && i % 4 < 2);
         }
         world.flush();
     }

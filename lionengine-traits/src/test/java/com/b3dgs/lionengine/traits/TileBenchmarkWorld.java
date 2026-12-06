@@ -112,9 +112,19 @@ final class TileBenchmarkWorld
     }
 
     /**
-     * Creates the objects in empty cells, from the seed, and flushes.
+     * Creates the objects in empty cells, from the seed, none swept, and flushes.
      */
     void populate()
+    {
+        populate(false);
+    }
+
+    /**
+     * Creates the objects in empty cells, from the seed, and flushes.
+     *
+     * @param swept {@code true} to make every second object swept.
+     */
+    void populate(boolean swept)
     {
         final RandomSource random = new RandomSource(SEED);
         for (int i = 0; i < population; i++)
@@ -136,7 +146,9 @@ final class TileBenchmarkWorld
             final Gravity gravity = gravities.add(id);
             gravity.setAcceleration(GRAVITY);
             gravity.setTerminalVelocity(TERMINAL);
-            collidables.add(id).setSize(SIZE, SIZE);
+            final Collidable collidable = collidables.add(id);
+            collidable.setSize(SIZE, SIZE);
+            collidable.setSwept(swept && i % 2 == 0);
             jumpables.add(id).setImpulse(HOP);
         }
         world.flush();

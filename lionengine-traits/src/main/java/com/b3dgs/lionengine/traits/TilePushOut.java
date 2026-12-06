@@ -21,12 +21,14 @@ import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The tile push-out of {@link CollisionSystem}: moves the objects out of the solid shapes of a {@link ShapeQuery}, one
  * axis after the other, lands the falling objects on the one-way platforms of another one, and writes their grounded
- * flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0132).
+ * flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, REQ-STD-015, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0132,
+ * ADR-0210).
  *
  * <p>
  * For each non-trigger object of its query (a {@link Transformable}, a {@link Collidable} and a {@link Movable}, none
@@ -55,6 +57,16 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * in the next X pass. The shapes are found by the strict overlap of {@link Box#overlaps(Box)}: a box resting on a floor
  * touches it and does not overlap it, so a grounded object is the one gravity moved down into the floor during the
  * step.
+ * </p>
+ *
+ * <p>
+ * A swept object ({@link Collidable#isSwept()}) whose box at its previous position overlaps no solid shape is moved
+ * along its path instead of the two passes (ADR-0210): its box is swept from its previous position along its
+ * displacement by a {@link TileSweep}; at the first contact it is put touching the shape on the axis of the normal
+ * (never overlapping it, as above), its velocity component into the shape is set to {@code 0}, the contact is reported
+ * with the side of the normal (a contact below grounds it), and the rest of its displacement on the other axis is swept
+ * again from there, so it slides along the shape; at most two contacts, one per axis. With no contact its position is
+ * left as is. A swept object overlapping a solid shape at its previous position is resolved by the two passes.
  * </p>
  *
  * <p>
@@ -96,6 +108,8 @@ final class TilePushOut
     private int platformCount;
     /** The shape reported to the listeners. */
     private final Box contact = new Box();
+    /** The sweep of the swept objects. */
+    private final TileSweep sweep = new TileSweep();
     /** The tile contact listeners, in registration order, replaced on each change. */
     private TileContactListener[] listeners = NO_LISTENERS;
 
@@ -202,14 +216,187 @@ final class TilePushOut
                 final long id = pushed.getId(i);
                 final Transformable transformable = transformables.get(i);
                 final Movable movable = movables.get(i);
-                pushX(id, transformable, collidable, movable);
-                final boolean grounded = pushY(id, transformable, collidable, movable);
+                final boolean grounded;
+                if (collidable.isSwept() && isClear(transformable, collidable))
+                {
+                    grounded = sweep(id, transformable, collidable, movable);
+                }
+                else
+                {
+                    pushX(id, transformable, collidable, movable);
+                    grounded = pushY(id, transformable, collidable, movable);
+                }
                 if (jumpables.has(id))
                 {
                     jumpables.get(id).setGrounded(grounded);
                 }
             }
         }
+    }
+
+    /**
+     * Tells whether the box of an object at its previous position overlaps no solid shape.
+     *
+     * @param transformable The position.
+     * @param collidable The box.
+     * @return {@code true} if no solid shape overlaps it.
+     */
+    private boolean isClear(Transformable transformable, Collidable collidable)
+    {
+        boolean clear = true;
+        if (tiles != null)
+        {
+            box.set(transformable.getPreviousX() + collidable.getOffsetX(),
+                    transformable.getPreviousY() + collidable.getOffsetY(),
+                    collidable.getWidth(),
+                    collidable.getHeight());
+            clear = find(tiles, false) == 0;
+        }
+        return clear;
+    }
+
+    /**
+     * Moves a swept object along its path from its previous position, stopping it at the first shapes it meets, at most
+     * one contact per axis, and sliding it on the other axis.
+     *
+     * @param id The object.
+     * @param transformable The position.
+     * @param collidable The box.
+     * @param movable The velocity.
+     * @return {@code true} if a contact below stopped it.
+     */
+    private boolean sweep(long id, Transformable transformable, Collidable collidable, Movable movable)
+    {
+        double x = transformable.getPreviousX();
+        double y = transformable.getPreviousY();
+        double targetX = transformable.getX();
+        double targetY = transformable.getY();
+        boolean grounded = false;
+        boolean stopped = false;
+        for (int i = 0; i < 2 && isMoving(x, y, targetX, targetY); i++)
+        {
+            box.set(x + collidable.getOffsetX(),
+                    y + collidable.getOffsetY(),
+                    collidable.getWidth(),
+                    collidable.getHeight());
+            final double dx = targetX - x;
+            final double dy = targetY - y;
+            if (!sweep.find(tiles, platforms, box, dx, dy))
+            {
+                break;
+            }
+            final RayHit hit = sweep.getHit();
+            final TileSide side = getSide(hit);
+            stop(movable, side);
+            report(id, side, sweep.getShape());
+            stopped = true;
+            if (side == TileSide.FLOOR || side == TileSide.CEILING)
+            {
+                grounded |= side == TileSide.FLOOR;
+                targetY = place(sweep.getShape(), side, collidable.getOffsetY(), collidable.getHeight() * HALF);
+                y = targetY;
+                x += hit.getFraction() * dx;
+            }
+            else
+            {
+                targetX = place(sweep.getShape(), side, collidable.getOffsetX(), collidable.getWidth() * HALF);
+                x = targetX;
+                y += hit.getFraction() * dy;
+            }
+        }
+        if (stopped)
+        {
+            transformable.setPosition(targetX, targetY);
+        }
+        return grounded;
+    }
+
+    /**
+     * Tells whether a position is not its target.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param targetX The horizontal target.
+     * @param targetY The vertical target.
+     * @return {@code true} if the position differs from the target on an axis.
+     */
+    private static boolean isMoving(double x, double y, double targetX, double targetY)
+    {
+        return Double.compare(x, targetX) != 0 || Double.compare(y, targetY) != 0;
+    }
+
+    /**
+     * Returns the side of an object stopped by a shape, from the normal of the shape.
+     *
+     * @param hit The contact, its normal not {@code (0, 0)}.
+     * @return {@link TileSide#FLOOR} for a normal up, {@link TileSide#CEILING} down, {@link TileSide#RIGHT} left,
+     *         {@link TileSide#LEFT} right.
+     */
+    private static TileSide getSide(RayHit hit)
+    {
+        final TileSide side;
+        if (hit.getNormalY() > 0.0)
+        {
+            side = TileSide.FLOOR;
+        }
+        else if (hit.getNormalY() < 0.0)
+        {
+            side = TileSide.CEILING;
+        }
+        else if (hit.getNormalX() < 0.0)
+        {
+            side = TileSide.RIGHT;
+        }
+        else
+        {
+            side = TileSide.LEFT;
+        }
+        return side;
+    }
+
+    /**
+     * Sets the velocity component of an object into the shape that stopped it to {@code 0}.
+     *
+     * @param movable The velocity.
+     * @param side The side of the object stopped.
+     */
+    private static void stop(Movable movable, TileSide side)
+    {
+        final double vx = movable.getVelocityX();
+        final double vy = movable.getVelocityY();
+        final double stoppedX = switch (side)
+        {
+            case RIGHT -> Math.min(vx, 0.0);
+            case LEFT -> Math.max(vx, 0.0);
+            case FLOOR, CEILING -> vx;
+        };
+        final double stoppedY = switch (side)
+        {
+            case FLOOR -> Math.max(vy, 0.0);
+            case CEILING -> Math.min(vy, 0.0);
+            case LEFT, RIGHT -> vy;
+        };
+        movable.setVelocity(stoppedX, stoppedY);
+    }
+
+    /**
+     * Returns the position on the axis of a side putting the box against the shape.
+     *
+     * @param shape The shape.
+     * @param side The side of the object stopped by the shape.
+     * @param offset The offset of the box center from the position on that axis, in meters.
+     * @param half The half size of the box on that axis, in meters.
+     * @return The position, the box touching the shape without overlapping it.
+     */
+    private static double place(Box shape, TileSide side, double offset, double half)
+    {
+        return switch (side)
+        {
+            case FLOOR -> above(shape.getMaxY(), offset, half);
+            case CEILING -> below(shape.getMinY(), offset, half);
+            case RIGHT -> below(shape.getMinX(), offset, half);
+            case LEFT -> above(shape.getMaxX(), offset, half);
+        };
     }
 
     /**

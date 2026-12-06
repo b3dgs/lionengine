@@ -59,7 +59,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`collision.md`](collision.md): 3 to 6; next: batch 3 (swept objects); batch 6 optional
+- [`collision.md`](collision.md): 4 to 6; next: batch 4 (solid objects and moving platforms); batch 6 optional
 
 - [`ui-widgets.md`](ui-widgets.md): 5 and 6; next: batch 5 (images and the demonstrator); batch 6 optional
 
@@ -108,7 +108,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209) | 3 and 4; next: batch 3 (normal maps) |
-| 5–6 | [`collision.md`](collision.md) | 6 | 1, 2 (2026-12-06, ADR-0210) | 3 to 6; next: batch 3 (swept objects); batch 6 optional |
+| 5–6 | [`collision.md`](collision.md) | 6 | 1 to 3 (2026-12-06, ADR-0210) | 4 to 6; next: batch 4 (solid objects and moving platforms); batch 6 optional |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214) | 3 (a showcase game); next: batch 3 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215) | 2 optional (the overlay in a showcase game) |

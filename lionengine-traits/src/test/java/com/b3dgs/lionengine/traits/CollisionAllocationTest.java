@@ -20,14 +20,16 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.physics.RayHit;
 
 /**
  * Allocation measure of the steady step of {@link CollisionSystem} on moving boxes and circles, with pairs starting
- * and ending, their events delivered and rays cast after each step: nothing is allocated per step or per cast
+ * and ending, their events delivered and rays cast after each step, swept or not: nothing is allocated per step or
+ * per cast
  * (REQ-STD-005, REQ-STD-014, REQ-STD-015, REQ-ECS-009, ADR-0030, ADR-0079, ADR-0082, ADR-0210).
  *
  * <p>
@@ -46,13 +48,20 @@ final class CollisionAllocationTest
 
     /**
      * Steady steps of 1,000 moving objects in a bounded area, half boxes and half circles, with enters and exits every
-     * step and 64 rays cast across the area after each step, allocate nothing.
+     * step and 64 rays cast across the area after each step, allocate nothing, with half of them swept too (their path
+     * boxes and sweeps, ADR-0210).
+     *
+     * @param swept {@code true} to make half of the objects swept.
      */
-    @Test
-    void testSteadyStateAllocatesNothing()
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        false, true
+    })
+    void testSteadyStateAllocatesNothing(boolean swept)
     {
         final CollisionBenchmarkWorld scene = new CollisionBenchmarkWorld(OBJECTS);
-        scene.populate();
+        scene.populate(swept);
         for (int step = 0; step < STEPS; step++)
         {
             scene.getWorld().update(CollisionBenchmarkWorld.STEP);

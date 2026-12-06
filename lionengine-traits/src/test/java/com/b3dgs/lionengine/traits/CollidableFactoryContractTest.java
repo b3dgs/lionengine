@@ -55,7 +55,8 @@ final class CollidableFactoryContractTest extends TraitFactoryContract<Collidabl
     @Override
     protected String getParameters()
     {
-        return "{\"width\": 1.0, \"height\": 2.0, \"offsetX\": 0.25, \"offsetY\": -0.5, \"layer\": 4, \"mask\": 10, \"trigger\": true}";
+        return "{\"width\": 1.0, \"height\": 2.0, \"offsetX\": 0.25, \"offsetY\": -0.5, \"layer\": 4, \"mask\": 10, \"trigger\": true, "
+               + "\"swept\": true}";
     }
 
     @Override
@@ -68,6 +69,7 @@ final class CollidableFactoryContractTest extends TraitFactoryContract<Collidabl
         assertEquals(4, trait.getLayer());
         assertEquals(10, trait.getMask());
         assertTrue(trait.isTrigger());
+        assertTrue(trait.isSwept());
     }
 
     @Override
@@ -86,6 +88,7 @@ final class CollidableFactoryContractTest extends TraitFactoryContract<Collidabl
         assertEquals(Collidable.DEFAULT_LAYER, trait.getLayer());
         assertEquals(Collidable.ALL_LAYERS, trait.getMask());
         assertFalse(trait.isTrigger());
+        assertFalse(trait.isSwept());
     }
 
     @Override
@@ -100,6 +103,7 @@ final class CollidableFactoryContractTest extends TraitFactoryContract<Collidabl
                        new InvalidParameters("{\"width\": 1, \"height\": 1, \"layer\": 1.5}", "layer"),
                        new InvalidParameters("{\"width\": 1, \"height\": 1, \"mask\": 3000000000}", "mask"),
                        new InvalidParameters("{\"width\": 1, \"height\": 1, \"trigger\": \"yes\"}", "trigger"),
+                       new InvalidParameters("{\"width\": 1, \"height\": 1, \"swept\": 1}", "swept"),
                        new InvalidParameters("{\"radius\": -0.5}", "radius"),
                        new InvalidParameters("{\"radius\": 0.5, \"width\": 1}", "radius"),
                        new InvalidParameters("{\"radius\": 0.5, \"height\": 1}", "radius"),

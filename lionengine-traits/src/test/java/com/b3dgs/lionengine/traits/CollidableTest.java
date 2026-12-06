@@ -38,7 +38,7 @@ final class CollidableTest
 {
     /**
      * A new or reset collidable has a box of size zero on the position, the default layer, every mask layer, and is
-     * not a trigger.
+     * neither a trigger nor swept.
      */
     @Test
     void testResetState()
@@ -50,6 +50,7 @@ final class CollidableTest
         collidable.setLayer(4);
         collidable.setMask(2);
         collidable.setTrigger(true);
+        collidable.setSwept(true);
         collidable.setRadius(0.75);
         collidable.setSize(1.0, 2.0);
 
@@ -62,6 +63,7 @@ final class CollidableTest
         assertEquals(4, collidable.getLayer());
         assertEquals(2, collidable.getMask());
         assertTrue(collidable.isTrigger());
+        assertTrue(collidable.isSwept());
 
         Collidable.TYPE.reset(collidable);
 
@@ -276,5 +278,6 @@ final class CollidableTest
         assertEquals(1, collidable.getLayer());
         assertEquals(Collidable.ALL_LAYERS, collidable.getMask());
         assertFalse(collidable.isTrigger());
+        assertFalse(collidable.isSwept());
     }
 }

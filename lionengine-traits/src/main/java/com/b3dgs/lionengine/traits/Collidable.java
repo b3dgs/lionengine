@@ -44,7 +44,9 @@ import com.b3dgs.lionengine.physics.Box;
  * layers;</li>
  * <li>the mask ({@link #getMask()}), an {@code int} bit set: the layers the object collides with;</li>
  * <li>the trigger flag ({@link #isTrigger()}): a trigger is an area that reports what enters and leaves it and never
- * blocks.</li>
+ * blocks;</li>
+ * <li>the swept flag ({@link #isSwept()}): a swept object is tested along its path of the step, from its previous
+ * position, against the tiles and the other objects, so that a fast one does not pass through them (ADR-0210).</li>
  * </ul>
  *
  * <p>
@@ -54,8 +56,8 @@ import com.b3dgs.lionengine.physics.Box;
  *
  * <p>
  * A new or reset instance has a box of size {@code 0} centered on the position (offset {@code (0, 0)}, ADR-0034), the
- * layer {@link #DEFAULT_LAYER} (bit 0), the mask {@link #ALL_LAYERS} and is not a trigger: the game sets the size it
- * wants. A box of size {@code 0} overlaps only a box that strictly contains its center.
+ * layer {@link #DEFAULT_LAYER} (bit 0), the mask {@link #ALL_LAYERS}, is not a trigger and is not swept: the game sets
+ * the size it wants. A box of size {@code 0} overlaps only a box that strictly contains its center.
  * </p>
  *
  * <p>
@@ -125,7 +127,8 @@ public final class Collidable
      * {@code radius} (m, positive or zero, finite, for a circle; refused with a width or a height), {@code offsetX} and
      * {@code offsetY} (m, finite, {@code 0} by default), {@code layer} (an {@code int} bit set,
      * {@value #DEFAULT_LAYER} by default), {@code mask} (an {@code int} bit set, {@value #ALL_LAYERS} for every layer
-     * by default; a bit 31 is the negative value) and {@code trigger} (boolean, {@code false} by default).
+     * by default; a bit 31 is the negative value), {@code trigger} and {@code swept} (booleans, {@code false} by
+     * default).
      * </p>
      *
      */
@@ -137,6 +140,7 @@ public final class Collidable
         final int readLayer = parameters.getInt("layer", DEFAULT_LAYER);
         final int readMask = parameters.getInt("mask", ALL_LAYERS);
         final boolean readTrigger = parameters.getBoolean("trigger", false);
+        final boolean readSwept = parameters.getBoolean("swept", false);
         return trait ->
         {
             trait.setShape(readShape);
@@ -144,6 +148,7 @@ public final class Collidable
             trait.setLayer(readLayer);
             trait.setMask(readMask);
             trait.setTrigger(readTrigger);
+            trait.setSwept(readSwept);
         };
     };
 
@@ -165,10 +170,12 @@ public final class Collidable
     private int mask = ALL_LAYERS;
     /** Trigger flag. */
     private boolean trigger;
+    /** Swept flag. */
+    private boolean swept;
 
     /**
      * Creates a collidable in its reset state: a box of size {@code 0} on the position, layer {@link #DEFAULT_LAYER},
-     * mask {@link #ALL_LAYERS}, not a trigger.
+     * mask {@link #ALL_LAYERS}, neither a trigger nor swept.
      */
     public Collidable()
     {
@@ -358,8 +365,33 @@ public final class Collidable
     }
 
     /**
+     * Tells whether the object is swept.
+     *
+     * @return {@code true} if the object is tested along its path of the step (ADR-0210): the tile push-out moves it
+     *         from its previous position and stops it at the first solid shape or platform it meets, and the collision
+     *         of objects keeps a pair it crossed during the step.
+     * @since 11.0.0
+     */
+    public boolean isSwept()
+    {
+        return swept;
+    }
+
+    /**
+     * Sets the swept flag: a swept object may move farther than half of the smallest box per step without passing
+     * through a tile or another object (a shot); the others keep that bound (ADR-0030, ADR-0210).
+     *
+     * @param swept {@code true} to test the object along its path of the step.
+     * @since 11.0.0
+     */
+    public void setSwept(boolean swept)
+    {
+        this.swept = swept;
+    }
+
+    /**
      * Resets the fields: a box of size {@code 0} on the position, layer {@link #DEFAULT_LAYER}, mask
-     * {@link #ALL_LAYERS}, not a trigger.
+     * {@link #ALL_LAYERS}, neither a trigger nor swept.
      */
     private void reset()
     {
@@ -372,6 +404,7 @@ public final class Collidable
         layer = DEFAULT_LAYER;
         mask = ALL_LAYERS;
         trigger = false;
+        swept = false;
     }
 
     /**

@@ -50,7 +50,7 @@ final class ObjectRayCaster
     /** Ulps of the coordinates added around a queried piece. */
     private static final double MARGIN_ULPS = 4.0;
 
-    /** The broad phase holding the bounding boxes of the objects, by index. */
+    /** The broad phase holding the boxes of the objects (bounding or path boxes), by index. */
     private final BroadPhase broadPhase;
     /** The shapes of the objects, by the same index. */
     private final ObjectShapes shapes;
@@ -80,7 +80,7 @@ final class ObjectRayCaster
     /**
      * Creates a caster.
      *
-     * @param broadPhase The broad phase holding the bounding boxes of the objects, by index.
+     * @param broadPhase The broad phase holding the boxes of the objects (bounding or path boxes), by index.
      * @param capacity The objects held without growing, positive.
      */
     ObjectRayCaster(BroadPhase broadPhase, int capacity)
