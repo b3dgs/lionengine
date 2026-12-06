@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
@@ -175,6 +176,32 @@ final class RecordingBackendTest extends RenderBackendContract
         }, backend.getPixels(shapes.getTexture()));
         shapes.close();
         assertFalse(backend.isAlive(shapes.getTexture()));
+    }
+
+    /**
+     * Each frame records its stages in running order, with their layers, filters and viewports; a frame without
+     * stage records none (ADR-0209).
+     */
+    @Test
+    void testStages()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final OutputFilter blur = new OutputFilter("game:blur", FilterKind.POST);
+        final OutputFilter wave = new OutputFilter("game:wave", FilterKind.POST);
+        commands.effect(2, blur);
+        commands.setViewport(new Viewport(1, 2, 3, 4));
+        commands.effect(-1, wave);
+
+        backend.present(commands);
+        commands.clear();
+        backend.present(commands);
+
+        assertEquals(List.of(new RecordedStage(-1, wave, new Viewport(1, 2, 3, 4)),
+                             new RecordedStage(2, blur, new Viewport(0, 0, WIDTH, HEIGHT))),
+                     backend.getStages(0));
+        assertEquals(List.of(), backend.getStages(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getStages(2));
     }
 
     /**
