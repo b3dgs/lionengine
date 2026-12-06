@@ -1,4 +1,4 @@
-# ADR-0210 — Interface widgets batch 4: the list `ListBox` and its `ListRows` source, its keys, its ends, its pointer, its drag and its drawing
+# ADR-0213 — Interface widgets batch 4: the list `ListBox` and its `ListRows` source, its keys, its ends, its pointer, its drag and its drawing
 
 - Status: ACCEPTED
 - Date: 2026-12-06

@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Render backend over OpenGL ES 2.0 or desktop OpenGL 2.1, for the platforms that give the {@link GlContext}
  * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
- * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, REQ-FE-002, REQ-FE-004,
+ * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, ADR-0209, REQ-FE-002, REQ-FE-004,
  * REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
- * REQ-FILTER-006).
+ * REQ-FILTER-006, REQ-FILTER-009).
  *
  * <p>
  * Created for a platform with a {@link GlContext}, then attached to it before its start. Each
@@ -42,10 +42,12 @@ import com.b3dgs.lionengine.resources.Resources;
  * with nearest-neighbor sampling, as the AWT renderer does: by ascending layer then submission order, each entry
  * clipped to its viewport and offset by it, its pivot at its position, rotated counter-clockwise on screen, scaled, its
  * colors multiplied by the tint, and its opacity by the alpha of the tint and its alpha; an entry whose texture is not
- * alive draws nothing. Then it clears the surface to black and draws the frame into the presentation geometry of the
- * platform, in device pixels, through the effective filter chain. Without a context current on the calling thread,
- * nothing is drawn. A capture reads the logical frame or the back buffer before the platform swaps it
- * ({@link #capture(FrameSource, int[])}).
+ * alive draws nothing. Between the entries of two layers, it runs the effect stages of the buffer (ADR-0209): the
+ * shader or the passes of the filter read the frame drawn so far, at the logical size, and their result replaces the
+ * frame inside the viewport of the stage; an effect whose filter is not supported is skipped. Then it clears the
+ * surface to black and draws the frame into the presentation geometry of the platform, in device pixels, through the
+ * effective filter chain. Without a context current on the calling thread, nothing is drawn. A capture reads the
+ * logical frame or the back buffer before the platform swaps it ({@link #capture(FrameSource, int[])}).
  * </p>
  *
  * <p>
@@ -100,6 +102,8 @@ public final class GlRenderBackend implements RenderBackend
     private final GlFilters filters;
     /** Presentation with the filter chain. */
     private final GlChain chain;
+    /** Effect stages, run through the chain. */
+    private final GlStages stages;
     /** Capture of the presented frames. */
     private final GlCapture capture = new GlCapture();
 
@@ -133,6 +137,7 @@ public final class GlRenderBackend implements RenderBackend
         sprites = new GlSprites(platform.getLogicalWidth(), platform.getLogicalHeight(), version);
         filters = new GlFilters(resources, version, platform.getLogicalWidth(), platform.getLogicalHeight());
         chain = new GlChain(filters, version);
+        stages = new GlStages(chain);
     }
 
     @Override
@@ -224,7 +229,8 @@ public final class GlRenderBackend implements RenderBackend
         if (current > 0)
         {
             final Gl gl = context.getGl();
-            sprites.draw(gl, commands, textures, current);
+            chain.begin(current);
+            sprites.draw(gl, commands, textures, current, stages);
             chain.present(gl,
                           sprites.getFrame(),
                           platform.getPresentationGeometry(),

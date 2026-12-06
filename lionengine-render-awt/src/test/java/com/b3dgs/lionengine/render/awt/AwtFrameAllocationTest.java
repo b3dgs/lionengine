@@ -26,6 +26,12 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
@@ -69,10 +75,14 @@ final class AwtFrameAllocationTest
      * @param alternate {@code true} to alternate the tints and opacities, {@code false} for untinted entries at full
      *            opacity.
      * @param blended {@code true} to alternate the blend modes too, {@code false} for normal entries.
+     * @param staged {@code true} to keep the stages of the commands, {@code false} to clear them.
      */
-    private static void fill(CommandBuffer commands, int texture, boolean alternate, boolean blended)
+    private static void fill(CommandBuffer commands, int texture, boolean alternate, boolean blended, boolean staged)
     {
-        commands.clear();
+        if (!staged)
+        {
+            commands.clear();
+        }
         for (int i = 0; i < ENTRIES; i++)
         {
             commands.add(texture, 0, 0, SIZE, SIZE)
@@ -93,7 +103,21 @@ final class AwtFrameAllocationTest
      */
     private long measure(int texture, boolean alternate, boolean blended)
     {
-        fill(commands, texture, alternate, blended);
+        return measure(texture, alternate, blended, false);
+    }
+
+    /**
+     * Measures the bytes allocated by frames of the commands in steady state.
+     *
+     * @param texture The texture.
+     * @param alternate {@code true} to alternate the tints and opacities.
+     * @param blended {@code true} to alternate the blend modes too.
+     * @param staged {@code true} to keep the stages of the commands.
+     * @return The bytes allocated by {@link #FRAMES} frames.
+     */
+    private long measure(int texture, boolean alternate, boolean blended, boolean staged)
+    {
+        fill(commands, texture, alternate, blended, staged);
         for (int i = 0; i < WARM_UP; i++)
         {
             frame.draw(commands, textures);
@@ -109,8 +133,10 @@ final class AwtFrameAllocationTest
 
     /** Textures. */
     private final AwtTextures textures = new AwtTextures();
+    /** Filters, with the inverting effect registered. */
+    private final AwtFilters filters = new AwtFilters(WIDTH, HEIGHT);
     /** Frame. */
-    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT);
+    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, filters);
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, ENTRIES);
 
@@ -151,6 +177,49 @@ final class AwtFrameAllocationTest
     }
 
     /**
+     * Effect stages, one on the whole frame and one in a viewport, besides alternating entries, allocate nothing once
+     * the arrays of the effects exist (ADR-0209).
+     */
+    @Test
+    void testEffectsAllocateNothing()
+    {
+        filters.register(new InvertFilter());
+        final int texture = texture();
+        commands.effect(0, InvertFilter.ID);
+        commands.setViewport(new Viewport(4, 4, 20, 10));
+        commands.effect(1, InvertFilter.ID);
+
+        final long allocated = measure(texture, true, false, true);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * An effect stage replaces the frame drawn so far by the output of the CPU implementation of its filter, inside its
+     * viewport, clipped to the frame, and the next layers are drawn over it unchanged (ADR-0209).
+     */
+    @Test
+    void testEffectPixels()
+    {
+        filters.register(new InvertFilter());
+        final int red = textures.create(1, 1, new int[]
+        {
+            0xFFFF0000
+        });
+        commands.clear();
+        commands.add(red, 0, 0, 1, 1).scale(WIDTH, HEIGHT);
+        commands.add(red, 0, 0, 1, 1).position(1.0F, 1.0F).layer(1);
+        commands.setViewport(new Viewport(-2, -2, 4, 4));
+        commands.effect(0, InvertFilter.ID);
+
+        frame.draw(commands, textures);
+
+        assertEquals(0xFF00FFFF, frame.getImage().getRGB(0, 0));
+        assertEquals(0xFFFF0000, frame.getImage().getRGB(1, 1));
+        assertEquals(0xFFFF0000, frame.getImage().getRGB(2, 2));
+    }
+
+    /**
      * A tint multiplies each channel by the tint channel over 255 in single precision, truncated, and keeps the
      * texture alpha, as {@link java.awt.image.RescaleOp} did.
      */
@@ -172,5 +241,41 @@ final class AwtFrameAllocationTest
         final int green = (int) (0x5A * (float) (0xA0 / 255.0));
         final int blue = (int) (0x23 * (float) (0x7F / 255.0));
         assertEquals(0xFF000000 | red << 16 | green << 8 | blue, frame.getImage().getRGB(0, 0));
+    }
+
+    /**
+     * Custom post filter inverting the colors, on the CPU only.
+     */
+    private static final class InvertFilter implements CustomFilter, CpuFilter
+    {
+        /** Identifier. */
+        static final OutputFilter ID = new OutputFilter("test:invert", FilterKind.POST);
+
+        @Override
+        public OutputFilter getFilter()
+        {
+            return ID;
+        }
+
+        @Override
+        public ResourceKey getFragmentShader()
+        {
+            return null;
+        }
+
+        @Override
+        public CpuFilter getCpuFilter()
+        {
+            return this;
+        }
+
+        @Override
+        public void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int height)
+        {
+            for (int i = 0; i < targetWidth * height; i++)
+            {
+                target[i] = 0xFF000000 | (~source[i] & 0xFFFFFF);
+            }
+        }
     }
 }

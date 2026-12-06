@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 /**
  * The look of a {@link UiScreen}: the font and its scale, the text and fill colors of each {@link WidgetState}, the
  * padding, the value markers, the colors of a slider and the selection color of a list (REQ-UI-006, ADR-0198
- * decisions 9 and 12, ADR-0201, ADR-0207, ADR-0210).
+ * decisions 9 and 12, ADR-0201, ADR-0207, ADR-0213).
  *
  * <p>
  * Immutable: {@link #UiTheme(BitmapFont)} gives the defaults, and each {@code with} method returns a new theme with one

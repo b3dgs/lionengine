@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, growth and allocation
- * (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014).
+ * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, stages, growth and
+ * allocation (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009).
  */
 final class CommandBufferTest
 {
@@ -46,6 +46,10 @@ final class CommandBufferTest
     private static final float VALUE = 1.5F;
     /** Blend modes, kept to read them without allocation. */
     private static final BlendMode[] MODES = BlendMode.values();
+    /** Custom post filter of the effect stages. */
+    private static final OutputFilter EFFECT = new OutputFilter("game:effect", FilterKind.POST);
+    /** Another custom post filter. */
+    private static final OutputFilter OTHER = new OutputFilter("game:other", FilterKind.POST);
 
     /**
      * Returns the entries in presentation order.
@@ -391,8 +395,115 @@ final class CommandBufferTest
     }
 
     /**
-     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes and reads included (ADR-0019,
-     * ADR-0196), measured in steady state by {@link AllocationMeasure}.
+     * Effect stages run by ascending layer, then in the order added, each with the viewport current when it was added;
+     * they are not entries, and {@link CommandBuffer#clear()} removes them (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffects()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        assertEquals(0, buffer.getStageCount());
+
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(1);
+        buffer.effect(2, EFFECT);
+        buffer.setViewport(new Viewport(10, 20, 30, 40));
+        buffer.effect(-1, OTHER);
+        buffer.effect(2, OTHER);
+        buffer.resetViewport();
+        buffer.effect(0, EFFECT);
+        buffer.alpha(0.5F);
+
+        assertEquals(1, buffer.size());
+        assertEquals(0.5F, buffer.getAlpha(0));
+        assertEquals(4, buffer.getStageCount());
+        assertStage(buffer, stage, 0, -1, OTHER, new Viewport(10, 20, 30, 40));
+        assertStage(buffer, stage, 1, 0, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertStage(buffer, stage, 2, 2, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertStage(buffer, stage, 3, 2, OTHER, new Viewport(10, 20, 30, 40));
+
+        buffer.clear();
+
+        assertEquals(0, buffer.getStageCount());
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readStage(0, stage));
+    }
+
+    /**
+     * An effect refuses a {@code null}, standard or scaling filter, and the read of a stage a {@code null} holder or a
+     * rank outside the stages; nothing is added then (ADR-0209).
+     */
+    @Test
+    void testEffectsInvalid()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final OutputFilter scaling = new OutputFilter("game:scaling", FilterKind.SCALING);
+        final RenderStage stage = new RenderStage();
+
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, null));
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, OutputFilter.CRT));
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, OutputFilter.NONE));
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, scaling));
+        assertEquals(0, buffer.getStageCount());
+
+        buffer.effect(0, EFFECT);
+
+        assertThrows(IllegalArgumentException.class, () -> buffer.readStage(0, null));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readStage(-1, stage));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readStage(1, stage));
+    }
+
+    /**
+     * The stages grow past their first capacity, keeping their values and their order.
+     */
+    @Test
+    void testEffectsGrowth()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        for (int i = 0; i < 20; i++)
+        {
+            buffer.effect(20 - i, i % 2 == 0 ? EFFECT : OTHER);
+        }
+
+        assertEquals(20, buffer.getStageCount());
+        for (int rank = 0; rank < 20; rank++)
+        {
+            buffer.readStage(rank, stage);
+            assertEquals(rank + 1, stage.getLayer());
+            assertSame(rank % 2 == 0 ? OTHER : EFFECT, stage.getFilter());
+        }
+    }
+
+    /**
+     * Checks a stage.
+     *
+     * @param buffer The buffer.
+     * @param stage The holder.
+     * @param rank The rank of the stage in running order.
+     * @param layer The expected layer.
+     * @param filter The expected filter.
+     * @param viewport The expected viewport.
+     */
+    private static void assertStage(CommandBuffer buffer,
+                                    RenderStage stage,
+                                    int rank,
+                                    int layer,
+                                    OutputFilter filter,
+                                    Viewport viewport)
+    {
+        buffer.readStage(rank, stage);
+        assertEquals(layer, stage.getLayer());
+        assertSame(filter, stage.getFilter());
+        assertEquals(viewport,
+                     new Viewport(stage.getViewportX(),
+                                  stage.getViewportY(),
+                                  stage.getViewportWidth(),
+                                  stage.getViewportHeight()));
+    }
+
+    /**
+     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes, stages and reads included
+     * (ADR-0019, ADR-0196, ADR-0209), measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
@@ -400,10 +511,11 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
         final Viewport viewport = new Viewport(0, 0, 160, 120);
         final RenderCommand command = new RenderCommand();
+        final RenderStage stage = new RenderStage();
         final long[] checksum = new long[1];
-        frames(buffer, viewport, command);
+        frames(buffer, viewport, command, stage);
 
-        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(buffer, viewport, command),
+        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(buffer, viewport, command, stage),
                                                              ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
@@ -416,9 +528,10 @@ final class CommandBufferTest
      * @param buffer The buffer.
      * @param viewport The viewport set in the middle of each frame.
      * @param command The holder each entry is read into.
+     * @param stage The holder each stage is read into.
      * @return A checksum of what was read.
      */
-    private static long frames(CommandBuffer buffer, Viewport viewport, RenderCommand command)
+    private static long frames(CommandBuffer buffer, Viewport viewport, RenderCommand command, RenderStage stage)
     {
         long checksum = 0L;
         for (int frame = 0; frame < 1000; frame++)
@@ -434,6 +547,15 @@ final class CommandBufferTest
                       .position((float) i, (float) frame)
                       .layer(63 - i)
                       .blend(MODES[i % MODES.length]);
+                if (i % 8 == 0)
+                {
+                    buffer.effect(63 - i, EFFECT);
+                }
+            }
+            for (int rank = 0; rank < buffer.getStageCount(); rank++)
+            {
+                buffer.readStage(rank, stage);
+                checksum += stage.getLayer() + stage.getViewportWidth();
             }
             for (int rank = 0; rank < buffer.size(); rank++)
             {
