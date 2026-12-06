@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.ui.UiScreen;
 /**
  * Plays a load page of save slots with the keys, then a finger: a {@link com.b3dgs.lionengine.ui.ListBox} of eight
  * slots of the game, four visible, whose rows the game writes without allocation
- * ({@link com.b3dgs.lionengine.ui.ListRows}), driven by a script (REQ-UI-005, ADR-0198, ADR-0214).
+ * ({@link com.b3dgs.lionengine.ui.ListRows}), driven by a script (REQ-UI-005, ADR-0198, ADR-0215).
  *
  * <p>
  * The game builds the page and fills one {@link UiInput} per update step from its actions, as in {@link MenuExample}.
