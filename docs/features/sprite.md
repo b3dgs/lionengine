@@ -24,7 +24,7 @@ Animation (see [`animated-sprite.md`](animated-sprite.md)); actual batching (a l
 - Transform: scale, then rotation, then translation, all about the pivot. The pivot is in pixels from the frame top-left, default the frame center. Rotation in degrees, counter-clockwise as seen on screen (the sprite handles the screen Y flip). Position in pixels of the logical frame, given by the caller (usually from the camera view transform).
 - Color transformation: a backend-independent description. Tint (multiplied color) and alpha are per-frame command parameters when the backend's typed capability says so; otherwise, and for palette swap, grading and mask bake, the effect is baked on the CPU once and cached.
 - Template color variants: exact key colors mapped to target colors in the sheet definition's `templates`; each variant is cached by (source image, mapping).
-- Rendering writes one entry in the command buffer: texture handle, source rectangle, position, scale, rotation, pivot, tint, alpha, layer. Commands are presented by ascending layer, then submission order. Texture sampling is nearest-neighbor.
+- Rendering writes one entry in the command buffer: texture handle, source rectangle, position, scale, rotation, pivot, tint, alpha, layer; its blend mode stays `NORMAL` (ADR-0196). Commands are presented by ascending layer, then submission order. Texture sampling is nearest-neighbor.
 - Modifiable pixels: a caller-owned copy of a source; turning it into a source copies it into a new cache entry; the cached source is never mutated.
 
 ## Envisaged APIs / contracts

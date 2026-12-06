@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.render;
 
 /**
  * One entry read from a {@link CommandBuffer}, for a render backend: every value of the entry, copied by
- * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026).
+ * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026, ADR-0196).
  *
  * <p>
  * A backend keeps one instance and reads each entry of the frame into it, in drawing order, instead of calling one
@@ -60,6 +60,8 @@ public final class RenderCommand
     float alpha;
     /** The layer. */
     int layer;
+    /** The blend mode, {@code null} before the first read. */
+    BlendMode blend;
     /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportX;
     /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
@@ -225,6 +227,16 @@ public final class RenderCommand
     public int getLayer()
     {
         return layer;
+    }
+
+    /**
+     * Returns the blend mode: how the entry is combined with the frame under it.
+     *
+     * @return The blend mode, {@code null} before the first read.
+     */
+    public BlendMode getBlend()
+    {
+        return blend;
     }
 
     /**

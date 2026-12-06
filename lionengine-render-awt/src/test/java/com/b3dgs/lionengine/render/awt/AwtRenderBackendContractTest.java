@@ -16,12 +16,15 @@
  */
 package com.b3dgs.lionengine.render.awt;
 
+import java.awt.image.BufferedImage;
+
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
 
 /**
  * Binding of the {@link RenderBackendContract} suite on the AWT renderer, headless: the canvas of the surface is never
- * shown, so only the logical frame is drawn (REQ-SPRITE-010).
+ * shown, so only the logical frame is drawn, and read for the checks of the blend modes (REQ-SPRITE-010,
+ * REQ-SPRITE-014).
  */
 final class AwtRenderBackendContractTest extends RenderBackendContract
 {
@@ -35,5 +38,12 @@ final class AwtRenderBackendContractTest extends RenderBackendContract
     protected boolean isGpu()
     {
         return false;
+    }
+
+    @Override
+    protected int[] readFrame(RenderBackend backend)
+    {
+        final BufferedImage image = ((AwtRenderBackend) backend).getLogicalFrame();
+        return image.getRGB(0, 0, WIDTH, HEIGHT, null, 0, WIDTH);
     }
 }

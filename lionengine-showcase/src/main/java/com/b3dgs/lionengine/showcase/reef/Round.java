@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.reef;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Timer;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.CollisionListener;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -114,13 +115,13 @@ final class Round implements CollisionListener
     /** Contacts of the step. */
     private int contactCount;
     /** Time left in the state, in seconds. */
-    private double clock;
+    private final Timer clock = new Timer();
     /** Game time, in seconds. */
     private double time;
     /** Time left of the power of a sea star, in seconds. */
-    private double power;
+    private final Timer power = new Timer();
     /** Time left in the scatter or chase phase, in seconds. */
-    private double phase;
+    private final Timer phase = new Timer();
     /** {@code true} in the scatter phase. */
     private boolean scatter;
     /** The puffer caught, {@link World#NO_OBJECT} if none. */
@@ -208,9 +209,9 @@ final class Round implements CollisionListener
      */
     private void restart(double wait)
     {
-        power = 0.0;
+        power.stop();
         scatter = true;
-        phase = Tuning.SCATTER_TIME;
+        phase.start(Tuning.SCATTER_TIME, false);
         caught = World.NO_OBJECT;
         final double skill = reverse ? difficulty.getSpeed() : 1.0;
         final double speed = (reverse ? Tuning.AI_EATER_SPEED : Tuning.EATER_SPEED) * skill * getLevelFactor();
@@ -227,7 +228,14 @@ final class Round implements CollisionListener
     private void enter(RoundState next, double duration)
     {
         state = next;
-        clock = duration;
+        if (duration > 0.0)
+        {
+            clock.start(duration, false);
+        }
+        else
+        {
+            clock.stop();
+        }
         if (next != RoundState.PLAYING)
         {
             cast.freeze();
@@ -244,12 +252,12 @@ final class Round implements CollisionListener
         events = pending;
         pending = 0;
         popups.update(stepSeconds);
-        clock -= stepSeconds;
+        clock.update(stepSeconds);
         if (state == RoundState.PLAYING)
         {
             play(stepSeconds);
         }
-        else if (state != RoundState.OVER && clock <= 0.0)
+        else if (state != RoundState.OVER && !clock.isRunning())
         {
             next();
         }
@@ -286,20 +294,14 @@ final class Round implements CollisionListener
     private void play(double stepSeconds)
     {
         time += stepSeconds;
-        if (power > 0.0)
+        if (power.update(stepSeconds) > 0)
         {
-            power -= stepSeconds;
-            if (power <= 0.0)
-            {
-                power = 0.0;
-                cast.switchHunters(HunterMode.SCARED, HunterMode.ACTIVE);
-            }
+            cast.switchHunters(HunterMode.SCARED, HunterMode.ACTIVE);
         }
-        phase -= stepSeconds;
-        if (phase <= 0.0)
+        if (phase.update(stepSeconds) > 0)
         {
             scatter = !scatter;
-            phase = scatter ? Tuning.SCATTER_TIME : Tuning.CHASE_TIME;
+            phase.start(scatter ? Tuning.SCATTER_TIME : Tuning.CHASE_TIME, false);
             cast.switchHunters(HunterMode.ACTIVE, HunterMode.ACTIVE);
         }
         contactCount = 0;
@@ -378,7 +380,7 @@ final class Round implements CollisionListener
      */
     private void powerUp()
     {
-        power = Math.max(Tuning.MIN_POWER_TIME, Tuning.POWER_TIME - Tuning.POWER_LOSS * (level - 1));
+        power.start(Math.max(Tuning.MIN_POWER_TIME, Tuning.POWER_TIME - Tuning.POWER_LOSS * (level - 1)), false);
         for (int i = 0; i < cast.getEaterQuery().getCount(); i++)
         {
             cast.getEaters().get(cast.getEaterQuery().getId(i)).setChain(0);
@@ -609,7 +611,7 @@ final class Round implements CollisionListener
      */
     double getClock()
     {
-        return clock;
+        return clock.getRemaining();
     }
 
     /**
@@ -690,7 +692,7 @@ final class Round implements CollisionListener
      */
     double getPower()
     {
-        return power;
+        return power.getRemaining();
     }
 
     /**

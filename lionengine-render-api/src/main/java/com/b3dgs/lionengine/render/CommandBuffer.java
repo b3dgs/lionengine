@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.render;
 import java.util.Arrays;
 
 /**
- * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033,
- * REQ-SPRITE-008, REQ-SPRITE-010).
+ * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
+ * REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014).
  *
  * <p>
  * Each frame, the render code clears the buffer, then adds one entry per draw with
@@ -29,10 +29,11 @@ import java.util.Arrays;
  * added and nothing else: the setters can be called in any order, a second call to the same setter replaces the first
  * value, and no setter applies to the entries added later. Unset fields keep their defaults: position
  * {@code (0, 0)}, scale {@code 1}, rotation {@code 0}, pivot {@code (0, 0)}, no tint ({@link #NO_TINT}), alpha
- * {@code 1}, layer {@code 0}. Positions are logical-frame pixels relative to the viewport, and give where the pivot is
- * drawn; the pivot is in pixels from the top-left of the source rectangle; rotations are degrees, counter-clockwise on
- * screen. An entry is scaled, then rotated, then translated to its position, all about its pivot (ADR-0026). The
- * render backend then presents the entries by ascending layer, then submission order, without modifying the buffer.
+ * {@code 1}, layer {@code 0}, blend mode {@link BlendMode#NORMAL}. Positions are logical-frame pixels relative to the
+ * viewport, and give where the pivot is drawn; the pivot is in pixels from the top-left of the source rectangle;
+ * rotations are degrees, counter-clockwise on screen. An entry is scaled, then rotated, then translated to its
+ * position, all about its pivot (ADR-0026). The render backend then presents the entries by ascending layer, then
+ * submission order, each combined with the frame under it by its blend mode, without modifying the buffer.
  * </p>
  *
  * <p>
@@ -52,8 +53,8 @@ public final class CommandBuffer
 
     /** Capacity growth factor. */
     private static final int GROWTH = 2;
-    /** Viewport index of the whole logical frame. */
-    private static final int FRAME = -1;
+    /** Viewport index of the whole logical frame, the first viewport, kept by {@link #clear()}. */
+    private static final int FRAME = 0;
     /** Number of values of a viewport. */
     private static final int VIEWPORT_FIELDS = 4;
     /** Offset of the left edge in a viewport. */
@@ -82,10 +83,6 @@ public final class CommandBuffer
         }
     }
 
-    /** Logical frame width in pixels. */
-    private final int logicalWidth;
-    /** Logical frame height in pixels. */
-    private final int logicalHeight;
     /** Texture handles. */
     private int[] textures;
     /** Source rectangle left edges. */
@@ -116,6 +113,8 @@ public final class CommandBuffer
     private float[] alphas;
     /** Layers. */
     private int[] layers;
+    /** Ordinals of the blend modes. */
+    private byte[] blends;
     /** Viewport index of each entry, {@link #FRAME} for the whole frame. */
     private int[] entryViewports;
     /** Entries in presentation order. */
@@ -124,10 +123,10 @@ public final class CommandBuffer
     private int[] scratch;
     /** Number of entries. */
     private int size;
-    /** Viewport rectangles, four values each: x, y, width, height. */
+    /** Viewport rectangles, four values each: x, y, width, height; the first is the whole logical frame. */
     private int[] viewports = new int[GROWTH * VIEWPORT_FIELDS];
-    /** Number of viewports. */
-    private int viewportCount;
+    /** Number of viewports, the whole logical frame included. */
+    private int viewportCount = 1;
     /** Viewport of the next entries. */
     private int viewport = FRAME;
     /** {@code true} when {@link #order} is up to date. */
@@ -146,8 +145,8 @@ public final class CommandBuffer
         checkPositive(logicalWidth, "Logical width");
         checkPositive(logicalHeight, "Logical height");
         checkPositive(capacity, "Capacity");
-        this.logicalWidth = logicalWidth;
-        this.logicalHeight = logicalHeight;
+        viewports[FIELD_WIDTH] = logicalWidth;
+        viewports[FIELD_HEIGHT] = logicalHeight;
         allocate(capacity);
     }
 
@@ -158,7 +157,7 @@ public final class CommandBuffer
     public void clear()
     {
         size = 0;
-        viewportCount = 0;
+        viewportCount = 1;
         viewport = FRAME;
         sorted = false;
     }
@@ -231,6 +230,7 @@ public final class CommandBuffer
         tints[entry] = NO_TINT;
         alphas[entry] = 1.0F;
         layers[entry] = 0;
+        blends[entry] = (byte) BlendMode.NORMAL.ordinal();
         entryViewports[entry] = viewport;
         size++;
         sorted = false;
@@ -343,6 +343,24 @@ public final class CommandBuffer
     {
         layers[last()] = layer;
         sorted = false;
+        return this;
+    }
+
+    /**
+     * Sets how the last entry is combined with the frame under it. The mode never changes the drawing order (ADR-0196).
+     *
+     * @param mode The blend mode, {@link BlendMode#NORMAL} by default (never {@code null}).
+     * @return This buffer.
+     * @throws IllegalArgumentException If {@code mode} is {@code null}; the entry is left unchanged.
+     * @throws IllegalStateException If no entry was added since the last clear.
+     */
+    public CommandBuffer blend(BlendMode mode)
+    {
+        if (mode == null)
+        {
+            throw new IllegalArgumentException("Blend mode must not be null");
+        }
+        blends[last()] = (byte) mode.ordinal();
         return this;
     }
 
@@ -580,6 +598,19 @@ public final class CommandBuffer
     }
 
     /**
+     * Returns the blend mode of an entry.
+     *
+     * @param entry The entry index.
+     * @return The blend mode, {@link BlendMode#NORMAL} unless set.
+     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
+     */
+    public BlendMode getBlend(int entry)
+    {
+        checkEntry(entry);
+        return BlendMode.of(blends[entry]);
+    }
+
+    /**
      * Returns the left edge of the viewport of an entry.
      *
      * @param entry The entry index.
@@ -588,7 +619,7 @@ public final class CommandBuffer
      */
     public int getViewportX(int entry)
     {
-        return viewportValue(entry, FIELD_X, 0);
+        return viewportValue(entry, FIELD_X);
     }
 
     /**
@@ -600,7 +631,7 @@ public final class CommandBuffer
      */
     public int getViewportY(int entry)
     {
-        return viewportValue(entry, FIELD_Y, 0);
+        return viewportValue(entry, FIELD_Y);
     }
 
     /**
@@ -612,7 +643,7 @@ public final class CommandBuffer
      */
     public int getViewportWidth(int entry)
     {
-        return viewportValue(entry, FIELD_WIDTH, logicalWidth);
+        return viewportValue(entry, FIELD_WIDTH);
     }
 
     /**
@@ -624,7 +655,7 @@ public final class CommandBuffer
      */
     public int getViewportHeight(int entry)
     {
-        return viewportValue(entry, FIELD_HEIGHT, logicalHeight);
+        return viewportValue(entry, FIELD_HEIGHT);
     }
 
     /**
@@ -659,6 +690,7 @@ public final class CommandBuffer
         target.tint = tints[entry];
         target.alpha = alphas[entry];
         target.layer = layers[entry];
+        target.blend = BlendMode.of(blends[entry]);
         readViewport(entryViewports[entry], target);
     }
 
@@ -670,21 +702,11 @@ public final class CommandBuffer
      */
     private void readViewport(int index, RenderCommand target)
     {
-        if (index == FRAME)
-        {
-            target.viewportX = 0;
-            target.viewportY = 0;
-            target.viewportWidth = logicalWidth;
-            target.viewportHeight = logicalHeight;
-        }
-        else
-        {
-            final int offset = index * VIEWPORT_FIELDS;
-            target.viewportX = viewports[offset + FIELD_X];
-            target.viewportY = viewports[offset + FIELD_Y];
-            target.viewportWidth = viewports[offset + FIELD_WIDTH];
-            target.viewportHeight = viewports[offset + FIELD_HEIGHT];
-        }
+        final int offset = index * VIEWPORT_FIELDS;
+        target.viewportX = viewports[offset + FIELD_X];
+        target.viewportY = viewports[offset + FIELD_Y];
+        target.viewportWidth = viewports[offset + FIELD_WIDTH];
+        target.viewportHeight = viewports[offset + FIELD_HEIGHT];
     }
 
     /**
@@ -692,19 +714,13 @@ public final class CommandBuffer
      *
      * @param entry The entry index.
      * @param field The offset of the value in a viewport.
-     * @param frame The value for the whole frame.
      * @return The value.
      * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
      */
-    private int viewportValue(int entry, int field, int frame)
+    private int viewportValue(int entry, int field)
     {
         checkEntry(entry);
-        final int index = entryViewports[entry];
-        if (index == FRAME)
-        {
-            return frame;
-        }
-        return viewports[index * VIEWPORT_FIELDS + field];
+        return viewports[entryViewports[entry] * VIEWPORT_FIELDS + field];
     }
 
     /**
@@ -823,6 +839,7 @@ public final class CommandBuffer
         tints = grow(tints, capacity);
         alphas = grow(alphas, capacity);
         layers = grow(layers, capacity);
+        blends = grow(blends, capacity);
         entryViewports = grow(entryViewports, capacity);
         order = new int[capacity];
         scratch = new int[capacity];
@@ -857,6 +874,22 @@ public final class CommandBuffer
         if (array == null)
         {
             return new float[capacity];
+        }
+        return Arrays.copyOf(array, capacity);
+    }
+
+    /**
+     * Returns an array of a capacity with the values of another.
+     *
+     * @param array The current array, {@code null} if none.
+     * @param capacity The capacity.
+     * @return The new array.
+     */
+    private static byte[] grow(byte[] array, int capacity)
+    {
+        if (array == null)
+        {
+            return new byte[capacity];
         }
         return Arrays.copyOf(array, capacity);
     }

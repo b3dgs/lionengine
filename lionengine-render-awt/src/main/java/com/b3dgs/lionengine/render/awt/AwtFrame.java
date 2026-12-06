@@ -23,29 +23,33 @@ import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Logical frame of the AWT renderer: an image of the logical frame size on which the render commands are drawn
- * (ADR-0026, REQ-SPRITE-008, REQ-SPRITE-010).
+ * (ADR-0026, ADR-0196, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014).
  *
  * <p>
  * Each frame starts cleared to opaque black. Each entry is clipped to its viewport and offset by it, then drawn with
  * nearest-neighbor sampling: its pivot at its position, rotated counter-clockwise on screen, scaled, its colors
  * multiplied by the tint, and its opacity multiplied by the alpha of the tint and by its alpha. A tinted entry first
  * copies its source rectangle on the CPU into a scratch image drawn in its place, each color channel multiplied by the
- * tint channel over 255 (the scale rounded to single precision) and truncated. The composites of the last
- * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them.
+ * tint channel over 255 (the scale rounded to single precision) and truncated. A {@link BlendMode#NORMAL} entry is
+ * drawn over the frame with the source-over composite of its opacity; the composites of the last
+ * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
+ * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}.
  * </p>
  *
  * <p>
  * Allocation: in steady state the engine code allocates only when an entry has an opacity not among the last ones (one
  * {@link AlphaComposite}), or when a tinted entry needs a larger scratch than any before (an image and an array, grown
- * to the largest rectangle seen), and once per frame for the clip; the command buffer never allocates. Java2D itself
- * allocates about 96 bytes per drawn entry until the JIT compiler has compiled its drawing code, then nothing
- * measurable on OpenJDK 25 for an unrotated, unscaled entry ({@code AwtFrameAllocationTest}); a rotated or scaled entry
- * allocates more inside Java2D. Runtime thread only.
+ * to the largest rectangle seen), or when a blended entry has larger bounds than any before (two arrays, grown, and the
+ * image of {@link AwtBlend} at the first one), and once per frame for the clip; the command buffer never allocates.
+ * Java2D itself allocates about 96 bytes per drawn entry until the JIT compiler has compiled its drawing code, then
+ * nothing measurable on OpenJDK 25 for an unrotated, unscaled entry of any blend mode ({@code AwtFrameAllocationTest});
+ * a rotated or scaled entry allocates more inside Java2D. Runtime thread only.
  * </p>
  */
 final class AwtFrame
@@ -84,6 +88,8 @@ final class AwtFrame
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
+    /** Blending of the entries whose mode is not {@link BlendMode#NORMAL}. */
+    private final AwtBlend blend;
     /** Opacities of {@link #composites}. */
     private final float[] opacities = new float[MAX_COMPOSITES];
     /** Composite of each opacity of {@link #opacities}, the first {@link #composited} entries. */
@@ -115,6 +121,7 @@ final class AwtFrame
     {
         this.width = width;
         this.height = height;
+        blend = new AwtBlend(width, height);
         image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
@@ -156,43 +163,68 @@ final class AwtFrame
     {
         final int viewportX = command.getViewportX();
         final int viewportY = command.getViewportY();
-        graphics.setTransform(identity);
-        clip(viewportX, viewportY, command.getViewportWidth(), command.getViewportHeight());
         transform.setToTranslation(viewportX + (double) command.getX(),
                                    viewportY + (double) command.getY());
         transform.rotate(-Math.toRadians(command.getRotation()));
         transform.scale(command.getScaleX(), command.getScaleY());
         transform.translate(-command.getPivotX(), -command.getPivotY());
-        graphics.setTransform(transform);
+        if (command.getBlend() == BlendMode.NORMAL)
+        {
+            graphics.setTransform(identity);
+            clip(viewportX, viewportY, command.getViewportWidth(), command.getViewportHeight());
+            graphics.setTransform(transform);
+            final double tintAlpha = (command.getTint() >>> ALPHA_SHIFT) / CHANNEL_MAX;
+            graphics.setComposite(composite((float) (command.getAlpha() * tintAlpha)));
+            drawSource(graphics, texture);
+        }
+        else
+        {
+            final Graphics2D target = blend.begin(transform, command.getSourceWidth(), command.getSourceHeight());
+            if (target != null)
+            {
+                drawSource(target, texture);
+                blend.end(image, command);
+            }
+        }
+    }
 
+    /**
+     * Draws the source rectangle of the entry read, tinted when it has a tint, with the transform and the composite of
+     * a graphics.
+     *
+     * @param target The graphics to draw with.
+     * @param texture The image of its texture.
+     */
+    private void drawSource(Graphics2D target, BufferedImage texture)
+    {
         final int argb = command.getTint();
-        graphics.setComposite(composite((float) (command.getAlpha() * ((argb >>> ALPHA_SHIFT) / CHANNEL_MAX))));
         final int sourceX = command.getSourceX();
         final int sourceY = command.getSourceY();
         final int sourceWidth = command.getSourceWidth();
         final int sourceHeight = command.getSourceHeight();
         if ((argb & RGB) == RGB)
         {
-            graphics.drawImage(texture,
-                               0,
-                               0,
-                               sourceWidth,
-                               sourceHeight,
-                               sourceX,
-                               sourceY,
-                               sourceX + sourceWidth,
-                               sourceY + sourceHeight,
-                               null);
+            target.drawImage(texture,
+                             0,
+                             0,
+                             sourceWidth,
+                             sourceHeight,
+                             sourceX,
+                             sourceY,
+                             sourceX + sourceWidth,
+                             sourceY + sourceHeight,
+                             null);
         }
         else
         {
-            drawTinted(texture, sourceX, sourceY, sourceWidth, sourceHeight, argb);
+            drawTinted(target, texture, sourceX, sourceY, sourceWidth, sourceHeight, argb);
         }
     }
 
     /**
      * Draws the part of a source rectangle inside its texture, with its colors multiplied by a tint.
      *
+     * @param target The graphics to draw with.
      * @param texture The texture image.
      * @param x The source left edge.
      * @param y The source top edge.
@@ -200,7 +232,13 @@ final class AwtFrame
      * @param sourceHeight The source height.
      * @param argb The tint.
      */
-    private void drawTinted(BufferedImage texture, int x, int y, int sourceWidth, int sourceHeight, int argb)
+    private void drawTinted(Graphics2D target,
+                            BufferedImage texture,
+                            int x,
+                            int y,
+                            int sourceWidth,
+                            int sourceHeight,
+                            int argb)
     {
         final int left = Math.max(x, 0);
         final int top = Math.max(y, 0);
@@ -211,16 +249,16 @@ final class AwtFrame
             tint(texture, left, top, insideWidth, insideHeight, argb);
             final int offsetX = left - x;
             final int offsetY = top - y;
-            graphics.drawImage(scratch,
-                               offsetX,
-                               offsetY,
-                               offsetX + insideWidth,
-                               offsetY + insideHeight,
-                               0,
-                               0,
-                               insideWidth,
-                               insideHeight,
-                               null);
+            target.drawImage(scratch,
+                             offsetX,
+                             offsetY,
+                             offsetX + insideWidth,
+                             offsetY + insideHeight,
+                             0,
+                             0,
+                             insideWidth,
+                             insideHeight,
+                             null);
         }
     }
 

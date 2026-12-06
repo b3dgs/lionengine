@@ -33,6 +33,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
@@ -43,7 +44,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * GPU parity of {@code render-opengl} on the OpenGL ES 2.0 context of a device (ADR-0144, ADR-0169): {@code HQ2X} and
  * {@code HQ3X}, drawn by the hqx shaders compiled as {@code #version 100} with their rules, give the pixels of the CPU
  * {@link Hqx} of {@code render-api} (REQ-FILTER-004); the tint and the alpha applied per frame give the colors of the CPU
- * bake of {@code graphics} (REQ-SPRITE-004, ADR-0056). The surface is read back on the GL thread right after a present.
+ * bake of {@code graphics} (REQ-SPRITE-004, ADR-0056); the additive and multiply blend modes give the colors of their
+ * formulas (REQ-SPRITE-014, ADR-0196). The surface is read back on the GL thread right after a present.
  * The same checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written, and run in every Linux build in
  * {@code DesktopRendererParityTest} and {@code LwjglRenderWindowTest}.
  */
@@ -69,6 +71,23 @@ public final class AndroidRenderParityTest
     private static final int TINT = 0xC0FF8040;
     /** Alpha of the parity test. */
     private static final float ALPHA = 0.75F;
+    /** Background of the blend test, the destination of each blended square. */
+    private static final int DESTINATION = 0xFF406080;
+    /** Modes of the blend test, one row of squares each. */
+    private static final BlendMode[] MODES =
+    {
+        BlendMode.ADDITIVE, BlendMode.MULTIPLY
+    };
+    /** Sources of the blend test: white, mid-grey, half-transparent orange, and mid-grey at half the opacity. */
+    private static final int[] SOURCES =
+    {
+        0xFFFFFFFF, 0xFF808080, 0x80FF8000, 0xFF808080
+    };
+    /** Alpha of each source of the blend test. */
+    private static final float[] SOURCE_ALPHAS =
+    {
+        1.0F, 1.0F, 1.0F, 0.5F
+    };
 
     /**
      * Returns the pattern of the hqx tests: a white staircase, a red diagonal and a green dot, which hqx smooths, on
@@ -174,6 +193,39 @@ public final class AndroidRenderParityTest
     }
 
     /**
+     * Combines a source with an opaque destination by a blend mode, with the formulas of ADR-0196: {@code d + s * a}
+     * capped at 255 for {@link BlendMode#ADDITIVE}, {@code d * (1 - a + a * s / 255)} for {@link BlendMode#MULTIPLY},
+     * each channel rounded half up, the result opaque.
+     *
+     * @param mode The blend mode, {@link BlendMode#ADDITIVE} or {@link BlendMode#MULTIPLY}.
+     * @param destination The destination.
+     * @param source The source.
+     * @param alpha The alpha of the entry.
+     * @return The combined pixel.
+     */
+    static int blended(BlendMode mode, int destination, int source, float alpha)
+    {
+        final double opacity = (source >>> 24) / 255.0 * alpha;
+        int result = 0xFF000000;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            final int d = destination >>> shift & 0xFF;
+            final int s = source >>> shift & 0xFF;
+            final double value;
+            if (mode == BlendMode.ADDITIVE)
+            {
+                value = d + s * opacity;
+            }
+            else
+            {
+                value = d * (1.0 - opacity + opacity * s / 255.0);
+            }
+            result |= Math.min(255, (int) (value + 0.5)) << shift;
+        }
+        return result;
+    }
+
+    /**
      * Tells whether a color read from the surface is the expected one within the tolerance.
      *
      * @param expected The expected color.
@@ -226,6 +278,73 @@ public final class AndroidRenderParityTest
             commands.add(plain, 0, 0, 1, 1).position(x, 0.0F).scale(8.0F, 8.0F).tint(TINT).alpha(ALPHA);
             commands.add(bake, 0, 0, 1, 1).position(x, 8.0F).scale(8.0F, 8.0F);
         }
+    }
+
+    /**
+     * Fills the frame of the blend test: the destination over the whole frame, then one row of squares of 8 pixels per
+     * mode, one square per source, the rows 16 pixels apart.
+     *
+     * @param textures The texture store.
+     * @param commands The commands.
+     */
+    static void fillBlend(TextureStore textures, CommandBuffer commands)
+    {
+        final int background = textures.create(1, 1, new int[]
+        {
+            DESTINATION
+        });
+        commands.add(background, 0, 0, 1, 1).scale((float) WIDTH, (float) HEIGHT);
+        for (int i = 0; i < SOURCES.length; i++)
+        {
+            final int source = textures.create(1, 1, new int[]
+            {
+                SOURCES[i]
+            });
+            for (int row = 0; row < MODES.length; row++)
+            {
+                commands.add(source, 0, 0, 1, 1)
+                        .position(8.0F * i, 16.0F * row)
+                        .scale(8.0F, 8.0F)
+                        .alpha(SOURCE_ALPHAS[i])
+                        .layer(1)
+                        .blend(MODES[row]);
+            }
+        }
+    }
+
+    /**
+     * Compares the squares of the blend test of a surface with the formulas of their modes.
+     *
+     * @param surface The surface read back.
+     * @param surfaceWidth The surface width.
+     * @param geometry The presentation geometry.
+     * @return The mismatches, empty if none.
+     */
+    static List<String> compareBlend(int[] surface, int surfaceWidth, PresentationGeometry geometry)
+    {
+        final List<String> mismatches = new ArrayList<>();
+        for (int row = 0; row < MODES.length; row++)
+        {
+            final int y = geometry.y() + (int) ((16 * row + 4) * geometry.scaleY());
+            for (int i = 0; i < SOURCES.length; i++)
+            {
+                final int x = geometry.x() + (int) ((8 * i + 4) * geometry.scaleX());
+                final int wanted = blended(MODES[row], DESTINATION, SOURCES[i], SOURCE_ALPHAS[i]);
+                final int actual = surface[y * surfaceWidth + x];
+                if (!isColor(wanted, actual))
+                {
+                    mismatches.add(MODES[row] + " " + i + ": " + Integer.toHexString(actual) + " not "
+                                   + Integer.toHexString(wanted));
+                }
+            }
+        }
+        final int y = geometry.y() + (int) (12 * geometry.scaleY());
+        final int x = geometry.x() + (int) (4 * geometry.scaleX());
+        if (!isColor(DESTINATION, surface[y * surfaceWidth + x]))
+        {
+            mismatches.add("destination: " + Integer.toHexString(surface[y * surfaceWidth + x]));
+        }
+        return mismatches;
     }
 
     /**
@@ -349,6 +468,25 @@ public final class AndroidRenderParityTest
                 assertTrue(Integer.toHexString(tinted) + " not " + Integer.toHexString(bake), isColor(bake, tinted));
                 assertNotEquals(Integer.toHexString(tinted), 0xFF000000, tinted);
             }
+        }
+    }
+
+    /**
+     * Each square drawn with the additive or the multiply blend mode over the destination shows the color of the
+     * formula of its mode within the tolerance, and the destination between the rows is unchanged (REQ-SPRITE-014).
+     */
+    @Test
+    public void testBlendParity()
+    {
+        final SurfaceGame game = new SurfaceGame(WIDTH, HEIGHT, request(List.of()), AndroidRenderParityTest::fillBlend);
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(SurfaceGame.waitFor(() -> game.frames.get() >= SETTLE && game.surfaceWidth > 0));
+            final int[] surface = game.capture();
+            assertNotNull(surface);
+
+            assertEquals(List.of(), compareBlend(surface, game.surfaceWidth, game.geometry));
         }
     }
 }

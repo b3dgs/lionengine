@@ -27,6 +27,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.OutputFilter;
@@ -70,7 +71,8 @@ final class RecordingBackendTest extends RenderBackendContract
                 .rotation(90.0F)
                 .pivot(1.5F, 2.5F)
                 .tint(0x80FF00FF)
-                .alpha(0.5F);
+                .alpha(0.5F)
+                .blend(BlendMode.ADDITIVE);
         backend.present(commands);
         commands.clear();
         backend.present(commands);
@@ -80,6 +82,7 @@ final class RecordingBackendTest extends RenderBackendContract
         final List<RecordedCommand> frame = backend.getFrame(0);
         assertEquals(2, frame.size());
         assertEquals(1, frame.get(1).getTexture());
+        assertEquals(BlendMode.NORMAL, frame.get(1).getBlend());
         assertEquals(new Viewport(0, 0, WIDTH, HEIGHT), frame.get(1).getViewport());
 
         final RecordedCommand command = frame.get(0);
@@ -98,6 +101,7 @@ final class RecordingBackendTest extends RenderBackendContract
         assertEquals(0x80FF00FF, command.getTint());
         assertEquals(0.5F, command.getAlpha());
         assertEquals(0, command.getLayer());
+        assertEquals(BlendMode.ADDITIVE, command.getBlend());
         assertEquals(new Viewport(10, 20, 30, 40), command.getViewport());
         assertThrows(UnsupportedOperationException.class, () -> frame.add(command));
     }

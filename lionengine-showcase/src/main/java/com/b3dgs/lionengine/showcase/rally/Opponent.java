@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.rally;
 
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.Timer;
 
 /**
  * The computer opponent, playing the paddle of player 2.
@@ -66,7 +67,7 @@ final class Opponent
     /** Aiming error of the current approach, across the court. */
     private double error;
     /** Time left before reacting or serving, in seconds. */
-    private double wait;
+    private final Timer wait = new Timer();
     /** {@code true} while the ball comes at the paddle. */
     private boolean incoming;
 
@@ -89,7 +90,7 @@ final class Opponent
     {
         this.difficulty = difficulty;
         incoming = false;
-        wait = 0.0;
+        wait.stop();
     }
 
     /**
@@ -105,14 +106,14 @@ final class Opponent
         final boolean coming = ball.getVelocityX() > 0.0;
         if (coming && !incoming)
         {
-            wait = difficulty.reaction;
+            wait.start(difficulty.reaction, false);
             error = (random.nextDouble() * 2.0 - 1.0) * difficulty.error;
         }
         incoming = coming;
         double target = CENTER;
-        if (coming && wait > 0.0)
+        if (coming && wait.isRunning())
         {
-            wait -= seconds;
+            wait.update(seconds);
             target = paddle.getY();
         }
         else if (coming)
@@ -127,7 +128,7 @@ final class Opponent
      */
     void prepareServe()
     {
-        wait = Tuning.CPU_SERVE_DELAY;
+        wait.start(Tuning.CPU_SERVE_DELAY, false);
     }
 
     /**
@@ -138,7 +139,7 @@ final class Opponent
      */
     boolean isReadyToServe(double seconds)
     {
-        wait -= seconds;
-        return wait <= 0.0;
+        wait.update(seconds);
+        return !wait.isRunning();
     }
 }
