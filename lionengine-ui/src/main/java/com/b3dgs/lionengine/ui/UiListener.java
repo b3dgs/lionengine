@@ -33,9 +33,9 @@ package com.b3dgs.lionengine.ui;
 public interface UiListener
 {
     /**
-     * The focus moved to another widget by a direction or a link: the game plays its move sound. The focus a page
-     * takes when it opens, gets back when the page above it closes, or receives from a widget made disabled or hidden
-     * is not told.
+     * The focus moved to another widget by a direction, a link or a hovering mouse entering it: the game plays its move
+     * sound. The focus a page takes when it opens, gets back when the page above it closes, receives from a widget made
+     * disabled or hidden, or that a press gives is not told.
      *
      * @param widget The widget now focused.
      */
@@ -45,7 +45,8 @@ public interface UiListener
     }
 
     /**
-     * A widget was activated: a {@link Button} confirmed while focused, after the page it opens, if any, was opened.
+     * A widget was activated: a {@link Button} confirmed while focused, or pressed and released by the pointer, after
+     * the page it opens, if any, was opened.
      *
      * @param widget The widget activated.
      */

@@ -15,16 +15,17 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Interface widgets (ADR-0198): menus played with the keys and a gamepad, the same game code on the desktop and on
- * Android. A {@link com.b3dgs.lionengine.ui.UiScreen} holds a stack of {@link com.b3dgs.lionengine.ui.Page}s of
- * widgets ({@link com.b3dgs.lionengine.ui.Label}, {@link com.b3dgs.lionengine.ui.Button}); the game fills one
- * {@link com.b3dgs.lionengine.ui.UiInput} per update from its own actions (the four
- * {@link com.b3dgs.lionengine.ui.Direction}s held, {@code confirm} and {@code back} pressed), and the screen moves the
- * focus along the axis of the top page, repeats a held direction, activates the focused button, opens the page of a
- * button and goes back, telling a {@link com.b3dgs.lionengine.ui.UiListener}. It draws the top page as render
- * commands with the font and colors of a {@link com.b3dgs.lionengine.ui.UiTheme}, by
- * {@link com.b3dgs.lionengine.ui.WidgetState}. Positions and sizes are whole pixels of the logical frame, origin at
- * the top-left, Y downward; times are seconds given to the update. Runtime thread only; updating and drawing allocate
- * nothing. No input device: the game hands the input to the screen.
+ * Interface widgets (ADR-0198): menus played with the keys, a gamepad, the mouse or a finger, the same game code on the
+ * desktop and on Android. A {@link com.b3dgs.lionengine.ui.UiScreen} holds a stack of
+ * {@link com.b3dgs.lionengine.ui.Page}s of widgets ({@link com.b3dgs.lionengine.ui.Label},
+ * {@link com.b3dgs.lionengine.ui.Button}); the game fills one {@link com.b3dgs.lionengine.ui.UiInput} per update from
+ * its own actions (the four {@link com.b3dgs.lionengine.ui.Direction}s held, {@code confirm} and {@code back} pressed,
+ * the pointer and its primary button), and the screen moves the focus along the axis of the top page, repeats a held
+ * direction, activates the focused button or the button pressed and released by the pointer, opens the page of a button
+ * and goes back, telling a {@link com.b3dgs.lionengine.ui.UiListener}. It draws the top page as render commands with
+ * the font and colors of a {@link com.b3dgs.lionengine.ui.UiTheme}, by {@link com.b3dgs.lionengine.ui.WidgetState}.
+ * Positions and sizes are whole pixels of the logical frame, origin at the top-left, Y downward; times are seconds
+ * given to the update. Runtime thread only; updating and drawing allocate nothing. No input device: the game hands the
+ * input to the screen.
  */
 package com.b3dgs.lionengine.ui;
