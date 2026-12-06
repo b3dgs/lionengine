@@ -70,7 +70,7 @@ final class MonsterSystemTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), LevelTest.items(assets), SEED);
         stage.start(FOES);
         steps(1);
         final Query query = stage.getRealm().getMonsterQuery();

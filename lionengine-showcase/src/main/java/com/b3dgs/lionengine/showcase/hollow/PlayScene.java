@@ -92,10 +92,10 @@ final class PlayScene implements Scene
         sky = new Sky(game);
         final Assets assets = game.getAssets();
         final Level level = assets.getLevel();
-        stage = new Stage(level, assets.getWares().getCatalog(), seed);
+        stage = new Stage(level, assets.getWares().getCatalog(), game.getItems(), seed);
         view = new View(game);
         hud = new Hud(game);
-        screen = new BagScreen(assets.getWares());
+        screen = new BagScreen(assets.getWares(), game.getStrings());
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
         final CameraFollow follow = camera.getFollow();
         follow.setDeadZone(DEAD_WIDTH, DEAD_HEIGHT);
@@ -114,6 +114,7 @@ final class PlayScene implements Scene
         weather.reset(seed + hunts, settings.isWeather());
         ambience = 0;
         screen.bind(stage);
+        game.getControls().getTouch().translate(game.getStrings());
         paused = false;
         game.getAssets().getFlash().clear();
         final Realm realm = stage.getRealm();

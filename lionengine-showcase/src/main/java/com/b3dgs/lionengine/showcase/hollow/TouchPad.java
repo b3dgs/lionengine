@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
@@ -38,6 +39,12 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  */
 final class TouchPad
 {
+    /** Key of the text of the run button, its label until {@link #translate(GameStrings)}. */
+    private static final String KEY_RUN = "touch.run";
+    /** Key of the text of the information button. */
+    private static final String KEY_INFO = "touch.info";
+    /** Key of the text of the split button. */
+    private static final String KEY_SPLIT = "touch.split";
     /** Layer of the buttons, under the display and the inventory screen. */
     static final int LAYER = Assets.TEXT_LAYER - 1;
 
@@ -104,6 +111,8 @@ final class TouchPad
     private final int pause;
     /** Split button, in the group of the information button. */
     private final int split;
+    /** Information button. */
+    private final int inspect;
     /** {@code true} for each pointer inside the frame at the previous step. */
     private final boolean[] inside = new boolean[InputState.POINTERS];
     /** {@code true} for each pointer that touched down on a button. */
@@ -128,10 +137,10 @@ final class TouchPad
         right = buttons.add(">", (double) PAD_LEFT + PAD - STRIP, PAD_TOP, STRIP, PAD);
         up = buttons.add("^", PAD_LEFT, PAD_TOP, PAD, STRIP);
         down = buttons.add("V", PAD_LEFT, (double) PAD_TOP + PAD - STRIP, PAD, STRIP);
-        run = buttons.add("RUN", RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT);
+        run = buttons.add(KEY_RUN, RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT);
         pause = buttons.add("II", PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
-        info.add("INFO", INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT);
-        split = info.add("SPLIT", SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
+        inspect = info.add(KEY_INFO, INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT);
+        split = info.add(KEY_SPLIT, SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
     }
 
     /**
@@ -141,6 +150,18 @@ final class TouchPad
     {
         buttons.enable();
         info.enable();
+    }
+
+    /**
+     * Writes the labels of the buttons in the language of the player; the other buttons show symbols.
+     *
+     * @param strings The texts of the game.
+     */
+    void translate(GameStrings strings)
+    {
+        buttons.setLabel(run, strings.get(KEY_RUN));
+        info.setLabel(inspect, strings.get(KEY_INFO));
+        info.setLabel(split, strings.get(KEY_SPLIT));
     }
 
     /**
@@ -300,7 +321,7 @@ final class TouchPad
      */
     boolean wasInfo()
     {
-        return infoShown && info.wasPressed(0);
+        return infoShown && info.wasPressed(inspect);
     }
 
     /**

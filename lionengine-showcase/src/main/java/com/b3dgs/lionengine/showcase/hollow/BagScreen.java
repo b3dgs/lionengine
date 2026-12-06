@@ -16,9 +16,11 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.InventoryPanel;
 import com.b3dgs.lionengine.inventory.ui.InventoryUi;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameStrings;
 
 /**
  * The inventory screen of the soldier, played with the mouse or by touch: the backpack with the things worn, the belt
@@ -68,6 +70,12 @@ final class BagScreen
     private final InventoryPanel backpack;
     /** The belt panel. */
     private final InventoryPanel belt;
+    /** The catalog of the items. */
+    private final ItemCatalog catalog;
+    /** The texts of the game, in the language of the player. */
+    private final GameStrings strings;
+    /** The revision of the texts of the tooltip, {@code -1} before the first hunt. */
+    private int revision = -1;
     /** The hunt whose bag is shown. */
     private Stage stage;
     /** {@code true} while the pointer button, pressed on the screen, is still down. */
@@ -81,9 +89,12 @@ final class BagScreen
      * Creates the screen, the backpack closed.
      *
      * @param wares The wares, which hold the panels.
+     * @param strings The texts of the game, in which the tooltip describes the items.
      */
-    BagScreen(Wares wares)
+    BagScreen(Wares wares, GameStrings strings)
     {
+        catalog = wares.getCatalog();
+        this.strings = strings;
         backpack = wares.getBackpackPanel();
         belt = wares.getBeltPanel();
         final InventoryPanel button = wares.getBagPanel();
@@ -98,13 +109,18 @@ final class BagScreen
     }
 
     /**
-     * Shows the bag of a new hunt, the backpack closed.
+     * Shows the bag of a new hunt, the backpack closed, the tooltip in the language of the player.
      *
      * @param hunt The hunt.
      */
     void bind(Stage hunt)
     {
         ui.cancel();
+        if (revision != strings.getRevision())
+        {
+            revision = strings.getRevision();
+            ui.setDescriber(new ItemTexts(catalog, strings));
+        }
         stage = hunt;
         actions.bind(hunt);
         final Bag bag = hunt.getBag();

@@ -23,7 +23,7 @@ import java.util.function.ObjIntConsumer;
 /**
  * An option of the menu: a label, and either a value with its change, an action, or a key to choose.
  *
- * @param label The label shown.
+ * @param label The key of the text of the label shown.
  * @param slot The key slot of the settings the option binds, negative if it binds none.
  * @param value Gives the value shown, {@code null} for none.
  * @param change Changes the value by a step of {@code -1} or {@code 1}, {@code null} for an option that has none.
@@ -41,7 +41,7 @@ record Option(String label,
     /**
      * Creates an option that shows a value and changes it.
      *
-     * @param label The label shown.
+     * @param label The key of the text of the label shown.
      * @param value Gives the value shown.
      * @param change Changes the value by a step.
      * @return The option.
@@ -54,7 +54,7 @@ record Option(String label,
     /**
      * Creates an option that does something when activated.
      *
-     * @param label The label shown.
+     * @param label The key of the text of the label shown.
      * @param action What it does.
      * @return The option.
      */
@@ -66,7 +66,7 @@ record Option(String label,
     /**
      * Creates an option that chooses a key.
      *
-     * @param label The label shown.
+     * @param label The key of the text of the label shown.
      * @param slot The key slot of the settings.
      * @return The option.
      */

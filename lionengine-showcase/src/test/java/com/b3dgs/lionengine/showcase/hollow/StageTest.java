@@ -90,7 +90,7 @@ final class StageTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), LevelTest.items(assets), SEED);
         stage.start(FOES);
         seen = 0;
     }
@@ -889,9 +889,10 @@ final class StageTest
     @Test
     void testDeterministic()
     {
-        final Stage first = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
-        final Stage second = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
-        final Stage other = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED + 1L);
+        final ItemTexts items = LevelTest.items(assets);
+        final Stage first = new Stage(assets.getLevel(), assets.getWares().getCatalog(), items, SEED);
+        final Stage second = new Stage(assets.getLevel(), assets.getWares().getCatalog(), items, SEED);
+        final Stage other = new Stage(assets.getLevel(), assets.getWares().getCatalog(), items, SEED + 1L);
         final Stage[] stages =
         {
             first, second, other
