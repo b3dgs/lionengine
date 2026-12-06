@@ -4,8 +4,8 @@
   "source": "generated",
   "author": "LionEngine project",
   "license": "GPL-3.0-or-later",
-  "tool": "Python 3 with Pillow 13.0.0, and ffmpeg 6.1.1 with libvorbis for music.ogg: lionengine-showcase/src/assets/generate-meadow-assets.py, deterministic (fixed seeds)",
-  "model": "none: drawn and synthesized by the script, no AI model, no third-party material",
-  "date": "2026-12-01",
-  "comment": "Assets of the Fox Hop showcase game (ADR-0133): images, sound effects and music. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline, and the tone shapes of the Pearl Puff script; run the script again to regenerate everything."
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-meadow-assets.py with shading.py of the same folder, deterministic (fixed seeds)",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-06",
+  "comment": "Images of the Fox Hop showcase game (ADR-0133): the fox, the monsters, the tiles, the items, the den, the backgrounds and the font. The sprites and the tiles are drawn part by part and lit from the top left by shading.py, each part dropping its shadow. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline; run the script again to regenerate everything."
 }

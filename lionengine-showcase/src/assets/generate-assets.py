@@ -7,7 +7,8 @@ Usage (from the repository root, Python 3 with Pillow):
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/rally/: images/*.png and
 sounds/*.wav. Everything is drawn or synthesized here, without third-party material and without AI model, so the
 assets share the license of the repository. Images are white or gray where the game tints them (paddles, font),
-colored where they keep their own colors (background, court, ball).
+colored where they keep their own colors (background, court, ball). The neon is its own light: the paddles and the
+ball are shaded as tubes around a white heart, and the court and the grid spill their glow on the floor.
 """
 import math
 import os
@@ -16,7 +17,9 @@ import struct
 import sys
 import wave
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+sys.dont_write_bytecode = True
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "main", "resources",
                     "com", "b3dgs", "lionengine", "showcase", "rally")
@@ -156,73 +159,182 @@ def glow(size, draw_core, blur, strength):
 
 
 def font():
-    """Font sheet: 16 columns by 6 rows of 8 by 8 cells, the characters of CHARACTERS; white glyphs with a dark
-    shadow."""
+    """Font sheet: 16 columns by 6 rows of 8 by 8 cells, the characters of CHARACTERS; white glyphs, a little gray
+    toward their foot and on their lower right edge so that a tint keeps a shade, with a dark shadow."""
     sheet = Image.new("RGBA", (16 * 8, FONT_ROWS * 8), (0, 0, 0, 0))
     pixels = sheet.load()
     for index, character in enumerate(CHARACTERS):
         rows = FONT[character].split(" ")
         left, top = (index % 16) * 8 + 1, (index // 16) * 8
-        for y, row in enumerate(rows):
-            for x, cell in enumerate(row):
-                if cell == "#":
-                    pixels[left + x + 1, top + y + 1] = (10, 4, 30, 200)
-        for y, row in enumerate(rows):
-            for x, cell in enumerate(row):
-                if cell == "#":
-                    pixels[left + x, top + y] = (255, 255, 255, 255)
+        lit = {(x, y) for y, row in enumerate(rows) for x, cell in enumerate(row) if cell == "#"}
+        for x, y in lit:
+            pixels[left + x + 1, top + y + 1] = (10, 4, 30, 200)
+        for x, y in lit:
+            level = 255 - y * 5
+            if (x + 1, y) not in lit and (x, y + 1) not in lit:
+                level -= 20
+            elif (x - 1, y) not in lit and (x, y - 1) not in lit:
+                level = 255
+            pixels[left + x, top + y] = (level, level, level, 255)
     return sheet
 
 
 HORIZON = 210
 GRID_FRAMES = 8
+SUN_RADIUS = 56
+
+
+def skyline(rng):
+    """The height of the far mountains above the horizon at each column: jagged ranges at both sides, none in the
+    middle, where the sun sets."""
+    peaks, x = [], -20
+    while x < WIDTH + 40:
+        peaks.append((x, rng.uniform(0.35, 1.0)))
+        x += rng.randrange(14, 34)
+    heights = []
+    for x in range(WIDTH):
+        for (x0, h0), (x1, h1) in zip(peaks, peaks[1:]):
+            if x0 <= x < x1:
+                t = (x - x0) / (x1 - x0)
+                # a peak, then a pass half way to the next one
+                jag = h0 + (h1 - h0) * t - 0.45 * (1.0 - abs(2.0 * t - 1.0))
+                reach = min(1.0, max(0.0, (abs(x - WIDTH / 2) - 84) / 150.0))
+                heights.append(max(0.0, jag) * reach ** 0.8 * 58.0)
+                break
+    return heights
 
 
 def background():
-    """Synthwave night sky: a purple gradient, stars and the glowing horizon line; the grid below is animated."""
+    """Synthwave night sky: a purple gradient with stars, a striped sun setting behind the horizon and lighting the
+    haze above it, dark mountains at both sides with their slopes toward the sun lit and a neon edge, the glowing
+    horizon line, and under it the ground, lighter where the sun is mirrored; the grid below is animated."""
     rng = random.Random(2026)
     image = Image.new("RGBA", (WIDTH, HEIGHT))
-    draw = ImageDraw.Draw(image)
+    pixels = image.load()
     for y in range(HEIGHT):
         t = y / HORIZON if y < HORIZON else 1.0 - (y - HORIZON) / (HEIGHT - HORIZON) * 0.6
-        r, g, b = int(8 + 52 * t), int(6 + 10 * t), int(24 + 50 * t)
-        draw.line([(0, y), (WIDTH, y)], fill=(r, g, b, 255))
+        for x in range(WIDTH):
+            reach = math.hypot(x - WIDTH / 2, (y - HORIZON) * 1.6)
+            haze = max(0.0, 1.0 - reach / 330.0) ** 2.4
+            if y >= HORIZON:
+                haze *= 0.5
+            pixels[x, y] = (int(8 + 52 * t + 150 * haze), int(6 + 10 * t + 34 * haze), int(24 + 50 * t + 70 * haze),
+                            255)
     for _ in range(140):
         x, y = rng.randrange(WIDTH), rng.randrange(HORIZON - 20)
         level = rng.randrange(90, 230)
         image.putpixel((x, y), (level, level, min(255, level + 25), 255))
-    glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).line([(0, HORIZON), (WIDTH, HORIZON)], fill=(255, 120, 200, 220), width=2)
-    image = Image.alpha_composite(image, glow.filter(ImageFilter.GaussianBlur(2)))
-    return Image.alpha_composite(image, glow)
+    for _ in range(12):
+        x, y = rng.randrange(4, WIDTH - 4), rng.randrange(4, HORIZON - 80)
+        tint = rng.choice(((255, 255, 255), (150, 240, 255), (255, 170, 230)))
+        image.putpixel((x, y), (255, 255, 255, 255))
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            image.putpixel((x + dx, y + dy), tuple(int(c * 0.62) for c in tint) + (255,))
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+            image.putpixel((x + dx, y + dy), tuple(int(c * 0.3) + 20 for c in tint) + (255,))
+    halo = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    ImageDraw.Draw(halo).ellipse([WIDTH // 2 - SUN_RADIUS - 6, HORIZON - SUN_RADIUS - 6, WIDTH // 2 + SUN_RADIUS + 6,
+                                  HORIZON + SUN_RADIUS + 6], fill=(255, 90, 170, 130))
+    halo = halo.filter(ImageFilter.GaussianBlur(14))
+    halo.paste((0, 0, 0, 0), (0, HORIZON, WIDTH, HEIGHT))
+    image = Image.alpha_composite(image, halo)
+    pixels = image.load()
+    for y in range(HORIZON - SUN_RADIUS, HORIZON):
+        height = HORIZON - y
+        gap = height < 40 and (height + 2) % 8 < max(1, 5 - height // 8)
+        if gap:
+            continue
+        t = height / SUN_RADIUS
+        color = (255, int(74 + 160 * t ** 0.8), int(170 - 84 * t))
+        for x in range(WIDTH // 2 - SUN_RADIUS, WIDTH // 2 + SUN_RADIUS + 1):
+            reach = math.hypot(x - WIDTH / 2, height)
+            if reach <= SUN_RADIUS:
+                rim = 0.82 if reach > SUN_RADIUS - 1.5 else 1.0
+                pixels[x, y] = tuple(int(c * rim) for c in color) + (255,)
+    heights = skyline(random.Random(7))
+    for x in range(WIDTH):
+        height = int(heights[x])
+        if height <= 0:
+            continue
+        toward = heights[min(WIDTH - 1, x + 2)] - heights[max(0, x - 2)]
+        facing = toward < -0.6 if x < WIDTH / 2 else toward > 0.6
+        for y in range(HORIZON - height, HORIZON):
+            depth = y - (HORIZON - height)
+            if depth == 0:
+                pixels[x, y] = (255, 120, 210, 255) if facing else (150, 70, 190, 255)
+            elif facing and depth < height * 0.7:
+                band = (x + depth * 2) % 7 == 0
+                pixels[x, y] = (84, 28, 104, 255) if not band else (110, 40, 124, 255)
+            else:
+                pixels[x, y] = (26, 12, 52, 255) if (x * 3 + depth) % 11 else (36, 16, 66, 255)
+    for y in range(HORIZON + 2, HORIZON + 70):
+        depth = y - HORIZON
+        half = int(SUN_RADIUS * (1.0 - depth / 90.0))
+        if depth % 4 == 3:
+            continue
+        for x in range(WIDTH // 2 - half, WIDTH // 2 + half + 1):
+            wobble = math.sin(depth * 0.9 + x * 0.21) > -0.2
+            if wobble:
+                red, green, blue, _ = pixels[x, y]
+                weight = 0.34 * (1.0 - depth / 70.0)
+                pixels[x, y] = (int(red + (255 - red) * weight), int(green + (120 - green) * weight),
+                                int(blue + (160 - blue) * weight), 255)
+    line = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    ImageDraw.Draw(line).line([(0, HORIZON), (WIDTH, HORIZON)], fill=(255, 120, 200, 220), width=2)
+    image = Image.alpha_composite(image, line.filter(ImageFilter.GaussianBlur(2)))
+    return Image.alpha_composite(image, line)
 
 
 def grid():
-    """Perspective grid below the horizon, one frame per eighth of a line spacing, so it scrolls toward the player."""
+    """Perspective grid below the horizon, one frame per eighth of a line spacing, so it scrolls toward the player:
+    its lines are faint in the haze of the horizon and bright near the player, with a spot of light where they cross,
+    and the ground takes the glow of the horizon."""
     height = HEIGHT - HORIZON
     sheet = Image.new("RGBA", (WIDTH, height * GRID_FRAMES), (0, 0, 0, 0))
+    fade = Image.new("L", (WIDTH, height))
+    fade_pixels = fade.load()
+    for y in range(height):
+        for x in range(WIDTH):
+            fade_pixels[x, y] = int(255 * min(1.0, 0.42 + 0.58 * (y / height) ** 0.7))
+    floor = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
+    floor_pixels = floor.load()
+    for y in range(26):
+        for x in range(WIDTH):
+            floor_pixels[x, y] = (255, 70, 180, int(64 * (1.0 - y / 26.0) ** 1.5))
     for frame in range(GRID_FRAMES):
         lines = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
         draw = ImageDraw.Draw(lines)
         for i in range(-24, 25):
-            draw.line([(WIDTH / 2 + i * 6, 0), (WIDTH / 2 + i * 70, height)], fill=(255, 60, 170, 110))
+            draw.line([(WIDTH / 2 + i * 6, 0), (WIDTH / 2 + i * 70, height)], fill=(255, 60, 170, 150))
         # horizontal lines on an exponential scale, shifted by a fraction of a step per frame
         phase = frame / GRID_FRAMES
         k = -1.0
+        depths = []
         while True:
             depth = 1.45 ** (k + phase)
             if depth >= height:
                 break
             if depth >= 1.0:
-                draw.line([(0, depth), (WIDTH, depth)], fill=(255, 60, 170, 120))
+                draw.line([(0, depth), (WIDTH, depth)], fill=(255, 60, 170, 160))
+                depths.append(depth)
             k += 1.0
+        for depth in depths:
+            if depth < 6:
+                continue
+            for i in range(-24, 25):
+                x = WIDTH / 2 + i * 6 + i * 64 * depth / height
+                if 0 <= x < WIDTH:
+                    draw.point((x, depth), fill=(255, 190, 235, 230))
         lines = Image.alpha_composite(lines.filter(ImageFilter.GaussianBlur(1.2)), lines)
-        sheet.paste(lines, (0, frame * height))
+        lines.putalpha(ImageChops.multiply(lines.getchannel("A"), fade))
+        sheet.paste(Image.alpha_composite(floor, lines), (0, frame * height))
     return sheet
 
 
 def court():
-    """Court of the horizontal view: a dark translucent floor, a glowing border, the dashed center line."""
+    """Court of the horizontal view: a dark translucent floor, lighter toward its middle and dotted, a glowing
+    border with a second dim line inside it and bright corners, the dashed center line and the center circle; the
+    lines throw their light on the floor."""
     def lines(draw):
         draw.rectangle([3, 3, COURT_LENGTH - 4, COURT_WIDTH - 4], outline=(200, 190, 255, 255), width=2)
         for y in range(10, COURT_WIDTH - 10, 16):
@@ -230,33 +342,84 @@ def court():
         draw.ellipse([COURT_LENGTH // 2 - 28, COURT_WIDTH // 2 - 28, COURT_LENGTH // 2 + 28, COURT_WIDTH // 2 + 28],
                      outline=(200, 190, 255, 160), width=1)
     floor = Image.new("RGBA", (COURT_LENGTH, COURT_WIDTH), (6, 4, 20, 190))
-    return Image.alpha_composite(floor, glow((COURT_LENGTH, COURT_WIDTH), lines, 3, 1.6))
+    pixels = floor.load()
+    for y in range(COURT_WIDTH):
+        for x in range(COURT_LENGTH):
+            reach = math.hypot((x - COURT_LENGTH / 2) / (COURT_LENGTH / 2), (y - COURT_WIDTH / 2) / (COURT_WIDTH / 2))
+            lift = max(0.0, 1.0 - reach) ** 1.3
+            dot = x % 16 == 8 and y % 16 == 8
+            pixels[x, y] = (int(6 + 22 * lift + (26 if dot else 0)), int(4 + 8 * lift + (16 if dot else 0)),
+                            int(20 + 44 * lift + (44 if dot else 0)), int(190 + 22 * (1.0 - lift)))
+    wide = glow((COURT_LENGTH, COURT_WIDTH), lines, 7, 0.9)
+    wide.putalpha(wide.getchannel("A").point(lambda a: int(a * 0.5)))
+    floor = Image.alpha_composite(floor, wide)
+    draw = ImageDraw.Draw(floor)
+    draw.rectangle([8, 8, COURT_LENGTH - 9, COURT_WIDTH - 9], outline=(120, 100, 200, 70))
+    picture = Image.alpha_composite(floor, glow((COURT_LENGTH, COURT_WIDTH), lines, 3, 1.6))
+    draw = ImageDraw.Draw(picture)
+    for x, y, dx, dy in ((3, 3, 1, 1), (COURT_LENGTH - 4, 3, -1, 1), (3, COURT_WIDTH - 4, 1, -1),
+                         (COURT_LENGTH - 4, COURT_WIDTH - 4, -1, -1)):
+        draw.line([(x, y), (x + dx * 10, y)], fill=(255, 255, 255, 255))
+        draw.line([(x, y), (x, y + dy * 10)], fill=(255, 255, 255, 255))
+    draw.ellipse([COURT_LENGTH // 2 - 2, COURT_WIDTH // 2 - 2, COURT_LENGTH // 2 + 1, COURT_WIDTH // 2 + 1],
+                 fill=(230, 224, 255, 255))
+    return picture
 
 
 GLOW_FRAMES = 6
 
 
-def pulse(size, draw_core, blur):
-    """Frames of a core whose neon glow breathes gently, for a ping-pong animation."""
+def pulse(size, draw_core, blur, shade=None):
+    """Frames of a core whose neon glow breathes gently, for a ping-pong animation; shade repaints the core over
+    its glow, to give it a volume."""
     width, height = size
     sheet = Image.new("RGBA", (width * GLOW_FRAMES, height), (0, 0, 0, 0))
     for frame in range(GLOW_FRAMES):
         strength = 1.3 + 0.9 * frame / (GLOW_FRAMES - 1)
-        sheet.paste(glow(size, draw_core, blur, strength), (frame * width, 0))
+        picture = glow(size, draw_core, blur, strength)
+        if shade is not None:
+            shade(picture)
+        sheet.paste(picture, (frame * width, 0))
     return sheet
 
 
 def paddle():
-    """Paddle of the horizontal view: a white rounded bar with a breathing glow, tinted by the game."""
-    return pulse((18, 56), lambda d: d.rounded_rectangle([6, 6, 11, 49], radius=2, fill=(255, 255, 255, 255)), 2.5)
+    """Paddle of the horizontal view: a rounded bar with a breathing glow, tinted by the game, white along its lit
+    left side and graying to the right and at its foot, with three grooves across its middle."""
+    def volume(picture):
+        pixels = picture.load()
+        for y in range(6, 50):
+            for x in range(6, 12):
+                if pixels[x, y][3] < 255:
+                    continue
+                level = (236, 255, 255, 244, 222, 196)[x - 6]
+                if y < 8:
+                    level = min(255, level + 12)
+                elif y > 47:
+                    level -= 30
+                if y in (24, 28, 32) and 7 <= x <= 10:
+                    level -= 44
+                elif y in (25, 29, 33) and 7 <= x <= 10:
+                    level = min(255, level + 10)
+                pixels[x, y] = (level, level, level, 255)
+    return pulse((18, 56), lambda d: d.rounded_rectangle([6, 6, 11, 49], radius=2, fill=(255, 255, 255, 255)), 2.5,
+                 volume)
 
 
 def ball():
-    """Ball: a warm white core with a breathing yellow glow."""
+    """Ball: a warm white ball lit from the upper left, amber in its shade, with a breathing yellow glow."""
     def core(draw):
         draw.ellipse([4, 4, 11, 11], fill=(255, 240, 150, 255))
         draw.ellipse([5, 5, 10, 10], fill=(255, 255, 235, 255))
-    return pulse((16, 16), core, 2.0)
+
+    def volume(picture):
+        draw = ImageDraw.Draw(picture)
+        draw.ellipse([4, 4, 11, 11], fill=(250, 196, 96, 255))
+        draw.ellipse([4, 4, 10, 10], fill=(255, 240, 150, 255))
+        draw.ellipse([5, 5, 9, 9], fill=(255, 255, 235, 255))
+        draw.point([(6, 6), (7, 6), (6, 7)], fill=(255, 255, 255, 255))
+        draw.point([(10, 10), (9, 11), (11, 9)], fill=(236, 150, 70, 255))
+    return pulse((16, 16), core, 2.0, volume)
 
 
 def write_wav(name, samples, rate=44100):
