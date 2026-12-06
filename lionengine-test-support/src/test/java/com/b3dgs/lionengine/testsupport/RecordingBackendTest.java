@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
@@ -197,11 +198,49 @@ final class RecordingBackendTest extends RenderBackendContract
         commands.clear();
         backend.present(commands);
 
-        assertEquals(List.of(new RecordedStage(-1, wave, new Viewport(1, 2, 3, 4)),
-                             new RecordedStage(2, blur, new Viewport(0, 0, WIDTH, HEIGHT))),
+        assertEquals(List.of(new RecordedStage(-1, StageKind.EFFECT, wave, new Viewport(1, 2, 3, 4), 0, List.of()),
+                             new RecordedStage(2,
+                                               StageKind.EFFECT,
+                                               blur,
+                                               new Viewport(0, 0, WIDTH, HEIGHT),
+                                               0,
+                                               List.of())),
                      backend.getStages(0));
         assertEquals(List.of(), backend.getStages(1));
         assertThrows(IndexOutOfBoundsException.class, () -> backend.getStages(2));
+    }
+
+    /**
+     * Each lighting stage records its ambient color, its viewport and its lights in the order added, mixed with the
+     * effects of its layer in the order added; the alpha bytes of the colors are dropped (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightings()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final OutputFilter blur = new OutputFilter("game:blur", FilterKind.POST);
+        commands.setViewport(new Viewport(1, 2, 3, 4));
+        commands.lighting(1, 0xFF203040);
+        commands.light(1.5F, 2.5F, 8.0F, 0x80FFC080, 1.5F);
+        commands.light(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F);
+        commands.resetViewport();
+        commands.effect(1, blur);
+        commands.lighting(0, 0xFFFFFF);
+
+        backend.present(commands);
+
+        final Viewport frame = new Viewport(0, 0, WIDTH, HEIGHT);
+        assertEquals(List.of(new RecordedStage(0, StageKind.LIGHTING, null, frame, 0xFFFFFF, List.of()),
+                             new RecordedStage(1,
+                                               StageKind.LIGHTING,
+                                               null,
+                                               new Viewport(1, 2, 3, 4),
+                                               0x203040,
+                                               List.of(new RecordedLight(1.5F, 2.5F, 8.0F, 0xFFC080, 1.5F),
+                                                       new RecordedLight(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F))),
+                             new RecordedStage(1, StageKind.EFFECT, blur, frame, 0, List.of())),
+                     backend.getStages(0));
     }
 
     /**

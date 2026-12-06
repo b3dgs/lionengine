@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.render;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,7 +29,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, stages, growth and
- * allocation (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009).
+ * allocation (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009, REQ-SPRITE-016).
  */
 final class CommandBufferTest
 {
@@ -475,6 +476,147 @@ final class CommandBufferTest
     }
 
     /**
+     * Lighting stages run with the effects by ascending layer, then in the order added, each with the viewport current
+     * when it was added, its ambient color and the lights added after it until the next lighting, the alpha bytes
+     * dropped; {@link CommandBuffer#clear()} removes them with their lights (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightings()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        buffer.setViewport(new Viewport(10, 20, 30, 40));
+        buffer.lighting(2, 0xFF102030);
+        buffer.light(1.5F, -2.5F, 8.0F, 0x80FFC080, 0.0F);
+        buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F);
+        buffer.resetViewport();
+        buffer.effect(2, EFFECT);
+        buffer.lighting(1, 0xFFFFFF);
+        buffer.lighting(2, 0x000000);
+        buffer.light(5.0F, 6.0F, 7.0F, 0x0000FF, 1.0F);
+
+        assertEquals(0, buffer.size());
+        assertEquals(4, buffer.getStageCount());
+        assertStage(buffer, stage, 0, 1, null, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertEquals(StageKind.LIGHTING, stage.getKind());
+        assertEquals(0xFFFFFF, stage.getAmbient());
+        assertEquals(0, stage.getLightCount());
+        assertStage(buffer, stage, 1, 2, null, new Viewport(10, 20, 30, 40));
+        assertEquals(StageKind.LIGHTING, stage.getKind());
+        assertEquals(0x102030, stage.getAmbient());
+        assertEquals(2, stage.getLightCount());
+        assertLight(stage, 0, new float[]
+        {
+            1.5F, -2.5F, 8.0F, 0.0F
+        }, 0xFFC080);
+        assertLight(stage, 1, new float[]
+        {
+            3.0F, 4.0F, 0.25F, 2.5F
+        }, 0x00FF00);
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightX(2));
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightY(-1));
+        assertStage(buffer, stage, 2, 2, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertEquals(StageKind.EFFECT, stage.getKind());
+        assertEquals(0, stage.getAmbient());
+        assertEquals(0, stage.getLightCount());
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightRadius(0));
+        assertStage(buffer, stage, 3, 2, null, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertEquals(0, stage.getAmbient());
+        assertLight(stage, 0, new float[]
+        {
+            5.0F, 6.0F, 7.0F, 1.0F
+        }, 0x0000FF);
+
+        buffer.clear();
+
+        assertEquals(0, buffer.getStageCount());
+        assertThrows(IllegalStateException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, 1.0F));
+    }
+
+    /**
+     * A light refuses a radius that is not finite and positive and an intensity that is not finite and not negative,
+     * and a light without a lighting stage since the last clear; nothing is added then (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightsInvalid()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        buffer.effect(0, EFFECT);
+
+        assertThrows(IllegalStateException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, 1.0F));
+
+        buffer.lighting(0, 0);
+        for (final float radius : new float[]
+        {
+            0.0F, -1.0F, Float.NaN, Float.POSITIVE_INFINITY
+        })
+        {
+            assertThrows(IllegalArgumentException.class, () -> buffer.light(0.0F, 0.0F, radius, 0, 1.0F));
+        }
+        for (final float intensity : new float[]
+        {
+            -0.5F, Float.NaN, Float.POSITIVE_INFINITY
+        })
+        {
+            assertThrows(IllegalArgumentException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, intensity));
+        }
+        buffer.readStage(1, stage);
+        assertEquals(StageKind.LIGHTING, stage.getKind());
+        assertNull(stage.getFilter());
+        assertEquals(0, stage.getLightCount());
+    }
+
+    /**
+     * The lights grow past their first capacity, keeping their values and their stages.
+     */
+    @Test
+    void testLightsGrowth()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        for (int i = 0; i < 6; i++)
+        {
+            buffer.lighting(i, i);
+            for (int light = 0; light <= i; light++)
+            {
+                buffer.light((float) i, (float) light, 1.0F + light, i << 8 | light, 0.5F);
+            }
+        }
+
+        for (int rank = 0; rank < 6; rank++)
+        {
+            buffer.readStage(rank, stage);
+            assertEquals(rank, stage.getAmbient());
+            assertEquals(rank + 1, stage.getLightCount());
+            for (int light = 0; light <= rank; light++)
+            {
+                assertLight(stage, light, new float[]
+                {
+                    rank, light, 1.0F + light, 0.5F
+                }, rank << 8 | light);
+            }
+        }
+    }
+
+    /**
+     * Checks a light of the stage read.
+     *
+     * @param stage The stage.
+     * @param light The light.
+     * @param values The expected position, radius and intensity.
+     * @param color The expected color.
+     */
+    private static void assertLight(RenderStage stage, int light, float[] values, int color)
+    {
+        assertArrayEquals(values, new float[]
+        {
+            stage.getLightX(light), stage.getLightY(light), stage.getLightRadius(light), stage.getLightIntensity(light)
+        });
+        assertEquals(color, stage.getLightColor(light));
+    }
+
+    /**
      * Checks a stage.
      *
      * @param buffer The buffer.
@@ -502,8 +644,8 @@ final class CommandBufferTest
     }
 
     /**
-     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes, stages and reads included
-     * (ADR-0019, ADR-0196, ADR-0209), measured in steady state by {@link AllocationMeasure}.
+     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes, stages, lights and reads
+     * included (ADR-0019, ADR-0196, ADR-0209), measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
@@ -550,12 +692,18 @@ final class CommandBufferTest
                 if (i % 8 == 0)
                 {
                     buffer.effect(63 - i, EFFECT);
+                    buffer.lighting(63 - i, i);
+                    buffer.light((float) i, 1.0F, 2.0F, i, 1.0F);
                 }
             }
             for (int rank = 0; rank < buffer.getStageCount(); rank++)
             {
                 buffer.readStage(rank, stage);
-                checksum += stage.getLayer() + stage.getViewportWidth();
+                checksum += stage.getLayer() + stage.getViewportWidth() + stage.getLightCount();
+                for (int light = 0; light < stage.getLightCount(); light++)
+                {
+                    checksum += stage.getLightColor(light) + (long) stage.getLightRadius(light);
+                }
             }
             for (int rank = 0; rank < buffer.size(); rank++)
             {

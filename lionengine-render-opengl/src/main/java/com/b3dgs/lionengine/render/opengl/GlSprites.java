@@ -34,8 +34,9 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * <p>
  * The entries are drawn by ascending layer, then submission order, as quads of {@link GlQuads}, in batches of at most
  * {@link #BATCH_QUADS} quads that share a texture, a viewport and a blend mode; each viewport clips its entries with
- * the scissor test. The effect stages of the buffer run between the entries of two layers ({@link GlStages}, ADR-0209):
- * the batch is drawn first, and the state of the sprite program is set again after an effect that ran. The fragment
+ * the scissor test. The effect and lighting stages of the buffer run between the entries of two layers
+ * ({@link GlStages}, ADR-0209): the batch is drawn first, and the state of the sprite program is set again after a
+ * stage that ran. The fragment
  * shader gives the source color premultiplied by its opacity, and each blend mode is one blend function, set when the
  * mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)}, {@link BlendMode#ADDITIVE} {@code (ONE,
  * ONE)}, {@link BlendMode#MULTIPLY} {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry
@@ -237,7 +238,7 @@ final class GlSprites
     }
 
     /**
-     * Sets the state of the sprite program again after an effect: the frame, blending with the function of the batch,
+     * Sets the state of the sprite program again after a stage: the frame, blending with the function of the batch,
      * the program, the buffers and the texture unit; the next entry binds its texture and its viewport again.
      *
      * @param gl The binding.

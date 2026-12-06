@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
  * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, ADR-0209, REQ-FE-002, REQ-FE-004,
  * REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
- * REQ-FILTER-006, REQ-FILTER-009).
+ * REQ-FILTER-006, REQ-FILTER-009, REQ-SPRITE-016).
  *
  * <p>
  * Created for a platform with a {@link GlContext}, then attached to it before its start. Each
@@ -42,9 +42,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * with nearest-neighbor sampling, as the AWT renderer does: by ascending layer then submission order, each entry
  * clipped to its viewport and offset by it, its pivot at its position, rotated counter-clockwise on screen, scaled, its
  * colors multiplied by the tint, and its opacity by the alpha of the tint and its alpha; an entry whose texture is not
- * alive draws nothing. Between the entries of two layers, it runs the effect stages of the buffer (ADR-0209): the
- * shader or the passes of the filter read the frame drawn so far, at the logical size, and their result replaces the
- * frame inside the viewport of the stage; an effect whose filter is not supported is skipped. Then it clears the
+ * alive draws nothing. Between the entries of two layers, it runs the stages of the buffer (ADR-0209): for an effect,
+ * the shader or the passes of the filter read the frame drawn so far, at the logical size, and their result replaces
+ * the frame inside the viewport of the stage, an effect whose filter is not supported being skipped; for a lighting,
+ * the frame inside the viewport is multiplied by a light map of its ambient color and its point lights, drawn into a
+ * render target of the logical size (REQ-SPRITE-016). Then it clears the
  * surface to black and draws the frame into the presentation geometry of the platform, in device pixels, through the
  * effective filter chain. Without a context current on the calling thread, nothing is drawn. A capture reads the
  * logical frame or the back buffer before the platform swaps it ({@link #capture(FrameSource, int[])}).

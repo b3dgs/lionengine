@@ -37,14 +37,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
  * ADR-0131, ADR-0135, ADR-0196, ADR-0197, ADR-0199, ADR-0209, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
- * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007, REQ-FILTER-009, REQ-FE-004).
+ * REQ-SPRITE-016, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007, REQ-FILTER-009, REQ-FE-004).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
  * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels on a surface of the same size. What a backend
  * draws is checked by its own tests; this suite checks what every backend shares, the rules of the frame capture
- * (ADR-0199), and the pixels of the blend modes, of the drawn primitives of {@link Shapes} and of the effect stages
- * (ADR-0209) read through the capture when the backend draws pixels ({@link #isCaptured()}, {@link #isDrawn()}). A GPU
+ * (ADR-0199), and the pixels of the blend modes, of the drawn primitives of {@link Shapes} and of the effect and
+ * lighting stages (ADR-0209) read through the capture when the backend draws pixels ({@link #isCaptured()}, {@link #isDrawn()}). A GPU
  * backend reads the shaders of the suite, {@link #FRAGMENT_SHADER} (an opaque white), {@link #INVERT_SHADER},
  * {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created with.
  * </p>
@@ -125,6 +125,58 @@ public abstract class RenderBackendContract
         },
         {
             0x406080, 0x203040, 0x404840, 0x304860
+        }
+    };
+
+    /** Largest difference per channel of a lit pixel on a GPU backend (ADR-0209, the tolerance of ADR-0196). */
+    private static final int GPU_LIGHT_TOLERANCE = 2;
+    /** Ambient color of the lighting checks. */
+    private static final int AMBIENT = 0x404040;
+    /**
+     * Lights of the formula check, in logical-frame pixels: x, y, radius, color, intensity. A white light, a light of
+     * intensity 2, and two lights at the same place whose sum is clamped in red and green, not in blue.
+     */
+    private static final double[][] LIGHTS =
+    {
+        {
+            40.5, 40.5, 16.0, 0xFF8040, 1.0
+        },
+        {
+            120.5, 40.5, 16.0, 0x604020, 2.0
+        },
+        {
+            200.5, 40.5, 16.0, 0xC0C020, 1.0
+        },
+        {
+            200.5, 40.5, 16.0, 0x80FF30, 1.0
+        }
+    };
+    /** Pixels of the formula check: centers of the lights, at half a radius, beyond a radius, far from every light. */
+    private static final int[][] LIT_PIXELS =
+    {
+        {
+            40, 40
+        },
+        {
+            48, 40
+        },
+        {
+            40, 44
+        },
+        {
+            40, 60
+        },
+        {
+            120, 40
+        },
+        {
+            200, 40
+        },
+        {
+            205, 37
+        },
+        {
+            300, 200
         }
     };
 
@@ -1026,6 +1078,180 @@ public abstract class RenderBackendContract
         final int[] frame = presentAndRead(backend, commands);
 
         assertEquals(DESTINATION & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(2, commands.getStageCount());
+    }
+
+    /**
+     * Returns the color of a pixel of the frame lit by the formula of ADR-0209: the light map is the ambient color plus
+     * each light {@code round(C * I * (1 - t) * (1 - t))} below a distance of one radius {@code t}, clamped to
+     * {@code 255}, and multiplies the color under it, rounded half up.
+     *
+     * @param destination The color under the lighting, {@code 0xRRGGBB}.
+     * @param ambient The ambient color.
+     * @param lights The lights: x, y, radius, color, intensity, in logical-frame pixels.
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     * @return The lit color, {@code 0xRRGGBB}.
+     */
+    private static int lit(int destination, int ambient, double[][] lights, int i, int j)
+    {
+        int color = 0;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            int light = ambient >> shift & 0xFF;
+            for (final double[] source : lights)
+            {
+                final double t = Math.hypot(i + 0.5 - source[0], j + 0.5 - source[1]) / source[2];
+                if (t < 1.0)
+                {
+                    final double channel = ((int) source[3] >> shift & 0xFF) * source[4];
+                    light += (int) Math.floor(channel * (1.0 - t) * (1.0 - t) + 0.5);
+                }
+            }
+            final int channel = destination >> shift & 0xFF;
+            color |= (channel * Math.min(light, 255) + 127) / 255 << shift;
+        }
+        return color;
+    }
+
+    /**
+     * Checks a lit pixel: exactly on a CPU backend, within {@value #GPU_LIGHT_TOLERANCE} per channel on a GPU backend.
+     *
+     * @param expected The expected color, {@code 0xRRGGBB}.
+     * @param frame The frame.
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     */
+    private void assertLit(int expected, int[] frame, int i, int j)
+    {
+        final int actual = frame[j * WIDTH + i] & RGB;
+        int largest = 0;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            largest = Math.max(largest, Math.abs((expected >> shift & 0xFF) - (actual >> shift & 0xFF)));
+        }
+        final int tolerance = isGpu() ? GPU_LIGHT_TOLERANCE : 0;
+        assertTrue(largest <= tolerance, () -> i + "," + j + ": " + hex(actual) + " not " + hex(expected));
+    }
+
+    /**
+     * A lighting multiplies the frame drawn so far by its light map: the ambient color alone far from the lights and
+     * beyond their radius, the color of a light at its center, a quarter of it at half its radius, twice it at an
+     * intensity of 2, the sum of two lights clamped to 255 in a channel and not in another (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingFormula()
+    {
+        final RenderBackend backend = createBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.lighting(0, 0xFF000000 | AMBIENT);
+        for (final double[] light : LIGHTS)
+        {
+            commands.light((float) light[0], (float) light[1], (float) light[2], (int) light[3], (float) light[4]);
+        }
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        for (final int[] pixel : LIT_PIXELS)
+        {
+            assertLit(lit(DESTINATION, AMBIENT, LIGHTS, pixel[0], pixel[1]), frame, pixel[0], pixel[1]);
+        }
+        assertEquals(0x404840, lit(DESTINATION, AMBIENT, LIGHTS, 40, 40));
+        assertEquals(0x202428, lit(DESTINATION, AMBIENT, LIGHTS, 48, 40));
+        assertEquals(0x404840, lit(DESTINATION, AMBIENT, LIGHTS, 120, 40));
+        assertEquals(0x406048, lit(DESTINATION, AMBIENT, LIGHTS, 200, 40));
+        assertEquals(0x101820, lit(DESTINATION, AMBIENT, LIGHTS, 300, 200));
+    }
+
+    /**
+     * The entries of a layer above a lighting are drawn unlit over its result, and a lighting at a layer above every
+     * entry runs after the last one (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingAfterLayer()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        square(commands, texture(store, GREY), 0, 0);
+        commands.lighting(0, 0x000000);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(GREY & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(0, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+
+        commands.clear();
+        background(store, commands);
+        square(commands, texture(store, GREY), 0, 0);
+        commands.lighting(5, 0x808080);
+        final int[] next = presentAndRead(backend, commands);
+
+        assertLit(0x404040, next, CELL / 2, CELL / 2);
+        assertLit(0x203040, next, CELL + CELL / 2, CELL / 2);
+    }
+
+    /**
+     * A lighting multiplies the frame inside the viewport current when it was added, clipped to the frame, its lights
+     * placed relative to the viewport, and leaves the other pixels unchanged, a light near an edge included (ADR-0209,
+     * REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingViewport()
+    {
+        final RenderBackend backend = createBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.setViewport(new Viewport(CELL, 0, CELL, CELL));
+        commands.lighting(0, 0x000000);
+        commands.light(8.5F, 8.5F, 4.0F, 0xFFFFFF, 1.0F);
+        commands.setViewport(new Viewport(-CELL, CELL, 2 * CELL, CELL));
+        commands.lighting(0, 0x000000);
+        commands.light(2.0F * CELL, CELL / 2.0F, 8.0F, 0xFFFFFF, 1.0F);
+        commands.resetViewport();
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0));
+        assertEquals(DESTINATION & RGB, frame[CELL / 2 * WIDTH + CELL - 1] & RGB);
+        assertEquals(0, frame[CELL / 2 * WIDTH + CELL] & RGB);
+        assertEquals(DESTINATION & RGB, frame[CELL / 2 * WIDTH + CELL + 8] & RGB);
+        assertEquals(0, frame[CELL / 2 * WIDTH + CELL + 13] & RGB);
+        assertEquals(DESTINATION & RGB, frame[CELL / 2 * WIDTH + 2 * CELL] & RGB);
+        final double[][] edge =
+        {
+            {
+                CELL, CELL + CELL / 2.0, 8.0, 0xFFFFFF, 1.0
+            }
+        };
+        assertLit(lit(DESTINATION, 0, edge, CELL - 1, CELL + CELL / 2), frame, CELL - 1, CELL + CELL / 2);
+        assertEquals(0, frame[(CELL + CELL / 2) * WIDTH] & RGB);
+        assertEquals(DESTINATION & RGB, frame[(CELL + CELL / 2) * WIDTH + CELL] & RGB);
+        assertEquals(DESTINATION & RGB, frame[(2 * CELL) * WIDTH + CELL / 2] & RGB);
+    }
+
+    /**
+     * Each lighting has its own lights and its own light map: a light added after a second lighting does not light the
+     * first one (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingStages()
+    {
+        final RenderBackend backend = createBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.lighting(0, 0x808080);
+        commands.light(CELL / 2.0F, CELL / 2.0F, 4.0F, 0xFFFFFF, 1.0F);
+        commands.lighting(0, 0xFFFFFF);
+        commands.light(CELL + CELL / 2.0F, CELL / 2.0F, 4.0F, 0xFFFFFF, 1.0F);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertLit(DESTINATION & RGB, frame, CELL / 2, CELL / 2);
+        assertLit(0x203040, frame, CELL + CELL / 2, CELL / 2);
+        assertLit(0x203040, frame, 3 * CELL, 3 * CELL);
         assertEquals(2, commands.getStageCount());
     }
 
