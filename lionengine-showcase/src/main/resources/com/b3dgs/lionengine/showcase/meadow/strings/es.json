@@ -3,5 +3,20 @@
   "version": 1,
   "language": "es",
   "comment": "The texts of Fox Hop in Spanish (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
-  "strings": {}
+  "strings": {
+    "option.lives": "VIDAS",
+    "option.health": "SALUD",
+    "option.run_left": "CORRER IZQUIERDA",
+    "option.run_right": "CORRER DERECHA",
+    "option.jump": "SALTAR",
+    "menu.capture": "PULSA LA NUEVA TECLA  -  ESC: CANCELAR",
+    "hud.score": "PUNTOS",
+    "hud.press_enter": "PULSA INTRO",
+    "hud.paused": "PAUSA",
+    "hud.ready": "¡LISTO!",
+    "hud.over": "FIN DE LA PARTIDA",
+    "hud.clear.start": "¡NIVEL ",
+    "hud.clear.end": "SUPERADO!",
+    "touch.jump": "SALTO"
+  }
 }

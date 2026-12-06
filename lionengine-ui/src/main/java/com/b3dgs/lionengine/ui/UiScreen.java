@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 /**
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
- * the listener, and the values of the value widgets (REQ-UI-001 to REQ-UI-006, ADR-0198, ADR-0201, ADR-0203, ADR-0205).
+ * the listener, and the values of the value widgets (REQ-UI-001 to REQ-UI-006, ADR-0198, ADR-0201, ADR-0203, ADR-0207).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -76,7 +76,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
- * Value widgets (ADR-0205): a direction across the axis of the page, without a link of the focused widget for it, goes
+ * Value widgets (ADR-0207): a direction across the axis of the page, without a link of the focused widget for it, goes
  * to the focused widget instead of moving the focus: {@link Direction#LEFT} and {@link Direction#RIGHT} flip a
  * {@link Toggle} (on the step of their press only), go to the previous or next value of a {@link Choice} (wrapping),
  * and change a {@link Slider} by one step (clamped); the repeat of a held direction stops at the first move that

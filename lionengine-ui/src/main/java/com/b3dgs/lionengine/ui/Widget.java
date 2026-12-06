@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * The state every widget shares: an id, a rectangle, a label, a value text, enabled and visible (REQ-UI-005, ADR-0198
- * decision 6, ADR-0201, ADR-0205).
+ * decision 6, ADR-0201, ADR-0207).
  *
  * <p>
  * Id: a non-empty text given at creation, unique among the widgets of a screen ({@link Page#add(Widget)} refuses a

@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * A value widget holding a boolean, shown by one of two value texts (REQ-UI-005, ADR-0198 decisions 6 and 7,
- * ADR-0205).
+ * ADR-0207).
  *
  * <p>
  * Value: {@code false} at creation. The player flips it with {@code confirm} while it is focused, with a press of

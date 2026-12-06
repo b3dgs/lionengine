@@ -251,6 +251,14 @@ interface Glfw
         void onKey(int key, int action);
 
         /**
+         * Called when a character was typed: the character the keyboard layout and the modifiers give, repeats of a key
+         * held down included, control keys not (the callback of {@code glfwSetCharCallback}).
+         *
+         * @param codePoint The Unicode code point.
+         */
+        void onCharacter(int codePoint);
+
+        /**
          * Called when a mouse button was pressed or released.
          *
          * @param button The GLFW mouse button number, from {@code 0} ({@code GLFW_MOUSE_BUTTON_1}).

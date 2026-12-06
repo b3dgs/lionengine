@@ -1,4 +1,4 @@
-# ADR-0205 — Interface widgets batch 3: the value widgets `Toggle`, `Choice` and `Slider`, their keys, repeat and pointer, the slider look and the value markers
+# ADR-0207 — Interface widgets batch 3: the value widgets `Toggle`, `Choice` and `Slider`, their keys, repeat and pointer, the slider look and the value markers
 
 - Status: ACCEPTED
 - Date: 2026-12-06

@@ -114,13 +114,16 @@ Specified and decided on 2026-12-06 (`OQ-209`, ADR-0195). Each batch records her
   - `draw` checks its arguments and the image of the font before it lays the text out, so a refusal of either kind keeps the last layout.
   - The example keeps the start of its page itself: `TextBoxExample.run(resources, textures, commands, start)` draws the page starting at `start` and returns `getEnd()`.
 
+- **Batch 4 (2026-12-06), proportional text in the showcase and the inventory demonstrator** (no new ADR, ADR-0195 decision 8 covers it; owner answers: all five showcase games, a copy of the font in each game; Neon Rally was left out when the merge with the six-language texts showed the example font has no accented letters): the four showcase games Pearl Puff, Fox Hop, Star Moth and Grim Hollow and the inventory demonstrator `InventoryDesktop` load `fonts/proportional.fnt` with `FontLoader` in place of their 8 by 8 cell fonts; `GameText`, `Tooltip` and `InventoryPanel` are unchanged, and no engine API changes. Each game folder has its own `fonts/` folder (the `.fnt`, the `.png` and a `provenance.json`, copies of the font of the examples); `showcaseAssets` copies it with the folder, with no change to `android/showcase/build.gradle.kts`. The inventory demonstrator's `fonts/` folder (`desktop/fonts`) holds the same copy in place of `text.png`, and `generate-inventory-assets.py` no longer writes `text.png` (it keeps the glyphs to draw the labels of the panel images).
+- **Details of batch 4 left to the batch**: `InventoryContent.createStyle(Resources, SheetGroup)` takes the resources the font file is read from. No test needed new expected positions: the texts of the games are centered or left-aligned from a fixed corner, and the demonstrator test counts the glyph commands of a tooltip and the count is the same (the space draws nothing). Gaps: Neon Rally keeps its monospaced font, whose characters are `GameText.CHARACTERS` with the accented capitals and `¡¿` of the six languages, and the example font (95 ASCII characters) draws an accented letter as a missing one: moving it needs a font with those glyphs (a decision for the owner); the shared strings of the other four games have the same limit in a non-English language. The monospaced font images of the four other showcase games (`images/font.png`, `sheets/font.json` of Star Moth and Grim Hollow) and their generator code are no longer loaded and stay in the files, for a later cleanup; the game texts were not rewritten, only the font changed; no look at the games in a window was done in the container beyond the tests.
+
 ## Acceptance criteria
 
 Per batch; batches 1 to 3 (`REQ-TEXT-001` to `REQ-TEXT-003`) are checked here, batch 4 (optional) is open.
 
 - [x] Requirements covered (batch 1; batch 2, with the device test `GraphicsTest.testFontFile` of both; batch 3, with `GraphicsTest.testTextBox`).
 - [x] API reviewed in the pull request (batch 1: `getAdvance(char)`; batch 2: `FontLoader`; batch 3: `TextBox`, `VerticalAlign`).
-- [x] Automated tests added and passing (batches 1 to 3).
+- [x] Automated tests added and passing (batches 1 to 4).
 - [x] Complete Javadoc (batches 1 to 3).
 - [x] Traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batches 1 to 3); example and `api-index.md` row (batch 2: `ProportionalFontExample`; batch 3: `TextBoxExample`).
 - [x] No forbidden coupling.

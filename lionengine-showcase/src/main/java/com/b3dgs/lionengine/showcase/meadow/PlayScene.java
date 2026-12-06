@@ -104,6 +104,7 @@ final class PlayScene implements Scene
     {
         stage.start(game.getSettings().getLives(), game.getSettings().getHealth());
         paused = false;
+        game.getControls().translate(game.getStrings());
         game.getAssets().getFlash().clear();
         follow();
     }

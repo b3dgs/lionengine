@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * Plays an options page of value widgets with the keys, then the mouse: a fullscreen
  * {@link com.b3dgs.lionengine.ui.Toggle}, a difficulty {@link com.b3dgs.lionengine.ui.Choice} and a music volume
  * {@link com.b3dgs.lionengine.ui.Slider} that sets the gain of the music group of the {@link Audio}, driven by a
- * script (REQ-UI-005, ADR-0198, ADR-0205).
+ * script (REQ-UI-005, ADR-0198, ADR-0207).
  *
  * <p>
  * The game builds the page from its settings (the music volume at {@value #START_VOLUME}) and fills one {@link UiInput}

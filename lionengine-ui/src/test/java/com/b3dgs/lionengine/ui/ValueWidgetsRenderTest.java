@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.testsupport.RecordedCommand;
 /**
  * Tests of the drawing of the value widgets on the recording backend: the track and the knob of a slider, the value
  * texts, the value markers of the focused or pressed value widget, and no allocation per update and frame while the
- * values change by the keys and the pointer (REQ-UI-005, REQ-UI-006, ADR-0198 decisions 9 and 12, ADR-0205).
+ * values change by the keys and the pointer (REQ-UI-005, REQ-UI-006, ADR-0198 decisions 9 and 12, ADR-0207).
  *
  * <p>
  * The page holds the slider {@code MUSIC} from 0 to 100 on 50, then the button {@code BACK}, in a column at

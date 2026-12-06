@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * A value widget holding a whole number in {@code [min, max]}, changed by steps and clamped, with a track and a knob
- * (REQ-UI-005, ADR-0198 decisions 6, 7 and 12, ADR-0205).
+ * (REQ-UI-005, ADR-0198 decisions 6, 7 and 12, ADR-0207).
  *
  * <p>
  * Value: {@code min} at creation. {@link Direction#LEFT} and {@link Direction#RIGHT} across the axis of its page change

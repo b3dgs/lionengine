@@ -24,7 +24,7 @@ import java.util.function.ObjIntConsumer;
  * An option of the menu: a value changed by the left and right keys (and the next one when activated), an action, or
  * a key bound by pressing it.
  *
- * @param label The label shown.
+ * @param label The key of the text of the label shown, in the language of the player (ADR-0204).
  * @param slot The key slot of a key option, negative otherwise.
  * @param value The value shown, {@code null} for an action or a key.
  * @param change The change of the value by a step, {@code null} for an action or a key.
@@ -42,7 +42,7 @@ record Option(String label,
     /**
      * Creates a value option.
      *
-     * @param label The label shown.
+     * @param label The key of the text of the label shown (ADR-0204).
      * @param value The value shown.
      * @param change The change of the value by a step, {@code 1} or {@code -1}.
      * @return The option.
@@ -55,7 +55,7 @@ record Option(String label,
     /**
      * Creates an action option.
      *
-     * @param label The label shown.
+     * @param label The key of the text of the label shown (ADR-0204).
      * @param action The action.
      * @return The option.
      */
@@ -67,7 +67,7 @@ record Option(String label,
     /**
      * Creates a key option.
      *
-     * @param label The label shown.
+     * @param label The key of the text of the label shown (ADR-0204).
      * @param slot The key slot.
      * @return The option.
      */

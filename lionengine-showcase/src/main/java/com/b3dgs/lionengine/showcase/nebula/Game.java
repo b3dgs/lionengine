@@ -103,7 +103,7 @@ public final class Game extends ShowcaseGame
      *
      * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
-     * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
+     * @param resources The resources serving the game files under their keys, such as {@code fonts/proportional.fnt}.
      * @param clock The clock of the loop.
      * @param log The log of the game.
      * @return The game.
@@ -123,7 +123,7 @@ public final class Game extends ShowcaseGame
      *
      * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
-     * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
+     * @param resources The resources serving the game files under their keys, such as {@code fonts/proportional.fnt}.
      * @param clock The clock of the loop.
      * @param log The log of the game.
      * @param seed The seed of the waves.

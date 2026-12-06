@@ -33,7 +33,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Tests of the value widgets {@link Toggle}, {@link Choice} and {@link Slider} in a {@link UiScreen}: the keys, the
  * repeat, {@code confirm}, the pointer, the slider formula and the listener (REQ-UI-005, ADR-0198 decisions 6, 7 and
- * 12, ADR-0205).
+ * 12, ADR-0207).
  *
  * <p>
  * The page of {@link #setUp()} holds, in a column at {@code (0, 0)} 120 pixels wide with rows of 10 pixels, the toggle

@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * A value widget holding one of {@code n} value texts, wrapping at both ends (REQ-UI-005, ADR-0198 decisions 6 and 7,
- * ADR-0205).
+ * ADR-0207).
  *
  * <p>
  * Value: an index from {@code 0} to {@code n - 1}, {@code 0} at creation. The player goes to the next value with
