@@ -110,6 +110,17 @@ public final class TouchButtons
     }
 
     /**
+     * Changes the label of a button, such as after a change of the language of the player.
+     *
+     * @param button The index of the button, from {@link #add(String, double, double, double, double)}.
+     * @param label The label drawn at its center.
+     */
+    public void setLabel(int button, String label)
+    {
+        labels[button] = label;
+    }
+
+    /**
      * Enables the buttons: the game is played by touch.
      */
     public void enable()

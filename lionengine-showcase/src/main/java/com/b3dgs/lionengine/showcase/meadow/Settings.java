@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.meadow;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.SettingsContent;
 import com.b3dgs.lionengine.showcase.SettingsReader;
@@ -199,13 +200,13 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Returns the label of the rumble option.
+     * Returns the key of the text of the rumble option (ADR-0204).
      *
-     * @return {@code "ON"} or {@code "OFF"}.
+     * @return {@value DisplayOptions#KEY_ON} or {@value DisplayOptions#KEY_OFF}.
      */
-    String getRumbleLabel()
+    String getRumbleKey()
     {
-        return rumble ? "ON" : "OFF";
+        return rumble ? DisplayOptions.KEY_ON : DisplayOptions.KEY_OFF;
     }
 
     /**

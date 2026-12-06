@@ -32,6 +32,7 @@
     "display.full_window": "JANELA SEM BORDAS",
     "display.full_screen": "TELA CHEIA",
     "display.desktop": "ÁREA DE TRABALHO",
-    "gamepad.seat": "CONTROLE {0}: {1}"
+    "gamepad.seat": "CONTROLE {0}: {1}",
+    "option.rumble": "VIBRAÇÃO"
   }
 }

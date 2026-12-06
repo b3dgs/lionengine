@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.TouchButtons;
@@ -88,6 +89,8 @@ final class Controls
     private static final int PAUSE_TOP = 32;
     /** Number of virtual buttons. */
     private static final int BUTTONS = 4;
+    /** Key of the text of the button jumping, its label until {@link #translate(GameStrings)}. */
+    private static final String KEY_JUMP = "touch.jump";
 
     /**
      * Builds the bindings of the game for the current keys.
@@ -152,7 +155,7 @@ final class Controls
         final int bottom = Game.HEIGHT - MARGIN - BUTTON;
         touchLeft = touch.add("<", MARGIN, bottom, BUTTON, BUTTON);
         touchRight = touch.add(">", 2.0 * MARGIN + BUTTON, bottom, BUTTON, BUTTON);
-        touchJump = touch.add("JUMP", (double) Game.WIDTH - MARGIN - BUTTON, bottom, BUTTON, BUTTON);
+        touchJump = touch.add(KEY_JUMP, (double) Game.WIDTH - MARGIN - BUTTON, bottom, BUTTON, BUTTON);
         final double pauseLeft = (double) Game.WIDTH - MARGIN - PAUSE_BUTTON;
         touchPause = touch.add("II", pauseLeft, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
     }
@@ -183,6 +186,16 @@ final class Controls
     void enableTouch()
     {
         touch.enable();
+    }
+
+    /**
+     * Writes the labels of the virtual buttons in the language of the player; the other buttons show symbols.
+     *
+     * @param strings The texts of the game.
+     */
+    void translate(GameStrings strings)
+    {
+        touch.setLabel(touchJump, strings.get(KEY_JUMP));
     }
 
     /**
