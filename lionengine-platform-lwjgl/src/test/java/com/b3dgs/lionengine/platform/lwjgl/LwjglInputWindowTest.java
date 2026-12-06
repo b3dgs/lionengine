@@ -223,6 +223,12 @@ final class LwjglInputWindowTest
         }
 
         @Override
+        public void onCharacter(int codePoint)
+        {
+            calls.add("char " + codePoint);
+        }
+
+        @Override
         public void onMouseButton(int button, boolean pressed)
         {
             calls.add("button " + button + ' ' + pressed);

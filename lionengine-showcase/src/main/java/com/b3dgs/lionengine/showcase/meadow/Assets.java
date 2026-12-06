@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
@@ -26,7 +27,6 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -36,8 +36,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
  * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
- * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16 and the font 8 by 10, the
- * characters of {@link GameText#CHARACTERS}. The sky, the mountains, the clouds, the hills and the trees are the
+ * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16, and the font is the proportional
+ * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the clouds, the hills and the trees are the
  * layers of the background.
  * </p>
  *
@@ -83,10 +83,8 @@ final class Assets
     static final ResourceKey ICONS_IMAGE = new ResourceKey("images/icons.png");
     /** Display icons sheet. */
     static final ResourceKey ICONS = new ResourceKey("sheets/icons");
-    /** Font image. */
-    static final ResourceKey FONT_IMAGE = new ResourceKey("images/font.png");
-    /** Font sheet. */
-    static final ResourceKey FONT = new ResourceKey("sheets/font");
+    /** Font file, a proportional BMFont (ADR-0195). */
+    static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Sound of a jump. */
     static final ResourceKey JUMP = new ResourceKey("sounds/jump.wav");
     /** Sound of a coin. */
@@ -122,14 +120,6 @@ final class Assets
     private static final int DEN_HEIGHT = 96;
     /** Side of an icon, in pixels. */
     private static final int ICON = 16;
-    /** Width of a font cell, in pixels. */
-    private static final int FONT_WIDTH = 8;
-    /** Height of a font cell, in pixels. */
-    private static final int FONT_HEIGHT = 10;
-    /** Characters of the font cells, in sheet order. */
-    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
-    /** Horizontal advance of a character, in pixels. */
-    private static final int FONT_ADVANCE = 7;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -184,9 +174,7 @@ final class Assets
         itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
         denSheet = sheets.add(DEN, DEN_IMAGE, new SheetGrid(DEN_WIDTH, DEN_HEIGHT));
         iconSheet = sheets.add(ICONS, ICONS_IMAGE, new SheetGrid(ICON, ICON));
-        bitmapFont = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_WIDTH, FONT_HEIGHT)),
-                                    FONT_CHARACTERS,
-                                    FONT_ADVANCE);
+        bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         layers = new Image[]
         {

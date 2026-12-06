@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -96,10 +97,10 @@ final class Board
     private static final int POPUP_RISE = 12;
     /** Rise of a popup over its life, in pixels. */
     private static final int POPUP_FLOAT = 10;
-    /** Labels of the players. */
+    /** Keys of the texts of the labels of the players. */
     private static final String[] LABELS =
     {
-        "P1", "P2"
+        "board.p1", "board.p2"
     };
 
     /** Images. */
@@ -108,6 +109,8 @@ final class Board
     private final CommandBuffer commands;
     /** Text drawer. */
     private final GameText text;
+    /** The texts of the game. */
+    private final GameStrings strings;
     /** Background, for the animation time. */
     private final Backdrop backdrop;
     /** Walls of the maze shown. */
@@ -124,6 +127,7 @@ final class Board
     {
         assets = game.getAssets();
         text = game.getText();
+        strings = game.getStrings();
         backdrop = game.getBackdrop();
         map = assets.getWalls();
         map.setLayer(WALL_LAYER);
@@ -269,7 +273,7 @@ final class Board
             final int player = cast.getPlayer(id);
             if (player != Cast.COMPUTER)
             {
-                text.drawCentered(LABELS[player], x, y - LABEL_RISE, 1, player == 0 ? PLAYER1 : PLAYER2);
+                text.drawCentered(strings.get(LABELS[player]), x, y - LABEL_RISE, 1, player == 0 ? PLAYER1 : PLAYER2);
             }
         }
     }

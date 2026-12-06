@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.input;
 
 /**
  * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
- * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046, ADR-0096,
- * ADR-0098, ADR-0099, ADR-0111).
+ * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-IN-008, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046,
+ * ADR-0096, ADR-0098, ADR-0099, ADR-0111, ADR-0205).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -62,6 +62,11 @@ package com.b3dgs.lionengine.input;
  * of an index ({@link #DEVICES} of them), from the delivery of its inbox events; the step reads them as edges,
  * {@link #wasConnected(int)} and {@link #wasDisconnected(int)}, each seen by exactly one step like a press. A device
  * that loses the focus or disconnects releases its codes first, so the step also sees their released edges.
+ * </p>
+ *
+ * <p>
+ * Typed text (REQ-IN-008, ADR-0205): {@link #type(int)} adds a character the player typed, and the step reads the
+ * characters of the step with {@link #getTypedText()}, each seen by exactly one step like a press.
  * </p>
  *
  * <p>
@@ -166,6 +171,8 @@ public final class InputState
     private int pendingPressedCode = NO_CODE;
     /** First button code pressed in the current step, {@link #NO_CODE} if none. */
     private int pressedCode = NO_CODE;
+    /** Characters typed, pending and of the current step. */
+    private final TypedText typedText = new TypedText();
     /** Device indices connected in the current step, one bit per index. */
     private int connected;
     /** Device indices disconnected in the current step, one bit per index. */
@@ -297,6 +304,21 @@ public final class InputState
     }
 
     /**
+     * Applies a typed character to the pending text. Runtime thread, from an inbox event.
+     *
+     * @param codePoint The Unicode code point typed, as {@link TypedText#isTypable(int)} accepts it.
+     * @throws IllegalArgumentException If the code point is a control character, a surrogate half or out of range.
+     */
+    public void type(int codePoint)
+    {
+        if (!TypedText.isTypable(codePoint))
+        {
+            throw new IllegalArgumentException("Not a typable code point: " + codePoint);
+        }
+        typedText.add(codePoint);
+    }
+
+    /**
      * Applies the raw value of an axis to the pending state, clamped to {@code [-1, 1]} for a stick axis and to
      * {@code [0, 1]} for a trigger. Runtime thread, from an inbox event.
      *
@@ -393,11 +415,11 @@ public final class InputState
 
     /**
      * Advances to the next update step from a recorded frame instead of the devices: each action takes the state and
-     * value of the frame ({@link #isDown(Action)}, {@link #wasPressed(Action)}, {@link #wasReleased(Action)},
-     * {@link #getValue(Action)}), and the pending edges of the actions are consumed without being seen; the pointer
-     * positions and device edges are taken as by {@link #advance()}. The held codes are kept, so a later
-     * {@link #advance()} derives the actions from the devices again. Used by a replay, and by {@code multiplayer} for
-     * the input frames of a player (ADR-0024, ADR-0038). Allocates nothing.
+     * value of the frame ({@link #isDown(Action)}, {@link #wasPressed(Action)}, {@link #wasReleased(Action)}, {@link
+     * #getValue(Action)}), and the pending edges of the actions are consumed without being seen; the pointer positions,
+     * device edges and typed characters are taken as by {@link #advance()}. The held codes are kept, so a later {@link
+     * #advance()} derives the actions from the devices again. Used by a replay, and by {@code multiplayer} for the
+     * input frames of a player (ADR-0024, ADR-0038). Allocates nothing.
      *
      * @param frame A frame of the same actions as the bindings (never {@code null}).
      * @throws IllegalArgumentException If the frame is {@code null} or declares other actions than the bindings.
@@ -428,6 +450,17 @@ public final class InputState
             frame.getStates()[id] = flags[id] & STEP_BITS;
             frame.getValues()[id] = values[id];
         }
+    }
+
+    /**
+     * Returns the characters typed in the current step: the text a player enters, as code points (REQ-IN-008).
+     *
+     * @return The typed characters of the step, constant until the next {@link #advance()}, valid for the life of the
+     *         state.
+     */
+    public TypedText getTypedText()
+    {
+        return typedText;
     }
 
     /**
@@ -567,10 +600,11 @@ public final class InputState
     }
 
     /**
-     * Takes the pointer positions and the device edges of the pending state.
+     * Takes the pointer positions, the device edges and the typed characters of the pending state.
      */
     private void advanceDevices()
     {
+        typedText.advance();
         System.arraycopy(pendingX, 0, pointerX, 0, POINTERS);
         System.arraycopy(pendingY, 0, pointerY, 0, POINTERS);
         System.arraycopy(pendingInside, 0, pointerInside, 0, POINTERS);

@@ -18,19 +18,18 @@ package com.b3dgs.lionengine.showcase.reef;
 
 /**
  * Skill of the computer: the speed of its jellies, how soon they leave their house, and how carefully its puffer keeps
- * away from the jellies in the reverse mode.
+ * away from the jellies in the reverse mode. Its text in the menu is that of the key {@code difficulty.} and its name
+ * in small letters (ADR-0204).
  */
 enum Difficulty
 {
     /** Slower jellies, released late; a reckless puffer. */
-    EASY("EASY", 0.9, 1.4, 0),
+    EASY(0.9, 1.4, 0),
     /** The reference. */
-    NORMAL("NORMAL", 1.0, 1.0, 1),
+    NORMAL(1.0, 1.0, 1),
     /** Faster jellies, released early; a careful puffer. */
-    HARD("HARD", 1.08, 0.7, 2);
+    HARD(1.08, 0.7, 2);
 
-    /** Label shown in the menu. */
-    private final String label;
     /** Speed factor of the jellies of the computer. */
     private final double speed;
     /** Factor of the delay between two releases. */
@@ -41,27 +40,15 @@ enum Difficulty
     /**
      * Creates a difficulty.
      *
-     * @param label The label shown in the menu.
      * @param speed The speed factor of the jellies of the computer.
      * @param release The factor of the delay between two releases.
      * @param margin The tiles of margin the puffer of the computer keeps from the jellies.
      */
-    Difficulty(String label, double speed, double release, int margin)
+    Difficulty(double speed, double release, int margin)
     {
-        this.label = label;
         this.speed = speed;
         this.release = release;
         this.margin = margin;
-    }
-
-    /**
-     * Returns the label shown in the menu.
-     *
-     * @return The label.
-     */
-    String getLabel()
-    {
-        return label;
     }
 
     /**

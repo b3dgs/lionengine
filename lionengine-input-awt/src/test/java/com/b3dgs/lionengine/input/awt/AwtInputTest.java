@@ -53,6 +53,8 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
  */
 final class AwtInputTest
 {
+    /** A character outside the Basic Multilingual Plane (grinning face). */
+    private static final int EMOJI = 0x1F600;
     /** Key presses and releases of the allocation test. */
     private static final int EVENTS = 10_000;
     /** Bytes tolerated for the allocation measurement itself: far below one allocation per event. */
@@ -152,7 +154,7 @@ final class AwtInputTest
     }
 
     /**
-     * Keys and buttons without engine code, key typing and clicks post nothing.
+     * Keys and buttons without engine code, typed control characters and clicks post nothing.
      */
     @Test
     void testIgnored()
@@ -173,10 +175,49 @@ final class AwtInputTest
                                                    KeyEvent.KEY_LOCATION_NUMPAD));
         AwtInputFixtures.send(AwtInputFixtures.mouse(canvas, MouseEvent.MOUSE_PRESSED, MouseEvent.NOBUTTON));
         AwtInputFixtures.send(AwtInputFixtures.mouse(canvas, MouseEvent.MOUSE_RELEASED, MouseEvent.NOBUTTON));
-        keys.keyTyped(new KeyEvent(canvas, KeyEvent.KEY_TYPED, 0L, 0, KeyEvent.VK_UNDEFINED, 'a'));
+        keys.keyTyped(new KeyEvent(canvas, KeyEvent.KEY_TYPED, 0L, 0, KeyEvent.VK_UNDEFINED, '\b'));
         mouse.mouseClicked(click);
 
         assertTrue(inbox.getPosted().isEmpty());
+        assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * Typed keys give typed text, repeats included, with their keyboard layout: capitals, accents, and a character of
+     * the supplementary planes sent as two surrogate halves; a lone surrogate half and control characters are dropped,
+     * and the key codes of the same keys stay independent.
+     */
+    @Test
+    void testTyped()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final AwtInput input = new AwtInput(AwtInputFixtures.platform(canvas), inbox);
+        final InputState state = new InputState(BINDINGS);
+        input.attach(state);
+        final char[] emoji = Character.toChars(EMOJI);
+
+        AwtInputFixtures.send(AwtInputFixtures.key(canvas,
+                                                   KeyEvent.KEY_PRESSED,
+                                                   KeyEvent.VK_SPACE,
+                                                   KeyEvent.KEY_LOCATION_STANDARD));
+        AwtInputFixtures.type(canvas, ' ');
+        AwtInputFixtures.type(canvas, ' ');
+        AwtInputFixtures.type(canvas, 'A');
+        AwtInputFixtures.type(canvas, '\u00e9');
+        AwtInputFixtures.type(canvas, emoji[1]);
+        AwtInputFixtures.type(canvas, emoji[0]);
+        AwtInputFixtures.type(canvas, emoji[1]);
+        AwtInputFixtures.type(canvas, '\n');
+        AwtInputFixtures.type(canvas, 'z');
+        AwtInputFixtures.type(canvas, emoji[0]);
+        AwtInputFixtures.type(canvas, 'y');
+        inbox.deliverAll();
+        state.advance();
+
+        final StringBuilder text = state.getTypedText().appendTo(new StringBuilder());
+
+        assertTrue(state.wasPressed(JUMP));
+        assertEquals("  A\u00e9" + new String(emoji) + "zy", text.toString());
         assertEquals(0L, input.getDroppedCount());
     }
 

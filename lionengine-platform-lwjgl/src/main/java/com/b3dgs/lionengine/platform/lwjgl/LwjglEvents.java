@@ -102,6 +102,12 @@ final class LwjglEvents implements Glfw.Receiver
     }
 
     @Override
+    public void onCharacter(int codePoint)
+    {
+        input.character(codePoint);
+    }
+
+    @Override
     public void onMouseButton(int button, int action)
     {
         input.button(button, action);

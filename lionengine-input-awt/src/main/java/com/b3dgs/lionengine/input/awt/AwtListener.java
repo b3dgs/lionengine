@@ -28,19 +28,23 @@ import java.awt.event.MouseMotionListener;
 import java.awt.geom.AffineTransform;
 
 import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.TypedText;
 
 /**
  * Listener of the canvas: maps the AWT key and mouse button events to engine codes and posts them, and posts the mouse
  * position as pointer {@code 0} in device pixels, and the loss of the focus (REQ-IN-002, REQ-IN-004, REQ-IN-005,
- * ADR-0097, ADR-0098, ADR-0099).
+ * REQ-IN-008, ADR-0097, ADR-0098, ADR-0099, ADR-0205).
  *
  * <p>
  * Called by AWT on its event thread, the one platform thread of the device. Events without an engine code are
- * dropped; key typing (text entry) and clicks are not input codes. A mouse position, in AWT units of the canvas, is
- * multiplied by the scale of the canvas's graphics configuration (device pixels, as the platform reports the surface
- * size), read again only when the configuration changes; a moved, dragged or entered mouse posts its position, an
- * exited mouse posts the exit of the pointer. When the canvas loses the keyboard focus, permanently or because its
- * window is deactivated, everything held is released ({@link DeviceEvents#releaseAll()}).
+ * dropped; clicks are not input codes. A typed key ({@link KeyEvent#KEY_TYPED}) posts its character as typed text
+ * ({@link DeviceEvents#type(int)}), repeats included; a character outside the Basic Multilingual Plane arrives as two
+ * typed events, a high then a low surrogate, and is posted as one code point; control characters are not typed. A
+ * mouse position, in AWT units of the canvas, is multiplied by the scale of the canvas's graphics configuration
+ * (device pixels, as the platform reports the surface size), read again only when the configuration changes; a moved,
+ * dragged or entered mouse posts its position, an exited mouse posts the exit of the pointer. When the canvas loses the
+ * keyboard focus, permanently or because its window is deactivated, everything held is released
+ * ({@link DeviceEvents#releaseAll()}).
  * </p>
  */
 final class AwtListener implements KeyListener, MouseListener, MouseMotionListener, FocusListener
@@ -48,12 +52,17 @@ final class AwtListener implements KeyListener, MouseListener, MouseMotionListen
     /** Index of the mouse pointer. */
     static final int MOUSE = 0;
 
+    /** Value of no pending high surrogate, which is no typable code point either. */
+    private static final char NO_SURROGATE = 0;
+
     /** Canvas listened to. */
     private final Canvas canvas;
     /** Events of the device. */
     private final DeviceEvents events;
     /** Graphics configuration of the last scale read, {@code null} when the canvas is not displayed. */
     private GraphicsConfiguration configuration;
+    /** High surrogate typed and waiting for its low half, {@link #NO_SURROGATE} if none. */
+    private char highSurrogate;
     /** Horizontal scale from AWT units to device pixels. */
     private double scaleX = 1.0;
     /** Vertical scale from AWT units to device pixels. */
@@ -120,7 +129,24 @@ final class AwtListener implements KeyListener, MouseListener, MouseMotionListen
     @Override
     public void keyTyped(KeyEvent event)
     {
-        // Text entry is a separate character stream, not an input code (ADR-0035).
+        final char typed = event.getKeyChar();
+        if (Character.isHighSurrogate(typed))
+        {
+            highSurrogate = typed;
+        }
+        else
+        {
+            int codePoint = typed;
+            if (Character.isLowSurrogate(typed))
+            {
+                codePoint = highSurrogate == NO_SURROGATE ? NO_SURROGATE : Character.toCodePoint(highSurrogate, typed);
+            }
+            highSurrogate = NO_SURROGATE;
+            if (TypedText.isTypable(codePoint))
+            {
+                events.type(codePoint);
+            }
+        }
     }
 
     @Override
