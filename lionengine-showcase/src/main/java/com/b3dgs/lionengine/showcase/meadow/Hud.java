@@ -19,11 +19,13 @@ package com.b3dgs.lionengine.showcase.meadow;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
  * The display of a game: a band along the top with the health as hearts, the lives, the coins, the time played and
- * the score, and the messages in the middle of the screen (ready, pause, level cleared, game over).
+ * the score, and the messages in the middle of the screen (ready, pause, level cleared, game over), in the language of
+ * the player (ADR-0204).
  */
 final class Hud
 {
@@ -73,10 +75,22 @@ final class Hud
     private static final int MESSAGE_SCALE = 3;
     /** Color of the messages. */
     private static final int YELLOW = 0xFFFFE14D;
-    /** Label of the score. */
-    private static final String SCORE = "SCORE ";
-    /** Prompt of the end of a game. */
-    private static final String PRESS_ENTER = "PRESS ENTER";
+    /** Key of the label of the score. */
+    private static final String SCORE = "hud.score";
+    /** Key of the prompt of the end of a game. */
+    private static final String PRESS_ENTER = "hud.press_enter";
+    /** Key of the message of a pause. */
+    private static final String PAUSED = "hud.paused";
+    /** Key of the message at the start. */
+    private static final String READY = "hud.ready";
+    /** Key of the message of a game over. */
+    private static final String OVER = "hud.over";
+    /** Key of the first part of the message of a cleared level, ending with its space. */
+    private static final String CLEAR_START = "hud.clear.start";
+    /** Key of the second part of the message of a cleared level. */
+    private static final String CLEAR_END = "hud.clear.end";
+    /** Separator of a label and its number. */
+    private static final char SPACE = ' ';
     /** Label of the lives and the coins. */
     private static final String TIMES = "X";
 
@@ -86,6 +100,8 @@ final class Hud
     private final CommandBuffer commands;
     /** Text drawer. */
     private final GameText text;
+    /** The texts of the game. */
+    private final GameStrings strings;
     /** Score as text, reused. */
     private final StringBuilder buffer = new StringBuilder();
 
@@ -99,6 +115,7 @@ final class Hud
         assets = game.getAssets();
         commands = game.getCommands();
         text = game.getText();
+        strings = game.getStrings();
     }
 
     /**
@@ -126,7 +143,7 @@ final class Hud
         drawIcon(CLOCK, TIME_X - HEART_GAP * 2);
         text.drawTime(stage.getTime(), TIME_X, TEXT_Y, 1, MenuScene.WHITE);
         buffer.setLength(0);
-        buffer.append(SCORE).append(stage.getScore());
+        buffer.append(strings.get(SCORE)).append(SPACE).append(stage.getScore());
         text.drawRight(buffer, SCORE_X, TEXT_Y, 1, MenuScene.WHITE);
         renderMessage(stage, paused);
     }
@@ -143,23 +160,31 @@ final class Hud
         final StageState state = stage.getState();
         if (paused)
         {
-            text.drawCentered("PAUSED", center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
+            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
         }
         else if (state == StageState.READY)
         {
-            text.drawCentered("READY!", center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
+            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
         }
         else if (state == StageState.OVER)
         {
-            text.drawCentered("GAME OVER", center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
-            text.drawCentered(PRESS_ENTER, center, PROMPT_Y, 1, MenuScene.WHITE);
+            text.drawCentered(strings.get(OVER), center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
+            text.drawCentered(strings.get(PRESS_ENTER), center, PROMPT_Y, 1, MenuScene.WHITE);
         }
         else if (state == StageState.CLEARED && stage.getClock() <= 0.0)
         {
-            text.drawTitle("LEVEL ", "CLEAR!", center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.ORANGE, MenuScene.GREEN);
-            text.drawRight(SCORE, center, DETAIL_Y, 1, MenuScene.WHITE);
-            text.drawNumber(stage.getScore(), center + text.width(SCORE, 1), DETAIL_Y, 1, YELLOW);
-            text.drawCentered(PRESS_ENTER, center, PROMPT_Y, 1, MenuScene.WHITE);
+            text.drawTitle(strings.get(CLEAR_START),
+                           strings.get(CLEAR_END),
+                           center,
+                           MESSAGE_Y,
+                           MESSAGE_SCALE,
+                           MenuScene.ORANGE,
+                           MenuScene.GREEN);
+            buffer.setLength(0);
+            buffer.append(strings.get(SCORE)).append(SPACE);
+            text.drawRight(buffer, center, DETAIL_Y, 1, MenuScene.WHITE);
+            text.drawNumber(stage.getScore(), center + text.width(buffer, 1), DETAIL_Y, 1, YELLOW);
+            text.drawCentered(strings.get(PRESS_ENTER), center, PROMPT_Y, 1, MenuScene.WHITE);
         }
     }
 
