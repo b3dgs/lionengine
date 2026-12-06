@@ -43,7 +43,7 @@ final class CrtMenuTest
     /** Duration of a frame, in nanoseconds: one update step per frame. */
     private static final long FRAME = 16_666_667L;
     /** Number of rows of the options page before the CRT row. */
-    private static final int BEFORE_CRT = 6;
+    private static final int BEFORE_CRT = 7;
     /** Page of the keys. */
     private static final int KEYS = 2;
     /** Page of the CRT. */

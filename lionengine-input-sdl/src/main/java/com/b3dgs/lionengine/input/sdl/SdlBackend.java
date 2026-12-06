@@ -53,6 +53,25 @@ interface SdlBackend
     long open(int id);
 
     /**
+     * Tells whether an opened gamepad has rumble motors.
+     *
+     * @param handle The handle returned by {@link #open(int)}.
+     * @return {@code true} if SDL can rumble it.
+     */
+    boolean canRumble(long handle);
+
+    /**
+     * Starts the rumble of an opened gamepad, replacing the one running; both intensities at {@code 0} stop it. SDL
+     * stops the rumble at the end of the duration, while its events are pumped, and when the gamepad is closed.
+     *
+     * @param handle The handle returned by {@link #open(int)}.
+     * @param low The intensity of the heavy low-frequency motor, in {@code [0, 65535]}.
+     * @param high The intensity of the light high-frequency motor, in {@code [0, 65535]}.
+     * @param millis The duration, in milliseconds.
+     */
+    void rumble(long handle, int low, int high, int millis);
+
+    /**
      * Closes an opened gamepad.
      *
      * @param handle The handle returned by {@link #open(int)}.

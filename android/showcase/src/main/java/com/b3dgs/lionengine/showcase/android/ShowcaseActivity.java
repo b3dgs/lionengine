@@ -147,6 +147,7 @@ public abstract class ShowcaseActivity extends Activity
         keepSettings(created, log);
         final AndroidInput input = new AndroidInput(platform, created.getInbox());
         input.attach(created.getInput());
+        created.attachBuiltIn(input);
         created.attachGamepads(Arrays.asList(input.getGamepad(0), input.getGamepad(1)));
         created.enableTouch();
         created.enableCrt();

@@ -70,6 +70,7 @@ final class LwjglDesktop
         final Showcase game = factory.create(platform, renderer, log);
         final GlfwInput input = new GlfwInput(platform, game.getInbox());
         input.attach(game.getInput());
+        game.attachBuiltIn(input);
         final SdlGamepads gamepads = openGamepads(platform, game.getInbox(), log);
         try
         {

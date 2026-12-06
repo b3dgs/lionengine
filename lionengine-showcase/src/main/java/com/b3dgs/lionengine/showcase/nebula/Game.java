@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
+import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
@@ -187,8 +188,20 @@ public final class Game extends ShowcaseGame
     }
 
     /**
+     * Adds the built-in device to the rumble: on Android, the vibrator of the phone.
+     *
+     * @param device The built-in device.
+     */
+    @Override
+    public void attachBuiltIn(InputDevice device)
+    {
+        controls.getRumbles().add(device);
+    }
+
+    /**
      * Attaches the first gamepad slot to the player: its left stick or its pad moves the moth, its button {@code A}
-     * fires, and it drives the menu; a gamepad plugged in later simply starts to play (ADR-0138).
+     * fires, and it drives the menu; a gamepad plugged in later simply starts to play (ADR-0138). The slot also
+     * rumbles.
      *
      * @param slots The gamepad slots, in order; the first one plays, the others are left unattached.
      */
@@ -198,6 +211,7 @@ public final class Game extends ShowcaseGame
         if (!slots.isEmpty())
         {
             slots.get(0).attach(getInput());
+            controls.getRumbles().add(slots.get(0));
         }
     }
 
@@ -212,6 +226,7 @@ public final class Game extends ShowcaseGame
     public void keepSettings(SaveStore store)
     {
         keep(store, NAME, settings);
+        applyRumble();
     }
 
     /**
@@ -220,6 +235,24 @@ public final class Game extends ShowcaseGame
     void applyVolumes()
     {
         sounds.setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Applies the rumble option of the settings.
+     */
+    void applyRumble()
+    {
+        controls.getRumbles().setEnabled(settings.isRumble());
+    }
+
+    /**
+     * Returns the rumble.
+     *
+     * @return The rumble.
+     */
+    Rumbles getRumbles()
+    {
+        return controls.getRumbles();
     }
 
     /**

@@ -41,6 +41,18 @@ final class PlayScene implements Scene
 {
     /** Color of the flash. */
     private static final int WHITE = 0xFFFFFF;
+    /** Heavy motor of the rumble of a shield lost. */
+    private static final double HURT_LOW = 0.8;
+    /** Light motor of the rumble of a shield lost. */
+    private static final double HURT_HIGH = 0.4;
+    /** Seconds of the rumble of a shield lost. */
+    private static final double HURT_SECONDS = 0.25;
+    /** Heavy motor of the rumble of the flight lost. */
+    private static final double LOST_LOW = 1.0;
+    /** Light motor of the rumble of the flight lost. */
+    private static final double LOST_HIGH = 0.6;
+    /** Seconds of the rumble of the flight lost. */
+    private static final double LOST_SECONDS = 0.6;
     /** Layer of the flash, above everything. */
     private static final int FLASH_LAYER = 13;
 
@@ -99,6 +111,7 @@ final class PlayScene implements Scene
         if (input.wasPressed(Controls.PAUSE) && (phase == Phase.READY || phase == Phase.FLYING))
         {
             paused = !paused;
+            game.getRumbles().stop();
         }
         camera.capture();
         if (paused)
@@ -130,11 +143,13 @@ final class PlayScene implements Scene
             camera.zoomTo(Tuning.OVER_ZOOM, Tuning.OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
             flash.start(WHITE, Tuning.OVER_SLOW_TIME, 1.0, 0.0, FlashCurve.LINEAR);
             slowDown(Tuning.OVER_SLOW, Tuning.OVER_SLOW_TIME);
+            game.getRumbles().rumble(LOST_LOW, LOST_HIGH, LOST_SECONDS);
         }
         else if ((events & Stage.EVENT_HURT) != 0)
         {
             flash.start(WHITE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
             slowDown(Tuning.HURT_SLOW, Tuning.HURT_SLOW_TIME);
+            game.getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
         }
         if ((events & Stage.EVENT_HURT) != 0)
         {
@@ -182,6 +197,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
+        game.getRumbles().stop();
         slow = 0.0;
         game.setTimeScale(1.0);
     }

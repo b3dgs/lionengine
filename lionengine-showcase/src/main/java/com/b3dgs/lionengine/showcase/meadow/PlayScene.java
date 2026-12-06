@@ -41,6 +41,18 @@ final class PlayScene implements Scene
     static final double VIEW_WIDTH = 20.0;
     /** Color of the flash. */
     private static final int WHITE = 0xFFFFFF;
+    /** Heavy motor of the rumble of a hit. */
+    private static final double HURT_LOW = 0.7;
+    /** Light motor of the rumble of a hit. */
+    private static final double HURT_HIGH = 0.3;
+    /** Seconds of the rumble of a hit. */
+    private static final double HURT_SECONDS = 0.2;
+    /** Heavy motor of the rumble of a life lost. */
+    private static final double DIE_LOW = 1.0;
+    /** Light motor of the rumble of a life lost. */
+    private static final double DIE_HIGH = 0.5;
+    /** Seconds of the rumble of a life lost. */
+    private static final double DIE_SECONDS = 0.5;
     /** Layer of the flash, above everything. */
     private static final int FLASH_LAYER = 13;
     /** Layer of the virtual buttons, above the icons of the display and under its text (ADR-0145). */
@@ -122,6 +134,7 @@ final class PlayScene implements Scene
         if (game.getControls().wasPause() && (state == StageState.PLAYING || state == StageState.READY))
         {
             paused = !paused;
+            game.getRumbles().stop();
         }
         camera.capture();
         if (!paused)
@@ -149,6 +162,11 @@ final class PlayScene implements Scene
         if ((events & Stage.EVENT_DIE) != 0)
         {
             camera.getFollow().stop();
+            game.getRumbles().rumble(DIE_LOW, DIE_HIGH, DIE_SECONDS);
+        }
+        else if ((events & Stage.EVENT_HURT) != 0)
+        {
+            game.getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
         }
         if ((events & Stage.EVENT_OVER) != 0)
         {
@@ -173,8 +191,11 @@ final class PlayScene implements Scene
         backdrop.render(camera.getPixelX(alpha));
         view.render(stage, camera, alpha);
         hud.render(stage, paused);
-        final Image white = game.getAssets().getWhite();
-        game.getControls().getTouch().render(game.getCommands(), white, game.getText(), TOUCH_LAYER);
+        if (!game.getControls().isGamepadConnected())
+        {
+            final Image white = game.getAssets().getWhite();
+            game.getControls().getTouch().render(game.getCommands(), white, game.getText(), TOUCH_LAYER);
+        }
         game.getAssets().getFlash().update(unscaledDeltaSeconds);
         game.getAssets().getFlash().render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
@@ -182,7 +203,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
-        // The game holds nothing of its own: the images and the map belong to the game.
+        game.getRumbles().stop();
     }
 
     @Override

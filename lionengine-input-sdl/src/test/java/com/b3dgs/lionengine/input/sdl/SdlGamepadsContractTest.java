@@ -39,8 +39,13 @@ final class SdlGamepadsContractTest extends InputDeviceContract
     /** Raw SDL value of a full axis. */
     private static final double FULL = Short.MAX_VALUE;
 
+    /** Milliseconds per second. */
+    private static final double MILLIS = 1000.0;
+
     /** Slots of each device. */
     private final Map<InputDevice, GamepadSlots> slots = new IdentityHashMap<>();
+    /** SDL calls of each device. */
+    private final Map<InputDevice, FakeSdl> sdl = new IdentityHashMap<>();
 
     /**
      * Creates the slots of one device.
@@ -51,8 +56,10 @@ final class SdlGamepadsContractTest extends InputDeviceContract
      */
     private GamepadSlots create(Inbox inbox, int index)
     {
-        final GamepadSlots created = new GamepadSlots(new FakeSdl(), inbox, 1, index);
+        final FakeSdl backend = new FakeSdl();
+        final GamepadSlots created = new GamepadSlots(backend, inbox, 1, index);
         slots.put(created.get(0), created);
+        sdl.put(created.get(0), backend);
         return created;
     }
 
@@ -160,5 +167,31 @@ final class SdlGamepadsContractTest extends InputDeviceContract
     protected double getAxisTolerance()
     {
         return 1.0 / FULL;
+    }
+
+    @Override
+    protected boolean hasRumble()
+    {
+        return true;
+    }
+
+    @Override
+    protected double[] getMotors(InputDevice device)
+    {
+        slots.get(device).applyRumble();
+        final int[] rumble = sdl.get(device).getRumble(ID);
+        return new double[]
+        {
+            rumble[0] / (double) SdlSlot.FULL, rumble[1] / (double) SdlSlot.FULL, rumble[2] / MILLIS
+        };
+    }
+
+    /**
+     * SDL takes 16-bit intensities.
+     */
+    @Override
+    protected double getRumbleTolerance()
+    {
+        return 1.0 / SdlSlot.FULL;
     }
 }

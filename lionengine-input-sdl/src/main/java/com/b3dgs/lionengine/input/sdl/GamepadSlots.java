@@ -33,6 +33,13 @@ import com.b3dgs.lionengine.input.InputState;
  * gamepad without a slot, is dropped. Focus loss releases what every slot holds; until the focus comes back, buttons
  * and axes are dropped, so a button held through it counts from its next press. Nothing is allocated per event.
  * </p>
+ *
+ * <p>
+ * Rumble (REQ-IN-007, ADR-0202): each slot is given to the game as an {@link SdlSlot}, which tells whether its gamepad
+ * has motors, read from SDL when the gamepad is opened. {@link #applyRumble()} gives SDL the request each slot waits
+ * with; a request is dropped while the application does not have the input focus, and a focus loss stops the rumble of
+ * every gamepad. Closing a gamepad stops its rumble.
+ * </p>
  */
 final class GamepadSlots
 {
@@ -43,6 +50,8 @@ final class GamepadSlots
     private final SdlBackend backend;
     /** Events of each slot. */
     private final DeviceEvents[] slots;
+    /** Device of each slot, given to the game. */
+    private final SdlSlot[] devices;
     /** SDL instance id of the gamepad of each slot, {@link #FREE} if none. */
     private final int[] ids;
     /** Handle of the opened gamepad of each slot. */
@@ -67,24 +76,26 @@ final class GamepadSlots
     {
         this.backend = backend;
         slots = new DeviceEvents[count];
+        devices = new SdlSlot[count];
         ids = new int[count];
         handles = new long[count];
         final NoPointer conversion = new NoPointer();
         for (int i = 0; i < count; i++)
         {
             slots[i] = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion, first + i, false);
+            devices[i] = new SdlSlot(slots[i]);
         }
     }
 
     /**
-     * Returns the events of a slot.
+     * Returns the device of a slot.
      *
      * @param slot The slot, in {@code [0, }{@link #getCount()}{@code )}.
-     * @return The events of the slot.
+     * @return The device of the slot.
      */
-    DeviceEvents get(int slot)
+    SdlSlot get(int slot)
     {
-        return slots[slot];
+        return devices[slot];
     }
 
     /**
@@ -258,6 +269,36 @@ final class GamepadSlots
             if (ids[i] != FREE)
             {
                 slots[i].releaseAll();
+                devices[i].takeRequest();
+                if (devices[i].hasMotors())
+                {
+                    backend.rumble(handles[i], 0, 0, 0);
+                }
+            }
+        }
+    }
+
+    /**
+     * Gives SDL the rumble request each slot waits with, dropped without the input focus or without a gamepad.
+     */
+    void applyRumble()
+    {
+        for (int i = 0; i < slots.length; i++)
+        {
+            final long request = devices[i].takeRequest();
+            if (request != SdlSlot.NONE && focused && ids[i] != FREE)
+            {
+                if (request == SdlSlot.STOP)
+                {
+                    backend.rumble(handles[i], 0, 0, 0);
+                }
+                else
+                {
+                    backend.rumble(handles[i],
+                                   SdlSlot.getLow(request),
+                                   SdlSlot.getHigh(request),
+                                   SdlSlot.getMillis(request));
+                }
             }
         }
     }
@@ -314,6 +355,7 @@ final class GamepadSlots
         {
             ids[slot] = id;
             handles[slot] = handle;
+            devices[slot].setMotors(backend.canRumble(handle));
             slots[slot].connect();
         }
     }
@@ -325,6 +367,7 @@ final class GamepadSlots
      */
     private void release(int slot)
     {
+        devices[slot].setMotors(false);
         backend.close(handles[slot]);
         ids[slot] = FREE;
         handles[slot] = 0L;
