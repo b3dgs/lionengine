@@ -57,8 +57,13 @@ Every step below is a checklist item: do it, do not restate it in the report.
 - [ ] Take ADR and `OQ-*` numbers only from the "Reserved IDs" of the prompt, and edit only the files of its "Files you
   may edit" (ADR-0218, `docs/agent-workflow.md` "Running batches in parallel"). A file outside the set may be held by a
   running batch: ask; unattended, name it in the pull request. A prompt without reserved numbers, with other batches
-  running: ask. Alone: check the next free number right before writing the ADR (`git fetch` then `git ls-tree
-  --name-only origin/rewrite/v11 docs/decisions/`) and say in the pull request that it was not reserved.
+  running: ask. Alone: check the next free ADR and `OQ-*` numbers right before writing them (`git fetch`, then `git
+  ls-tree --name-only origin/rewrite/v11 docs/decisions/` and `git show origin/rewrite/v11:docs/open-questions.md | grep
+  -o "OQ-2[0-9]*" | sort -u | tail -1`; debug-overlay batch 1, 2026-12-06, renumbered from `ADR-0209` and `OQ-215` to
+  `ADR-0215` and `OQ-219` while six other pull requests merged) and say in the pull request that they were not
+  reserved. The Javadoc written before then cites the number too: renumber it in the batch's own files only (`git
+  status --short` lists them; the merged batch keeps its number), then fast-forward onto the new base before the full
+  build (output-filtering batch 5, 2026-12-01).
 
 Code pitfalls met before (all modules):
 

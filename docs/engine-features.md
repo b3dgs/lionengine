@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 22 areas stand (the table below): 15 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 23 areas stand (the table below): 16 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -43,6 +43,7 @@ Where the 22 areas stand (the table below): 15 *Available*, 7 *In progress*, 0 *
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
+| [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 <!-- generated:end area-states -->
 
@@ -351,6 +352,19 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed (specified).
 - Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; crates are pushed by who walks into them; a character crushed between two solids is reported (specified).
 - Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform.
+
+## Debug overlay
+<!-- area-state: Available | phase: 5–6 -->
+
+[`features/debug-overlay.md`](features/debug-overlay.md)
+
+Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same day (owner answers to `OQ-219`, [ADR-0215](decisions/0215-debug-overlay-module.md)); batch 1 done the same day, with the example `DebugOverlayExample`; batch 2, the overlay in a showcase game, is optional.
+
+- While a game runs, a developer sees its frame rate, its mean and longest frame time and a graph of the last frames against the frame budget (available).
+- The overlay tells the draw calls the renderer made for the last frame, the memory in use and, on the desktop, the memory allocated per frame (available).
+- The outlines of the collision boxes are drawn over the objects, solid and trigger boxes in two colors (available).
+- The last lines of the log are shown in a small console, errors and warnings in color (available).
+- The game shows and hides the overlay, for example on a key, in its development builds; the overlay itself allocates nothing per frame.
 
 ## Hardening proposed by the review of 2026-12-01
 
