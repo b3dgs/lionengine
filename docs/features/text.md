@@ -91,14 +91,19 @@ Pixels of the logical frame (Y down), whole numbers; a whole scale factor. Only 
 
 ## State
 
-Specified and decided on 2026-12-06 (`OQ-209`, ADR-0195); no batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified and decided on 2026-12-06 (`OQ-209`, ADR-0195). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- **Batch 1 (2026-12-06), glyph metrics and kerning in `BitmapFont`** (no new ADR, ADR-0195 decisions 2, 4 and 7 cover it): each glyph has a rectangle, an offset and an advance, the font a line height and kerning; `getWidth` sums the advances and kerning amounts; `draw` places each glyph at its offset from the pen; `getAdvance(char)` replaces `getAdvance()`; a supplementary character is drawn once as a missing one. A grid font adds exactly the commands it added before (`BitmapFontTest`, `BitmapFontExampleTest`, the `showcase` and `inventory-ui` tests unchanged but for the advance getter). New `BitmapFontMetricsTest` (glyphs, advances, width with kerning and the space, offsets, an empty glyph, alignment, kerning after the fallbacks and not around a character without glyph, a supplementary and a lone surrogate, copies, refusals, allocation). A game cannot build a proportional font yet: batch 2 reads them from a file.
+- **Details of batch 1 left to the batch**: the package-private constructor `BitmapFont(sheet, lineHeight, characters, metrics, kerning)` takes the metrics as 7 `int` per glyph in the order of `characters` (`x`, `y`, `width`, `height`, `xoffset`, `yoffset`, `xadvance`) and the kerning as 3 `int` per pair (first character, second character, amount); it copies both arrays and refuses with `IllegalArgumentException` a line height below 1, arrays of a wrong length, a character listed twice, no space, a negative rectangle value or advance, a rectangle outside the image of the sheet, a kerning character not listed and a pair listed twice. Kerning is kept by pair of glyphs, sorted, found by a binary search. A space listed by a grid font takes part in kerning like any glyph, but a grid font has no kerning. Without a space glyph (a grid font that does not list it), the space and the characters without glyph advance by the given advance; the space never falls back to `?`.
 
 ## Acceptance criteria
 
-- [ ] Requirements covered.
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+Per batch; batch 1 (`REQ-TEXT-001`, its device test with batch 2) is checked here, batches 2 to 4 are open.
+
+- [x] Requirements covered (batch 1, but the device test, which needs a font a game can build: batch 2).
+- [x] API reviewed in the pull request (batch 1: `getAdvance(char)`).
+- [x] Automated tests added and passing (batch 1).
+- [x] Complete Javadoc (batch 1).
+- [x] Traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batch 1; no example and no `api-index.md` change: nothing new is reachable by a game before batch 2).
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified: only `Arrays.fill`, `Arrays.sort`, `Arrays.binarySearch`, `Character.isSurrogate`, `isHighSurrogate`, `isLowSurrogate` and `toUpperCase(char)`, available at API 26 (batch 1).

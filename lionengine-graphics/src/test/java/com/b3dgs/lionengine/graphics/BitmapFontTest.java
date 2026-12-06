@@ -97,7 +97,9 @@ final class BitmapFontTest
         assertEquals(4, font.getGlyph('Z'));
         assertEquals(4, font.getGlyph('é'));
         assertEquals(BitmapFont.NO_GLYPH, font.getGlyph(' '));
-        assertEquals(ADVANCE, font.getAdvance());
+        assertEquals(ADVANCE, font.getAdvance('A'));
+        assertEquals(ADVANCE, font.getAdvance(' '));
+        assertEquals(ADVANCE, font.getAdvance('Z'));
         assertEquals(8, font.getLineHeight());
         assertSame(group.get(SHEET), font.getSheet());
     }
