@@ -276,10 +276,10 @@ Works now: menus of labels and buttons played with the keys, a gamepad, the mous
 
 [`features/frame-capture.md`](features/frame-capture.md)
 
-Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same day (owner answers to `OQ-212`, [ADR-0199](decisions/0199-frame-capture-and-png-encoder.md)); batch 1 done the same day: both desktop renderers and the OpenGL ES renderer read the frame they presented. The PNG file and the screenshot example come next.
+Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same day (owner answers to `OQ-212`, [ADR-0199](decisions/0199-frame-capture-and-png-encoder.md)); batches 1 to 3 done the same day: both desktop renderers and the OpenGL ES renderer read the frame they presented, the tests read their frames the same way, and `PngEncoder` writes a pixel buffer as a PNG file. The screenshot example comes next.
 
 - A game reads the frame it has just shown: its own pixels at the game resolution, or the window as the player sees it, with its scaling and filters (available).
-- A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses.
+- A game encodes a capture, or any pixel buffer, as a PNG file that every PNG reader opens, and writes it to its per-user folder on the desktop or its files folder on Android, under a name it chooses (available; the screenshot example comes with batch 4).
 - The tests of every renderer read their frames the same way.
 
 ## Hardening proposed by the review of 2026-12-01

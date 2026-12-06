@@ -53,6 +53,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecoder;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
+import com.b3dgs.lionengine.graphics.PngEncoder;
 import com.b3dgs.lionengine.graphics.android.BitmapFactoryDecoder;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -382,6 +383,44 @@ public final class BitmapFactoryDecoderTest
     public void testWebpLossy() throws IOException
     {
         assertBlocks(decode("blocks.webp"));
+    }
+
+    /**
+     * A PNG file written by {@code PngEncoder}, opaque (RGB color type) then translucent (RGBA), decodes to exactly the
+     * pixels written, with straight alpha (REQ-FE-004).
+     *
+     * @throws IOException If writing or reading fails.
+     */
+    @Test
+    public void testPngEncoder() throws IOException
+    {
+        final PixelBuffer opaque = new PixelBuffer(3, 2);
+        opaque.setPixels(new int[]
+        {
+            RED, GREEN, BLUE, WHITE, BLACK, YELLOW
+        });
+        final PixelBuffer translucent = new PixelBuffer(4, 2);
+        translucent.setPixels(new int[]
+        {
+            RED, GREEN, HALF_RED, CLEAR, BLUE, WHITE, BLACK, YELLOW
+        });
+
+        assertPixels(opaque, new BitmapFactoryDecoder().decode(new ByteArrayInputStream(encodePng(opaque))));
+        assertPixels(translucent, new BitmapFactoryDecoder().decode(new ByteArrayInputStream(encodePng(translucent))));
+    }
+
+    /**
+     * Encodes pixels as a PNG file.
+     *
+     * @param pixels The pixels.
+     * @return The bytes of the file.
+     * @throws IOException If writing fails.
+     */
+    private static byte[] encodePng(PixelBuffer pixels) throws IOException
+    {
+        final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PngEncoder.encode(pixels, output);
+        return output.toByteArray();
     }
 
     /**

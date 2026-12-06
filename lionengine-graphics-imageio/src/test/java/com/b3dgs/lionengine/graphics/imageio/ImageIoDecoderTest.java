@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
+import com.b3dgs.lionengine.graphics.PngEncoder;
 
 /**
  * Tests {@link ImageIoDecoder} on the formats that {@link PngDecoder} does not read (REQ-SPRITE-009, ADR-0054,
@@ -86,6 +88,56 @@ final class ImageIoDecoderTest
             }
         }
         return ImageBytes.encode(ImageBytes.image(BufferedImage.TYPE_INT_RGB, width, height, argb), format);
+    }
+
+    /**
+     * Encodes pixels with {@link PngEncoder}.
+     *
+     * @param pixels The pixels.
+     * @return The PNG stream.
+     * @throws IOException If writing fails.
+     */
+    private static byte[] encodePng(PixelBuffer pixels) throws IOException
+    {
+        final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PngEncoder.encode(pixels, output);
+        return output.toByteArray();
+    }
+
+    /**
+     * A PNG file written by {@link PngEncoder}, opaque (RGB), is read by ImageIO to the same pixels as by
+     * {@link PngDecoder} (REQ-FE-004).
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testPngEncoderOpaque() throws IOException
+    {
+        final PixelBuffer image = new PixelBuffer(3, 2);
+        image.setPixels(OPAQUE);
+        final byte[] png = encodePng(image);
+
+        assertArrayEquals(OPAQUE, decode(png).copyPixels());
+        assertArrayEquals(OPAQUE, new PngDecoder().decode(new ByteArrayInputStream(png)).copyPixels());
+    }
+
+    /**
+     * A PNG file written by {@link PngEncoder}, translucent (RGBA), is read by ImageIO to the same pixels, with
+     * straight alpha (REQ-FE-004).
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testPngEncoderTranslucent() throws IOException
+    {
+        final int[] argb =
+        {
+            0x80FF0000, 0xFF00FF00, 0x400000FF, 0x00000000, 0xFFFFFFFF, 0x80808080
+        };
+        final PixelBuffer image = new PixelBuffer(3, 2);
+        image.setPixels(argb);
+
+        assertArrayEquals(argb, decode(encodePng(image)).copyPixels());
     }
 
     /**
