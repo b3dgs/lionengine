@@ -5,7 +5,7 @@
 | File | Preview | Use |
 |---|---|---|
 | [`lionengine-vector.svg`](lionengine-vector.svg) | <img src="lionengine-vector.svg" height="170" alt="LionEngine logo: a lion head in profile with a flame mane, the name in white and orange on a dark plate with a grey gear ring, orange and blue speed lines"/> | The main logo: the README, banners, print, at any size |
-| [`lionengine-icon.svg`](lionengine-icon.svg) | <img src="lionengine-icon.svg" height="120" alt="The lion head on a dark rounded square"/> | Minimal use: application icon, avatar, favicon |
+| [`lionengine-icon.svg`](lionengine-icon.svg) | <img src="lionengine-icon.svg" height="120" alt="The lion head on a dark rounded square, a grey gear ring behind it"/> | Minimal use: application icon, avatar, favicon |
 | [`lionengine-badge.svg`](lionengine-badge.svg) | <img src="lionengine-badge.svg" height="120" alt="The lion head on a dark disc with an orange ring, the mane crossing the ring"/> | Minimal use: stickers, a "made with" mark on a game's title screen |
 
 All three are plain SVG: shapes and gradients only, no font, no embedded image, no external file. The lettering is drawn as shapes, so it looks the same on every machine.
@@ -14,9 +14,11 @@ All three are plain SVG: shapes and gradients only, no font, no embedded image, 
 
 The plate, the lettering and the speed lines are traced from [`../../logo.png`](../../logo.png), the painted logo, which stays in the repository as the source: each pixel was given the nearest of ten flat colors, and the outline of each color was followed and smoothed into paths. The orange lettering and the speed lines were then given a gradient as in the painting.
 
-The middle of the plate (2026-12-06) is drawn, not traced: the grey pixel blocks of the painting were removed and replaced by a gear ring inside the rim, for the "engine" half of the name. The lion and the lettering pass in front of it.
+The middle of the plate (2026-12-06) is drawn, not traced: the grey pixel blocks of the painting were removed and replaced by a gear ring inside the rim, for the "engine" half of the name. The lion and the lettering pass in front of it. The icon has the same gear ring, round, behind the head.
 
 The lion head (2026-12-06) is traced from a second painting of the head, supplied by the owner, with more detail than the first. The head was cut out of it by color, each pixel was given the nearest of four flat colors (cream, yellow, orange, brown), the borders between colors were smoothed, the smallest patches were dropped, and the outline of each color was followed into paths. A dark shape behind the head gives it its outline. The same head is in the three files; in the main logo the name passes in front of the mane.
+
+A final pass (2026-12-06) redrew every outline: each part (dark shape, lettering, speed lines, rim highlights, head) was reduced to its contour, the contour was simplified to remove the small waves left by the tracing, and smooth curves were fitted through it, keeping the sharp corners. Stray specks, seams and hairline gaps between the parts were removed; the speed lines now tuck under the dark shape.
 
 ## Provenance and license
 
