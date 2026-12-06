@@ -4,8 +4,8 @@
   "source": "generated",
   "author": "LionEngine project",
   "license": "GPL-3.0-or-later",
-  "tool": "Python 3 with Pillow 13.0.0 and NumPy 2.5.3, ffmpeg with libvorbis for the music: lionengine-showcase/src/assets/generate-assets.py, deterministic (fixed seeds)",
-  "model": "none: drawn and synthesized by the script, no AI model, no third-party material",
-  "date": "2026-11-30",
-  "comment": "Assets of the Neon Rally showcase game (ADR-0104). The asset sites asked for (CC0 packs) were not reachable from the build environment, so every image and sound is made by the script; run it again to regenerate them."
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-assets.py, deterministic (fixed seeds)",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-06",
+  "comment": "Images of the Neon Rally showcase game (ADR-0104): the background, the scrolling grid, the court, the paddles, the ball and the font. The neon is its own light: the tubes are shaded around a white heart and spill their glow on the floor; the images the game tints stay white and gray. The asset sites asked for (CC0 packs) were not reachable from the build environment, so every image is made by the script; run it again to regenerate them."
 }

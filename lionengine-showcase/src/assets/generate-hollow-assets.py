@@ -13,10 +13,15 @@ and without generative image or audio model, so the assets share the license of 
 The level is a Tiled map of three tile layers over one tileset: "ground" (grass, dirt, ash, planks, furrows), "things"
 (what stands on the ground: trunks, rocks, walls, fences; the solid ones stop the walkers) and "tops" (tree tops, wall
 tops, peaks: drawn over the walkers), with an object layer of the start, the first monsters and their lairs. The
-soldier, the skeleton and the goblin face down, right and up; the skeleton and the goblin are drawn with exact body
-colors, which the templates "knight" and "brute" of their sheet definitions map to other colors: no anti-aliasing may
-blend them. The 5 by 7 glyphs of the font come from the Neon Rally script of the same folder, given a dark outline
-here; the tone shapes come from the Pearl Puff script.
+soldier, the skeleton and the goblin face down, right and up. The 5 by 7 glyphs of the font come from the Neon Rally
+script of the same folder, given a dark outline here; the tone shapes come from the Pearl Puff script.
+
+The tiles, the characters, the items and the panels are drawn part by part and lit from the top left by shading.py of
+the same folder: each part is a small volume that drops a shadow on the parts below it, in whole light levels. The
+skeleton and the goblin are drawn with exact body colors, which the templates "knight" and "brute" of their sheet
+definitions map to other colors: a template lists every light level of each of them, and no anti-aliasing may blend
+them. A worn item is drawn alone in the cell of the character, lit as on the body, so the layers the game stacks
+agree.
 """
 import importlib.util
 import json
@@ -145,6 +150,13 @@ REEF = load("generate-reef-assets.py")
 note, sweep, mix, melody = REEF.note, REEF.sweep, REEF.mix, REEF.melody
 
 
+SHADING = load("shading.py")
+Lit = SHADING.Lit
+# The light of the hollow: low and warm, from the top left; the shadows it leaves are cold.
+GLOOM = SHADING.Light(glow=(255, 226, 176), dusk=(0.66, 0.65, 0.88), gains=(0.2, 0.4, 0.62))
+SHADE = (14, 12, 18)
+
+
 def canvas(width, height=None, color=CLEAR):
     """A new image, transparent by default."""
     return Image.new("RGBA", (width, height or width), color)
@@ -160,513 +172,873 @@ def paste(target, cell, image, columns):
     target.alpha_composite(image, ((cell % columns) * image.width, (cell // columns) * image.height))
 
 
-def outlined(image, color=OUTLINE):
-    """Adds a one-pixel outline around the opaque pixels of an image."""
-    source = image.load()
-    result = image.copy()
-    pixels = result.load()
-    for y in range(image.height):
-        for x in range(image.width):
-            if source[x, y][3] == 0:
-                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < image.width and 0 <= ny < image.height and source[nx, ny][3] != 0:
-                        pixels[x, y] = color
-                        break
-    return result
-
-
-def speckle(image, seed, colors, density, box=None):
-    """Scatters single pixels of given colors over the opaque pixels of an image."""
-    rng = random.Random(seed)
-    pixels = image.load()
-    left, top, right, bottom = box or (0, 0, image.width, image.height)
-    for y in range(top, bottom):
-        for x in range(left, right):
-            if pixels[x, y][3] != 0 and rng.random() < density:
-                pixels[x, y] = rng.choice(colors)
-    return image
-
-
 def shade(color, factor):
     """A color made darker (below 1) or lighter (above 1)."""
     return tuple(max(0, min(255, int(c * factor))) for c in color[:3]) + (color[3],)
 
 
+def tone(color, level):
+    """A color moved along its ramp under the light of the hollow: lit above 0, shaded below."""
+    return GLOOM.ramp(color, level)
+
+
+def lit(width=TILE, height=None, **options):
+    """A canvas lit by the light of the hollow, on which a picture is drawn part by part (see shading.py)."""
+    options.setdefault("selout", 0)
+    return Lit(width, height or width, GLOOM, OUTLINE, **options)
+
+
+def grounded(picture, *boxes, alpha=104):
+    """Lays a picture over the shadows it drops on the ground: dark ellipses, lighter at their rim."""
+    image = canvas(picture.width, picture.height)
+    draw = ImageDraw.Draw(image)
+    for left, top, right, bottom in boxes:
+        draw.ellipse([left, top, right, bottom], fill=SHADE + (alpha // 2,))
+    for left, top, right, bottom in boxes:
+        draw.ellipse([left + 2, top + 1, right - 2, bottom - 1], fill=SHADE + (alpha,))
+    image.alpha_composite(picture)
+    return image
+
+
+def dropped(picture, reach=1, alpha=92):
+    """Lays a picture over the shadow of its own shape, thrown down and right on the ground: for what lies flat."""
+    image = canvas(picture.width, picture.height)
+    source, pixels = picture.load(), image.load()
+    for y in range(picture.height):
+        for x in range(picture.width):
+            for step in range(1, reach + 1):
+                if x >= step and y >= step and source[x - step, y - step][3] == 255:
+                    pixels[x, y] = SHADE + (alpha,)
+                    break
+    image.alpha_composite(picture)
+    return image
+
+
+def facet(cell, points, step):
+    """Turns a face of a volume toward the light (above 0) or away from it: the pixels of a polygon change level."""
+    mask = Image.new("1", (cell.width, cell.height), 0)
+    ImageDraw.Draw(mask).polygon(points, fill=1)
+    inside = mask.load()
+    cell.shift([(x, y) for y in range(cell.height) for x in range(cell.width) if inside[x, y]], step)
+
+
+def erase(cell, cut):
+    """Clears the pixels of the layer being drawn for which cut(x, y) holds."""
+    pixels = cell.layer().load()
+    for y in range(cell.height):
+        for x in range(cell.width):
+            if cut(x, y):
+                pixels[x, y] = CLEAR
+
+
 def font():
     """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: white glyphs fading to a pale bone
-    color, with a near-black outline; tinted by the game."""
+    color, a shade darker on their lower right corners, with a near-black outline; tinted by the game."""
     glyphs = RALLY.FONT
     image = sheet(16, 4, 8, 10)
     pixels = image.load()
     for index in range(64):
         rows = glyphs[chr(32 + index)].split(" ")
-        lit = set()
+        lit_pixels = set()
         for y, row in enumerate(rows):
             for x, value in enumerate(row):
                 if value == "#":
-                    lit.add((x + 1, y + 1))
+                    lit_pixels.add((x + 1, y + 1))
         left, top = (index % 16) * 8, (index // 16) * 10
-        for x, y in lit:
+        for x, y in lit_pixels:
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1, 2):
                     px, py = x + dx, y + dy
-                    if (px, py) not in lit and 0 <= px < 8 and 0 <= py < 10:
+                    if (px, py) not in lit_pixels and 0 <= px < 8 and 0 <= py < 10:
                         pixels[left + px, top + py] = OUTLINE
-        for x, y in lit:
+        for x, y in lit_pixels:
             level = 255 - (y - 1) * 6
-            pixels[left + x, top + y] = (255, level, level - 14, 255)
+            corner = (x + 1, y) not in lit_pixels and (x, y + 1) not in lit_pixels
+            red = 232 if corner else 255
+            pixels[left + x, top + y] = (red, level - (22 if corner else 0), level - (36 if corner else 14), 255)
     return image
 
 
 # --- Tiles ----------------------------------------------------------------------------------------------------------
 
+FLOWERS = ((190, 176, 214, 255), (226, 206, 150, 255), (206, 138, 138, 255))
+
+
+def rough(image, seed, color, density, levels=(-1, -1, 1)):
+    """Roughens a ground of one color: random pixels go a level darker or lighter."""
+    rng = random.Random(seed)
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            if rng.random() < density:
+                pixels[x, y] = tone(color, rng.choice(levels))
+    return image
+
+
+def patches(image, seed, color, count, margin=5):
+    """Lays a few ragged patches of another color on a ground, inside the tile so that it joins any other tile."""
+    rng = random.Random(seed)
+    pixels = image.load()
+    for _ in range(count):
+        cx, cy = rng.randrange(margin, TILE - margin), rng.randrange(margin, TILE - margin)
+        radius = rng.randrange(3, margin + 1)
+        for y in range(cy - radius, cy + radius + 1):
+            for x in range(cx - radius, cx + radius + 1):
+                reach = math.hypot(x - cx, (y - cy) * 1.4) / radius
+                if reach < 1.0 and rng.random() > reach * reach:
+                    pixels[x, y] = color
+
+
+def pebble(pixels, x, y, wide, ground):
+    """A small stone on a ground, lit from the top left, with the shadow it drops down and right."""
+    for dx in range(wide):
+        pixels[x + dx, y] = STONE_LIGHT if dx < wide - 1 else STONE
+        pixels[x + dx, y + 1] = STONE if dx < wide - 1 else STONE_DARK
+        pixels[x + dx + 1, y + 2] = tone(ground, -2)
+    pixels[x + wide, y + 1] = tone(ground, -2)
+
+
 def grass_tile(seed):
-    """Grass: dark moss with darker and lighter specks and a few blades."""
+    """Grass: dark moss in patches, with tufts whose blades catch the light and drop a shadow, and here and there
+    pale flowers or a stone."""
     image = canvas(TILE, color=GRASS)
-    speckle(image, seed, [GRASS_DARK, GRASS_DARK, GRASS_LIGHT], 0.22)
+    patches(image, seed * 3 + 11, GRASS_DARK, 3)
+    patches(image, seed * 5 + 2, tone(GRASS, 1), 2, 4)
+    rough(image, seed, GRASS, 0.14)
     rng = random.Random(seed * 7 + 1)
     pixels = image.load()
-    for _ in range(5 + seed % 3):
-        x, y = rng.randrange(1, TILE - 1), rng.randrange(3, TILE - 1)
+    for _ in range(7 + seed % 3):
+        x, y = rng.randrange(2, TILE - 4), rng.randrange(4, TILE - 2)
         blade = GRASS_DRY if rng.random() < 0.25 else GRASS_LIGHT
+        pixels[x + 1, y + 1] = tone(GRASS_DARK, -1)
         pixels[x, y] = blade
         pixels[x, y - 1] = blade
-        if rng.random() < 0.5:
-            pixels[x + 1, y - 2] = blade
+        pixels[x, y - 2] = tone(blade, 1)
+        if rng.random() < 0.6:
+            pixels[x + 2, y] = tone(blade, -1)
+            pixels[x + 2, y - 1] = blade
+            pixels[x + 3, y + 1] = tone(GRASS_DARK, -1)
+    if seed % 2 == 1:
+        for _ in range(2 + seed // 2):
+            x, y = rng.randrange(3, TILE - 4), rng.randrange(4, TILE - 3)
+            flower = FLOWERS[rng.randrange(len(FLOWERS))]
+            pixels[x, y] = flower
+            pixels[x, y - 1] = tone(flower, 1)
+            pixels[x, y + 1] = GRASS_LIGHT
+            pixels[x + 1, y + 1] = tone(GRASS_DARK, -1)
+    elif seed == 2:
+        pebble(pixels, 20, 9, 3, GRASS)
+        pebble(pixels, 8, 22, 2, GRASS)
     return image
 
 
 def dirt_tile(seed):
-    """Dirt: brown earth with pebbles."""
+    """Dirt: brown earth in lighter and darker patches, with pebbles and cracks."""
     image = canvas(TILE, color=DIRT)
-    speckle(image, seed, [DIRT_DARK, DIRT_DARK, DIRT_LIGHT], 0.2)
+    patches(image, seed * 3 + 7, DIRT_DARK, 2)
+    patches(image, seed * 5 + 3, DIRT_LIGHT, 2, 4)
+    rough(image, seed, DIRT, 0.16)
     rng = random.Random(seed * 13 + 5)
-    draw = ImageDraw.Draw(image)
-    for _ in range(3):
-        x, y = rng.randrange(2, TILE - 4), rng.randrange(2, TILE - 4)
-        draw.rectangle([x, y, x + 1, y + 1], fill=STONE_DARK)
-        draw.point((x, y), fill=STONE)
+    pixels = image.load()
+    for _ in range(2):
+        x, y = rng.randrange(8, TILE - 12), rng.randrange(8, TILE - 10)
+        for step in range(rng.randrange(3, 6)):
+            pixels[x + step, y + step // 2] = tone(DIRT, -2)
+            pixels[x + step, y + step // 2 + 1] = tone(DIRT, 1)
+    for _ in range(1 + seed % 2):
+        pebble(pixels, rng.randrange(7, TILE - 11), rng.randrange(7, TILE - 10), 2 + rng.randrange(2), DIRT)
     return image
 
 
 def ash_tile(seed):
-    """Scorched earth: ash with rare embers."""
+    """Scorched earth: ash in drifts, charred twigs, pale flakes and rare embers that still glow."""
     image = canvas(TILE, color=ASH)
-    speckle(image, seed, [ASH_DARK, ASH_DARK, ASH_LIGHT], 0.24)
-    speckle(image, seed + 99, [EMBER], 0.006)
+    patches(image, seed * 3 + 5, ASH_DARK, 3)
+    rough(image, seed, ASH, 0.2)
+    rng = random.Random(seed * 17 + 3)
+    pixels = image.load()
+    for _ in range(9):
+        pixels[rng.randrange(TILE), rng.randrange(TILE)] = ASH_LIGHT
+    for _ in range(2):
+        x, y, lean = rng.randrange(8, TILE - 12), rng.randrange(8, TILE - 9), rng.choice((-1, 1))
+        for step in range(4):
+            pixels[x + step, y + lean * (step // 2)] = (20, 16, 20, 255)
+        pixels[x + 1, y - 1 if lean > 0 else y + 1] = ASH_LIGHT
+    if seed % 3 == 0:
+        x, y = rng.randrange(8, TILE - 9), rng.randrange(8, TILE - 9)
+        pixels[x, y] = FLAME
+        pixels[x + 1, y] = EMBER
+        pixels[x, y + 1] = EMBER
+        pixels[x - 1, y] = FLAME_DARK
+        pixels[x, y - 1] = FLAME_DARK
     return image
 
 
 def edged(base, mask, seed):
-    """A ground tile whose sides join the grass: bit 0 north, 1 east, 2 south, 3 west set when grass lies there."""
+    """A ground tile whose sides join the grass: bit 0 north, 1 east, 2 south, 3 west set when grass lies there.
+    The turf stands over the ground: its edge is lit toward the top left and drops a shadow down and right."""
     image = base.copy()
     grass = grass_tile(seed % 4).load()
+    source = base.load()
     pixels = image.load()
     rng = random.Random(seed)
     depth = [[3 + rng.randrange(4) for _ in range(TILE)] for _ in range(4)]
+
+    def turf(x, y):
+        if y < 0 or x >= TILE or y >= TILE or x < 0:
+            bit = 1 if y < 0 else 2 if x >= TILE else 4 if y >= TILE else 8
+            return bool(mask & bit)
+        return bool((mask & 1 and y < depth[0][x]) or (mask & 2 and TILE - 1 - x < depth[1][y])
+                    or (mask & 4 and TILE - 1 - y < depth[2][x]) or (mask & 8 and x < depth[3][y]))
+
     for y in range(TILE):
         for x in range(TILE):
-            near = ((mask & 1 and y < depth[0][x]) or (mask & 2 and TILE - 1 - x < depth[1][y])
-                    or (mask & 4 and TILE - 1 - y < depth[2][x]) or (mask & 8 and x < depth[3][y]))
-            if near:
-                pixels[x, y] = grass[x, y]
+            if turf(x, y):
+                color = grass[x, y]
+                if not turf(x + 1, y) or not turf(x, y + 1):
+                    color = tone(color, -1)
+                elif (not turf(x - 1, y) or not turf(x, y - 1)) and (x + y) % 3:
+                    color = tone(color, 1)
+                pixels[x, y] = color
+            elif turf(x - 1, y - 1) or turf(x, y - 1) or turf(x - 1, y):
+                pixels[x, y] = tone(source[x, y], -1)
     return image
 
 
 def planks_tile():
-    """A floor of old boards, one of them broken."""
+    """A floor of old boards with their grain, joints and nails, one of them broken: each board is lit along its
+    upper edge and shaded along its lower one."""
     image = canvas(TILE, color=WOOD)
-    draw = ImageDraw.Draw(image)
-    speckle(image, 31, [WOOD_DARK, WOOD_LIGHT], 0.12)
-    for y in (0, 8, 16, 24):
-        draw.line([(0, y), (TILE - 1, y)], fill=WOOD_DARK)
-        draw.line([(0, y + 1), (TILE - 1, y + 1)], fill=WOOD_LIGHT)
+    pixels = image.load()
+    rng = random.Random(31)
+    for board in range(4):
+        top = board * 8
+        wood = (0, -1, 0, 1)[board]
+        for y in range(top, top + 8):
+            level = -3 if y == top else wood + 1 if y == top + 1 else wood - 1 if y == top + 7 else wood
+            for x in range(TILE):
+                pixels[x, y] = tone(WOOD, level)
+        for _ in range(5):
+            x, y, length = rng.randrange(TILE), top + rng.randrange(3, 7), rng.randrange(4, 12)
+            for step in range(length):
+                pixels[(x + step) % TILE, y] = tone(WOOD, wood - 1)
     for x, y in ((10, 1), (22, 9), (6, 17), (27, 25)):
-        draw.line([(x, y), (x, y + 6)], fill=WOOD_DARK)
-        draw.point((x + 2, y + 3), fill=BARK_DARK)
-    draw.polygon([(14, 18), (20, 17), (22, 22), (16, 23)], fill=ASH_DARK)
+        for step in range(7):
+            pixels[x, y + step] = tone(WOOD, -3)
+            pixels[x + 1, y + step] = tone(WOOD, 1)
+        for nail in (x - 2, x + 3):
+            pixels[nail, y + 3] = OUTLINE
+            pixels[nail - 1, y + 2] = tone(WOOD, 2)
+    hole = Image.new("1", (TILE, TILE), 0)
+    ImageDraw.Draw(hole).polygon([(14, 18), (20, 17), (22, 22), (16, 23)], fill=1)
+    inside = hole.load()
+    for y in range(1, TILE - 1):
+        for x in range(1, TILE - 1):
+            if inside[x, y]:
+                edge = not inside[x - 1, y] or not inside[x, y - 1]
+                pixels[x, y] = (12, 10, 14, 255) if edge else ASH_DARK
+            elif inside[x - 1, y] or inside[x, y - 1]:
+                pixels[x, y] = tone(WOOD, 2)
     return image
 
 
 def furrows_tile():
-    """A burnt field: dark soil in ridges."""
-    image = canvas(TILE, color=(60, 50, 44, 255))
-    draw = ImageDraw.Draw(image)
-    for y in range(2, TILE, 8):
-        draw.rectangle([0, y, TILE - 1, y + 2], fill=(44, 38, 38, 255))
-        draw.line([(0, y + 4), (TILE - 1, y + 4)], fill=(78, 64, 52, 255))
-    speckle(image, 77, [ASH_DARK, ASH_LIGHT, (70, 58, 48, 255)], 0.14)
+    """A burnt field: dark soil in ridges, each lit on its slope toward the top and shaded behind, with stubble."""
+    soil = (60, 50, 44, 255)
+    image = canvas(TILE, color=soil)
+    pixels = image.load()
+    for y in range(TILE):
+        level = (1, 0, -2, -2, -1, 0, 2, 1)[(y + 2) % 8]
+        for x in range(TILE):
+            pixels[x, y] = tone(soil, level)
+    rough(image, 77, soil, 0.16, (-1, -2, 1))
+    rng = random.Random(78)
+    for _ in range(10):
+        x, y = rng.randrange(1, TILE - 1), rng.randrange(1, TILE - 1)
+        pixels[x, y] = GRASS_DRY if rng.random() < 0.5 else ASH_LIGHT
+        pixels[x, y - 1] = tone(GRASS_DRY, -1)
     return image
 
 
 def cobble_tile():
-    """Old paving stones in the dirt."""
-    image = dirt_tile(3)
-    draw = ImageDraw.Draw(image)
+    """Old paving stones in the dirt, each a low volume that drops a shadow."""
+    cell = lit()
+    cell.stamp(dirt_tile(3), "paint")
     rng = random.Random(41)
+    draw = cell.part(depth=2, cast=1)
     for y in range(1, TILE - 6, 10):
         for x in range(1 + (y // 10 % 2) * 5, TILE - 8, 11):
             w, h = 7 + rng.randrange(3), 6 + rng.randrange(2)
-            draw.rectangle([x, y, x + w, y + h], fill=STONE_DARK)
-            draw.rectangle([x, y, x + w - 1, y + h - 1], fill=STONE)
-            draw.line([(x, y), (x + w - 2, y)], fill=STONE_LIGHT)
-    return image
+            draw.rounded_rectangle([x, y, x + w, y + h], radius=1,
+                                   fill=rng.choice((STONE, STONE, (112, 104, 106, 255), (96, 98, 112, 255))))
+    cell.grain(42, 0.06, 2, 1, only=[STONE, (112, 104, 106, 255), (96, 98, 112, 255)])
+    return cell.image()
 
 
 def trunk_tile(dead):
     """The foot of a tree: its trunk and roots, and the bottom of its top when alive."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([5, 22, 27, 31], fill=(24, 30, 26, 110))
-    draw.rectangle([13, 4, 19, 27], fill=BARK)
-    draw.rectangle([13, 4, 14, 27], fill=BARK_DARK)
-    draw.line([(17, 6), (17, 24)], fill=WOOD)
-    draw.polygon([(13, 24), (9, 29), (13, 28)], fill=BARK_DARK)
-    draw.polygon([(19, 24), (23, 29), (19, 28)], fill=BARK)
-    draw.point([(15, 10), (16, 17), (15, 22)], fill=BARK_DARK)
+    cell = lit()
+    draw = cell.part(depth=2, cast=0)
+    draw.polygon([(13, 23), (8, 29), (9, 30), (14, 28)], fill=BARK)
+    draw.polygon([(19, 23), (24, 29), (23, 30), (18, 28)], fill=BARK)
+    draw = cell.part(depth=3.5, cast=0, closed=dead)
+    draw.rectangle([13, 4 if dead else 0, 19, 27], fill=BARK)
+    draw = cell.paint()
+    for x, top, bottom in ((15, 5, 12), (17, 9, 24), (14, 15, 23), (16, 20, 27)):
+        draw.line([(x, top), (x, bottom)], fill=BARK_DARK)
+    draw.point([(16, 13), (15, 25), (18, 7)], fill=WOOD)
     if dead:
-        draw.line([(13, 8), (7, 2)], fill=BARK_DARK, width=2)
+        draw = cell.part(depth=1.5, cast=0)
+        draw.line([(13, 8), (7, 2)], fill=BARK, width=2)
         draw.line([(19, 10), (26, 3)], fill=BARK, width=2)
     else:
+        draw = cell.part(depth=5, cast=3, closed=False)
         draw.ellipse([2, -12, 29, 9], fill=LEAF_DARK)
+        draw = cell.part(depth=4, cast=0, closed=False)
         draw.ellipse([5, -10, 26, 6], fill=LEAF)
-        speckle(image, 5, [LEAF_LIGHT, LEAF_DARK], 0.12, (2, 0, 30, 9))
-    return image
+        cell.grain(5, 0.14, 2, 1, (2, 0, 30, 10), [LEAF, LEAF_DARK])
+    return grounded(cell.image(), (6, 22, 30, 31), alpha=110)
 
 
 def canopy_tile(dead):
-    """The top of a tree, drawn over the walkers: leaves, or bare branches."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """The top of a tree, drawn over the walkers: clumps of leaves lit from the top left, or bare branches."""
+    cell = lit()
     if dead:
+        draw = cell.part(depth=1.5, cast=0, closed=False)
         draw.line([(16, 31), (16, 14)], fill=BARK, width=3)
-        draw.line([(15, 31), (15, 14)], fill=BARK_DARK)
-        for start, end in (((16, 24), (6, 15)), ((16, 20), (27, 12)), ((16, 15), (10, 5)), ((16, 14), (22, 3)),
-                           ((8, 17), (3, 16)), ((25, 14), (29, 16)), ((11, 7), (7, 3))):
-            draw.line([start, end], fill=BARK_DARK, width=1)
         draw.line([(7, 31), (13, 26)], fill=BARK_DARK, width=2)
         draw.line([(26, 31), (19, 27)], fill=BARK, width=2)
-    else:
-        draw.ellipse([1, 4, 30, 40], fill=LEAF_DARK)
-        draw.ellipse([3, 5, 28, 34], fill=LEAF)
-        draw.ellipse([7, 7, 20, 18], fill=LEAF_LIGHT)
-        draw.ellipse([10, 9, 22, 22], fill=LEAF)
-        speckle(image, 9, [LEAF_LIGHT, LEAF_DARK, LEAF_DARK], 0.16)
-    return image
+        draw = cell.part(depth=1.5, cast=0)
+        for start, end in (((16, 24), (6, 15)), ((16, 20), (27, 12)), ((16, 15), (10, 5)), ((16, 14), (22, 3))):
+            draw.line([start, end], fill=BARK, width=2)
+        draw = cell.flat()
+        for start, end in (((8, 17), (3, 16)), ((25, 14), (29, 16)), ((11, 7), (7, 3)), ((21, 6), (25, 5)),
+                           ((9, 18), (8, 12))):
+            draw.line([start, end], fill=BARK_DARK, width=1)
+        return cell.image()
+    draw = cell.part(depth=6, cast=0, closed=False)
+    draw.ellipse([1, 4, 30, 40], fill=LEAF_DARK)
+    for box in ((14, 6, 28, 19), (3, 7, 18, 20), (16, 17, 29, 31), (3, 19, 15, 33), (8, 13, 23, 28)):
+        draw = cell.part(depth=4, cast=2, closed=False)
+        draw.ellipse(box, fill=LEAF)
+    draw = cell.part(depth=3, cast=0)
+    draw.ellipse([7, 8, 15, 14], fill=LEAF_LIGHT)
+    draw.ellipse([11, 15, 18, 20], fill=LEAF_LIGHT)
+    cell.grain(9, 0.16, 2, 1)
+    return cell.image()
 
 
 def rock_tile(seed):
-    """A rock, or two smaller ones."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([3, 20, 29, 31], fill=(20, 22, 26, 100))
+    """A rock, or two smaller ones: faces turned to the light and away from it, cracks and moss."""
+    cell = lit()
     if seed == 0:
+        draw = cell.part(depth=5, cast=0)
         draw.polygon([(5, 26), (7, 12), (14, 6), (23, 8), (27, 17), (26, 27), (14, 29)], fill=ROCK)
-        draw.polygon([(7, 12), (14, 6), (23, 8), (18, 13), (10, 15)], fill=ROCK_LIGHT)
-        draw.polygon([(18, 13), (23, 8), (27, 17), (26, 27), (20, 28)], fill=ROCK_DARK)
+        facet(cell, [(7, 12), (14, 6), (23, 8), (18, 13), (10, 15)], 1)
+        facet(cell, [(18, 13), (23, 8), (27, 17), (26, 27), (20, 28)], -1)
+        draw = cell.paint()
         draw.line([(10, 15), (12, 26)], fill=ROCK_DARK)
+        draw.line([(18, 13), (20, 21)], fill=ROCK_DARK)
+        draw.point([(8, 24), (9, 25), (7, 22), (15, 27), (16, 27)], fill=LEAF)
+        draw.point([(8, 23), (16, 26)], fill=LEAF_LIGHT)
     else:
+        draw = cell.part(depth=4, cast=0)
         draw.polygon([(3, 27), (5, 17), (11, 14), (16, 18), (16, 28)], fill=ROCK)
-        draw.polygon([(5, 17), (11, 14), (16, 18), (10, 20)], fill=ROCK_LIGHT)
-        draw.polygon([(16, 29), (18, 21), (24, 19), (29, 23), (28, 29)], fill=ROCK_DARK)
-        draw.polygon([(18, 21), (24, 19), (29, 23), (23, 24)], fill=ROCK)
-    speckle(image, 60 + seed, [ROCK_DARK, STONE], 0.06)
-    return outlined(image)
+        facet(cell, [(5, 17), (11, 14), (16, 18), (10, 20)], 1)
+        draw = cell.part(depth=4, cast=0)
+        draw.polygon([(16, 29), (18, 21), (24, 19), (29, 23), (28, 29)], fill=ROCK)
+        facet(cell, [(18, 21), (24, 19), (29, 23), (23, 24)], 1)
+        facet(cell, [(23, 24), (29, 23), (28, 29), (22, 29)], -1)
+        draw = cell.paint()
+        draw.line([(10, 20), (10, 27)], fill=ROCK_DARK)
+        draw.point([(4, 26), (5, 27), (19, 28)], fill=LEAF)
+    cell.grain(60 + seed, 0.07, 2, 1)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (4, 21, 31, 31), alpha=100)
 
 
 def bush_tile():
-    """A thorn bush."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([3, 21, 28, 31], fill=(20, 26, 22, 100))
+    """A thorn bush: clumps of dark leaves, dry twigs and red berries."""
+    cell = lit()
+    draw = cell.part(depth=5, cast=0)
     draw.ellipse([4, 10, 27, 29], fill=LEAF_DARK)
-    draw.ellipse([7, 12, 24, 25], fill=(48, 60, 40, 255))
+    for box in ((14, 11, 25, 21), (6, 12, 17, 22), (10, 17, 23, 27)):
+        draw = cell.part(depth=3, cast=1)
+        draw.ellipse(box, fill=(48, 62, 40, 255))
+    draw = cell.paint()
     rng = random.Random(15)
     for _ in range(9):
         x, y = rng.randrange(7, 25), rng.randrange(12, 26)
         draw.line([(x, y), (x + rng.choice((-2, 2)), y - 2)], fill=GRASS_DRY)
-    for x, y in ((10, 16), (20, 14), (16, 22), (22, 21)):
-        draw.point((x, y), fill=BLOOD)
-    return image
+    draw = cell.flat()
+    for x, y in ((10, 16), (20, 14), (16, 22), (22, 21), (8, 22)):
+        draw.point([(x + 1, y), (x, y + 1)], fill=BLOOD)
+        draw.point((x, y), fill=POTION)
+    return grounded(cell.image(), (4, 21, 30, 31), alpha=100)
 
 
 def stump_tile():
-    """A stump."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([6, 22, 26, 31], fill=(20, 24, 22, 100))
+    """A stump: its bark, its roots and the rings of its cut."""
+    cell = lit()
+    draw = cell.part(depth=2, cast=0)
+    draw.polygon([(10, 24), (6, 28), (10, 28)], fill=BARK)
+    draw.polygon([(22, 24), (26, 28), (22, 28)], fill=BARK)
+    draw = cell.part(depth=5, cast=0)
     draw.rectangle([10, 16, 22, 27], fill=BARK)
-    draw.rectangle([10, 16, 12, 27], fill=BARK_DARK)
+    draw = cell.paint()
+    for x, top in ((12, 19), (15, 21), (18, 20), (20, 22)):
+        draw.line([(x, top), (x, 27)], fill=BARK_DARK)
+    draw = cell.part(depth=1.5, cast=0)
     draw.ellipse([9, 11, 23, 20], fill=WOOD_LIGHT)
-    draw.ellipse([12, 13, 20, 18], fill=WOOD)
+    draw = cell.paint()
+    draw.ellipse([11, 12, 21, 19], outline=WOOD)
+    draw.ellipse([14, 14, 18, 17], outline=WOOD)
     draw.point((16, 15), fill=WOOD_DARK)
-    return outlined(image)
+    draw.line([(19, 12), (22, 14)], fill=WOOD_DARK)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (7, 22, 29, 31), alpha=100)
 
 
 def grave_tile(cross):
-    """A gravestone, or a wooden cross."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([5, 23, 27, 31], fill=(34, 30, 30, 140))
+    """A gravestone with its carving and moss, or a wooden cross bound with a cord."""
+    cell = lit()
     if cross:
+        draw = cell.part(depth=1.5, cast=0)
         draw.rectangle([14, 6, 17, 28], fill=WOOD)
+        draw = cell.part(depth=1.5, cast=1)
         draw.rectangle([8, 11, 23, 14], fill=WOOD)
-        draw.line([(14, 6), (14, 28)], fill=WOOD_DARK)
-        draw.line([(8, 14), (23, 14)], fill=WOOD_DARK)
+        draw = cell.paint()
+        draw.line([(16, 16), (16, 27)], fill=WOOD_DARK)
+        draw.line([(10, 13), (13, 13)], fill=WOOD_DARK)
+        draw.line([(19, 12), (22, 12)], fill=WOOD_DARK)
+        draw.line([(13, 10), (18, 15)], fill=CLOTH)
+        draw.line([(18, 10), (13, 15)], fill=CLOTH_DARK)
     else:
+        draw = cell.part(depth=3, cast=0)
         draw.rounded_rectangle([8, 6, 23, 28], radius=6, fill=STONE)
         draw.rectangle([8, 18, 23, 28], fill=STONE)
-        draw.line([(9, 9), (9, 28)], fill=STONE_DARK)
+        draw = cell.paint()
         draw.line([(13, 13), (19, 13)], fill=STONE_DARK)
         draw.line([(16, 10), (16, 19)], fill=STONE_DARK)
         draw.line([(12, 23), (20, 23)], fill=STONE_DARK)
-        draw.point([(20, 8), (21, 16), (11, 26)], fill=LEAF)
-    return outlined(image)
+        draw.line([(20, 7), (22, 11)], fill=STONE_DARK)
+        draw.point([(9, 27), (10, 27), (11, 26), (10, 26), (21, 27), (22, 26), (22, 27), (12, 28)], fill=LEAF)
+        draw.point([(10, 25), (21, 26)], fill=LEAF_LIGHT)
+        cell.shift([(x, 14) for x in range(13, 20)] + [(17, y) for y in range(10, 20)]
+                   + [(x, 24) for x in range(12, 21)], 1)
+    cell.grain(46 + cross, 0.05, 2, 1)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (6, 23, 30, 31), alpha=130)
 
 
-def bricks(image, box, seed, light=STONE_LIGHT, base=STONE, dark=STONE_DARK):
-    """Fills a box with stone bricks."""
-    draw = ImageDraw.Draw(image)
+BRICKS = (STONE, STONE, (112, 104, 106, 255), (96, 98, 112, 255))
+
+
+def bricks(cell, box, seed, cut=None):
+    """Fills a box of a canvas with stone bricks of a few grays over their dark mortar, each one a small volume.
+    cut(x, y) tells the pixels that are missing."""
     left, top, right, bottom = box
-    draw.rectangle([left, top, right, bottom], fill=dark)
+    draw = cell.paint()
+    draw.rectangle([left, top, right, bottom], fill=tone(STONE_DARK, -1))
+    if cut:
+        erase(cell, cut)
+    draw = cell.part(depth=1.5, cast=0, closed=False, soft=True)
     rng = random.Random(seed)
     for row, y in enumerate(range(top, bottom + 1, 8)):
         x = left - (row % 2) * 6
         while x <= right:
             w = 10 + rng.randrange(3)
             x0, x1, y1 = max(left, x), min(right, x + w - 1), min(bottom, y + 6)
+            color = rng.choice(BRICKS)
             if x1 >= x0:
-                draw.rectangle([x0, y, x1, y1], fill=base)
-                draw.line([(x0, y), (x1, y)], fill=light)
+                draw.rectangle([x0, y, x1, y1], fill=color)
             x += w + 1
-    return image
+    if cut:
+        erase(cell, cut)
 
 
 def wall_tile(kind):
-    """A ruined wall seen from the front: whole, crumbled low, or a broken pillar."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """A ruined wall seen from the front: whole, crumbled low, or a broken pillar; moss grows at its foot."""
+    cell = lit()
     if kind == "whole":
-        bricks(image, (0, 0, TILE - 1, TILE - 1), 21)
-        speckle(image, 22, [STONE_DARK, LEAF], 0.03)
-    elif kind == "low":
-        bricks(image, (0, 12, TILE - 1, TILE - 1), 23)
-        pixels = image.load()
-        for x in range(TILE):
-            for y in range(12, 12 + (3, 0, 5, 2, 6, 1, 4, 0)[x // 4]):
-                pixels[x, y] = CLEAR
-    else:
-        draw.ellipse([4, 24, 28, 31], fill=(24, 22, 26, 110))
-        bricks(image, (9, 4, 22, 29), 27)
-        pixels = image.load()
-        for x in range(9, 23):
-            for y in range(4, 4 + (4, 1, 0, 3, 5, 2, 0)[(x - 9) // 2]):
-                pixels[x, y] = CLEAR
-        image = outlined(image)
-    return image
+        bricks(cell, (0, 0, TILE - 1, TILE - 1), 21)
+        draw = cell.paint()
+        draw.point([(3, 30), (4, 31), (5, 30), (12, 31), (20, 30), (21, 31), (27, 30), (9, 13), (10, 14), (24, 6)],
+                   fill=LEAF)
+        draw.line([(17, 3), (15, 9)], fill=STONE_DARK)
+        draw.line([(15, 9), (16, 13)], fill=STONE_DARK)
+        cell.shade(lambda x, y: y >= 29, -1)
+        cell.grain(22, 0.05, 2, 1)
+        return cell.image()
+    if kind == "low":
+        crumbled = (3, 0, 5, 2, 6, 1, 4, 0)
+        bricks(cell, (0, 12, TILE - 1, TILE - 1), 23, lambda x, y: y < 12 + crumbled[x // 4])
+        draw = cell.paint()
+        draw.point([(2, 31), (3, 30), (14, 31), (15, 30), (25, 31), (26, 31), (29, 30)], fill=LEAF)
+        cell.shift([(x, 12 + crumbled[x // 4]) for x in range(TILE)], 2)
+        cell.shade(lambda x, y: y >= 29, -1)
+        cell.grain(24, 0.05, 2, 1)
+        return cell.image()
+    broken = (4, 1, 0, 3, 5, 2, 0)
+    bricks(cell, (9, 4, 22, 29), 27, lambda x, y: 9 <= x <= 22 and y < 4 + broken[(x - 9) // 2])
+    draw = cell.paint()
+    draw.point([(9, 29), (10, 28), (10, 29), (21, 29), (22, 28)], fill=LEAF)
+    cell.shade(lambda x, y: x <= 10, 1)
+    cell.shade(lambda x, y: x >= 21, -1)
+    cell.grain(28, 0.05, 2, 1)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (5, 24, 30, 31), alpha=110)
 
 
 def wall_top_tile(full):
-    """The top of a wall, drawn over the walkers behind it: the whole cell, or its broken upper edge."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """The top of a wall, drawn over the walkers behind it: flagstones lit from the top left; the whole cell, or its
+    broken upper edge."""
     top = 0 if full else 16
-    draw.rectangle([0, top, TILE - 1, TILE - 1], fill=STONE_LIGHT)
-    for y in range(top + 3, TILE, 9):
-        draw.line([(0, y), (TILE - 1, y)], fill=STONE)
-    for x in range(5, TILE, 11):
-        draw.line([(x, top), (x, TILE - 1)], fill=STONE)
-    speckle(image, 35 + top, [STONE, STONE_DARK, LEAF], 0.07)
+    broken = (2, 5, 1, 0, 4, 6, 3, 1)
+
+    def cut(x, y):
+        return y < top or (not full and y < top + broken[x // 4])
+
+    cell = lit()
+    draw = cell.paint()
+    draw.rectangle([0, top, TILE - 1, TILE - 1], fill=STONE)
+    erase(cell, cut)
+    draw = cell.part(depth=1.5, cast=0, closed=False, soft=True)
+    rows = [top] + list(range(top + 4, TILE, 9)) + [TILE]
+    columns = [0] + list(range(6, TILE, 11)) + [TILE]
+    for row in range(len(rows) - 1):
+        for column in range(len(columns) - 1):
+            box = [columns[column], rows[row], columns[column + 1] - 2, rows[row + 1] - 2]
+            if box[2] >= box[0] and box[3] >= box[1]:
+                draw.rectangle(box, fill=STONE_LIGHT if (row + column) % 3 else (150, 146, 150, 255))
+    erase(cell, cut)
+    draw = cell.paint()
     draw.line([(0, TILE - 1), (TILE - 1, TILE - 1)], fill=STONE_DARK)
-    if not full:
-        pixels = image.load()
-        for x in range(TILE):
-            for y in range(top, top + (2, 5, 1, 0, 4, 6, 3, 1)[x // 4]):
-                pixels[x, y] = CLEAR
-    return image
+    draw.point([(3, top + 9), (4, top + 10), (20, top + 12), (27, 29), (28, 30)], fill=LEAF)
+    cell.grain(35 + top, 0.06, 2, 1)
+    return cell.image()
 
 
 def fence_tile(broken):
-    """A fence of stakes and rails, or its remains."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """A fence of stakes and rails, or its remains: the rails drop their shadow on the stakes."""
+    cell = lit()
     if broken:
-        draw.rectangle([4, 16, 6, 28], fill=WOOD)
+        draw = cell.part(depth=1.5, cast=0)
+        draw.rectangle([4, 17, 6, 28], fill=WOOD)
+        draw.point((5, 16), fill=WOOD)
+        draw = cell.part(depth=1.5, cast=1)
         draw.line([(7, 24), (20, 28)], fill=WOOD_DARK, width=2)
+        draw = cell.part(depth=1.5, cast=1)
         draw.line([(22, 27), (29, 26)], fill=WOOD, width=2)
-    else:
-        for x in (4, 15, 26):
-            draw.rectangle([x, 9, x + 2, 28], fill=WOOD)
-            draw.line([(x, 9), (x, 28)], fill=WOOD_DARK)
-            draw.point((x + 1, 8), fill=WOOD)
-        draw.rectangle([0, 13, TILE - 1, 15], fill=WOOD_LIGHT)
-        draw.rectangle([0, 21, TILE - 1, 23], fill=WOOD)
-        draw.line([(0, 15), (TILE - 1, 15)], fill=WOOD_DARK)
-        draw.line([(0, 23), (TILE - 1, 23)], fill=WOOD_DARK)
-    return outlined(image)
+        cell.outline(OUTLINE)
+        return dropped(cell.image())
+    draw = cell.part(depth=1.5, cast=0)
+    for x in (4, 15, 26):
+        draw.rectangle([x, 9, x + 2, 28], fill=WOOD)
+        draw.point((x + 1, 8), fill=WOOD)
+    draw = cell.part(depth=1.5, cast=1, closed=False)
+    draw.rectangle([0, 13, TILE - 1, 15], fill=WOOD_LIGHT)
+    draw.rectangle([0, 21, TILE - 1, 23], fill=WOOD)
+    draw = cell.paint()
+    draw.line([(9, 14), (13, 14)], fill=WOOD)
+    draw.line([(19, 22), (24, 22)], fill=WOOD_DARK)
+    draw = cell.flat()
+    draw.point([(5, 14), (16, 14), (27, 14), (5, 22), (16, 22), (27, 22)], fill=CAVITY)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (2, 27, 10, 30), (13, 27, 21, 30), (24, 27, 31, 30), alpha=90)
 
 
 def rubble_tile():
     """Fallen stones, walked over."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    for x, y, w, h in ((4, 18, 7, 5), (14, 22, 6, 4), (21, 15, 6, 5), (9, 9, 5, 4), (24, 25, 4, 3), (17, 11, 3, 3)):
-        draw.rectangle([x, y, x + w, y + h], fill=STONE_DARK)
-        draw.rectangle([x, y, x + w - 1, y + h - 1], fill=STONE)
-        draw.line([(x, y), (x + w - 2, y)], fill=STONE_LIGHT)
-    return image
+    cell = lit()
+    draw = cell.part(depth=2, cast=0)
+    for index, (x, y, w, h) in enumerate(((4, 18, 7, 5), (14, 22, 6, 4), (21, 15, 6, 5), (9, 9, 5, 4),
+                                           (24, 25, 4, 3), (17, 11, 3, 3))):
+        draw.rounded_rectangle([x, y, x + w, y + h], radius=1, fill=BRICKS[index % len(BRICKS)])
+    cell.grain(53, 0.08, 2, 1)
+    return dropped(cell.image(), 2, 84)
 
 
 def bones_tile():
     """Old bones and a skull on the ground."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    cell = lit()
+    draw = cell.part(depth=1.5, cast=0)
     draw.line([(5, 22), (15, 17)], fill=BONE_DARK, width=2)
-    draw.line([(12, 25), (22, 24)], fill=BONE, width=2)
     draw.line([(18, 13), (25, 19)], fill=BONE_DARK, width=1)
+    draw.rectangle([4, 21, 5, 23], fill=BONE)
+    draw.rectangle([15, 16, 16, 18], fill=BONE)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.line([(12, 25), (22, 24)], fill=BONE, width=2)
+    draw.rectangle([11, 24, 12, 26], fill=BONE)
+    draw.rectangle([22, 23, 23, 25], fill=BONE)
+    draw = cell.part(depth=3, cast=1)
     draw.ellipse([7, 8, 14, 14], fill=BONE)
-    draw.rectangle([9, 13, 12, 15], fill=BONE_DARK)
-    draw.point([(9, 10), (12, 10)], fill=CAVITY)
-    return image
+    draw.rectangle([9, 13, 12, 15], fill=BONE)
+    draw = cell.flat()
+    draw.point([(9, 10), (12, 10), (9, 11), (12, 11)], fill=CAVITY)
+    draw.point([(10, 15), (12, 15)], fill=BONE_DARK)
+    return dropped(cell.image(), 1, 80)
 
 
 def well_tile():
-    """A stone well."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([2, 22, 29, 31], fill=(22, 22, 26, 110))
+    """A stone well: its round wall, its rim and the dark water in it."""
+    cell = lit()
+    draw = cell.part(depth=5, cast=0)
     draw.ellipse([4, 8, 27, 28], fill=STONE_DARK)
-    draw.ellipse([4, 6, 27, 22], fill=STONE)
-    draw.ellipse([8, 9, 23, 19], fill=(22, 26, 40, 255))
-    draw.arc([4, 6, 27, 22], 180, 360, fill=STONE_LIGHT)
+    draw = cell.paint()
     for x in (9, 16, 22):
-        draw.line([(x, 22), (x, 27)], fill=STONE_DARK)
-    return outlined(image)
+        draw.line([(x, 22), (x, 27)], fill=tone(STONE_DARK, -2))
+    draw.point([(6, 24), (7, 25), (24, 25)], fill=LEAF)
+    draw = cell.part(depth=2, cast=0)
+    draw.ellipse([4, 6, 27, 22], fill=STONE)
+    draw = cell.paint()
+    for start, end in (((5, 14), (8, 14)), ((23, 14), (26, 14)), ((15, 7), (15, 9)), ((15, 19), (15, 21)),
+                       ((8, 9), (10, 11)), ((22, 9), (20, 11)), ((8, 19), (10, 17)), ((22, 19), (20, 17))):
+        draw.line([start, end], fill=STONE_DARK)
+    draw = cell.flat()
+    draw.ellipse([8, 9, 23, 19], fill=(22, 26, 40, 255))
+    draw.arc([8, 9, 23, 19], 150, 300, fill=(10, 10, 16, 255))
+    draw.arc([8, 9, 23, 19], 330, 110, fill=STONE_DARK)
+    draw.line([(15, 16), (19, 16)], fill=(58, 74, 104, 255))
+    draw.point((13, 14), fill=(58, 74, 104, 255))
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (3, 22, 31, 31), alpha=110)
+
+
+def barrel(broken):
+    """A barrel standing, with its staves, hoops and lid, or its staves and hoops once broken."""
+    cell = lit()
+    if broken:
+        staves = (((6, 26), (13, 21)), ((12, 28), (20, 26)), ((18, 23), (26, 27)), ((9, 22), (11, 28)))
+        for index, (start, end) in enumerate(staves):
+            draw = cell.part(depth=1.5, cast=1)
+            draw.line([start, end], fill=WOOD if index % 2 else WOOD_LIGHT, width=3)
+            draw = cell.paint()
+            draw.line([start, end], fill=WOOD_DARK)
+        draw = cell.part(depth=1.5, cast=1)
+        draw.arc([10, 20, 22, 28], 160, 380, fill=STEEL_DARK, width=2)
+        draw = cell.flat()
+        draw.point([(7, 24), (24, 22), (16, 29)], fill=WOOD_LIGHT)
+    else:
+        draw = cell.part(depth=7, cast=0)
+        draw.rounded_rectangle([8, 8, 23, 28], radius=4, fill=WOOD)
+        draw = cell.paint()
+        for x in (11, 14, 17, 20):
+            draw.line([(x, 9), (x, 27)], fill=WOOD_DARK)
+        draw.rectangle([8, 13, 23, 14], fill=STEEL_DARK)
+        draw.rectangle([8, 22, 23, 23], fill=STEEL_DARK)
+        cell.shift([(x, y) for x in range(8, 24) for y in (13, 22)], 1)
+        draw = cell.part(depth=1.5, cast=0)
+        draw.ellipse([9, 6, 22, 12], fill=WOOD_LIGHT)
+        draw = cell.paint()
+        draw.ellipse([11, 7, 20, 11], fill=WOOD)
+        draw.line([(14, 7), (14, 11)], fill=WOOD_DARK)
+        draw.line([(17, 7), (17, 11)], fill=WOOD_DARK)
+        draw = cell.flat()
+        draw.point([(10, 13), (15, 14), (21, 13), (10, 22), (15, 23), (21, 22)], fill=STEEL_LIGHT)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def barrel_tile():
     """A barrel."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([6, 23, 26, 31], fill=(22, 22, 24, 110))
-    draw.rounded_rectangle([8, 8, 23, 28], radius=4, fill=WOOD)
-    draw.rectangle([8, 12, 23, 13], fill=STEEL_DARK)
-    draw.rectangle([8, 22, 23, 23], fill=STEEL_DARK)
-    draw.line([(12, 9), (12, 27)], fill=WOOD_DARK)
-    draw.line([(19, 9), (19, 27)], fill=WOOD_DARK)
-    draw.ellipse([9, 6, 22, 12], fill=WOOD_LIGHT)
-    draw.ellipse([11, 7, 20, 11], fill=WOOD_DARK)
-    return outlined(image)
+    return grounded(barrel(False), (6, 23, 28, 31), alpha=110)
 
 
 def cart_tile():
-    """A wrecked cart: a tilted bed and a wheel."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    draw.ellipse([2, 23, 29, 31], fill=(22, 22, 24, 110))
-    draw.polygon([(3, 12), (27, 17), (27, 23), (3, 20)], fill=WOOD)
-    draw.line([(3, 12), (27, 17)], fill=WOOD_LIGHT)
-    draw.line([(3, 16), (27, 20)], fill=WOOD_DARK)
-    draw.ellipse([15, 16, 28, 29], fill=WOOD_DARK)
-    draw.ellipse([18, 19, 25, 26], fill=WOOD)
-    draw.point((21, 22), fill=STEEL_DARK)
+    """A wrecked cart: a tilted bed of boards, a wheel and a shaft."""
+    cell = lit()
+    draw = cell.part(depth=1.5, cast=0)
     draw.line([(3, 20), (1, 27)], fill=WOOD_DARK, width=2)
-    return outlined(image)
+    draw = cell.part(depth=3, cast=0)
+    draw.polygon([(3, 12), (27, 17), (27, 23), (3, 20)], fill=WOOD)
+    draw = cell.paint()
+    draw.line([(3, 16), (27, 20)], fill=WOOD_DARK)
+    for x in (9, 15, 21):
+        top = 12 + (x - 3) * 5 // 24
+        draw.line([(x, top + 1), (x, top + 7)], fill=WOOD_DARK)
+    draw.point([(5, 14), (5, 18), (25, 18), (25, 21)], fill=STEEL_LIGHT)
+    draw = cell.part(depth=3, cast=2)
+    draw.ellipse([15, 16, 28, 29], fill=WOOD_DARK)
+    draw = cell.part(depth=1.5, cast=0)
+    draw.ellipse([18, 19, 25, 26], fill=WOOD)
+    draw = cell.paint()
+    draw.line([(21, 19), (22, 26)], fill=WOOD_DARK)
+    draw.line([(18, 22), (25, 23)], fill=WOOD_DARK)
+    draw = cell.flat()
+    draw.rectangle([21, 22, 22, 23], fill=STEEL_DARK)
+    draw.point((21, 22), fill=STEEL_LIGHT)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (3, 24, 31, 31), alpha=110)
 
 
 def scarecrow_tile(top):
-    """A scarecrow: its post, or, drawn over the walkers, its ragged arms and sack head."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """A scarecrow: its post, or, drawn over the walkers, its ragged arms, patched coat and sack head."""
+    cell = lit()
     if top:
+        draw = cell.part(depth=1.5, cast=0, closed=False)
         draw.rectangle([15, 12, 17, 31], fill=WOOD)
+        draw = cell.part(depth=1.5, cast=1)
         draw.rectangle([4, 20, 28, 22], fill=WOOD_DARK)
+        draw = cell.part(depth=3, cast=1, closed=False)
         draw.polygon([(9, 20), (23, 20), (22, 31), (10, 31)], fill=CRIMSON_DARK)
         draw.polygon([(4, 22), (9, 22), (6, 29)], fill=CRIMSON_DARK)
         draw.polygon([(23, 22), (28, 22), (26, 30)], fill=CRIMSON_DARK)
+        draw = cell.paint()
+        draw.rectangle([12, 25, 14, 27], fill=CLOTH_DARK)
+        draw.rectangle([18, 22, 19, 24], fill=CRIMSON)
+        draw.line([(16, 21), (16, 30)], fill=tone(CRIMSON_DARK, -2))
+        draw.point([(3, 23), (4, 24), (28, 23), (29, 24), (11, 20), (21, 20)], fill=GRASS_DRY)
+        draw = cell.part(depth=4, cast=2)
         draw.ellipse([11, 6, 21, 18], fill=GRASS_DRY)
-        draw.point([(14, 11), (18, 11)], fill=CAVITY)
+        draw = cell.paint()
+        draw.line([(12, 17), (20, 17)], fill=CLOTH_DARK)
+        draw = cell.flat()
+        draw.point([(14, 11), (18, 11), (14, 12), (18, 12)], fill=CAVITY)
         draw.line([(14, 15), (18, 15)], fill=CAVITY)
+        draw.point([(15, 14), (17, 16)], fill=CAVITY)
+        draw = cell.part(depth=2, cast=2)
         draw.polygon([(9, 8), (16, 1), (23, 8)], fill=WOOD_DARK)
-    else:
-        draw.ellipse([9, 24, 23, 31], fill=(22, 22, 24, 110))
-        draw.rectangle([15, 0, 17, 28], fill=WOOD)
-        draw.line([(15, 0), (15, 28)], fill=WOOD_DARK)
-        draw.polygon([(10, 0), (22, 0), (21, 10), (18, 7), (15, 11), (12, 8)], fill=CRIMSON_DARK)
-    return outlined(image)
+        draw.rectangle([8, 8, 24, 8], fill=WOOD_DARK)
+        cell.outline(OUTLINE)
+        return cell.image()
+    draw = cell.part(depth=1.5, cast=0, closed=False)
+    draw.rectangle([15, 0, 17, 28], fill=WOOD)
+    draw = cell.part(depth=3, cast=1, closed=False)
+    draw.polygon([(10, 0), (22, 0), (21, 10), (18, 7), (15, 11), (12, 8)], fill=CRIMSON_DARK)
+    draw = cell.paint()
+    draw.line([(16, 0), (16, 8)], fill=tone(CRIMSON_DARK, -2))
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (9, 24, 26, 31), alpha=110)
 
 
 def pumpkin_tile():
-    """Rotten crops."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    for x, y, r, color in ((9, 20, 5, (150, 84, 36, 255)), (22, 13, 4, (112, 70, 40, 255)), (21, 25, 3, (90, 62, 40, 255))):
+    """Rotten crops: three gourds with their ribs and stalks, among withered leaves."""
+    cell = lit()
+    draw = cell.paint()
+    draw.line([(9, 15), (15, 11), (21, 9)], fill=LEAF_DARK)
+    draw.line([(21, 17), (20, 22)], fill=LEAF_DARK)
+    draw.ellipse([13, 11, 17, 13], fill=LEAF)
+    draw.ellipse([14, 25, 17, 28], fill=LEAF)
+    for x, y, r, color in ((9, 20, 5, (172, 92, 36, 255)), (22, 13, 4, (124, 76, 40, 255)),
+                           (21, 25, 3, (98, 66, 40, 255))):
+        draw = cell.part(depth=r, cast=1)
         draw.ellipse([x - r, y - r + 1, x + r, y + r], fill=color)
-        draw.line([(x, y - r + 1), (x, y + r)], fill=shade(color, 0.7))
-        draw.point((x, y - r), fill=LEAF)
-    return outlined(image)
+        draw = cell.paint()
+        draw.line([(x, y - r + 2), (x, y + r - 1)], fill=shade(color, 0.72))
+        if r > 3:
+            draw.arc([x - r + 1, y - r + 1, x + 1, y + r], 100, 260, fill=shade(color, 0.72))
+            draw.arc([x - 1, y - r + 1, x + r - 1, y + r], 280, 80, fill=shade(color, 0.72))
+        draw = cell.flat()
+        draw.point((x, y - r), fill=LEAF_LIGHT)
+        draw.point((x + 1, y - r - 1), fill=LEAF)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), (4, 22, 17, 27), (18, 15, 29, 19), (18, 26, 27, 30), alpha=84)
 
 
 def campfire_tile():
-    """The remains of a campfire."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """The remains of a campfire: a bed of ash in a ring of stones, charred logs and a few embers."""
+    cell = lit()
+    draw = cell.paint()
     draw.ellipse([6, 12, 26, 28], fill=ASH_DARK)
-    for x, y in ((6, 18), (10, 11), (20, 10), (25, 17), (22, 26), (11, 27)):
-        draw.rectangle([x, y, x + 3, y + 3], fill=STONE)
-        draw.point((x, y), fill=STONE_LIGHT)
+    draw.ellipse([10, 15, 22, 25], fill=(26, 22, 26, 255))
+    draw.point([(9, 17), (13, 24), (22, 19), (18, 14), (12, 14), (20, 25)], fill=ASH_LIGHT)
+    draw = cell.part(depth=2, cast=1)
+    for x, y in ((6, 18), (10, 11), (20, 10), (25, 17), (22, 26), (11, 27), (15, 9), (16, 28), (6, 23), (26, 22)):
+        draw.rounded_rectangle([x, y, x + 3, y + 3], radius=1, fill=BRICKS[(x + y) % len(BRICKS)])
+    draw = cell.part(depth=1.5, cast=1)
     draw.line([(11, 22), (21, 16)], fill=BARK_DARK, width=2)
+    draw = cell.part(depth=1.5, cast=1)
     draw.line([(12, 16), (20, 23)], fill=BARK, width=2)
+    draw = cell.flat()
     draw.point([(15, 19), (17, 20), (16, 18)], fill=EMBER)
-    return image
+    draw.point([(16, 19)], fill=FLAME)
+    draw.point([(13, 17), (19, 22)], fill=FLAME_DARK)
+    return cell.image()
 
 
 def cliff_tile(face):
-    """The rock of the mountains: its top, or its face on the south side."""
-    image = canvas(TILE, color=ROCK)
-    draw = ImageDraw.Draw(image)
+    """The rock of the mountains: its top, crags lit on their side toward the top left and capped with snow, or its
+    face on the south side, under a lit ledge, ribbed and darker toward its foot."""
     if face:
-        draw.rectangle([0, 0, TILE - 1, 9], fill=ROCK_LIGHT)
-        for x in range(0, TILE, 8):
-            draw.polygon([(x, 10), (x + 4, 14 + x % 5), (x + 8, 10)], fill=ROCK_LIGHT)
-            draw.line([(x + 2, 16), (x + 1, 30)], fill=ROCK_DARK)
-            draw.line([(x + 6, 14), (x + 7, 31)], fill=ROCK_DARK)
-        draw.rectangle([0, 27, TILE - 1, TILE - 1], fill=ROCK_DARK)
-        speckle(image, 51, [ROCK_DARK, ROCK, STONE_DARK], 0.14)
-    else:
-        draw.rectangle([0, 0, TILE - 1, TILE - 1], fill=ROCK_LIGHT)
-        draw.polygon([(0, 20), (9, 11), (17, 19), (25, 9), (31, 15), (31, 31), (0, 31)], fill=ROCK)
-        draw.polygon([(9, 11), (17, 19), (12, 31), (5, 31)], fill=ROCK_DARK)
-        draw.polygon([(25, 9), (31, 15), (31, 31), (24, 31)], fill=ROCK_DARK)
-        draw.polygon([(7, 13), (9, 11), (11, 13)], fill=WHITE)
-        draw.polygon([(23, 11), (25, 9), (27, 11)], fill=WHITE)
-        speckle(image, 52, [ROCK_DARK, ROCK, STONE], 0.12)
-    return image
+        image = canvas(TILE, color=ROCK)
+        pixels = image.load()
+        for y in range(TILE):
+            for x in range(TILE):
+                rib = x % 8
+                spike = 14 + (x - rib) % 5 - abs(rib - 4)
+                if y < 2:
+                    color = tone(ROCK_LIGHT, 1)
+                elif y < 10 or y < spike:
+                    color = ROCK_LIGHT if rib < 6 else ROCK
+                elif y >= 27:
+                    color = tone(ROCK_DARK, -1 if rib >= 6 else 0)
+                else:
+                    level = 1 if rib < 2 else -2 if rib >= 6 else 0
+                    if y < spike + 2:
+                        level -= 1
+                    if y >= 23:
+                        level -= 1
+                    color = tone(ROCK, level)
+                pixels[x, y] = color
+        rough(image, 51, ROCK, 0.1, (-1, -2, 1))
+        return image
+    cell = lit(wrap=True)
+    cell.stamp(canvas(TILE, color=ROCK_LIGHT), "paint")
+    draw = cell.part(depth=4, cast=0, closed=False)
+    draw.polygon([(0, 20), (9, 11), (17, 19), (25, 9), (31, 15), (31, 31), (0, 31)], fill=ROCK)
+    facet(cell, [(9, 11), (17, 19), (12, 31), (5, 31)], -1)
+    facet(cell, [(25, 9), (31, 15), (31, 31), (24, 31)], -1)
+    facet(cell, [(0, 20), (9, 11), (5, 31), (0, 31)], 1)
+    facet(cell, [(17, 19), (25, 9), (24, 31), (12, 31)], 1)
+    draw = cell.paint()
+    draw.line([(3, 4), (8, 6)], fill=ROCK)
+    draw.line([(19, 3), (23, 2)], fill=ROCK)
+    draw.line([(12, 7), (14, 5)], fill=ROCK)
+    draw.line([(20, 21), (22, 28)], fill=ROCK_DARK)
+    draw.line([(3, 23), (4, 29)], fill=ROCK_DARK)
+    draw = cell.flat()
+    draw.polygon([(7, 13), (9, 11), (11, 13)], fill=WHITE)
+    draw.polygon([(23, 11), (25, 9), (27, 11)], fill=WHITE)
+    draw.point([(10, 13), (11, 13), (26, 11), (27, 11)], fill=(176, 188, 214, 255))
+    cell.grain(52, 0.1, 2, 1)
+    return cell.image()
 
 
 def peak_tile():
-    """The upper edge of the mountains, drawn over the walkers behind them."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """The upper edge of the mountains, drawn over the walkers behind them: two summits with their snow."""
+    cell = lit()
+    draw = cell.part(depth=5, cast=0, closed=False)
     draw.polygon([(0, 31), (0, 22), (6, 13), (12, 21), (19, 9), (26, 20), (31, 16), (31, 31)], fill=ROCK_LIGHT)
-    draw.polygon([(6, 13), (12, 21), (10, 31), (4, 31)], fill=ROCK)
-    draw.polygon([(19, 9), (26, 20), (24, 31), (16, 31)], fill=ROCK)
+    facet(cell, [(6, 13), (12, 21), (11, 31), (6, 31)], -1)
+    facet(cell, [(19, 9), (26, 20), (25, 31), (19, 31)], -1)
+    draw = cell.paint()
+    draw.line([(3, 22), (4, 30)], fill=ROCK)
+    draw.line([(15, 19), (16, 30)], fill=ROCK)
+    draw.line([(28, 21), (29, 30)], fill=ROCK)
+    draw = cell.flat()
     draw.polygon([(17, 12), (19, 9), (21, 12)], fill=WHITE)
-    speckle(image, 53, [ROCK, ROCK_DARK], 0.1)
-    return outlined(image, ROCK_DARK)
+    draw.polygon([(5, 15), (6, 13), (7, 15)], fill=WHITE)
+    draw.point([(20, 11), (20, 12), (21, 12), (7, 15)], fill=(176, 188, 214, 255))
+    cell.grain(53, 0.1, 2, 1)
+    cell.outline(ROCK_DARK)
+    return cell.image()
 
 
 def beam_tile():
-    """A fallen roof beam, drawn over the walkers under it."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
+    """A fallen roof beam, charred, drawn over the walkers under it."""
+    cell = lit()
+    draw = cell.part(depth=3, cast=0, closed=False)
     draw.polygon([(0, 8), (31, 18), (31, 24), (0, 14)], fill=WOOD_DARK)
-    draw.line([(0, 8), (31, 18)], fill=WOOD)
+    draw = cell.paint()
     draw.line([(0, 11), (31, 21)], fill=BARK_DARK)
+    draw.line([(4, 12), (12, 15)], fill=WOOD)
+    draw.line([(18, 15), (28, 18)], fill=WOOD)
     for x in (6, 17, 27):
-        draw.point((x, 11 + x // 3), fill=ASH_DARK)
-    return image
+        draw.rectangle([x, 11 + x // 3, x + 1, 12 + x // 3], fill=ASH_DARK)
+    draw = cell.flat()
+    draw.point([(11, 13), (23, 19)], fill=EMBER)
+    return cell.image()
 
 
 ROUND = 15
@@ -674,14 +1046,16 @@ ROUND = 15
 
 def water_tile(mask):
     """Still water, laid on the layer of the things over the ground: the sides where the bank lies (bit 0 north,
-    1 east, 2 south, 3 west) are cut into a shore that lets the ground show."""
+    1 east, 2 south, 3 west) are cut into a shore that lets the ground show. The bank stands over the water: the
+    north and west shores drop their shadow on it, the south and east ones are lit, with foam at their foot."""
     image = canvas(TILE, color=WATER)
-    speckle(image, 300 + mask, [WATER_DARK, WATER_DARK, WATER_LIGHT], 0.08)
+    rough(image, 300 + mask, WATER, 0.07)
     draw = ImageDraw.Draw(image)
     rng = random.Random(900 + mask)
     for _ in range(3):
         x, y = rng.randrange(7, TILE - 13), rng.randrange(8, TILE - 8)
         draw.line([(x, y), (x + 4, y)], fill=WATER_DARK)
+        draw.line([(x + 1, y - 1), (x + 3, y - 1)], fill=WATER_LIGHT)
     depth = []
     for _ in range(4):
         value, line = 4, []
@@ -694,24 +1068,27 @@ def water_tile(mask):
         for x in range(TILE):
             gaps = []
             if mask & 1:
-                gaps.append(y - depth[0][x])
+                gaps.append((y - depth[0][x], True))
             if mask & 2:
-                gaps.append(TILE - 1 - x - depth[1][y])
+                gaps.append((TILE - 1 - x - depth[1][y], False))
             if mask & 4:
-                gaps.append(TILE - 1 - y - depth[2][x])
+                gaps.append((TILE - 1 - y - depth[2][x], False))
             if mask & 8:
-                gaps.append(x - depth[3][y])
+                gaps.append((x - depth[3][y], True))
             for bits, corner_x, corner_y in ((9, 0, 0), (3, TILE - 1, 0), (6, TILE - 1, TILE - 1), (12, 0, TILE - 1)):
                 # A corner of the bank is rounded: the water keeps inside a circle that touches both sides.
                 inside_x, inside_y = abs(x - corner_x), abs(y - corner_y)
                 if mask & bits == bits and inside_x < ROUND and inside_y < ROUND:
-                    gaps.append(int(ROUND - math.hypot(ROUND - inside_x, ROUND - inside_y)) - 4)
+                    shaded = bits == 9 or (bits == 3 and inside_y < inside_x) or (bits == 12 and inside_x < inside_y)
+                    gaps.append((int(ROUND - math.hypot(ROUND - inside_x, ROUND - inside_y)) - 4, shaded))
             if gaps:
-                gap = min(gaps)
+                gap, shaded = min(gaps)
                 if gap < 0:
                     pixels[x, y] = CLEAR
                 elif gap == 0:
-                    pixels[x, y] = MUD
+                    pixels[x, y] = tone(MUD, -1 if shaded else 1)
+                elif shaded and gap <= 3:
+                    pixels[x, y] = tone(WATER_DARK, -1 if gap == 1 else 0)
                 elif gap == 1:
                     pixels[x, y] = FOAM if (x + y) % 3 else WATER_LIGHT
                 elif gap == 2:
@@ -764,6 +1141,7 @@ def tiles():
 FEET = 38
 CENTER = 24
 SHADOW = (14, 12, 16, 96)
+INK = (24, 18, 26, 255)
 DOWN, SIDE, UP = "down", "side", "up"
 FACINGS = (DOWN, SIDE, UP)
 SOLDIER, SKELETON, GOBLIN_KIND = "soldier", "skeleton", "goblin"
@@ -787,18 +1165,40 @@ HELD = {"fist": None,
         "crossbow": ("crossbow",)}
 
 
-def blade(draw, hand, angle, length, colors, guard):
-    """A blade held in a hand, with its guard."""
+class Nowhere:
+    """A canvas that keeps nothing: the parts of the soldier that were not asked are drawn there."""
+
+    def __init__(self):
+        self.draw = ImageDraw.Draw(canvas(CELL))
+
+    def part(self, **_):
+        """A volume that is not kept."""
+        return self.draw
+
+    def paint(self):
+        """A mark that is not kept."""
+        return self.draw
+
+    def flat(self):
+        """A detail that is not kept."""
+        return self.draw
+
+
+def blade(cv, hand, angle, length, colors, guard):
+    """A blade held in a hand, with its guard: a dark edge around a bright flat."""
     radians = math.radians(angle)
     dx, dy = math.cos(radians), -math.sin(radians)
     tip = (hand[0] + dx * length, hand[1] + dy * length)
+    draw = cv.part(depth=1.5, cast=1)
     draw.line([hand, tip], fill=colors[1], width=3)
+    draw = cv.paint()
     draw.line([hand, tip], fill=colors[0], width=1)
     cross = (hand[0] + dx * 3, hand[1] + dy * 3)
+    draw = cv.part(depth=1.5, cast=0)
     draw.line([(cross[0] - dy * 3, cross[1] + dx * 3), (cross[0] + dy * 3, cross[1] - dx * 3)], fill=guard, width=2)
 
 
-def held(draw, style, hand, angle, drawn):
+def held(cv, style, hand, angle, drawn):
     """The weapon of the soldier, held in a hand: its angle in degrees, the string of a bow drawn or not."""
     shape = HELD[style]
     if shape is None:
@@ -807,125 +1207,167 @@ def held(draw, style, hand, angle, drawn):
     dx, dy = math.cos(radians), -math.sin(radians)
     px, py = -dy, dx
     if shape[0] == "blade":
-        blade(draw, hand, angle, shape[1], (shape[2], shape[3]), shape[4])
+        blade(cv, hand, angle, shape[1], (shape[2], shape[3]), shape[4])
     elif shape[0] == "axe":
         length, size, double = shape[1], shape[2], shape[3]
         tip = (hand[0] + dx * length, hand[1] + dy * length)
+        draw = cv.part(depth=1.5, cast=1)
         draw.line([(hand[0] - dx * 2, hand[1] - dy * 2), tip], fill=WOOD_DARK, width=2)
         neck = (hand[0] + dx * (length - 3), hand[1] + dy * (length - 3))
         for side in ((1, -1) if double else (1,)):
-            draw.polygon([(neck[0] - dx * 2, neck[1] - dy * 2), (neck[0] + dx * 2, neck[1] + dy * 2),
-                          (neck[0] + dx * (size - 1) + px * size * side, neck[1] + dy * (size - 1) + py * size * side),
-                          (neck[0] - dx * (size - 1) + px * size * side, neck[1] - dy * (size - 1) + py * size * side)],
+            edge = [(neck[0] + dx * (size - 1) + px * size * side, neck[1] + dy * (size - 1) + py * size * side),
+                    (neck[0] - dx * (size - 1) + px * size * side, neck[1] - dy * (size - 1) + py * size * side)]
+            draw = cv.part(depth=1.5, cast=1)
+            draw.polygon([(neck[0] - dx * 2, neck[1] - dy * 2), (neck[0] + dx * 2, neck[1] + dy * 2)] + edge,
                          fill=STEEL)
-            draw.line([(neck[0] + dx * (size - 1) + px * size * side, neck[1] + dy * (size - 1) + py * size * side),
-                       (neck[0] - dx * (size - 1) + px * size * side, neck[1] - dy * (size - 1) + py * size * side)],
-                      fill=STEEL_LIGHT)
+            draw = cv.flat()
+            draw.line(edge, fill=STEEL_LIGHT)
     elif shape[0] == "bow":
         grip = (hand[0] + dx * 3, hand[1] + dy * 3)
         ends = [(hand[0] - dx * 2 + px * 8 * side, hand[1] - dy * 2 + py * 8 * side) for side in (1, -1)]
         pull = (hand[0] - dx * (5 if drawn else 2), hand[1] - dy * (5 if drawn else 2))
+        draw = cv.flat()
         draw.line([ends[0], pull, ends[1]], fill=BONE_DARK, width=1)
+        draw = cv.part(depth=1.5, cast=0)
         draw.line([ends[0], grip, ends[1]], fill=WOOD, width=2)
-        draw.point(grip, fill=WOOD_LIGHT)
+        draw = cv.flat()
+        draw.point(grip, fill=LEATHER_LIGHT)
         if drawn:
             draw.line([pull, (hand[0] + dx * 7, hand[1] + dy * 7)], fill=BONE, width=1)
     else:
         front = (hand[0] + dx * 8, hand[1] + dy * 8)
+        draw = cv.part(depth=1.5, cast=0)
         draw.line([(hand[0] - dx * 3, hand[1] - dy * 3), front], fill=WOOD, width=3)
         cross = (hand[0] + dx * 6, hand[1] + dy * 6)
         ends = [(cross[0] + px * 6 * side, cross[1] + py * 6 * side) for side in (1, -1)]
         pull = (hand[0] + dx * (1 if drawn else 4), hand[1] + dy * (1 if drawn else 4))
+        draw = cv.flat()
         draw.line([ends[0], pull, ends[1]], fill=BONE_DARK, width=1)
+        draw = cv.part(depth=1.5, cast=0)
         draw.line([ends[0], ends[1]], fill=STEEL_DARK, width=2)
         if drawn:
+            draw = cv.flat()
             draw.line([pull, front], fill=STEEL_LIGHT, width=1)
 
 
-def weapon(draw, kind, hand, angle, length):
-    """The weapon of a monster, held in a hand: a stone blade with its guard, or the club of the goblin."""
+def weapon(cv, kind, hand, angle, length):
+    """The weapon of a monster, held in a hand: a stone blade with its guard, or the nailed club of the goblin."""
     radians = math.radians(angle)
     dx, dy = math.cos(radians), -math.sin(radians)
     tip = (hand[0] + dx * length, hand[1] + dy * length)
     if kind == GOBLIN_KIND:
+        draw = cv.part(depth=1.5, cast=1)
         draw.line([hand, tip], fill=WOOD_DARK, width=2)
-        head = (hand[0] + dx * (length - 2), hand[1] + dy * (length - 2))
-        draw.ellipse([head[0] - 3, head[1] - 3, head[0] + 3, head[1] + 3], fill=WOOD)
-        draw.point((head[0] - 1, head[1] - 1), fill=WOOD_LIGHT)
-        draw.point((head[0] + 2, head[1] + 1), fill=STEEL)
+        knob = (hand[0] + dx * (length - 2), hand[1] + dy * (length - 2))
+        draw = cv.part(depth=3, cast=1)
+        draw.ellipse([knob[0] - 3, knob[1] - 3, knob[0] + 3, knob[1] + 3], fill=WOOD)
+        draw = cv.flat()
+        draw.point((knob[0] + 2, knob[1] + 1), fill=STEEL)
+        draw.point((knob[0] - 2, knob[1] + 2), fill=STEEL_DARK)
     else:
-        blade(draw, hand, angle, length, (STONE_LIGHT, STONE_DARK), STONE_DARK)
+        blade(cv, hand, angle, length, (STONE_LIGHT, STONE_DARK), STONE_DARK)
 
 
-def bare_head(draw, facing, x, top):
+def bare_head(cv, facing, x, top):
     """The head of the soldier without a helm: its face under brown hair."""
+    draw = cv.part(depth=5, cast=2)
     draw.ellipse([x, top, x + 12, top + 11], fill=SKIN)
+    draw = cv.paint()
     draw.chord([x, top - 1, x + 12, top + 9], 180, 360, fill=HAIR)
     draw.line([(x + 3, top + 1), (x + 7, top + 1)], fill=shade(HAIR, 1.4))
     if facing == UP:
         draw.ellipse([x, top, x + 12, top + 11], fill=HAIR)
         draw.line([(x + 4, top + 2), (x + 4, top + 8)], fill=shade(HAIR, 1.4))
         draw.line([(x + 8, top + 3), (x + 8, top + 9)], fill=shade(HAIR, 0.7))
+        draw.line([(x + 2, top + 5), (x + 2, top + 9)], fill=shade(HAIR, 0.7))
     elif facing == DOWN:
-        draw.point([(x + 3, top + 7), (x + 9, top + 7)], fill=OUTLINE)
         draw.line([(x + 4, top + 10), (x + 8, top + 10)], fill=SKIN_DARK)
-        draw.point([(x + 1, top + 5), (x + 11, top + 5)], fill=HAIR)
+        draw.point([(x + 1, top + 5), (x + 11, top + 5), (x + 2, top + 5), (x + 10, top + 5)], fill=HAIR)
+        draw.point((x + 6, top + 8), fill=SKIN_DARK)
+        draw = cv.flat()
+        draw.point([(x + 3, top + 7), (x + 9, top + 7)], fill=INK)
     else:
         draw.rectangle([x, top + 4, x + 3, top + 8], fill=HAIR)
-        draw.point((x + 8, top + 7), fill=OUTLINE)
         draw.line([(x + 7, top + 10), (x + 10, top + 10)], fill=SKIN_DARK)
+        draw.point((x + 4, top + 7), fill=SKIN_DARK)
+        draw = cv.flat()
+        draw.point((x + 8, top + 7), fill=INK)
 
 
-def helm(draw, facing, x, top):
-    """The iron helm, over the head of the soldier."""
+def helm(cv, facing, x, top):
+    """The iron helm, over the head of the soldier: its dome, its band, its nasal and its crimson crest."""
+    draw = cv.part(depth=4, cast=1)
     draw.chord([x, top - 1, x + 12, top + 10], 180, 360, fill=STEEL)
     draw.rectangle([x, top + 4, x + 12, top + 5], fill=STEEL_DARK)
-    draw.line([(x + 3, top + 1), (x + 8, top + 1)], fill=STEEL_LIGHT)
     if facing == UP:
         draw.ellipse([x, top, x + 12, top + 11], fill=STEEL)
-        draw.line([(x + 6, top), (x + 6, top + 10)], fill=STEEL_DARK)
-        draw.line([(x + 3, top + 2), (x + 3, top + 6)], fill=STEEL_LIGHT)
     elif facing == DOWN:
         draw.rectangle([x + 5, top + 4, x + 7, top + 8], fill=STEEL_DARK)
     else:
         draw.rectangle([x + 9, top + 4, x + 10, top + 8], fill=STEEL_DARK)
+    draw = cv.paint()
+    if facing == UP:
+        draw.line([(x + 6, top), (x + 6, top + 10)], fill=STEEL_DARK)
+        draw.line([(x + 1, top + 8), (x + 11, top + 8)], fill=STEEL_DARK)
+    else:
+        draw.point([(x + 2, top + 4), (x + 10, top + 4)] if facing == DOWN else [(x + 2, top + 4), (x + 6, top + 4)],
+                   fill=STEEL_LIGHT)
+    draw = cv.flat()
     draw.line([(x + 6, top - 2), (x + 6, top - 1)], fill=CRIMSON)
+    draw.point((x + 6, top - 2), fill=tone(CRIMSON, 1))
 
 
-def tunic(draw, facing, box):
+def tunic(cv, facing, box):
     """The clothes of the soldier under its armor: a plain tunic and a belt."""
     left, top, right, bottom = box
+    middle = (left + right) // 2
+    draw = cv.part(depth=3, cast=1)
     draw.rectangle(box, fill=CLOTH)
-    draw.rectangle([left, top, left + 1, bottom], fill=CLOTH_DARK)
+    draw = cv.paint()
     draw.rectangle([left, bottom - 2, right, bottom - 1], fill=LEATHER_DARK)
     if facing == DOWN:
-        draw.point(((left + right) // 2, bottom - 2), fill=STEEL)
-        draw.line([((left + right) // 2 - 1, top), ((left + right) // 2, top + 2)], fill=CLOTH_DARK)
+        draw.line([(middle - 1, top), (middle, top + 2)], fill=CLOTH_DARK)
+        draw.line([(middle + 2, top), (middle + 1, top + 2)], fill=CLOTH_DARK)
+        draw.point([(left + 2, top + 5), (right - 2, top + 6), (left + 3, top + 6)], fill=CLOTH_DARK)
+        draw.point((middle, bottom - 2), fill=STEEL)
+    elif facing == UP:
+        draw.line([(middle, top + 1), (middle, bottom - 3)], fill=CLOTH_DARK)
+    else:
+        draw.line([(left + 2, top + 3), (left + 2, bottom - 3)], fill=CLOTH_DARK)
 
 
-def armor(draw, style, facing, box):
-    """The armor of the soldier over its tunic: boiled leather with straps, or mail under a crimson surcoat."""
+def armor(cv, style, facing, box):
+    """The armor of the soldier over its tunic: boiled leather with straps and studs, or mail under a crimson
+    surcoat."""
     left, top, right, bottom = box
     middle = (left + right) // 2
+    draw = cv.part(depth=3, cast=1)
     if style == "chain_mail":
         draw.rectangle(box, fill=STEEL)
+        draw = cv.paint()
         for y in range(top, bottom + 1, 2):
             for x in range(left + (y // 2) % 2, right + 1, 2):
                 draw.point((x, y), fill=STEEL_DARK)
         draw.rectangle([left + 2, top + 2, right - 2, bottom - 3], fill=CRIMSON)
-        draw.rectangle([left + 2, top + 2, left + 3, bottom - 3], fill=CRIMSON_DARK)
         draw.rectangle([left, bottom - 2, right, bottom - 1], fill=LEATHER_DARK)
         draw.rectangle([left, top, right, top + 1], fill=STEEL_LIGHT)
         if facing == DOWN:
             draw.point((middle, bottom - 2), fill=GOLD)
+            draw.point([(middle, top + 4), (middle + 1, top + 4), (middle, top + 6), (middle + 1, top + 6),
+                        (middle - 1, top + 5), (middle + 2, top + 5)], fill=GOLD_DARK)
+        elif facing == UP:
+            draw.line([(middle, top + 3), (middle, bottom - 4)], fill=CRIMSON_DARK)
     else:
         draw.rectangle(box, fill=LEATHER)
-        draw.rectangle([left, top, left + 1, bottom], fill=LEATHER_DARK)
+        draw = cv.paint()
         draw.rectangle([left, bottom - 2, right, bottom - 1], fill=BARK_DARK)
         draw.rectangle([left, top, right, top + 1], fill=LEATHER_LIGHT)
         if facing != SIDE:
             draw.line([(left + 2, top + 2), (right - 2, bottom - 4)], fill=LEATHER_DARK)
             draw.point((middle, bottom - 2), fill=STEEL)
+            draw.point([(left + 2, bottom - 4), (right - 2, top + 3)], fill=LEATHER_LIGHT)
+        else:
+            draw.line([(left + 3, top + 3), (left + 3, bottom - 3)], fill=LEATHER_DARK)
 
 
 def sleeve(style):
@@ -933,52 +1375,73 @@ def sleeve(style):
     return STEEL if style == "chain_mail" else LEATHER_DARK
 
 
-def head(draw, kind, facing, x, top):
-    """The head of a monster, its top-left corner given: a skull, or a goblin face with its ears."""
+def head(cv, kind, facing, x, top):
+    """The head of a monster, its top-left corner given: a skull with an ember in its sockets, or a goblin face with
+    its ears."""
     if kind == SKELETON:
+        draw = cv.part(depth=5, cast=2)
         draw.ellipse([x, top, x + 12, top + 10], fill=BONE)
         draw.rectangle([x + 3, top + 8, x + 9, top + 12], fill=BONE)
-        draw.line([(x + 2, top + 1), (x + 7, top + 1)], fill=BONE_LIGHT)
         if facing == UP:
+            draw = cv.paint()
             draw.line([(x + 6, top + 2), (x + 6, top + 8)], fill=BONE_DARK)
+            draw.point([(x + 5, top + 5), (x + 4, top + 6)], fill=BONE_DARK)
         elif facing == DOWN:
+            draw = cv.flat()
             draw.rectangle([x + 2, top + 4, x + 4, top + 6], fill=CAVITY)
             draw.rectangle([x + 8, top + 4, x + 10, top + 6], fill=CAVITY)
             draw.point((x + 6, top + 8), fill=CAVITY)
             draw.point([(x + 4, top + 11), (x + 6, top + 11), (x + 8, top + 11)], fill=CAVITY)
+            draw.point([(x + 3, top + 5), (x + 9, top + 5)], fill=EMBER)
         else:
+            draw = cv.flat()
             draw.rectangle([x + 7, top + 4, x + 9, top + 6], fill=CAVITY)
             draw.point((x + 11, top + 8), fill=CAVITY)
             draw.point([(x + 7, top + 11), (x + 9, top + 11)], fill=CAVITY)
+            draw.point((x + 8, top + 5), fill=EMBER)
+        return
+    draw = cv.part(depth=2, cast=0)
+    if facing == SIDE:
+        draw.polygon([(x + 2, top + 4), (x - 4, top + 1), (x + 3, top + 8)], fill=GOBLIN_DARK)
     else:
-        if facing == SIDE:
-            draw.polygon([(x + 2, top + 4), (x - 4, top + 1), (x + 3, top + 8)], fill=GOBLIN_DARK)
-        else:
-            draw.polygon([(x + 1, top + 4), (x - 5, top + 1), (x + 1, top + 8)], fill=GOBLIN_DARK)
-            draw.polygon([(x + 11, top + 4), (x + 17, top + 1), (x + 11, top + 8)], fill=GOBLIN_DARK)
-        draw.ellipse([x, top, x + 12, top + 10], fill=GOBLIN)
-        draw.line([(x + 3, top + 1), (x + 8, top + 1)], fill=GOBLIN_LIGHT)
-        if facing == DOWN:
-            draw.rectangle([x + 2, top + 4, x + 4, top + 5], fill=YELLOW)
-            draw.rectangle([x + 8, top + 4, x + 10, top + 5], fill=YELLOW)
-            draw.point([(x + 3, top + 5), (x + 9, top + 5)], fill=OUTLINE)
-            draw.line([(x + 4, top + 8), (x + 8, top + 8)], fill=OUTLINE)
-            draw.point([(x + 4, top + 9), (x + 8, top + 9)], fill=BONE_LIGHT)
-        elif facing == SIDE:
-            draw.rectangle([x + 8, top + 4, x + 10, top + 5], fill=YELLOW)
-            draw.point((x + 10, top + 5), fill=OUTLINE)
-            draw.polygon([(x + 12, top + 5), (x + 15, top + 7), (x + 12, top + 8)], fill=GOBLIN_DARK)
-            draw.line([(x + 8, top + 8), (x + 11, top + 8)], fill=OUTLINE)
-            draw.point((x + 9, top + 9), fill=BONE_LIGHT)
-        else:
-            draw.line([(x + 4, top + 3), (x + 8, top + 3)], fill=GOBLIN_DARK)
+        draw.polygon([(x + 1, top + 4), (x - 5, top + 1), (x + 1, top + 8)], fill=GOBLIN_DARK)
+        draw.polygon([(x + 11, top + 4), (x + 17, top + 1), (x + 11, top + 8)], fill=GOBLIN_DARK)
+    draw = cv.part(depth=5, cast=2)
+    draw.ellipse([x, top, x + 12, top + 10], fill=GOBLIN)
+    if facing == DOWN:
+        draw = cv.paint()
+        draw.line([(x + 2, top + 3), (x + 4, top + 3)], fill=GOBLIN_DARK)
+        draw.line([(x + 8, top + 3), (x + 10, top + 3)], fill=GOBLIN_DARK)
+        draw.point((x + 6, top + 6), fill=GOBLIN_LIGHT)
+        draw = cv.flat()
+        draw.rectangle([x + 2, top + 4, x + 4, top + 5], fill=YELLOW)
+        draw.rectangle([x + 8, top + 4, x + 10, top + 5], fill=YELLOW)
+        draw.point([(x + 3, top + 5), (x + 9, top + 5)], fill=INK)
+        draw.line([(x + 4, top + 8), (x + 8, top + 8)], fill=INK)
+        draw.point([(x + 4, top + 9), (x + 8, top + 9)], fill=BONE_LIGHT)
+    elif facing == SIDE:
+        draw = cv.part(depth=1.5, cast=0)
+        draw.polygon([(x + 12, top + 5), (x + 15, top + 7), (x + 12, top + 8)], fill=GOBLIN_DARK)
+        draw = cv.paint()
+        draw.line([(x + 8, top + 3), (x + 10, top + 3)], fill=GOBLIN_DARK)
+        draw = cv.flat()
+        draw.rectangle([x + 8, top + 4, x + 10, top + 5], fill=YELLOW)
+        draw.point((x + 10, top + 5), fill=INK)
+        draw.line([(x + 8, top + 8), (x + 11, top + 8)], fill=INK)
+        draw.point((x + 9, top + 9), fill=BONE_LIGHT)
+    else:
+        draw = cv.paint()
+        draw.line([(x + 4, top + 3), (x + 8, top + 3)], fill=GOBLIN_DARK)
+        draw.point([(x + 5, top + 6), (x + 7, top + 7)], fill=GOBLIN_DARK)
 
 
-def torso(draw, kind, facing, box):
-    """The body of a monster: ribs under rags, or a hide."""
+def torso(cv, kind, facing, box):
+    """The body of a monster: ribs under rags, or a patched hide."""
     left, top, right, bottom = box
+    draw = cv.part(depth=3, cast=1)
     if kind == SKELETON:
         draw.rectangle(box, fill=RUST_DARK)
+        draw = cv.paint()
         middle = (left + right) // 2
         if facing != SIDE:
             draw.line([(middle, top), (middle, bottom)], fill=BONE)
@@ -988,15 +1451,16 @@ def torso(draw, kind, facing, box):
             for y in range(top + 1, bottom - 2, 3):
                 draw.line([(left + 1, y), (right, y)], fill=BONE)
         draw.rectangle([left, bottom - 3, right, bottom], fill=RUST)
-        draw.point([(left + 1, bottom), (right - 2, bottom)], fill=RUST_DARK)
+        draw.point([(left + 1, bottom), (right - 2, bottom), (left + 4, bottom - 1)], fill=RUST_DARK)
         draw.rectangle([left, top, left, top + 2], fill=RUST)
         draw.rectangle([right, top, right, top + 2], fill=RUST)
     else:
         draw.rectangle(box, fill=GOBLIN)
-        draw.rectangle([left, top, left + 1, bottom], fill=GOBLIN_DARK)
+        draw = cv.paint()
         draw.polygon([(left, top + 3), (right, top), (right, bottom), (left, bottom)], fill=HIDE)
         draw.rectangle([left, bottom - 1, right, bottom], fill=HIDE_DARK)
-        draw.point([(left + 3, top + 5), (right - 2, top + 4)], fill=HIDE_DARK)
+        draw.point([(left + 3, top + 5), (right - 2, top + 4), (left + 5, top + 8)], fill=HIDE_DARK)
+        draw.point([(left + 2, top + 7), (right - 3, top + 7)], fill=LEATHER_LIGHT)
 
 
 def limb_colors(kind):
@@ -1008,33 +1472,53 @@ def limb_colors(kind):
     return GOBLIN_DARK, GOBLIN, GOBLIN_DARK, HIDE_DARK
 
 
-def shield(draw, style, facing, x, y):
-    """The shield of the soldier, on its arm: boards, or iron with a crimson boss."""
+def shield(cv, style, facing, x, y):
+    """The shield of the soldier, on its arm: boards with an iron rim, or iron with a crimson boss."""
     iron = style == "iron_shield"
     base, dark, rim = (STEEL, STEEL_DARK, STEEL_LIGHT) if iron else (WOOD, WOOD_DARK, STEEL)
     if facing == SIDE:
+        draw = cv.part(depth=1.5, cast=0)
         draw.rectangle([x - 1, y - 4, x + 1, y + 5], fill=dark)
+        draw = cv.paint()
         draw.line([(x + 1, y - 4), (x + 1, y + 5)], fill=rim)
+        return
+    draw = cv.part(depth=3, cast=1)
+    draw.rounded_rectangle([x - 4, y - 5, x + 4, y + 5], radius=3, fill=base if facing == DOWN else dark)
+    draw = cv.paint()
+    if facing == DOWN and not iron:
+        draw.line([(x - 1, y - 4), (x - 1, y + 4)], fill=WOOD_DARK)
+        draw.line([(x + 2, y - 4), (x + 2, y + 4)], fill=WOOD_DARK)
+    draw.rounded_rectangle([x - 4, y - 5, x + 4, y + 5], radius=3, outline=rim)
+    if facing == DOWN:
+        draw = cv.part(depth=1.5, cast=1)
+        draw.rectangle([x - 1, y - 1, x + 1, y + 1], fill=CRIMSON if iron else GOLD_DARK)
     else:
-        draw.rounded_rectangle([x - 4, y - 5, x + 4, y + 5], radius=3, fill=base if facing == DOWN else dark)
-        draw.rounded_rectangle([x - 4, y - 5, x + 4, y + 5], radius=3, outline=rim)
-        if facing == DOWN:
-            draw.rectangle([x - 1, y - 1, x + 1, y + 1], fill=CRIMSON if iron else GOLD_DARK)
+        draw.line([(x - 2, y), (x + 2, y)], fill=LEATHER_DARK)
 
 
 # The parts of the soldier, each drawn on its own sheet: the game lays them over one another by what is worn.
 BODY, ARMOR, HEAD, SHIELD, WEAPON = "body", "armor", "head", "shield", "weapon"
 
 
-def figure(kind, facing, pose, frame, part=None, style=None):
-    """One frame of a figure standing on the bottom middle of its cell, facing down, right or up. A monster is drawn
-    whole; of the soldier, only the asked part is drawn, in the given style (the item worn)."""
-    body = canvas(CELL)
-    draw = ImageDraw.Draw(body)
-    nowhere = ImageDraw.Draw(canvas(CELL))
+def flash(image):
+    """A figure struck: one pixel in three of its body turns white, its outline kept."""
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            if pixels[x, y][3] == 255 and pixels[x, y] != OUTLINE and (x + y) % 3 == 0:
+                pixels[x, y] = WHITE
+
+
+def figure(kind, facing, pose, frame, part=None, style=None, flat=False):
+    """One frame of a figure standing on the bottom middle of its cell, facing down, right or up: each limb, the
+    body and the head are volumes lit from the top left, the far limbs a shade darker. A monster is drawn whole; of
+    the soldier, only the asked part is drawn, in the given style (the item worn). flat: the figure alone in its
+    flat colors, outlined, to be turned and lit afterwards."""
+    cell = lit(CELL)
+    nowhere = Nowhere()
 
     def on(*parts):
-        return draw if part is None or part in parts else nowhere
+        return cell if part is None or part in parts else nowhere
 
     height = HEIGHTS[kind]
     arm, hand_color, leg, foot = limb_colors(kind)
@@ -1063,105 +1547,119 @@ def figure(kind, facing, pose, frame, part=None, style=None):
         if kind == SOLDIER:
             held(on(WEAPON), style if part == WEAPON else "fist", hand, angle, pose == "attack" and frame == 0)
         else:
-            weapon(draw, kind, hand, angle, length)
+            weapon(cell, kind, hand, angle, length)
 
     def trunk(box):
         if kind == SOLDIER:
             tunic(on(BODY), facing, box)
             if part == ARMOR:
-                armor(draw, style, facing, box)
+                armor(cell, style, facing, box)
         else:
-            torso(draw, kind, facing, box)
+            torso(cell, kind, facing, box)
 
     def skull(x):
         if kind == SOLDIER:
             bare_head(on(BODY), facing, x, top)
             if part == HEAD:
-                helm(draw, facing, x, top)
+                helm(cell, facing, x, top)
         else:
-            head(draw, kind, facing, x, top)
+            head(cell, kind, facing, x, top)
+
+    def limb(left, right, lift, reach, far):
+        draw = on(BODY).part(depth=2, cast=0, shift=-1 if far else 0)
+        draw.rectangle([left, hips, right, FEET - 1 - lift], fill=leg)
+        draw.rectangle([left, FEET - 2 - lift, right + reach, FEET - 1 - lift], fill=foot)
+
+    def fist(target, at):
+        draw = target.part(depth=1.5, cast=0)
+        draw.rectangle([at[0] - 1, at[1] - 1, at[0] + 1, at[1] + 1], fill=hand_color)
 
     if facing == SIDE:
         stride = {0: 4, 2: -4}.get(frame, 0) if pose == "walk" else 0
-        on(BODY).rectangle([cx - 2 - stride, hips, cx + 1 - stride, FEET - 1 - (2 if stride > 0 else 0)], fill=leg)
-        on(BODY).rectangle([cx - 2 - stride, FEET - 2 - (2 if stride > 0 else 0), cx + 2 - stride,
-                            FEET - 1 - (2 if stride > 0 else 0)], fill=foot)
+        limb(cx - 2 - stride, cx + 1 - stride, 2 if stride > 0 else 0, 1, True)
         if part == SHIELD:
-            shield(draw, style, facing, cx + 4, top + 16)
-        on(BODY).rectangle([cx - 2 + stride, hips, cx + 1 + stride, FEET - 1 - (2 if stride < 0 else 0)],
-                           fill=shade(leg, 1.2))
-        on(BODY).rectangle([cx - 2 + stride, FEET - 2 - (2 if stride < 0 else 0), cx + 2 + stride,
-                            FEET - 1 - (2 if stride < 0 else 0)], fill=foot)
+            shield(cell, style, facing, cx + 4, top + 16)
+        limb(cx - 2 + stride, cx + 1 + stride, 2 if stride < 0 else 0, 1, False)
         trunk((cx - 4, top + 11, cx + 3, hips))
         skull(cx - 6)
         reach = 5 if pose == "attack" and frame > 0 else 1
         hand = (cx + reach + 1, top + 17 + raised)
         arms(hand)
-        on(WEAPON).line([(cx, top + 13), hand], fill=arm, width=3)
-        on(WEAPON).rectangle([hand[0] - 1, hand[1] - 1, hand[0] + 1, hand[1] + 1], fill=hand_color)
+        draw = on(WEAPON).part(depth=1.5, cast=1)
+        draw.line([(cx, top + 13), hand], fill=arm, width=3)
+        fist(on(WEAPON), hand)
     else:
         mirror = 1 if facing == DOWN else -1
-        on(BODY).rectangle([cx - 5, hips, cx - 2, FEET - 1 - lift_left], fill=leg)
-        on(BODY).rectangle([cx + 1, hips, cx + 4, FEET - 1 - lift_right], fill=leg)
-        on(BODY).rectangle([cx - 5, FEET - 2 - lift_left, cx - 2, FEET - 1 - lift_left], fill=foot)
-        on(BODY).rectangle([cx + 1, FEET - 2 - lift_right, cx + 4, FEET - 1 - lift_right], fill=foot)
+        limb(cx - 5, cx - 2, lift_left, 0, False)
+        limb(cx + 1, cx + 4, lift_right, 0, True)
         swing = {0: 2, 2: -2}.get(frame, 0) if pose == "walk" else 0
         hand = (cx - 8 * mirror, top + 18 + raised + swing)
         other = (cx + 8 * mirror, top + 18 - swing)
         if facing == UP:
             arms(hand)
-        on(BODY).line([(cx - 6 * mirror, top + 13), hand], fill=arm, width=3)
-        on(BODY).line([(cx + 6 * mirror, top + 13), other], fill=arm, width=3)
+        sides = (((cx - 6 * mirror, top + 13), hand), ((cx + 6 * mirror, top + 13), other))
+        for start, end in sides:
+            draw = on(BODY).part(depth=1.5, cast=0, shift=-1 if start[0] > cx else 0)
+            draw.line([start, end], fill=arm, width=3)
         if part == ARMOR:
-            for start, end in (((cx - 6 * mirror, top + 13), hand), ((cx + 6 * mirror, top + 13), other)):
+            for start, end in sides:
                 elbow = ((start[0] + end[0]) // 2, (start[1] + end[1]) // 2)
+                draw = cell.part(depth=1.5, cast=0, shift=-1 if start[0] > cx else 0)
                 draw.line([start, elbow], fill=sleeve(style), width=3)
         trunk((cx - 6, top + 11, cx + 5, hips))
         skull(cx - 6)
         if part == SHIELD:
-            shield(draw, style, facing, other[0], other[1] - 1)
+            shield(cell, style, facing, other[0], other[1] - 1)
         if facing == DOWN:
             arms(hand)
-        on(WEAPON if facing == DOWN else BODY).rectangle([hand[0] - 1, hand[1] - 1, hand[0] + 1, hand[1] + 1],
-                                                         fill=hand_color)
-        on(BODY).rectangle([other[0] - 1, other[1] - 1, other[0] + 1, other[1] + 1], fill=hand_color)
-    body = outlined(body)
+        fist(on(WEAPON if facing == DOWN else BODY), hand)
+        fist(on(BODY), other)
+    cell.outline(OUTLINE)
+    if flat:
+        return cell.base.copy()
+    body = cell.image()
     if pose == "hurt" and part is None:
-        pixels = body.load()
-        for y in range(CELL):
-            for x in range(CELL):
-                if pixels[x, y][3] != 0 and pixels[x, y] != OUTLINE and (x + y) % 3 == 0:
-                    pixels[x, y] = WHITE
+        flash(body)
     image = canvas(CELL)
     if part in (None, BODY):
-        ImageDraw.Draw(image).ellipse([CENTER - 9, FEET - 4, CENTER + 9, FEET + 2], fill=SHADOW)
+        draw = ImageDraw.Draw(image)
+        draw.ellipse([CENTER - 9, FEET - 4, CENTER + 9, FEET + 2], fill=SHADOW)
+        draw.ellipse([CENTER - 6, FEET - 3, CENTER + 6, FEET + 1], fill=SHADOW[:3] + (124,))
     image.alpha_composite(body)
     return image
+
+
+def lying(standing, angle, center, dead):
+    """A standing figure in flat colors, turned to lie on its back and lit again as one body from the top left; a
+    shade darker once dead."""
+    turned = standing.rotate(angle, resample=Image.NEAREST, center=center)
+    cell = lit(turned.width)
+    cell.stamp(turned, "part", depth=3, cast=0)
+    if dead:
+        cell.shade(lambda x, y: True, -1)
+    return cell.image()
 
 
 def fallen(kind, frame, part=None, style=None):
     """One frame of a figure falling on its back: the standing figure turned by steps, then lying, then fading into
     the ground. The parts of the soldier turn the same way, so they stay over one another."""
-    body = figure(kind, DOWN, "hurt" if frame == 0 else "idle", 0, part, style)
+    body = figure(kind, DOWN, "hurt" if frame == 0 else "idle", 0, part, style, True)
     standing = canvas(CELL)
     standing.paste(body.crop((0, 0, CELL, FEET - 4)), (0, 0))
-    angle = (20, 55, 90, 90)[frame]
-    turned = standing.rotate(angle, resample=Image.NEAREST, center=(CENTER, FEET - 6))
+    turned = lying(standing, (20, 55, 90, 90)[frame], (CENTER, FEET - 6), frame == 3)
+    if frame == 0 and part is None:
+        flash(turned)
     image = canvas(CELL)
     draw = ImageDraw.Draw(image)
     width = (10, 13, 16, 17)[frame]
     whole = part in (None, BODY)
     if whole:
         draw.ellipse([CENTER - width, FEET - 5, CENTER + width - 6, FEET + 2], fill=SHADOW)
-    if frame == 3:
-        if whole:
-            blood = BLOOD if kind != SKELETON else BONE_DARK
-            draw.ellipse([CENTER - 13, FEET - 6, CENTER + 6, FEET + 2], fill=blood[:3] + (150,))
-        pixels = turned.load()
-        for y in range(CELL):
-            for x in range(CELL):
-                if pixels[x, y][3] != 0 and pixels[x, y] != OUTLINE:
-                    pixels[x, y] = shade(pixels[x, y], 0.72)
+    if frame == 3 and whole:
+        blood = BLOOD if kind != SKELETON else BONE_DARK
+        draw.ellipse([CENTER - 13, FEET - 6, CENTER + 6, FEET + 2], fill=blood[:3] + (150,))
+        draw.ellipse([CENTER - 9, FEET - 4, CENTER + 1, FEET], fill=tone(blood, -1)[:3] + (170,))
+        draw.point([(CENTER - 10, FEET - 4), (CENTER - 9, FEET - 5)], fill=tone(blood, 1)[:3] + (190,))
     image.alpha_composite(turned, (0, (0, 2, 4, 4)[frame]))
     return image
 
@@ -1219,13 +1717,19 @@ def character_sheet(kind, comment, templates=None, cell=CELL, pivot=(CENTER, FEE
     return definition
 
 
-SKELETON_TEMPLATES = {"knight": {hexa(RUST): hexa(KNIGHT), hexa(RUST_DARK): hexa(KNIGHT_DARK),
-                                 hexa(BONE): hexa(KNIGHT_LIGHT), hexa(BONE_DARK): hexa(STEEL_DARK)}}
-GOBLIN_TEMPLATES = {"brute": {hexa(GOBLIN): hexa(BRUTE), hexa(GOBLIN_DARK): hexa(BRUTE_DARK),
-                              hexa(GOBLIN_LIGHT): hexa(BRUTE_LIGHT)}}
+def templated(mapping):
+    """The entries of a color template for a sheet lit by the light of the hollow: every shade of each mapped color
+    goes to the same shade of its target."""
+    entries = SHADING.template(GLOOM, {key[:3]: target[:3] for key, target in mapping.items()})
+    return {hexa(source): hexa(target) for source, target in entries.items()}
 
 
-# --- The troll ---------------------------------------------------------------------------------------------------------
+SKELETON_TEMPLATES = {"knight": templated({RUST: KNIGHT, RUST_DARK: KNIGHT_DARK, BONE: KNIGHT_LIGHT,
+                                           BONE_DARK: STEEL_DARK})}
+GOBLIN_TEMPLATES = {"brute": templated({GOBLIN: BRUTE, GOBLIN_DARK: BRUTE_DARK, GOBLIN_LIGHT: BRUTE_LIGHT})}
+
+
+# --- The troll --------------------------------------------------------------------------------------------------------
 
 BIG = 64
 BIG_FEET = 54
@@ -1233,23 +1737,30 @@ BIG_CENTER = 32
 TROLL_KIND = "troll"
 
 
-def club(draw, hand, angle, length):
+def club(cv, hand, angle, length):
     """The club of the troll: a trunk with a knotted head set with stones."""
     radians = math.radians(angle)
     dx, dy = math.cos(radians), -math.sin(radians)
     tip = (hand[0] + dx * length, hand[1] + dy * length)
-    draw.line([(hand[0] - dx * 3, hand[1] - dy * 3), tip], fill=BARK_DARK, width=5)
-    draw.line([hand, tip], fill=BARK, width=3)
+    draw = cv.part(depth=2.5, cast=1)
+    draw.line([(hand[0] - dx * 3, hand[1] - dy * 3), tip], fill=BARK, width=5)
+    draw = cv.paint()
+    draw.line([hand, tip], fill=BARK_DARK, width=1)
     knob = (hand[0] + dx * (length - 3), hand[1] + dy * (length - 3))
+    draw = cv.part(depth=4, cast=1)
     draw.ellipse([knob[0] - 5, knob[1] - 5, knob[0] + 5, knob[1] + 5], fill=BARK)
+    draw = cv.paint()
     draw.ellipse([knob[0] - 3, knob[1] - 4, knob[0] + 2, knob[1] + 1], fill=WOOD)
-    draw.point([(knob[0] - 4, knob[1]), (knob[0] + 3, knob[1] - 3), (knob[0] + 1, knob[1] + 4)], fill=STONE_LIGHT)
+    draw = cv.flat()
+    for x, y in ((knob[0] - 4, knob[1]), (knob[0] + 3, knob[1] - 3), (knob[0] + 1, knob[1] + 4)):
+        draw.point((x, y), fill=STONE_LIGHT)
+        draw.point((x + 1, y + 1), fill=STONE_DARK)
 
 
-def troll(facing, pose, frame):
-    """One frame of the troll, in a cell of 64 by 64: a hunched giant with long arms, tusks and a club."""
-    body = canvas(BIG)
-    draw = ImageDraw.Draw(body)
+def troll(facing, pose, frame, flat=False):
+    """One frame of the troll, in a cell of 64 by 64: a hunched giant with long arms, tusks and a club, its bulk lit
+    from the top left. flat: the troll alone in its flat colors, outlined, to be turned and lit afterwards."""
+    cell = lit(BIG)
     bob = 1 if (pose == "idle" and frame == 1) or (pose == "walk" and frame % 2 == 1) else 0
     lean = {"attack": (-2, 3, 1)[frame] if pose == "attack" else 0, "hurt": -3}.get(pose, 0)
     dx = lean if facing == SIDE else 0
@@ -1267,101 +1778,135 @@ def troll(facing, pose, frame):
         length += 3 if frame == 1 else 0
         raised = (-8, -2, 3)[frame] if facing != UP else (-5, -10, -13)[frame]
     foot = shade(TROLL_DARK, 0.8)
+
+    def limb(left, right, lift, back, reach, far):
+        draw = cell.part(depth=3, cast=0, shift=-1 if far else 0)
+        draw.rectangle([left, hips, right, BIG_FEET - 1 - lift], fill=TROLL_DARK)
+        draw.rectangle([left - back, BIG_FEET - 3 - lift, right + reach, BIG_FEET - 1 - lift], fill=foot)
+        draw = cell.flat()
+        draw.point([(right + reach, BIG_FEET - 1 - lift), (right + reach - 2, BIG_FEET - 1 - lift)], fill=BONE_DARK)
+
+    def cloth(left, right):
+        draw = cell.part(depth=2, cast=1)
+        draw.rectangle([left, hips - 1, right, hips + 4], fill=HIDE)
+        draw = cell.paint()
+        draw.line([(left, hips + 4), (right, hips + 4)], fill=HIDE_DARK)
+        draw.point([(left + 3, hips + 1), (right - 4, hips + 2), (left + 8, hips + 3)], fill=HIDE_DARK)
+        draw.point((left + 6, hips), fill=LEATHER_LIGHT)
+
+    def paw(at):
+        draw = cell.part(depth=3, cast=0)
+        draw.ellipse([at[0] - 3, at[1] - 3, at[0] + 3, at[1] + 3], fill=TROLL)
+
     if facing == SIDE:
         stride = {0: 5, 2: -5}.get(frame, 0) if pose == "walk" else 0
-        far = 3 if stride > 0 else 0
-        near = 3 if stride < 0 else 0
-        draw.rectangle([cx - 4 - stride, hips, cx + 2 - stride, BIG_FEET - 1 - far], fill=TROLL_DARK)
-        draw.rectangle([cx - 4 - stride, BIG_FEET - 3 - far, cx + 5 - stride, BIG_FEET - 1 - far], fill=foot)
-        draw.rectangle([cx - 4 + stride, hips, cx + 2 + stride, BIG_FEET - 1 - near], fill=TROLL)
-        draw.rectangle([cx - 4 + stride, BIG_FEET - 3 - near, cx + 5 + stride, BIG_FEET - 1 - near], fill=foot)
+        limb(cx - 4 - stride, cx + 2 - stride, 3 if stride > 0 else 0, 0, 3, True)
+        limb(cx - 4 + stride, cx + 2 + stride, 3 if stride < 0 else 0, 0, 3, False)
+        draw = cell.part(depth=7, cast=1)
         draw.ellipse([cx - 11, top + 10, cx + 8, hips + 4], fill=TROLL)
-        draw.chord([cx - 11, top + 10, cx + 8, hips + 4], 110, 250, fill=TROLL_DARK)
+        draw = cell.paint()
         draw.ellipse([cx - 2, top + 18, cx + 8, hips + 1], fill=TROLL_LIGHT)
-        draw.rectangle([cx - 8, hips - 1, cx + 6, hips + 4], fill=HIDE)
-        draw.line([(cx - 8, hips + 4), (cx + 6, hips + 4)], fill=HIDE_DARK)
+        draw.point([(cx - 7, top + 16), (cx - 8, top + 22), (cx - 5, top + 27), (cx - 6, top + 19)], fill=TROLL_DARK)
+        cloth(cx - 8, cx + 6)
+        draw = cell.part(depth=2, cast=0)
         draw.polygon([(cx - 2, top + 5), (cx - 7, top + 2), (cx - 1, top + 9)], fill=TROLL_DARK)
+        draw = cell.part(depth=6, cast=2)
         draw.ellipse([cx - 3, top + 1, cx + 11, top + 14], fill=TROLL)
-        draw.line([(cx + 2, top + 2), (cx + 7, top + 2)], fill=TROLL_LIGHT)
+        draw = cell.paint()
         draw.line([(cx + 4, top + 5), (cx + 10, top + 6)], fill=TROLL_DARK, width=2)
+        draw.point([(cx, top + 4), (cx + 1, top + 9)], fill=TROLL_DARK)
+        draw = cell.flat()
         draw.rectangle([cx + 7, top + 7, cx + 8, top + 8], fill=YELLOW)
-        draw.line([(cx + 5, top + 11), (cx + 10, top + 11)], fill=OUTLINE)
+        draw.point((cx + 8, top + 8), fill=INK)
+        draw.line([(cx + 5, top + 11), (cx + 10, top + 11)], fill=INK)
         draw.rectangle([cx + 8, top + 9, cx + 9, top + 11], fill=BONE_LIGHT)
+        draw.point((cx + 9, top + 11), fill=BONE_DARK)
         reach = 9 if pose == "attack" and frame > 0 else 3
         hand = (cx + reach, top + 28 + raised)
-        club(draw, hand, angle, length)
+        club(cell, hand, angle, length)
+        draw = cell.part(depth=3, cast=1)
         draw.line([(cx - 1, top + 15), hand], fill=TROLL_DARK, width=6)
-        draw.ellipse([hand[0] - 3, hand[1] - 3, hand[0] + 3, hand[1] + 3], fill=TROLL)
+        paw(hand)
     else:
         mirror = 1 if facing == DOWN else -1
-        draw.rectangle([cx - 9, hips, cx - 3, BIG_FEET - 1 - lift_left], fill=TROLL_DARK)
-        draw.rectangle([cx + 2, hips, cx + 8, BIG_FEET - 1 - lift_right], fill=TROLL_DARK)
-        draw.rectangle([cx - 10, BIG_FEET - 3 - lift_left, cx - 3, BIG_FEET - 1 - lift_left], fill=foot)
-        draw.rectangle([cx + 2, BIG_FEET - 3 - lift_right, cx + 9, BIG_FEET - 1 - lift_right], fill=foot)
+        limb(cx - 9, cx - 3, lift_left, 1, 0, False)
+        limb(cx + 2, cx + 8, lift_right, 0, 1, True)
         swing = {0: 3, 2: -3}.get(frame, 0) if pose == "walk" else 0
         hand = (cx - 15 * mirror, top + 30 + raised + swing)
         other = (cx + 15 * mirror, top + 30 - swing)
         if facing == UP:
-            club(draw, hand, angle, length)
-        draw.line([(cx - 11 * mirror, top + 15), hand], fill=TROLL_DARK, width=6)
-        draw.line([(cx + 11 * mirror, top + 15), other], fill=TROLL_DARK, width=6)
+            club(cell, hand, angle, length)
+        for start, end in (((cx - 11 * mirror, top + 15), hand), ((cx + 11 * mirror, top + 15), other)):
+            draw = cell.part(depth=3, cast=0, shift=-1 if start[0] > cx else 0)
+            draw.line([start, end], fill=TROLL_DARK, width=6)
+        draw = cell.part(depth=8, cast=1)
         draw.ellipse([cx - 13, top + 9, cx + 12, hips + 4], fill=TROLL)
-        draw.chord([cx - 13, top + 9, cx + 12, hips + 4], 100, 200, fill=TROLL_DARK)
+        draw = cell.paint()
         if facing == DOWN:
             draw.ellipse([cx - 7, top + 18, cx + 6, hips + 2], fill=TROLL_LIGHT)
             draw.point((cx, hips - 3), fill=TROLL_DARK)
+            draw.line([(cx - 6, top + 16), (cx - 2, top + 17)], fill=TROLL_DARK)
+            draw.line([(cx + 1, top + 17), (cx + 5, top + 16)], fill=TROLL_DARK)
         else:
             draw.line([(cx, top + 14), (cx, hips - 2)], fill=TROLL_DARK)
-            draw.line([(cx - 5, top + 18), (cx - 5, hips - 5)], fill=TROLL_LIGHT)
-        draw.rectangle([cx - 10, hips - 1, cx + 9, hips + 4], fill=HIDE)
-        draw.line([(cx - 10, hips + 4), (cx + 9, hips + 4)], fill=HIDE_DARK)
+            draw.point([(cx - 6, top + 19), (cx + 5, top + 22), (cx - 4, top + 25), (cx + 7, top + 17)],
+                       fill=TROLL_DARK)
+        cloth(cx - 10, cx + 9)
+        draw = cell.part(depth=2, cast=0)
         draw.polygon([(cx - 6, top + 5), (cx - 12, top + 2), (cx - 6, top + 9)], fill=TROLL_DARK)
         draw.polygon([(cx + 5, top + 5), (cx + 11, top + 2), (cx + 5, top + 9)], fill=TROLL_DARK)
+        draw = cell.part(depth=6, cast=2)
         draw.ellipse([cx - 7, top, cx + 6, top + 13], fill=TROLL)
-        draw.line([(cx - 3, top + 1), (cx + 2, top + 1)], fill=TROLL_LIGHT)
         if facing == DOWN:
+            draw = cell.paint()
             draw.line([(cx - 5, top + 5), (cx + 4, top + 5)], fill=TROLL_DARK, width=2)
+            draw.point([(cx - 1, top + 9), (cx, top + 9)], fill=TROLL_DARK)
+            draw = cell.flat()
             draw.rectangle([cx - 5, top + 7, cx - 3, top + 8], fill=YELLOW)
             draw.rectangle([cx + 2, top + 7, cx + 4, top + 8], fill=YELLOW)
-            draw.point([(cx - 4, top + 8), (cx + 3, top + 8)], fill=OUTLINE)
-            draw.line([(cx - 4, top + 11), (cx + 3, top + 11)], fill=OUTLINE)
+            draw.point([(cx - 4, top + 8), (cx + 3, top + 8)], fill=INK)
+            draw.line([(cx - 4, top + 11), (cx + 3, top + 11)], fill=INK)
             draw.rectangle([cx - 5, top + 9, cx - 4, top + 11], fill=BONE_LIGHT)
             draw.rectangle([cx + 3, top + 9, cx + 4, top + 11], fill=BONE_LIGHT)
-            club(draw, hand, angle, length)
+            draw.point([(cx - 4, top + 11), (cx + 4, top + 11)], fill=BONE_DARK)
+            club(cell, hand, angle, length)
         else:
+            draw = cell.paint()
             draw.line([(cx - 2, top + 4), (cx + 1, top + 4)], fill=TROLL_DARK)
-        draw.ellipse([hand[0] - 3, hand[1] - 3, hand[0] + 3, hand[1] + 3], fill=TROLL)
-        draw.ellipse([other[0] - 3, other[1] - 3, other[0] + 3, other[1] + 3], fill=TROLL)
-    body = outlined(body)
+            draw.point([(cx - 4, top + 8), (cx + 3, top + 7)], fill=TROLL_DARK)
+        paw(hand)
+        paw(other)
+    cell.outline(OUTLINE)
+    if flat:
+        return cell.base.copy()
+    body = cell.image()
     if pose == "hurt":
-        pixels = body.load()
-        for y in range(BIG):
-            for x in range(BIG):
-                if pixels[x, y][3] != 0 and pixels[x, y] != OUTLINE and (x + y) % 3 == 0:
-                    pixels[x, y] = WHITE
+        flash(body)
     image = canvas(BIG)
-    ImageDraw.Draw(image).ellipse([BIG_CENTER - 15, BIG_FEET - 6, BIG_CENTER + 15, BIG_FEET + 4], fill=SHADOW)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse([BIG_CENTER - 15, BIG_FEET - 6, BIG_CENTER + 15, BIG_FEET + 4], fill=SHADOW)
+    draw.ellipse([BIG_CENTER - 11, BIG_FEET - 4, BIG_CENTER + 11, BIG_FEET + 2], fill=SHADOW[:3] + (124,))
     image.alpha_composite(body)
     return image
 
 
 def troll_fallen(frame):
     """One frame of the troll falling on its back, as the smaller figures do."""
-    body = troll(DOWN, "hurt" if frame == 0 else "idle", 0)
+    body = troll(DOWN, "hurt" if frame == 0 else "idle", 0, True)
     standing = canvas(BIG)
     standing.paste(body.crop((0, 0, BIG, BIG_FEET - 6)), (0, 0))
-    turned = standing.rotate((20, 55, 90, 90)[frame], resample=Image.NEAREST, center=(BIG_CENTER, BIG_FEET - 9))
+    turned = lying(standing, (20, 55, 90, 90)[frame], (BIG_CENTER, BIG_FEET - 9), frame == 3)
+    if frame == 0:
+        flash(turned)
     image = canvas(BIG)
     draw = ImageDraw.Draw(image)
     width = (15, 19, 23, 24)[frame]
     draw.ellipse([BIG_CENTER - width, BIG_FEET - 7, BIG_CENTER + width - 8, BIG_FEET + 4], fill=SHADOW)
     if frame == 3:
         draw.ellipse([BIG_CENTER - 19, BIG_FEET - 8, BIG_CENTER + 8, BIG_FEET + 4], fill=BLOOD[:3] + (150,))
-        pixels = turned.load()
-        for y in range(BIG):
-            for x in range(BIG):
-                if pixels[x, y][3] != 0 and pixels[x, y] != OUTLINE:
-                    pixels[x, y] = shade(pixels[x, y], 0.72)
+        draw.ellipse([BIG_CENTER - 14, BIG_FEET - 5, BIG_CENTER + 2, BIG_FEET + 1], fill=tone(BLOOD, -1)[:3] + (170,))
+        draw.point([(BIG_CENTER - 15, BIG_FEET - 5), (BIG_CENTER - 14, BIG_FEET - 6)],
+                   fill=tone(BLOOD, 1)[:3] + (190,))
     image.alpha_composite(turned, (0, (0, 3, 6, 6)[frame]))
     return image
 
@@ -1388,42 +1933,59 @@ SHADOW_WIDTH, SHADOW_HEIGHT = 64, 32
 
 
 def tree(variant, dead):
-    """A tree standing on the bottom middle of its cell of 64 by 96: its trunk, then leaves or bare branches. The
-    game draws it among the walkers by its foot, so one walks behind its top and in front of its trunk."""
-    image = canvas(TREE_WIDTH, TREE_HEIGHT)
-    draw = ImageDraw.Draw(image)
+    """A tree standing on the bottom middle of its cell of 64 by 96: its trunk and roots, then clumps of leaves that
+    drop their shadow on one another and on the trunk, or bare branches. The game draws it among the walkers by its
+    foot, so one walks behind its top and in front of its trunk."""
+    cell = lit(TREE_WIDTH, TREE_HEIGHT)
     cx = TREE_WIDTH // 2
     lean = (-2, 2)[variant]
-    draw.polygon([(cx - 4, TREE_FOOT), (cx - 3 + lean, 40), (cx + 3 + lean, 40), (cx + 4, TREE_FOOT)], fill=BARK)
-    draw.polygon([(cx - 4, TREE_FOOT), (cx - 3 + lean, 40), (cx - 1 + lean, 40), (cx - 2, TREE_FOOT)],
-                 fill=BARK_DARK)
-    draw.line([(cx + 2, 48), (cx + 2, TREE_FOOT - 4)], fill=WOOD)
-    draw.polygon([(cx - 4, TREE_FOOT - 5), (cx - 10, TREE_FOOT + 3), (cx - 3, TREE_FOOT + 1)], fill=BARK_DARK)
+    draw = cell.part(depth=2, cast=0)
+    draw.polygon([(cx - 4, TREE_FOOT - 5), (cx - 10, TREE_FOOT + 3), (cx - 3, TREE_FOOT + 1)], fill=BARK)
     draw.polygon([(cx + 4, TREE_FOOT - 5), (cx + 10, TREE_FOOT + 3), (cx + 3, TREE_FOOT + 1)], fill=BARK)
+    draw = cell.part(depth=4, cast=0)
+    draw.polygon([(cx - 4, TREE_FOOT), (cx - 3 + lean, 40), (cx + 3 + lean, 40), (cx + 4, TREE_FOOT)], fill=BARK)
+    draw = cell.paint()
+    for x, top, bottom in ((cx - 2, 46, 60), (cx + 1, 52, 72), (cx - 1, 66, 84), (cx + 2, 76, 86), (cx, 42, 50)):
+        draw.line([(x, top), (x, bottom)], fill=BARK_DARK)
     draw.point([(cx, 58), (cx - 1, 70), (cx + 1, 79)], fill=BARK_DARK)
+    draw.point([(cx + 1, 62), (cx - 2, 75), (cx + 2, 48)], fill=WOOD)
+    draw.point([(cx - 4, TREE_FOOT - 2), (cx - 5, TREE_FOOT - 1), (cx - 3, TREE_FOOT - 4), (cx + 5, TREE_FOOT)],
+               fill=LEAF)
     if dead:
         crown = (cx + lean * 2, 12)
-        draw.line([(cx + lean, 42), crown], fill=BARK, width=4)
-        draw.line([(cx + lean - 1, 42), (crown[0] - 1, crown[1])], fill=BARK_DARK)
+        draw = cell.part(depth=2, cast=0)
+        draw.line([(cx + lean, 42), (TREE_WIDTH - crown[0], crown[1]) if variant else crown], fill=BARK, width=4)
         limbs = (((cx, 50), (cx - 16, 34)), ((cx + lean, 44), (cx + 17, 28)), ((cx + lean, 34), (cx - 13, 18)),
                  ((cx + lean * 2, 26), (cx + 13, 10)), ((cx - 16, 34), (cx - 24, 32)), ((cx + 17, 28), (cx + 24, 30)),
                  ((cx - 13, 18), (cx - 18, 9)), ((cx + 13, 10), (cx + 20, 6)), (crown, (cx + lean * 2 - 5, 3)),
                  ((cx - 9, 41), (cx - 12, 30)), ((cx + 10, 35), (cx + 15, 22)))
         if variant:
             limbs = tuple(((TREE_WIDTH - a, b), (TREE_WIDTH - c, d)) for (a, b), (c, d) in limbs)
-        for index, (start, end) in enumerate(limbs):
-            draw.line([start, end], fill=BARK if index % 2 else BARK_DARK, width=2 if index < 4 else 1)
+        for start, end in limbs[:4]:
+            draw = cell.part(depth=1.5, cast=1)
+            draw.line([start, end], fill=BARK, width=2)
+        draw = cell.flat()
+        for index, (start, end) in enumerate(limbs[4:]):
+            draw.line([start, end], fill=BARK if index % 2 else BARK_DARK, width=1)
     else:
         blobs = ((-15, 42, 15), (15, 41, 15), (0, 47, 15), (lean, 29, 21), (-11, 23, 14), (11, 24, 14))
+        draw = cell.part(depth=7, cast=3)
         for ox, oy, radius in blobs:
             draw.ellipse([cx + ox - radius, oy - radius, cx + ox + radius, oy + radius], fill=LEAF_DARK)
         for ox, oy, radius in blobs:
+            draw = cell.part(depth=6, cast=2)
             draw.ellipse([cx + ox - radius + 2, oy - radius + 1, cx + ox + radius - 3, oy + radius - 5], fill=LEAF)
+        draw = cell.paint()
         for ox, oy, radius in blobs[3:]:
             draw.ellipse([cx + ox - radius + 4, oy - radius + 3, cx + ox + 1, oy - 1], fill=LEAF_LIGHT)
             draw.ellipse([cx + ox - radius + 7, oy - radius + 6, cx + ox + 3, oy + 2], fill=LEAF)
-        speckle(image, 9 + variant, [LEAF_LIGHT, LEAF_DARK, LEAF_DARK], 0.14, (0, 0, TREE_WIDTH, 62))
-    return outlined(image)
+        rng = random.Random(90 + variant)
+        for _ in range(9):
+            x, y = cx + rng.randrange(-22, 23), rng.randrange(14, 54)
+            draw.point((x, y), fill=GRASS_DRY if rng.random() < 0.6 else RUST)
+        cell.grain(9 + variant, 0.14, 2, 1, (0, 0, TREE_WIDTH, 62), [LEAF, LEAF_DARK, LEAF_LIGHT])
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def trees():
@@ -1434,27 +1996,6 @@ def trees():
     return image
 
 
-def barrel(broken):
-    """A barrel standing, or its staves and hoops once broken."""
-    image = canvas(TILE)
-    draw = ImageDraw.Draw(image)
-    if broken:
-        for start, end in (((6, 26), (13, 21)), ((12, 28), (20, 26)), ((18, 23), (26, 27)), ((9, 22), (11, 28))):
-            draw.line([start, end], fill=WOOD, width=3)
-            draw.line([start, end], fill=WOOD_DARK)
-        draw.arc([10, 20, 22, 28], 160, 380, fill=STEEL_DARK, width=2)
-        draw.point([(7, 24), (24, 22), (16, 29)], fill=WOOD_LIGHT)
-    else:
-        draw.rounded_rectangle([8, 8, 23, 28], radius=4, fill=WOOD)
-        draw.rectangle([8, 12, 23, 13], fill=STEEL_DARK)
-        draw.rectangle([8, 22, 23, 23], fill=STEEL_DARK)
-        draw.line([(12, 9), (12, 27)], fill=WOOD_DARK)
-        draw.line([(19, 9), (19, 27)], fill=WOOD_DARK)
-        draw.ellipse([9, 6, 22, 12], fill=WOOD_LIGHT)
-        draw.ellipse([11, 7, 20, 11], fill=WOOD_DARK)
-    return outlined(image)
-
-
 def props():
     """The small props: the barrel, then what is left of it."""
     image = canvas(2 * TILE, TILE)
@@ -1463,14 +2004,29 @@ def props():
     return image
 
 
+HOT = (255, 244, 204, 255)
+
+
 def fire(frame):
-    """One frame of a fire burning on charred beams, in a cell of 32 by 48."""
+    """One frame of a fire burning on charred beams, in a cell of 32 by 48: tongues from dark red to a white heart,
+    their glow around them and on the ground, the beams lit from above, and sparks."""
     image = canvas(FIRE_WIDTH, FIRE_HEIGHT)
     draw = ImageDraw.Draw(image)
+    draw.ellipse([0, FIRE_FOOT - 8, 31, FIRE_FOOT + 5], fill=FLAME[:3] + (34,))
     draw.ellipse([3, FIRE_FOOT - 6, 28, FIRE_FOOT + 4], fill=(20, 16, 16, 190))
+    draw.ellipse([8, FIRE_FOOT - 4, 23, FIRE_FOOT + 2], fill=(52, 26, 20, 210))
+    glow = canvas(FIRE_WIDTH, FIRE_HEIGHT)
+    glow_draw = ImageDraw.Draw(glow)
+    lick = (frame % 2) * 2
+    glow_draw.ellipse([3, FIRE_FOOT - 30 - lick, 28, FIRE_FOOT + 1], fill=FLAME_DARK[:3] + (40,))
+    glow_draw.ellipse([6, FIRE_FOOT - 24 - lick, 25, FIRE_FOOT], fill=FLAME[:3] + (56,))
+    image.alpha_composite(glow)
+    draw = ImageDraw.Draw(image)
     draw.line([(6, FIRE_FOOT + 1), (25, FIRE_FOOT - 3)], fill=BARK_DARK, width=3)
+    draw.line([(6, FIRE_FOOT), (25, FIRE_FOOT - 4)], fill=EMBER)
     draw.line([(7, FIRE_FOOT - 3), (26, FIRE_FOOT + 1)], fill=CAVITY, width=3)
-    for color, scale in ((FLAME_DARK, 1.0), (FLAME, 0.7), (FLAME_LIGHT, 0.4)):
+    draw.line([(7, FIRE_FOOT - 4), (26, FIRE_FOOT)], fill=FLAME_DARK)
+    for color, scale in ((FLAME_DARK, 1.0), (FLAME, 0.7), (FLAME_LIGHT, 0.4), (HOT, 0.2)):
         for tongue in range(3):
             base = 10 + tongue * 6 + (frame + tongue) % 2
             height = (20, 30, 24, 16)[(tongue + frame) % 4] * scale
@@ -1479,10 +2035,12 @@ def fire(frame):
             draw.polygon([(base - half, FIRE_FOOT - 1), (tip, FIRE_FOOT - 1 - height), (base + half, FIRE_FOOT - 1)],
                          fill=color)
         draw.ellipse([8 + (1 - scale) * 7, FIRE_FOOT - 1 - 9 * scale, 24 - (1 - scale) * 7, FIRE_FOOT + 1], fill=color)
-    for index in range(3):
-        x = 9 + (index * 7 + frame * 3) % 15
-        y = FIRE_FOOT - 30 - (index * 5 + frame * 4) % 11
+    for index in range(5):
+        x = 8 + (index * 7 + frame * 3) % 17
+        y = FIRE_FOOT - 28 - (index * 5 + frame * 4) % 13
         draw.point((x, y), fill=FLAME_LIGHT if (index + frame) % 2 else FLAME)
+        if index % 2:
+            draw.point((x, y + 1), fill=FLAME_DARK[:3] + (150,))
     return image
 
 
@@ -1495,19 +2053,22 @@ def fires():
 
 
 def shadows():
-    """The shadows laid on the ground under what stands on it: wide for a tree, then for a barrel, then small."""
+    """The shadows laid on the ground under what stands on it: wide for a tree, then for a barrel, then small; soft
+    at their rim, and thrown a little down and right, away from the light."""
     image = canvas(3 * SHADOW_WIDTH, SHADOW_HEIGHT)
     draw = ImageDraw.Draw(image)
-    for index, (half_width, half_height) in enumerate(((28, 11), (14, 6), (8, 4))):
-        cx, cy = index * SHADOW_WIDTH + SHADOW_WIDTH // 2, SHADOW_HEIGHT // 2
-        draw.ellipse([cx - half_width, cy - half_height, cx + half_width, cy + half_height], fill=(14, 12, 16, 44))
-        draw.ellipse([cx - half_width + 3, cy - half_height + 2, cx + half_width - 3, cy + half_height - 2],
-                     fill=(14, 12, 16, 84))
+    for index, (half_width, half_height) in enumerate(((27, 11), (14, 6), (8, 4))):
+        cx, cy = index * SHADOW_WIDTH + SHADOW_WIDTH // 2 + (3, 2, 1)[index], SHADOW_HEIGHT // 2 + 1
+        for inset, alpha in ((0, 30), (2, 58), (4, 88)):
+            if half_height - inset // 2 > 0:
+                draw.ellipse([cx - half_width + inset, cy - half_height + inset // 2, cx + half_width - inset,
+                              cy + half_height - inset // 2], fill=(14, 12, 16, alpha))
     return image
 
 
 def ripples():
-    """The shimmer of the water, four frames of 32 by 32 drawn over each water tile: short glints that drift."""
+    """The shimmer of the water, four frames of 32 by 32 drawn over each water tile: short glints that drift, each
+    with a spark at its head and a dim wake under it."""
     image = canvas(4 * TILE, TILE)
     draw = ImageDraw.Draw(image)
     glints = ((9, 10, 5), (17, 15, 4), (11, 21, 6), (19, 24, 3))
@@ -1519,7 +2080,9 @@ def ripples():
             left = frame * TILE + x + shift
             alpha = (170, 120, 70)[shift]
             draw.line([(left, y), (left + length - shift, y)], fill=FOAM[:3] + (alpha,))
-            draw.point((left + 1, y + 1), fill=WATER_LIGHT[:3] + (alpha,))
+            draw.line([(left + 1, y + 1), (left + length - shift, y + 1)], fill=WATER_LIGHT[:3] + (alpha * 2 // 3,))
+            if shift == 0:
+                draw.point((left, y), fill=(220, 236, 236, 210))
     return image
 
 
@@ -1556,68 +2119,90 @@ EFFECT = 32
 
 
 def slash(frame):
-    """The trail of a swing toward the right: an arc opening, then fading."""
+    """The trail of a swing toward the right: an arc opening, then fading, cold at its rim and white at its heart,
+    with sparks at its head."""
     image = canvas(EFFECT)
     draw = ImageDraw.Draw(image)
     start, end = ((-70, -10), (-60, 50), (10, 70))[frame]
     alpha = (230, 255, 130)[frame]
-    for width, color in ((5, (150, 160, 180, alpha // 2)), (3, (226, 232, 240, alpha)), (1, (255, 255, 255, alpha))):
+    for width, color in ((6, (96, 120, 176, alpha // 3)), (5, (150, 160, 180, alpha // 2)),
+                         (3, (226, 232, 240, alpha)), (1, (255, 255, 255, alpha))):
         draw.arc([-6, 2, 28, 30], start, end, fill=color, width=width)
+    head = math.radians(end)
+    x, y = 11 + 17 * math.cos(head), 16 + 14 * math.sin(head)
+    for dx, dy in ((2, -2), (-1, 3), (3, 2)):
+        draw.point((x + dx, y + dy), fill=(255, 250, 220, alpha))
     return image
 
 
 def puff(frame, color):
-    """The mark of a blow: shards flying apart."""
+    """The mark of a blow: shards flying apart, each lit on its upper left corner, around a flash."""
     image = canvas(EFFECT)
     draw = ImageDraw.Draw(image)
     radius = (4, 8, 11, 13)[frame]
     alpha = (255, 235, 180, 110)[frame]
+    if frame == 0:
+        draw.ellipse([10, 10, 22, 22], fill=color[:3] + (110,))
+        draw.ellipse([12, 12, 20, 20], fill=(255, 255, 255, 230))
     for index in range(7):
         angle = math.tau * index / 7 + 0.4
-        x, y = 16 + radius * math.cos(angle), 16 + radius * math.sin(angle) + frame
+        x, y = int(16 + radius * math.cos(angle)), int(16 + radius * math.sin(angle) + frame)
         size = 2 if frame < 2 else 1
         draw.rectangle([x - size, y - size, x + size - 1, y + size - 1], fill=color[:3] + (alpha,))
-    if frame == 0:
-        draw.ellipse([12, 12, 20, 20], fill=(255, 255, 255, 230))
+        draw.point((x - size, y - size), fill=tone(color, 2)[:3] + (alpha,))
+        if size > 1:
+            draw.point((x + size - 1, y + size - 1), fill=tone(color, -2)[:3] + (alpha,))
     return image
 
 
 def glint(frame):
-    """The glint of an item on the ground: a star growing and shrinking."""
+    """The glint of an item on the ground: a star growing and shrinking in a faint golden halo."""
     image = canvas(EFFECT)
     draw = ImageDraw.Draw(image)
     size = (2, 5, 7, 4)[frame]
+    draw.ellipse([16 - size, 16 - size, 16 + size, 16 + size], fill=(255, 220, 130, 40))
     draw.line([(16 - size, 16), (16 + size, 16)], fill=(255, 250, 210, 255))
     draw.line([(16, 16 - size), (16, 16 + size)], fill=(255, 250, 210, 255))
+    reach = size // 2
+    for step in range(1, reach + 1):
+        for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            draw.point((16 + dx * step, 16 + dy * step), fill=(255, 236, 170, 200))
+    draw.point([(16 - size, 16), (16 + size, 16), (16, 16 - size), (16, 16 + size)], fill=(255, 226, 150, 170))
     draw.point((16, 16), fill=WHITE)
     return image
 
 
 def missile(bolt):
     """An arrow or a crossbow bolt flying to the right."""
-    image = canvas(EFFECT)
-    draw = ImageDraw.Draw(image)
+    cell = lit(EFFECT)
+    draw = cell.part(depth=1.5, cast=0)
     if bolt:
         draw.line([(10, 16), (21, 16)], fill=WOOD_DARK, width=2)
         draw.polygon([(21, 13), (26, 16), (21, 19)], fill=STEEL)
+        draw = cell.flat()
         draw.line([(9, 14), (12, 16), (9, 18)], fill=LEATHER_LIGHT)
     else:
         draw.line([(6, 16), (23, 16)], fill=WOOD_LIGHT)
         draw.polygon([(23, 14), (27, 16), (23, 18)], fill=STEEL_LIGHT)
+        draw = cell.flat()
         draw.line([(5, 14), (8, 16), (5, 18)], fill=BONE)
-        draw.line([(7, 14), (10, 16), (7, 18)], fill=BONE)
-    return outlined(image)
+        draw.line([(7, 14), (10, 16), (7, 18)], fill=BONE_DARK)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def leaf(frame):
-    """A dead leaf turning in the wind."""
+    """A dead leaf turning in the wind: its half toward the light is paler, with its vein and its stalk."""
     image = canvas(EFFECT)
     draw = ImageDraw.Draw(image)
     color = (RUST, GRASS_DRY, RUST_DARK, GRASS_DRY)[frame]
     shape = (((11, 16), (16, 12), (21, 16), (16, 19)), ((12, 12), (18, 13), (20, 20), (14, 18)),
              ((16, 11), (19, 16), (16, 21), (13, 16)), ((12, 19), (14, 13), (20, 12), (18, 18)))[frame]
-    draw.polygon(shape, fill=shade(color, 1.25))
-    draw.line([shape[0], shape[2]], fill=shade(color, 0.8))
+    draw.polygon(shape, fill=tone(color, -1))
+    draw.polygon([shape[0], shape[1], shape[2]], fill=tone(color, 1))
+    draw.line([shape[0], shape[2]], fill=tone(color, -2))
+    draw.point(shape[1], fill=tone(color, 2))
+    draw.point((shape[2][0] + 1, shape[2][1] + 1), fill=tone(color, -2))
     return image
 
 
@@ -1655,198 +2240,293 @@ def effects_sheet():
 
 
 def blade_icon(width, height, blade, edge, guard, length, broad=False):
-    """A sword standing in its cells, the point up."""
-    image = canvas(width, height)
-    draw = ImageDraw.Draw(image)
+    """A sword standing in its cells, the point up: a blade in two faces, its guard, its bound grip and its
+    pommel."""
+    cell = lit(width, height)
     cx = width // 2
     top = height - 14 - length
     half = 3 if broad else 2
+    draw = cell.part(depth=half + 0.5, cast=0)
     draw.polygon([(cx, top), (cx + half, top + 5), (cx + half, height - 15), (cx - half, height - 15),
                   (cx - half, top + 5)], fill=blade)
+    draw = cell.paint()
     draw.line([(cx, top + 2), (cx, height - 16)], fill=edge)
-    draw.line([(cx - half, top + 5), (cx - half, height - 15)], fill=edge)
-    draw.rectangle([cx - 7, height - 15, cx + 7, height - 13], fill=guard)
+    if not broad:
+        draw.point([(cx + half, top + 14), (cx - half, top + 27), (cx + 1, top + 20), (cx - 1, top + 33)], fill=edge)
+    draw = cell.part(depth=1.5, cast=0)
     draw.rectangle([cx - 1, height - 13, cx + 1, height - 6], fill=LEATHER)
-    draw.point([(cx, height - 11), (cx, height - 8)], fill=LEATHER_DARK)
+    draw = cell.paint()
+    for y in (height - 12, height - 10, height - 8):
+        draw.point([(cx - 1, y), (cx, y)], fill=LEATHER_DARK)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.rectangle([cx - 7, height - 15, cx + 7, height - 13], fill=guard)
+    draw = cell.part(depth=2.5, cast=0)
     draw.ellipse([cx - 2, height - 6, cx + 2, height - 2], fill=guard)
-    return outlined(image)
+    cell.outline(OUTLINE)
+    return cell.image()
+
+
+def haft(cell, box, grip):
+    """The wooden haft of a weapon and the leather bound around its grip."""
+    draw = cell.part(depth=2, cast=0)
+    draw.rectangle(box, fill=WOOD)
+    draw = cell.paint()
+    draw.line([(box[0] + 1, box[1] + 6), (box[0] + 1, box[3] - 8)], fill=WOOD_DARK)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.rectangle(grip, fill=LEATHER)
+    draw = cell.paint()
+    for y in range(grip[1] + 1, grip[3], 2):
+        draw.line([(grip[0], y), (grip[2], y)], fill=LEATHER_DARK)
 
 
 def axe_icon(great=False):
     """An axe with two heads: 2 by 3 cells; the great axe is wider and ends in a spike."""
-    image = canvas(2 * SLOT, 3 * SLOT)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle([22, 6, 25, 66], fill=WOOD)
-    draw.line([(22, 6), (22, 66)], fill=WOOD_DARK)
-    draw.rectangle([21, 50, 26, 60], fill=LEATHER)
+    cell = lit(2 * SLOT, 3 * SLOT)
+    haft(cell, [22, 6, 25, 66], [21, 50, 26, 60])
     left, right = ([1, 2, 43, 44], [5, 2, 47, 44]) if great else ([4, 4, 40, 40], [8, 4, 44, 40])
+    draw = cell.part(depth=5, cast=0)
     draw.pieslice(left, 110, 250, fill=STEEL)
-    draw.pieslice(right, -70, 70, fill=STEEL)
+    draw = cell.paint()
     draw.arc(left, 110, 250, fill=STEEL_LIGHT, width=2)
+    draw = cell.part(depth=5, cast=0)
+    draw.pieslice(right, -70, 70, fill=STEEL)
+    draw = cell.paint()
     draw.arc(right, -70, 70, fill=STEEL_LIGHT, width=2)
+    draw = cell.part(depth=2, cast=1)
     draw.rectangle([20, 14, 27, 30], fill=STEEL_DARK)
+    draw = cell.flat()
     draw.point([(23, 18), (23, 26)], fill=STEEL_LIGHT)
+    draw.point([(24, 19), (24, 27)], fill=CAVITY)
     if great:
+        draw = cell.part(depth=1.5, cast=0)
         draw.polygon([(21, 6), (23, 0), (26, 6)], fill=STEEL_LIGHT)
+        draw = cell.part(depth=1.5, cast=0)
         draw.rectangle([21, 62, 26, 66], fill=GOLD_DARK)
-    return outlined(image)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def hatchet_icon():
     """The hatchet: 1 by 3 cells, one small head."""
-    image = canvas(SLOT, 3 * SLOT)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle([9, 12, 11, 66], fill=WOOD)
-    draw.line([(9, 12), (9, 66)], fill=WOOD_DARK)
-    draw.rectangle([8, 54, 12, 62], fill=LEATHER)
+    cell = lit(SLOT, 3 * SLOT)
+    haft(cell, [9, 12, 11, 66], [8, 54, 12, 62])
+    draw = cell.part(depth=4, cast=0)
     draw.polygon([(11, 10), (20, 7), (21, 26), (11, 22)], fill=STEEL)
+    draw = cell.paint()
     draw.line([(20, 7), (21, 26)], fill=STEEL_LIGHT, width=2)
+    draw = cell.part(depth=1.5, cast=1)
     draw.rectangle([7, 12, 12, 20], fill=STEEL_DARK)
-    return outlined(image)
+    draw = cell.flat()
+    draw.point((9, 16), fill=STEEL_LIGHT)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def bow_icon():
     """The bow: 1 by 3 cells."""
-    image = canvas(SLOT, 3 * SLOT)
-    draw = ImageDraw.Draw(image)
-    draw.arc([-10, 4, 18, 68], -78, 78, fill=WOOD, width=3)
-    draw.arc([-10, 4, 18, 68], -78, 78, fill=WOOD_LIGHT, width=1)
+    cell = lit(SLOT, 3 * SLOT)
+    draw = cell.flat()
     draw.line([(6, 6), (6, 66)], fill=BONE_DARK)
+    draw = cell.part(depth=1.5, cast=0)
+    draw.arc([-10, 4, 18, 68], -78, 78, fill=WOOD, width=3)
+    draw = cell.part(depth=1.5, cast=0)
     draw.rectangle([15, 31, 18, 41], fill=LEATHER)
-    return outlined(image)
+    draw = cell.paint()
+    for y in (33, 36, 39):
+        draw.line([(15, y), (18, y)], fill=LEATHER_DARK)
+    draw = cell.flat()
+    draw.point([(6, 6), (6, 66)], fill=BONE)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def crossbow_icon():
     """The crossbow: 2 by 2 cells."""
-    image = canvas(2 * SLOT)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle([21, 6, 26, 42], fill=WOOD)
-    draw.line([(21, 6), (21, 42)], fill=WOOD_DARK)
-    draw.rectangle([20, 34, 27, 43], fill=LEATHER)
-    draw.arc([4, 6, 43, 30], 190, 350, fill=STEEL_DARK, width=3)
-    draw.arc([4, 6, 43, 30], 190, 350, fill=STEEL, width=1)
+    cell = lit(2 * SLOT)
+    draw = cell.flat()
     draw.line([(5, 16), (23, 26), (42, 16)], fill=BONE_DARK)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.arc([4, 6, 43, 30], 190, 350, fill=STEEL_DARK, width=3)
+    draw = cell.paint()
+    draw.arc([4, 6, 43, 30], 190, 350, fill=STEEL, width=1)
+    draw = cell.part(depth=2.5, cast=0)
+    draw.rectangle([21, 6, 26, 42], fill=WOOD)
+    draw = cell.paint()
+    draw.line([(22, 26), (22, 33)], fill=WOOD_DARK)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.rectangle([20, 34, 27, 43], fill=LEATHER)
+    draw = cell.paint()
+    for y in (36, 39, 42):
+        draw.line([(20, y), (27, y)], fill=LEATHER_DARK)
+    draw = cell.part(depth=1.5, cast=1)
     draw.rectangle([22, 9, 25, 24], fill=STEEL_LIGHT)
     draw.polygon([(22, 9), (24, 4), (25, 9)], fill=STEEL_LIGHT)
+    draw = cell.part(depth=1.5, cast=0)
     draw.rectangle([22, 28, 25, 30], fill=GOLD_DARK)
-    return outlined(image)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def quiver_icon(bolts):
     """A bundle of arrows, or of shorter and thicker bolts: one cell."""
-    image = canvas(SLOT)
-    draw = ImageDraw.Draw(image)
+    cell = lit(SLOT)
     for offset in (0, 4, 8):
+        draw = cell.part(depth=1.5, cast=1)
         if bolts:
             draw.line([(5 + offset, 18), (13 + offset, 7)], fill=WOOD_DARK, width=2)
             draw.polygon([(12 + offset, 5), (16 + offset, 4), (15 + offset, 9)], fill=STEEL)
+            draw = cell.flat()
             draw.line([(4 + offset, 17), (7 + offset, 20)], fill=LEATHER_LIGHT)
         else:
             draw.line([(3 + offset, 20), (14 + offset, 5)], fill=WOOD_LIGHT)
             draw.polygon([(13 + offset, 3), (17 + offset, 2), (16 + offset, 7)], fill=STEEL_LIGHT)
+            draw = cell.flat()
             draw.line([(2 + offset, 18), (5 + offset, 21)], fill=BONE)
+    draw = cell.part(depth=1.5, cast=1)
     draw.line([(6, 14), (18, 14)], fill=LEATHER, width=2)
-    return outlined(image)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def shield_icon(iron):
-    """A shield: 2 by 2 cells, wood or iron."""
-    image = canvas(2 * SLOT)
-    draw = ImageDraw.Draw(image)
-    base, dark, rim = (STEEL, STEEL_DARK, STEEL_LIGHT) if iron else (WOOD, WOOD_DARK, STEEL)
-    draw.polygon([(6, 6), (41, 6), (41, 26), (24, 43), (6, 26)], fill=base)
-    draw.polygon([(24, 6), (41, 6), (41, 26), (24, 43)], fill=dark)
-    draw.line([(6, 6), (41, 6), (41, 26), (24, 43), (6, 26), (6, 6)], fill=rim, width=2)
+    """A shield: 2 by 2 cells, boards bound in iron around a boss, or iron with a crimson device."""
+    cell = lit(2 * SLOT)
+    base, rim = (STEEL, STEEL_LIGHT) if iron else (WOOD, STEEL)
+    shape = [(6, 6), (41, 6), (41, 26), (24, 43), (6, 26)]
+    draw = cell.part(depth=7, cast=0)
+    draw.polygon(shape, fill=base)
+    draw = cell.paint()
+    if not iron:
+        for x in (15, 24, 32):
+            draw.line([(x, 8), (x, 40 - abs(x - 24))], fill=WOOD_DARK)
+        draw.point([(10, 14), (19, 22), (28, 12), (36, 20), (20, 33)], fill=WOOD_DARK)
+    draw.line(shape + [(6, 6)], fill=rim, width=2)
+    draw = cell.flat()
+    draw.point([(8, 8), (39, 8), (8, 24), (39, 24), (24, 40)], fill=CAVITY)
     if iron:
+        draw = cell.part(depth=3, cast=1)
         draw.polygon([(24, 12), (31, 20), (24, 34), (17, 20)], fill=CRIMSON)
-        draw.polygon([(24, 12), (31, 20), (24, 34)], fill=CRIMSON_DARK)
+        draw = cell.flat()
+        draw.point([(24, 19), (24, 20), (23, 20), (25, 20), (24, 21)], fill=GOLD)
     else:
-        for x in (15, 32):
-            draw.line([(x, 8), (x, 32)], fill=WOOD_DARK if x < 24 else BARK_DARK)
+        draw = cell.part(depth=3, cast=1)
         draw.ellipse([20, 17, 28, 25], fill=STEEL_DARK)
+        draw = cell.flat()
         draw.point((23, 20), fill=STEEL_LIGHT)
-    return outlined(image)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def armor_icon(mail):
-    """A body armor: 2 by 3 cells, leather or mail."""
-    image = canvas(2 * SLOT, 3 * SLOT)
-    draw = ImageDraw.Draw(image)
+    """A body armor: 2 by 3 cells, studded leather with its lacing, or mail with a belt."""
+    cell = lit(2 * SLOT, 3 * SLOT)
     base, dark, light = (STEEL, STEEL_DARK, STEEL_LIGHT) if mail else (LEATHER, LEATHER_DARK, LEATHER_LIGHT)
+    draw = cell.part(depth=7, cast=0)
     draw.polygon([(12, 10), (19, 6), (29, 6), (36, 10), (44, 16), (40, 28), (36, 26), (36, 62), (12, 62), (12, 26),
                   (8, 28), (4, 16)], fill=base)
-    draw.polygon([(24, 6), (29, 6), (36, 10), (44, 16), (40, 28), (36, 26), (36, 62), (24, 62)], fill=dark)
     draw.chord([18, 0, 30, 12], 0, 180, fill=CLEAR)
-    draw.line([(12, 26), (12, 62)], fill=light)
+    cell.commit()
+    solid = cell.base.load()
+    draw = cell.paint()
+    draw.line([(12, 26), (14, 20)], fill=dark)
+    draw.line([(36, 26), (34, 20)], fill=dark)
     if mail:
-        pixels = image.load()
-        for y in range(12, 60, 2):
-            for x in range(13 + (y // 2) % 2 * 2, 36, 4):
-                if pixels[x, y][3] != 0:
-                    pixels[x, y] = STEEL_LIGHT
+        for y in range(8, 62, 2):
+            for x in range(5 + (y // 2) % 2 * 2, 44, 4):
+                if solid[x, y][3] != 0:
+                    draw.point((x, y), fill=light)
+                    if solid[x + 1, y + 1][3] != 0:
+                        draw.point((x + 1, y + 1), fill=dark)
         draw.rectangle([12, 44, 36, 47], fill=LEATHER_DARK)
+        draw = cell.part(depth=1.5, cast=1)
         draw.rectangle([22, 43, 26, 48], fill=GOLD_DARK)
     else:
         draw.rectangle([12, 44, 36, 47], fill=BARK_DARK)
-        draw.rectangle([22, 43, 26, 48], fill=STEEL)
+        draw.line([(19, 8), (24, 14), (29, 8)], fill=dark)
         for y in (18, 26, 34):
             draw.point([(22, y), (26, y)], fill=LEATHER_LIGHT)
             draw.line([(22, y + 1), (26, y + 3)], fill=BARK_DARK)
-    return outlined(image)
+        draw.point([(15, 30), (15, 40), (33, 30), (33, 40), (15, 54), (33, 54), (8, 18), (40, 18)], fill=light)
+        draw.line([(13, 58), (35, 58)], fill=dark)
+        draw = cell.part(depth=1.5, cast=1)
+        draw.rectangle([22, 43, 26, 48], fill=STEEL)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def helm_icon():
-    """The iron helm: 2 by 2 cells."""
-    image = canvas(2 * SLOT)
-    draw = ImageDraw.Draw(image)
-    draw.chord([8, 6, 40, 46], 180, 360, fill=STEEL)
-    draw.rectangle([8, 26, 40, 34], fill=STEEL)
-    draw.chord([24, 6, 40, 46], 270, 360, fill=STEEL_DARK)
-    draw.rectangle([28, 26, 40, 34], fill=STEEL_DARK)
-    draw.rectangle([6, 24, 42, 27], fill=STEEL_LIGHT)
-    draw.rectangle([22, 24, 26, 40], fill=STEEL_LIGHT)
-    draw.rectangle([12, 29, 20, 31], fill=CAVITY)
-    draw.rectangle([28, 29, 36, 31], fill=CAVITY)
-    draw.polygon([(22, 6), (26, 6), (25, 1), (23, 1)], fill=CRIMSON)
+    """The iron helm: 2 by 2 cells, its dome, its brim and nasal, its cheek guards and its crimson crest."""
+    cell = lit(2 * SLOT)
+    draw = cell.part(depth=2, cast=0)
     draw.rectangle([8, 34, 14, 40], fill=STEEL_DARK)
     draw.rectangle([34, 34, 40, 40], fill=STEEL_DARK)
-    return outlined(image)
+    draw = cell.part(depth=8, cast=0)
+    draw.chord([8, 6, 40, 46], 180, 360, fill=STEEL)
+    draw.rectangle([8, 26, 40, 34], fill=STEEL)
+    draw = cell.paint()
+    draw.line([(24, 8), (24, 23)], fill=STEEL_DARK)
+    draw = cell.flat()
+    draw.rectangle([12, 29, 20, 31], fill=CAVITY)
+    draw.rectangle([28, 29, 36, 31], fill=CAVITY)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.rectangle([6, 24, 42, 27], fill=STEEL_LIGHT)
+    draw.rectangle([22, 24, 26, 40], fill=STEEL_LIGHT)
+    draw = cell.flat()
+    draw.point([(9, 26), (16, 26), (32, 26), (39, 26)], fill=STEEL_DARK)
+    draw = cell.part(depth=1.5, cast=0)
+    draw.polygon([(22, 6), (26, 6), (25, 1), (23, 1)], fill=CRIMSON)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def flask_icon(liquid, light):
-    """A flask: one cell."""
-    image = canvas(SLOT)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle([10, 3, 13, 5], fill=WOOD_LIGHT)
+    """A flask: one cell; the glass rounds around its liquid, with a glint and bubbles."""
+    cell = lit(SLOT)
+    draw = cell.part(depth=1.5, cast=0)
     draw.rectangle([10, 6, 13, 10], fill=GLASS)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.rectangle([10, 3, 13, 5], fill=WOOD_LIGHT)
+    draw = cell.part(depth=6, cast=0)
     draw.ellipse([5, 8, 18, 21], fill=GLASS)
+    draw = cell.paint()
     draw.chord([6, 9, 17, 20], -20, 200, fill=liquid)
     draw.rectangle([7, 13, 16, 14], fill=liquid)
-    draw.point([(8, 12), (9, 11)], fill=WHITE)
-    draw.point([(12, 16), (14, 15)], fill=light)
-    return outlined(image)
+    draw.line([(7, 12), (16, 12)], fill=light)
+    draw = cell.flat()
+    draw.point([(8, 11), (9, 10)], fill=WHITE)
+    draw.point([(12, 16), (14, 15), (10, 18)], fill=light)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def gold_icon():
-    """Gold coins: one cell."""
-    image = canvas(SLOT)
-    draw = ImageDraw.Draw(image)
+    """Gold coins: one cell; each coin has its thickness, its face and its mark."""
+    cell = lit(SLOT)
     for x, y in ((5, 13), (12, 14), (8, 8)):
+        draw = cell.part(depth=1.5, cast=1)
         draw.ellipse([x, y, x + 8, y + 6], fill=GOLD_DARK)
+        draw = cell.part(depth=2, cast=0)
         draw.ellipse([x, y - 1, x + 8, y + 5], fill=GOLD)
-        draw.line([(x + 2, y + 1), (x + 5, y + 1)], fill=GOLD_LIGHT)
-    return outlined(image)
+        draw = cell.paint()
+        draw.line([(x + 3, y + 3), (x + 5, y + 3)], fill=GOLD_DARK)
+        draw = cell.flat()
+        draw.line([(x + 2, y), (x + 4, y)], fill=GOLD_LIGHT)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def bone_icon():
     """An old bone: one cell."""
-    image = canvas(SLOT)
-    draw = ImageDraw.Draw(image)
+    cell = lit(SLOT)
+    draw = cell.part(depth=2, cast=0)
     draw.line([(7, 16), (16, 7)], fill=BONE, width=3)
     for x, y in ((5, 15), (7, 18), (15, 5), (18, 7)):
         draw.ellipse([x - 2, y - 2, x + 2, y + 2], fill=BONE)
-    draw.line([(8, 17), (17, 8)], fill=BONE_DARK)
-    return outlined(image)
+    draw = cell.paint()
+    draw.line([(10, 15), (15, 10)], fill=BONE_DARK)
+    draw.point([(6, 17), (17, 6)], fill=BONE_DARK)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 RUSTY_SWORD, IRON_SWORD, BATTLE_AXE = "rusty_sword", "iron_sword", "battle_axe"
@@ -1875,7 +2555,7 @@ LOOT = 20
 
 def loot(icons):
     """The items lying on the ground, one cell of 20 by 20 each in the order of the catalog: the icon of the item
-    made smaller, the long ones laid on their side."""
+    made smaller, the long ones laid on their side, over its shadow."""
     image = sheet(len(ITEM_ORDER), 1, LOOT)
     for index, name in enumerate(ITEM_ORDER):
         icon = icons[name]
@@ -1886,7 +2566,9 @@ def loot(icons):
         scale = min((LOOT - 2) / icon.width, (LOOT - 2) / icon.height, 1.0)
         small = icon.resize((max(1, round(icon.width * scale)), max(1, round(icon.height * scale))), Image.NEAREST)
         cell = canvas(LOOT)
-        ImageDraw.Draw(cell).ellipse([2, LOOT - 6, LOOT - 3, LOOT - 1], fill=SHADOW)
+        draw = ImageDraw.Draw(cell)
+        draw.ellipse([2, LOOT - 6, LOOT - 2, LOOT - 1], fill=SHADOW[:3] + (60,))
+        draw.ellipse([4, LOOT - 5, LOOT - 3, LOOT - 2], fill=SHADOW)
         cell.alpha_composite(small, ((LOOT - small.width) // 2, LOOT - 2 - small.height))
         paste(image, index, cell, len(ITEM_ORDER))
     return image
@@ -1895,93 +2577,149 @@ def loot(icons):
 def icons():
     """The display icons, 16 by 16: heart, bolt, clock, skull, coin, bag."""
     image = sheet(6, 1, 16)
-    heart = canvas(16)
-    draw = ImageDraw.Draw(heart)
+    heart = lit(16)
+    draw = heart.part(depth=3, cast=0)
     draw.polygon([(2, 6), (4, 3), (7, 4), (8, 6), (9, 4), (12, 3), (14, 6), (13, 9), (8, 14), (3, 9)], fill=POTION)
+    draw = heart.flat()
     draw.point([(4, 5), (5, 4)], fill=POTION_LIGHT)
-    paste(image, 0, outlined(heart), 6)
-    bolt = canvas(16)
-    ImageDraw.Draw(bolt).polygon([(9, 1), (4, 9), (7, 9), (6, 14), (12, 6), (9, 6)], fill=DRAUGHT_LIGHT)
-    paste(image, 1, outlined(bolt), 6)
-    clock = canvas(16)
-    draw = ImageDraw.Draw(clock)
-    draw.ellipse([2, 2, 13, 13], fill=BONE)
-    draw.line([(8, 8), (8, 4)], fill=OUTLINE)
-    draw.line([(8, 8), (10, 9)], fill=OUTLINE)
-    paste(image, 2, outlined(clock), 6)
-    skull = canvas(16)
-    draw = ImageDraw.Draw(skull)
+    heart.outline(OUTLINE)
+    paste(image, 0, heart.image(), 6)
+    bolt = lit(16)
+    draw = bolt.part(depth=2, cast=0)
+    draw.polygon([(9, 1), (4, 9), (7, 9), (6, 14), (12, 6), (9, 6)], fill=DRAUGHT_LIGHT)
+    bolt.outline(OUTLINE)
+    paste(image, 1, bolt.image(), 6)
+    clock = lit(16)
+    draw = clock.part(depth=2, cast=0)
+    draw.ellipse([2, 2, 13, 13], fill=BONE_DARK)
+    draw = clock.paint()
+    draw.ellipse([3, 3, 12, 12], fill=BONE)
+    draw.point([(8, 3), (12, 8), (8, 12), (3, 8)], fill=BONE_DARK)
+    draw = clock.flat()
+    draw.line([(8, 8), (8, 4)], fill=INK)
+    draw.line([(8, 8), (10, 9)], fill=INK)
+    clock.outline(OUTLINE)
+    paste(image, 2, clock.image(), 6)
+    skull = lit(16)
+    draw = skull.part(depth=4, cast=0)
     draw.ellipse([2, 2, 13, 11], fill=BONE)
     draw.rectangle([5, 10, 10, 13], fill=BONE)
+    draw = skull.flat()
     draw.rectangle([4, 6, 6, 8], fill=CAVITY)
     draw.rectangle([9, 6, 11, 8], fill=CAVITY)
-    draw.point([(6, 12), (8, 12)], fill=CAVITY)
-    paste(image, 3, outlined(skull), 6)
-    coin = canvas(16)
-    draw = ImageDraw.Draw(coin)
+    draw.point([(6, 12), (8, 12), (7, 9)], fill=CAVITY)
+    skull.outline(OUTLINE)
+    paste(image, 3, skull.image(), 6)
+    coin = lit(16)
+    draw = coin.part(depth=3, cast=0)
     draw.ellipse([3, 3, 12, 12], fill=GOLD)
-    draw.arc([3, 3, 12, 12], 20, 200, fill=GOLD_DARK)
-    draw.line([(7, 5), (7, 10)], fill=GOLD_DARK)
-    draw.point((5, 5), fill=GOLD_LIGHT)
-    paste(image, 4, outlined(coin), 6)
+    draw = coin.paint()
+    draw.ellipse([5, 5, 10, 10], outline=GOLD_DARK)
+    draw.line([(7, 6), (7, 9)], fill=GOLD_DARK)
+    draw = coin.flat()
+    draw.point([(5, 5), (6, 4)], fill=GOLD_LIGHT)
+    coin.outline(OUTLINE)
+    paste(image, 4, coin.image(), 6)
     paste(image, 5, bag(16), 6)
     return image
 
 
 def bag(size):
-    """A leather bag."""
-    image = canvas(size)
-    draw = ImageDraw.Draw(image)
+    """A leather bag: its strap, its body, its flap and its clasp."""
+    cell = lit(size)
     k = size / 16.0
-    draw.rounded_rectangle([2 * k, 5 * k, 13 * k, 14 * k], radius=int(3 * k), fill=LEATHER)
-    draw.rectangle([2 * k, 5 * k, 13 * k, 8 * k], fill=LEATHER_LIGHT)
+    draw = cell.part(depth=1.5, cast=0)
     draw.arc([5 * k, 1 * k, 10 * k, 8 * k], 180, 360, fill=LEATHER_DARK, width=max(1, int(k)))
-    draw.rectangle([7 * k, 7 * k, 8 * k, 10 * k], fill=GOLD)
+    draw = cell.part(depth=3 * k, cast=0)
+    draw.rounded_rectangle([2 * k, 5 * k, 13 * k, 14 * k], radius=int(3 * k), fill=LEATHER)
+    draw = cell.paint()
+    draw.rectangle([2 * k, 5 * k, 13 * k, 8 * k], fill=LEATHER_LIGHT)
     draw.line([(2 * k, 8 * k), (13 * k, 8 * k)], fill=LEATHER_DARK)
-    return outlined(image)
+    draw.point([(4 * k, 11 * k), (11 * k, 12 * k)], fill=LEATHER_DARK)
+    draw = cell.part(depth=1.5, cast=1)
+    draw.rectangle([7 * k, 7 * k, 8 * k, 10 * k], fill=GOLD)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def frame(width, height, light=PANEL_EDGE, base=PANEL, dark=PANEL_DARK):
-    """A panel: a dark board in a worn frame."""
+    """A panel: a dark board sunk in a worn frame. The frame is lit along its top and left sides and shaded along
+    the others; it drops its shadow on the board, whose grain runs across; a brass stud holds each corner."""
     image = canvas(width, height, dark)
+    pixels = image.load()
+    rng = random.Random(width * 31 + height)
+    for y in range(1, height - 1):
+        for x in range(1, width - 1):
+            ring = min(x, y, width - 1 - x, height - 1 - y)
+            near = min(x, y) < min(width - 1 - x, height - 1 - y) or (min(x, y) == ring and ring < 3
+                                                                      and x + y < min(width, height))
+            if ring == 1:
+                color = tone(light, 1 if near else -1)
+            elif ring == 2:
+                color = tone(PANEL_LIGHT, 0 if near else -1)
+            elif ring == 3:
+                color = tone(base, -2 if near else 1)
+            elif ring == 4 and near:
+                color = tone(base, -1)
+            else:
+                color = base
+                roll = rng.random()
+                if roll < 0.04:
+                    color = PANEL_DARK
+                elif roll < 0.08:
+                    color = shade(base, 1.12)
+            pixels[x, y] = color
+    for y in range(7, height - 6, 5):
+        start = 6 + rng.randrange(8)
+        for x in range(start, width - 6):
+            if rng.random() < 0.82 and (x // 16 + y) % 3:
+                pixels[x, y] = tone(base, -1)
     draw = ImageDraw.Draw(image)
-    draw.rectangle([1, 1, width - 2, height - 2], fill=light)
-    draw.rectangle([2, 2, width - 3, height - 3], fill=PANEL_LIGHT)
-    draw.rectangle([3, 3, width - 4, height - 4], fill=base)
-    speckle(image, width * 31 + height, [PANEL_DARK, shade(base, 1.12)], 0.05, (3, 3, width - 3, height - 3))
     for x, y in ((3, 3), (width - 5, 3), (3, height - 5), (width - 5, height - 5)):
         draw.rectangle([x, y, x + 1, y + 1], fill=GOLD_DARK)
+        draw.point((x, y), fill=GOLD)
+        draw.point((x + 1, y + 1), fill=tone(GOLD_DARK, -2))
     return image
 
 
 def recess(image, box):
-    """A hollow in a panel, for a slot."""
+    """A hollow in a panel, for a slot: dark along its top and left sides, where its rim drops a shadow, and lit
+    along its bottom and right ones."""
     draw = ImageDraw.Draw(image)
     left, top, right, bottom = box
     draw.rectangle([left - 1, top - 1, right + 1, bottom + 1], fill=PANEL_LIGHT)
     draw.rectangle([left - 1, top - 1, right, bottom], fill=OUTLINE)
     draw.rectangle([left, top, right, bottom], fill=PANEL_DARK)
+    draw.line([(left, top), (right, top)], fill=tone(PANEL_DARK, -2))
+    draw.line([(left, top), (left, bottom)], fill=tone(PANEL_DARK, -2))
+    draw.line([(left + 1, top + 1), (right, top + 1)], fill=tone(PANEL_DARK, -1))
+    draw.line([(left + 1, top + 1), (left + 1, bottom)], fill=tone(PANEL_DARK, -1))
+    draw.point((right + 1, bottom + 1), fill=PANEL_EDGE)
 
 
 def label(image, text, x, y, color=PANEL_EDGE):
-    """Writes a small label with the glyphs of the font, without outline."""
+    """Writes a small label with the glyphs of the font, without outline, over its shadow."""
     pixels = image.load()
-    for character in text:
-        rows = RALLY.FONT[character].split(" ")
-        for row, line in enumerate(rows):
-            for column, value in enumerate(line):
-                if value == "#":
-                    pixels[x + column, y + row] = color
-        x += 6
+    for ink, offset in ((PANEL_DARK, 1), (color, 0)):
+        left = x
+        for character in text:
+            rows = RALLY.FONT[character].split(" ")
+            for row, line in enumerate(rows):
+                for column, value in enumerate(line):
+                    if value == "#":
+                        pixels[left + column + offset, y + row + offset] = ink
+            left += 6
 
 
 def button(image, box, text):
-    """A button drawn on a panel."""
+    """A button drawn on a panel, standing out of it: lit along its top and left sides."""
     draw = ImageDraw.Draw(image)
     left, top, right, bottom = box
     draw.rectangle([left, top, right, bottom], fill=OUTLINE)
-    draw.rectangle([left + 1, top + 1, right - 1, bottom - 1], fill=PANEL_LIGHT)
-    draw.rectangle([left + 2, top + 2, right - 1, bottom - 1], fill=shade(PANEL_LIGHT, 0.8))
+    draw.rectangle([left + 1, top + 1, right - 1, bottom - 1], fill=tone(PANEL_LIGHT, -1))
+    draw.rectangle([left + 1, top + 1, right - 2, bottom - 2], fill=PANEL_EDGE)
+    draw.rectangle([left + 2, top + 2, right - 2, bottom - 2], fill=PANEL_LIGHT)
+    draw.rectangle([left + 2, bottom - 4, right - 2, bottom - 2], fill=shade(PANEL_LIGHT, 0.88))
     label(image, text, left + (right - left + 1 - len(text) * 6) // 2 + 1, top + (bottom - top - 6) // 2, BONE)
 
 
@@ -1996,7 +2734,8 @@ BELT_WIDTH, BELT_HEIGHT = 112, 40
 
 
 def backpack_panel():
-    """The backpack panel: the four equipment slots, the grid of 8 by 5 cells and two buttons."""
+    """The backpack panel: the four equipment slots, each with the faint shape of what it takes, the grid of 8 by 5
+    cells and two buttons."""
     image = frame(BACKPACK_WIDTH, BACKPACK_HEIGHT)
     label(image, "EQUIPMENT", 12, 8)
     label(image, "BACKPACK", 12, 130)
@@ -2009,7 +2748,8 @@ def backpack_panel():
         for py in range(ghost.height):
             for px in range(ghost.width):
                 if pixels[px, py][3] != 0:
-                    pixels[px, py] = shade(PANEL, 1.25)
+                    rim = px == 0 or py == 0 or pixels[px - 1, py][3] == 0 or pixels[px, py - 1][3] == 0
+                    pixels[px, py] = shade(PANEL, 1.45 if rim else 1.25)
         image.alpha_composite(ghost, (x + (width - ghost.width) // 2, y + (height - ghost.height) // 2))
     gx, gy = BACKPACK_GRID
     recess(image, (gx, gy, gx + BACKPACK_COLUMNS * SLOT - 1, gy + BACKPACK_ROWS * SLOT - 1))
@@ -2033,96 +2773,232 @@ def bag_panel():
 
 
 def cell():
-    """A cell of a grid."""
+    """A cell of a grid: a shallow hollow, dark along its top and left sides, lit along the others."""
     image = canvas(SLOT, color=PANEL_DARK)
     draw = ImageDraw.Draw(image)
-    draw.rectangle([0, 0, SLOT - 1, SLOT - 1], outline=(52, 42, 44, 255))
-    draw.point([(1, 1), (SLOT - 2, SLOT - 2)], fill=(60, 50, 50, 255))
+    edge = (52, 42, 44, 255)
+    draw.rectangle([0, 0, SLOT - 1, SLOT - 1], outline=edge)
+    draw.line([(1, 1), (SLOT - 2, 1)], fill=tone(PANEL_DARK, -2))
+    draw.line([(1, 1), (1, SLOT - 2)], fill=tone(PANEL_DARK, -2))
+    draw.line([(2, SLOT - 2), (SLOT - 2, SLOT - 2)], fill=(40, 32, 36, 255))
+    draw.line([(SLOT - 2, 2), (SLOT - 2, SLOT - 2)], fill=(40, 32, 36, 255))
+    draw.line([(0, SLOT - 1), (SLOT - 1, SLOT - 1)], fill=tone(edge, 1))
+    draw.line([(SLOT - 1, 0), (SLOT - 1, SLOT - 1)], fill=tone(edge, 1))
+    draw.point([(0, 0), (SLOT - 1, SLOT - 1)], fill=(60, 50, 50, 255))
     return image
 
 
 def bars():
-    """The frame of a gauge of the display, 104 by 12: the game fills it with a tinted bar."""
+    """The frame of a gauge of the display, 104 by 12, lit along its top and left sides, with a brass cap at each
+    end: the game fills its hollow with a tinted bar."""
     image = canvas(104, 12, OUTLINE)
     draw = ImageDraw.Draw(image)
-    draw.rectangle([1, 1, 102, 10], fill=PANEL_EDGE)
+    draw.rectangle([1, 1, 102, 10], fill=tone(PANEL_EDGE, -1))
+    draw.line([(1, 1), (102, 1)], fill=tone(PANEL_EDGE, 1))
+    draw.line([(1, 1), (1, 10)], fill=tone(PANEL_EDGE, 1))
+    draw.point([(1, 1), (102, 1)], fill=GOLD)
+    draw.point([(1, 10), (102, 10)], fill=GOLD_DARK)
     draw.rectangle([2, 2, 101, 9], fill=PANEL_DARK)
+    draw.line([(2, 2), (101, 2)], fill=tone(PANEL_DARK, -2))
+    draw.line([(2, 2), (2, 9)], fill=tone(PANEL_DARK, -2))
     return image
 
 
 def big_text(text, scale, top_color, bottom_color):
-    """A line of large letters from the glyphs of the font, with a vertical gradient and an outline."""
+    """A line of large letters from the glyphs of the font, with a vertical gradient and an outline: each letter is
+    cut like a stone, lit along its top and left edges, shaded along the others, and its stain drips unevenly."""
     width = len(text) * 6 * scale
     image = canvas(width + 4, 7 * scale + 4)
     draw = ImageDraw.Draw(image)
+    rng = random.Random(len(text) * 97 + scale)
     for index, character in enumerate(text):
         rows = RALLY.FONT[character].split(" ")
         for row, line in enumerate(rows):
-            ratio = row / 6.0
-            color = tuple(int(top_color[i] * (1 - ratio) + bottom_color[i] * ratio) for i in range(3)) + (255,)
             for column, value in enumerate(line):
                 if value == "#":
                     x, y = 2 + (index * 6 + column) * scale, 2 + row * scale
-                    draw.rectangle([x, y, x + scale - 1, y + scale - 1], fill=color)
-    image = outlined(outlined(image))
-    return image
+                    drip = rng.randrange(-scale, scale + 1) / (6.0 * scale)
+                    for step in range(scale):
+                        ratio = min(1.0, max(0.0, (row + step / scale) / 6.5 + drip))
+                        ratio = ratio * ratio
+                        color = tuple(int(top_color[i] * (1 - ratio) + bottom_color[i] * ratio) for i in range(3))
+                        draw.line([(x, y + step), (x + scale - 1, y + step)], fill=color + (255,))
+    source = image.copy().load()
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            if source[x, y][3] == 0:
+                continue
+            lit_edge = source[x - 1, y][3] == 0 or source[x, y - 1][3] == 0
+            dark_edge = source[x + 1, y][3] == 0 or source[x, y + 1][3] == 0
+            deep_edge = source[x + 2, y][3] == 0 or source[x, y + 2][3] == 0
+            if lit_edge:
+                pixels[x, y] = tone(source[x, y], 2)
+            elif dark_edge:
+                pixels[x, y] = tone(source[x, y], -2)
+            elif deep_edge:
+                pixels[x, y] = tone(source[x, y], -1)
+    cell = lit(image.width, image.height)
+    cell.stamp(image, "flat")
+    cell.outline(OUTLINE)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def title():
     """The title: GRIM HOLLOW in bone letters stained at the bottom."""
-    return big_text("GRIM HOLLOW", 6, BONE_LIGHT, (150, 60, 60, 255))
+    return big_text("GRIM HOLLOW", 6, BONE_LIGHT, (150, 50, 54, 255))
+
+
+MOON = (492, 74)
+
+
+def skyline(seed, base, swell, ripple):
+    """The top of a line of hills at each column of the menu picture."""
+    rng = random.Random(seed)
+    phase, other = rng.uniform(0, 6), rng.uniform(0, 6)
+    return [base + int(swell * math.sin(x / 70.0 + phase) + ripple * math.sin(x / 23.0 + other)) for x in range(WIDTH)]
+
+
+def moonlit(image, mask, color, rim, reach=2):
+    """Paints the pixels of a mask in a dark color, with a pale rim where they face the moon: on their upper and
+    right edges."""
+    pixels = image.load()
+    inside = mask.load()
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            if not inside[x, y]:
+                continue
+            facing = False
+            for step in range(1, reach + 1):
+                if (y - step >= 0 and not inside[x, y - step]) or (x + step < WIDTH and not inside[x + step, y]):
+                    facing = True
+                    break
+            pixels[x, y] = rim if facing else color
 
 
 def backdrop():
-    """The picture behind the menu: a pale moon over the hills, dead trees and a ruined chapel, in the fog."""
+    """The picture behind the menu: a pale moon in its halo over the hills, lit clouds, dead trees and a ruined
+    chapel with one window still lit, graves, all edged by the moonlight, in the fog."""
     image = canvas(WIDTH, HEIGHT, (10, 10, 18, 255))
-    draw = ImageDraw.Draw(image)
+    pixels = image.load()
     for y in range(HEIGHT):
         ratio = y / HEIGHT
-        draw.line([(0, y), (WIDTH, y)], fill=(int(12 + 34 * ratio), int(12 + 22 * ratio), int(24 + 26 * ratio), 255))
+        for x in range(WIDTH):
+            reach = math.hypot(x - MOON[0], (y - MOON[1]) * 1.2)
+            halo = max(0.0, 1.0 - reach / 260.0) ** 2.2
+            pixels[x, y] = (int(10 + 40 * ratio + 44 * halo), int(12 + 24 * ratio + 50 * halo),
+                            int(26 + 30 * ratio + 62 * halo), 255)
     rng = random.Random(1313)
-    for _ in range(90):
+    draw = ImageDraw.Draw(image)
+    for _ in range(110):
         x, y = rng.randrange(WIDTH), rng.randrange(HEIGHT // 2)
-        draw.point((x, y), fill=(150, 150, 170, 255) if rng.random() < 0.7 else (220, 220, 230, 255))
-    draw.ellipse([452, 34, 532, 114], fill=(60, 56, 70, 255))
-    draw.ellipse([458, 40, 526, 108], fill=(206, 200, 184, 255))
-    for x, y, r in ((478, 62, 7), (502, 84, 9), (496, 54, 4), (474, 88, 5)):
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=(184, 178, 164, 255))
-    points = [(0, HEIGHT)]
-    for x in range(0, WIDTH + 16, 16):
-        points.append((x, 200 + int(26 * math.sin(x / 70.0) + 14 * math.sin(x / 23.0 + 1.0))))
-    points.append((WIDTH, HEIGHT))
-    draw.polygon(points, fill=(30, 28, 44, 255))
-    points = [(0, HEIGHT)]
-    for x in range(0, WIDTH + 16, 16):
-        points.append((x, 252 + int(16 * math.sin(x / 50.0 + 2.0) + 8 * math.sin(x / 17.0))))
-    points.append((WIDTH, HEIGHT))
-    draw.polygon(points, fill=(20, 20, 30, 255))
+        if math.hypot(x - MOON[0], y - MOON[1]) < 60:
+            continue
+        roll = rng.random()
+        draw.point((x, y), fill=(150, 150, 170, 255) if roll < 0.7 else (220, 220, 230, 255))
+        if roll > 0.95:
+            draw.point([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)], fill=(110, 116, 150, 255))
+    glow = canvas(WIDTH, HEIGHT)
+    glow_draw = ImageDraw.Draw(glow)
+    for radius, alpha in ((62, 16), (52, 22), (45, 30)):
+        glow_draw.ellipse([MOON[0] - radius, MOON[1] - radius, MOON[0] + radius, MOON[1] + radius],
+                          fill=(170, 184, 214, alpha))
+    image.alpha_composite(glow)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse([452, 34, 532, 114], fill=(104, 108, 132, 255))
+    draw.ellipse([455, 37, 529, 111], fill=(206, 200, 184, 255))
+    draw.chord([455, 37, 529, 111], 20, 150, fill=(186, 180, 170, 255))
+    draw.ellipse([462, 42, 510, 86], fill=(222, 216, 198, 255))
+    for x, y, r in ((478, 62, 7), (502, 84, 9), (496, 54, 4), (474, 88, 5), (512, 66, 3)):
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=(176, 170, 160, 255))
+        draw.arc([x - r, y - r, x + r, y + r], 180, 300, fill=(150, 146, 144, 255))
+        draw.arc([x - r, y - r, x + r, y + r], 0, 110, fill=(226, 220, 204, 255))
+    clouds = canvas(WIDTH, HEIGHT)
+    cloud_draw = ImageDraw.Draw(clouds)
+    for cx, cy, wide in ((380, 96, 120), (560, 120, 90), (150, 70, 140), (300, 140, 80), (60, 130, 70)):
+        for step in range(7):
+            x = cx - wide // 2 + step * wide // 6 + rng.randrange(-6, 7)
+            ry = 5 + rng.randrange(5) - abs(step - 3)
+            rx = wide // 6 + rng.randrange(4, 12)
+            near = max(0.0, 1.0 - math.hypot(x - MOON[0], cy - MOON[1]) / 300.0)
+            cloud_draw.ellipse([x - rx, cy - ry, x + rx, cy + ry + 2], fill=(34, 36, 56, 150))
+            cloud_draw.ellipse([x - rx + 2, cy - ry, x + rx - 2, cy + ry - 2],
+                               fill=(int(60 + 90 * near), int(64 + 92 * near), int(92 + 90 * near), 120))
+    image.alpha_composite(clouds)
+    for seed, base, swell, ripple, color, rim in ((3, 196, 26, 14, (40, 42, 68, 255), (78, 84, 118, 255)),
+                                                  (5, 250, 16, 8, (20, 20, 30, 255), (50, 52, 76, 255))):
+        tops = skyline(seed, base, swell, ripple)
+        mask = Image.new("1", (WIDTH, HEIGHT), 0)
+        ImageDraw.Draw(mask).polygon([(0, HEIGHT)] + [(x, tops[x]) for x in range(WIDTH)] + [(WIDTH - 1, HEIGHT)],
+                                     fill=1)
+        moonlit(image, mask, color, rim, 1)
+        if seed == 3:
+            mist = canvas(WIDTH, HEIGHT)
+            mist_draw = ImageDraw.Draw(mist)
+            for y in range(214, 262):
+                mist_draw.line([(0, y), (WIDTH, y)], fill=(96, 100, 130, int(46 * (y - 214) / 48)))
+            image.alpha_composite(mist)
     dark = (10, 10, 16, 255)
-    draw.rectangle([96, 196, 150, 270], fill=dark)
-    draw.polygon([(96, 196), (104, 176), (112, 196)], fill=dark)
-    draw.polygon([(124, 196), (150, 150), (150, 196)], fill=dark)
-    draw.rectangle([146, 120, 150, 196], fill=dark)
-    draw.rectangle([140, 132, 156, 136], fill=dark)
-    draw.chord([110, 220, 130, 256], 180, 360, fill=(46, 34, 50, 255))
-    draw.rectangle([110, 238, 130, 270], fill=(46, 34, 50, 255))
+    rim = (70, 74, 100, 255)
+    things = Image.new("1", (WIDTH, HEIGHT), 0)
+    draw = ImageDraw.Draw(things)
+    draw.rectangle([96, 196, 150, 270], fill=1)
+    draw.polygon([(96, 196), (104, 176), (112, 196)], fill=1)
+    draw.polygon([(124, 196), (150, 150), (150, 196)], fill=1)
+    draw.rectangle([146, 120, 150, 196], fill=1)
+    draw.rectangle([140, 132, 156, 136], fill=1)
     for x, height, lean in ((40, 90, -6), (230, 110, 8), (330, 70, -4), (560, 120, 6), (610, 80, -8)):
         base = 270 + (x % 7)
-        draw.line([(x, base), (x + lean, base - height)], fill=dark, width=5)
+        draw.line([(x, base), (x + lean, base - height)], fill=1, width=5)
         for step in range(4):
             y = base - height * (0.45 + 0.14 * step)
             side = 1 if step % 2 == 0 else -1
             sx = x + lean * (0.45 + 0.14 * step)
-            draw.line([(sx, y), (sx + side * (26 - step * 4), y - 18)], fill=dark, width=2)
-            draw.line([(sx + side * (14 - step * 2), y - 10), (sx + side * (20 - step * 2), y - 24)], fill=dark)
+            draw.line([(sx, y), (sx + side * (26 - step * 4), y - 18)], fill=1, width=2)
+            draw.line([(sx + side * (14 - step * 2), y - 10), (sx + side * (20 - step * 2), y - 24)], fill=1)
+            draw.line([(sx + side * (20 - step * 3), y - 14), (sx + side * (30 - step * 3), y - 16)], fill=1)
     for x in (270, 292, 380, 404, 424):
-        draw.rounded_rectangle([x, 266, x + 10, 286], radius=4, fill=dark)
+        draw.rounded_rectangle([x, 266, x + 10, 286], radius=4, fill=1)
+    draw.rectangle([460, 262, 463, 288], fill=1)
+    draw.rectangle([455, 268, 468, 271], fill=1)
+    moonlit(image, things, dark, rim, 1)
+    draw = ImageDraw.Draw(image)
+    for row in range(200, 268, 9):
+        for x in range(98 + (row // 9 % 2) * 6, 148, 13):
+            draw.line([(x, row), (x + 6, row)], fill=(22, 22, 32, 255))
+    spill = canvas(WIDTH, HEIGHT)
+    spill_draw = ImageDraw.Draw(spill)
+    for radius, alpha in ((30, 14), (20, 22), (13, 34)):
+        spill_draw.ellipse([120 - radius, 240 - radius, 120 + radius, 240 + radius], fill=(232, 150, 60, alpha))
+    spill_draw.polygon([(110, 270), (130, 270), (146, 300), (96, 300)], fill=(232, 150, 60, 12))
+    spill_draw.polygon([(113, 270), (127, 270), (136, 290), (104, 290)], fill=(232, 150, 60, 22))
+    image.alpha_composite(spill)
+    draw = ImageDraw.Draw(image)
+    draw.chord([110, 220, 130, 256], 180, 360, fill=(120, 60, 36, 255))
+    draw.rectangle([110, 238, 130, 270], fill=(120, 60, 36, 255))
+    draw.chord([113, 224, 127, 252], 180, 360, fill=(214, 132, 56, 255))
+    draw.rectangle([113, 238, 127, 268], fill=(214, 132, 56, 255))
+    draw.ellipse([116, 244, 124, 258], fill=(250, 204, 110, 255))
+    draw.line([(120, 222), (120, 270)], fill=dark, width=2)
+    draw.line([(110, 244), (130, 244)], fill=dark, width=2)
+    for x, y in ((180, 150), (196, 158), (420, 170), (212, 146)):
+        draw.line([(x - 3, y - 1), (x, y), (x + 3, y - 2)], fill=dark)
     fog = canvas(WIDTH, HEIGHT)
     fog_draw = ImageDraw.Draw(fog)
     for y in range(230, HEIGHT):
-        alpha = int(70 * (y - 230) / (HEIGHT - 230))
-        fog_draw.line([(0, y), (WIDTH, y)], fill=(120, 120, 140, alpha))
+        alpha = int(78 * (y - 230) / (HEIGHT - 230))
+        fog_draw.line([(0, y), (WIDTH, y)], fill=(120, 122, 146, alpha))
     image.alpha_composite(fog)
+    for index in range(9):
+        wisp = canvas(WIDTH, HEIGHT)
+        cx, cy = rng.randrange(WIDTH), rng.randrange(262, 340)
+        wide, tall = rng.randrange(60, 150), rng.randrange(4, 9)
+        wisp_draw = ImageDraw.Draw(wisp)
+        wisp_draw.ellipse([cx - wide, cy - tall, cx + wide, cy + tall], fill=(150, 154, 182, 16 + index % 3 * 6))
+        wisp_draw.ellipse([cx - wide * 2 // 3, cy - tall // 2, cx + wide * 2 // 3, cy + tall // 2],
+                          fill=(160, 164, 190, 30 + index % 3 * 8))
+        image.alpha_composite(wisp)
     return image
 
 
@@ -2650,7 +3526,7 @@ def level_picture(level, tileset):
     return image
 
 
-# --- Items and panels ---------------------------------------------------------------------------------------------------
+# --- Items and panels -------------------------------------------------------------------------------------------------
 
 def item(identifier, name, category, width, height, quality, attributes, description, stack=1):
     """An item of the catalog; its texts are in capitals, the font having no small letters."""
@@ -2757,18 +3633,22 @@ def write_json(folder, name, value):
         out.write("\n")
 
 
-def provenance(folder, comment, music=False):
-    """Writes the provenance record of a folder."""
+def provenance(folder, comment, music=False, lit=False):
+    """Writes the provenance record of a folder. lit: its files hold pictures lit by shading.py, or the shades of
+    such pictures (the templates of the sheet definitions), last drawn at the date of the lit art."""
     tool = "Python 3 with Pillow 13.0.0"
     if music:
         tool += ", and ffmpeg 6.1.1 with libvorbis for music.ogg"
+    tool += ": lionengine-showcase/src/assets/generate-hollow-assets.py"
+    if lit:
+        tool += " with shading.py of the same folder"
     write_json(folder, "provenance.json", {
         "format": "lionengine.provenance", "version": 1, "source": "generated", "author": "LionEngine project",
         "license": "GPL-3.0-or-later",
-        "tool": tool + ": lionengine-showcase/src/assets/generate-hollow-assets.py, deterministic (fixed seeds)",
+        "tool": tool + ", deterministic (fixed seeds)",
         "model": "none: drawn, laid out and synthesized by the script, no generative image or audio model, no "
                  "third-party material; the script itself was written with an AI coding agent",
-        "date": "2026-12-05",
+        "date": "2026-12-06" if lit else "2026-12-05",
         "comment": comment + " Run the script again to regenerate everything."})
 
 
@@ -3029,8 +3909,9 @@ def main():
     provenance(IMAGES, "Images of the Grim Hollow showcase game (ADR-0183, ADR-0188): tiles, the soldier and what it "
                        "wears (one sheet per item, laid out as the soldier), skeleton, goblin, troll, trees, barrel, "
                        "fire, shadows, water shimmer, effects, items on the ground, display icons, title, menu "
-                       "picture and font. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark "
-                       "outline.")
+                       "picture and font, drawn part by part and lit from the top left, each part dropping its "
+                       "shadow. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline.",
+               lit=True)
 
     write_json(SHEETS, "soldier.json", character_sheet(
         SOLDIER, "The soldier, bare: 10 columns by 4 rows of 48 by 48 pixels; rows face down, right and up. The "
@@ -3054,7 +3935,8 @@ def main():
     write_json(SHEETS, "font.json", plain_sheet("font.png", 8, 10,
                                                 "The font: 16 columns by 4 rows of 8 by 10 pixels, characters 32 "
                                                 "to 95."))
-    provenance(SHEETS, "Sheet definitions of the Grim Hollow showcase game (ADR-0183, ADR-0188).")
+    provenance(SHEETS, "Sheet definitions of the Grim Hollow showcase game (ADR-0183, ADR-0188); the templates of "
+                       "the skeleton and the goblin list every light level of the colors they map.", lit=True)
 
     level = build_level()
     write_json(LEVELS, "hollow.tmj", level_map(level))
@@ -3077,7 +3959,8 @@ def main():
     for name, layout in panels().items():
         write_json(INVENTORY, name, layout)
     provenance(INVENTORY, "Item catalog, panel layouts, item icons and panel pictures of the Grim Hollow showcase "
-                          "game (ADR-0183, ADR-0188).")
+                          "game (ADR-0183, ADR-0188); the icons and the panels are lit from the top left as the "
+                          "sprites are.", lit=True)
 
     sounds()
     music()
