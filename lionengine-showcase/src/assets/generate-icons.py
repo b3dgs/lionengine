@@ -10,15 +10,17 @@ Run it after the asset script of a game, whose sprites it reads. Writes, for eac
 - android/showcase/src/main/res/mipmap-xxxhdpi/showcase_<game>.png, 192 by 192 pixels: the launcher icon of the game's
   activity on Android.
 
-Each icon is a rounded tile in the colors of the game with its hero drawn on it, scaled by whole factors so that its
-pixels stay sharp: the fox of Fox Hop, the moth of Star Moth, the puffer fish of Pearl Puff, the soldier of Grim
-Hollow, and the paddles and ball of Neon Rally. Nothing third-party: the sprites come from the asset scripts of the same
-folder, so the icons share the license of the repository.
+Each icon is a rounded tile in the colors of the game, lit from the top left like the sprites (a light veil on its
+upper part, a border lighter toward the light), with its hero drawn on it over a soft shadow, scaled by whole factors
+so that its pixels stay sharp: the fox of Fox Hop, the moth of Star Moth, the puffer fish of Pearl Puff, the soldier
+of Grim Hollow in its leather armor with its sword and shield, and the paddles and ball of Neon Rally. Nothing
+third-party: the sprites come from the asset scripts of the same folder, so the icons share the license of the
+repository.
 """
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 sys.dont_write_bytecode = True
 
@@ -56,14 +58,26 @@ def mask(size):
 
 
 def ring(size, color):
-    """Returns the border of the tile, anti-aliased."""
+    """Returns the border of the tile, anti-aliased: lighter toward the top left, where the light comes from, and
+    darker toward the bottom right."""
     big = size * SUPERSAMPLE
-    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    box = [0, 0, big - 1, big - 1]
     radius = RADIUS * big // GRID
     width = BORDER * big // GRID
-    ImageDraw.Draw(image).rounded_rectangle([0, 0, big - 1, big - 1], radius=radius, outline=color + (255,),
-                                            width=width)
-    return image.resize((size, size), Image.LANCZOS)
+
+    def outline(shade):
+        layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        ImageDraw.Draw(layer).rounded_rectangle(box, radius=radius, outline=shade + (255,), width=width)
+        return layer
+
+    result = outline(tuple(round(value * 0.62) for value in color))
+    lit = outline(tuple(min(255, value + 70) for value in color))
+    # The lit border fades from the top-left corner to nothing at the bottom-right one.
+    fade = Image.new("L", (2, 2))
+    fade.putdata([255, 128, 128, 0])
+    lit.putalpha(ImageChops.multiply(lit.getchannel("A"), fade.resize((big, big), Image.BILINEAR)))
+    result.alpha_composite(lit)
+    return result.resize((size, size), Image.LANCZOS)
 
 
 def sprite(game, name, box):
@@ -89,59 +103,126 @@ def dots(tile, points, color, side):
         draw.rectangle([x * unit, y * unit, (x + side) * unit - 1, (y + side) * unit - 1], fill=color)
 
 
+def veil(tile, shapes):
+    """Lays translucent shapes over the tile, one after the other so that they add up: ("ellipse" or "polygon",
+    grid coordinates, color with its alpha). Used for the glow of a light, its rays and the shadows on the ground."""
+    unit = tile.width // GRID
+    for kind, points, color in shapes:
+        layer = Image.new("RGBA", tile.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(layer)
+        if kind == "ellipse":
+            left, top, right, bottom = points
+            draw.ellipse([left * unit, top * unit, right * unit - 1, bottom * unit - 1], fill=color)
+        else:
+            draw.polygon([(x * unit, y * unit) for x, y in points], fill=color)
+        tile.alpha_composite(layer)
+
+
+def glow(tile, x, y, radii, color):
+    """A light on the tile: rings of the same color around a grid position, each with its alpha."""
+    veil(tile, [("ellipse", (x - radius, y - radius, x + radius, y + radius), color + (alpha,))
+                for radius, alpha in radii])
+
+
 def meadow(size):
-    """Fox Hop: the fox on a spring sky over the grass."""
-    tile = gradient(size, (120, 196, 240), (196, 232, 250))
+    """Fox Hop: the fox on a spring sky over the grass, the sun behind it on the left, its shadow on the ground."""
+    tile = gradient(size, (112, 190, 240), (204, 236, 250))
+    glow(tile, 11, 11, ((26, 26), (18, 40), (11, 70)), (255, 246, 196))
+    glow(tile, 11, 11, ((6, 255),), (255, 250, 214))
+    veil(tile, [("polygon", [(0, 46), (14, 38), (26, 44), (40, 34), (54, 42), (64, 38), (64, 56), (0, 56)],
+                 (150, 196, 208, 255)),
+                ("polygon", [(0, 46), (14, 38), (18, 40), (8, 48), (0, 50)], (176, 214, 220, 255)),
+                ("polygon", [(26, 44), (40, 34), (44, 37), (34, 46)], (176, 214, 220, 255)),
+                ("ellipse", (-10, 46, 30, 66), (112, 186, 104, 255)),
+                ("ellipse", (24, 48, 74, 70), (104, 178, 96, 255))])
     unit = size // GRID
-    ImageDraw.Draw(tile).rectangle([0, 54 * unit, size, size], fill=(92, 170, 72, 255))
-    ImageDraw.Draw(tile).rectangle([0, 54 * unit, size, 56 * unit - 1], fill=(132, 200, 92, 255))
+    draw = ImageDraw.Draw(tile)
+    draw.rectangle([0, 54 * unit, size, size], fill=(86, 162, 68, 255))
+    draw.rectangle([0, 54 * unit, size, 55 * unit - 1], fill=(160, 220, 108, 255))
+    draw.rectangle([0, 55 * unit, size, 56 * unit - 1], fill=(124, 194, 88, 255))
+    dots(tile, [(6, 58), (20, 60), (46, 59), (56, 57), (34, 61)], (60, 130, 52, 255), 1)
+    dots(tile, [(12, 57), (50, 61)], (250, 236, 150, 255), 1)
+    veil(tile, [("ellipse", (14, 53, 58, 60), (30, 70, 40, 70)), ("ellipse", (20, 54, 54, 59), (30, 70, 40, 90))])
     paste(tile, sprite("meadow", "fox.png", (0, 0, 32, 32)), 2, 0, -3)
     return tile, (52, 120, 40)
 
 
 def nebula(size):
-    """Star Moth: the moth in a purple nebula with stars."""
-    tile = gradient(size, (34, 14, 58), (12, 8, 30))
-    dots(tile, [(6, 8), (50, 6), (12, 50), (56, 44), (30, 4), (40, 56), (4, 30)], (236, 228, 255, 255), 1)
+    """Star Moth: the moth in a nebula of purple and teal gas, lit from the top left, with stars."""
+    tile = gradient(size, (38, 16, 66), (10, 8, 30))
+    glow(tile, 14, 14, ((30, 24), (20, 34), (11, 44)), (190, 90, 220))
+    glow(tile, 50, 46, ((22, 22), (13, 34)), (40, 150, 190))
+    glow(tile, 46, 12, ((12, 26),), (240, 130, 120))
+    dots(tile, [(6, 8), (50, 6), (12, 50), (56, 44), (30, 4), (40, 56), (4, 30), (58, 26), (22, 58)],
+         (236, 228, 255, 255), 1)
     dots(tile, [(46, 18), (20, 54)], (150, 220, 255, 255), 2)
+    dots(tile, [(45, 19), (48, 19), (47, 17), (47, 20), (19, 55), (22, 55), (21, 53), (21, 56)],
+         (110, 160, 220, 255), 1)
     paste(tile, sprite("nebula", "moth.png", (10, 2, 45, 31)), 2, -7, 3)
     return tile, (160, 96, 230)
 
 
 def reef(size):
-    """Pearl Puff: the puffed-up fish in the sea, with bubbles."""
-    tile = gradient(size, (40, 150, 196), (12, 52, 100))
-    dots(tile, [(8, 10), (52, 50), (54, 12), (10, 52)], (196, 240, 255, 255), 2)
-    dots(tile, [(14, 6), (48, 56), (58, 20)], (196, 240, 255, 255), 1)
+    """Pearl Puff: the puffed-up fish in the sea, in the rays that come down from the surface, with bubbles."""
+    tile = gradient(size, (52, 168, 206), (10, 46, 96))
+    veil(tile, [("polygon", [(0, 0), (16, 0), (44, 64), (22, 64)], (170, 236, 250, 26)),
+                ("polygon", [(22, 0), (30, 0), (64, 56), (64, 64), (56, 64)], (170, 236, 250, 20)),
+                ("polygon", [(0, 12), (0, 26), (16, 64), (8, 64)], (170, 236, 250, 22)),
+                ("ellipse", (-20, -24, 44, 14), (214, 250, 255, 60))])
+    veil(tile, [("ellipse", (-6, 54, 40, 72), (196, 170, 110, 255)), ("ellipse", (30, 56, 76, 74), (170, 146, 98, 255)),
+                ("ellipse", (12, 52, 54, 60), (8, 30, 60, 70))])
+    dots(tile, [(8, 10), (52, 46), (54, 12), (6, 44)], (196, 240, 255, 255), 2)
+    dots(tile, [(8, 10), (52, 46), (54, 12), (6, 44)], (255, 255, 255, 255), 1)
+    dots(tile, [(14, 6), (48, 52), (58, 20), (4, 36), (57, 40)], (196, 240, 255, 255), 1)
     paste(tile, sprite("reef", "puffs.png", (0, 16, 16, 32)), 3, 8, 8)
     return tile, (250, 210, 80)
 
 
 def hollow(size):
-    """Grim Hollow: the soldier with sword and shield, in the dark of the hollow."""
-    tile = gradient(size, (70, 54, 58), (22, 16, 22))
-    paste(tile, sprite("hollow", "soldier.png", (10, 6, 38, 38)), 2, 4, 2)
+    """Grim Hollow: the soldier with sword and shield, in the dark of the hollow, under a pale light from the top
+    left, its shadow on the ground."""
+    tile = gradient(size, (64, 52, 66), (20, 14, 22))
+    glow(tile, 10, 8, ((30, 18), (20, 26), (12, 36)), (150, 150, 190))
+    glow(tile, 10, 8, ((5, 255),), (214, 208, 192))
+    dots(tile, [(8, 6), (12, 9)], (184, 178, 164, 255), 2)
+    dots(tile, [(40, 6), (54, 14), (30, 12), (58, 30), (48, 4)], (150, 150, 176, 255), 1)
+    veil(tile, [("ellipse", (-14, 50, 40, 78), (40, 50, 40, 255)), ("ellipse", (26, 52, 80, 80), (32, 40, 34, 255)),
+                ("ellipse", (-14, 50, 40, 56), (58, 72, 52, 255)),
+                ("ellipse", (14, 55, 54, 63), (8, 6, 10, 110)), ("ellipse", (20, 56, 50, 62), (8, 6, 10, 130))])
+    cell = sprite("hollow", "soldier.png", (10, 6, 38, 38))
+    for worn in ("leather_armor", "wooden_shield", "iron_sword"):
+        cell.alpha_composite(sprite("hollow", "worn_" + worn + ".png", (10, 6, 38, 38)))
+    paste(tile, cell, 2, 4, 2)
     return tile, (150, 40, 44)
 
 
 def rally(size):
-    """Neon Rally: two neon paddles and the ball on the dark court."""
+    """Neon Rally: two neon paddles and the ball on the dark court, each with its glow and a white heart."""
     big = size * SUPERSAMPLE
     unit = big / GRID
-    image = Image.new("RGBA", (big, big), (10, 6, 26, 255))
+    image = gradient(big, (8, 6, 26), (44, 14, 62))
     draw = ImageDraw.Draw(image)
     for line in range(8, GRID, 8):
-        draw.line([(line * unit, 0), (line * unit, big)], fill=(40, 22, 70, 255), width=max(1, round(unit / 2)))
-        draw.line([(0, line * unit), (big, line * unit)], fill=(40, 22, 70, 255), width=max(1, round(unit / 2)))
+        draw.line([(line * unit, 0), (line * unit, big)], fill=(58, 26, 92, 255), width=max(1, round(unit / 2)))
+        draw.line([(0, line * unit), (big, line * unit)], fill=(58, 26, 92, 255), width=max(1, round(unit / 2)))
     for y in range(4, GRID, 8):
-        draw.rectangle([31 * unit, y * unit, 33 * unit, (y + 4) * unit], fill=(120, 110, 160, 255))
-    for glow, alpha in ((3, 70), (1.5, 140), (0, 255)):
-        draw.rounded_rectangle([(8 - glow) * unit, (14 - glow) * unit, (14 + glow) * unit, (40 + glow) * unit],
-                               radius=3 * unit, fill=(0, 230, 255, alpha))
-        draw.rounded_rectangle([(50 - glow) * unit, (26 - glow) * unit, (56 + glow) * unit, (52 + glow) * unit],
-                               radius=3 * unit, fill=(255, 40, 200, alpha))
-        draw.ellipse([(36 - glow) * unit, (20 - glow) * unit, (44 + glow) * unit, (28 + glow) * unit],
-                     fill=(255, 240, 120, alpha))
+        draw.rectangle([31 * unit, y * unit, 33 * unit, (y + 4) * unit], fill=(140, 130, 190, 255))
+    layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    for glow_width, alpha in ((5, 36), (3, 70), (1.5, 140), (0, 255)):
+        draw.rounded_rectangle([(8 - glow_width) * unit, (14 - glow_width) * unit, (14 + glow_width) * unit,
+                                (40 + glow_width) * unit], radius=3 * unit, fill=(0, 230, 255, alpha))
+        draw.rounded_rectangle([(50 - glow_width) * unit, (26 - glow_width) * unit, (56 + glow_width) * unit,
+                                (52 + glow_width) * unit], radius=3 * unit, fill=(255, 40, 200, alpha))
+        draw.ellipse([(36 - glow_width) * unit, (20 - glow_width) * unit, (44 + glow_width) * unit,
+                      (28 + glow_width) * unit], fill=(255, 240, 120, alpha))
+    draw.rounded_rectangle([9.5 * unit, 16 * unit, 11.5 * unit, 38 * unit], radius=unit, fill=(214, 252, 255, 255))
+    draw.rounded_rectangle([51.5 * unit, 28 * unit, 53.5 * unit, 50 * unit], radius=unit, fill=(255, 210, 244, 255))
+    draw.ellipse([37.5 * unit, 21.5 * unit, 41 * unit, 25 * unit], fill=(255, 255, 236, 255))
+    for step in range(1, 5):
+        draw.ellipse([(36 - step * 3.4) * unit, (21 + step * 1.3) * unit, (39 - step * 3.4) * unit,
+                      (24 + step * 1.3) * unit], fill=(255, 240, 120, 90 - step * 18))
+    image.alpha_composite(layer)
     return image.resize((size, size), Image.LANCZOS), (255, 40, 200)
 
 

@@ -32,6 +32,7 @@
     "display.full_window": "VENTANA SIN BORDES",
     "display.full_screen": "PANTALLA COMPLETA",
     "display.desktop": "ESCRITORIO",
-    "gamepad.seat": "MANDO {0}: {1}"
+    "gamepad.seat": "MANDO {0}: {1}",
+    "option.rumble": "VIBRACIÓN"
   }
 }

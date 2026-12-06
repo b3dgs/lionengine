@@ -135,7 +135,7 @@ final class CrtMenuTest
     }
 
     /**
-     * Without the CRT the options page has no CRT row: the sixth row down leads to the keys.
+     * Without the CRT the options page has no CRT row: the language takes its row, and the next one leads to the keys.
      */
     @Test
     void testNotOffered()
@@ -144,7 +144,7 @@ final class CrtMenuTest
         frames(2);
         openOptions();
 
-        tap(Key.DOWN, BEFORE_CRT);
+        tap(Key.DOWN, BEFORE_CRT + 1);
         tap(Key.ENTER, 1);
 
         assertEquals(KEYS, menu().getPage());

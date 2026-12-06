@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.reef;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
@@ -26,7 +27,6 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 16 by
  * 16 pixels: the walls (the tileset of the maze), the puffers, the jellies and the items; the bubbles have cells of 8
- * by 8 pixels, the font of 8 by 10, the characters of {@link GameText#CHARACTERS}.
+ * by 8 pixels, the font is the proportional file
+ * {@code fonts/proportional.fnt} (ADR-0195).
  * </p>
  *
  * <p>
@@ -75,10 +76,8 @@ final class Assets
     static final ResourceKey BUBBLES_IMAGE = new ResourceKey("images/bubbles.png");
     /** Bubbles sheet. */
     static final ResourceKey BUBBLES = new ResourceKey("sheets/bubbles");
-    /** Font image. */
-    static final ResourceKey FONT_IMAGE = new ResourceKey("images/font.png");
-    /** Font sheet. */
-    static final ResourceKey FONT = new ResourceKey("sheets/font");
+    /** Font file, a proportional BMFont (ADR-0195). */
+    static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Sound of a pearl eaten. */
     static final ResourceKey PEARL = new ResourceKey("sounds/pearl.wav");
     /** Sound of the next pearl eaten, a lower pitch. */
@@ -104,14 +103,6 @@ final class Assets
 
     /** Side of a bubble cell, in pixels. */
     private static final int BUBBLE = 8;
-    /** Width of a font cell, in pixels. */
-    private static final int FONT_WIDTH = 8;
-    /** Height of a font cell, in pixels. */
-    private static final int FONT_HEIGHT = 10;
-    /** Characters of the font cells, in sheet order. */
-    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
-    /** Horizontal advance of a character, in pixels: the shadow of a bold glyph touches the next one. */
-    private static final int FONT_ADVANCE = 7;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -165,9 +156,7 @@ final class Assets
         itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
         bubbleSheet = sheets.add(BUBBLES, BUBBLES_IMAGE, new SheetGrid(BUBBLE, BUBBLE));
         wallMap = new TileMap(sheets, WALLS, Maze.WIDTH, Maze.HEIGHT);
-        bitmapFont = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(FONT_WIDTH, FONT_HEIGHT)),
-                              FONT_CHARACTERS,
-                              FONT_ADVANCE);
+        bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         backgroundImage = cache.load(BACKGROUND);
         floorImage = cache.load(FLOOR);

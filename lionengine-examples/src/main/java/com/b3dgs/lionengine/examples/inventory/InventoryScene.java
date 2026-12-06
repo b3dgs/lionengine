@@ -216,7 +216,7 @@ public final class InventoryScene implements Scene
         final ItemCatalog catalog = ItemCatalogExample.load(resources);
         final PanelLayoutLoader layouts = new PanelLayoutLoader(resources);
         sheets = new SheetGroup(cache);
-        final UiStyle style = InventoryContent.createStyle(sheets);
+        final UiStyle style = InventoryContent.createStyle(resources, sheets);
         backpack = InventoryContent.fill(catalog);
         equipment = PocketExample.createEquipment();
         hud = new InventoryPanel(layouts.load(HUD_LAYOUT), style, catalog.getDefinitions(), cache);
