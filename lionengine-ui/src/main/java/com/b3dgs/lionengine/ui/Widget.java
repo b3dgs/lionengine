@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * The state every widget shares: an id, a rectangle, a label, a value text, enabled and visible (REQ-UI-005, ADR-0198
- * decision 6, ADR-0201, ADR-0207).
+ * decision 6, ADR-0201, ADR-0207, ADR-0216).
  *
  * <p>
  * Id: a non-empty text given at creation, unique among the widgets of a screen ({@link Page#add(Widget)} refuses a
@@ -37,9 +37,10 @@ package com.b3dgs.lionengine.ui;
  * </p>
  *
  * <p>
- * The widgets are the module's own: {@link Label} and {@link Button}, and the value widgets {@link Toggle},
- * {@link Choice} and {@link Slider}, whose value text is the text of their value. A widget belongs to one page once
- * added to it; it owns nothing. Runtime thread only.
+ * The widgets are the module's own: {@link Label} and {@link Button}, the value widgets {@link Toggle},
+ * {@link Choice} and {@link Slider}, whose value text is the text of their value, and the list {@link ListBox}, which
+ * draws its rows in place of its label and value text. A widget belongs to one page once added to it; it owns nothing.
+ * Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -347,15 +348,52 @@ public abstract class Widget
     }
 
     /**
-     * Sets the value at the pointer while the widget is captured.
+     * Tells whether a direction goes to the widget before the page moves the focus, whatever the axis of the page.
+     *
+     * @param direction The direction.
+     * @return {@code true} for {@link Direction#UP} and {@link Direction#DOWN} of a {@link ListBox}: the direction
+     *         moves its selection, and leaves it by the rule of the page only at its ends.
+     */
+    boolean selects(Direction direction)
+    {
+        return false;
+    }
+
+    /**
+     * Records the press of the pointer that captured the widget.
      *
      * @param px The horizontal position of the pointer, in pixels of the logical frame.
+     * @param py The vertical position of the pointer, in pixels of the logical frame, Y down.
+     */
+    void pressAt(double px, double py)
+    {
+        // Nothing to record for a widget without rows
+    }
+
+    /**
+     * Follows the pointer while the widget is captured: sets the value of a slider, scrolls the rows of a list.
+     *
+     * @param px The horizontal position of the pointer, in pixels of the logical frame.
+     * @param py The vertical position of the pointer, in pixels of the logical frame, Y down.
      * @param theme The theme of the screen.
      * @return {@code true} if the value changed: nothing changes for a widget without value.
      */
-    boolean drag(double px, UiTheme theme)
+    boolean drag(double px, double py, UiTheme theme)
     {
         return false;
+    }
+
+    /**
+     * Ends the gesture of the pointer released over the captured widget: activates it as {@code confirm} does, unless
+     * the widget decides otherwise (a {@link ListBox} activates the row of the press, if not dragged).
+     *
+     * @param screen The screen whose update releases it.
+     * @param px The horizontal position of the pointer, in pixels of the logical frame.
+     * @param py The vertical position of the pointer, in pixels of the logical frame, Y down.
+     */
+    void releaseAt(UiScreen screen, double px, double py)
+    {
+        activate(screen);
     }
 
     /**

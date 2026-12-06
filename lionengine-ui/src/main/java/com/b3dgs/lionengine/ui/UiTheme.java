@@ -22,7 +22,8 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 
 /**
  * The look of a {@link UiScreen}: the font and its scale, the text and fill colors of each {@link WidgetState}, the
- * padding, the value markers and the colors of a slider (REQ-UI-006, ADR-0198 decisions 9 and 12, ADR-0201, ADR-0207).
+ * padding, the value markers, the colors of a slider and the selection color of a list (REQ-UI-006, ADR-0198
+ * decisions 9 and 12, ADR-0201, ADR-0207, ADR-0216).
  *
  * <p>
  * Immutable: {@link #UiTheme(BitmapFont)} gives the defaults, and each {@code with} method returns a new theme with one
@@ -33,7 +34,8 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * {@code #FFFFFF00} focused, {@code #FFFFC000} pressed, {@code #FF808080} disabled; fills none, {@code #40FFFFFF}
  * focused, {@code #60FFFFFF} pressed, none disabled; a padding of {@value #DEFAULT_PADDING} pixels; a scale of
  * {@value #DEFAULT_SCALE}; the value markers off, in {@code #FFFFFFFF} when on; a slider track in {@code #FF808080} and
- * a knob in {@code #FFFFFFFF}, {@value #DEFAULT_KNOB_WIDTH} pixels times the scale wide.
+ * a knob in {@code #FFFFFFFF}, {@value #DEFAULT_KNOB_WIDTH} pixels times the scale wide; the selected row of a list
+ * filled in {@code #40FFFFFF}.
  * </p>
  *
  * <p>
@@ -41,8 +43,9 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * 5 pixels times the scale away from it, in a color of their own (the look of the showcase menus): a {@link Toggle}, a
  * {@link Choice} or a {@link Slider} drawn focused or pressed; a label or a button shows none. A slider draws its
  * track, a line {@code scale} pixels thick, in the track color, and its knob, {@code knobWidth * scale} pixels wide and
- * as tall as the line of the font times the scale, in the knob color ({@link Slider}). The font stays owned by the
- * game, which keeps the sheet of its glyphs until the screens that use the theme are closed.
+ * as tall as the line of the font times the scale, in the knob color ({@link Slider}). A {@link ListBox} fills its
+ * selected row in the selection color, over the fill of its state, {@link #NO_FILL} drawing none. The font stays
+ * owned by the game, which keeps the sheet of its glyphs until the screens that use the theme are closed.
  * </p>
  *
  * @since 11.0.0
@@ -75,6 +78,8 @@ public final class UiTheme
     public static final int DEFAULT_KNOB_COLOR = 0xFFFFFFFF;
     /** Default width of the knob of a slider, in pixels at scale {@code 1}. */
     public static final int DEFAULT_KNOB_WIDTH = 3;
+    /** Default color of the selected row of a list: white at a quarter opacity. */
+    public static final int DEFAULT_SELECTION_COLOR = 0x40FFFFFF;
 
     /**
      * Checks a state.
@@ -112,9 +117,11 @@ public final class UiTheme
     private int knobColor = DEFAULT_KNOB_COLOR;
     /** The width of the knob of a slider, in pixels at scale {@code 1}; set only while a theme is created. */
     private int knobWidth = DEFAULT_KNOB_WIDTH;
+    /** The color of the selected row of a list; set only while a theme is created. */
+    private int selectionColor = DEFAULT_SELECTION_COLOR;
 
     /**
-     * Creates a theme with the default colors, padding, scale, markers and slider look.
+     * Creates a theme with the default colors, padding, scale, markers, slider look and selection color.
      *
      * @param font The font of the labels and the value texts, which stays owned by the game (never {@code null}).
      * @throws IllegalArgumentException If the font is {@code null}.
@@ -157,6 +164,7 @@ public final class UiTheme
         trackColor = other.trackColor;
         knobColor = other.knobColor;
         knobWidth = other.knobWidth;
+        selectionColor = other.selectionColor;
     }
 
     /**
@@ -376,6 +384,30 @@ public final class UiTheme
         }
         final UiTheme theme = new UiTheme(this);
         theme.knobWidth = pixels;
+        return theme;
+    }
+
+    /**
+     * Returns the color of the selected row of a list.
+     *
+     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_SELECTION_COLOR} by default, {@link #NO_FILL} for
+     *         none.
+     */
+    public int getSelectionColor()
+    {
+        return selectionColor;
+    }
+
+    /**
+     * Returns a theme with another color of the selected row of a list, every other value kept.
+     *
+     * @param argb The color, packed {@code 0xAARRGGBB}, its alpha being its opacity; {@link #NO_FILL} for none.
+     * @return The new theme.
+     */
+    public UiTheme withSelectionColor(int argb)
+    {
+        final UiTheme theme = new UiTheme(this);
+        theme.selectionColor = argb;
         return theme;
     }
 }
