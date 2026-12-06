@@ -84,6 +84,7 @@
 | Provider | A resource source implementation (filesystem, archive, memory, Android assets, class path, stream), searched in a configured order (ADR-0032). |
 | Proxy | On a client, a replicated object whose state comes only from snapshots; carries `NetProxy` and is never simulated locally (ADR-0038). |
 | Query | Cached view of the objects having all of a set of trait types and none of an exclusion set (ADR-0011). |
+| Ray cast | The first contact of a segment, from an origin along a displacement, with a shape (`Ray`, into a `RayHit`: the fraction of the segment, the point, the normal out of the shape met), or with the nearest shape of a `ShapeQuery` (`RayCaster`); touching a shape along its edge is not a contact, as for the strict overlap (ADR-0210). |
 | Registry | Explicit instance mapping ids `namespace:name` to factories, used to create data-driven types without reflection (ADR-0020, ADR-0032). |
 | Reliable-ordered channel | Messages delivered once and in order over UDP by resending until acknowledged (ADR-0039). |
 | Repeat (held direction) | The moves of a direction held on an interface screen: one on the step it is first held, then one at the repeat delay (0.4 s) and one at each repeat interval (0.1 s) after it, counted in the seconds given to the updates; the last direction pressed wins (ADR-0198, ADR-0201). |
@@ -114,6 +115,7 @@
 | Sheet group | Sprite sheets held under ids unique in the group (`SheetGroup`), acquired and released together; reference-counted through its handles, the last release frees every image (ADR-0026, REQ-SHEET-002). |
 | Stack (item) | An item whose definition has a maximum stack above 1, holding a count of identical items; two items stack when they share the same definition object (ADR-0170, ADR-0172). |
 | Standard pipeline | The standard systems in their fixed slot order within one step, `Jump` (1000), `Gravity` (2000), `Movement` (3000), `Collision` (4000), `Lifetime` (5000), after the previous-position capture, with game systems in the ranges between them and the flush at the end (REQ-STD-008, ADR-0034, ADR-0085). |
+| Sweep (collision) | The first contact of a box or a circle moved along a displacement with another box or circle (`Ray.sweepBox`, `Ray.sweepCircle`): the fraction of the move and the center of the moving shape at the contact, so that a fast object cannot cross a thin shape between two steps (ADR-0210). |
 | System | In ECS, logic that processes the objects of a query during the update phase, in slot order. |
 | Template color mapping | Static transform mapping exact key colors to target colors (`ColorMapping`), producing a cached color variant of one sprite (e.g. team colors); the first part of a color transform, read from the `templates` of a sheet definition (ADR-0026, ADR-0057). |
 | Test JAR | The published test sources of a module (Maven classifier `tests`): the fakes and abstract contract suites of its contracts, used in test scope by the modules that depend on it (ADR-0045). |
