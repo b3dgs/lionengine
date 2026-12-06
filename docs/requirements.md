@@ -391,6 +391,16 @@ Source: [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md), ACCEPTED
 | REQ-UI-005 | The widgets are a label, a button, a toggle, a wrapping choice, an `int` slider with a step, clamped, following the pointer while held, and a list of rows from a game source, scrolled by whole rows by the focus or by a drag beyond 4 pixels that activates nothing (ADR-0198). | Must | VALIDATED | Unit tests of each widget with keys and the pointer: the slider formula at its ends and steps, the wrap of a choice, the list at its ends, empty, tapped and dragged; examples run by the build. |
 | REQ-UI-006 | A theme sets the font, the text and fill colors of each widget state, the padding, the slider and list colors, value markers and nine-slice images per state; a page is drawn as render commands on two layers, the same on every platform (ADR-0198, REQ-DET-003). | Must | VALIDATED | Recorded-command tests of a page in each state, of the markers and of a nine-slice at two sizes; desktop demonstrator test. |
 
+## Localization
+
+Source: [ADR-0200](decisions/0200-localization-string-tables-and-plural-rules.md), ACCEPTED on 2026-12-06: the rows below were validated by the owner's answers to `OQ-213`. Feature: [`features/localization.md`](features/localization.md).
+
+| ID | Requirement | Priority | Status | Expected verification |
+|---|---|---|---|---|
+| REQ-L10N-001 | A string table gives, by key, the texts of one language and its plural entries, built in code or read from one strings file per language (`lionengine.strings`, version 1) opened by key through the resources up to the document limit of the reader; every invalid file is refused with a definition error giving the file, line, column and path; a table may fall back on another for the keys it lacks, an unknown key is an `IllegalArgumentException`, and the keys a translation lacks are listed (ADR-0200, ADR-0032). | Should | VALIDATED | Unit tests of the table, the builder and each refusal of the file; loader tests; example test. |
+| REQ-L10N-002 | A plural entry gives the form of a count by the CLDR category its language selects (`zero`, `one`, `two`, `few`, `many`, `other`), `other` when the entry lacks it; the engine gives the integer CLDR rules of the languages listed by ADR-0200, by language tag, and takes a game's rule for any other (ADR-0200). | Should | VALIDATED | Unit tests of each listed language around its boundaries, negative counts and `Long.MIN_VALUE`. |
+| REQ-L10N-003 | A text holds `{0}` to `{9}` for arguments and a plural form `{n}` for the count, `{{` and `}}` for braces, other braces refused when the table is built; formatting appends into a builder of the caller and allocates nothing (ADR-0200, REQ-PERF-001). | Should | VALIDATED | Unit tests of each placeholder and refusal; allocation test. |
+
 ## Non-functional requirements
 
 Constraints on Android versions, the DEX toolchain, concurrency, memory management, API compatibility and licenses are fixed by ADR-0012 to ADR-0020 and ADR-0032. Determinism, budgets and desktop support come from [ADR-0024](decisions/0024-determinism-performance-budgets-and-desktop-support.md) and [ADR-0031](decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md).
