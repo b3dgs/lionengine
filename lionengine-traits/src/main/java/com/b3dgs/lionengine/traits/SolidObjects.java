@@ -23,14 +23,18 @@ import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.physics.Box;
 
 /**
- * The solid and platform objects of a step of {@link CollisionSystem}, in ascending ID (REQ-STD-016, ADR-0210).
+ * The solid, platform and pushable objects of a step of {@link CollisionSystem}, in ascending ID (REQ-STD-016,
+ * REQ-STD-017, ADR-0210).
  *
  * <p>
  * Each step the push-out collects, among the colliding objects, the non-trigger ones of role
- * {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM}: their ID, layer, mask and role, their box at the
- * previous position (captured at the step start by {@link TransformCaptureSystem}) and at the end position (the
- * bounding box of a circle), and their displacement of the step. The entries are sorted by ID, so an entry index is the
- * rank of its object and every loop over them runs in ascending ID.
+ * {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM} and, among the objects of the push-out (those with a
+ * {@link Movable}), the non-trigger ones of role {@link CollisionRole#PUSHABLE} with their query position: their ID,
+ * layer, mask and role, their box at the previous position (captured at the step start by
+ * {@link TransformCaptureSystem}) and at the end position (the bounding box of a circle), and their displacement of the
+ * step. The end box of a pushable follows it when the push-out moves it ({@link #update(int, Transformable,
+ * Collidable)}). The entries are sorted by ID, so an entry index is the rank of its object and every loop over them
+ * runs in ascending ID.
  * </p>
  *
  * <p>
@@ -55,6 +59,10 @@ final class SolidObjects
     private int[] masks = new int[0];
     /** The platform flags. */
     private boolean[] platforms = new boolean[0];
+    /** The pushable flags. */
+    private boolean[] pushables = new boolean[0];
+    /** The query positions of the pushables in the push-out query, {@link #NONE} for the other entries. */
+    private int[] positions = new int[0];
     /** The horizontal displacements, in meters. */
     private double[] displacementsX = new double[0];
     /** The vertical displacements, in meters. */
@@ -75,24 +83,44 @@ final class SolidObjects
     }
 
     /**
-     * Collects the solid and platform objects of a query, sorted by ID.
+     * Collects the solid and platform objects of the colliding objects and the pushable objects of the push-out,
+     * sorted by ID.
      *
      * @param colliding The colliding objects.
-     * @param transformables The transformables of the query.
-     * @param collidables The collidables of the query.
+     * @param transformables The transformables of the colliding objects.
+     * @param collidables The collidables of the colliding objects.
+     * @param pushed The objects of the push-out.
+     * @param pushedTransformables The transformables of the push-out query.
+     * @param pushedCollidables The collidables of the push-out query.
      * @return {@code true} if there is at least one entry.
      * @throws IllegalArgumentException If the position of a collected object is not finite.
      */
-    boolean collect(Query colliding, TraitReader<Transformable> transformables, TraitReader<Collidable> collidables)
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    boolean collect(Query colliding,
+                    TraitReader<Transformable> transformables,
+                    TraitReader<Collidable> collidables,
+                    Query pushed,
+                    TraitReader<Transformable> pushedTransformables,
+                    TraitReader<Collidable> pushedCollidables)
     {
         count = 0;
         final int objects = colliding.getCount();
         for (int i = 0; i < objects; i++)
         {
             final Collidable collidable = collidables.get(i);
-            if (collidable.getRole() != CollisionRole.NONE && !collidable.isTrigger())
+            final CollisionRole role = collidable.getRole();
+            if ((role == CollisionRole.SOLID || role == CollisionRole.PLATFORM) && !collidable.isTrigger())
             {
-                add(colliding.getId(i), transformables.get(i), collidable);
+                add(colliding.getId(i), transformables.get(i), collidable, NONE);
+            }
+        }
+        final int movers = pushed.getCount();
+        for (int i = 0; i < movers; i++)
+        {
+            final Collidable collidable = pushedCollidables.get(i);
+            if (collidable.getRole() == CollisionRole.PUSHABLE && !collidable.isTrigger())
+            {
+                add(pushed.getId(i), pushedTransformables.get(i), collidable, i);
             }
         }
         sort();
@@ -124,11 +152,46 @@ final class SolidObjects
      * Tells whether an entry is a platform.
      *
      * @param entry The entry.
-     * @return {@code true} for {@link CollisionRole#PLATFORM}, {@code false} for {@link CollisionRole#SOLID}.
+     * @return {@code true} for {@link CollisionRole#PLATFORM}, {@code false} for {@link CollisionRole#SOLID} and
+     *         {@link CollisionRole#PUSHABLE}.
      */
     boolean isPlatform(int entry)
     {
         return platforms[entry];
+    }
+
+    /**
+     * Tells whether an entry is a pushable.
+     *
+     * @param entry The entry.
+     * @return {@code true} for {@link CollisionRole#PUSHABLE}.
+     */
+    boolean isPushable(int entry)
+    {
+        return pushables[entry];
+    }
+
+    /**
+     * Returns the query position of a pushable in the push-out query.
+     *
+     * @param entry The entry.
+     * @return The query position, {@link #NONE} if the entry is not a pushable.
+     */
+    int getPosition(int entry)
+    {
+        return positions[entry];
+    }
+
+    /**
+     * Sets the end box of an entry to the box of its object at its current position.
+     *
+     * @param entry The entry.
+     * @param transformable The position of its object.
+     * @param collidable The shape of its object.
+     */
+    void update(int entry, Transformable transformable, Collidable collidable)
+    {
+        collidable.toBox(transformable, end[entry]);
     }
 
     /**
@@ -193,8 +256,9 @@ final class SolidObjects
      * @param id The object.
      * @param transformable The position.
      * @param collidable The shape.
+     * @param position The query position of a pushable, {@link #NONE} for a solid or platform object.
      */
-    private void add(long id, Transformable transformable, Collidable collidable)
+    private void add(long id, Transformable transformable, Collidable collidable, int position)
     {
         if (count == ids.length)
         {
@@ -204,6 +268,8 @@ final class SolidObjects
         layers[count] = collidable.getLayer();
         masks[count] = collidable.getMask();
         platforms[count] = collidable.getRole() == CollisionRole.PLATFORM;
+        pushables[count] = position != NONE;
+        positions[count] = position;
         displacementsX[count] = transformable.getX() - transformable.getPreviousX();
         displacementsY[count] = transformable.getY() - transformable.getPreviousY();
         previous[count].set(transformable.getPreviousX() + collidable.getOffsetX(),
@@ -248,6 +314,12 @@ final class SolidObjects
         final boolean platform = platforms[a];
         platforms[a] = platforms[b];
         platforms[b] = platform;
+        final boolean pushable = pushables[a];
+        pushables[a] = pushables[b];
+        pushables[b] = pushable;
+        final int position = positions[a];
+        positions[a] = positions[b];
+        positions[b] = position;
         final double displacementX = displacementsX[a];
         displacementsX[a] = displacementsX[b];
         displacementsX[b] = displacementX;
@@ -273,6 +345,8 @@ final class SolidObjects
         layers = Arrays.copyOf(layers, capacity);
         masks = Arrays.copyOf(masks, capacity);
         platforms = Arrays.copyOf(platforms, capacity);
+        pushables = Arrays.copyOf(pushables, capacity);
+        positions = Arrays.copyOf(positions, capacity);
         displacementsX = Arrays.copyOf(displacementsX, capacity);
         displacementsY = Arrays.copyOf(displacementsY, capacity);
         previous = grow(previous, capacity);

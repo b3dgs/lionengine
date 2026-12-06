@@ -16,21 +16,21 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import java.util.Arrays;
-
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
 
 /**
- * The solid and platform objects in the push-out of {@link CollisionSystem}: they carry and push the movers, block them
- * in their own resolution and report the contacts and the crushes (REQ-STD-016, ADR-0210).
+ * The solid, platform and pushable objects in the push-out of {@link CollisionSystem}: the solid and platform ones
+ * carry and push the movers, all block them in their own resolution, and the contacts and the crushes are reported
+ * (REQ-STD-016, REQ-STD-017, ADR-0210).
  *
  * <p>
- * A mover is a non-trigger object of role {@link CollisionRole#NONE} of the push-out query (it has a {@link Movable}).
- * Each step, {@link #prepare(Query, TraitReader, TraitReader, Query)} collects the solid and platform objects
- * ({@link SolidObjects}) and, if there is one, sorts the movers by ID; {@link #move(Query, TraitReader, TraitReader)}
+ * A mover is a non-trigger object of role {@link CollisionRole#NONE} or {@link CollisionRole#PUSHABLE} of the push-out
+ * query (it has a {@link Movable}). Each step, {@link #prepare(Query, TraitReader, TraitReader, Query, TraitReader,
+ * TraitReader)} collects the solid, platform and pushable objects ({@link SolidObjects}) and, if there is one, sorts
+ * the movers by ID and orders their resolution, the pushables first; {@link #move(Query, TraitReader, TraitReader)}
  * then runs the solids step: for each moving solid or platform object in ascending ID, and each mover in ascending ID
  * whose layers and mask accept it:
  * </p>
@@ -51,11 +51,11 @@ import com.b3dgs.lionengine.physics.BroadPhase;
  * A carried or pushed mover keeps its velocity; each push is reported with the side of the mover that touches the
  * object. A mover the object moves away from, or that overlapped it already at the previous positions, is not pushed
  * and is left to its own resolution. Two uniform grids of the cell size of the system ({@link BroadPhase}) find the
- * candidates: one of the solid and platform objects at their end positions, queried by each pass of a mover, and one of
- * the movers (the union of their box at the previous position and at the current one, then the box of each mover moved
- * during the solids step), queried by each moving object; so the cost grows with the objects near each other, not with
- * their product. Nothing is allocated per step once the arrays and grids fit the busiest step (a warm-up cost).
- * Runtime thread only.
+ * candidates: one of the solid, platform and pushable objects at their end positions (a pushable added again at each of
+ * its moves, its older boxes skipped), queried by each pass of a mover, and one of the movers (the union of their box
+ * at the previous position and at the current one, then the box of each mover moved during the solids step), queried by
+ * each moving object; so the cost grows with the objects near each other, not with their product. Nothing is allocated
+ * per step once the arrays and grids fit the busiest step (a warm-up cost). Runtime thread only.
  * </p>
  */
 final class SolidPass
@@ -70,20 +70,20 @@ final class SolidPass
 
     /** The solid and platform objects of the step. */
     private final SolidObjects solids = new SolidObjects();
-    /** The grid of the solid and platform objects at their end positions, by entry. */
-    private final BroadPhase solidGrid;
-    /** The grid of the movers, by grid index ({@link #moverOf}). */
-    private final BroadPhase moverGrid;
+    /** The grid of the solid, platform and pushable objects at their end positions, mapped to their entries. */
+    private final MappedGrid solidGrid;
+    /** The pushable entry of each mover, by query position, {@link SolidObjects#NONE} if not a pushable. */
+    private int[] pushableOf = new int[0];
+    /** The query positions of the movers in the order of their resolution: the pushables, then the others. */
+    private int[] resolution = new int[0];
+    /** The pushable entries a mover walks into. */
+    private int[] shoved = new int[0];
+    /** The grid of the movers, mapped to their query positions. */
+    private final MappedGrid moverGrid;
     /** The area of a grid query. */
     private final Box area = new Box();
-    /** The query position of each box of the mover grid. */
-    private int[] moverOf = new int[0];
     /** The rank of each mover in ascending ID, by query position. */
     private int[] ranks = new int[0];
-    /** The last query that found each mover, by query position. */
-    private int[] seen = new int[0];
-    /** The current query of the mover grid. */
-    private int stamp;
     /** The boxes found by a query of a grid. */
     private int[] candidates = new int[0];
     /** The box of a mover. */
@@ -121,8 +121,8 @@ final class SolidPass
      */
     SolidPass(double cellSize)
     {
-        solidGrid = new BroadPhase(cellSize, 1);
-        moverGrid = new BroadPhase(cellSize, 1);
+        solidGrid = new MappedGrid(cellSize);
+        moverGrid = new MappedGrid(cellSize);
     }
 
     /**
@@ -146,33 +146,17 @@ final class SolidPass
                     TraitReader<Transformable> pushedTransformables,
                     TraitReader<Collidable> pushedCollidables)
     {
-        active = solids.collect(colliding, transformables, collidables);
+        active = solids.collect(colliding,
+                                transformables,
+                                collidables,
+                                pushed,
+                                pushedTransformables,
+                                pushedCollidables);
         if (active)
         {
-            final int entries = solids.getCount();
-            if (found.length < entries)
-            {
-                found = new int[Math.max(entries, found.length * 2)];
-            }
-            solidGrid.clear();
-            for (int entry = 0; entry < entries; entry++)
-            {
-                solidGrid.add(solids.getEnd(entry));
-            }
+            addEntries();
             final int count = pushed.getCount();
-            if (order.length < count)
-            {
-                grow(Math.max(count, order.length * 2));
-            }
-            for (int i = 0; i < count; i++)
-            {
-                order[i] = i;
-                keys[i] = pushed.getId(i);
-                carriers[i] = SolidObjects.NONE;
-                pushers[i] = SolidObjects.NONE;
-                carriedY[i] = 0.0;
-                lifted[i] = false;
-            }
+            resetMovers(pushed, count);
             sort(keys, order, count);
             moverGrid.clear();
             for (int rank = 0; rank < count; rank++)
@@ -185,20 +169,71 @@ final class SolidPass
                     addMover(position, pushedTransformables.get(position), collidable, true);
                 }
             }
+            orderResolution(count);
         }
         return active;
     }
 
     /**
-     * Returns the query position of the mover of a rank: in ascending ID in a step with a solid or platform object,
-     * in the order of the query otherwise.
+     * Fills the solid grid with the end boxes of the objects of the step.
+     */
+    private void addEntries()
+    {
+        final int entries = solids.getCount();
+        if (found.length < entries)
+        {
+            found = new int[Math.max(entries, found.length * 2)];
+            shoved = new int[found.length];
+        }
+        solidGrid.clear();
+        for (int entry = 0; entry < entries; entry++)
+        {
+            solidGrid.add(solids.getEnd(entry), entry);
+        }
+    }
+
+    /**
+     * Resets the state of the movers of the step, in query order, and maps the pushables to their entries.
+     *
+     * @param pushed The movers and the other objects of the push-out.
+     * @param count The number of objects of the push-out query.
+     */
+    private void resetMovers(Query pushed, int count)
+    {
+        if (order.length < count)
+        {
+            grow(Math.max(count, order.length * 2));
+        }
+        for (int i = 0; i < count; i++)
+        {
+            order[i] = i;
+            keys[i] = pushed.getId(i);
+            carriers[i] = SolidObjects.NONE;
+            pushers[i] = SolidObjects.NONE;
+            pushableOf[i] = SolidObjects.NONE;
+            carriedY[i] = 0.0;
+            lifted[i] = false;
+        }
+        final int entries = solids.getCount();
+        for (int entry = 0; entry < entries; entry++)
+        {
+            if (solids.isPushable(entry))
+            {
+                pushableOf[solids.getPosition(entry)] = entry;
+            }
+        }
+    }
+
+    /**
+     * Returns the query position of the mover of a rank: in a step with a solid, platform or pushable object, the
+     * pushables in ascending ID then the other objects in ascending ID, in the order of the query otherwise.
      *
      * @param rank The rank, in [0, count of the query).
      * @return The query position.
      */
     int getPosition(int rank)
     {
-        return active ? order[rank] : rank;
+        return active ? resolution[rank] : rank;
     }
 
     /**
@@ -218,9 +253,17 @@ final class SolidPass
         final int entries = solids.getCount();
         for (int entry = 0; entry < entries; entry++)
         {
-            if (isMoving(entry))
+            if (!solids.isPushable(entry) && isMoving(entry))
             {
                 moveMovers(entry, pushed, transformables, collidables);
+            }
+        }
+        for (int entry = 0; entry < entries; entry++)
+        {
+            final int position = solids.getPosition(entry);
+            if (position != SolidObjects.NONE && pushers[position] != SolidObjects.NONE)
+            {
+                update(position, transformables.get(position), collidables.get(position));
             }
         }
     }
@@ -251,14 +294,34 @@ final class SolidPass
     }
 
     /**
+     * Moves the end box of a pushable to its current position, after the push-out moved it; does nothing for another
+     * mover.
+     *
+     * @param position The query position of the mover.
+     * @param transformable The position of the mover.
+     * @param collidable The shape of the mover.
+     */
+    void update(int position, Transformable transformable, Collidable collidable)
+    {
+        if (active && pushableOf[position] != SolidObjects.NONE)
+        {
+            final int entry = pushableOf[position];
+            solids.update(entry, transformable, collidable);
+            solidGrid.add(solids.getEnd(entry), entry);
+        }
+    }
+
+    /**
      * Tells whether a collidable is a mover.
      *
      * @param collidable The collidable of an object of the push-out query.
-     * @return {@code true} for a non-trigger object of role {@link CollisionRole#NONE}.
+     * @return {@code true} for a non-trigger object of role {@link CollisionRole#NONE} or
+     *         {@link CollisionRole#PUSHABLE}.
      */
     static boolean isMover(Collidable collidable)
     {
-        return !collidable.isTrigger() && collidable.getRole() == CollisionRole.NONE;
+        final CollisionRole role = collidable.getRole();
+        return !collidable.isTrigger() && (role == CollisionRole.NONE || role == CollisionRole.PUSHABLE);
     }
 
     /**
@@ -295,7 +358,8 @@ final class SolidPass
     }
 
     /**
-     * Finds the solid objects whose box at the end position overlaps an area and that block a mover.
+     * Finds the solid and pushable objects whose box at the end position overlaps an area and that block a mover, the
+     * mover itself excepted.
      *
      * @param area The area.
      * @param mover The collidable of the mover.
@@ -310,11 +374,13 @@ final class SolidPass
         if (active)
         {
             final int excluded = excludeCarrier ? carriers[position] : SolidObjects.NONE;
+            final int self = pushableOf[position];
             final int count = queryEntries(area);
             for (int i = 0; i < count; i++)
             {
                 final int entry = candidates[i];
-                if (!solids.isPlatform(entry) && entry != excluded && solids.accepts(entry, mover))
+                final boolean other = entry != excluded && entry != self;
+                if (other && !solids.isPlatform(entry) && solids.accepts(entry, mover))
                 {
                     found[foundCount] = entry;
                     foundCount++;
@@ -352,6 +418,74 @@ final class SolidPass
             }
         }
         return foundCount;
+    }
+
+    /**
+     * Keeps, among the objects of the last {@link #findSolids(Box, Collidable, int, boolean)}, the pushables a mover
+     * walks into on X: those whose box is beyond the side of the mover box at its previous position that the mover
+     * moves toward (within {@value #TOLERANCE} m).
+     *
+     * @param minX The left of the mover box at its previous position, in meters.
+     * @param maxX The right of the mover box at its previous position, in meters.
+     * @param right {@code true} for a mover moving right, {@code false} left.
+     * @return The number of pushables kept, read by {@link #getShoved(int)}, in ascending ID.
+     */
+    int findShoved(double minX, double maxX, boolean right)
+    {
+        int count = 0;
+        for (int i = 0; i < foundCount; i++)
+        {
+            final int entry = found[i];
+            final Box pushable = solids.getEnd(entry);
+            final boolean ahead;
+            if (right)
+            {
+                ahead = pushable.getMinX() >= maxX - TOLERANCE;
+            }
+            else
+            {
+                ahead = pushable.getMaxX() <= minX + TOLERANCE;
+            }
+            if (solids.isPushable(entry) && ahead)
+            {
+                shoved[count] = entry;
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Returns a pushable kept by the last {@link #findShoved(double, double, boolean)}.
+     *
+     * @param index The index, in [0, its result).
+     * @return The entry.
+     */
+    int getShoved(int index)
+    {
+        return shoved[index];
+    }
+
+    /**
+     * Returns the query position of a pushable entry in the push-out query.
+     *
+     * @param entry The pushable entry.
+     * @return The query position.
+     */
+    int getPushablePosition(int entry)
+    {
+        return solids.getPosition(entry);
+    }
+
+    /**
+     * Returns the ID of an entry.
+     *
+     * @param entry The entry.
+     * @return The object ID.
+     */
+    long getId(int entry)
+    {
+        return solids.getId(entry);
     }
 
     /**
@@ -483,8 +617,9 @@ final class SolidPass
      *
      * @param sweep The sweep.
      * @param mover The collidable of the mover.
+     * @param position The query position of the mover, not met by its own sweep.
      */
-    void sweep(TileSweep sweep, Collidable mover)
+    void sweep(TileSweep sweep, Collidable mover, int position)
     {
         if (active)
         {
@@ -492,7 +627,7 @@ final class SolidPass
             for (int i = 0; i < count; i++)
             {
                 final int entry = candidates[i];
-                if (solids.accepts(entry, mover))
+                if (entry != pushableOf[position] && solids.accepts(entry, mover))
                 {
                     sweep.meet(solids.getEnd(entry), solids.isPlatform(entry), entry);
                 }
@@ -706,21 +841,54 @@ final class SolidPass
     }
 
     /**
-     * Finds the objects whose box at the end position overlaps an area.
+     * Finds the objects whose box at the end position overlaps an area: the boxes of the solid grid overlapping it,
+     * each entry once, a pushable only if its current box overlaps it (the grid keeps its boxes before its moves).
      *
      * @param query The area.
      * @return The number of entries found, in {@link #candidates}, in ascending order.
      */
     private int queryEntries(Box query)
     {
-        int count = solidGrid.query(query, candidates);
-        if (count > candidates.length)
+        final int count = solidGrid.query(query);
+        reserve(count);
+        int entries = 0;
+        for (int i = 0; i < count; i++)
         {
-            candidates = new int[Math.max(count, candidates.length * 2)];
-            count = solidGrid.query(query, candidates);
+            final int entry = solidGrid.get(i);
+            if (!solids.isPushable(entry) || solids.getEnd(entry).overlaps(query))
+            {
+                candidates[entries] = entry;
+                entries++;
+            }
         }
-        sort(candidates, count);
-        return count;
+        sort(candidates, entries);
+        return entries;
+    }
+
+    /**
+     * Orders the resolution of the movers: the pushables in ascending ID, then the other objects in ascending ID.
+     *
+     * @param count The number of objects of the push-out query.
+     */
+    private void orderResolution(int count)
+    {
+        int rank = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (pushableOf[order[i]] != SolidObjects.NONE)
+            {
+                resolution[rank] = order[i];
+                rank++;
+            }
+        }
+        for (int i = 0; i < count; i++)
+        {
+            if (pushableOf[order[i]] == SolidObjects.NONE)
+            {
+                resolution[rank] = order[i];
+                rank++;
+            }
+        }
     }
 
     /**
@@ -733,28 +901,11 @@ final class SolidPass
     private int queryMovers(int entry)
     {
         union(solids.getPrevious(entry), solids.getEnd(entry));
-        int count = moverGrid.query(area, candidates);
-        if (count > candidates.length)
+        final int movers = moverGrid.query(area);
+        reserve(movers);
+        for (int i = 0; i < movers; i++)
         {
-            candidates = new int[Math.max(count, candidates.length * 2)];
-            count = moverGrid.query(area, candidates);
-        }
-        stamp++;
-        if (stamp == 0)
-        {
-            Arrays.fill(seen, 0);
-            stamp = 1;
-        }
-        int movers = 0;
-        for (int i = 0; i < count; i++)
-        {
-            final int position = moverOf[candidates[i]];
-            if (seen[position] != stamp)
-            {
-                seen[position] = stamp;
-                candidates[movers] = ranks[position];
-                movers++;
-            }
+            candidates[i] = ranks[moverGrid.get(i)];
         }
         sort(candidates, movers);
         for (int i = 0; i < movers; i++)
@@ -788,12 +939,20 @@ final class SolidPass
         {
             union(box, box);
         }
-        final int index = moverGrid.add(area);
-        if (index >= moverOf.length)
+        moverGrid.add(area, position);
+    }
+
+    /**
+     * Grows the candidates to hold a count.
+     *
+     * @param count The count.
+     */
+    private void reserve(int count)
+    {
+        if (candidates.length < count)
         {
-            moverOf = Arrays.copyOf(moverOf, Math.max(index + 1, moverOf.length * 2));
+            candidates = new int[Math.max(count, candidates.length * 2)];
         }
-        moverOf[index] = position;
     }
 
     /**
@@ -889,9 +1048,10 @@ final class SolidPass
         order = new int[capacity];
         keys = new long[capacity];
         ranks = new int[capacity];
-        seen = new int[capacity];
         carriers = new int[capacity];
         pushers = new int[capacity];
+        pushableOf = new int[capacity];
+        resolution = new int[capacity];
         carriedY = new double[capacity];
         lifted = new boolean[capacity];
     }
