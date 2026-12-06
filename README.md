@@ -94,7 +94,7 @@ Thirty-eight Maven modules (`lionengine-<name>`), plus the Android library modul
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned) | Objects and behaviors, collision, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
-| Resource providers | `resources-file`, `resources-memory`, `resources-archive` (planned) | Folders, memory, ZIP archives |
+| Resource providers | `resources-file`, `resources-memory`, `resources-archive` | Folders, memory, ZIP archives |
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
 | Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; five small games |

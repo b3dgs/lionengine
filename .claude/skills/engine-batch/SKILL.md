@@ -97,6 +97,9 @@ Code pitfalls met before (all modules):
   files would each need a `<file>.provenance.json` (inventory-ui batch 3, 2026-12-04).
 - On Windows `File.getCanonicalPath()` resolves a link only as the last existing element of a path: a check that a file
   stays under a root canonicalizes each folder on the way, not the file alone (save-data batch 2, 2026-12-05).
+- A test of an object that holds a file open (`ArchiveProvider`, a `URLClassLoader` over a JAR) closes it in an
+  `@AfterEach`: on the Windows `desktop` job the `@TempDir` that holds the file cannot be deleted otherwise, and the
+  test fails (resources batch 4, 2026-12-06).
 - Name a new example after a search of `lionengine-examples`: a simple name already used in another package
   (`examples.input.PlayersExample`) makes the API index ambiguous.
 
