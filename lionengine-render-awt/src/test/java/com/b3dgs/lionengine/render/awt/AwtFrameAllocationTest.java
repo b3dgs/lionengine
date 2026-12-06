@@ -24,11 +24,13 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * Tests of {@link AwtFrame}: entries alternating between tints and opacities allocate nothing in steady state, and a
- * tint multiplies each channel as the former {@code RescaleOp} did (REQ-PERF-001, REQ-SPRITE-010).
+ * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
+ * state, and a tint multiplies each channel as the former {@code RescaleOp} did (REQ-PERF-001, REQ-SPRITE-010,
+ * REQ-SPRITE-014).
  */
 final class AwtFrameAllocationTest
 {
@@ -56,6 +58,8 @@ final class AwtFrameAllocationTest
     {
         1.0F, 0.5F, 0.25F
     };
+    /** Blend modes used in turn, after the tints and opacities. */
+    private static final BlendMode[] MODES = BlendMode.values();
 
     /**
      * Fills the commands of a frame, alternating the tint and the opacity from an entry to the next, or none.
@@ -64,8 +68,9 @@ final class AwtFrameAllocationTest
      * @param texture The texture.
      * @param alternate {@code true} to alternate the tints and opacities, {@code false} for untinted entries at full
      *            opacity.
+     * @param blended {@code true} to alternate the blend modes too, {@code false} for normal entries.
      */
-    private static void fill(CommandBuffer commands, int texture, boolean alternate)
+    private static void fill(CommandBuffer commands, int texture, boolean alternate, boolean blended)
     {
         commands.clear();
         for (int i = 0; i < ENTRIES; i++)
@@ -73,7 +78,8 @@ final class AwtFrameAllocationTest
             commands.add(texture, 0, 0, SIZE, SIZE)
                     .position(i % 3 * SIZE, i % 2 * SIZE)
                     .tint(alternate ? TINTS[i % TINTS.length] : TINTS[0])
-                    .alpha(alternate ? OPACITIES[i % OPACITIES.length] : 1.0F);
+                    .alpha(alternate ? OPACITIES[i % OPACITIES.length] : 1.0F)
+                    .blend(blended ? MODES[i % MODES.length] : BlendMode.NORMAL);
         }
     }
 
@@ -82,11 +88,12 @@ final class AwtFrameAllocationTest
      *
      * @param texture The texture.
      * @param alternate {@code true} to alternate the tints and opacities.
+     * @param blended {@code true} to alternate the blend modes too.
      * @return The bytes allocated by {@link #FRAMES} frames.
      */
-    private long measure(int texture, boolean alternate)
+    private long measure(int texture, boolean alternate, boolean blended)
     {
-        fill(commands, texture, alternate);
+        fill(commands, texture, alternate, blended);
         for (int i = 0; i < WARM_UP; i++)
         {
             frame.draw(commands, textures);
@@ -126,7 +133,19 @@ final class AwtFrameAllocationTest
     @Test
     void testAlternatingAllocatesNothing()
     {
-        final long allocated = measure(texture(), true);
+        final long allocated = measure(texture(), true, false);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Entries alternating between the three blend modes, besides the tints and opacities, allocate nothing once the
+     * image and the arrays of the blending exist (ADR-0196).
+     */
+    @Test
+    void testBlendedAllocatesNothing()
+    {
+        final long allocated = measure(texture(), true, true);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }

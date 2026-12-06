@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, growth and allocation
- * (REQ-SPRITE-008, REQ-SPRITE-010).
+ * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, growth and allocation
+ * (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014).
  */
 final class CommandBufferTest
 {
@@ -44,6 +44,8 @@ final class CommandBufferTest
     private static final int SIZE = 16;
     /** Value of the setters. */
     private static final float VALUE = 1.5F;
+    /** Blend modes, kept to read them without allocation. */
+    private static final BlendMode[] MODES = BlendMode.values();
 
     /**
      * Returns the entries in presentation order.
@@ -87,6 +89,7 @@ final class CommandBufferTest
         assertEquals(CommandBuffer.NO_TINT, buffer.getTint(0));
         assertEquals(1.0F, buffer.getAlpha(0));
         assertEquals(0, buffer.getLayer(0));
+        assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
         assertEquals(0, buffer.getViewportX(0));
         assertEquals(0, buffer.getViewportY(0));
         assertEquals(WIDTH, buffer.getViewportWidth(0));
@@ -108,7 +111,8 @@ final class CommandBufferTest
               .pivot(8.0F, 4.0F)
               .tint(0x80FF0000)
               .alpha(0.5F)
-              .layer(3);
+              .layer(3)
+              .blend(BlendMode.MULTIPLY);
 
         assertEquals(VALUE, buffer.getX(1));
         assertEquals(-VALUE, buffer.getY(1));
@@ -120,8 +124,40 @@ final class CommandBufferTest
         assertEquals(0x80FF0000, buffer.getTint(1));
         assertEquals(0.5F, buffer.getAlpha(1));
         assertEquals(3, buffer.getLayer(1));
+        assertEquals(BlendMode.MULTIPLY, buffer.getBlend(1));
         assertEquals(0.0F, buffer.getX(0));
         assertEquals(0, buffer.getLayer(0));
+        assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
+    }
+
+    /**
+     * Each blend mode is stored and read back, by the getter and by a read; a second call replaces the first, a
+     * {@code null} mode is refused and leaves the entry unchanged, and the mode never changes the drawing order
+     * (ADR-0196).
+     */
+    @Test
+    void testBlend()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        assertThrows(IllegalStateException.class, () -> buffer.blend(BlendMode.ADDITIVE));
+        for (final BlendMode mode : MODES)
+        {
+            buffer.add(TEXTURE, 0, 0, SIZE, SIZE).blend(BlendMode.MULTIPLY).blend(mode);
+        }
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).blend(BlendMode.ADDITIVE);
+
+        assertThrows(IllegalArgumentException.class, () -> buffer.blend(null));
+        assertEquals(BlendMode.ADDITIVE, buffer.getBlend(MODES.length));
+        final RenderCommand command = new RenderCommand();
+        for (int entry = 0; entry < MODES.length; entry++)
+        {
+            assertEquals(entry, buffer.getEntry(entry));
+            assertEquals(MODES[entry], buffer.getBlend(entry));
+            buffer.read(entry, command);
+            assertEquals(MODES[entry], command.getBlend());
+        }
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getBlend(MODES.length + 1));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getBlend(-1));
     }
 
     /**
@@ -244,7 +280,8 @@ final class CommandBufferTest
               .pivot(4.0F, 5.0F)
               .tint(0x80112233)
               .alpha(0.5F)
-              .layer(-1);
+              .layer(-1)
+              .blend(BlendMode.ADDITIVE);
         final RenderCommand command = new RenderCommand();
 
         for (int rank = 0; rank < buffer.size(); rank++)
@@ -254,10 +291,12 @@ final class CommandBufferTest
         }
         buffer.read(0, command);
         assertEquals(TEXTURE + 1, command.getTexture());
+        assertEquals(BlendMode.ADDITIVE, command.getBlend());
         assertEquals(4, command.getViewportX());
         assertEquals(100, command.getViewportWidth());
         buffer.read(1, command);
         assertEquals(TEXTURE, command.getTexture());
+        assertEquals(BlendMode.NORMAL, command.getBlend());
         assertEquals(0, command.getViewportX());
         assertEquals(0, command.getViewportY());
         assertEquals(WIDTH, command.getViewportWidth());
@@ -292,6 +331,7 @@ final class CommandBufferTest
         assertEquals(buffer.getTint(entry), command.getTint());
         assertEquals(buffer.getAlpha(entry), command.getAlpha());
         assertEquals(buffer.getLayer(entry), command.getLayer());
+        assertEquals(buffer.getBlend(entry), command.getBlend());
         assertEquals(buffer.getViewportX(entry), command.getViewportX());
         assertEquals(buffer.getViewportY(entry), command.getViewportY());
         assertEquals(buffer.getViewportWidth(entry), command.getViewportWidth());
@@ -299,7 +339,7 @@ final class CommandBufferTest
     }
 
     /**
-     * The capacity doubles when full and is kept by a clear; entries survive the growth.
+     * The capacity doubles when full and is kept by a clear; entries survive the growth, their blend modes included.
      */
     @Test
     void testGrowth()
@@ -307,13 +347,17 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 2);
         for (int i = 0; i < 5; i++)
         {
-            buffer.add(i, 0, 0, SIZE, SIZE).layer(-i);
+            buffer.add(i, 0, 0, SIZE, SIZE).layer(-i).blend(MODES[i % MODES.length]);
         }
 
         assertEquals(8, buffer.getCapacity());
         assertEquals(5, buffer.size());
         assertEquals(4, buffer.getEntry(0));
         assertEquals(3, buffer.getTexture(3));
+        for (int i = 0; i < 5; i++)
+        {
+            assertEquals(MODES[i % MODES.length], buffer.getBlend(i));
+        }
 
         buffer.clear();
         assertEquals(0, buffer.size());
@@ -347,8 +391,8 @@ final class CommandBufferTest
     }
 
     /**
-     * Frames that fit the capacity allocate nothing, sorting, viewports and reads included (ADR-0019), measured in
-     * steady state by {@link AllocationMeasure}.
+     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes and reads included (ADR-0019,
+     * ADR-0196), measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
@@ -386,14 +430,17 @@ final class CommandBufferTest
                 {
                     buffer.setViewport(viewport);
                 }
-                buffer.add(i, 0, 0, SIZE, SIZE).position((float) i, (float) frame).layer(63 - i);
+                buffer.add(i, 0, 0, SIZE, SIZE)
+                      .position((float) i, (float) frame)
+                      .layer(63 - i)
+                      .blend(MODES[i % MODES.length]);
             }
             for (int rank = 0; rank < buffer.size(); rank++)
             {
                 final int entry = buffer.getEntry(rank);
-                checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry);
+                checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry) + buffer.getBlend(entry).ordinal();
                 buffer.read(rank, command);
-                checksum += command.getTexture() + command.getViewportWidth();
+                checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal();
             }
         }
         return checksum;

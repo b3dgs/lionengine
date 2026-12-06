@@ -35,14 +35,14 @@ import java.util.Map;
  * It keeps the state a test reads instead of drawing pixels: the objects by name (one counter for every kind, from
  * {@code 1}) and whether they were deleted or lost, the image of each texture as RGBA bytes with its filters, the data
  * of each buffer, the source of each shader, the uniform values of each program by name, the attribute indices bound
- * to each program, the bindings (a texture per unit), the enabled capabilities, the viewport, the scissor box, the
- * clear color, each draw call with a copy of the vertices it read, and each call giving data to a buffer (recording
- * can be turned off for the allocation tests). The data of a buffer is kept as bytes in the native order, a new
- * storage of the same size zeroing the same array so that an orphaning each frame allocates nothing; an indexed
- * draw decodes its vertices with the attribute pointers {@code 0} to {@code 2} of the sprite program, from the vertex
- * of its first index. It can refuse a compilation, a link or a framebuffer, cap
- * the texture size, and lose every object as a context loss would. Shaders compile and programs link unless refused;
- * every name of a uniform is active. Single-threaded, as a context.
+ * to each program, the bindings (a texture per unit), the enabled capabilities, the blend factors, the viewport, the
+ * scissor box, the clear color, each draw call with a copy of the vertices it read and the blend factors it used, and
+ * each call giving data to a buffer (recording can be turned off for the allocation tests). The data of a buffer is
+ * kept as bytes in the native order, a new storage of the same size zeroing the same array so that an orphaning each
+ * frame allocates nothing; an indexed draw decodes its vertices with the attribute pointers {@code 0} to {@code 2} of
+ * the sprite program, from the vertex of its first index. It can refuse a compilation, a link or a framebuffer, cap the
+ * texture size, and lose every object as a context loss would. Shaders compile and programs link unless refused; every
+ * name of a uniform is active. Single-threaded, as a context.
  * </p>
  *
  * @since 11.0.0
@@ -75,6 +75,8 @@ public final class FakeGl implements Gl
     private static final int QUAD_INDICES = 6;
     /** Vertices of a quad. */
     private static final int QUAD_VERTICES = 4;
+    /** Index of the destination factor of the alpha among the blend factors. */
+    private static final int DESTINATION_ALPHA = 3;
     /** Texture units tracked. */
     private static final int UNITS = 3;
     /** Vertex attributes tracked, those of the sprite program. */
@@ -99,6 +101,8 @@ public final class FakeGl implements Gl
      * @param viewport The viewport: x, y, width, height.
      * @param scissor The scissor box, {@code null} when the scissor test is off.
      * @param blend {@code true} if blending is on.
+     * @param factors The blend factors given last by {@code glBlendFuncSeparate}: source and destination of the colors,
+     *            then of the alpha ({@code ONE, ZERO, ONE, ZERO} before the first call, the defaults of OpenGL).
      * @param filter The magnification filter of the texture.
      * @param vertices The vertex values read: 8 per vertex for indexed draws (sprites), otherwise the values of each
      *            vertex from the first one, as many per vertex as the stride of the attribute {@code 0} (4 for the
@@ -114,6 +118,7 @@ public final class FakeGl implements Gl
                        int[] viewport,
                        int[] scissor,
                        boolean blend,
+                       int[] factors,
                        int filter,
                        float[] vertices)
     {
@@ -185,6 +190,11 @@ public final class FakeGl implements Gl
     private final int[] scissor = new int[QUAD_VERTICES];
     /** Clear color. */
     private final float[] clearColor = new float[QUAD_VERTICES];
+    /** Blend factors: source and destination of the colors, then of the alpha. */
+    private final int[] blendFactors =
+    {
+        GlValues.ONE, GlValues.ZERO, GlValues.ONE, GlValues.ZERO
+    };
     /** Number of enabled capabilities. */
     private int enabledCount;
     /** Last name given. */
@@ -678,6 +688,7 @@ public final class FakeGl implements Gl
                            viewport.clone(),
                            isEnabled(GlValues.SCISSOR_TEST) ? scissor.clone() : null,
                            isEnabled(GlValues.BLEND),
+                           blendFactors.clone(),
                            filters[textures[0]],
                            vertices));
     }
@@ -780,7 +791,10 @@ public final class FakeGl implements Gl
     @Override
     public void glBlendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha)
     {
-        // The factors of the renderer are fixed.
+        blendFactors[0] = srcRgb;
+        blendFactors[1] = dstRgb;
+        blendFactors[2] = srcAlpha;
+        blendFactors[DESTINATION_ALPHA] = dstAlpha;
     }
 
     @Override

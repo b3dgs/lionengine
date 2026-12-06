@@ -56,6 +56,7 @@ import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
@@ -79,14 +80,15 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 /**
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
- * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-FILTER-001, REQ-FILTER-002,
- * REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135,
- * ADR-0144, ADR-0169).
+ * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-001,
+ * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127,
+ * ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
  * for 45 degrees: a pixel center exactly on a boundary may take either texel, a tie each renderer breaks its own way),
- * tint, opacity over another entry, a viewport and a source rectangle partly outside its texture, presented with
+ * tint, opacity over another entry, a viewport, a source rectangle partly outside its texture, and the blend modes (an
+ * additive square over the grid enlarged, a multiplied square overlapping it, drawn after it, ADR-0196), presented with
  * {@code INTEGER} scaling at a scale of 2 with black bars; then with bilinear filtering; then with a custom post filter
  * that has a CPU version for the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post
  * filter, computed on the CPU by the AWT renderer and by its shader on the OpenGL one, first at its default parameters,
@@ -460,6 +462,14 @@ final class DesktopRendererParityTest
         commands.setViewport(new Viewport(30, 30, 20, 20));
         commands.add(white, 0, 0, 1, 1).position(15.0F, 15.0F).scale(10.0F, 10.0F).tint(0xFF8080FF);
         commands.resetViewport();
+        commands.add(grid, 0, 0, 4, 4).position(64.0F, 28.0F).scale(8.0F, 8.0F);
+        commands.add(white, 0, 0, 1, 1)
+                .position(66.0F, 30.0F)
+                .scale(16.0F, 16.0F)
+                .tint(0xFF4080C0)
+                .alpha(0.75F)
+                .blend(BlendMode.ADDITIVE);
+        commands.add(quad, 0, 0, 2, 2).position(76.0F, 40.0F).scale(6.0F, 6.0F).alpha(0.6F).blend(BlendMode.MULTIPLY);
     }
 
     /**

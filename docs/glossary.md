@@ -15,6 +15,7 @@
 | Backend | Concrete implementation of an abstract service (rendering, audio, resource...). |
 | Baseline (snapshot) | The last snapshot a client acknowledged; the next snapshot to that client only carries what changed since it (ADR-0038). |
 | Batch | A small, verifiable unit of work (one contract, its tests, its example), specified with the feature template before implementation. |
+| Blend mode | How a render command entry is combined with the frame under it (`BlendMode`): `NORMAL` draws it over the frame, `ADDITIVE` adds its light, `MULTIPLY` darkens the frame by its color; `NORMAL` by default, the drawing order unchanged (ADR-0196). |
 | Camera | Headless view onto the world: view rectangle in world units, zoom, translation, follow, smoothing and shake (ADR-0010). |
 | Capability | A feature a platform may or may not provide (gamepad, shaders, audio...), found by a typed optional lookup rather than assumed (ADR-0020). |
 | Color matrix | 4 by 5 matrix over red, green, blue and alpha plus offsets (`ColorMatrix`), as Android `ColorMatrix`: the grading part of a color transform, baked on the CPU (ADR-0056). |

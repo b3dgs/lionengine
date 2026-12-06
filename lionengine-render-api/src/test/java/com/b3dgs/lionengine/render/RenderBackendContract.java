@@ -29,19 +29,21 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
- * ADR-0131, ADR-0135, REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006,
- * REQ-FILTER-007).
+ * ADR-0131, ADR-0135, ADR-0196, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
+ * REQ-FILTER-006, REQ-FILTER-007).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
  * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels. What a backend draws is checked by its own
- * tests; this suite checks what every backend shares. A GPU backend reads the shaders of the suite,
+ * tests; this suite checks what every backend shares, and the pixels of the blend modes when the binding can read the
+ * frame its backend draws ({@link #readFrame(RenderBackend)}). A GPU backend reads the shaders of the suite,
  * {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created
  * with.
  * </p>
@@ -64,6 +66,49 @@ public abstract class RenderBackendContract
     private static final FilterParameter STRENGTH = new FilterParameter("strength", 0.5F, 0.0F, 1.0F);
     /** Second parameter of the custom filters of the suite. */
     private static final FilterParameter OFFSET = new FilterParameter("offset", 0.0F, -2.0F, 2.0F);
+    /** Mask of the color channels of a pixel. */
+    private static final int RGB = 0xFFFFFF;
+    /** Side of a cell of the blend checks, in pixels: an entry of {@link #SQUARE} pixels in its middle. */
+    private static final int CELL = 16;
+    /** Side of an entry of the blend checks, in pixels. */
+    private static final int SQUARE = 8;
+    /** Color of the frame under the entries of the blend checks. */
+    private static final int DESTINATION = 0xFF406080;
+    /** Mid-grey, opaque. */
+    private static final int GREY = 0xFF808080;
+    /** Half-transparent orange. */
+    private static final int HALF_ORANGE = 0x80FF8000;
+    /** Modes of the blend checks, one per row. */
+    private static final BlendMode[] MODES =
+    {
+        BlendMode.NORMAL, BlendMode.ADDITIVE, BlendMode.MULTIPLY
+    };
+    /** Sources of the blend checks, one per column: white, mid-grey, half-transparent orange, mid-grey faded. */
+    private static final int[] SOURCES =
+    {
+        0xFFFFFFFF, GREY, HALF_ORANGE, GREY
+    };
+    /** Alpha of the entry of each source. */
+    private static final float[] SOURCE_ALPHAS =
+    {
+        1.0F, 1.0F, 1.0F, 0.5F
+    };
+    /**
+     * Frame colors of each mode (row) and source (column) over {@link #DESTINATION}, by the formulas of
+     * {@link BlendMode} rounded half up (ADR-0196).
+     */
+    private static final int[][] BLENDED =
+    {
+        {
+            0xFFFFFF, 0x808080, 0xA07040, 0x607080
+        },
+        {
+            0xFFFFFF, 0xC0E0FF, 0xC0A080, 0x80A0C0
+        },
+        {
+            0x406080, 0x203040, 0x404840, 0x304860
+        }
+    };
 
     /**
      * Creates a backend ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels.
@@ -80,6 +125,103 @@ public abstract class RenderBackendContract
      */
     protected abstract boolean isGpu();
 
+    /**
+     * Returns the logical frame drawn by the last present of a backend, for the pixel checks of the blend modes
+     * (ADR-0196). A binding that cannot read the pixels its backend draws (a fake binding) keeps this default, and those
+     * checks are then reported as skipped.
+     *
+     * @param backend A backend made by {@link #createBackend()}, after a present.
+     * @return The color of each pixel in its 24 low bits (the alpha bits are ignored), row-major from the top-left
+     *         corner, {@link #WIDTH} times {@link #HEIGHT} values; an empty array when the binding cannot read them.
+     */
+    protected int[] readFrame(RenderBackend backend)
+    {
+        return new int[0];
+    }
+
+    /**
+     * Presents the commands and reads the frame drawn, skipping the rest of the test when the binding cannot read it.
+     *
+     * @param backend The backend.
+     * @param commands The commands.
+     * @return The frame.
+     */
+    private int[] presentAndRead(RenderBackend backend, CommandBuffer commands)
+    {
+        backend.present(commands);
+        final int[] frame = readFrame(backend);
+        Assumptions.assumeTrue(frame.length > 0, "The binding cannot read the frame its backend draws");
+        assertEquals(WIDTH * HEIGHT, frame.length);
+        return frame;
+    }
+
+    /**
+     * Creates a texture of one pixel.
+     *
+     * @param store The texture store.
+     * @param argb The pixel.
+     * @return The texture handle.
+     */
+    private static int texture(TextureStore store, int argb)
+    {
+        return store.create(1, 1, new int[]
+        {
+            argb
+        });
+    }
+
+    /**
+     * Adds the color under the blend checks: the whole frame, at layer {@code 0}.
+     *
+     * @param store The texture store.
+     * @param commands The commands.
+     */
+    private static void background(TextureStore store, CommandBuffer commands)
+    {
+        commands.add(texture(store, DESTINATION), 0, 0, 1, 1).scale(WIDTH, HEIGHT);
+    }
+
+    /**
+     * Adds an entry of {@link #SQUARE} pixels in the middle of a cell, at layer {@code 1}.
+     *
+     * @param commands The commands.
+     * @param texture The texture of one pixel.
+     * @param column The column of the cell.
+     * @param row The row of the cell.
+     * @return The commands, to set the other fields of the entry.
+     */
+    private static CommandBuffer square(CommandBuffer commands, int texture, int column, int row)
+    {
+        final int margin = (CELL - SQUARE) / 2;
+        final int x = column * CELL + margin;
+        final int y = row * CELL + margin;
+        return commands.add(texture, 0, 0, 1, 1).position((float) x, (float) y).scale(SQUARE, SQUARE).layer(1);
+    }
+
+    /**
+     * Returns the color at the center of a cell.
+     *
+     * @param frame The frame.
+     * @param column The column of the cell.
+     * @param row The row of the cell.
+     * @return The color, {@code 0xRRGGBB}.
+     */
+    private static int pixel(int[] frame, int column, int row)
+    {
+        final int half = CELL / 2;
+        return frame[(row * CELL + half) * WIDTH + column * CELL + half] & RGB;
+    }
+
+    /**
+     * Returns the text of a color, for a message.
+     *
+     * @param color The color.
+     * @return Its hexadecimal text.
+     */
+    private static String hex(int color)
+    {
+        return Integer.toHexString(color);
+    }
     /**
      * Creates the pixels of a texture.
      *
@@ -480,6 +622,86 @@ public abstract class RenderBackendContract
         assertEquals(1, commands.getEntry(0));
         assertEquals(10.0F, commands.getX(0));
         assertThrows(IllegalArgumentException.class, () -> backend.present(null));
+    }
+
+    /**
+     * Every blend mode gives the pixels its formula gives, rounded half up, for a white, a mid-grey, a half-transparent
+     * and a faded source over a known color; the frame stays opaque (ADR-0196, REQ-SPRITE-014).
+     */
+    @Test
+    void testBlendModes()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        for (int column = 0; column < SOURCES.length; column++)
+        {
+            final int source = texture(store, SOURCES[column]);
+            for (int row = 0; row < MODES.length; row++)
+            {
+                square(commands, source, column, row).alpha(SOURCE_ALPHAS[column]).blend(MODES[row]);
+            }
+        }
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        for (int row = 0; row < MODES.length; row++)
+        {
+            for (int column = 0; column < SOURCES.length; column++)
+            {
+                final int expected = BLENDED[row][column];
+                final int actual = pixel(frame, column, row);
+                assertEquals(expected, actual, MODES[row] + " of " + hex(SOURCES[column]) + ": " + hex(actual));
+            }
+        }
+        assertEquals(DESTINATION & RGB, pixel(frame, SOURCES.length, 0));
+    }
+
+    /**
+     * Entries of different blend modes keep the drawing order: by ascending layer, then submission order, the result
+     * of an addition then a multiplication differing from the reverse (ADR-0196).
+     */
+    @Test
+    void testBlendOrder()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final int grey = texture(store, GREY);
+        background(store, commands);
+        square(commands, grey, 0, 0).layer(3).blend(BlendMode.MULTIPLY);
+        square(commands, grey, 0, 0).layer(2).blend(BlendMode.ADDITIVE);
+        square(commands, grey, 1, 0).layer(2).blend(BlendMode.MULTIPLY);
+        square(commands, grey, 1, 0).layer(2).blend(BlendMode.ADDITIVE);
+        square(commands, grey, 2, 0).layer(2).blend(BlendMode.ADDITIVE);
+        square(commands, texture(store, HALF_ORANGE), 2, 0).layer(2);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(0x607080, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(0xA0B0C0, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+        assertEquals(0xE0B07F, pixel(frame, 2, 0), () -> hex(pixel(frame, 2, 0)));
+    }
+
+    /**
+     * An entry whose blend mode was not set is drawn as {@link BlendMode#NORMAL} (ADR-0196).
+     */
+    @Test
+    void testBlendDefault()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final int half = texture(store, HALF_ORANGE);
+        background(store, commands);
+        square(commands, half, 0, 0);
+        square(commands, half, 1, 0).blend(BlendMode.NORMAL);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(pixel(frame, 1, 0), pixel(frame, 0, 0));
+        assertEquals(BLENDED[0][2], pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
     }
 
     /**

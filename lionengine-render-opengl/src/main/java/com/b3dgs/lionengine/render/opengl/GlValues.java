@@ -21,16 +21,18 @@ package com.b3dgs.lionengine.render.opengl;
  */
 final class GlValues
 {
+    /** {@code GL_ZERO}. */
+    static final int ZERO = 0;
     /** {@code GL_ONE}. */
     static final int ONE = 1;
     /** {@code GL_TRIANGLES}. */
     static final int TRIANGLES = 0x0004;
     /** {@code GL_TRIANGLE_STRIP}. */
     static final int TRIANGLE_STRIP = 0x0005;
-    /** {@code GL_SRC_ALPHA}. */
-    static final int SRC_ALPHA = 0x0302;
     /** {@code GL_ONE_MINUS_SRC_ALPHA}. */
     static final int ONE_MINUS_SRC_ALPHA = 0x0303;
+    /** {@code GL_DST_COLOR}. */
+    static final int DST_COLOR = 0x0306;
     /** {@code GL_CULL_FACE}. */
     static final int CULL_FACE = 0x0B44;
     /** {@code GL_DEPTH_TEST}. */

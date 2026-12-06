@@ -136,12 +136,16 @@ final class GlShaders
                                         + "    gl_Position = vec4(a_position.x * u_frame.x - 1.0, "
                                         + "1.0 - a_position.y * u_frame.y, 0.0, 1.0);\n"
                                         + END;
-    /** Body of the fragment shader of the sprite program. */
+    /**
+     * Body of the fragment shader of the sprite program: the texture color times the tint and the opacity, its color
+     * premultiplied by its alpha, so that each blend mode is one blend function (ADR-0196).
+     */
     static final String SPRITE_FRAGMENT = UNIFORM_TEXTURE
                                           + VARYING_TEX_COORD
                                           + VARYING_COLOR
                                           + MAIN
-                                          + "    gl_FragColor = texture2D(u_texture, v_texCoord) * v_color;\n"
+                                          + "    vec4 color = texture2D(u_texture, v_texCoord) * v_color;\n"
+                                          + "    gl_FragColor = vec4(color.rgb * color.a, color.a);\n"
                                           + END;
     /** Body of the vertex shader of the present program and of the filters. */
     static final String PRESENT_VERTEX = ATTRIBUTES
