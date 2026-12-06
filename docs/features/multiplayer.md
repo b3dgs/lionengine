@@ -90,7 +90,7 @@ sequenceDiagram
 
 ### Standard codecs (`REQ-MP-013`)
 
-`StandardCodecs` registers codecs for `Transformable` (position and size; position interpolated linearly), `Movable`, `Gravity`, `Jumpable`, `Collidable` (its shape kind first, then the radius of a circle or the size of a box, since [`collision.md`](collision.md) batch 2, and the swept flag after the trigger flag, since its batch 3) and `Lifetime`, writing every `double` exactly.
+`StandardCodecs` registers codecs for `Transformable` (position and size; position interpolated linearly), `Movable`, `Gravity`, `Jumpable`, `Collidable` (its shape kind first, then the radius of a circle or the size of a box, since [`collision.md`](collision.md) batch 2, and the swept flag after the trigger flag, since its batch 3, then the byte of the role, since its batch 4) and `Lifetime`, writing every `double` exactly.
 
 ### Host and dedicated server (`REQ-MP-014`)
 

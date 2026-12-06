@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.physics.Box;
  * <p>
  * Registered with {@link CollisionSystem#addTileContactListener(TileContactListener)} on a system created with the
  * tile storages; called synchronously on the runtime thread during the step of the system, for each pushed object in
- * the order of the push-out query, after the object was moved out of the shapes of an axis: first its X contact
+ * the order of the push-out query (in ascending ID in a step with a solid or platform object, ADR-0210), after the
+ * object was moved out of the shapes of an axis: first its X contact
  * ({@link TileSide#LEFT} or {@link TileSide#RIGHT}), then its Y contact ({@link TileSide#FLOOR} or
  * {@link TileSide#CEILING}), at most one per axis. The shape is the one the object was put against; when several shapes
  * share that bound (the seam between two tiles), the one whose center is nearest to the center of the object on the

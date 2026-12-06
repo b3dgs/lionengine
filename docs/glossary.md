@@ -18,6 +18,7 @@
 | Blend mode | How a render command entry is combined with the frame under it (`BlendMode`): `NORMAL` draws it over the frame, `ADDITIVE` adds its light, `MULTIPLY` darkens the frame by its color; `NORMAL` by default, the drawing order unchanged (ADR-0196). |
 | Camera | Headless view onto the world: view rectangle in world units, zoom, translation, follow, smoothing and shake (ADR-0010). |
 | Capability | A feature a platform may or may not provide (gamepad, shaders, audio...), found by a typed optional lookup rather than assumed (ADR-0020). |
+| Collision role | What an object does to the movers in the push-out of `CollisionSystem` (`CollisionRole`): `NONE`, detection only, the default; `SOLID`, it blocks them from every side, carries its riders and pushes the movers in its way; `PLATFORM`, a one-way solid that blocks only from above (ADR-0210). A mover is a non-trigger object of role `NONE` with a `Movable`. |
 | Color matrix | 4 by 5 matrix over red, green, blue and alpha plus offsets (`ColorMatrix`), as Android `ColorMatrix`: the grading part of a color transform, baked on the CPU (ADR-0056). |
 | Color transform | Backend-independent description of a sprite's colors (`ColorTransform`): color mapping, grading, mask (silhouette fill), tint and alpha, in that order; tint and alpha per frame when the backend supports them, the rest baked once and cached (ADR-0003, ADR-0056, ADR-0057). |
 | Command (network) | A game-defined reliable message from a client expressing an order (for example an RTS move order), validated and applied by the server (ADR-0038). |
@@ -85,6 +86,7 @@
 | Proxy | On a client, a replicated object whose state comes only from snapshots; carries `NetProxy` and is never simulated locally (ADR-0038). |
 | Query | Cached view of the objects having all of a set of trait types and none of an exclusion set (ADR-0011). |
 | Ray cast | The first contact of a segment, from an origin along a displacement, with a shape (`Ray`, into a `RayHit`: the fraction of the segment, the point, the normal out of the shape met), or with the nearest shape of a `ShapeQuery` (`RayCaster`); touching a shape along its edge is not a contact, as for the strict overlap (ADR-0210). |
+| Rider (collision) | A mover whose box at its previous position stood on a moving solid or platform object at its previous position (its bottom at the top within `1e-6` m, overlapping it on X): the object carries it by its displacement, one carrier per step, the first in ascending ID (ADR-0210). |
 | Registry | Explicit instance mapping ids `namespace:name` to factories, used to create data-driven types without reflection (ADR-0020, ADR-0032). |
 | Reliable-ordered channel | Messages delivered once and in order over UDP by resending until acknowledged (ADR-0039). |
 | Repeat (held direction) | The moves of a direction held on an interface screen: one on the step it is first held, then one at the repeat delay (0.4 s) and one at each repeat interval (0.1 s) after it, counted in the seconds given to the updates; the last direction pressed wins (ADR-0198, ADR-0201). |

@@ -23,18 +23,21 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The sweep of a swept object by {@link TilePushOut}: finds the first solid shape, or platform met from above, that a
- * box meets along a displacement (REQ-STD-015, ADR-0132, ADR-0210).
+ * box meets along a displacement, among the tiles and the solid and platform objects (REQ-STD-015, REQ-STD-016,
+ * ADR-0132, ADR-0210).
  *
  * <p>
- * The shapes are those overlapping the path box of the displacement (the union of the box at its start and at its
- * end, grown by a few ulps of their bounds); each one is tested by
+ * A sweep is started by {@link #start(Box, double, double)}, then tested against the tiles by
+ * {@link #test(ShapeQuery, ShapeQuery)} and against each object by {@link #meet(Box, boolean, int)}. The shapes are
+ * those overlapping the path box of the displacement (the union of the box at its start and at its end, grown by a few
+ * ulps of their bounds, {@link #getArea()}); each one is tested by
  * {@link Ray#sweepBox(Box, double, double, Box, RayHit)}.
  * A shape the box already overlaps at the start is not met (its hit has the normal {@code (0, 0)}), and a platform is
  * met only moving down, by the top of the platform (a normal pointing up). The contact kept is the one at the smallest
  * fraction; on a tie, a contact below or above before one on a side (a corner lands the object, ADR-0083), then the
  * shape whose center is the nearest to the center of the box on the other axis, as the two passes of the push-out
  * measure it (at the end of the displacement for a contact below or above, at its start for a contact on a side), then
- * the first one found, the solid shapes before the platforms.
+ * the first one found: the solid tiles, then the platform tiles, then the objects in ascending ID.
  * </p>
  *
  * <p>
@@ -60,6 +63,8 @@ final class TileSweep
     private final RayHit hit = new RayHit();
     /** The shape of the contact kept. */
     private final Box shape = new Box();
+    /** The box at the start of the displacement. */
+    private final Box moving = new Box();
     /** The found shapes. */
     private Box[] found = NO_BOXES;
     /** {@code true} once a contact is kept. */
@@ -70,6 +75,12 @@ final class TileSweep
     private double endX;
     /** The center of the box at the start of the displacement, vertical coordinate, in meters. */
     private double startY;
+    /** The displacement horizontal component, in meters. */
+    private double dx;
+    /** The displacement vertical component, in meters. */
+    private double dy;
+    /** The object of the contact kept, {@link SolidObjects#NONE} for a tile. */
+    private int object;
 
     /**
      * Creates the sweep.
@@ -80,36 +91,89 @@ final class TileSweep
     }
 
     /**
-     * Finds the first contact of a moving box with the solid shapes and, moving down, the platforms met from above.
+     * Starts a sweep: no contact kept yet.
      *
-     * @param tiles The solid shapes, {@code null} for none.
-     * @param platforms The one-way platforms, {@code null} for none.
-     * @param moving The box at the start of the displacement, not overlapping a solid shape.
+     * @param box The box at the start of the displacement, not overlapping a solid shape; copied.
      * @param dx The displacement horizontal component, in meters, finite.
      * @param dy The displacement vertical component, in meters, finite.
-     * @return {@code true} if a shape is met within the displacement: its contact is in {@link #getHit()} and the shape
-     *         in {@link #getShape()}.
      */
-    boolean find(ShapeQuery tiles, ShapeQuery platforms, Box moving, double dx, double dy)
+    void start(Box box, double dx, double dy)
     {
-        setArea(moving, dx, dy);
+        moving.set(box);
+        this.dx = dx;
+        this.dy = dy;
+        setArea();
         endX = moving.getX() + dx;
         startY = moving.getY();
         met = false;
+        object = SolidObjects.NONE;
+    }
+
+    /**
+     * Tests the solid shapes and, moving down, the platforms met from above.
+     *
+     * @param tiles The solid shapes, {@code null} for none.
+     * @param platforms The one-way platforms, {@code null} for none.
+     */
+    void test(ShapeQuery tiles, ShapeQuery platforms)
+    {
         if (tiles != null)
         {
-            test(tiles, moving, dx, dy, false);
+            test(tiles, false);
         }
         if (platforms != null && dy < 0.0)
         {
-            test(platforms, moving, dx, dy, true);
+            test(platforms, true);
         }
+    }
+
+    /**
+     * Tests an object, keeping its contact if it is the first one so far.
+     *
+     * @param candidate The box of the object.
+     * @param platform {@code true} for a platform object, met only from above.
+     * @param entry The object, reported by {@link #getObject()} if kept.
+     */
+    void meet(Box candidate, boolean platform, int entry)
+    {
+        if (keep(candidate, platform))
+        {
+            object = entry;
+        }
+    }
+
+    /**
+     * Returns the path box of the sweep.
+     *
+     * @return The area the shapes met overlap, reused.
+     */
+    Box getArea()
+    {
+        return area;
+    }
+
+    /**
+     * Tells whether a shape was met since the start.
+     *
+     * @return {@code true} if a contact is kept: in {@link #getHit()}, its shape in {@link #getShape()}.
+     */
+    boolean isMet()
+    {
         return met;
     }
 
     /**
-     * Returns the contact kept by the last {@link #find(ShapeQuery, ShapeQuery, Box, double, double)} that met a
-     * shape.
+     * Returns the object of the contact kept.
+     *
+     * @return The object entry, {@link SolidObjects#NONE} for a tile.
+     */
+    int getObject()
+    {
+        return object;
+    }
+
+    /**
+     * Returns the contact kept since the start, if {@link #isMet()}.
      *
      * @return The hit: the fraction, the center of the box at the contact and the normal of the shape, reused.
      */
@@ -119,7 +183,7 @@ final class TileSweep
     }
 
     /**
-     * Returns the shape met by the last {@link #find(ShapeQuery, ShapeQuery, Box, double, double)} that met one.
+     * Returns the shape met since the start, if {@link #isMet()}.
      *
      * @return The shape, reused.
      */
@@ -132,24 +196,38 @@ final class TileSweep
      * Tests the box against the shapes of a query overlapping the path box, keeping the first contact.
      *
      * @param query The shapes.
-     * @param moving The box at the start.
-     * @param dx The displacement horizontal component.
-     * @param dy The displacement vertical component.
      * @param platform {@code true} for platforms, met only from above.
      */
-    private void test(ShapeQuery query, Box moving, double dx, double dy, boolean platform)
+    private void test(ShapeQuery query, boolean platform)
     {
         final int count = query(query);
         for (int i = 0; i < count; i++)
         {
-            final Box candidate = found[i];
-            if (Ray.sweepBox(moving, dx, dy, candidate, probe) && isContact(platform) && isFirst(candidate))
+            if (keep(found[i], platform))
             {
-                hit.set(probe);
-                shape.set(candidate);
-                met = true;
+                object = SolidObjects.NONE;
             }
         }
+    }
+
+    /**
+     * Tests a shape, keeping its contact if it is the first one so far.
+     *
+     * @param candidate The shape.
+     * @param platform {@code true} for a platform, met only from above.
+     * @return {@code true} if kept.
+     */
+    private boolean keep(Box candidate, boolean platform)
+    {
+        final boolean contact = Ray.sweepBox(moving, dx, dy, candidate, probe) && isContact(platform);
+        final boolean kept = contact && isFirst(candidate);
+        if (kept)
+        {
+            hit.set(probe);
+            shape.set(candidate);
+            met = true;
+        }
+        return kept;
     }
 
     /**
@@ -219,13 +297,9 @@ final class TileSweep
     }
 
     /**
-     * Sets the queried area to the path box of a displacement, grown by a few ulps of its bounds.
-     *
-     * @param moving The box at the start.
-     * @param dx The displacement horizontal component.
-     * @param dy The displacement vertical component.
+     * Sets the queried area to the path box of the displacement, grown by a few ulps of its bounds.
      */
-    private void setArea(Box moving, double dx, double dy)
+    private void setArea()
     {
         final double minX = Math.min(moving.getMinX(), moving.getMinX() + dx);
         final double maxX = Math.max(moving.getMaxX(), moving.getMaxX() + dx);
