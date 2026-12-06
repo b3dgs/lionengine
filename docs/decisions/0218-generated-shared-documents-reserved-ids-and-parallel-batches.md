@@ -102,7 +102,7 @@ Small commits, each reviewable alone: the generator and its check; the batch-sta
 - `decisions/README.md`: the decision list is in number order (3 entries moved: ADR-0042 and ADR-0043 before ADR-0044, ADR-0068 before ADR-0069, ADR-0105 and ADR-0106 before ADR-0107).
 - `open-questions.md`: the resolution log is in the order of its first decision (4 rows moved: those of ADR-0044, ADR-0156, ADR-0165 and ADR-0209), the "Open now" table in number order (`OQ-170` first), the "Updated" line kept as frozen history.
 - `api-index.md`: identical, except one row whose notes held unescaped `|` inside a code span (`orientation|screenSize|...`): GitHub cut the row after the sixth cell and `check-api-index.py` skipped it; the pipes are now escaped `\|` and `check-api-index.py` splits cells on unescaped pipes only.
-- `traceability.md`: identical, except the row of `REQ-PHYS-002`, merged on 2026-12-06 with eight cells for seven columns (its example in a cell of its own, which GitHub dropped): the generator refuses it, and the example now ends its "Tests" cell.
+- `traceability.md`: identical, except the rows of `REQ-PHYS-002`, `REQ-STD-014` and `REQ-STD-015`, merged on 2026-12-06 with eight cells for seven columns (the example in a cell of its own, which GitHub dropped): the generator refuses them, and the example now ends their "Tests" cell.
 
 ## Validation
 

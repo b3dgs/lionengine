@@ -104,7 +104,8 @@ No new dependency between modules: `physics` stays on `core` only, `traits` on `
 Proposal written and decided on 2026-12-06 (`OQ-216`, [ADR-0210](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)). Each batch records here what it delivered, with its date and the gaps it found.
 
 - Batch 1, circles, rays and sweeps in `physics` (2026-12-06, ADR-0210): `Circle` (strict overlap with a circle and a box), `RayHit` (fraction, point, normal), `Ray` (a ray against a box and a circle; a box or a circle swept against a box or a circle) and `RayCaster` (the nearest shape of a `ShapeQuery` a ray meets, in pieces of 1 m by default, no allocation once its buffer fits); the contract suite `ShapeQueryContract` casts a ray too, so `TileMap` and `BoxListQuery` are checked against it; the device `PhysicsTest` checks circles, rays, sweeps and a cast against a floor; the example `LineOfSightExample` (a line of sight and a thrown ball in a room of tiles). Detail left to the batch: a ray or a sweep that only grazes a shape along its edge, or runs along the seam of two tiles, meets nothing, as the strict overlap of ADR-0082 says (a ray along `y = 1` between two rows of tiles reaches its end).
-- Next: batch 2, circle objects and the ray cast of objects (`Collidable` shape and radius, `CollisionSystem.castRay`, the example `RayCastExample`).
+- Batch 2, circle objects and the ray cast of objects (2026-12-06, ADR-0210): `Collidable.setRadius`, `getRadius` and `isCircle` (a size makes a box again; a reset collidable is a box), `radius` in the factory (refused with `width` or `height`); the pairs with a circle kept by the exact test of their shapes, a circle pushed out of the tiles as its bounding box; `CollisionSystem.castRay(x, y, dx, dy, mask, hit)` returning the ID of the nearest object or `CollisionSystem.NO_OBJECT`, walking the cells of the broad phase in pieces of one cell (at most `RayCaster.MAX_PIECES`) through the new area query `BroadPhase.query(Box, int[])`; the codec of `Collidable` writes the shape kind first, then the radius of a circle or the size of a box (34 or 42 bytes); `Collidable` now takes 64 bytes; the collision scene of the benchmark and of `CollisionAllocationTest` is half circles, and the allocation test casts 64 rays after each step; the example `RayCastExample` (a ball pit watched by a guard). Details left to the batch: the objects a cast tests are those of the last step, with their shapes, layers and trigger flags at its end, so an object moved or removed since is met as it was until the next step (its ID may then be stale); the area query finds each box once, by a mark per box.
+- Next: batch 3, swept objects (`Collidable.setSwept`, the sweep against the solid and platform tiles in the push-out, the swept pair test, the example `BulletExample`).
 
 ## Acceptance criteria
 
@@ -122,7 +123,7 @@ phase: 5–6
 modules: `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase`
 requirements: REQ-PHYS-002, REQ-STD-014 to REQ-STD-017
 batches: 6
-done: 1 (2026-12-06, ADR-0210)
-remaining: 2 to 6; next: batch 2 (circle objects and the ray cast of objects); batch 6 optional
+done: 1, 2 (2026-12-06, ADR-0210)
+remaining: 3 to 6; next: batch 3 (swept objects); batch 6 optional
 next-rank: 1
 -->

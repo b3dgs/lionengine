@@ -99,6 +99,10 @@ final class CollidableFactoryContractTest extends TraitFactoryContract<Collidabl
                        new InvalidParameters("{\"width\": 1, \"height\": 1, \"offsetX\": \"left\"}", "offsetX"),
                        new InvalidParameters("{\"width\": 1, \"height\": 1, \"layer\": 1.5}", "layer"),
                        new InvalidParameters("{\"width\": 1, \"height\": 1, \"mask\": 3000000000}", "mask"),
-                       new InvalidParameters("{\"width\": 1, \"height\": 1, \"trigger\": \"yes\"}", "trigger"));
+                       new InvalidParameters("{\"width\": 1, \"height\": 1, \"trigger\": \"yes\"}", "trigger"),
+                       new InvalidParameters("{\"radius\": -0.5}", "radius"),
+                       new InvalidParameters("{\"radius\": 0.5, \"width\": 1}", "radius"),
+                       new InvalidParameters("{\"radius\": 0.5, \"height\": 1}", "radius"),
+                       new InvalidParameters("{\"radius\": \"big\"}", "radius"));
     }
 }

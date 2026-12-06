@@ -140,6 +140,26 @@ final class TileCollisionTest
     }
 
     /**
+     * A ball, a circle collidable, lands on the floor and rolls into the wall as its bounding box: its bottom on the
+     * floor, its side against the wall, grounded, its velocity into each zeroed (ADR-0210).
+     */
+    @Test
+    void testBall()
+    {
+        pipeline(grid);
+        final long id = jumper(8.0, 3.0, 2.0, 0.0);
+        collidables.get(id).setRadius(HALF);
+
+        run(120, STEP);
+
+        assertEquals(FLOOR + HALF, transformables.get(id).getY());
+        assertEquals(10.0 - HALF, transformables.get(id).getX());
+        assertEquals(0.0, movables.get(id).getVelocityX());
+        assertEquals(0.0, movables.get(id).getVelocityY());
+        assertTrue(jumpables.get(id).isGrounded());
+    }
+
+    /**
      * A falling object lands on the floor and stays on it, grounded, its vertical velocity zeroed, its box touching the
      * floor exactly, at each step duration.
      *
