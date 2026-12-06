@@ -99,7 +99,8 @@ def rows(path):
     header = None
     with open(path, encoding="utf-8") as handle:
         for line in handle:
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            # A pipe escaped as \| (inside a code span too, GitHub table rule) does not split a cell.
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
             if line.startswith("| Task |"):
                 header = cells
             elif header and line.startswith("| ") and not line.startswith("|---") and len(cells) == len(header):

@@ -20,6 +20,8 @@ and is never edited by hand: edit its sources, then run this script. Regions and
                             of the ADR, which places it in the accepted or the proposed list;
   docs/open-questions.md    resolution-log: the "resolution:" lines of docs/decisions/index/NNNN.txt; open-now: one
                             file per open question, docs/open-questions/OQ-NNN.txt (its "open:" line);
+  docs/api-index.md         index-by-task: one file per module part, docs/api-index/NNN-<part>.txt, holding its rows,
+                            concatenated in file name order;
 """
 import os
 import re
@@ -258,6 +260,8 @@ def open_questions(root):
     questions = []
     for name in os.listdir(folder):
         match = OQ_FILE.match(name)
+        if name == "README.md":
+            continue
         if not match:
             raise SourceError(f"docs/open-questions/{name}: only files OQ-NNN.txt belong here")
         questions.append((int(match.group(1)), match.group(1), name))
@@ -276,6 +280,34 @@ def open_questions(root):
             "open-now": (rows, "the files docs/open-questions/OQ-NNN.txt")}
 
 
+# --- docs/api-index.md: one file per module part ------------------------------------------------------------------
+
+API_HEADER = ("| Task | Module | Entry-point types | Example to copy | Since | Notes (units, lifecycle, capability) |",
+              "|---|---|---|---|---|---|")
+PART_FILE = re.compile(r"^\d{3}[a-z]?-[A-Za-z0-9-]+\.txt$")
+
+
+def part_files(root, *parts):
+    """Return the (path, name) of the part files of a folder, in name order."""
+    folder = os.path.join(root, *parts)
+    names = sorted(name for name in os.listdir(folder) if name != "README.md")
+    for name in names:
+        if not PART_FILE.match(name):
+            raise SourceError(f"{'/'.join(parts)}/{name}: a part file is named NNN-<part>.txt (NNN gives the order)")
+    return [(os.path.join(folder, name), name) for name in names]
+
+
+def api_index(root):
+    rows = list(API_HEADER)
+    for path, name in part_files(root, "docs", "api-index"):
+        where = f"docs/api-index/{name}"
+        for line in read(path).splitlines():
+            if line.strip():
+                check_cells(line, 6, where)
+                rows.append(line)
+    return {"index-by-task": (rows, "the files docs/api-index/NNN-<part>.txt")}
+
+
 # --- Registry ------------------------------------------------------------------------------------------------------
 
 GENERATORS = (
@@ -283,6 +315,7 @@ GENERATORS = (
     (("docs", "engine-features.md"), engine_features),
     (("docs", "decisions", "README.md"), decisions_readme),
     (("docs", "open-questions.md"), open_questions),
+    (("docs", "api-index.md"), api_index),
 )
 
 
