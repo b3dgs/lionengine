@@ -21,6 +21,10 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,11 +39,18 @@ import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * GPU parity of {@code render-opengl} on the OpenGL ES 2.0 context of a device (ADR-0144, ADR-0169): {@code HQ2X} and
@@ -47,7 +58,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * {@link Hqx} of {@code render-api} (REQ-FILTER-004); the tint and the alpha applied per frame give the colors of the CPU
  * bake of {@code graphics} (REQ-SPRITE-004, ADR-0056); the additive and multiply blend modes give the colors of their
  * formulas (REQ-SPRITE-014, ADR-0196); the drawn primitives of {@link Shapes} cover the pixels of their pixel-center
- * rule (REQ-SPRITE-015, ADR-0197). The surface is read back on the GL thread right after a present.
+ * rule (REQ-SPRITE-015, ADR-0197); an effect after a layer inverts the frame drawn so far inside its viewport and
+ * leaves the next layer untouched (REQ-FILTER-009, ADR-0209). The surface is read back on the GL thread right after a
+ * present.
  * The same checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written, and run in every Linux build in
  * {@code DesktopRendererParityTest} and {@code LwjglRenderWindowTest}.
  */
@@ -124,6 +137,27 @@ public final class AndroidRenderParityTest
             36.5F, 22.0F, 36.5F, 46.0F, 3.0F
         }
     };
+    /** Effect of the effect test, inverting the colors of the frame drawn so far (ADR-0209). */
+    private static final OutputFilter INVERT = new OutputFilter("test:invert", FilterKind.POST);
+    /** Fragment shader of {@link #INVERT}. */
+    private static final ResourceKey INVERT_SHADER = new ResourceKey("shaders/invert.frag");
+    /** Source of {@link #INVERT_SHADER}. */
+    private static final String INVERT_SOURCE = """
+                                                uniform sampler2D u_source;
+                                                varying vec2 v_texCoord;
+                                                void main()
+                                                {
+                                                    vec3 color = texture2D(u_source, v_texCoord).rgb;
+                                                    gl_FragColor = vec4(vec3(1.0) - color, 1.0);
+                                                }
+                                                """;
+    /** Viewport of the effect: left, top, width, height. */
+    private static final int[] EFFECT_VIEWPORT =
+    {
+        16, 8, 32, 24
+    };
+    /** Color of the square drawn after the effect, inside its viewport. */
+    private static final int OVER = 0xFFFFC020;
     /** Color of each shape of the shape test: the filled rectangle, the outline, the disc, the ring, the lines. */
     private static final int[] SHAPE_COLORS =
     {
@@ -377,6 +411,67 @@ public final class AndroidRenderParityTest
             final float[] line = LINES[i];
             shapes.color(SHAPE_COLORS[4 + i]).width(line[4]).line(commands, line[0], line[1], line[2], line[3]);
         }
+    }
+
+    /**
+     * Fills the frame of the effect test: the destination over the whole frame at layer 0, the effect after layer 0
+     * in its viewport, then a square of {@link #OVER} at layer 1 in the middle of the viewport.
+     *
+     * @param textures The texture store.
+     * @param commands The commands.
+     */
+    static void fillEffect(TextureStore textures, CommandBuffer commands)
+    {
+        final int background = textures.create(1, 1, new int[]
+        {
+            DESTINATION
+        });
+        final int over = textures.create(1, 1, new int[]
+        {
+            OVER
+        });
+        commands.add(background, 0, 0, 1, 1).scale((float) WIDTH, (float) HEIGHT);
+        commands.add(over, 0, 0, 1, 1).position(28.0F, 16.0F).scale(8.0F, 8.0F).layer(1);
+        commands.setViewport(new Viewport(EFFECT_VIEWPORT[0], EFFECT_VIEWPORT[1], EFFECT_VIEWPORT[2],
+                                          EFFECT_VIEWPORT[3]));
+        commands.effect(0, INVERT);
+        commands.resetViewport();
+    }
+
+    /**
+     * Creates the resources holding the shader of {@link #INVERT}.
+     *
+     * @return The resources.
+     */
+    private static Resources resources()
+    {
+        final MemoryProvider provider = new MemoryProvider();
+        try (OutputStream output = provider.openWrite(INVERT_SHADER))
+        {
+            output.write(INVERT_SOURCE.getBytes(StandardCharsets.UTF_8));
+        }
+        catch (final IOException exception)
+        {
+            throw new UncheckedIOException(exception);
+        }
+        return new Resources(provider);
+    }
+
+    /**
+     * Reads the color of the surface at the center of a pixel of the logical frame.
+     *
+     * @param surface The surface.
+     * @param width The surface width.
+     * @param geometry The presentation geometry.
+     * @param x The horizontal pixel of the frame.
+     * @param y The vertical pixel of the frame.
+     * @return The color.
+     */
+    private static int read(int[] surface, int width, PresentationGeometry geometry, int x, int y)
+    {
+        final int px = geometry.x() + (int) ((x + 0.5) * geometry.scaleX());
+        final int py = geometry.y() + (int) ((y + 0.5) * geometry.scaleY());
+        return surface[py * width + px];
     }
 
     /**
@@ -694,6 +789,52 @@ public final class AndroidRenderParityTest
     }
 
     /**
+     * The effect after layer 0 inverts the destination inside its viewport, keeps it outside, and the square of layer
+     * 1 drawn after it keeps its color (REQ-FILTER-009).
+     */
+    @Test
+    public void testEffectParity()
+    {
+        final SurfaceGame game = new SurfaceGame(WIDTH, HEIGHT, request(List.of()), AndroidRenderParityTest::fillEffect);
+        final Resources resources = resources();
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(activity -> game.start(activity, resources, backend -> backend.register(new Invert())));
+            assertTrue(SurfaceGame.waitFor(() -> game.frames.get() >= SETTLE && game.surfaceWidth > 0));
+            final int[] surface = game.capture();
+            assertNotNull(surface);
+
+            final PresentationGeometry geometry = game.geometry;
+            final int width = game.surfaceWidth;
+            final int inverted = 0xFF000000 | ~DESTINATION & 0xFFFFFF;
+            final int[][] expected =
+            {
+                {
+                    EFFECT_VIEWPORT[0] + 2, EFFECT_VIEWPORT[1] + 2, inverted
+                },
+                {
+                    EFFECT_VIEWPORT[0] + EFFECT_VIEWPORT[2] - 1, EFFECT_VIEWPORT[1] + EFFECT_VIEWPORT[3] - 1, inverted
+                },
+                {
+                    EFFECT_VIEWPORT[0] - 1, EFFECT_VIEWPORT[1] + 2, DESTINATION
+                },
+                {
+                    EFFECT_VIEWPORT[0] + 2, EFFECT_VIEWPORT[1] + EFFECT_VIEWPORT[3], DESTINATION
+                },
+                {
+                    32, 20, OVER
+                }
+            };
+            for (final int[] point : expected)
+            {
+                final int actual = read(surface, width, geometry, point[0], point[1]);
+                assertTrue(point[0] + "," + point[1] + ": " + Integer.toHexString(actual) + " not "
+                           + Integer.toHexString(point[2]), isColor(point[2], actual));
+            }
+        }
+    }
+
+    /**
      * Each drawn primitive covers the pixels of the pixel-center rule of {@link Shapes} with its color, and the other
      * pixels stay black, a pixel on an edge of the diagonal line excepted (REQ-SPRITE-015).
      */
@@ -709,6 +850,38 @@ public final class AndroidRenderParityTest
             assertNotNull(surface);
 
             assertEquals(List.of(), compareShapes(surface, game.surfaceWidth, game.geometry));
+        }
+    }
+
+    /**
+     * The effect of the effect test, with its fragment shader, without CPU version.
+     */
+    private static final class Invert implements CustomFilter
+    {
+        /**
+         * Creates the filter.
+         */
+        Invert()
+        {
+            super();
+        }
+
+        @Override
+        public OutputFilter getFilter()
+        {
+            return INVERT;
+        }
+
+        @Override
+        public ResourceKey getFragmentShader()
+        {
+            return INVERT_SHADER;
+        }
+
+        @Override
+        public CpuFilter getCpuFilter()
+        {
+            return null;
         }
     }
 }

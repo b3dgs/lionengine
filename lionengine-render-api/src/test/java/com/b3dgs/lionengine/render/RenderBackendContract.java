@@ -36,17 +36,17 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
- * ADR-0131, ADR-0135, ADR-0196, ADR-0197, ADR-0199, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015, REQ-FILTER-002,
- * REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007, REQ-FE-004).
+ * ADR-0131, ADR-0135, ADR-0196, ADR-0197, ADR-0199, ADR-0209, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
+ * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007, REQ-FILTER-009, REQ-FE-004).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
  * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels on a surface of the same size. What a backend
  * draws is checked by its own tests; this suite checks what every backend shares, the rules of the frame capture
- * (ADR-0199), and the pixels of the blend modes and of the drawn primitives of {@link Shapes} read through the capture
- * when the backend draws pixels ({@link #isCaptured()}, {@link #isDrawn()}). A GPU backend reads the shaders of the
- * suite, {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is
- * created with.
+ * (ADR-0199), and the pixels of the blend modes, of the drawn primitives of {@link Shapes} and of the effect stages
+ * (ADR-0209) read through the capture when the backend draws pixels ({@link #isCaptured()}, {@link #isDrawn()}). A GPU
+ * backend reads the shaders of the suite, {@link #FRAGMENT_SHADER} (an opaque white), {@link #INVERT_SHADER},
+ * {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created with.
  * </p>
  *
  * @since 11.0.0
@@ -63,6 +63,11 @@ public abstract class RenderBackendContract
     protected static final ResourceKey VERTEX_SHADER = new ResourceKey("shaders/test.vert");
     /** Libretro GLSL file of the passes of the suite, holding both stages. */
     protected static final ResourceKey LIBRETRO_SHADER = new ResourceKey("shaders/test.glsl");
+    /**
+     * Fragment shader of the effect checks: the colors of {@code u_source} at {@code v_texCoord} inverted, opaque,
+     * {@code gl_FragColor = vec4(vec3(1.0) - texture2D(u_source, v_texCoord).rgb, 1.0)}.
+     */
+    protected static final ResourceKey INVERT_SHADER = new ResourceKey("shaders/invert.frag");
     /** Parameter of the custom filters of the suite. */
     private static final FilterParameter STRENGTH = new FilterParameter("strength", 0.5F, 0.0F, 1.0F);
     /** Second parameter of the custom filters of the suite. */
@@ -85,6 +90,10 @@ public abstract class RenderBackendContract
     private static final int SKY = 0xFF0080FF;
     /** Opaque black, the color of a cleared frame. */
     private static final int BLACK = 0xFF000000;
+    /** {@link #DESTINATION} inverted. */
+    private static final int INVERTED = 0xBF9F7F;
+    /** Opaque white, the output of {@link #FRAGMENT_SHADER}. */
+    private static final int WHITE = 0xFFFFFF;
     /** Value a capture must not write. */
     private static final int SENTINEL = 0x12345678;
     /** Modes of the blend checks, one per row. */
@@ -896,6 +905,131 @@ public abstract class RenderBackendContract
     }
 
     /**
+     * Registers the filters of the effect checks: one inverting the colors, one writing white.
+     *
+     * @param backend The backend.
+     * @param invert The identifier of the inverting filter.
+     * @param white The identifier of the white filter.
+     */
+    private static void registerEffects(RenderBackend backend, OutputFilter invert, OutputFilter white)
+    {
+        backend.register(new TestFilter(invert, INVERT_SHADER, null, TestFilter::invert, List.of()));
+        backend.register(new TestFilter(white, FRAGMENT_SHADER, null, TestFilter::white, List.of()));
+    }
+
+    /**
+     * An effect runs after the entries of its layer and below, on the frame drawn so far, and the entries of the higher
+     * layers are drawn over its result unchanged; an effect at a layer above every entry runs after the last one
+     * (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectAfterLayer()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter invert = new OutputFilter("game:invert", FilterKind.POST);
+        registerEffects(backend, invert, new OutputFilter("game:white", FilterKind.POST));
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        square(commands, texture(store, GREY), 0, 0);
+        commands.effect(0, invert);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(GREY & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(INVERTED, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+
+        commands.effect(5, invert);
+        final int[] next = presentAndRead(backend, commands);
+
+        assertEquals(~GREY & RGB, pixel(next, 0, 0), () -> hex(pixel(next, 0, 0)));
+        assertEquals(DESTINATION & RGB, pixel(next, 1, 0), () -> hex(pixel(next, 1, 0)));
+    }
+
+    /**
+     * An effect writes inside the viewport current when it was added, clipped to the frame, and leaves the other pixels
+     * unchanged (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectViewport()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter invert = new OutputFilter("game:invert", FilterKind.POST);
+        registerEffects(backend, invert, new OutputFilter("game:white", FilterKind.POST));
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.setViewport(new Viewport(CELL, 0, CELL, CELL));
+        commands.effect(0, invert);
+        commands.setViewport(new Viewport(-CELL, CELL, 2 * CELL, CELL));
+        commands.effect(0, invert);
+        commands.resetViewport();
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0));
+        assertEquals(INVERTED, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+        assertEquals(DESTINATION & RGB, pixel(frame, 2, 0));
+        assertEquals(INVERTED, pixel(frame, 0, 1), () -> hex(pixel(frame, 0, 1)));
+        assertEquals(DESTINATION & RGB, pixel(frame, 1, 1));
+        assertEquals(INVERTED, frame[CELL * WIDTH + CELL - 1] & RGB);
+        assertEquals(DESTINATION & RGB, frame[CELL * WIDTH + CELL] & RGB);
+    }
+
+    /**
+     * The effects of one layer run in the order they were added, and an effect of a layer below the first entries runs
+     * before them (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectOrder()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter invert = new OutputFilter("game:invert", FilterKind.POST);
+        final OutputFilter white = new OutputFilter("game:white", FilterKind.POST);
+        registerEffects(backend, invert, white);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final Viewport first = new Viewport(0, 0, CELL, CELL);
+        final Viewport second = new Viewport(CELL, 0, CELL, CELL);
+        commands.setViewport(first);
+        commands.effect(0, white);
+        commands.setViewport(second);
+        commands.effect(0, invert);
+        commands.setViewport(first);
+        commands.effect(0, invert);
+        commands.setViewport(second);
+        commands.effect(0, white);
+        commands.resetViewport();
+        commands.effect(-1, white);
+        background(backend.getTextureStore(), commands);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(0, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(WHITE, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+        assertEquals(DESTINATION & RGB, pixel(frame, 2, 0), () -> hex(pixel(frame, 2, 0)));
+    }
+
+    /**
+     * An effect whose filter is not registered, or has no implementation the backend runs, is skipped at the present
+     * without an exception (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectSkipped()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter other = new OutputFilter("game:other", FilterKind.POST);
+        backend.register(new TestFilter(other, !isGpu(), isGpu()));
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.effect(0, new OutputFilter("game:unknown", FilterKind.POST));
+        commands.effect(0, other);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(2, commands.getStageCount());
+    }
+
+    /**
      * Each shape covers the pixels of the pixel-center rule, exactly, with its color; the other pixels keep the color
      * under them; a pixel whose center lies on an edge of a diagonal line may go either way (ADR-0197, REQ-SPRITE-015).
      */
@@ -1058,6 +1192,44 @@ public abstract class RenderBackendContract
         static void copy(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
         {
             System.arraycopy(source, 0, target, 0, targetWidth * targetHeight);
+        }
+
+        /**
+         * Writes the source inverted into the target, of the same size, opaque.
+         *
+         * @param source The source.
+         * @param sourceWidth The source width.
+         * @param sourceHeight The source height.
+         * @param target The target.
+         * @param targetWidth The target width.
+         * @param targetHeight The target height.
+         */
+        static void invert(int[] source,
+                           int sourceWidth,
+                           int sourceHeight,
+                           int[] target,
+                           int targetWidth,
+                           int targetHeight)
+        {
+            for (int i = 0; i < targetWidth * targetHeight; i++)
+            {
+                target[i] = BLACK | (~source[i] & RGB);
+            }
+        }
+
+        /**
+         * Writes opaque white into the target.
+         *
+         * @param source The source.
+         * @param sourceWidth The source width.
+         * @param sourceHeight The source height.
+         * @param target The target.
+         * @param targetWidth The target width.
+         * @param targetHeight The target height.
+         */
+        static void white(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
+        {
+            Arrays.fill(target, 0, targetWidth * targetHeight, BLACK | WHITE);
         }
 
         /** Identifier, {@code null} to test the refusal. */

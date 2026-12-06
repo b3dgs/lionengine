@@ -33,15 +33,18 @@ import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.RenderStage;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend that records the frames it presents, for headless tests of rendering code (ADR-0045, ADR-0056,
- * ADR-0131, ADR-0196, ADR-0199, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-005).
+ * ADR-0131, ADR-0196, ADR-0199, ADR-0209, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014,
+ * REQ-FILTER-005, REQ-FILTER-009).
  *
  * <p>
  * Each {@link #present(CommandBuffer)} records one frame: the list of the commands in presentation order (ascending
- * layer, then submission order), copied as {@link RecordedCommand}s with their blend modes; it draws no pixel, so it
+ * layer, then submission order), copied as {@link RecordedCommand}s with their blend modes, and its stages copied as
+ * {@link RecordedStage}s (ADR-0209); it draws no pixel, so it
  * keeps the default {@link RenderBackend#capture(com.b3dgs.lionengine.render.FrameSource, int[])}, which throws {@link
  * UnsupportedOperationException} (ADR-0199). Textures are kept with their pixels, so a test can check what was created,
  * prepared and released. The test chooses the output filters it implements; {@link OutputFilter#NONE} always is, and a
@@ -95,6 +98,10 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     private final boolean[] effects = new boolean[ColorEffect.values().length];
     /** Recorded frames, oldest first. */
     private final List<List<RecordedCommand>> frames = new ArrayList<>();
+    /** Stages of the recorded frames, oldest first. */
+    private final List<List<RecordedStage>> stages = new ArrayList<>();
+    /** Holder of the stages read. */
+    private final RenderStage stage = new RenderStage();
     /** Pixels of the live textures by handle. */
     private final Map<Integer, int[]> textures = new HashMap<>();
     /** Sizes of the live textures by handle: width, then height. */
@@ -161,6 +168,18 @@ public final class RecordingBackend implements RenderBackend, TextureStore
             throw new IllegalStateException("No frame presented");
         }
         return frames.get(frames.size() - 1);
+    }
+
+    /**
+     * Returns the stages of a recorded frame (ADR-0209).
+     *
+     * @param index The frame index, from {@code 0} for the first presented frame.
+     * @return The stages of the frame in running order (by ascending layer, then in the order added), unmodifiable.
+     * @throws IndexOutOfBoundsException If no frame has this index.
+     */
+    public List<RecordedStage> getStages(int index)
+    {
+        return stages.get(index);
     }
 
     /**
@@ -341,6 +360,12 @@ public final class RecordingBackend implements RenderBackend, TextureStore
             frame.add(new RecordedCommand(commands, commands.getEntry(rank)));
         }
         frames.add(Collections.unmodifiableList(frame));
+        final List<RecordedStage> frameStages = new ArrayList<>(commands.getStageCount());
+        for (int rank = 0; rank < commands.getStageCount(); rank++)
+        {
+            frameStages.add(RecordedStage.of(commands, rank, stage));
+        }
+        stages.add(Collections.unmodifiableList(frameStages));
     }
 
     @Override

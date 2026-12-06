@@ -75,7 +75,7 @@ On `CommandBuffer` (`render-api`): an effect stage, a lighting stage, a light an
 
 ## Batches (order)
 
-`OQ-215` is answered and ADR-0209 is ACCEPTED (2026-12-06); batch 1 is next. Each batch reads this page (the sections named), ADR-0209 and the files listed; its report ends with the prompt of the next one.
+`OQ-215` is answered and ADR-0209 is ACCEPTED (2026-12-06); batch 1 is done (2026-12-06), batch 2 is next. Each batch reads this page (the sections named), ADR-0209 and the files listed; its report ends with the prompt of the next one.
 
 1. **Screen-space effects per layer** (`REQ-FILTER-009`). The stage storage and the effect on `CommandBuffer`, its read path; `render-awt` (CPU), `render-opengl` (the effect target, the passes at the logical size, the copy inside the viewport; `GlSprites` flushing its batch at a stage); `RecordingBackend`; `RenderBackendContract` checks through the capture: an effect after layer 0 changes the entries of layer 0 and not those of layer 1, an effect in a viewport leaves the outside unchanged, two effects of one layer in their order, an unsupported effect skipped, the stages removed by `clear()`, steady state allocates nothing; `AndroidRenderParityTest` draws one effect. Depends on: nothing. Read: this page, "Stages" and "Screen-space effects per layer"; ADR-0209; [`output-filtering.md`](output-filtering.md) "Expected behavior"; `CommandBuffer`, `RenderCommand`, `CustomFilter`, `CpuFilter`, `FilterPass`, `PassScale`, `RenderBackendContract`, `AwtRenderBackend`, `AwtFrame`, `AwtCpuChain`, `GlRenderBackend`, `GlSprites`, `GlChain`, `GlPassFilter`, `GlTarget`, `RecordingBackend`. Acceptance: the contract on `render-awt`, over `FakeGl` and on desktop OpenGL (platform test); the parity of an effect on the desktop and on the Android emulator. Model Opus, effort `high`.
 2. **2D lights** (`REQ-SPRITE-016`). The lighting stage and the lights on `CommandBuffer`; the light map on `render-awt` and `render-opengl`; `RecordingBackend`; the contract: the formula at known pixels (ambient only, one light at its center, at half its radius, beyond it, two lights summed and clamped, an intensity above 1), the layers after the stage unlit, the viewport, two stages; the parity tests. Depends on: batch 1 (the stages). Read: this page, "Stages" and "2D lights"; ADR-0209; the classes of batch 1. Acceptance: the contract on the three bindings; the desktop and Android parity within 2 units; an allocation test of a frame with lights. Model Opus, effort `high`.
@@ -103,7 +103,7 @@ No new dependency between modules: `render-awt`, `render-opengl` and `test-suppo
 
 ## State
 
-Proposal written and decided on 2026-12-06 (`OQ-215`, [ADR-0209](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)). No batch done yet.
+Proposal written and decided on 2026-12-06 (`OQ-215`, [ADR-0209](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)). Batch 1 done on 2026-12-06: `CommandBuffer.effect(layer, filter)` adds an effect stage, read by the backends through `getStageCount()` and `readStage(rank, RenderStage)`; `render-awt` runs the `CpuFilter` of the effect, `render-opengl` its shader or passes into a second target then copies it inside the viewport with the scissor test, `RecordingBackend` records the stages (`getStages(index)`, `RecordedStage`). Checked by `RenderBackendContract` on the three bindings (pixels on `render-awt` and desktop OpenGL), `DesktopRendererParityTest` and `AndroidRenderParityTest.testEffectParity`. Batch 2 is next.
 
 ## Acceptance criteria
 
