@@ -200,7 +200,7 @@ public final class LongSound
         this.gain = gain;
         if (audio != null)
         {
-            audio.updateGain(this, voice);
+            audio.getVoices().updateGain(this, voice);
         }
     }
 
@@ -232,7 +232,7 @@ public final class LongSound
         this.gain = gain;
         if (audio != null)
         {
-            audio.fade(this, voice, seconds);
+            audio.getVoices().fade(this, voice, seconds);
         }
     }
 
@@ -373,22 +373,25 @@ public final class LongSound
      *
      * @param backend The backend.
      * @param effectiveGain The gain of the voice.
+     * @param pan The pan of the voice.
+     * @param pitch The pitch of the voice.
+     * @param lowPass The low-pass cutoff of the voice, in Hz.
      * @param loop {@code true} to loop the voice.
      * @return The voice, or {@link AudioBackend#NO_VOICE}; the sound stays prepared then.
      * @throws IllegalStateException If the sound is released, or for the errors of {@link #prepare()}.
      */
-    int start(AudioBackend backend, double effectiveGain, boolean loop)
+    int start(AudioBackend backend, double effectiveGain, double pan, double pitch, double lowPass, boolean loop)
     {
         prepare();
         final int started;
         if (stream != null)
         {
             stream.setLooping(loop);
-            started = backend.play(stream, effectiveGain);
+            started = backend.play(stream, effectiveGain, pan, pitch, lowPass);
         }
         else
         {
-            started = backend.play(buffer, effectiveGain, loop);
+            started = backend.play(buffer, effectiveGain, pan, pitch, lowPass, loop);
         }
         return started;
     }

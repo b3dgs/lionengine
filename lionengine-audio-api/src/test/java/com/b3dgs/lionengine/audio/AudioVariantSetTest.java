@@ -321,7 +321,7 @@ final class AudioVariantSetTest
 
         assertThrows(IllegalArgumentException.class, () -> audio.play((VariantSet) null));
         assertThrows(IllegalArgumentException.class, () -> audio.play(null, Audio.DEFAULT_PRIORITY, voices));
-        assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.DEFAULT_PRIORITY, null));
+        assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.DEFAULT_PRIORITY, (int[]) null));
         assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.DEFAULT_PRIORITY, tooShort));
         assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.MAX_PRIORITY + 1, voices));
         assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.MIN_PRIORITY - 1, voices));

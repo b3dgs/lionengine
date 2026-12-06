@@ -249,21 +249,39 @@ public final class AndroidAudioBackend implements AudioBackend
     }
 
     @Override
-    public int play(PcmBuffer buffer, double gain, boolean looping)
+    public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
-        return mixer.play(buffer, gain, looping);
+        return mixer.play(buffer, gain, pan, pitch, lowPass, looping);
     }
 
     @Override
-    public int play(PcmStream stream, double gain)
+    public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
-        return mixer.play(stream, gain);
+        return mixer.play(stream, gain, pan, pitch, lowPass);
     }
 
     @Override
     public void setGain(int voice, double gain)
     {
         mixer.setGain(voice, gain);
+    }
+
+    @Override
+    public void setPan(int voice, double pan)
+    {
+        mixer.setPan(voice, pan);
+    }
+
+    @Override
+    public void setPitch(int voice, double pitch)
+    {
+        mixer.setPitch(voice, pitch);
+    }
+
+    @Override
+    public void setLowPass(int voice, double cutoff)
+    {
+        mixer.setLowPass(voice, cutoff);
     }
 
     @Override
