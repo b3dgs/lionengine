@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.audio;
 
 /**
- * Mixer group of an {@link Audio}: a gain shared by every sound of the group, changed at once or faded (ADR-0033,
- * ADR-0071, REQ-AUDIO-012).
+ * Mixer group of an {@link Audio}: a gain shared by every sound of the group, changed at once or faded, and a low-pass
+ * filter (ADR-0033, ADR-0071, ADR-0210, REQ-AUDIO-012, REQ-AUDIO-016).
  *
  * <p>
  * The groups {@link #MUSIC}, {@link #EFFECTS} and {@link #UI} exist in every {@link Audio}; a game adds its own with
@@ -36,7 +36,16 @@ package com.b3dgs.lionengine.audio;
  * </p>
  *
  * <p>
- * Threads: runtime thread only, as its {@link Audio}. Changing the gain or fading allocates nothing.
+ * {@link #setLowPass(double)} muffles every voice of the group with a one-pole low-pass filter of a cutoff frequency
+ * (6 dB per octave above it), applied by the backend to each voice, from its first frame for a voice played later: the
+ * music under a pause menu, for example, with a fade of the group to duck it. The cutoff changes as a step at the next
+ * audio buffer; a game sweeps it by setting it at each update, from a tween. {@link Audio#NO_LOW_PASS}, the default,
+ * removes the filter.
+ * </p>
+ *
+ * <p>
+ * Threads: runtime thread only, as its {@link Audio}. Changing the gain, fading or changing the filter allocates
+ * nothing.
  * </p>
  *
  * @since 11.0.0
@@ -72,6 +81,8 @@ public final class MixerGroup
     private final String id;
     /** The gain. */
     private double gain = Audio.MAX_GAIN;
+    /** The cutoff of the low-pass filter, in Hz. */
+    private double lowPass = Audio.NO_LOW_PASS;
 
     /**
      * Creates a group of full gain.
@@ -138,5 +149,30 @@ public final class MixerGroup
     public double getGain()
     {
         return gain;
+    }
+
+    /**
+     * Sets the cutoff of the low-pass filter of the group; every voice of the group gets it at once, from its next
+     * audio buffer, and a voice played later from its first frame.
+     *
+     * @param cutoff The cutoff frequency, in Hz, positive; {@link Audio#NO_LOW_PASS} to remove the filter. A cutoff at
+     *            or above half the output rate of the backend lets every frequency pass.
+     * @throws IllegalArgumentException If the cutoff is NaN, zero or negative; nothing changes then.
+     */
+    public void setLowPass(double cutoff)
+    {
+        AudioChecks.checkLowPass(cutoff);
+        lowPass = cutoff;
+        audio.updateLowPass(this);
+    }
+
+    /**
+     * Returns the cutoff of the low-pass filter of the group.
+     *
+     * @return The cutoff, in Hz, {@link Audio#NO_LOW_PASS} by default.
+     */
+    public double getLowPass()
+    {
+        return lowPass;
     }
 }

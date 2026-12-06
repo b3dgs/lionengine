@@ -16,20 +16,30 @@
  */
 package com.b3dgs.lionengine.audio.mixer;
 
+import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmStream;
 
 /**
- * One voice of the {@link SoftwareMixer}: its sound, gain, fade, looping, pause, and its position in the sound
- * (ADR-0070, ADR-0071).
+ * One voice of the {@link SoftwareMixer}: its sound, gain, fade, looping, pause, pan, pitch, low-pass filter, and its
+ * position in the sound (ADR-0070, ADR-0071, ADR-0210).
  *
  * <p>
  * The voice reads its sound through a window of {@link #WINDOW_FRAMES} frames, copied from the buffer or pulled from
  * the stream, so that it allocates nothing while mixing. It converts its sound to the output format as it mixes: a
  * mono sound is played on both channels, and a sound of another sample rate is resampled by linear interpolation
  * between two frames, its position advancing by a fixed-point step of {@link #FRACTION_BITS} fractional bits per
- * output frame. A sound of the output rate is copied as it is.
+ * output frame. A sound of the output rate is copied as it is. The pitch multiplies that step, so that the sound is
+ * read faster or slower, from where it is.
+ * </p>
+ *
+ * <p>
+ * Each frame read goes through a one-pole low-pass filter, {@code y += a × (x - y)} per channel with
+ * {@code a = 1 - exp(-2 pi × cutoff / outputRate)}, bypassed ({@code y = x}) when the cutoff is at or above half the
+ * output rate; the filter starts at rest with the voice and keeps its state when its cutoff changes. The frame is then
+ * scaled by the gain and by the balance of the pan: the left channel by {@code min(1, 1 - pan)}, the right one by
+ * {@code min(1, 1 + pan)}.
  * </p>
  *
  * <p>
@@ -39,7 +49,9 @@ import com.b3dgs.lionengine.audio.PcmStream;
  * </p>
  *
  * <p>
- * Not thread-safe: the mixer calls it under its lock.
+ * Not thread-safe: the mixer calls it under its lock, except {@link #mix(double[], int, double)}. The pan, the pitch
+ * and the cutoff set by the runtime thread are copied to the values the mixing reads by {@link #latch()}, under the
+ * lock, when the voice is claimed for a buffer.
  * </p>
  */
 final class MixVoice
@@ -93,6 +105,24 @@ final class MixVoice
     private short firstLeft;
     /** The first right sample of a looping buffer. */
     private short firstRight;
+    /** The step of the position per output frame at the normal pitch, with its fractional bits. */
+    private double baseStep;
+    /** The pan, set under the lock. */
+    private double pan;
+    /** The pitch, set under the lock. */
+    private double pitch;
+    /** The coefficient of the low-pass filter, {@code 1} when bypassed, set under the lock. */
+    private double coefficient;
+    /** The scale of the left channel for the buffer being mixed, latched from the pan. */
+    private double leftScale;
+    /** The scale of the right channel for the buffer being mixed, latched from the pan. */
+    private double rightScale;
+    /** The coefficient of the low-pass filter for the buffer being mixed, latched. */
+    private double filter;
+    /** The left output of the low-pass filter, its state, mixing thread only. */
+    private double filteredLeft;
+    /** The right output of the low-pass filter, its state, mixing thread only. */
+    private double filteredRight;
 
     /**
      * Creates a free voice.
@@ -139,6 +169,75 @@ final class MixVoice
         stream = source;
         frames = UNKNOWN_FRAMES;
         looping = false;
+    }
+
+    /**
+     * Sets the pan, applied from the next mixed buffer.
+     *
+     * @param voicePan The pan, in {@code [-1, 1]}.
+     */
+    void setPan(double voicePan)
+    {
+        pan = voicePan;
+    }
+
+    /**
+     * Sets the pitch, applied from the next mixed buffer.
+     *
+     * @param voicePitch The pitch, in {@code [0.5, 2]}.
+     */
+    void setPitch(double voicePitch)
+    {
+        pitch = voicePitch;
+    }
+
+    /**
+     * Sets the cutoff of the low-pass filter, applied from the next mixed buffer, keeping the state of the filter.
+     *
+     * @param cutoff The cutoff, in Hz, positive; at or above half the output rate, the filter is bypassed.
+     */
+    void setLowPass(double cutoff)
+    {
+        if (cutoff * 2.0 >= outputRate)
+        {
+            coefficient = 1.0;
+        }
+        else
+        {
+            coefficient = 1.0 - Math.exp(-Math.TAU * cutoff / outputRate);
+        }
+    }
+
+    /**
+     * Copies the pan, the pitch and the cutoff set so far to the values read while mixing the next buffer; called
+     * under the lock, when the voice is claimed.
+     */
+    void latch()
+    {
+        leftScale = Math.min(1.0, 1.0 - pan);
+        rightScale = Math.min(1.0, 1.0 + pan);
+        step = Math.max(1L, Math.round(baseStep * pitch));
+        filter = coefficient;
+    }
+
+    /**
+     * Returns the pan, for the tests.
+     *
+     * @return The pan.
+     */
+    double getPan()
+    {
+        return pan;
+    }
+
+    /**
+     * Returns the pitch, for the tests.
+     *
+     * @return The pitch.
+     */
+    double getPitch()
+    {
+        return pitch;
     }
 
     /**
@@ -267,6 +366,8 @@ final class MixVoice
      */
     boolean mix(double[] mix, int count, double voiceGain)
     {
+        final double leftGain = voiceGain * leftScale;
+        final double rightGain = voiceGain * rightScale;
         boolean ended = false;
         int out = 0;
         while (out < count && !ended)
@@ -280,7 +381,7 @@ final class MixVoice
             ended = !locate(index);
             if (!ended)
             {
-                mixFrame(mix, out * PcmFormat.STEREO, index, voiceGain);
+                mixFrame(mix, out * PcmFormat.STEREO, index, leftGain, rightGain);
                 position += step;
                 out++;
             }
@@ -289,7 +390,8 @@ final class MixVoice
     }
 
     /**
-     * Starts the voice: number, gain, step, and an empty window.
+     * Starts the voice: number, gain, step, centered at the normal pitch, unfiltered, the filter at rest, and an empty
+     * window.
      *
      * @param number The voice number.
      * @param format The format of the sound.
@@ -301,7 +403,13 @@ final class MixVoice
         channels = format.channels();
         gain = voiceGain;
         fadeLeft = 0L;
-        step = Math.max(1L, Math.round((double) format.sampleRate() * (1L << FRACTION_BITS) / outputRate));
+        baseStep = (double) format.sampleRate() * (1L << FRACTION_BITS) / outputRate;
+        pan = Audio.CENTER_PAN;
+        pitch = Audio.NORMAL_PITCH;
+        coefficient = 1.0;
+        filteredLeft = 0.0;
+        filteredRight = 0.0;
+        latch();
         position = 0L;
         windowFirst = 0L;
         windowFrames = 0;
@@ -373,14 +481,15 @@ final class MixVoice
     }
 
     /**
-     * Adds one frame, interpolated at the position, to the mix.
+     * Adds one frame, interpolated at the position and filtered, to the mix.
      *
      * @param mix The mix.
      * @param target The index of the left sample in the mix.
      * @param index The frame at the position.
-     * @param voiceGain The gain of this buffer.
+     * @param leftGain The gain of the left channel for this buffer.
+     * @param rightGain The gain of the right channel for this buffer.
      */
-    private void mixFrame(double[] mix, int target, long index, double voiceGain)
+    private void mixFrame(double[] mix, int target, long index, double leftGain, double rightGain)
     {
         final int sample = (int) (index - windowFirst) * channels;
         double left = window[sample];
@@ -394,8 +503,18 @@ final class MixVoice
             left += (neighbor(inWindow, next, firstLeft, left) - left) * weight;
             right += (neighbor(inWindow, next + channels - 1, firstRight, right) - right) * weight;
         }
-        mix[target] += left * voiceGain;
-        mix[target + 1] += right * voiceGain;
+        if (filter < 1.0)
+        {
+            filteredLeft += (left - filteredLeft) * filter;
+            filteredRight += (right - filteredRight) * filter;
+        }
+        else
+        {
+            filteredLeft = left;
+            filteredRight = right;
+        }
+        mix[target] += filteredLeft * leftGain;
+        mix[target + 1] += filteredRight * rightGain;
     }
 
     /**

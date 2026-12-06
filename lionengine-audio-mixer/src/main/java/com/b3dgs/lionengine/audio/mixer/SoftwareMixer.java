@@ -21,6 +21,7 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FadeListener;
 import com.b3dgs.lionengine.audio.PcmBuffer;
@@ -30,7 +31,7 @@ import com.b3dgs.lionengine.audio.VoiceListener;
 
 /**
  * Software mixer of the audio backends: the voices, their controls, and the mixing of one audio buffer at a time into
- * 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071, ADR-0126).
+ * 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071, ADR-0126, ADR-0210).
  *
  * <p>
  * It implements the backend SPI without thread or output, so that its mixing is tested headless: {@link #mix(byte[])}
@@ -45,7 +46,10 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * <p>
  * Conversion: every sound is converted to the output as it is mixed, never ahead: a mono sound is played on both
  * channels, a sound of another sample rate is resampled by linear interpolation, and each voice reads its sound
- * through a window of 1,024 frames, copied from the buffer or pulled from the stream (ADR-0070).
+ * through a window of 1,024 frames, copied from the buffer or pulled from the stream (ADR-0070). The pitch of a voice
+ * multiplies its resampling step; each frame goes through the one-pole low-pass filter of the voice, then is scaled by
+ * its gain and the balance of its pan (ADR-0210). The pan, the pitch and the cutoff, as the gain, are read once per
+ * buffer, when the voice is claimed.
  * </p>
  *
  * <p>
@@ -78,6 +82,30 @@ public final class SoftwareMixer implements AudioBackend
     private static final int FRAME_BYTES = PcmFormat.STEREO * (Short.SIZE / Byte.SIZE);
     /** Message of a closed mixer. */
     private static final String MESSAGE_CLOSED = "Audio mixer closed";
+
+    /**
+     * Checks a pan, a pitch and a low-pass cutoff.
+     *
+     * @param pan The pan.
+     * @param pitch The pitch.
+     * @param lowPass The cutoff, in Hz.
+     * @throws IllegalArgumentException If one is NaN or outside its range.
+     */
+    private static void checkShape(double pan, double pitch, double lowPass)
+    {
+        if (!(pan >= Audio.MIN_PAN && pan <= Audio.MAX_PAN))
+        {
+            throw new IllegalArgumentException("Pan outside -1 to 1: " + pan);
+        }
+        if (!(pitch >= Audio.MIN_PITCH && pitch <= Audio.MAX_PITCH))
+        {
+            throw new IllegalArgumentException("Pitch outside 0.5 to 2: " + pitch);
+        }
+        if (!(lowPass > 0.0))
+        {
+            throw new IllegalArgumentException("Low-pass cutoff not positive: " + lowPass);
+        }
+    }
 
     /**
      * Checks a gain.
@@ -332,6 +360,46 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     /**
+     * Returns the pan of a voice, for the tests.
+     *
+     * @param voice The voice.
+     * @return The pan, NaN if the voice does not play.
+     */
+    double getPan(int voice)
+    {
+        lock.lock();
+        try
+        {
+            final MixVoice found = find(voice);
+            return found == null ? Double.NaN : found.getPan();
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Returns the pitch of a voice, for the tests.
+     *
+     * @param voice The voice.
+     * @return The pitch, NaN if the voice does not play.
+     */
+    double getPitch(int voice)
+    {
+        lock.lock();
+        try
+        {
+            final MixVoice found = find(voice);
+            return found == null ? Double.NaN : found.getPitch();
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    /**
      * Returns the last unchecked failure of a stream, which ended its voice, for the tests.
      *
      * @return The failure, {@code null} if none.
@@ -368,13 +436,14 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     @Override
-    public int play(PcmBuffer buffer, double gain, boolean looping)
+    public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
         if (buffer == null)
         {
             throw new IllegalArgumentException("Buffer must not be null");
         }
         checkGain(gain);
+        checkShape(pan, pitch, lowPass);
         lock.lock();
         try
         {
@@ -385,6 +454,7 @@ public final class SoftwareMixer implements AudioBackend
                 number = nextVoice;
                 nextVoice++;
                 voice.start(number, buffer, gain, looping);
+                shape(voice, pan, pitch, lowPass);
             }
             return number;
         }
@@ -395,13 +465,14 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     @Override
-    public int play(PcmStream stream, double gain)
+    public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
         if (stream == null)
         {
             throw new IllegalArgumentException("Stream must not be null");
         }
         checkGain(gain);
+        checkShape(pan, pitch, lowPass);
         lock.lock();
         try
         {
@@ -412,6 +483,7 @@ public final class SoftwareMixer implements AudioBackend
                 number = nextVoice;
                 nextVoice++;
                 voice.start(number, stream, gain);
+                shape(voice, pan, pitch, lowPass);
             }
             return number;
         }
@@ -461,6 +533,63 @@ public final class SoftwareMixer implements AudioBackend
                     growEnds();
                 }
                 found.fade(gain, buffers);
+            }
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public void setPan(int voice, double pan)
+    {
+        checkShape(pan, Audio.NORMAL_PITCH, Audio.NO_LOW_PASS);
+        lock.lock();
+        try
+        {
+            final MixVoice found = find(voice);
+            if (found != null)
+            {
+                found.setPan(pan);
+            }
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public void setPitch(int voice, double pitch)
+    {
+        checkShape(Audio.CENTER_PAN, pitch, Audio.NO_LOW_PASS);
+        lock.lock();
+        try
+        {
+            final MixVoice found = find(voice);
+            if (found != null)
+            {
+                found.setPitch(pitch);
+            }
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public void setLowPass(int voice, double cutoff)
+    {
+        checkShape(Audio.CENTER_PAN, Audio.NORMAL_PITCH, cutoff);
+        lock.lock();
+        try
+        {
+            final MixVoice found = find(voice);
+            if (found != null)
+            {
+                found.setLowPass(cutoff);
             }
         }
         finally
@@ -569,6 +698,22 @@ public final class SoftwareMixer implements AudioBackend
         {
             lock.unlock();
         }
+    }
+
+    /**
+     * Gives a voice just started its pan, pitch and cutoff, under the lock, so that its first buffer has them.
+     *
+     * @param voice The voice.
+     * @param pan The pan.
+     * @param pitch The pitch.
+     * @param lowPass The cutoff.
+     */
+    private static void shape(MixVoice voice, double pan, double pitch, double lowPass)
+    {
+        voice.setPan(pan);
+        voice.setPitch(pitch);
+        voice.setLowPass(lowPass);
+        voice.latch();
     }
 
     /**
@@ -721,6 +866,7 @@ public final class SoftwareMixer implements AudioBackend
                 }
                 claimedNumber = number;
                 claimedGain = voice.getGain();
+                voice.latch();
                 mixing = voice;
             }
             return claimed;

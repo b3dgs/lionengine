@@ -15,7 +15,7 @@ Provide two audio families with different lifecycles: short sounds (low-latency 
 
 ## Out of scope
 
-Spatial audio (deferred: camera center as listener, meters, pan and attenuation when scheduled); MP3; sound offsets inside composed sounds.
+Spatial audio, pan, pitch and filters (specified and done by [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md), ADR-0210); MP3; sound offsets inside composed sounds.
 
 ## Expected behavior
 
