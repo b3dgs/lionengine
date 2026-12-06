@@ -149,8 +149,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator; SDL needs no first thread. -->
-                    <argLine>@{argLine} ${lwjgl.jvmArgs}</argLine>
+                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator; SDL needs no first thread.
+                         ADR-0206: without escape analysis, an object of the gamepad thread that only the C2 compiler
+                         removes fails the allocation tests in every run, not in the runs where it is not removed. -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} -XX:-DoEscapeAnalysis</argLine>
                 </configuration>
             </plugin>
         </plugins>

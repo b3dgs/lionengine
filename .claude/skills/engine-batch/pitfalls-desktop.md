@@ -59,6 +59,12 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   shows no frame-time change under `xvfb-run`: say so and leave the measure to the device (review follow-ups batch 2,
   2026-12-02).
 - An allocation test of a Java2D drawing (`AwtFrame`) needs a long warm-up before `AllocationMeasure.steadyState` (3,000 frames of 40 entries, review follow-ups batch 3, 2026-12-03): until the JIT compiler has compiled the drawing code, `drawImage` allocates about 96 bytes per entry, so a test measured too early passes or fails by the speed of the machine (the macOS runner failed where Linux passed). Compare the result with an absolute bound, and check that the test fails on the former code. A scaled or rotated entry keeps allocating inside Java2D after the warm-up (about 350 bytes per entry on OpenJDK 25, platform-and-rendering batch 8, 2026-12-06): an AWT allocation test measures unscaled, unrotated entries only.
+- On JDK 25 every LWJGL 3.4.3 binding call allocates a `MemorySegment` (`JNI.invokeXX` wraps the function address
+  through FFM, no option selects JNI): 0 bytes once C2 inlines the call, about 40 bytes per call when it does not, for the whole
+  run (`SdlGamepadsNativeTest`, 80,000 bytes per round on the CI, ADR-0206, 2026-12-06). A path that must not allocate
+  calls the function through a downcall handle bound once to `<Module>.Functions.<Name>` with primitive arguments, and its
+  allocation test runs with `-XX:-DoEscapeAnalysis`; find such an object with JFR under `-Xint -XX:-UseTLAB`
+  (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`).
 - A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164, 2026-12-03):
   on macOS only those tests get `-XstartOnFirstThread`, in the Surefire execution `lwjgl-first-thread`; an untagged one is
   skipped on a Mac. Check the split on Linux with `-Dlwjgl.firstThreadSkip=false -Dlwjgl.firstThreadExcluded=,lwjgl`
