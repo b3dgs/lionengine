@@ -19,6 +19,15 @@ What it found, in order of weight:
 
 Seven pull requests, all merged by the CI; ten follow-up batches proposed; two decision packets and five open questions for the owner (section 6).
 
+## Status update (2026-12-06)
+
+What has happened since the report of 2026-12-01, read from the merged history of `rewrite/v11`, the batch status of [`docs/features/README.md`](docs/features/README.md) and the state of [`docs/features/review-follow-ups.md`](docs/features/review-follow-ups.md). The tables below carry the same marks in their "State" column, written **Done** (after the report), **In progress** or **Open**.
+
+- **Follow-up batches**: the page is `VALIDATED` and complete since 2026-12-03. Done: batches 1 (ADR-0160), 2 (desktop part), 3, 4 (ADR-0161), 5, 6, 7, 8 and 10 (its `showcase` case dropped). Batch 9 dropped: the allocation tests already existed (finding P12 was wrong). Open, owner's: the frame time of batch 2 on the reference phone (ADR-0145).
+- **Decisions taken**: packet P1 by [ADR-0152](docs/decisions/0152-benchmark-after-the-merge-and-blocking-desktop-jobs.md) (benchmark after the merge only, Windows and macOS jobs blocking); packet P2 by [ADR-0154](docs/decisions/0154-shared-platform-support-types-in-platform-api.md) and [ADR-0159](docs/decisions/0159-pointer-conversion-adapters-stay-in-the-input-adapters.md); `OQ-196` to `OQ-200` all resolved ([ADR-0155](docs/decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md), [ADR-0156](docs/decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md), [ADR-0157](docs/decisions/0157-trait-reader-over-a-query.md), [ADR-0158](docs/decisions/0158-cached-tile-map-chunks-baked-into-textures.md), [ADR-0163](docs/decisions/0163-whole-file-reads-bindings-loader-and-review-dependency-answers.md), [ADR-0164](docs/decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md)). The read paths of P4, P6, P7 and P9 are implemented (command buffer read path and camera reads, trait reader, cached tile map chunks).
+- **Gap analysis (section 2.4)**: rank 1 (save data) done, ADR-0189 to ADR-0193; rank 2 half done (blend modes, ADR-0196; drawn primitives remain, platform-and-rendering batch 8); rank 5 (tweens, timers, easing) done, ADR-0194; rank 4 (proportional text) in progress (batch 1, glyph metrics and kerning, done; the BMFont loader, batch 2, is next, ADR-0195); rank 7 (`composition`) done, five batches, ADR-0147 to ADR-0153; the HQ2X and HQ3X scalers are done (ADR-0168, ADR-0169). Android minimum API is now 26 (ADR-0162).
+- **In progress**: nothing is running. The task list of the session is empty and no branch holds unmerged work. Next according to the batch status: text batch 2 (BMFont loader) or platform-and-rendering batch 8 (drawn primitives, which starts with questions to the owner); timing-and-tweens batch 4 stays optional. Waiting on the owner: the device measures, the Mac runs (`OQ-174`, `OQ-189`, `OQ-190`, postponed), Phase 6.
+
 ## 2. Findings by area
 
 ### 2.1 CI
@@ -33,10 +42,10 @@ Measured on the 600 workflow runs of 2026-11-27 to 2026-12-01 (job medians over 
 | C4 | Medium | `android` job: the install of the modules was serial and ran checkstyle and the Javadoc again (126 s median, 169 s in the last run before the change) | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): 78 s, 92 s and 93 s in the first three runs after it |
 | C5 | Medium | The JDK and Maven setup (9 steps with the retries) was copied in five jobs, about 250 lines | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): one local action |
 | C6 | Medium | A failed `gh pr diff` in the change detection counted as "documentation only": a code pull request could be merged after the documentation check alone | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)) |
-| C7 | Medium | The benchmark job runs on the pull request and again after the merge (2.4 min each); nothing reads the first one before the merge. ADR-0079 (decision 7) fixes both | Decision (packet P1, [#1051](https://github.com/b3dgs/lionengine/issues/1051)) |
+| C7 | Medium | The benchmark job runs on the pull request and again after the merge (2.4 min each); nothing reads the first one before the merge. ADR-0079 (decision 7) fixes both | **Done** ([ADR-0152](docs/decisions/0152-benchmark-after-the-merge-and-blocking-desktop-jobs.md)): after the merge only |
 | C8 | Low | A pull request that edits only `.claude/` or `local-agents/` started the full build, Android included | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): same rule as `docs/` |
 | C9 | Low | A documentation-only pull request that edits `docs/api-index.md` is merged without `check-api-index.py` (it needs compiled classes); the next code pull request then fails | Decided: unchanged, the author runs the check (OQ-196, ADR-0163) |
-| C10 | Low | The `desktop` jobs (Windows, macOS) are "non-blocking until green" (REQ-SUPPORT-001, ADR-0031) and have been green on the last 25 runs: the owner can now claim both platforms and make the jobs blocking, or keep them as they are | Decision (packet P1, [#1051](https://github.com/b3dgs/lionengine/issues/1051)) |
+| C10 | Low | The `desktop` jobs (Windows, macOS) are "non-blocking until green" (REQ-SUPPORT-001, ADR-0031) and have been green on the last 25 runs: the owner can now claim both platforms and make the jobs blocking, or keep them as they are | **Done** ([ADR-0152](docs/decisions/0152-benchmark-after-the-merge-and-blocking-desktop-jobs.md)): both blocking |
 | C11 | Low | `claude-packet.yml` starts on every issue or pull request comment (the Sonar bot included): 111 skipped runs of the 600; they cost nothing but hide the real runs | Noted |
 | C12 | Low | The `android` artifact lacked the reports of `audio-android` | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)) |
 | C13 | Low | The documentation check at merge time runs on the merge result computed when the pull request was pushed, not on the branch as it is at the merge: two open pull requests taking the same ADR number are caught only by the conflict of their index lines. The earlier text of `change-process.md` claimed more | Fixed in the text ([#1046](https://github.com/b3dgs/lionengine/pull/1046)); the gap itself is Noted |
@@ -62,7 +71,7 @@ Read by two sweep agents over every Markdown file outside the ADR bodies, agains
 | D11 | Medium | Smaller stale facts: module lists of `dependencies.md`, `resources` counted with four batches for five, two unchecked or outdated lines in feature pages, the "Open now" sentence of `open-questions.md`, the feature template without the "State" section every page has, `local-agents/README.md` naming four checks for two | Fixed ([#1047](https://github.com/b3dgs/lionengine/pull/1047), [#1048](https://github.com/b3dgs/lionengine/pull/1048)) |
 | D12 | Medium | `composition` and `resources-archive` hold no code, but nineteen seam rows of `interfaces.md`, `contracts.md` and the glossary name `composition` in the present tense | Section 3 Fixed ([#1047](https://github.com/b3dgs/lionengine/pull/1047)); the seam rows Noted (they describe the contract, and `modules.md` says which modules are empty) |
 | D13 | Low | `Jump`, `Movement`, `Collision`, `Gravity` and `Lifetime` are written as type names in `contracts.md`, the glossary, `testing.md` and the API index; the classes are `JumpSystem` and so on | Noted (a `docs-checker` task) |
-| D14 | Low | `conventions.md` and `vision.md`: "the engine starts no thread by itself", true of the shared modules only | Decision (OQ-199) |
+| D14 | Low | `conventions.md` and `vision.md`: "the engine starts no thread by itself", true of the shared modules only | **Done** (OQ-199, ADR-0155) |
 | D15 | Low | The glossary lacks the terms of recent decisions (one-way platform, parallax layer, tile contact, contact side, screen flash, distance map, world epoch) | Noted (each definition comes from its ADR: a `docs-checker` task) |
 | D16 | Low | Two placeholders "filled when the v11 API exists" remain (`api-index.md`, `game-development-guide.md`) although the API exists | Noted |
 | D17 | Low | `engine-features.md` keeps each area's "Works now" as one paragraph of up to 8 KB: every batch rewrites a whole line, and the page costs 13,000 tokens to read | Reduced ([#1048](https://github.com/b3dgs/lionengine/pull/1048): agents read the table and one section); splitting the paragraphs into one bullet per example is Noted |
@@ -79,32 +88,32 @@ Read by three review agents on the main sources of the 35 Maven modules and the 
 | # | Severity | Finding | State |
 |---|---|---|---|
 | P1 | High | `GlQuads.place` (`render-opengl`) calls `Math.toRadians`, `Math.cos` and `Math.sin` for every quad, rotated or not: two native calls per tile and sprite on Android API 21 | Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)): no trigonometry at rotation 0, same vertices |
-| P2 | High | `SoftwareMixer.mix` (`audio-mixer`, the desktop and Android mixer) holds its lock for a whole buffer, stream decoding included; `play`, `stop`, `setGain` and `isPlaying` of the game thread wait on it, against implementation-guide section 7 | Batch 1 |
-| P3 | Medium | `GlSprites` and `GlQuads` overwrite one vertex buffer at offset 0 before every draw of a frame (a stall or a copy on tile-based mobile GPUs), with the tint as four floats per vertex; `GlTextures` uploads one pixel per buffer write (to measure on a device) | Batch 2 |
-| P4 | Medium | Every getter of `CommandBuffer` checks its entry index: about 22 checked calls per quad in both renderers | Decision (OQ-197: a bulk read path is a public API of `render-api`) |
+| P2 | High | `SoftwareMixer.mix` (`audio-mixer`, the desktop and Android mixer) holds its lock for a whole buffer, stream decoding included; `play`, `stop`, `setGain` and `isPlaying` of the game thread wait on it, against implementation-guide section 7 | **Done** (batch 1, [ADR-0160](docs/decisions/0160-mixer-lock-released-while-a-voice-is-read.md)) |
+| P3 | Medium | `GlSprites` and `GlQuads` overwrite one vertex buffer at offset 0 before every draw of a frame (a stall or a copy on tile-based mobile GPUs), with the tint as four floats per vertex; `GlTextures` uploads one pixel per buffer write (to measure on a device) | **Done** on the desktop (batch 2); the phone measure is the owner's |
+| P4 | Medium | Every getter of `CommandBuffer` checks its entry index: about 22 checked calls per quad in both renderers | Decision (OQ-197: a bulk read path is a public API of `render-api`) → **Done** ([ADR-0156](docs/decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md)) |
 | P5 | Medium | No texture atlas: each image is its own texture, so sprites of several sheets in one layer cost a draw call per texture change | Decision (gap analysis, rank 8) |
-| P6 | Medium | `TileMap.render` adds one command per visible tile per frame (about 8,000 per layer at 1080p with 16-pixel tiles) | Decision (OQ-197: cached chunks need a render command for them) |
-| P7 | Medium | A system pays a full liveness check plus an `ArrayList` read per object and per trait (`TraitStorage.get` through `World.checkAlive`); traits are objects, not arrays of fields. Fine at 1,000 objects on the desktop (30 µs per step), unmeasured on a phone | Decision (OQ-197: an iteration API validated once per query; measure first on the reference phone, ADR-0145) |
-| P8 | Medium | `AwtFrame` allocates raster children and a `RescaleOp` for tinted entries, against its own Javadoc; `AwtCrt` recomputes row terms per pixel; `AwtCpuChain` copies the frame twice | Batch 3 |
-| P9 | Low | `Camera.getViewTransform` and `getViewRectangle` allocate a record per call (documented in `camera.md`; ART has no escape analysis) | Decision (OQ-197) |
-| P10 | Low | Every pointer move goes through the inbox ring of 1,024 events: a 1,000 Hz mouse in a slow frame can push out a button event | Batch 4 |
+| P6 | Medium | `TileMap.render` adds one command per visible tile per frame (about 8,000 per layer at 1080p with 16-pixel tiles) | Decision (OQ-197: cached chunks need a render command for them) → **Done** ([ADR-0158](docs/decisions/0158-cached-tile-map-chunks-baked-into-textures.md), tile-map batch 8) |
+| P7 | Medium | A system pays a full liveness check plus an `ArrayList` read per object and per trait (`TraitStorage.get` through `World.checkAlive`); traits are objects, not arrays of fields. Fine at 1,000 objects on the desktop (30 µs per step), unmeasured on a phone | Decision (OQ-197: an iteration API validated once per query; measure first on the reference phone, ADR-0145) → **Done** ([ADR-0157](docs/decisions/0157-trait-reader-over-a-query.md), ecs batch 8: step 31.9 to 24.3 µs); the phone run stays the owner's |
+| P8 | Medium | `AwtFrame` allocates raster children and a `RescaleOp` for tinted entries, against its own Javadoc; `AwtCrt` recomputes row terms per pixel; `AwtCpuChain` copies the frame twice | **Done** (batch 3: CRT frame 36.8 to 24.3 ms at 1080p) |
+| P9 | Low | `Camera.getViewTransform` and `getViewRectangle` allocate a record per call (documented in `camera.md`; ART has no escape analysis) | **Done** (camera batch 6, ADR-0156) |
+| P10 | Low | Every pointer move goes through the inbox ring of 1,024 events: a 1,000 Hz mouse in a slow frame can push out a button event | **Done** (batch 4, [ADR-0161](docs/decisions/0161-pointer-moves-merged-into-one-event-per-pointer.md)) |
 | P11 | Low | `BroadPhase.cell` divides and calls `Math.floor` four times per box; `SpriteSheet.getCellX/Y` divide per tile; the command sort is a merge sort where a counting sort by layer would do | Noted (measure before touching) |
-| P12 | Medium | No allocation test covers `CommandBuffer`, `GlSprites.draw`, `AwtFrame.draw`, `Sprite.render`, `BitmapFont.draw`, `TileMap.render`, `SoftwareMixer.mix` or `InputState.advance`, although each claims no allocation | Batches 1, 2, 3 and 9 |
+| P12 | Medium | No allocation test covers `CommandBuffer`, `GlSprites.draw`, `AwtFrame.draw`, `Sprite.render`, `BitmapFont.draw`, `TileMap.render`, `SoftwareMixer.mix` or `InputState.advance`, although each claims no allocation | **Dropped**: the tests exist inside each class's test (finding wrong); `AwtFrame` added by batch 3 |
 | P13 | Low | To measure: `UdpTransport.poll` (an address object per datagram inside the JDK), `AwtTextures.getImage` (an image Java2D cannot accelerate), `Math.floor` on API 21 | Noted |
 
 #### Architecture, modules and build
 
 | # | Severity | Finding | State |
 |---|---|---|---|
-| A1 | Medium | `check-modules.py` reads the Maven POMs only: the five Android library modules are outside REQ-CORE-005, and `input-android` tests against the `runtime` test JAR outside its main closure (ADR-0045, rule 4). The script also accepts a shared module depending on a desktop-only one | Batch 7 |
-| A2 | Medium | `android-compatibility.md` says shared code avoids `Map.putIfAbsent` and `Math.floorDiv` (API 24), but `tilemap`, `render-opengl` and `graphics` use `putIfAbsent`, `getOrDefault`, `Collection.stream().toList()`, `Math.floorDiv`, `Double.hashCode` and `Integer.toUnsignedString`. They pass on the API 21 emulator through D8 and the desugared library, but none is in the verified list | Batch 8 |
-| A3 | Medium | The three platforms repeat the same code: the inbox event class (identical in AWT and Android, one line apart in LWJGL), the worker pool, the pointer conversion, the listener lists (three different techniques), parts of the display state: 500 to 700 lines | Decision (packet P2, [#1052](https://github.com/b3dgs/lionengine/issues/1052)) |
+| A1 | Medium | `check-modules.py` reads the Maven POMs only: the five Android library modules are outside REQ-CORE-005, and `input-android` tests against the `runtime` test JAR outside its main closure (ADR-0045, rule 4). The script also accepts a shared module depending on a desktop-only one | **Done** (batch 7) |
+| A2 | Medium | `android-compatibility.md` says shared code avoids `Map.putIfAbsent` and `Math.floorDiv` (API 24), but `tilemap`, `render-opengl` and `graphics` use `putIfAbsent`, `getOrDefault`, `Collection.stream().toList()`, `Math.floorDiv`, `Double.hashCode` and `Integer.toUnsignedString`. They pass on the API 21 emulator through D8 and the desugared library, but none is in the verified list | **Done** (batch 8: probes and checklist) |
+| A3 | Medium | The three platforms repeat the same code: the inbox event class (identical in AWT and Android, one line apart in LWJGL), the worker pool, the pointer conversion, the listener lists (three different techniques), parts of the display state: 500 to 700 lines | **Done** ([ADR-0154](docs/decisions/0154-shared-platform-support-types-in-platform-api.md), platform-and-rendering batch 5; pointer conversion kept per adapter, ADR-0159) |
 | A4 | Low | The profiles `audio-device-tests` and `gamepad-device-tests` each exclude only the other device tag: both also run the benchmarks without asserting them (documented in `testing.md` for the audio one only), and the two cannot be combined | Noted (D18) |
-| A5 | Low | The LWJGL JVM arguments are copied in five POMs and the macOS first-thread profile exists in two of the three modules that open GLFW windows in tests: `-Pplatform-tests` would fail in `examples` on a Mac | Decision (OQ-198, with the macOS questions `OQ-189` and `OQ-190`) |
+| A5 | Low | The LWJGL JVM arguments are copied in five POMs and the macOS first-thread profile exists in two of the three modules that open GLFW windows in tests: `-Pplatform-tests` would fail in `examples` on a Mac | **Done** for the LWJGL settings (ADR-0164); macOS `OQ-189`, `OQ-190` postponed (**Open**) |
 | A6 | Low | `camera` and `resources` declare a compile dependency on `core` that neither their code nor their tests use; `render-api`, `physics` and `pathfinding` use it in tests only; `test-support` declares `runtime` without using it in main code | Fixed for `camera` and `resources`; the others kept by ADR-0045 (OQ-198 point 1, ADR-0163) |
-| A7 | Low | Closing and listeners follow three styles: `AutoCloseable` or a plain `close()`, `addXxxListener`/`removeXxxListener` or a single `setXxxListener` | Decision (OQ-199: a convention before 11.0.0) |
-| A8 | Low | Module names mix three logics (`input-glfw` beside `platform-lwjgl` and `input-sdl`; `render-libretro` among the render backends; `graphics` and `resources` without `-api` while the `-api` modules hold concrete logic) | Decision (OQ-199) |
-| A9 | Low | The Android module list is kept by hand in five places; `check-provenance.py` ignores `.vert` and `.frag` shader files (two in `examples`) | Batch 7; shader extensions Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)) |
+| A7 | Low | Closing and listeners follow three styles: `AutoCloseable` or a plain `close()`, `addXxxListener`/`removeXxxListener` or a single `setXxxListener` | **Done** (ADR-0155) |
+| A8 | Low | Module names mix three logics (`input-glfw` beside `platform-lwjgl` and `input-sdl`; `render-libretro` among the render backends; `graphics` and `resources` without `-api` while the `-api` modules hold concrete logic) | **Done** (ADR-0155: names kept) |
+| A9 | Low | The Android module list is kept by hand in five places; `check-provenance.py` ignores `.vert` and `.frag` shader files (two in `examples`) | **Done** (batch 7); shader extensions Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)) |
 | A10 | Low | The parent POM is a snapshot (accepted by ADR-0051): the same commit can fail later; its `jdk25` profile would compile the shared modules at Java 25 | Noted |
 | A11 | Info | `composition` (11 dependencies) and `resources-archive` hold only a package description; large classes (`Audio` 1,150 lines, `TileMap`, `World`, `NetworkServer`, `Camera` with 39 public methods) are mostly Javadoc and none is a god class | Noted |
 
@@ -112,16 +121,16 @@ Read by three review agents on the main sources of the 35 Maven modules and the 
 
 | # | Severity | Finding | State |
 |---|---|---|---|
-| Q1 | High | `AwtRenderBackendWindowTest` reads its result from the screen with a `Robot`, the failure mode under Xvfb that `DesktopRendererParityTest` documents and left: a likely source of the intermittent CI failures | Batch 6 |
-| Q2 | High | About 30 platform tests skip (`assumeTrue`) when the display is missing: under `-Pplatform-tests` a broken Xvfb leaves the `linux` job green | Batch 5 |
+| Q1 | High | `AwtRenderBackendWindowTest` reads its result from the screen with a `Robot`, the failure mode under Xvfb that `DesktopRendererParityTest` documents and left: a likely source of the intermittent CI failures | **Done** (batch 6) |
+| Q2 | High | About 30 platform tests skip (`assumeTrue`) when the display is missing: under `-Pplatform-tests` a broken Xvfb leaves the `linux` job green | **Done** (batch 5, `PlatformRequirement`) |
 | Q3 | Medium | `DesktopRendererParityTest` fails without a message when its capture conditions are never met | Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)) |
 | Q4 | Medium | `LibretroText.read` and `GlFilters.read` load a whole file without a size limit, unlike `SheetLoader` and the Tiled loader; no document states the limit | Fixed: 1 MiB through `Resources.readBytes` (OQ-200, ADR-0163) |
 | Q5 | Medium | Helpers copied across modules: five stream-to-bytes readers, the key extension and the cache budget check of the image and sound caches | Fixed: `Resources.readBytes(key, limit)` and `ResourceKey.getExtension()`; the budget checks kept (OQ-200, ADR-0163) |
 | Q6 | Low | Dead code: `LibretroPreset.getShaderLine` (package-private) and `PlayersExample.KEYBOARD_INDEX` (a public constant of an example) | The first Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)); the second kept, being public |
 | Q7 | Low | `AudioDecodingException` declares a `serialVersionUID`, against the rule the five other exceptions follow | Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)) |
 | Q8 | Low | Four Javadoc comments announce as "later" something that exists (`World`, `WorldConfig`, `Collidable`, `AudioStreamDecoder`) | Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)) |
-| Q9 | Low | Test code repeated inside a module (showcase launch tests, `runtime` scenes, `network` measures) and array growth written eight times in `multiplayer` | Batch 10 |
-| Q10 | Low | 40 public fixtures of the test JARs have no `@since` | Decision (OQ-199: does the rule cover test JARs?) |
+| Q9 | Low | Test code repeated inside a module (showcase launch tests, `runtime` scenes, `network` measures) and array growth written eight times in `multiplayer` | **Done** (batch 10; `showcase` case dropped) |
+| Q10 | Low | 40 public fixtures of the test JARs have no `@since` | **Done** (ADR-0155) |
 | Q11 | Low | `GamepadRig.await` measures its timeout with the wall clock | Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)) |
 | Q12 | Low | The decoders' internals (`PngChunks`, `WavInput`, `OggPackets`, `TiledLayer`, `LibretroPreset` and others) are tested only through their public entry: direct malformed-input tests would serve the hostile-file goal | Noted |
 
@@ -131,13 +140,13 @@ Compared with what LibGDX, MonoGame/FNA, Godot (2D), LÖVE and Phaser give a 2D 
 
 | Rank | Missing capability | Value | Effort | Area of `engine-features.md` | Notes |
 |---|---|---|---|---|---|
-| 1 | Save data: a writable store (settings, save slots, bindings) per platform | High: every released game needs it | S–M | Resources and data files | Resources are read-only today; the showcase games cannot keep their settings. Desktop folder and Android files directory behind one contract |
+| 1 | Save data: a writable store (settings, save slots, bindings) per platform | High: every released game needs it | S–M | Resources and data files | **Done** (ADR-0189 to ADR-0193). Resources were read-only; the showcase games cannot keep their settings. Desktop folder and Android files directory behind one contract |
 | 2 | Blend modes (additive, multiply) and drawn primitives (line, rectangle, circle) in the render commands | High: glow, light, particles, debug drawing | M | Window, display and rendering | `CommandBuffer` draws tinted textures only; no blend state in `render-api`. State (2026-12-06): blend modes done (`NORMAL`, `ADDITIVE`, `MULTIPLY`, [ADR-0196](docs/decisions/0196-blend-modes-of-render-command-entries.md), platform-and-rendering batch 7); drawn primitives left (batch 8) |
 | 3 | Particles (emitters, pooled, data-driven) | High | M | Images, sprites and animations | Needs rank 2 for additive blending; zero-allocation pool fits the engine rules |
-| 4 | Text: proportional bitmap fonts (BMFont/AngelCode), line wrapping, alignment in a box | High | M | Images, sprites and animations | `BitmapFont` is monospaced, one line |
-| 5 | Tweens, timers and easing shared by all modules | High | S | Game loop and timing | `ZoomCurve` of `camera` is the only easing; every game rewrites its timers |
+| 4 | Text: proportional bitmap fonts (BMFont/AngelCode), line wrapping, alignment in a box | High | M | Images, sprites and animations | **In progress**: batch 1 (glyph metrics, kerning) done, BMFont loader next (ADR-0195). `BitmapFont` was monospaced, one line |
+| 5 | Tweens, timers and easing shared by all modules | High | S | Game loop and timing | **Done** (ADR-0194: `Easing`, `Tween`, `Timer`; `ZoomCurve` removed) |
 | 6 | Interface widgets: focus navigation, buttons, lists, sliders for menus, with gamepad and touch | High | L | Scenes and navigation | The three showcase games each hand-write their menus |
-| 7 | Scene composition and split screen (`composition`, already Phase 3, no feature page) | Medium–high | M | Multiplayer and network (local) | Declared module without code; `OQ-191` waits for it too |
+| 7 | Scene composition and split screen (`composition`, already Phase 3, no feature page) | Medium–high | M | Multiplayer and network (local) | **Done** (five batches, ADR-0147 to ADR-0153) |
 | 8 | Texture atlas (packing at load, sub-rectangles) and Aseprite sheet import | Medium–high on Android | M–L | Images, sprites and animations | One texture per image today: one draw call per texture change (review finding P5) |
 | 9 | Tile maps: several layers, flipped and rotated tiles, animated tiles, slopes (ADR-0034 defers them), LDtk import | Medium–high | M each | Tile maps | The Tiled loader refuses these with a message today |
 | 10 | Collision: circles, ray casts, swept test for fast objects, solid objects pushing each other, moving platforms | Medium–high | M–L | Objects and behaviors | Detection plus tile push-out only (a stated non-goal beyond that: confirm the line) |
@@ -197,6 +206,8 @@ Not done, with the gain each would bring (decision packet P1, [#1051](https://gi
 ## 5. Batches
 
 The deferred work is written as ten batches in [`docs/features/review-follow-ups.md`](docs/features/review-follow-ups.md) (`PROPOSED`: the owner validates the page, drops or reorders batches), with their files to read and acceptance results, and a row in the batch status of [`docs/features/README.md`](docs/features/README.md). Model and effort follow [`docs/agent-workflow.md`](docs/agent-workflow.md), "Cloud model routing".
+
+State on 2026-12-06: batches 1 to 8 and 10 done, batch 9 dropped; only the device measure of batch 2 is left, with the owner. The table below is the original plan.
 
 | Order | Batch | Module | Model | Effort | Depends on |
 |---|---|---|---|---|---|
@@ -259,6 +270,8 @@ Docs beyond the skill's standard list:
 ## 6. Decision packets, open questions and decisions made on the owner's behalf
 
 ### Decision packets (GitHub issues, applied with `@claude plan` then `@claude apply`)
+
+All decided and applied (2026-12-02): P1 by ADR-0152, P2 by ADR-0154. The five open questions below are all **resolved** (ADR-0155, ADR-0156 to ADR-0158, ADR-0163, ADR-0164); `OQ-189`, `OQ-190` and `OQ-174` stay postponed by the owner.
 
 | Packet | Subject | Recommendation |
 |---|---|---|
