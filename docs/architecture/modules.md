@@ -1,6 +1,6 @@
 # Conceptual module breakdown
 
-**Status: VALIDATED — module list, responsibilities and allowed dependencies (ADR-0002 to ADR-0049). Each module becomes one artifact `lionengine-<module>` (ADR-0012); its declaration and package tree are done at the build skeleton (ADR-0042) or, for a later module, by its first batch (`audio-codec-ogg`, ADR-0073; `network`, ADR-0100; `multiplayer`, ADR-0113; `input-sdl`, ADR-0121; `platform-lwjgl`, ADR-0124; `input-glfw`, ADR-0129; `render-opengl`, ADR-0114; `audio-mixer`, ADR-0126; `render-libretro`, ADR-0135; `pathfinding`, ADR-0141; `inventory`, ADR-0170; `inventory-ui`, ADR-0171; `showcase`, ADR-0104), its cross-module contracts at the contract skeleton (ADR-0049, [`interfaces.md`](interfaces.md)).**
+**Status: VALIDATED — module list, responsibilities and allowed dependencies (ADR-0002 to ADR-0049). Each module becomes one artifact `lionengine-<module>` (ADR-0012); its declaration and package tree are done at the build skeleton (ADR-0042) or, for a later module, by its first batch (`audio-codec-ogg`, ADR-0073; `network`, ADR-0100; `multiplayer`, ADR-0113; `input-sdl`, ADR-0121; `platform-lwjgl`, ADR-0124; `input-glfw`, ADR-0129; `render-opengl`, ADR-0114; `audio-mixer`, ADR-0126; `render-libretro`, ADR-0135; `pathfinding`, ADR-0141; `inventory`, ADR-0170; `inventory-ui`, ADR-0171; `ui`, ADR-0198; `showcase`, ADR-0104), its cross-module contracts at the contract skeleton (ADR-0049, [`interfaces.md`](interfaces.md)).**
 
 | Domain | Responsibility | Allowed dependencies |
 |---|---|---|
@@ -29,6 +29,7 @@
 | `pathfinding` | Optional headless searches over a rectangular grid given by a passability predicate (`PathGrid`): the allocation-free breadth-first distance map (`GridDistances`); owns no grid, map or object model, no diagonal moves, costs or A* until a game needs them (ADR-0141) | `core` |
 | `inventory` | Optional headless grid inventory: immutable item definitions, items with a count, the grid of cells with placement, automatic add and stacks (batch 1, ADR-0172); the item catalog read from its definition file through `resources`, and the colored descriptions (batch 2, ADR-0174); the sort and the listeners (batch 3, ADR-0175); pockets and equipment slots (batch 4, ADR-0176); plain data a game owns, no dependency on `ecs`; nothing in the core graph depends on it (ADR-0170) | `core`, `resources` |
 | `inventory-ui` | Optional inventory interface: the layout of a panel built in code or read from its definition file, the style, and the panel that draws the background, the cells, the icons, the counts and the equipped items of an inventory and an equipment as render commands (batch 1, ADR-0177); the screen of several panels with pick and place driven by the pointer the game hands it, and its listener (batch 2, ADR-0178); the tooltip of the item under the pointer and the inspect mode (batch 3, ADR-0179); no dependency on `input-api` nor `ecs` (ADR-0171) | `inventory`, `graphics`, `render-api`, `resources`, `core` |
+| `ui` | Optional interface widgets: pages of widgets driven by the `UiInput` the game fills each update, focus navigation along the axis of a page with wrap, links and the repeat of a held direction, the page stack with `back`, the listener, the theme and the drawing of the top page as render commands (batch 1, ADR-0200); no dependency on `input-api`, `ecs`, `inventory-ui` nor a platform (ADR-0198) | `graphics`, `render-api`, `resources`, `core` |
 | `traits` | Standard traits and systems: `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime` (ADR-0011, ADR-0030, ADR-0034) | `ecs`, `physics`, `core` |
 | `composition` | Optional ready-made scene composition: world, views (`View` = camera + viewport), tile map and its collision hand-over, background, music; camera follow adapter over the world; loop wiring of ADR-0040; nothing depends on it (ADR-0031, ADR-0048) | `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `audio-api`, `input-api`, `platform-api`, `render-api` |
 | `network` | Optional, Phase 5: UDP, loopback and simulated-conditions transports, packet protocol, reliable-ordered and unreliable channels, server and client sessions (join by IP and name, player list and properties, kick), chat, game messages, statistics, LAN discovery; no objects; polled on the runtime thread, no thread; nothing but `multiplayer` (and `examples`) depends on it; declared by its first batch (ADR-0038, ADR-0039, ADR-0100) | `core` |
@@ -60,6 +61,7 @@ flowchart BT
   inventory --> res
   inventoryui["inventory-ui (optional)"] --> inventory
   inventoryui --> graphics
+  ui["ui (optional)"] --> graphics
   camera[camera] --> core
   aapi[audio-api] --> res
   graphics[graphics] --> res

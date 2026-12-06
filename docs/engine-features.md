@@ -33,7 +33,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | In progress | 5–6 |
 | [Frame capture](#frame-capture) | Specified | 5–6 |
-| [Interface widgets](#interface-widgets) | Specified | 5–6 |
+| [Interface widgets](#interface-widgets) | In progress | 5–6 |
 
 ## Game loop and timing
 
@@ -261,13 +261,15 @@ Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day
 
 [`features/ui-widgets.md`](features/ui-widgets.md)
 
-Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); not available yet. Today each showcase game writes its own menus.
+Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); in progress since [`features/ui-widgets.md`](features/ui-widgets.md) batch 1 (2026-12-06, [ADR-0200](decisions/0200-ui-widgets-batch-1-api-focus-repeat-and-drawing-details.md)). The showcase games still write their own menus.
 
 - Menus built from buttons, labels, on/off settings, choices, sliders and scrolling lists, with pages opened from a button and closed by *back*.
 - The same menu played with the keys, a gamepad, the mouse or a finger, on the desktop and on Android; a held direction repeats.
 - The focus moves through a page in order, or along links the game sets for a grid or a dialog.
 - A theme sets the font, the colors of each state and images that stretch to any size; nothing is allocated per frame.
 - The game is told when the focus moves, a button is activated, a value changes or *back* leaves the menu, to play its sounds and apply its settings.
+
+Works now: menus of labels and buttons played with the keys or a gamepad (example `MenuExample`): the focus moves through a page in order, wrapping at its ends or stopping there, or along links for a grid or a dialog, and skips disabled and hidden entries; a held direction moves again after 0.4 s and every 0.1 s, at any frame rate; a button opens another page, and *back* closes it and puts the focus back on that button, or tells the game on the first page; a button shows a value at its right, such as a key name; the font, the scale, the padding and the text and fill colors of each state come from a theme, and nothing is allocated per frame. Not yet: the mouse and touch, on/off settings, choices, sliders, lists, images that stretch, and the showcase games moved onto it.
 ## Frame capture
 
 [`features/frame-capture.md`](features/frame-capture.md)
