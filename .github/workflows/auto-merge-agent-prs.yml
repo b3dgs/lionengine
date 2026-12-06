@@ -91,11 +91,12 @@ jobs:
         id: changes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          URL: ${{ github.event.pull_request.html_url }}
+          NUMBER: ${{ github.event.pull_request.number }}
           ACTION: ${{ github.event.action }}
         run: |
-          # A failed listing fails the step: an empty list would count as documentation only.
-          files=$(gh pr diff "$URL" --name-only)
+          # A failed listing fails the step: an empty list would count as documentation only. The files API pages up
+          # to 3,000 files; gh pr diff refuses a pull request of more than 300 (HTTP 406).
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
           if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|local-agents/|[^/]+\.md$)'; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             if [ "$ACTION" = "labeled" ] || [ "$ACTION" = "ready_for_review" ]; then
