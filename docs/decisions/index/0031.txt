@@ -1,0 +1,2 @@
+index: - [`ADR-0031`](0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md) — Runtime defaults: loop calibration, inbox, asynchronous handles, scenes and `composition`, platform lifecycle, random generator, logging (accepted 2026-11-23, owner delegation).
+resolution: | [ADR-0031](decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md) runtime defaults: loop calibration, inbox, asynchronous handles, scenes, platform lifecycle, determinism, logging | OQ-151, OQ-153, OQ-155, OQ-158 | OQ-165 | owner delegation of 2026-11-23 |

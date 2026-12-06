@@ -1,0 +1,2 @@
+index: - [`ADR-0041`](0041-android-bytecode-level-fallback.md) — Shared modules target Java 25 bytecode, then 21, then 17, the first level the Android job accepts; API 21 kept (accepted 2026-11-23, owner answer).
+resolution: | [ADR-0041](decisions/0041-android-bytecode-level-fallback.md) bytecode level of shared modules: Java 25, then 21, then 17 | OQ-147 | — | owner answer of 2026-11-23 |

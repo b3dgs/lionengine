@@ -1,0 +1,2 @@
+index: - [`ADR-0053`](0053-local-agent-escalation-branch-hand-off-and-merge-gate.md) — Local agents: 3 gate runs then escalation, the worker hands a `local/` branch to Claude Code, `local/` pull requests merged on the label `cloud-reviewed` after a cloud review (accepted 2026-11-25, owner delegation, answers OQ-171 to OQ-173)
+resolution: | [ADR-0053](decisions/0053-local-agent-escalation-branch-hand-off-and-merge-gate.md) local agents: escalation threshold, branch hand-off, merge gate | OQ-171, OQ-172, OQ-173 (narrows OQ-170) | — | #910 |

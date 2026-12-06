@@ -23,7 +23,9 @@ The release-gated rows (`OQ-174`, `OQ-189`, `OQ-190`) are repeated as one checkl
 
 ## Resolution log
 
-Summary of the answers recorded so far, by decision. Details are in the rows below and in the ADRs. Follow-up questions created by a decision stay open in their own rows.
+Summary of the answers recorded so far, by decision, in the order of the decisions: generated from the `resolution:` line of the index file of each decision ([`decisions/index/`](decisions/README.md), [ADR-0214](decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md)). Details are in the rows below and in the ADRs. Follow-up questions created by a decision stay open in their own rows.
+
+<!-- generated:begin resolution-log (do not edit: the sources are the resolution lines of docs/decisions/index/NNNN.txt; run python3 -I scripts/generate-docs.py) -->
 
 | Decision | Resolved | Follow-ups opened | Issue |
 |---|---|---|---|
@@ -54,9 +56,9 @@ Summary of the answers recorded so far, by decision. Details are in the rows bel
 | [ADR-0038](decisions/0038-network-model-server-authority-snapshots-prediction.md) network model, modules `network` and `multiplayer`; [ADR-0039](decisions/0039-network-protocol-transport-sessions-and-defaults.md) protocol, sessions and defaults | OQ-165 | — | owner delegation of 2026-11-23 |
 | [ADR-0040](decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md) thread hand-off contracts in `core`, loop wiring | (no open question; module-graph defect found by the architecture review) | — | owner request of 2026-11-23 |
 | [ADR-0041](decisions/0041-android-bytecode-level-fallback.md) bytecode level of shared modules: Java 25, then 21, then 17 | OQ-147 | — | owner answer of 2026-11-23 |
-| [ADR-0044](decisions/0044-java-21-shared-level-and-api-21-constraints.md) shared level Java 21 and the API 21 constraints observed on an emulator; supersedes ADR-0041 | (answer to OQ-147 replaced by a tested one) | — | owner test of 2026-11-23 |
 | [ADR-0042](decisions/0042-build-skeleton-closure-and-maven-central.md) build skeleton closure, artifacts on Maven Central | OQ-149 | — | owner answer of 2026-11-23 |
 | [ADR-0043](decisions/0043-display-v11-scope-default-monitor-device-pixels.md) display scope of version 11: default monitor, device pixels | OQ-096 | — | owner answer of 2026-11-23 |
+| [ADR-0044](decisions/0044-java-21-shared-level-and-api-21-constraints.md) shared level Java 21 and the API 21 constraints observed on an emulator; supersedes ADR-0041 | (answer to OQ-147 replaced by a tested one) | — | owner test of 2026-11-23 |
 | [ADR-0052](decisions/0052-background-frame-rate-and-disposal-after-a-failed-scene-call.md) background frame rate, disposal after a failed scene call | OQ-168, OQ-169 | — | — |
 | [ADR-0053](decisions/0053-local-agent-escalation-branch-hand-off-and-merge-gate.md) local agents: escalation threshold, branch hand-off, merge gate | OQ-171, OQ-172, OQ-173 (narrows OQ-170) | — | #910 |
 | [ADR-0070](decisions/0070-audio-javasound-desktop-backend.md) `audio-javasound`: backend voices above the short-voice limit | OQ-175 | — | owner answer of 2026-11-27 |
@@ -76,11 +78,12 @@ Summary of the answers recorded so far, by decision. Details are in the rows bel
 | [ADR-0141](decisions/0141-grid-distance-map-in-a-pathfinding-module.md) module `pathfinding`, grid distance map | OQ-185 | — | owner answer of 2026-12-01 |
 | [ADR-0142](decisions/0142-screen-flash-and-fade-in-graphics.md) `ScreenFlash` in `graphics` | OQ-186 | — | owner answer of 2026-12-01 |
 | [ADR-0155](decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md) conventions before the API freeze | OQ-199 | — | owner answers of 2026-12-02 |
+| [ADR-0156](decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md), [ADR-0157](decisions/0157-trait-reader-over-a-query.md), [ADR-0158](decisions/0158-cached-tile-map-chunks-baked-into-textures.md) read paths of the per-frame loops | OQ-197 | — | owner answers of 2026-12-02 |
 | [ADR-0163](decisions/0163-whole-file-reads-bindings-loader-and-review-dependency-answers.md) whole-file reads, bindings loader, unused POM declarations | OQ-196, OQ-198 (point 1), OQ-200, OQ-201 | — | owner answers of 2026-12-03 |
 | [ADR-0164](decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md) LWJGL test settings in the aggregator, first-thread JVM of the LWJGL tests, Mac run checklist | OQ-198 (point 2) | — | owner answer of 2026-12-03 |
+| [ADR-0165](decisions/0165-gdi-pipeline-of-java2d-on-windows-for-the-awt-platform.md) GDI pipeline of Java2D on Windows for the AWT platform | OQ-182 | — | owner answer of 2026-12-03 |
 | [ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflow.md) Mac run script, manual macOS workflow, coverage agent without LWJGL | — | OQ-202 | owner request of 2026-12-03 |
 | [ADR-0167](decisions/0167-macos-test-skips-awt-and-glfw-and-screen-size.md) macOS test skips: AWT and GLFW in one JVM, windows larger than the screen | OQ-202 | — | owner answer of 2026-12-03 |
-| [ADR-0165](decisions/0165-gdi-pipeline-of-java2d-on-windows-for-the-awt-platform.md) GDI pipeline of Java2D on Windows for the AWT platform | OQ-182 | — | owner answer of 2026-12-03 |
 | [ADR-0170](decisions/0170-inventory-model-in-a-headless-module.md) inventory model in a headless module, [ADR-0171](decisions/0171-inventory-panel-interaction-and-tooltip.md) inventory interface in `inventory-ui` | OQ-203 | — | owner answers of 2026-12-04 |
 | [ADR-0172](decisions/0172-inventory-batch-1-grid-items-and-stacks-details.md) inventory batch 1: the API of the grid, the items and the stacks | — | OQ-204 | — |
 | [ADR-0173](decisions/0173-inventory-reference-content-names-icons-descriptions.md) inventory reference content: names, icons, description lines, quality of the belt pouch | OQ-204 | — | owner answer of 2026-12-04 |
@@ -92,12 +95,13 @@ Summary of the answers recorded so far, by decision. Details are in the rows bel
 | [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md) interface widgets in a new module `ui`: focus navigation, pointer and touch, value widgets, lists, pages, theme | OQ-211 | — | owner answers of 2026-12-06 |
 | [ADR-0199](decisions/0199-frame-capture-and-png-encoder.md) frame capture on the render backend and a PNG encoder in `graphics` | OQ-212 | — | owner answers of 2026-12-06 |
 | [ADR-0200](decisions/0200-localization-string-tables-and-plural-rules.md) localization: string tables by language, CLDR plural rules, placeholders, fallback, `lionengine.strings` files | OQ-213 | — | owner answers of 2026-12-06 |
-| [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md) lights, normal maps and screen-space effects after a layer: effect and lighting stages of the command buffer, point lights, a normal-map texture per entry | OQ-215 | — | owner answers of 2026-12-06 |
 | [ADR-0202](decisions/0202-gamepad-rumble-and-android-vibration.md) gamepad rumble and Android vibration: default methods of `InputDevice`, two motors, SDL rumble, Android vibrators with the `VIBRATE` permission of the game, rumble in Fox Hop and Star Moth | OQ-214 | — | owner answers of 2026-12-06 |
+| [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md) lights, normal maps and screen-space effects after a layer: effect and lighting stages of the command buffer, point lights, a normal-map texture per entry | OQ-215 | — | owner answers of 2026-12-06 |
 | [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) kinematic collision: circles, ray casts, swept objects, solid and pushable objects, moving platforms | OQ-216 | — | owner answers of 2026-12-06 |
 | [ADR-0211](decisions/0211-particle-emitters-in-graphics.md) particle emitters in `graphics`: plain objects, meters through the view transform, step time and interpolation, a fixed pool dropping and counting, seeded draws, a white pixel or sheet cells, definition files and a showcase game in later batches | OQ-217 | — | owner answers of 2026-12-06 |
 | [ADR-0213](decisions/0213-audio-pan-pitch-positional-sounds-and-low-pass.md) audio pan, pitch, positional sounds through `SoundEmitter`, a low-pass filter per mixer group | OQ-218 | — | owner answers of 2026-12-06 |
-| [ADR-0156](decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md), [ADR-0157](decisions/0157-trait-reader-over-a-query.md), [ADR-0158](decisions/0158-cached-tile-map-chunks-baked-into-textures.md) read paths of the per-frame loops | OQ-197 | — | owner answers of 2026-12-02 |
+
+<!-- generated:end resolution-log -->
 
 Every section of this register has been treated: the general sections by ADR-0012 to ADR-0024, the feature sections (display, sprites, audio, tile maps, camera, ECS) by ADR-0025 to ADR-0030, the follow-up rows by ADR-0031 to ADR-0035 and the network model by ADR-0038 and ADR-0039, decided under the owner's explicit delegation of 2026-11-23. The last three rows (OQ-096, OQ-147, OQ-149) were closed by the owner's answers recorded in ADR-0041 to ADR-0043: what they still described as work (the Android verification job, the exact build commands) is the content of the build-skeleton batch, not an open question.
 

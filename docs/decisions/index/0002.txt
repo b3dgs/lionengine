@@ -1,0 +1,1 @@
+index: - [`ADR-0002`](0002-display-modes-resolution-and-output-filtering.md) — Display modes, resolution selection and output filtering contracts (accepted 2026-11-22).

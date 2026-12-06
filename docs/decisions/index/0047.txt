@@ -1,0 +1,1 @@
+index: - [`ADR-0047`](0047-render-api-texture-pixel-data-and-shader-resource-keys.md) — `render-api` boundary types: textures from primitive ARGB data shared read-only, custom filter shaders named by `ResourceKey` (`render-api` depends on `resources`) (accepted 2026-11-23, skeleton-readiness review).

@@ -1,0 +1,2 @@
+index: - [`ADR-0033`](0033-media-defaults-module-names-filters-graphics-data-audio.md) — Media defaults: module names, shaders and custom filters, pixel and command layouts, PNG subset, sheet and animation fields, audio limits, groups and fades (accepted 2026-11-23, owner delegation).
+resolution: | [ADR-0033](decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md) media defaults: module names, filters and shaders, graphics data, audio | OQ-156, OQ-159, OQ-160, OQ-161 | — | owner delegation of 2026-11-23 |

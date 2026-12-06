@@ -1,0 +1,2 @@
+index: - [`ADR-0029`](0029-camera-details-view-transform-follow-shake-zoom.md) — Camera details: view transform, `long` follow key, rigid default delay, integer-noise shake, zoom, candidate features (accepted 2026-11-23, issue #886).
+resolution: | [ADR-0029](decisions/0029-camera-details-view-transform-follow-shake-zoom.md) camera details | OQ-130 to OQ-136 | OQ-163 | #886 |

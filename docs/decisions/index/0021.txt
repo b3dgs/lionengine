@@ -1,0 +1,2 @@
+index: - [`ADR-0021`](0021-scene-world-viewport-and-object-model.md) — Scene, world, camera and viewport vocabulary; single ECS object model; world hosted by `ecs`; physics contracts module (accepted 2026-11-23, issue #878).
+resolution: | [ADR-0021](decisions/0021-scene-world-viewport-and-object-model.md) scene, world, viewport, single ECS object model, physics contracts | OQ-040, OQ-041, OQ-042, OQ-043, OQ-044, OQ-146 | OQ-155 | #878 |

@@ -1,0 +1,1 @@
+index: - [`ADR-0051`](0051-parent-pom-b3dgs-parent-3-snapshot.md) — Parent POM `b3dgs-parent` 3.0.0-SNAPSHOT (checkstyle 14.1.0), snapshot repository declared in the aggregator; a released parent before the first engine release (accepted 2026-11-24, owner answer to OQ-167).

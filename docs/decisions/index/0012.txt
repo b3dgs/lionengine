@@ -1,0 +1,2 @@
+index: - [`ADR-0012`](0012-platform-and-build-baseline.md) — Platform and build baseline: Android API 21, DEX through a separate Gradle module, Maven layout, JUnit 5, GPL-3.0, semantic versioning, GitHub Actions (accepted 2026-11-22, issue #875).
+resolution: | [ADR-0012](decisions/0012-platform-and-build-baseline.md) platform and build baseline | OQ-001 to OQ-008 | OQ-147, OQ-148, OQ-149 | #875 |

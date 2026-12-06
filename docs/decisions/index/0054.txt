@@ -1,0 +1,1 @@
+index: - [`ADR-0054`](0054-decoded-image-size-limits.md) — Decoded image size limits: width and height at most 1,000,000 pixels (libpng), pixel count at most 89,478,485 by default (Pillow), set per decoder (accepted 2026-11-25, owner delegation; gap found by sprite sheet batch 1)

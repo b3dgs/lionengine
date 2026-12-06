@@ -1,0 +1,1 @@
+index: - [`ADR-0105`](0105-imageio-image-decoder.md) — ImageIO image decoder of `graphics-imageio`: one `ImageIoDecoder` class for every format of the JDK readers, registered per extension, straight-alpha sRGB pixels, first frame only, size limits from the header, source `IOException` kept, desktop only (`REQ-SPRITE-009`).

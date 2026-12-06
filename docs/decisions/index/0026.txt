@@ -1,0 +1,2 @@
+index: - [`ADR-0026`](0026-graphics-pixels-cache-transforms-animation-and-commands.md) — Graphics contracts: pixel buffer and PNG decoder, image cache, color transform capability, pivot and composition, animation, sheet ids, loading, render commands (accepted 2026-11-23, issue #883).
+resolution: | [ADR-0026](decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md) graphics: pixels and decoders, cache, color transforms, pivot, animation, sheet ids, loading, commands | OQ-100 to OQ-108 | OQ-160 | #883 |

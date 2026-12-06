@@ -1,0 +1,1 @@
+index: - [`ADR-0009`](0009-tile-map-contracts-in-tilemap.md) — Tile map contracts in `tilemap` (accepted 2026-11-22, issue #865).

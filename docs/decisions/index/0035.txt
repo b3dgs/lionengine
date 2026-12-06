@@ -1,0 +1,2 @@
+index: - [`ADR-0035`](0035-input-actions-devices-and-step-edges.md) — Input: devices, actions and bindings, per-step edges, analog values, focus and hot-plug, adapters (accepted 2026-11-23, owner delegation).
+resolution: | [ADR-0035](decisions/0035-input-actions-devices-and-step-edges.md) input contract | (no open question; input points of `contracts.md`) | — | owner delegation of 2026-11-23 |

@@ -1,0 +1,3 @@
+index: - [`ADR-0044`](0044-java-21-shared-level-and-api-21-constraints.md) — Shared modules at Java 21 (tested on an API 21 emulator), forbidden and verified API lists, lint `NewApi` and emulator job; supersedes ADR-0041 (accepted 2026-11-23, owner test).
+supersession: | [`ADR-0044`](0044-java-21-shared-level-and-api-21-constraints.md) | [`ADR-0041`](0041-android-bytecode-level-fallback.md) | whole decision (the 25, 21, 17 fallback chain) |
+resolution: | [ADR-0044](decisions/0044-java-21-shared-level-and-api-21-constraints.md) shared level Java 21 and the API 21 constraints observed on an emulator; supersedes ADR-0041 | (answer to OQ-147 replaced by a tested one) | — | owner test of 2026-11-23 |

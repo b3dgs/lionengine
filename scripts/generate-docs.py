@@ -15,6 +15,10 @@ and is never edited by hand: edit its sources, then run this script. Regions and
   docs/features/README.md   feature-pages, batch-status, next-batch: the batch-status block at the end of each
                             feature page of docs/features/;
   docs/engine-features.md   area-states, area-summary: the area-state line under each area heading of the same file;
+  docs/decisions/README.md  accepted-decisions, proposed-decisions, supersession-map: one file per decision,
+                            docs/decisions/index/NNNN.txt (its "index:" and "supersession:" lines), and the Status line
+                            of the ADR, which places it in the accepted or the proposed list;
+  docs/open-questions.md    resolution-log: the "resolution:" lines of docs/decisions/index/NNNN.txt;
 """
 import os
 import re
@@ -174,11 +178,86 @@ def engine_features(root):
     return {"area-summary": (summary, AREAS_SOURCES), "area-states": (table, AREAS_SOURCES)}
 
 
+# --- docs/decisions/README.md and the resolution log: one index file per decision --------------------------------
+
+ADR_FILE = re.compile(r"^(\d{4})-.+\.md$")
+ADR_STATUS = re.compile(r"^- Status: ([A-Z]+)", re.M)
+INDEX_KEYS = ("index", "supersession", "resolution")
+DECISIONS_SOURCES = "docs/decisions/index/NNNN.txt and the Status line of each ADR"
+
+
+def decision_entries(root):
+    """Return [(number, file name, status, {key: [lines]})] in number order, checking one index file per ADR."""
+    folder = os.path.join(root, "docs", "decisions")
+    index_folder = os.path.join(folder, "index")
+    adrs = {}
+    for name in os.listdir(folder):
+        match = ADR_FILE.match(name)
+        if match:
+            if match.group(1) in adrs:
+                raise SourceError(f"docs/decisions: two ADR files numbered {match.group(1)}")
+            adrs[match.group(1)] = name
+    indexes = {name[:-len(".txt")] for name in os.listdir(index_folder) if name.endswith(".txt")}
+    for number in sorted(set(indexes) - set(adrs)):
+        raise SourceError(f"docs/decisions/index/{number}.txt has no ADR file docs/decisions/{number}-*.md")
+    entries = []
+    for number in sorted(adrs):
+        name = adrs[number]
+        where = f"docs/decisions/index/{number}.txt"
+        if number not in indexes:
+            raise SourceError(f"{where} missing: every ADR has its index file (ADR-0214)")
+        fields = keyed_lines(read(os.path.join(index_folder, number + ".txt")), INDEX_KEYS, where)
+        if len(fields["index"]) != 1:
+            raise SourceError(f"{where}: one index line expected, found {len(fields['index'])}")
+        prefixes = {"index": f"- [`ADR-{number}`]({name}) — ",
+                    "supersession": f"| [`ADR-{number}`]({name}) | ",
+                    "resolution": f"| [ADR-{number}](decisions/{name})"}
+        for key, prefix in prefixes.items():
+            for line in fields[key]:
+                if not line.startswith(prefix):
+                    raise SourceError(f"{where}: a {key} line starts with '{prefix}', got: {line[:80]}")
+        for line in fields["supersession"]:
+            check_cells(line, 3, where)
+        for line in fields["resolution"]:
+            check_cells(line, 4, where)
+        status = ADR_STATUS.search("\n".join(read(os.path.join(folder, name)).splitlines()[:10]))
+        if not status:
+            raise SourceError(f"docs/decisions/{name}: no '- Status:' line in its first lines")
+        entries.append((number, name, status.group(1), fields))
+    return entries
+
+
+def decisions_readme(root):
+    accepted, proposed = [], []
+    supersessions = ["| Later ADR | Replaces | Scope of the replacement |", "|---|---|---|"]
+    for number, name, status, fields in decision_entries(root):
+        if status == "ACCEPTED":
+            accepted += fields["index"]
+        elif status == "PROPOSED":
+            proposed += fields["index"]
+        else:
+            raise SourceError(f"docs/decisions/{name}: status {status} has no list in docs/decisions/README.md "
+                              "(an ADR stays ACCEPTED when superseded, with a row in the supersession map)")
+        supersessions += fields["supersession"]
+    return {"accepted-decisions": (accepted, DECISIONS_SOURCES),
+            "proposed-decisions": (proposed or ["None at the moment."], DECISIONS_SOURCES),
+            "supersession-map": (supersessions, DECISIONS_SOURCES)}
+
+
+def resolution_log(root):
+    rows = ["| Decision | Resolved | Follow-ups opened | Issue |", "|---|---|---|---|"]
+    for _, _, _, fields in decision_entries(root):
+        rows += fields["resolution"]
+    return {"resolution-log": (rows, "the resolution lines of docs/decisions/index/NNNN.txt")}
+
+
 # --- Registry ------------------------------------------------------------------------------------------------------
 
 GENERATORS = (
     (("docs", "features", "README.md"), features_readme),
     (("docs", "engine-features.md"), engine_features),
+    (("docs", "decisions", "README.md"), decisions_readme),
+    (("docs", "open-questions.md"), resolution_log),
 )
 
 

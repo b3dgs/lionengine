@@ -1,0 +1,1 @@
+index: - [`ADR-0181`](0181-allocation-measure-waits-for-the-jit-compiler.md) — The allocation measure goes on while the JIT compiler works before a result over the tolerance is final; the presentation lag of the replication test is recorded per step
