@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Tests of {@link ParticleAngles}: the agreement with the {@link Math} functions, the exact quarter turns, the period
- * of a turn and no allocation (REQ-DET-003, ADR-0209).
+ * of a turn and no allocation (REQ-DET-003, ADR-0211).
  */
 final class ParticleAnglesTest
 {

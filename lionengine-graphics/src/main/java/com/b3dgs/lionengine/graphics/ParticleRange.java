@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * A range of values of a particle definition, from which each new particle draws its own value (REQ-PART-002,
- * ADR-0209).
+ * ADR-0211).
  *
  * <p>
  * A value is drawn as {@code min + (max - min) * u}, with {@code u} the next {@code double} of the random source of the

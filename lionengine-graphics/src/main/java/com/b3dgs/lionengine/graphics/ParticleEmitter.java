@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * A pool of particles of one {@link ParticleDefinition}: sparks, smoke, dust, rain or fire, moved by the update step
- * and drawn as render commands (REQ-PART-001 to REQ-PART-003, ADR-0209).
+ * and drawn as render commands (REQ-PART-001 to REQ-PART-003, ADR-0211).
  *
  * <p>
  * Pool: the capacity is fixed at creation and the particles are kept in parallel arrays of primitives, so that no call

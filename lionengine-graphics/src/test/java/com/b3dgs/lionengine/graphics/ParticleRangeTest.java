@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Tests of {@link ParticleRange}: the range of one value, the draws inside the range, the one number consumed per draw,
- * the sequence of a seed and the refused values (REQ-PART-002, ADR-0209).
+ * the sequence of a seed and the refused values (REQ-PART-002, ADR-0211).
  */
 final class ParticleRangeTest
 {

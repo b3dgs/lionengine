@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 /**
- * The state of the particles of an emitter, in parallel arrays of primitives allocated once (REQ-PART-001, ADR-0209).
+ * The state of the particles of an emitter, in parallel arrays of primitives allocated once (REQ-PART-001, ADR-0211).
  *
  * <p>
  * The particles alive are the first {@link #count} of each array, the oldest first; {@link #age(double, double,

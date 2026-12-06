@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Sparks of a hit and the smoke of a fire, two particle emitters (REQ-PART-001 to REQ-PART-003, ADR-0209).
+ * Sparks of a hit and the smoke of a fire, two particle emitters (REQ-PART-001 to REQ-PART-003, ADR-0211).
  *
  * <p>
  * The sparks burst once from the point of the hit: {@value #SPARKS} of them leave upward within a spread of 120

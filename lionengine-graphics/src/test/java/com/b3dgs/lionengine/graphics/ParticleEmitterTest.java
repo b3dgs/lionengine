@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Tests of {@link ParticleEmitter}: the pool and the dropped particles, the bursts and the rate with its carry, the
  * motion, the life, the order, the drawing through the view transform with the interpolation, the curves of the size,
  * the color and the opacity, the frames of a sheet, the areas, the same particles for the same seed, the refusals,
- * the close and no allocation (REQ-PART-001 to REQ-PART-003, ADR-0209).
+ * the close and no allocation (REQ-PART-001 to REQ-PART-003, ADR-0211).
  */
 final class ParticleEmitterTest
 {

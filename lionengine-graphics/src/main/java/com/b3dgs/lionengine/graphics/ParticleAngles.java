@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 /**
  * Sines and cosines of angles in degrees, the same bits on every platform and without allocation (REQ-DET-003,
- * ADR-0209).
+ * ADR-0211).
  *
  * <p>
  * The angle is reduced to {@code [0, 45]} degrees in its octant, exactly, before {@link StrictMath} computes the sine

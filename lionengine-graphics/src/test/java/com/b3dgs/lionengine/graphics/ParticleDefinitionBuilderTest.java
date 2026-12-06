@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.render.BlendMode;
 /**
  * Tests of {@link ParticleDefinitionBuilder} and {@link ParticleDefinition}: the defaults, the values stored by each
  * setter, the refused values that change nothing and the independence of the definitions built (REQ-PART-002,
- * REQ-PART-003, ADR-0209).
+ * REQ-PART-003, ADR-0211).
  */
 final class ParticleDefinitionBuilderTest
 {

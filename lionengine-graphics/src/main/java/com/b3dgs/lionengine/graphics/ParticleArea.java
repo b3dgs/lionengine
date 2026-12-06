@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 /**
- * The area of a particle emitter, around its position, where its new particles appear (REQ-PART-002, ADR-0209).
+ * The area of a particle emitter, around its position, where its new particles appear (REQ-PART-002, ADR-0211).
  *
  * <p>
  * The width and the height of the area are those of the definition, in meters; the area is centered on the position of

@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 /**
  * How a particle chooses the frames it shows, among the frames from the first to the last of its definition
- * (REQ-PART-003, ADR-0209).
+ * (REQ-PART-003, ADR-0211).
  *
  * @since 11.0.0
  */

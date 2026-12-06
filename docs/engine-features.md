@@ -33,7 +33,9 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
+| [Lights and layer effects](#lights-and-layer-effects) | Specified | 5–6 |
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
+| [Kinematic collision](#kinematic-collision) | Specified | 5–6 |
 | [Particles](#particles) | In progress | 5–6 |
 
 ## Game loop and timing
@@ -277,7 +279,7 @@ Works now: menus of labels and buttons played with the keys, a gamepad, the mous
 
 [`features/particles.md`](features/particles.md)
 
-Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`); the definition files (batch 2) and a showcase game using particles (batch 3) are not done.
+Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`); the definition files (batch 2) and a showcase game using particles (batch 3) are not done.
 
 - Works now: sparks, smoke, dust, rain or fire drawn as many small images that appear by bursts or at a rate, in a point, a rectangle or a circle, leave in a direction within a spread, fall, slow down, turn, grow or shrink, change color and fade over their life along an easing curve, and die.
 - Works now: particles live in the world, in meters, follow the scroll and the zoom of the camera, move with the simulation (a pause stops them, a slow motion slows them) and are drawn smoothly between updates.
@@ -295,6 +297,29 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 - A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses (available).
 - The tests of every renderer read their frames the same way.
 
+## Lights and layer effects
+
+[`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md)
+
+Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); no batch done yet.
+
+- A game applies one of its filters to the frame drawn so far, after a chosen layer and inside a view, so that it blurs, distorts or grades its world and keeps its heads-up display sharp (specified).
+- A game darkens a scene with an ambient color and lights it with colored point lights that move, the layers drawn after the lights staying unlit (its interface, its glowing parts) (specified).
+- A game gives its sprites and tiles a normal map, so that a light lights them by the direction they face (specified).
+- The same pixels on every renderer, desktop and Android (specified).
+
+## Kinematic collision
+
+[`features/collision.md`](features/collision.md)
+
+Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same day (owner answers to `OQ-216`, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)); no batch done yet.
+
+- Round objects: a ball, a round enemy or a pickup collides as a circle with boxes and circles.
+- Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met.
+- Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed.
+- Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; crates are pushed by who walks into them; a character crushed between two solids is reported.
+- Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform.
+
 ## Hardening proposed by the review of 2026-12-01
 
 [`features/review-follow-ups.md`](features/review-follow-ups.md)
@@ -303,7 +328,7 @@ No new capability: ten proposed batches that remove per-frame costs inside one m
 
 ## Not provided
 
-A game editor (maps come from Tiled), a scripting language, a full physics engine (rigid bodies, joints), online services (matchmaking, server lists, relays), 3D.
+A game editor (maps come from Tiled), a scripting language, a full physics engine (rigid bodies, mass, rotation, friction, bounce, joints; collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)), online services (matchmaking, server lists, relays), 3D.
 
 ## Keeping this page current
 

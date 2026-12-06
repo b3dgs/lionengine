@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.BlendMode;
 
 /**
- * What the particles of an emitter look like and how they move, immutable (REQ-PART-002, REQ-PART-003, ADR-0209).
+ * What the particles of an emitter look like and how they move, immutable (REQ-PART-002, REQ-PART-003, ADR-0211).
  *
  * <p>
  * Built in code by {@link ParticleDefinitionBuilder}, which gives every value not set the default of this class: no

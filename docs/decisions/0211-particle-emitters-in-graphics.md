@@ -1,15 +1,15 @@
-# ADR-0209 — Particle emitters in `graphics`: pooled, seeded, in meters, data-driven
+# ADR-0211 — Particle emitters in `graphics`: pooled, seeded, in meters, data-driven
 
 - Status: ACCEPTED
 - Date: 2026-12-06
-- Decision makers: project owner (answers of 2026-12-06 to `OQ-215`, the recommended option of each of the four points, given in the session of the batch); decisions 6 to 12 are the details chosen by the agent in batch 1 of [`../features/particles.md`](../features/particles.md), reviewed in its pull request; rank 3 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4
+- Decision makers: project owner (answers of 2026-12-06 to `OQ-217`, the recommended option of each of the four points, given in the session of the batch); decisions 6 to 12 are the details chosen by the agent in batch 1 of [`../features/particles.md`](../features/particles.md), reviewed in its pull request; rank 3 of the gap analysis of [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4
 - Related requirements: `REQ-PART-001` to `REQ-PART-004` (new, Should, VALIDATED on 2026-12-06); keeps `REQ-DET-003`, `REQ-PERF-001`, `REQ-LOOP-004` and `REQ-SPRITE-014`
-- Open questions resolved: `OQ-215` (points 1 to 4)
+- Open questions resolved: `OQ-217` (points 1 to 4)
 - Supersedes / superseded by: none
 
 ## Context
 
-Sparks, smoke, dust, rain and fire are drawn by every 2D game, and every engine of the gap analysis offers an emitter of particles. Each showcase game writes its own fixed pool of effects (`hollow.Effects`, `meadow.Effects`, the drops and leaves of `hollow.Weather`). The blend modes of [ADR-0196](0196-blend-modes-of-render-command-entries.md) (rank 2, done) give the additive glow a spark needs. The proposal is [`../features/particles.md`](../features/particles.md); the options are those of `OQ-215`.
+Sparks, smoke, dust, rain and fire are drawn by every 2D game, and every engine of the gap analysis offers an emitter of particles. Each showcase game writes its own fixed pool of effects (`hollow.Effects`, `meadow.Effects`, the drops and leaves of `hollow.Weather`). The blend modes of [ADR-0196](0196-blend-modes-of-render-command-entries.md) (rank 2, done) give the additive glow a spark needs. The proposal is [`../features/particles.md`](../features/particles.md); the options are those of `OQ-217`.
 
 ## Decision
 
@@ -42,4 +42,4 @@ Sparks, smoke, dust, rain and fire are drawn by every 2D game, and every engine 
 
 ## Validation
 
-Accepted by the owner on 2026-12-06 (answers to `OQ-215` in the session of batch 1). `ParticleEmitterTest`, `ParticleDefinitionBuilderTest`, `ParticleRangeTest`, `ParticleAnglesTest` (with their allocation tests) and `ParticleExampleTest`.
+Accepted by the owner on 2026-12-06 (answers to `OQ-217` in the session of batch 1). `ParticleEmitterTest`, `ParticleDefinitionBuilderTest`, `ParticleRangeTest`, `ParticleAnglesTest` (with their allocation tests) and `ParticleExampleTest`.

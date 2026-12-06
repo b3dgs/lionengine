@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.BlendMode;
 
 /**
- * Builds a {@link ParticleDefinition} in code (REQ-PART-002, REQ-PART-003, ADR-0209).
+ * Builds a {@link ParticleDefinition} in code (REQ-PART-002, REQ-PART-003, ADR-0211).
  *
  * <p>
  * Every value starts at the default of {@link ParticleDefinition}. Each setter checks its own values, throws
