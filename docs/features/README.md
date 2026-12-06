@@ -77,7 +77,7 @@ Next batch: [`ui-widgets.md`](ui-widgets.md) batch 3, the value widgets (`Toggle
 | 5–6 | [`save-data.md`](save-data.md) | 4 | all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193) | none |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | 4 | 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194) | none; batch 4 moved the one-shot countdowns of five showcase games, the signed and overshoot-carrying ones stay |
-| 5–6 | [`text.md`](text.md) | 4 | 1, 2, 3 (2026-12-06, ADR-0195) | none; next: batch 4 (optional, the showcase and the inventory demonstrator) |
+| 5–6 | [`text.md`](text.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0195) | none; the page is done |
 | 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203) | 3 to 6; next: batch 3 (value widgets), then batch 4 (the list); batch 6 optional |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2 (2026-12-06, ADR-0199) | 3 and 4; next: batch 3 (the PNG encoder); batch 4 optional for the showcase |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
