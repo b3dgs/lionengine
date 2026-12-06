@@ -34,7 +34,7 @@ LionEngine is a 2D game engine written in Java. It provides a reusable foundatio
 
 - providing a complete game editor (maps are made with Tiled);
 - imposing a scripting language;
-- providing a full physics engine (rigid bodies, joints): collision is detection plus tile push-out;
+- providing a full physics engine (rigid bodies, mass, rotation, friction, bounce, joints): collision is kinematic, detection, push-out from tiles and solid objects, rays and sweeps (ADR-0209);
 - imposing networking on games that do not use it, or providing online services (matchmaking, server lists, relays, NAT traversal);
 - guaranteeing that every platform has every feature in the first version (capabilities are reported instead).
 
