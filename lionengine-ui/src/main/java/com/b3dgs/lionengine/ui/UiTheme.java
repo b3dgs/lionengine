@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 
 /**
  * The look of a {@link UiScreen}: the font and its scale, the text and fill colors of each {@link WidgetState}, the
- * padding and the value markers (REQ-UI-006, ADR-0198 decisions 9 and 12, ADR-0201).
+ * padding, the value markers and the colors of a slider (REQ-UI-006, ADR-0198 decisions 9 and 12, ADR-0201, ADR-0207).
  *
  * <p>
  * Immutable: {@link #UiTheme(BitmapFont)} gives the defaults, and each {@code with} method returns a new theme with one
@@ -32,14 +32,17 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * drawn over the whole rectangle of a widget, {@link #NO_FILL} drawing none. Defaults: text {@code #FFFFFFFF} normal,
  * {@code #FFFFFF00} focused, {@code #FFFFC000} pressed, {@code #FF808080} disabled; fills none, {@code #40FFFFFF}
  * focused, {@code #60FFFFFF} pressed, none disabled; a padding of {@value #DEFAULT_PADDING} pixels; a scale of
- * {@value #DEFAULT_SCALE}; the value markers off, in {@code #FFFFFFFF} when on.
+ * {@value #DEFAULT_SCALE}; the value markers off, in {@code #FFFFFFFF} when on; a slider track in {@code #FF808080} and
+ * a knob in {@code #FFFFFFFF}, {@value #DEFAULT_KNOB_WIDTH} pixels times the scale wide.
  * </p>
  *
  * <p>
  * The value markers are a {@code <} and a {@code >} drawn on each side of the value text of the focused value widget,
- * 5 pixels times the scale away from it, in a color of their own (the look of the showcase menus); a label or a button
- * shows none. The font stays owned by the game, which keeps the sheet of its glyphs until the screens that use the
- * theme are closed.
+ * 5 pixels times the scale away from it, in a color of their own (the look of the showcase menus): a {@link Toggle}, a
+ * {@link Choice} or a {@link Slider} drawn focused or pressed; a label or a button shows none. A slider draws its
+ * track, a line {@code scale} pixels thick, in the track color, and its knob, {@code knobWidth * scale} pixels wide and
+ * as tall as the line of the font times the scale, in the knob color ({@link Slider}). The font stays owned by the
+ * game, which keeps the sheet of its glyphs until the screens that use the theme are closed.
  * </p>
  *
  * @since 11.0.0
@@ -66,6 +69,12 @@ public final class UiTheme
     public static final int DEFAULT_PADDING = 2;
     /** Default scale of the font, a whole factor. */
     public static final int DEFAULT_SCALE = 1;
+    /** Default color of the track of a slider: opaque gray. */
+    public static final int DEFAULT_TRACK_COLOR = 0xFF808080;
+    /** Default color of the knob of a slider: opaque white. */
+    public static final int DEFAULT_KNOB_COLOR = 0xFFFFFFFF;
+    /** Default width of the knob of a slider, in pixels at scale {@code 1}. */
+    public static final int DEFAULT_KNOB_WIDTH = 3;
 
     /**
      * Checks a state.
@@ -85,61 +94,32 @@ public final class UiTheme
 
     /** The font of the texts, owned by the game. */
     private final BitmapFont font;
-    /** The scale of the font, a whole factor. */
-    private final int scale;
-    /** The padding, in pixels. */
-    private final int padding;
     /** The text color of each state, by ordinal. */
     private final int[] textColors;
     /** The fill color of each state, by ordinal. */
     private final int[] fillColors;
-    /** {@code true} if the value markers are drawn. */
-    private final boolean markers;
-    /** The color of the value markers. */
-    private final int markerColor;
+    /** The scale of the font, a whole factor; set only while a theme is created. */
+    private int scale = DEFAULT_SCALE;
+    /** The padding, in pixels; set only while a theme is created. */
+    private int padding = DEFAULT_PADDING;
+    /** {@code true} if the value markers are drawn; set only while a theme is created. */
+    private boolean markers;
+    /** The color of the value markers; set only while a theme is created. */
+    private int markerColor = DEFAULT_MARKER_COLOR;
+    /** The color of the track of a slider; set only while a theme is created. */
+    private int trackColor = DEFAULT_TRACK_COLOR;
+    /** The color of the knob of a slider; set only while a theme is created. */
+    private int knobColor = DEFAULT_KNOB_COLOR;
+    /** The width of the knob of a slider, in pixels at scale {@code 1}; set only while a theme is created. */
+    private int knobWidth = DEFAULT_KNOB_WIDTH;
 
     /**
-     * Creates a theme with the default colors, padding, scale and markers.
+     * Creates a theme with the default colors, padding, scale, markers and slider look.
      *
      * @param font The font of the labels and the value texts, which stays owned by the game (never {@code null}).
      * @throws IllegalArgumentException If the font is {@code null}.
      */
     public UiTheme(BitmapFont font)
-    {
-        this(font,
-             DEFAULT_SCALE,
-             DEFAULT_PADDING,
-             new int[]
-             {
-                 DEFAULT_TEXT_NORMAL, DEFAULT_TEXT_FOCUSED, DEFAULT_TEXT_PRESSED, DEFAULT_TEXT_DISABLED
-             },
-             new int[]
-             {
-                 NO_FILL, DEFAULT_FILL_FOCUSED, DEFAULT_FILL_PRESSED, NO_FILL
-             },
-             false,
-             DEFAULT_MARKER_COLOR);
-    }
-
-    /**
-     * Creates a theme from all its values, the arrays owned by the new theme.
-     *
-     * @param font The font.
-     * @param scale The scale.
-     * @param padding The padding.
-     * @param textColors The text colors, by state ordinal.
-     * @param fillColors The fill colors, by state ordinal.
-     * @param markers {@code true} if the value markers are drawn.
-     * @param markerColor The color of the value markers.
-     * @throws IllegalArgumentException If the font is {@code null}.
-     */
-    private UiTheme(BitmapFont font,
-                    int scale,
-                    int padding,
-                    int[] textColors,
-                    int[] fillColors,
-                    boolean markers,
-                    int markerColor)
     {
         super();
 
@@ -148,12 +128,35 @@ public final class UiTheme
             throw new IllegalArgumentException("Font must not be null");
         }
         this.font = font;
-        this.scale = scale;
-        this.padding = padding;
-        this.textColors = textColors;
-        this.fillColors = fillColors;
-        this.markers = markers;
-        this.markerColor = markerColor;
+        textColors = new int[]
+        {
+            DEFAULT_TEXT_NORMAL, DEFAULT_TEXT_FOCUSED, DEFAULT_TEXT_PRESSED, DEFAULT_TEXT_DISABLED
+        };
+        fillColors = new int[]
+        {
+            NO_FILL, DEFAULT_FILL_FOCUSED, DEFAULT_FILL_PRESSED, NO_FILL
+        };
+    }
+
+    /**
+     * Creates a copy of a theme, which a {@code with} method changes before returning it.
+     *
+     * @param other The theme copied.
+     */
+    private UiTheme(UiTheme other)
+    {
+        super();
+
+        font = other.font;
+        textColors = Arrays.copyOf(other.textColors, other.textColors.length);
+        fillColors = Arrays.copyOf(other.fillColors, other.fillColors.length);
+        scale = other.scale;
+        padding = other.padding;
+        markers = other.markers;
+        markerColor = other.markerColor;
+        trackColor = other.trackColor;
+        knobColor = other.knobColor;
+        knobWidth = other.knobWidth;
     }
 
     /**
@@ -189,7 +192,9 @@ public final class UiTheme
         {
             throw new IllegalArgumentException("Scale below 1: " + scale);
         }
-        return new UiTheme(font, scale, padding, copy(textColors), copy(fillColors), markers, markerColor);
+        final UiTheme theme = new UiTheme(this);
+        theme.scale = scale;
+        return theme;
     }
 
     /**
@@ -215,7 +220,9 @@ public final class UiTheme
         {
             throw new IllegalArgumentException("Padding negative: " + pixels);
         }
-        return new UiTheme(font, scale, pixels, copy(textColors), copy(fillColors), markers, markerColor);
+        final UiTheme theme = new UiTheme(this);
+        theme.padding = pixels;
+        return theme;
     }
 
     /**
@@ -240,9 +247,10 @@ public final class UiTheme
      */
     public UiTheme withTextColor(WidgetState state, int argb)
     {
-        final int[] colors = copy(textColors);
-        colors[indexOf(state)] = argb;
-        return new UiTheme(font, scale, padding, colors, copy(fillColors), markers, markerColor);
+        final int index = indexOf(state);
+        final UiTheme theme = new UiTheme(this);
+        theme.textColors[index] = argb;
+        return theme;
     }
 
     /**
@@ -267,9 +275,10 @@ public final class UiTheme
      */
     public UiTheme withFillColor(WidgetState state, int argb)
     {
-        final int[] colors = copy(fillColors);
-        colors[indexOf(state)] = argb;
-        return new UiTheme(font, scale, padding, copy(textColors), colors, markers, markerColor);
+        final int index = indexOf(state);
+        final UiTheme theme = new UiTheme(this);
+        theme.fillColors[index] = argb;
+        return theme;
     }
 
     /**
@@ -301,17 +310,72 @@ public final class UiTheme
      */
     public UiTheme withMarkers(boolean shown, int argb)
     {
-        return new UiTheme(font, scale, padding, copy(textColors), copy(fillColors), shown, argb);
+        final UiTheme theme = new UiTheme(this);
+        theme.markers = shown;
+        theme.markerColor = argb;
+        return theme;
     }
 
     /**
-     * Copies colors.
+     * Returns the color of the track of a slider.
      *
-     * @param colors The colors.
-     * @return A copy.
+     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_TRACK_COLOR} by default.
      */
-    private static int[] copy(int[] colors)
+    public int getTrackColor()
     {
-        return Arrays.copyOf(colors, colors.length);
+        return trackColor;
+    }
+
+    /**
+     * Returns the color of the knob of a slider.
+     *
+     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_KNOB_COLOR} by default.
+     */
+    public int getKnobColor()
+    {
+        return knobColor;
+    }
+
+    /**
+     * Returns a theme with other colors of a slider, every other value kept.
+     *
+     * @param trackArgb The color of the track, packed {@code 0xAARRGGBB}; its alpha is its opacity.
+     * @param knobArgb The color of the knob, packed {@code 0xAARRGGBB}; its alpha is its opacity.
+     * @return The new theme.
+     */
+    public UiTheme withSliderColors(int trackArgb, int knobArgb)
+    {
+        final UiTheme theme = new UiTheme(this);
+        theme.trackColor = trackArgb;
+        theme.knobColor = knobArgb;
+        return theme;
+    }
+
+    /**
+     * Returns the width of the knob of a slider.
+     *
+     * @return The width, in pixels at scale {@code 1}, drawn times the scale; {@value #DEFAULT_KNOB_WIDTH} by default.
+     */
+    public int getKnobWidth()
+    {
+        return knobWidth;
+    }
+
+    /**
+     * Returns a theme with another width of the knob of a slider, every other value kept.
+     *
+     * @param pixels The width, in pixels at scale {@code 1}, drawn times the scale (at least {@code 1}).
+     * @return The new theme.
+     * @throws IllegalArgumentException If the width is below {@code 1}.
+     */
+    public UiTheme withKnobWidth(int pixels)
+    {
+        if (pixels < 1)
+        {
+            throw new IllegalArgumentException("Knob width below 1: " + pixels);
+        }
+        final UiTheme theme = new UiTheme(this);
+        theme.knobWidth = pixels;
+        return theme;
     }
 }

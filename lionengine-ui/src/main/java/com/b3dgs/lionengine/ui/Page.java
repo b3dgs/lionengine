@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * Widgets of one screen in order, with an axis, a wrap flag, links and one focused widget (REQ-UI-002, ADR-0198
- * decisions 3, 8 and 10, ADR-0201).
+ * decisions 3, 8 and 10, ADR-0201, ADR-0207).
  *
  * <p>
  * A page belongs to the {@link UiScreen} given at its creation: {@link #add(Widget)} refuses an id that a widget of
@@ -37,12 +37,15 @@ import java.util.List;
  * Axis#VERTICAL} by default: {@link Direction#UP} and {@link Direction#DOWN}; {@link Axis#HORIZONTAL}: {@link
  * Direction#LEFT} and {@link Direction#RIGHT}), a direction moves the focus to the previous or next focusable widget in
  * the order of the page, wrapping from one end to the other when the wrap flag is on (the default) and stopping at the
- * ends otherwise. A direction across the axis goes to the focused widget, which changes its value; a {@link Label} and
- * a {@link Button} have none. A link ({@link #link(Widget, Direction, Widget)}) overrides both for its widget and
- * direction, for grids and dialogs; a link whose target is not focusable moves nothing. A focused widget made disabled
- * or hidden passes the focus to the next focusable widget in the order of the page, from the end back to the start, or
- * to none, at the next update of the screen; a page without focus takes its first focusable widget there. The pointer
- * gives the focus to the widget it presses, and a hovering mouse to the widget it enters ({@link UiScreen}).
+ * ends otherwise. A direction across the axis goes to the focused widget, which changes its value:
+ * {@link Direction#LEFT} and {@link Direction#RIGHT} change a {@link Toggle}, a {@link Choice} or a {@link Slider}, so
+ * that a value widget changes on a vertical page; {@link Direction#UP} and {@link Direction#DOWN} change none, and a
+ * {@link Label} and a {@link Button} have no value. A link ({@link #link(Widget, Direction, Widget)}) overrides both
+ * for its widget and direction, for grids and dialogs; a link whose target is not focusable moves nothing. A focused
+ * widget made disabled or hidden passes the focus to the next focusable widget in the order of the page, from the end
+ * back to the start, or to none, at the next update of the screen; a page without focus takes its first focusable
+ * widget there. The pointer gives the focus to the widget it presses, and a hovering mouse to the widget it enters
+ * ({@link UiScreen}).
  * </p>
  *
  * <p>
@@ -125,8 +128,9 @@ public final class Page
      *
      * @param widget The widget (never {@code null}, in no page yet, with an id that no widget of a page of the screen
      *            has; a {@link Button} opening a page of the same screen).
-     * @throws IllegalArgumentException If the widget is {@code null}, already in a page, of a duplicate id, or a
-     *             button opening a page of another screen; nothing changes then.
+     * @throws IllegalArgumentException If the widget is {@code null}, already in a page, of a duplicate id, a button
+     *             opening a page of another screen, or a {@link Slider} placed before whose track would be narrower
+     *             than {@code 1} pixel with the theme of the screen; nothing changes then.
      */
     public void add(Widget widget)
     {
@@ -139,6 +143,10 @@ public final class Page
         if (target != null && target.getScreen() != screen)
         {
             throw new IllegalArgumentException("Button opens a page of another screen: " + widget.getId());
+        }
+        if (widget.isPlaced())
+        {
+            widget.checkWidth(this, widget.getWidth());
         }
         screen.register(widget);
         widget.setPage(this);
@@ -232,12 +240,14 @@ public final class Page
      * @param width The width of each widget, in pixels (at least {@code 1}).
      * @param rowHeight The height of each widget, in pixels (at least {@code 1}).
      * @param spacing The space between two widgets, in pixels (at least {@code 0}).
-     * @throws IllegalArgumentException If a size is below {@code 1} or the spacing negative; nothing changes then.
+     * @throws IllegalArgumentException If a size is below {@code 1}, the spacing negative, or the track of a visible
+     *             {@link Slider} narrower than {@code 1} pixel at that width; nothing changes then.
      */
     public void column(int x, int y, int width, int rowHeight, int spacing)
     {
         Widget.checkSize(width, rowHeight);
         checkSpacing(spacing);
+        checkWidths(width);
         int top = y;
         final int count = ordered.size();
         for (int i = 0; i < count; i++)
@@ -261,12 +271,14 @@ public final class Page
      * @param columnWidth The width of each widget, in pixels (at least {@code 1}).
      * @param height The height of each widget, in pixels (at least {@code 1}).
      * @param spacing The space between two widgets, in pixels (at least {@code 0}).
-     * @throws IllegalArgumentException If a size is below {@code 1} or the spacing negative; nothing changes then.
+     * @throws IllegalArgumentException If a size is below {@code 1}, the spacing negative, or the track of a visible
+     *             {@link Slider} narrower than {@code 1} pixel at that width; nothing changes then.
      */
     public void row(int x, int y, int columnWidth, int height, int spacing)
     {
         Widget.checkSize(columnWidth, height);
         checkSpacing(spacing);
+        checkWidths(columnWidth);
         int left = x;
         final int count = ordered.size();
         for (int i = 0; i < count; i++)
@@ -355,6 +367,37 @@ public final class Page
         else if (!focus.isFocusable())
         {
             focus = search(indexOf(focus), 1, true);
+        }
+    }
+
+    /**
+     * Tells whether a direction is across the axis: {@link Direction#LEFT} and {@link Direction#RIGHT} on a
+     * {@link Axis#VERTICAL} page, {@link Direction#UP} and {@link Direction#DOWN} on a {@link Axis#HORIZONTAL} one.
+     *
+     * @param direction The direction.
+     * @return {@code true} if across the axis.
+     */
+    boolean isAcross(Direction direction)
+    {
+        return getDelta(direction) == 0;
+    }
+
+    /**
+     * Checks the width of each visible widget before a page places them.
+     *
+     * @param width The width given to each.
+     * @throws IllegalArgumentException If a widget cannot be drawn at that width.
+     */
+    private void checkWidths(int width)
+    {
+        final int count = ordered.size();
+        for (int i = 0; i < count; i++)
+        {
+            final Widget widget = ordered.get(i);
+            if (widget.isVisible())
+            {
+                widget.checkWidth(this, width);
+            }
         }
     }
 
