@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.TypedText;
 import com.b3dgs.lionengine.platform.CloseListener;
 
 /**
@@ -136,6 +137,21 @@ final class AndroidRouter implements CloseListener
             }
         }
         return code != AndroidCodes.NONE;
+    }
+
+    /**
+     * Routes a typed character to the built-in device, whatever the source of the key: the hardware keyboard gives the
+     * character of a key down, a repeat included, once the layout and the modifiers are applied.
+     *
+     * @param codePoint The Unicode code point, ignored unless {@link TypedText#isTypable(int)} accepts it (a dead key
+     *            or a key without character gives none).
+     */
+    void type(int codePoint)
+    {
+        if (TypedText.isTypable(codePoint))
+        {
+            keys.type(codePoint);
+        }
     }
 
     /**

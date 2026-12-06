@@ -32,6 +32,7 @@
     "display.full_window": "FULL WINDOW",
     "display.full_screen": "FULL SCREEN",
     "display.desktop": "DESKTOP",
-    "gamepad.seat": "PAD {0}: {1}"
+    "gamepad.seat": "PAD {0}: {1}",
+    "option.rumble": "RUMBLE"
   }
 }

@@ -32,6 +32,7 @@
     "display.full_window": "FENÊTRE SANS BORD",
     "display.full_screen": "PLEIN ÉCRAN",
     "display.desktop": "BUREAU",
-    "gamepad.seat": "MANETTE {0} : {1}"
+    "gamepad.seat": "MANETTE {0} : {1}",
+    "option.rumble": "VIBRATIONS"
   }
 }

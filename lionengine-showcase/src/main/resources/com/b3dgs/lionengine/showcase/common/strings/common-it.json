@@ -32,6 +32,7 @@
     "display.full_window": "FINESTRA SENZA BORDI",
     "display.full_screen": "SCHERMO INTERO",
     "display.desktop": "DESKTOP",
-    "gamepad.seat": "PAD {0}: {1}"
+    "gamepad.seat": "PAD {0}: {1}",
+    "option.rumble": "VIBRAZIONE"
   }
 }

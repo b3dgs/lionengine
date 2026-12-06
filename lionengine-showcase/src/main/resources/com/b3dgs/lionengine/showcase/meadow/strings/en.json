@@ -3,5 +3,20 @@
   "version": 1,
   "language": "en",
   "comment": "The texts of Fox Hop in English (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
-  "strings": {}
+  "strings": {
+    "option.lives": "LIVES",
+    "option.health": "HEALTH",
+    "option.run_left": "RUN LEFT",
+    "option.run_right": "RUN RIGHT",
+    "option.jump": "JUMP",
+    "menu.capture": "PRESS THE NEW KEY  -  ESC: CANCEL",
+    "hud.score": "SCORE",
+    "hud.press_enter": "PRESS ENTER",
+    "hud.paused": "PAUSED",
+    "hud.ready": "READY!",
+    "hud.over": "GAME OVER",
+    "hud.clear.start": "LEVEL ",
+    "hud.clear.end": "CLEAR!",
+    "touch.jump": "JUMP"
+  }
 }
