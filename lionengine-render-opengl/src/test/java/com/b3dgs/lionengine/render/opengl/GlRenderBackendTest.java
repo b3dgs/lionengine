@@ -276,11 +276,13 @@ final class GlRenderBackendTest
 
         assertTrue(gl.getDraws().isEmpty());
         assertEquals(0, gl.getClears());
+        assertEquals(0, backend.getDrawCalls());
     }
 
     /**
      * The entries are drawn on the logical frame in batches sharing a texture, with the uniforms of the frame; the
-     * frame is then drawn opaque over the whole surface with nearest-neighbor sampling.
+     * frame is then drawn opaque over the whole surface with nearest-neighbor sampling; the batches are the draw calls
+     * of the frame (ADR-0212).
      */
     @Test
     void testFrame()
@@ -299,6 +301,7 @@ final class GlRenderBackendTest
 
         final List<FakeGl.Draw> draws = gl.getDraws();
         assertEquals(4, draws.size());
+        assertEquals(3, backend.getDrawCalls());
         final FakeGl.Draw batch = draws.get(0);
         assertNotEquals(0, batch.framebuffer());
         assertEquals(12, batch.count());

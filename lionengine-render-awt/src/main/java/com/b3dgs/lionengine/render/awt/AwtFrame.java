@@ -110,6 +110,8 @@ final class AwtFrame
     private int clipWidth;
     /** Height of the current clip. */
     private int clipHeight;
+    /** Entries drawn by the last {@link #draw(CommandBuffer, AwtTextures)}. */
+    private int drawn;
 
     /**
      * Creates the logical frame.
@@ -142,6 +144,7 @@ final class AwtFrame
         graphics.setClip(null);
         graphics.clearRect(0, 0, width, height);
         clipWidth = -1;
+        drawn = 0;
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
         {
@@ -150,8 +153,19 @@ final class AwtFrame
             if (texture != null)
             {
                 drawEntry(texture);
+                drawn++;
             }
         }
+    }
+
+    /**
+     * Returns the entries drawn by the last {@link #draw(CommandBuffer, AwtTextures)}: those whose texture was alive.
+     *
+     * @return The entries drawn, {@code 0} before the first frame.
+     */
+    int getDrawn()
+    {
+        return drawn;
     }
 
     /**

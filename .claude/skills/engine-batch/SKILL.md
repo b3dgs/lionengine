@@ -52,7 +52,9 @@ Every step below is a checklist item: do it, do not restate it in the report.
 - [ ] List the points the documents leave open (AGENTS.md section 3) and ask them in **one** question round, each
   with the recommended option first. Record the answers and every detail left to the batch in the batch's new ADR.
 - [ ] Check the next free ADR number again right before writing the ADR (`git fetch` then `git ls-tree --name-only
-  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran. The Javadoc
+  origin/rewrite/v11 docs/decisions/`): another pull request may have taken it while the batch ran; the `OQ-*` number of
+  the question round too (`git show origin/rewrite/v11:docs/open-questions.md | grep -o "OQ-2[0-9]*" | sort -u | tail -1`;
+  debug-overlay batch 1, 2026-12-06, renumbered twice, from `ADR-0209` and `OQ-215` to `ADR-0212` and `OQ-218`). The Javadoc
   written before then cites the number too: renumber it in the batch's own files only (`git status --short` lists
   them; the merged batch keeps its number), then fast-forward onto the new base before the full build (output-filtering
   batch 5, 2026-12-01).

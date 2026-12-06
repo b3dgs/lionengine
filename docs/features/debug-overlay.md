@@ -1,0 +1,73 @@
+# Feature: debug overlay (frame times, draw calls, memory, collision boxes, log console)
+
+**Status: VALIDATED** (written on 2026-12-06 from rank 11 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; decided the same day by the owner's answers to `OQ-218`, the recommended option of each of its four points, recorded in [ADR-0212](../decisions/0212-debug-overlay-module.md) with `REQ-DEBUG-001` to `REQ-DEBUG-004`).
+
+- Owner: project owner
+- Roadmap phase: before Phase 6 (tuning the showcase games and the texture atlas of rank 8 need the numbers; [`../roadmap.md`](../roadmap.md))
+- Affected modules: `debug` (new), `render-api` (`RenderBackend.getDrawCalls`), `render-awt`, `render-opengl`, `test-support` (its contract binding), `examples`
+- Requirements: `REQ-DEBUG-001` to `REQ-DEBUG-004`, `REQ-PERF-001`, `REQ-SPRITE-015`, `REQ-CORE-006`
+- Applicable ADRs: [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (no `java.util.function` in shared public APIs), [`ADR-0195`](../decisions/0195-proportional-text-bmfont-files-and-text-boxes.md) (bitmap fonts), [`ADR-0197`](../decisions/0197-drawn-primitives-shapes-of-a-white-pixel.md) (shapes), [`ADR-0199`](../decisions/0199-frame-capture-and-png-encoder.md) (the previous default method of `RenderBackend`), [`ADR-0212`](../decisions/0212-debug-overlay-module.md)
+- Open questions involved: `OQ-218` (resolved by ADR-0212)
+
+## Objective
+
+Let a developer see, while the game runs, how long its frames take, how many draw calls a frame costs, how much memory the runtime thread uses and allocates, where the collision boxes are and what the log says, on every platform, with a few lines of game code and without allocating per frame.
+
+## Out of scope
+
+A profiler (no busy time of the update and the render, no call tree); an engine key to show the overlay (the game binds one); localized overlay texts (developer text, English); drawing after the output filters (the overlay is part of the logical frame); tile shapes of the tile map; an allocation counter on Android; a stack trace in the console.
+
+## Expected behavior
+
+The rules, defaults and limits are those of [ADR-0212](../decisions/0212-debug-overlay-module.md), points 1 to 8; this page does not repeat them. In short:
+
+- `FrameStats` keeps the last frames (60 by default) and counts the steps: mean and longest frame time, frames and steps per second (`REQ-DEBUG-001`).
+- `RenderBackend.getDrawCalls()` tells the draw calls of the last present, `-1` when the backend does not count; the overlay shows them with the heap in use and, with an `AllocationCounter`, the bytes allocated per frame (`REQ-DEBUG-002`).
+- `LogConsole`, a `LogSink` in front of the log's sink, keeps the last lines (8 of 96 characters by default) and forwards every message (`REQ-DEBUG-003`).
+- `CollisionBoxes` outlines the box of every object with a `Transformable` and a `Collidable` through the camera's view, solid and trigger boxes in two colors (`REQ-DEBUG-004`).
+- `DebugOverlay` draws the panel, the four lines, the frame graph against the budget and the console on the layer `Integer.MAX_VALUE` of the logical frame, with the game's `BitmapFont` and `Shapes`; the game shows and hides it.
+
+## Envisaged APIs / contracts
+
+Package `com.b3dgs.lionengine.debug`: `FrameStats`, `LogConsole`, `AllocationCounter`, `CollisionBoxes`, `DebugOverlay`; the default method `int RenderBackend.getDrawCalls()` in `render-api`, checked by `RenderBackendContract.testDrawCalls` (hook `isCounted()`). No AWT, OpenGL or Android type in the module.
+
+## Batches (order)
+
+1. **The module, the draw calls and the example** (`REQ-DEBUG-001` to `REQ-DEBUG-004`). `getDrawCalls` and its contract test, counted by `render-awt` and `render-opengl`; the module `debug` with its five types and their tests; `DebugOverlayExample` with its desktop launcher (`F3`, `JdkAllocationCounter`) and its headless test. Acceptance: the tests of ADR-0212, "Validation"; no allocation per frame of the overlay, the console and the boxes.
+2. **The showcase** (optional). A showcase game shows the overlay on a key in its development builds.
+
+## Lifecycle and concurrency
+
+The overlay, the statistics and the boxes are used on the runtime thread, in the update and render callbacks. The console's methods are synchronized: the logs of loading workers may write to it while the overlay reads it once per frame. The game owns the font, the shapes and the console, and restores the log's sink when it stops using the console.
+
+## Units and Android/DEX compatibility
+
+Seconds for frame times (shown in milliseconds), logical pixels for positions, bytes for allocation (heap shown in mebibytes). The module uses `Runtime.totalMemory()` and `Runtime.freeMemory()`, on every API level; `com.sun.management.ThreadMXBean` stays in the desktop example. Nothing else to verify beyond [`../android-compatibility.md`](../android-compatibility.md).
+
+## Dependencies
+
+`debug` depends on `core`, `render-api`, `graphics`, `ecs`, `traits` and `camera`; no engine module depends on it. No third-party library.
+
+## Tests
+
+- Unit tests: `FrameStatsTest`, `LogConsoleTest`, `CollisionBoxesTest`, `DebugOverlayTest` (each with an allocation check where it draws or writes).
+- Contract tests: `RenderBackendContract.testDrawCalls`, bound by `render-awt`, `render-opengl` and the recording backend of `test-support`.
+- Integration tests: `DebugOverlayExampleTest` (the example over the recording backend, and the `F3` key of the desktop launcher).
+- Platform tests: the contract bound on desktop OpenGL (`LwjglRenderBackendContractTest`, `-Pplatform-tests`).
+
+## State
+
+Proposal written on 2026-12-06 and decided the same day (`OQ-218`, [ADR-0212](../decisions/0212-debug-overlay-module.md)).
+
+- Batch 1 (2026-12-06, ADR-0212): `RenderBackend.getDrawCalls()` (default `-1`; `render-awt` one per entry whose texture is alive, `render-opengl` one per `glDrawElements` batch, `0` without context; the recording backend keeps `-1`), checked by `RenderBackendContract.testDrawCalls`; the module `debug` with `FrameStats`, `LogConsole`, `AllocationCounter`, `CollisionBoxes` and `DebugOverlay`; the example `DebugOverlayExample` (`examples.debug`) with `DebugOverlayDesktop` (AWT, `F3`, `JdkAllocationCounter`) and `DebugOverlayExampleTest`.
+- Next: batch 2 (the showcase) stays optional.
+
+## Acceptance criteria
+
+- [x] Requirements covered.
+- [x] API reviewed in the pull request.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified (no API beyond the verified subset).

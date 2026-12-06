@@ -160,4 +160,26 @@ public interface RenderBackend extends ColorCapability
     {
         throw new UnsupportedOperationException("This render backend draws no pixel to capture: " + this);
     }
+
+    /**
+     * Returns the number of draw calls the backend made for the entries of the last present, for a debug overlay
+     * (ADR-0212, REQ-DEBUG-002): the batches a GPU backend submits (one per change of texture, blend mode or viewport,
+     * or when its batch is full), one per entry drawn for a CPU backend. An entry whose texture is not alive draws
+     * nothing and counts nothing; the presentation of the logical frame on the surface (scaling, bars, filters) is not
+     * counted. {@code 0} before the first present and after a present that drew nothing, for example while the context
+     * of a GPU backend is lost (ADR-0114).
+     *
+     * <p>
+     * Implemented by {@code render-awt} and {@code render-opengl}. This default, kept by a backend that draws nothing
+     * (the recording backend of {@code test-support}), returns {@code -1}: not counted. Runtime thread; allocates
+     * nothing.
+     * </p>
+     *
+     * @return The draw calls of the last present, positive or zero, or {@code -1} when the backend does not count them.
+     * @since 11.0.0
+     */
+    default int getDrawCalls()
+    {
+        return -1;
+    }
 }
