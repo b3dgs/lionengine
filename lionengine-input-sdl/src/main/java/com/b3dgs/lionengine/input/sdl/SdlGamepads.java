@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.platform.Platform;
 
 /**
  * The gamepads of the desktop, read with SDL3 through LWJGL, as a fixed number of device slots (REQ-IN-002,
- * REQ-IN-004, REQ-IN-005, ADR-0035, ADR-0099, ADR-0121).
+ * REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0099, ADR-0121, ADR-0202).
  *
  * <p>
  * Created with the platform and the inbox of the loop, before the start, it starts a daemon thread named
@@ -50,6 +50,15 @@ import com.b3dgs.lionengine.platform.Platform;
  * allocated per event. Focus: the adapter is a {@link FocusListener} of the platform; when the application loses the
  * input focus, every slot releases what it holds, with released edges at the next step, and buttons and axes are
  * dropped until the focus comes back.
+ * </p>
+ *
+ * <p>
+ * Rumble (REQ-IN-007, ADR-0202): a slot whose gamepad has motors, as SDL tells when it opens the gamepad, can rumble
+ * ({@link InputDevice#canRumble()}); the request of the runtime thread reaches SDL on the gamepad thread within
+ * {@code 10} ms, the two intensities as SDL's heavy low-frequency and light high-frequency motors, and SDL stops the
+ * rumble at the end of its duration. A focus loss stops every rumble and drops the requests until the focus comes back;
+ * the detachment of a slot, the removal of its gamepad and {@link #close()} stop its rumble. Asking a rumble allocates
+ * nothing.
  * </p>
  *
  * <p>

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * the sheet once loaded: the grid must fit and every animation frame must be a cell (ADR-0032, ADR-0033,
  * REQ-SHEET-003).
  */
-final class SheetDefinition
+final class SheetDefinition implements SheetContent
 {
     /** Field of the image key. */
     static final String IMAGE = "image";
@@ -232,35 +232,27 @@ final class SheetDefinition
         return pivotY;
     }
 
-    /**
-     * Returns the animations.
-     *
-     * @return The animations by name, in the order of the file, unmodifiable; empty if none.
-     */
-    Map<String, Animation> getAnimations()
+    @Override
+    public Map<String, Animation> getAnimations()
     {
         return animations;
     }
 
-    /**
-     * Returns the templates.
-     *
-     * @return The color mappings by name, in the order of the file, unmodifiable; empty if none.
-     */
-    Map<String, ColorMapping> getTemplates()
+    @Override
+    public Map<String, ColorMapping> getTemplates()
     {
         return templates;
     }
 
     /**
-     * Checks the image of the sheet, after it is loaded and before the sheet is created: the grid must fit and every
-     * animation frame must be a cell.
+     * {@inheritDoc}
      *
-     * @param width The width of the image in pixels.
-     * @param height The height of the image in pixels.
-     * @throws DefinitionException If the image does not suit the definition.
+     * <p>
+     * The grid must fit and every animation frame must be a cell.
+     * </p>
      */
-    void check(int width, int height)
+    @Override
+    public void check(int width, int height)
     {
         final int columns = SpriteSheet.count(width,
                                               grid.cellWidth(),

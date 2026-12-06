@@ -67,7 +67,7 @@ final class MatchScene implements Scene
     {
         this.game = game;
         match = new Match(new RandomSource(seed));
-        hud = new Hud(game.getText());
+        hud = new Hud(game.getText(), game.getStrings());
     }
 
     @Override

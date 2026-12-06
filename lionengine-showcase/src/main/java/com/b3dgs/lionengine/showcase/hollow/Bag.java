@@ -320,7 +320,7 @@ final class Bag
         ItemDefinition ammo = null;
         if (weapon != null && weapon.hasAttribute(AMMO))
         {
-            ammo = bolts.getName().equals(weapon.getText(AMMO)) ? bolts : arrows;
+            ammo = bolts.getId().equals(weapon.getText(AMMO)) ? bolts : arrows;
         }
         return ammo;
     }

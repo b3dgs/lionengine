@@ -59,6 +59,7 @@ final class AwtDesktop
         final Showcase game = factory.create(platform, renderer, log);
         final AwtInput input = new AwtInput(platform, game.getInbox());
         input.attach(game.getInput());
+        game.attachBuiltIn(input);
         DesktopLauncher.play(game, store, log);
     }
 

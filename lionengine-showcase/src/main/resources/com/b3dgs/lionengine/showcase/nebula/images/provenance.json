@@ -4,8 +4,8 @@
   "source": "generated",
   "author": "LionEngine project",
   "license": "GPL-3.0-or-later",
-  "tool": "Python 3 with Pillow 13.0.0, and ffmpeg 6.1.1 with libvorbis for music.ogg: lionengine-showcase/src/assets/generate-nebula-assets.py, deterministic (fixed seeds)",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-nebula-assets.py with shading.py of the same folder, deterministic (fixed seeds)",
   "model": "none: drawn and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
-  "date": "2026-12-02",
-  "comment": "Assets of the Star Moth showcase game (ADR-0148): images, sheet definitions, sound effects and music. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline, and the tone shapes of the Pearl Puff script; run the script again to regenerate everything."
+  "date": "2026-12-06",
+  "comment": "Images of the Star Moth showcase game (ADR-0148): the moth, the drones, the rocks, the effects, the backgrounds and the font. The sprites are drawn part by part and lit from the top left by shading.py, each part dropping its shadow, in whole light levels. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline; run the script again to regenerate everything."
 }

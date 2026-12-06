@@ -20,6 +20,7 @@ import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLJoystick;
 import org.lwjgl.sdl.SDL_VirtualJoystickDesc;
+import org.lwjgl.sdl.SDL_VirtualJoystickDescRumbleCallback;
 import org.lwjgl.system.MemoryStack;
 
 import com.b3dgs.lionengine.input.GamepadAxis;
@@ -33,6 +34,11 @@ import com.b3dgs.lionengine.input.GamepadAxis;
  * Buttons and axes take engine codes. SDL reads the state of a virtual gamepad when it updates its gamepads, every
  * millisecond or so: a change undone before that is not seen, so a test waits for each change to reach the game before
  * the next one. Any thread.
+ * </p>
+ *
+ * <p>
+ * It has rumble motors: the intensities SDL gives them last, {@code 0} when stopped, are read with {@link #getLow()}
+ * and {@link #getHigh()} (REQ-IN-007, ADR-0202).
  * </p>
  *
  * @since 11.0.0
@@ -84,6 +90,12 @@ public final class VirtualGamepad implements AutoCloseable
     private final int id;
     /** Joystick handle, to set its state. */
     private final long joystick;
+    /** Rumble callback called by SDL, freed at the close. */
+    private final SDL_VirtualJoystickDescRumbleCallback rumble;
+    /** Intensity of the heavy motor, as SDL gave it last. */
+    private volatile int low;
+    /** Intensity of the light motor, as SDL gave it last. */
+    private volatile int high;
 
     /**
      * Plugs in a virtual gamepad.
@@ -103,13 +115,51 @@ public final class VirtualGamepad implements AutoCloseable
                 .axis_mask((1 << SDLGamepad.SDL_GAMEPAD_AXIS_COUNT) - 1)
                 .button_mask((1 << SDLGamepad.SDL_GAMEPAD_BUTTON_COUNT) - 1)
                 .name(stack.UTF8(name));
+            rumble = SDL_VirtualJoystickDescRumbleCallback.create(this::rumble);
+            desc.Rumble(rumble);
             id = SDLJoystick.SDL_AttachVirtualJoystick(desc);
         }
         if (id == 0)
         {
+            rumble.free();
             throw new IllegalStateException("Virtual gamepad refused: " + SDLError.SDL_GetError());
         }
         joystick = SDLJoystick.SDL_OpenJoystick(id);
+    }
+
+    /**
+     * Takes the intensities SDL gives the motors.
+     *
+     * @param userdata Unused.
+     * @param low The intensity of the heavy motor, as an unsigned 16-bit value.
+     * @param high The intensity of the light motor, as an unsigned 16-bit value.
+     * @return {@code true}: the rumble is taken.
+     */
+    private boolean rumble(long userdata, short low, short high)
+    {
+        this.low = Short.toUnsignedInt(low);
+        this.high = Short.toUnsignedInt(high);
+        return true;
+    }
+
+    /**
+     * Returns the intensity of the heavy low-frequency motor, as SDL gave it last.
+     *
+     * @return The intensity, in {@code [0, 65535]}, {@code 0} when stopped.
+     */
+    public int getLow()
+    {
+        return low;
+    }
+
+    /**
+     * Returns the intensity of the light high-frequency motor, as SDL gave it last.
+     *
+     * @return The intensity, in {@code [0, 65535]}, {@code 0} when stopped.
+     */
+    public int getHigh()
+    {
+        return high;
     }
 
     /**
@@ -170,5 +220,6 @@ public final class VirtualGamepad implements AutoCloseable
     {
         SDLJoystick.SDL_CloseJoystick(joystick);
         SDLJoystick.SDL_DetachVirtualJoystick(id);
+        rumble.free();
     }
 }

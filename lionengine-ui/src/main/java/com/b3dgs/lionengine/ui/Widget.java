@@ -1,0 +1,439 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.ui;
+
+/**
+ * The state every widget shares: an id, a rectangle, a label, a value text, enabled and visible (REQ-UI-005, ADR-0198
+ * decision 6, ADR-0201, ADR-0207).
+ *
+ * <p>
+ * Id: a non-empty text given at creation, unique among the widgets of a screen ({@link Page#add(Widget)} refuses a
+ * duplicate); the listener tells widgets apart by their id or by reference. Rectangle: its top-left corner and its size
+ * in whole pixels of the logical frame, origin top-left, Y down, sizes at least {@code 1}; {@code (0, 0, 1, 1)} until
+ * the game sets it ({@link #setBounds(int, int, int, int)}) or a page places it ({@link Page#column(int, int, int, int,
+ * int)}, {@link Page#row(int, int, int, int, int)}). Label: drawn at the left of the rectangle; value text: drawn at
+ * its right edge (a key name, a resolution), empty by default; both are read at each frame and never copied, so that a
+ * game may change a reused {@link StringBuilder}, and an empty text draws nothing.
+ * </p>
+ *
+ * <p>
+ * Enabled ({@code true} by default): a disabled widget is drawn in the disabled look and skipped by the focus.
+ * Visible ({@code true} by default): a hidden widget is neither drawn nor focusable nor pressed. A widget made disabled
+ * or hidden while focused passes the focus on at the next update of its screen ({@link UiScreen}).
+ * </p>
+ *
+ * <p>
+ * The widgets are the module's own: {@link Label} and {@link Button}, and the value widgets {@link Toggle},
+ * {@link Choice} and {@link Slider}, whose value text is the text of their value. A widget belongs to one page once
+ * added to it; it owns nothing. Runtime thread only.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public abstract class Widget
+{
+    /** Number of directions. */
+    private static final int DIRECTIONS = Direction.values().length;
+    /** Empty text. */
+    private static final String EMPTY = "";
+    /** Name of the label, for the messages. */
+    private static final String NAME_LABEL = "Label";
+    /** End of the message of a {@code null} argument. */
+    private static final String ERROR_NULL = " must not be null";
+
+    /**
+     * Checks that an argument is not {@code null}.
+     *
+     * @param value The argument.
+     * @param name The name of the argument, for the message.
+     * @throws IllegalArgumentException If the argument is {@code null}.
+     */
+    static void checkNotNull(Object value, String name)
+    {
+        if (value == null)
+        {
+            throw new IllegalArgumentException(name + ERROR_NULL);
+        }
+    }
+
+    /**
+     * Checks a size.
+     *
+     * @param width The width.
+     * @param height The height.
+     * @throws IllegalArgumentException If a size is below {@code 1}.
+     */
+    static void checkSize(int width, int height)
+    {
+        if (width < 1 || height < 1)
+        {
+            throw new IllegalArgumentException("Size below 1: " + width + " x " + height);
+        }
+    }
+
+    /** The id, unique in the screen. */
+    private final String id;
+    /** The target of the link of each direction, by ordinal, {@code null} for none. */
+    private final Widget[] links = new Widget[DIRECTIONS];
+    /** The left edge, in pixels of the logical frame. */
+    private int x;
+    /** The top edge, in pixels of the logical frame. */
+    private int y;
+    /** The width, in pixels. */
+    private int width = 1;
+    /** The height, in pixels. */
+    private int height = 1;
+    /** The label, read at each frame. */
+    private CharSequence label;
+    /** The value text, read at each frame. */
+    private CharSequence valueText = EMPTY;
+    /** {@code true} if enabled. */
+    private boolean enabled = true;
+    /** {@code true} if visible. */
+    private boolean visible = true;
+    /** The page of the widget, {@code null} until added to one. */
+    private Page page;
+    /** {@code true} once the rectangle was set. */
+    private boolean placed;
+
+    /**
+     * Creates an enabled, visible widget at {@code (0, 0)} of size {@code 1} by {@code 1}, without value text.
+     *
+     * @param id The id, unique in the screen (never {@code null}, not empty).
+     * @param label The label, read at each frame (never {@code null}, may be empty).
+     * @throws IllegalArgumentException If the id is {@code null} or empty, or the label is {@code null}.
+     */
+    Widget(String id, CharSequence label)
+    {
+        super();
+
+        checkNotNull(id, "Id");
+        if (id.isEmpty())
+        {
+            throw new IllegalArgumentException("Id must not be empty");
+        }
+        checkNotNull(label, NAME_LABEL);
+        this.id = id;
+        this.label = label;
+    }
+
+    /**
+     * Returns the id.
+     *
+     * @return The id, unique in the screen.
+     */
+    public final String getId()
+    {
+        return id;
+    }
+
+    /**
+     * Returns the left edge.
+     *
+     * @return The left edge, in pixels of the logical frame relative to the viewport.
+     */
+    public final int getX()
+    {
+        return x;
+    }
+
+    /**
+     * Returns the top edge.
+     *
+     * @return The top edge, in pixels of the logical frame relative to the viewport, Y down.
+     */
+    public final int getY()
+    {
+        return y;
+    }
+
+    /**
+     * Returns the width.
+     *
+     * @return The width, in pixels (at least {@code 1}).
+     */
+    public final int getWidth()
+    {
+        return width;
+    }
+
+    /**
+     * Returns the height.
+     *
+     * @return The height, in pixels (at least {@code 1}).
+     */
+    public final int getHeight()
+    {
+        return height;
+    }
+
+    /**
+     * Sets the rectangle.
+     *
+     * @param x The left edge, in pixels of the logical frame relative to the viewport.
+     * @param y The top edge, in pixels of the logical frame relative to the viewport, Y down.
+     * @param width The width, in pixels (at least {@code 1}).
+     * @param height The height, in pixels (at least {@code 1}).
+     * @throws IllegalArgumentException If a size is below {@code 1}, or if the track of a {@link Slider} of a page
+     *             would be narrower than {@code 1} pixel; nothing changes then.
+     */
+    public final void setBounds(int x, int y, int width, int height)
+    {
+        checkSize(width, height);
+        checkWidth(page, width);
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        placed = true;
+    }
+
+    /**
+     * Returns the label.
+     *
+     * @return The label, drawn at the left of the rectangle.
+     */
+    public final CharSequence getLabel()
+    {
+        return label;
+    }
+
+    /**
+     * Sets the label.
+     *
+     * @param label The label, read at each frame and never copied (never {@code null}, may be empty).
+     * @throws IllegalArgumentException If the label is {@code null}.
+     */
+    public final void setLabel(CharSequence label)
+    {
+        checkNotNull(label, NAME_LABEL);
+        this.label = label;
+    }
+
+    /**
+     * Returns the value text.
+     *
+     * @return The value text, drawn at the right edge of the rectangle, empty for none.
+     */
+    public final CharSequence getValueText()
+    {
+        return valueText;
+    }
+
+    /**
+     * Sets the value text.
+     *
+     * @param text The value text (a key name, a resolution), read at each frame and never copied (never {@code null},
+     *            empty for none).
+     * @throws IllegalArgumentException If the text is {@code null}.
+     */
+    public final void setValueText(CharSequence text)
+    {
+        checkNotNull(text, "Value text");
+        valueText = text;
+    }
+
+    /**
+     * Tells whether the widget is enabled.
+     *
+     * @return {@code true} if enabled, the default.
+     */
+    public final boolean isEnabled()
+    {
+        return enabled;
+    }
+
+    /**
+     * Enables or disables the widget. A disabled widget is drawn in the disabled look and skipped by the focus; if it
+     * is focused, the focus passes on at the next update of its screen.
+     *
+     * @param enabled {@code true} to enable, {@code false} to disable.
+     */
+    public final void setEnabled(boolean enabled)
+    {
+        this.enabled = enabled;
+    }
+
+    /**
+     * Tells whether the widget is visible.
+     *
+     * @return {@code true} if visible, the default.
+     */
+    public final boolean isVisible()
+    {
+        return visible;
+    }
+
+    /**
+     * Shows or hides the widget. A hidden widget is neither drawn nor focusable nor pressed; if it is focused, the
+     * focus passes on at the next update of its screen.
+     *
+     * @param visible {@code true} to show, {@code false} to hide.
+     */
+    public final void setVisible(boolean visible)
+    {
+        this.visible = visible;
+    }
+
+    /**
+     * Tells whether the widget may take the focus now.
+     *
+     * @return {@code true} if it is of a kind that takes the focus (not a {@link Label}), enabled and visible.
+     */
+    public final boolean isFocusable()
+    {
+        return enabled && visible && canFocus();
+    }
+
+    /**
+     * Returns the page of the widget.
+     *
+     * @return The page it was added to, {@code null} if not added yet.
+     */
+    public final Page getPage()
+    {
+        return page;
+    }
+
+    /**
+     * Tells whether a widget of this kind takes the focus.
+     *
+     * @return {@code true} if it does.
+     */
+    abstract boolean canFocus();
+
+    /**
+     * Returns the page the widget opens when activated.
+     *
+     * @return The page, {@code null} for none: a {@link Button} given a page returns it.
+     */
+    Page target()
+    {
+        return null;
+    }
+
+    /**
+     * Activates the widget, on {@code confirm} while it is focused or on the release of the pointer over it.
+     *
+     * @param screen The screen whose update activates it.
+     */
+    abstract void activate(UiScreen screen);
+
+    /**
+     * Changes the value by a direction across the axis of the page, the focus being on the widget and no link set for
+     * the direction.
+     *
+     * @param direction The direction.
+     * @param pressed {@code true} for the move of the press of the direction, {@code false} for a repeat.
+     * @return {@code true} if the value changed: nothing changes for a widget without value.
+     */
+    boolean shift(Direction direction, boolean pressed)
+    {
+        return false;
+    }
+
+    /**
+     * Sets the value at the pointer while the widget is captured.
+     *
+     * @param px The horizontal position of the pointer, in pixels of the logical frame.
+     * @param theme The theme of the screen.
+     * @return {@code true} if the value changed: nothing changes for a widget without value.
+     */
+    boolean drag(double px, UiTheme theme)
+    {
+        return false;
+    }
+
+    /**
+     * Tells whether the value markers of the theme are drawn around the value text while the widget is focused.
+     *
+     * @return {@code true} for a value widget.
+     */
+    boolean hasValueMarkers()
+    {
+        return false;
+    }
+
+    /**
+     * Checks a width before the widget is placed.
+     *
+     * @param target The page of the widget, {@code null} if not added to one yet.
+     * @param newWidth The width, at least {@code 1}.
+     * @throws IllegalArgumentException If the widget cannot be drawn at that width; nothing changes then.
+     */
+    void checkWidth(Page target, int newWidth)
+    {
+        // Every width of at least 1 is drawable
+    }
+
+    /**
+     * Tells whether the rectangle was set.
+     *
+     * @return {@code true} once placed by {@link #setBounds(int, int, int, int)} or a page.
+     */
+    final boolean isPlaced()
+    {
+        return placed;
+    }
+
+    /**
+     * Sets the page of the widget, once added.
+     *
+     * @param page The page.
+     */
+    final void setPage(Page page)
+    {
+        this.page = page;
+    }
+
+    /**
+     * Returns the target of the link of a direction.
+     *
+     * @param direction The direction.
+     * @return The widget the focus goes to, {@code null} for no link.
+     */
+    final Widget getLink(Direction direction)
+    {
+        return links[direction.ordinal()];
+    }
+
+    /**
+     * Sets the target of the link of a direction.
+     *
+     * @param direction The direction.
+     * @param target The widget the focus goes to.
+     */
+    final void setLink(Direction direction, Widget target)
+    {
+        links[direction.ordinal()] = target;
+    }
+
+    /**
+     * Checks whether a point lies in the rectangle, the left and top edges in, the right and bottom edges out.
+     *
+     * @param px The horizontal position, in pixels of the logical frame.
+     * @param py The vertical position, in pixels of the logical frame, Y down.
+     * @return {@code true} if the point lies in the rectangle.
+     */
+    final boolean contains(double px, double py)
+    {
+        final double left = x;
+        final double top = y;
+        final boolean horizontal = px >= left && px < left + width;
+        return horizontal && py >= top && py < top + height;
+    }
+}

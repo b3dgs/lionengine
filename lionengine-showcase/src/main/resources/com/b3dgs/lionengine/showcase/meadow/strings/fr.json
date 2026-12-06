@@ -1,0 +1,22 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "fr",
+  "comment": "The texts of Fox Hop in French (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.lives": "VIES",
+    "option.health": "SANTÉ",
+    "option.run_left": "COURIR À GAUCHE",
+    "option.run_right": "COURIR À DROITE",
+    "option.jump": "SAUTER",
+    "menu.capture": "APPUYEZ SUR LA NOUVELLE TOUCHE  -  ÉCHAP : ANNULER",
+    "hud.score": "SCORE",
+    "hud.press_enter": "APPUYEZ SUR ENTRÉE",
+    "hud.paused": "PAUSE",
+    "hud.ready": "PRÊT !",
+    "hud.over": "PARTIE TERMINÉE",
+    "hud.clear.start": "NIVEAU ",
+    "hud.clear.end": "TERMINÉ !",
+    "touch.jump": "SAUT"
+  }
+}

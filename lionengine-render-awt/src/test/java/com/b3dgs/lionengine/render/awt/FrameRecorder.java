@@ -164,7 +164,7 @@ final class FrameRecorder extends BufferStrategy
          *
          * @param strategy The buffer strategy of its canvas.
          */
-        RecordingSurface(BufferStrategy strategy)
+        RecordingSurface(FrameRecorder strategy)
         {
             super();
 
@@ -179,21 +179,22 @@ final class FrameRecorder extends BufferStrategy
     }
 
     /**
-     * Canvas handed to {@code render-awt}, never shown: its buffer strategy is the recorder. Not meant to be
-     * serialized: no {@code serialVersionUID} is declared (Sonar S4926).
+     * Canvas handed to {@code render-awt}, never shown: its buffer strategy is the recorder, and its graphics
+     * configuration that of the window canvas, so that a capture of the surface draws into the kind of image the window
+     * is drawn with. Not meant to be serialized: no {@code serialVersionUID} is declared (Sonar S4926).
      */
     @SuppressWarnings("serial")
     private static final class RecordingCanvas extends Canvas
     {
         /** Buffer strategy of the canvas. */
-        private final transient BufferStrategy strategy;
+        private final transient FrameRecorder strategy;
 
         /**
          * Creates the canvas.
          *
          * @param strategy The buffer strategy of the canvas.
          */
-        RecordingCanvas(BufferStrategy strategy)
+        RecordingCanvas(FrameRecorder strategy)
         {
             super();
 
@@ -204,6 +205,12 @@ final class FrameRecorder extends BufferStrategy
         public BufferStrategy getBufferStrategy()
         {
             return strategy;
+        }
+
+        @Override
+        public GraphicsConfiguration getGraphicsConfiguration()
+        {
+            return strategy.getConfiguration();
         }
     }
 }

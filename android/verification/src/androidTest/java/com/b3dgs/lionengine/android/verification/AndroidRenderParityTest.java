@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
@@ -45,7 +46,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * {@code HQ3X}, drawn by the hqx shaders compiled as {@code #version 100} with their rules, give the pixels of the CPU
  * {@link Hqx} of {@code render-api} (REQ-FILTER-004); the tint and the alpha applied per frame give the colors of the CPU
  * bake of {@code graphics} (REQ-SPRITE-004, ADR-0056); the additive and multiply blend modes give the colors of their
- * formulas (REQ-SPRITE-014, ADR-0196). The surface is read back on the GL thread right after a present.
+ * formulas (REQ-SPRITE-014, ADR-0196); the drawn primitives of {@link Shapes} cover the pixels of their pixel-center
+ * rule (REQ-SPRITE-015, ADR-0197). The surface is read back on the GL thread right after a present.
  * The same checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written, and run in every Linux build in
  * {@code DesktopRendererParityTest} and {@code LwjglRenderWindowTest}.
  */
@@ -88,6 +90,51 @@ public final class AndroidRenderParityTest
     {
         1.0F, 1.0F, 1.0F, 0.5F
     };
+
+    /** Filled rectangle of the shape test: x, y, width, height. */
+    private static final float[] FILLED =
+    {
+        2.0F, 2.0F, 10.0F, 6.0F
+    };
+    /** Rectangle outline of the shape test: x, y, width, height, line width. */
+    private static final float[] OUTLINE =
+    {
+        14.25F, 2.4F, 12.5F, 9.2F, 2.0F
+    };
+    /** Filled circle of the shape test: x, y, radius. */
+    private static final float[] DISC =
+    {
+        36.0F, 10.0F, 7.5F
+    };
+    /** Circle outline of the shape test: x, y, radius, line width. */
+    private static final float[] RING =
+    {
+        52.5F, 30.5F, 9.0F, 2.5F
+    };
+    /** Lines of the shape test, diagonal, horizontal and vertical: x1, y1, x2, y2, width. */
+    private static final float[][] LINES =
+    {
+        {
+            2.3F, 30.2F, 30.1F, 44.7F, 2.0F
+        },
+        {
+            4.0F, 18.5F, 30.0F, 18.5F, 1.0F
+        },
+        {
+            36.5F, 22.0F, 36.5F, 46.0F, 3.0F
+        }
+    };
+    /** Color of each shape of the shape test: the filled rectangle, the outline, the disc, the ring, the lines. */
+    private static final int[] SHAPE_COLORS =
+    {
+        0xFF00FF00, 0xFF00FFFF, 0xFFFFFF00, 0xFFFF00FF, 0xFFFF0000, 0xFFFFFFFF, 0xFF0000FF
+    };
+    /**
+     * Distance of a pixel center to an edge of a diagonal line under which the GPU may cover it or not: 1/16 of a
+     * pixel, the coarsest sub-pixel precision OpenGL ES 2.0 allows a rasterizer ({@code GL_SUBPIXEL_BITS} at least 4),
+     * which snaps the vertices of the rotated entry.
+     */
+    private static final double TIE = 1.0 / 16.0;
 
     /**
      * Returns the pattern of the hqx tests: a white staircase, a red diagonal and a green dot, which hqx smooths, on
@@ -313,6 +360,162 @@ public final class AndroidRenderParityTest
     }
 
     /**
+     * Fills the frame of the shape test: each shape of its own color over the black frame.
+     * @param textures The texture store.
+     * @param commands The commands.
+     */
+    static void fillShapes(TextureStore textures, CommandBuffer commands)
+    {
+        final Shapes shapes = new Shapes(textures);
+        shapes.color(SHAPE_COLORS[0]).fillRectangle(commands, FILLED[0], FILLED[1], FILLED[2], FILLED[3]);
+        shapes.color(SHAPE_COLORS[1]).width(OUTLINE[4]).rectangle(commands, OUTLINE[0], OUTLINE[1], OUTLINE[2],
+                                                                    OUTLINE[3]);
+        shapes.color(SHAPE_COLORS[2]).fillCircle(commands, DISC[0], DISC[1], DISC[2]);
+        shapes.color(SHAPE_COLORS[3]).width(RING[3]).circle(commands, RING[0], RING[1], RING[2]);
+        for (int i = 0; i < LINES.length; i++)
+        {
+            final float[] line = LINES[i];
+            shapes.color(SHAPE_COLORS[4 + i]).width(line[4]).line(commands, line[0], line[1], line[2], line[3]);
+        }
+    }
+
+    /**
+     * Tells whether a pixel center lies in a half-open interval.
+     * @param pixel The pixel.
+     * @param start The start, included.
+     * @param end The end, excluded.
+     * @return {@code true} if inside.
+     */
+    static boolean inside(int pixel, double start, double end)
+    {
+        final double center = pixel + 0.5;
+        return center >= start && center < end;
+    }
+
+    /**
+     * Tells whether a pixel center lies in a filled rectangle.
+     * @param i The column.
+     * @param j The row.
+     * @param x The left edge.
+     * @param y The top edge.
+     * @param width The width.
+     * @param height The height.
+     * @return {@code true} if covered.
+     */
+    static boolean inRectangle(int i, int j, double x, double y, double width, double height)
+    {
+        return inside(i, x, x + width) && inside(j, y, y + height);
+    }
+
+    /**
+     * Tells whether a pixel center lies in a filled circle.
+     * @param i The column.
+     * @param j The row.
+     * @param x The horizontal position of the center.
+     * @param y The vertical position of the center.
+     * @param radius The radius.
+     * @return {@code true} if covered.
+     */
+    static boolean inCircle(int i, int j, double x, double y, double radius)
+    {
+        final double dx = i + 0.5 - x;
+        final double dy = j + 0.5 - y;
+        return radius > 0.0 && dx * dx + dy * dy < radius * radius;
+    }
+
+    /**
+     * Returns where a pixel center lies along and across a line.
+     * @param i The column.
+     * @param j The row.
+     * @param line The line: x1, y1, x2, y2, width.
+     * @return The distance along the segment from its first point, the distance from the segment, the length.
+     */
+    static double[] locate(int i, int j, float[] line)
+    {
+        final double dx = (double) line[2] - line[0];
+        final double dy = (double) line[3] - line[1];
+        final double length = Math.hypot(dx, dy);
+        final double px = i + 0.5 - line[0];
+        final double py = j + 0.5 - line[1];
+        return new double[]
+        {
+            (px * dx + py * dy) / length, Math.abs(py * dx - px * dy) / length, length
+        };
+    }
+
+    /**
+     * Returns the expected color of a pixel of the shape test by the pixel-center rule of {@link Shapes}.
+     * @param i The column.
+     * @param j The row.
+     * @return The color, or {@code 0} for a pixel on an edge of a diagonal line, which the GPU may cover or not.
+     */
+    static int expectedShape(int i, int j)
+    {
+        int color = 0xFF000000;
+        if (inRectangle(i, j, FILLED[0], FILLED[1], FILLED[2], FILLED[3]))
+        {
+            color = SHAPE_COLORS[0];
+        }
+        final double line = OUTLINE[4];
+        if (inRectangle(i, j, OUTLINE[0], OUTLINE[1], OUTLINE[2], OUTLINE[3])
+            && !inRectangle(i, j, OUTLINE[0] + line, OUTLINE[1] + line, OUTLINE[2] - 2 * line, OUTLINE[3] - 2 * line))
+        {
+            color = SHAPE_COLORS[1];
+        }
+        if (inCircle(i, j, DISC[0], DISC[1], DISC[2]))
+        {
+            color = SHAPE_COLORS[2];
+        }
+        if (inCircle(i, j, RING[0], RING[1], RING[2]) && !inCircle(i, j, RING[0], RING[1], RING[2] - RING[3]))
+        {
+            color = SHAPE_COLORS[3];
+        }
+        for (int k = 0; k < LINES.length; k++)
+        {
+            final double[] place = locate(i, j, LINES[k]);
+            final double half = LINES[k][4] / 2.0;
+            if (place[0] >= 0.0 && place[0] < place[2] && place[1] < half)
+            {
+                color = SHAPE_COLORS[4 + k];
+            }
+            final boolean end = Math.abs(place[0]) < TIE || Math.abs(place[0] - place[2]) < TIE;
+            if (end || Math.abs(place[1] - half) < TIE)
+            {
+                color = 0;
+            }
+        }
+        return color;
+    }
+
+    /**
+     * Compares every logical pixel of the shape test, read at its center on the surface, with its expected color.
+     * @param surface The surface read back.
+     * @param surfaceWidth The surface width.
+     * @param geometry The presentation geometry.
+     * @return The mismatches, at most ten, empty if none.
+     */
+    static List<String> compareShapes(int[] surface, int surfaceWidth, PresentationGeometry geometry)
+    {
+        final List<String> mismatches = new ArrayList<>();
+        for (int j = 0; j < HEIGHT && mismatches.size() < 10; j++)
+        {
+            for (int i = 0; i < WIDTH && mismatches.size() < 10; i++)
+            {
+                final int wanted = expectedShape(i, j);
+                final int x = geometry.x() + (int) ((i + 0.5) * geometry.scaleX());
+                final int y = geometry.y() + (int) ((j + 0.5) * geometry.scaleY());
+                final int actual = surface[y * surfaceWidth + x];
+                if (wanted != 0 && !isColor(wanted, actual))
+                {
+                    mismatches.add(i + "," + j + ": " + Integer.toHexString(actual) + " not "
+                                   + Integer.toHexString(wanted));
+                }
+            }
+        }
+        return mismatches;
+    }
+
+    /**
      * Compares the squares of the blend test of a surface with the formulas of their modes.
      *
      * @param surface The surface read back.
@@ -487,6 +690,25 @@ public final class AndroidRenderParityTest
             assertNotNull(surface);
 
             assertEquals(List.of(), compareBlend(surface, game.surfaceWidth, game.geometry));
+        }
+    }
+
+    /**
+     * Each drawn primitive covers the pixels of the pixel-center rule of {@link Shapes} with its color, and the other
+     * pixels stay black, a pixel on an edge of the diagonal line excepted (REQ-SPRITE-015).
+     */
+    @Test
+    public void testShapeParity()
+    {
+        final SurfaceGame game = new SurfaceGame(WIDTH, HEIGHT, request(List.of()), AndroidRenderParityTest::fillShapes);
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(SurfaceGame.waitFor(() -> game.frames.get() >= SETTLE && game.surfaceWidth > 0));
+            final int[] surface = game.capture();
+            assertNotNull(surface);
+
+            assertEquals(List.of(), compareShapes(surface, game.surfaceWidth, game.geometry));
         }
     }
 }

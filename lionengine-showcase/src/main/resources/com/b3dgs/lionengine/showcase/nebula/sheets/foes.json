@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The drone: four frames of 32 by 32 pixels; the template wasp maps its three shell colors.",
+  "comment": "The drone: four frames of 32 by 32 pixels; the template wasp maps the shades of its three shell colors.",
   "image": "images/foes.png",
   "cellWidth": 32,
   "cellHeight": 32,
@@ -19,9 +19,27 @@
   },
   "templates": {
     "wasp": {
+      "#122C80": "#431039",
+      "#1C4992": "#651A41",
+      "#2870A3": "#902848",
       "#40C8BE": "#E84854",
+      "#67DBD5": "#F26A78",
+      "#8AE3E4": "#F68A99",
+      "#B4EBF1": "#FAB0C0",
+      "#081B58": "#280726",
+      "#0C2C64": "#3D0C2B",
+      "#114370": "#571230",
       "#1C7882": "#8C2038",
-      "#AAF4E6": "#FFAAA0"
+      "#4595A0": "#A9465F",
+      "#6BAFBC": "#C46A82",
+      "#98CEDD": "#E494AB",
+      "#31369B": "#4A266C",
+      "#4A58B1": "#6E3E7B",
+      "#6989C6": "#9E5F8A",
+      "#AAF4E6": "#FFAAA0",
+      "#C0F4EE": "#FFBEB9",
+      "#D5F3F3": "#FFD0D0",
+      "#EAF2F9": "#FFE1E8"
     }
   }
 }

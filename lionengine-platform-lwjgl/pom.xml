@@ -183,6 +183,14 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- ADR-0045, ADR-0199: the RenderBackend contract suite of the render-api test JAR, on desktop OpenGL. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-render-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- ADR-0045: the fake GL binding of the render-opengl test JAR. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -195,6 +203,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- Steady-state allocation measure (AllocationMeasure) of the core test JAR (ADR-0030, ADR-0045). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>
@@ -214,8 +230,9 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <!-- ADR-0124, ADR-0164: the LWJGL options of the aggregator, and -XstartOnFirstThread on macOS for
-                         the window tests (profile macos-first-thread of the aggregator). -->
-                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
+                         the window tests (profile macos-first-thread of the aggregator). ADR-0208: no escape
+                         analysis, so that an allocation of a frame is measured whatever the JIT compiler inlines. -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} -XX:-DoEscapeAnalysis</argLine>
                 </configuration>
             </plugin>
         </plugins>

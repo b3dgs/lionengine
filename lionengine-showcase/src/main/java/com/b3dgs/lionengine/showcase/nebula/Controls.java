@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.Rumbles;
 
 /**
  * The input of the game: its actions and their bindings, over the {@link MenuInput} of the showcase.
@@ -114,6 +115,8 @@ final class Controls
 
     /** Input of the keyboard, the pointer and the gamepad. */
     private final MenuInput input = new MenuInput(bindings());
+    /** Rumble of the devices of the player. */
+    private final Rumbles rumbles = new Rumbles();
     /** Position of the pointer at the previous step, in logical-frame pixels. */
     private double lastX;
     /** Position of the pointer at the previous step, in logical-frame pixels. */
@@ -215,6 +218,16 @@ final class Controls
     boolean wasConfirm()
     {
         return input.wasPressed(CONFIRM) || input.wasPressed(CLICK);
+    }
+
+    /**
+     * Returns the rumble of the devices of the player.
+     *
+     * @return The rumble.
+     */
+    Rumbles getRumbles()
+    {
+        return rumbles;
     }
 
     /**

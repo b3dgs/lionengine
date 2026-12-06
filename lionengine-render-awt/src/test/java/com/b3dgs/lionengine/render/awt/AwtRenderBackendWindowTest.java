@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
@@ -139,19 +140,37 @@ final class AwtRenderBackendWindowTest
 
     /**
      * Presents a frame whose left half is red and right half green in a window of 3 by 2 logical frames, stops the
-     * loop, checks the window closed, and returns the last frame as the renderer drew it.
+     * loop, checks the window closed, and returns the last capture of the surface, read through the renderer (ADR-0199).
      *
      * @param request The initial display request.
-     * @return The last frame presented, {@code null} if the scale of the screen is not 1.
+     * @return The last capture of the surface, {@code null} if the scale of the screen is not 1.
      * @throws InterruptedException If interrupted.
      * @throws InvocationTargetException If the resize fails.
      */
-    private static BufferedImage capture(DisplayRequest request)
+    private static Surface capture(DisplayRequest request) throws InterruptedException, InvocationTargetException
+    {
+        final Shown shown = present(request, false);
+        return shown == null ? null : shown.surface();
+    }
+
+    /**
+     * Presents a frame whose left half is red and right half green in a window of 3 by 2 logical frames, capturing the
+     * surface after each present, stops the loop, checks the window closed, and returns the last capture. When
+     * {@code recorded}, the renderer draws through a {@link FrameRecorder} too, and the frame it handed to its buffer
+     * strategy is returned with the capture.
+     *
+     * @param request The initial display request.
+     * @param recorded {@code true} to record the frame handed to the buffer strategy.
+     * @return The last capture, {@code null} if the scale of the screen is not 1.
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the resize fails.
+     */
+    private static Shown present(DisplayRequest request, boolean recorded)
             throws InterruptedException, InvocationTargetException
     {
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request, AwtRenderFixtures.SINK);
-        final FrameRecorder recorder = new FrameRecorder(platform);
-        final AwtRenderBackend backend = new AwtRenderBackend(recorder.attach());
+        final FrameRecorder recorder = recorded ? new FrameRecorder(platform) : null;
+        final AwtRenderBackend backend = new AwtRenderBackend(recorded ? recorder.attach() : platform);
         platform.attach(backend);
         final int[] pixels = new int[WIDTH * HEIGHT];
         for (int i = 0; i < pixels.length; i++)
@@ -161,7 +180,17 @@ final class AwtRenderBackendWindowTest
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         commands.add(backend.getTextureStore().create(WIDTH, HEIGHT, pixels), 0, 0, WIDTH, HEIGHT);
         final InboxSpy inbox = new InboxSpy();
-        final PresentingDriver driver = new PresentingDriver(inbox, () -> backend.present(commands));
+        final int[][] captured = new int[1][];
+        final PresentingDriver driver = new PresentingDriver(inbox, () ->
+        {
+            backend.present(commands);
+            final int size = platform.getSurfaceWidth() * platform.getSurfaceHeight();
+            if (captured[0] == null || captured[0].length != size)
+            {
+                captured[0] = new int[size];
+            }
+            backend.capture(FrameSource.SURFACE, captured[0]);
+        });
         final Thread game = new Thread(() -> platform.start(driver, inbox));
         game.start();
         await(driver, 3);
@@ -177,8 +206,12 @@ final class AwtRenderBackendWindowTest
         driver.stop();
         game.join(TimeUnit.NANOSECONDS.toMillis(TIMEOUT));
         assertFalse(game.isAlive());
-        // The frame is read where the renderer drew it, once the loop stopped: never from the screen.
-        return checked ? recorder.getShown() : null;
+        if (!checked)
+        {
+            return null;
+        }
+        return new Shown(recorded ? recorder.getShown() : null,
+                         new Surface(captured[0], platform.getSurfaceWidth()));
     }
 
     /**
@@ -191,18 +224,18 @@ final class AwtRenderBackendWindowTest
     @Test
     void testPresent() throws InterruptedException, InvocationTargetException
     {
-        final BufferedImage screen = capture(AwtRenderFixtures.REQUEST);
+        final Surface screen = capture(AwtRenderFixtures.REQUEST);
         assumeTrue(screen != null, "Pixel checks written for a scale of 1");
 
-        assertEquals(3 * WIDTH, screen.getWidth());
+        assertEquals(3 * WIDTH, screen.width());
         // FIT: a scale of 2, the frame of 64 by 48 pixels centered, black bars of 16 pixels on the sides.
-        assertEquals(0xFF000000, screen.getRGB(WIDTH / 4, HEIGHT));
-        assertEquals(0xFFFF0000, screen.getRGB(WIDTH / 2 + 2, HEIGHT));
-        assertEquals(0xFF00FF00, screen.getRGB(WIDTH / 2 + WIDTH + 30, HEIGHT));
-        assertEquals(0xFF000000, screen.getRGB(3 * WIDTH - 2, HEIGHT));
+        assertEquals(0xFF000000, screen.get(WIDTH / 4, HEIGHT));
+        assertEquals(0xFFFF0000, screen.get(WIDTH / 2 + 2, HEIGHT));
+        assertEquals(0xFF00FF00, screen.get(WIDTH / 2 + WIDTH + 30, HEIGHT));
+        assertEquals(0xFF000000, screen.get(3 * WIDTH - 2, HEIGHT));
         // NONE: the edge between the halves is sharp.
-        assertEquals(0xFFFF0000, screen.getRGB(WIDTH / 2 + WIDTH - 1, HEIGHT));
-        assertEquals(0xFF00FF00, screen.getRGB(WIDTH / 2 + WIDTH, HEIGHT));
+        assertEquals(0xFFFF0000, screen.get(WIDTH / 2 + WIDTH - 1, HEIGHT));
+        assertEquals(0xFF00FF00, screen.get(WIDTH / 2 + WIDTH, HEIGHT));
     }
 
     /**
@@ -214,16 +247,95 @@ final class AwtRenderBackendWindowTest
     @Test
     void testPresentBilinear() throws InterruptedException, InvocationTargetException
     {
-        final BufferedImage screen = capture(new DisplayRequest(ScreenMode.WINDOWED,
-                                                                null,
-                                                                null,
-                                                                ScalingPolicy.FIT,
-                                                                List.of(OutputFilter.BILINEAR)));
+        final Surface screen = capture(new DisplayRequest(ScreenMode.WINDOWED,
+                                                          null,
+                                                          null,
+                                                          ScalingPolicy.FIT,
+                                                          List.of(OutputFilter.BILINEAR)));
         assumeTrue(screen != null, "Pixel checks written for a scale of 1");
 
-        final int edge = screen.getRGB(WIDTH / 2 + WIDTH - 1, HEIGHT);
+        final int edge = screen.get(WIDTH / 2 + WIDTH - 1, HEIGHT);
         assertTrue((edge >> 16 & 0xFF) > 0 && (edge >> 8 & 0xFF) > 0, Integer.toHexString(edge));
-        assertEquals(0xFFFF0000, screen.getRGB(WIDTH / 2 + 2, HEIGHT));
+        assertEquals(0xFFFF0000, screen.get(WIDTH / 2 + 2, HEIGHT));
+    }
+
+    /**
+     * A capture of the surface in a real window gives the frame the renderer handed to its buffer strategy, drawn into
+     * an image of the graphics configuration of the window, within 2 units per channel, for each scaling filter and
+     * the CRT (ADR-0199, REQ-FE-004). This is the one test that keeps the {@link FrameRecorder}: it checks the capture
+     * against the buffer strategy itself, which no other read can do.
+     *
+     * @throws InterruptedException If interrupted.
+     * @throws InvocationTargetException If the resize fails.
+     */
+    @Test
+    void testCaptureIsShown() throws InterruptedException, InvocationTargetException
+    {
+        for (final OutputFilter filter : List.of(OutputFilter.NONE,
+                                                 OutputFilter.BILINEAR,
+                                                 OutputFilter.HQ2X,
+                                                 OutputFilter.HQ3X,
+                                                 OutputFilter.CRT))
+        {
+            final Shown shown = present(new DisplayRequest(ScreenMode.WINDOWED,
+                                                           null,
+                                                           null,
+                                                           ScalingPolicy.FIT,
+                                                           List.of(filter)),
+                                        true);
+            assumeTrue(shown != null, "Pixel checks written for a scale of 1");
+
+            final BufferedImage image = shown.image();
+            final int[] surface = shown.surface().pixels();
+            final int width = image.getWidth();
+            assertEquals(width * image.getHeight(), surface.length);
+            for (int i = 0; i < surface.length; i++)
+            {
+                final int expected = image.getRGB(i % width, i / width);
+                final int actual = surface[i];
+                assertEquals(0xFF, actual >>> 24);
+                for (int shift = 0; shift < 24; shift += 8)
+                {
+                    final int difference = Math.abs((expected >> shift & 0xFF) - (actual >> shift & 0xFF));
+                    final int index = i;
+                    assertTrue(difference <= 2,
+                               () -> filter + " at " + index + ": " + Integer.toHexString(actual) + " instead of "
+                                     + Integer.toHexString(expected));
+                }
+            }
+        }
+    }
+
+    /**
+     * The pixels of a capture of the surface.
+     *
+     * @param pixels The pixels, {@code 0xAARRGGBB} from the top-left corner.
+     * @param width The surface width, the stride.
+     */
+    private record Surface(int[] pixels, int width)
+    {
+        /**
+         * Returns a pixel.
+         *
+         * @param x The horizontal position.
+         * @param y The vertical position.
+         * @return The color.
+         */
+        int get(int x, int y)
+        {
+            return pixels[y * width + x];
+        }
+    }
+
+    /**
+     * The last capture of the surface, and the frame recorded from the buffer strategy.
+     *
+     * @param image The frame handed to the buffer strategy, of the surface size, {@code null} if not recorded.
+     * @param surface The capture of the surface after the same present.
+     */
+    private record Shown(BufferedImage image, Surface surface)
+    {
+        // Values only.
     }
 
     /**

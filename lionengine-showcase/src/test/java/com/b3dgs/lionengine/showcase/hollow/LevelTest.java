@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -75,6 +76,17 @@ final class LevelTest
     static Assets load()
     {
         return new Assets(Assets.createResources(), new RecordingBackend().getTextureStore());
+    }
+
+    /**
+     * Creates the names of the items of the assets, in English.
+     *
+     * @param assets The assets.
+     * @return The names.
+     */
+    static ItemTexts items(Assets assets)
+    {
+        return new ItemTexts(assets.getWares().getCatalog(), new GameStrings(Assets.createResources()));
     }
 
     /** The assets. */
@@ -345,7 +357,7 @@ final class LevelTest
     {
         final TiledObject start = new TiledObject("", START, 1.0, 1.0, 0.0, 0.0, Map.of());
         final Level bare = rebuild(List.of(start), List.of(Level.GROUND_LAYER, Level.THINGS_LAYER, Level.TOPS_LAYER));
-        final Stage stage = new Stage(bare, assets.getWares().getCatalog(), 1L);
+        final Stage stage = new Stage(bare, assets.getWares().getCatalog(), items(assets), 1L);
         final int steps = (int) Math.ceil((Tuning.READY_TIME + Tuning.RESPAWN_TIME * 3.0) / STEP);
 
         for (int i = 0; i < steps; i++)

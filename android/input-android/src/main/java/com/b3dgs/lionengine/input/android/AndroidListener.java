@@ -29,7 +29,8 @@ import com.b3dgs.lionengine.platform.android.AndroidInputListener;
  *
  * <p>
  * Keys: a key down or up, with its source (gamepad class or not), device id and repeat count; other key actions are
- * passed on. Touches: a pointer going down starts a touch at its position, a move posts the position of every
+ * passed on. A key down of a source that is not a gamepad also gives its character, if it has one, as typed text (the
+ * hardware keyboard; the on-screen keyboard is not read). Touches: a pointer going down starts a touch at its position, a move posts the position of every
  * pointer, a pointer going up ends its touch, a cancel ends them all; positions are those of the event, in pixels of
  * the surface. Joystick: a move event of a source with the joystick class sets the axes of its gamepad, the left stick
  * from {@link MotionEvent#AXIS_X} and {@link MotionEvent#AXIS_Y}, the right stick from {@link MotionEvent#AXIS_Z} and
@@ -70,6 +71,11 @@ final class AndroidListener implements AndroidInputListener
     {
         final int action = event.getAction();
         boolean consumed = false;
+        if (action == KeyEvent.ACTION_DOWN && !isFrom(event.getSource(), InputDevice.SOURCE_GAMEPAD))
+        {
+            // A dead key sets the combining bit: its negative value is no character.
+            router.type(event.getUnicodeChar());
+        }
         if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
         {
             consumed = router.key(event.getKeyCode(),
@@ -140,7 +146,11 @@ final class AndroidListener implements AndroidInputListener
     @Override
     public void onFocusChanged(boolean focused)
     {
-        if (!focused)
+        if (focused)
+        {
+            router.focusGained();
+        }
+        else
         {
             router.focusLost();
         }

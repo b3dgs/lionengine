@@ -7,9 +7,12 @@ Usage (from the repository root, Python 3 with Pillow, and ffmpeg with libvorbis
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/meadow/: images/*.png,
 sounds/*.wav and sounds/music.ogg. Everything is drawn or synthesized here, without third-party material and without
 AI model, so the assets share the license of the repository. The sheets have cells of 32 by 32 pixels (one meter of
-the game); the fox faces right, the monsters face left. The clouds are a strip that repeats side by side. The 5 by 7 glyphs of the font come from the Neon Rally script
-of the same folder, given a dark outline here; the tone shapes come from the Pearl Puff script. The level itself,
-levels/meadow.tmj with its tileset levels/meadow.tsj, is edited in Tiled.
+the game); the fox faces right, the monsters face left. The clouds are a strip that repeats side by side.
+
+The sprites and the tiles are drawn part by part and lit from the top left by shading.py of the same folder: each part
+is a small volume that drops a shadow on the parts below it. The 5 by 7 glyphs of the font come from the Neon Rally
+script of the same folder, given a dark outline here; the tone shapes come from the Pearl Puff script. The level
+itself, levels/meadow.tmj with its tileset levels/meadow.tsj, is edited in Tiled.
 """
 import importlib.util
 import math
@@ -21,6 +24,8 @@ import sys
 import wave
 
 from PIL import Image, ImageDraw
+
+sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "main", "resources", "com", "b3dgs", "lionengine", "showcase", "meadow")
@@ -36,12 +41,20 @@ GRASS = (98, 196, 72, 255)
 GRASS_LIGHT = (150, 228, 104, 255)
 GRASS_DARK = (52, 140, 52, 255)
 DIRT = (150, 96, 52, 255)
-DIRT_DARK = (112, 68, 36, 255)
-DIRT_LIGHT = (184, 128, 74, 255)
 FOX = (240, 128, 36, 255)
 FOX_DARK = (186, 84, 22, 255)
 CREAM = (255, 244, 220, 255)
 BLACK = (24, 20, 24, 255)
+WHITE = (255, 255, 255, 255)
+SOCK = (92, 50, 30, 255)
+LEAF_EDGE = (30, 90, 40, 255)
+WOOD = (196, 140, 80, 255)
+WOOD_DARK = (120, 76, 40, 255)
+BARK = (140, 96, 58, 255)
+GOLD = (250, 200, 40, 255)
+
+# The sun stands in the upper left of the sky: every picture is lit from there.
+SUN_X, SUN_Y = 96, 74
 
 
 def load(name):
@@ -54,7 +67,14 @@ def load(name):
 
 RALLY = load("generate-assets.py")
 REEF = load("generate-reef-assets.py")
+SHADING = load("shading.py")
 note, sweep, mix, melody = REEF.note, REEF.sweep, REEF.mix, REEF.melody
+Lit, blend = SHADING.Lit, SHADING.mix
+
+# The light of the meadow: a warm sun, shadows turning to violet blue; a softer one for the far layers.
+DAY = SHADING.Light(glow=(255, 246, 200), dusk=(0.72, 0.68, 0.88))
+HAZE = SHADING.Light(glow=(236, 250, 226), dusk=(0.80, 0.82, 0.94), gains=(0.20, 0.38, 0.6), falls=(1.0, 1.7, 2.4))
+VAPOR = SHADING.Light(glow=(255, 253, 240), dusk=(0.84, 0.90, 0.98), gains=(0.5, 0.8, 1.0), falls=(1.0, 2.0, 3.2))
 
 
 def sheet(columns, rows, width=CELL, height=CELL):
@@ -67,28 +87,39 @@ def paste(target, cell, image, columns, width=CELL, height=CELL):
     target.alpha_composite(image, ((cell % columns) * width, (cell // columns) * height))
 
 
+def lit(width=CELL, height=None, **options):
+    """A canvas lit by the sun of the meadow, with the dark brown outline of its sprites."""
+    return Lit(width, height or width, DAY, OUTLINE, **options)
+
+
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: white glyphs, two pixels wide per
-    column of the 5 by 7 glyphs only where room allows, with a dark brown outline."""
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: glyphs of the 5 by
+    7 table, white with a warm shade toward their foot and toward the right, on a dark brown outline that is darker
+    under the glyph, as its shadow."""
     glyphs = RALLY.FONT
-    image = sheet(16, 4, 8, 10)
+    image = sheet(16, RALLY.FONT_ROWS, 8, 10)
     pixels = image.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
-        lit = set()
+    for index, character in enumerate(RALLY.CHARACTERS):
+        rows = glyphs[character].split(" ")
+        lit_pixels = set()
         for y, row in enumerate(rows):
             for x, value in enumerate(row):
                 if value == "#":
-                    lit.add((x + 1, y + 1))
+                    lit_pixels.add((x + 1, y + 1))
         left, top = (index % 16) * 8, (index // 16) * 10
-        for x, y in lit:
+        for x, y in lit_pixels:
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1, 2):
                     px, py = x + dx, y + dy
-                    if (px, py) not in lit and 0 <= px < 8 and 0 <= py < 10:
-                        pixels[left + px, top + py] = (60, 30, 12, 255)
-        for x, y in lit:
+                    if (px, py) not in lit_pixels and 0 <= px < 8 and 0 <= py < 10:
+                        under = any(spot in lit_pixels for spot in ((px, py - 1), (px, py - 2), (px - 1, py - 1)))
+                        pixels[left + px, top + py] = (38, 18, 8, 255) if under else (72, 38, 16, 255)
+        for x, y in lit_pixels:
             level = 255 - (y - 1) * 6
+            if (x + 1, y) not in lit_pixels and (x, y + 1) not in lit_pixels:
+                level -= 22
+            elif (x - 1, y) not in lit_pixels and (x, y - 1) not in lit_pixels:
+                level = 255
             pixels[left + x, top + y] = (255, level, int(level * 0.86), 255)
     return image
 
@@ -99,244 +130,443 @@ def periodic(x, waves):
 
 
 def sky():
-    """The sky: a blue gradient, lighter near the horizon, and a warm sun with a halo."""
+    """The sky: a blue gradient, lighter near the horizon, and a warm sun in the upper left, with its halo and long
+    faint beams across the sky."""
     image = Image.new("RGBA", (WIDTH, HEIGHT))
-    draw = ImageDraw.Draw(image)
+    pixels = image.load()
+    rays = 14
     for y in range(HEIGHT):
         t = y / (HEIGHT - 1)
-        draw.line([(0, y), (WIDTH, y)], fill=(int(84 + 120 * t), int(164 + 72 * t), int(246 + 6 * t), 255))
-    for radius, alpha in ((46, 40), (36, 70), (28, 255)):
-        halo = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
-        ImageDraw.Draw(halo).ellipse([540 - radius, 60 - radius, 540 + radius, 60 + radius],
-                                     fill=(255, 246, 170, alpha))
-        image.alpha_composite(halo)
+        for x in range(WIDTH):
+            red, green, blue = 70 + 138 * t ** 0.9, 150 + 90 * t ** 0.9, 244 + 10 * t
+            dx, dy = x - SUN_X, y - SUN_Y
+            reach = math.hypot(dx, dy)
+            glow = max(0.0, 1.0 - reach / 300.0) ** 2.2
+            beam = 0.0
+            if reach > 40:
+                angle = math.atan2(dy, dx)
+                wave = math.sin(angle * rays + 0.6) * 0.6 + math.sin(angle * rays * 2.3 + 1.9) * 0.4
+                beam = max(0.0, wave) * max(0.0, 1.0 - reach / 520.0) * 0.16
+            warm = min(1.0, glow * 0.75 + beam)
+            pixels[x, y] = (int(red + (255 - red) * warm), int(green + (248 - green) * warm),
+                            int(blue + (214 - blue) * warm * 0.8), 255)
+    for radius, color in ((52, (255, 250, 200, 46)), (42, (255, 248, 190, 70)), (34, (255, 244, 170, 110)),
+                          (28, (255, 246, 176, 255)), (24, (255, 250, 204, 255)), (17, (255, 253, 230, 255))):
+        ring = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+        ImageDraw.Draw(ring).ellipse([SUN_X - radius, SUN_Y - radius, SUN_X + radius, SUN_Y + radius], fill=color)
+        image.alpha_composite(ring)
     return image
 
 
-def ridge(height, waves, base, color, light=None, snow=None):
-    """A layer of the background: a ridge line from a periodic wave, filled under it, repeating horizontally."""
+def ridge_line(waves, base):
+    """The top of a ridge at each column, from a periodic wave."""
+    return [base + periodic(x, waves) for x in range(WIDTH)]
+
+
+def facet(tops, x, depth, lean, reach):
+    """Which side of a ridge a pixel under it lies on: below 0 on a slope facing the sun (it climbs to the right),
+    above 0 on a slope turned away. The side changes under each peak along a line leaning to the right."""
+    column = x - depth * lean + 2.5 * math.sin(depth / 6.0 + x / 37.0)
+    return tops[int(column + reach) % WIDTH] - tops[int(column - reach) % WIDTH]
+
+
+def mountain(height, waves, base, rock, snow=None, seed=1):
+    """A layer of mountains: a ridge line from a periodic wave, its slopes lit on the side of the sun and shaded on
+    the other, streaked with scree, paler toward its foot in the haze, its peaks snowy; it repeats side by side."""
+    rng = random.Random(seed)
     image = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
     pixels = image.load()
+    tops = ridge_line(waves, base)
+    light, dark, haze = HAZE.ramp(rock, 1), HAZE.ramp(rock, -1), (190, 206, 238, 255)
+    deep = HAZE.ramp(rock, -2)
     for x in range(WIDTH):
-        top = int(base + periodic(x, waves))
+        top = int(tops[x])
         for y in range(max(0, top), height):
-            shade = color
-            if light is not None and y - top < 3:
-                shade = light
-            if snow is not None and top < snow[0] and y - top < snow[1]:
-                shade = (240, 246, 255, 255)
-            pixels[x, y] = shade
+            depth = y - top
+            side = facet(tops, x, depth, 0.55, 4)
+            color = light if side < -1.6 else dark if side > 1.6 else rock
+            streak = (x * 3 + depth * 5 + int(6 * math.sin(x / 9.0))) % 17
+            if color == dark and streak < 2:
+                color = deep
+            elif color == light and streak == 5 and depth > 4:
+                color = rock
+            elif rng.random() < 0.035:
+                color = dark if color == rock else rock
+            if depth < 2 and side <= 1.6:
+                color = HAZE.ramp(rock, 2)
+            if snow is not None and top < snow[0]:
+                cover = (snow[0] - top) * snow[1] + 3.0 * abs(((x + depth) % 10) / 5.0 - 1.0) - 2.0
+                if depth < cover:
+                    color = (250, 252, 255, 255) if side <= 1.6 else (198, 212, 244, 255)
+                    if side <= 1.6 and depth >= cover - 1.5:
+                        color = (226, 236, 252, 255)
+            fade = min(1.0, depth / 150.0) ** 1.4
+            steps = int(fade * 5) / 5.0
+            pixels[x, y] = blend(color, haze, steps * 0.55)
     return image
 
 
 def mountains():
-    """Far mountains, blue and purple, their peaks snowy."""
-    image = ridge(210, [(3, 34, 0.4), (7, 18, 1.9), (13, 7, 0.3)], 80, (126, 140, 206, 255), snow=(70, 12))
-    image.alpha_composite(ridge(210, [(5, 22, 2.6), (11, 10, 0.8)], 130, (104, 118, 186, 255)))
+    """Far mountains, blue and purple, their peaks snowy, the nearer range darker."""
+    image = mountain(210, [(3, 34, 0.4), (7, 18, 1.9), (13, 7, 0.3)], 80, (132, 146, 212, 255), snow=(74, 0.75), seed=3)
+    image.alpha_composite(mountain(210, [(5, 22, 2.6), (11, 10, 0.8), (23, 3, 1.1)], 130, (104, 118, 190, 255), seed=4))
     return image
 
 
+def hill(height, waves, base, color, seed):
+    """A layer of hills: a rolling ridge, its crest bright, its slopes lit or shaded by their side, darker toward the
+    foot, strewn with tufts and flowers."""
+    rng = random.Random(seed)
+    image = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
+    pixels = image.load()
+    tops = ridge_line(waves, base)
+    light, bright, dark = HAZE.ramp(color, 1), HAZE.ramp(color, 2), HAZE.ramp(color, -1)
+    for x in range(WIDTH):
+        top = int(tops[x])
+        for y in range(max(0, top), height):
+            depth = y - top
+            side = facet(tops, x, depth, 0.8, 9)
+            shade = light if side < -2.2 else dark if side > 2.2 else color
+            if depth < 2:
+                shade = bright
+            elif depth < 4:
+                shade = light if shade != dark else color
+            elif depth > 34 + 6 * math.sin(x / 21.0) and shade != dark and (x + y) % 2 == 0:
+                shade = dark if shade == color else color
+            elif depth > 52:
+                shade = dark
+            pixels[x, y] = shade
+    for _ in range(170):
+        x = rng.randrange(WIDTH)
+        y = int(tops[x]) + rng.randrange(6, 60)
+        if y >= height - 1:
+            continue
+        kind = rng.random()
+        if kind < 0.7:
+            for dx, dy in ((0, 0), (-1, 1), (1, 1)):
+                pixels[(x + dx) % WIDTH, y + dy] = dark if dx <= 0 else HAZE.ramp(color, -2)
+            pixels[x, y - 1] = light
+        elif kind < 0.85:
+            pixels[x, y] = (255, 244, 150, 255)
+            pixels[x, y + 1] = dark
+        else:
+            pixels[x, y] = (255, 250, 250, 255)
+            pixels[x, y + 1] = dark
+    return image
+
+
+def clump(canvas, x, y, radius, color, edge, cast=2):
+    """A round mass of leaves on a lit canvas: a ball, then smaller balls on its lit side."""
+    draw = canvas.part(cast=cast)
+    draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=color, outline=edge)
+
+
 def hills():
-    """Rolling green hills with lighter crests and a few darker bushes."""
-    image = ridge(160, [(4, 26, 1.2), (9, 10, 0.2)], 60, (112, 200, 96, 255), light=(156, 226, 128, 255))
-    draw = ImageDraw.Draw(image)
+    """Rolling green hills with bright crests, bushes that throw their shade, and a nearer, darker row."""
+    image = hill(160, [(4, 26, 1.2), (9, 10, 0.2)], 60, (112, 200, 96, 255), 5)
+    bushes = Lit(WIDTH, 160, HAZE, None, wrap=True)
     rng = random.Random(5)
+    shadow = Image.new("RGBA", (WIDTH, 160), (0, 0, 0, 0))
+    draw_shadow = ImageDraw.Draw(shadow)
     for _ in range(14):
         x, y = rng.randrange(WIDTH), rng.randrange(80, 150)
-        draw.ellipse([x - 9, y - 6, x + 9, y + 6], fill=(78, 168, 80, 255))
-    image.alpha_composite(ridge(160, [(6, 16, 0.7), (14, 6, 2.0)], 110, (84, 178, 84, 255),
-                                light=(128, 210, 110, 255)))
+        for shift in (-WIDTH, 0, WIDTH):
+            draw_shadow.ellipse([x + shift - 6, y + 2, x + shift + 16, y + 9], fill=(40, 110, 70, 90))
+            draw = bushes.part(cast=1)
+            draw.ellipse([x + shift - 9, y - 6, x + shift + 9, y + 6], fill=(78, 168, 80, 255))
+            draw = bushes.part(cast=1)
+            draw.ellipse([x + shift - 7, y - 9, x + shift + 2, y - 1], fill=(78, 168, 80, 255))
+            draw = bushes.part(cast=1)
+            draw.ellipse([x + shift, y - 8, x + shift + 8, y], fill=(78, 168, 80, 255))
+    bushes.grain(6, 0.10, down=2, up=1)
+    image.alpha_composite(shadow)
+    image.alpha_composite(bushes.image())
+    image.alpha_composite(hill(160, [(6, 16, 0.7), (14, 6, 2.0)], 110, (84, 178, 84, 255), 7))
     return image
 
 
 def trees():
-    """The edge of a forest: rows of round crowns on trunks, repeating horizontally."""
-    image = Image.new("RGBA", (WIDTH, 110), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
+    """The edge of a forest: two rows of round crowns on trunks, each crown a heap of lit leaf masses, over a line of
+    undergrowth; it repeats side by side."""
+    canvas = Lit(WIDTH, 110, DAY, None, wrap=True)
     rng = random.Random(11)
-    for row, (base, color, light) in enumerate(((44, (48, 132, 72, 255), (70, 160, 86, 255)),
-                                                 (64, (36, 112, 62, 255), (56, 140, 74, 255)))):
+    rows = ((44, (48, 132, 72, 255), (70, 60, 52, 255)), (64, (36, 112, 62, 255), (92, 60, 40, 255)))
+    for row, (base, color, bark) in enumerate(rows):
         for index in range(20):
             x = index * 32 + row * 16 + rng.randrange(-6, 6)
             radius = rng.randrange(14, 22)
             top = base - radius + rng.randrange(-6, 6)
+            lobes = [(rng.randrange(-radius // 2, radius // 2 + 1), rng.randrange(-radius // 2, radius // 3),
+                      rng.randrange(radius // 3, radius // 2 + 2)) for _ in range(4)]
             for shift in (-WIDTH, 0, WIDTH):
-                cx = x + shift
-                draw.rectangle([cx - 2, top + radius, cx + 2, 110], fill=(92, 60, 40, 255))
-                draw.ellipse([cx - radius, top, cx + radius, top + radius * 2], fill=color)
-                draw.ellipse([cx - radius + 4, top + 3, cx + radius - 8, top + radius], fill=light)
-    draw.rectangle([0, 84, WIDTH, 110], fill=(36, 112, 62, 255))
-    return image
+                cx, cy = x + shift, top + radius
+                if cx + radius + 4 < 0 or cx - radius - 4 >= WIDTH:
+                    continue
+                draw = canvas.part(cast=0, depth=2)
+                draw.rectangle([cx - 2, cy, cx + 2, 110], fill=bark)
+                clump(canvas, cx, cy, radius, color, None, cast=3)
+                for dx, dy, size in lobes:
+                    clump(canvas, cx + dx, cy + dy, size, color, None, cast=1)
+    canvas.grain(12, 0.09, down=1, up=1)
+    draw = canvas.part(cast=0, depth=3)
+    for x in range(-8, WIDTH + 8, 8):
+        lift = int(3 * math.sin(x / 13.0) + 2 * math.sin(x / 5.0))
+        draw.ellipse([x - 7, 80 + lift, x + 7, 96 + lift], fill=(36, 112, 62, 255))
+    draw.rectangle([0, 88, WIDTH, 110], fill=(36, 112, 62, 255))
+    canvas.grain(13, 0.08, down=2, up=1, box=(0, 78, WIDTH, 110))
+    return canvas.image()
 
 
 def clouds():
-    """Puffy clouds, white with a soft blue shade under them, on a strip the width of the frame and 140 pixels high
-    that repeats side by side (the game scrolls and drifts it as a parallax layer)."""
-    image = Image.new("RGBA", (WIDTH, 140), (0, 0, 0, 0))
+    """Puffy clouds, each a heap of round puffs lit from the upper left, white with a soft blue shade under them, on a
+    strip the width of the frame and 140 pixels high that repeats side by side (the game scrolls and drifts it as a
+    parallax layer)."""
+    canvas = Lit(WIDTH, 140, VAPOR, None, wrap=True)
     shapes = [[(30, 28, 18), (50, 22, 20), (70, 28, 15)],
               [(24, 30, 14), (44, 24, 18), (62, 20, 16), (78, 30, 12)],
               [(36, 28, 16), (58, 26, 18)]]
     places = [(20, 20), (190, 70), (330, 5), (470, 50), (590, 85)]
     for index, (left, top) in enumerate(places):
-        cloud = Image.new("RGBA", (96, 48), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(cloud)
         puffs = shapes[index % len(shapes)]
-        for x, y, r in puffs:
-            draw.ellipse([x - r, y - r + 3, x + r, y + r + 3], fill=(196, 222, 248, 255))
-        for x, y, r in puffs:
-            draw.ellipse([x - r, y - r, x + r, y + r - 2], fill=(255, 255, 255, 255))
         for shift in (0, -WIDTH):
-            image.paste(cloud, (left + shift, top), cloud)
-    return image
+            ox, oy = left + shift, top
+            draw = canvas.part(cast=0, depth=3, shift=-1)
+            for x, y, r in puffs:
+                draw.ellipse([ox + x - r, oy + y - r + 3, ox + x + r, oy + y + r + 3], fill=(232, 240, 252, 255))
+            for x, y, r in sorted(puffs, key=lambda puff: -puff[1]):
+                draw = canvas.part(cast=0, soft=True)
+                draw.ellipse([ox + x - r, oy + y - r, ox + x + r, oy + y + r - 2], fill=WHITE)
+            for x, y, r in puffs:
+                draw = canvas.part(cast=0, soft=True)
+                small = r * 2 // 3
+                draw.ellipse([ox + x - small - 3, oy + y - small - 2, ox + x + small - 5, oy + y + small - 6],
+                             fill=WHITE)
+    return canvas.image()
 
 
 def ground_tile(dirt, open_left, open_right):
-    """A ground tile: grass on top (unless dirt), dirt with pebbles, a dark rounded edge on an open side."""
-    tile = Image.new("RGBA", (CELL, CELL), DIRT)
-    draw = ImageDraw.Draw(tile)
+    """A ground tile: grass on top (unless dirt) throwing its shade on the earth, earth in layers with pebbles and
+    roots, a lit rounded edge on an open left side and a shaded one on an open right side."""
+    tile = lit(wrap=not (open_left or open_right))
+    draw = tile.part(cast=0, closed=False)
+    draw.rectangle([0, 0, 31, 31], fill=DIRT)
     rng = random.Random(3)
-    for _ in range(9):
-        x, y = rng.randrange(2, 30), rng.randrange(4 if dirt else 12, 30)
-        draw.rectangle([x, y, x + 1, y + 1], fill=DIRT_DARK)
-        draw.point((x, y), fill=DIRT_LIGHT)
+    tile.grain(31, 0.12, down=2, up=1)
+    for band, lift in ((13, 0.0), (21, 1.7), (28, 0.6)):
+        if dirt or band > 13:
+            tile.shift([(x, band + int(1.5 * math.sin(x * math.pi / 8 + lift))) for x in range(32)], -1)
+            tile.shift([(x, band + 1 + int(1.5 * math.sin(x * math.pi / 8 + lift))) for x in range(0, 32, 3)], 1)
+    for _ in range(5):
+        x, y = rng.randrange(3, 28), rng.randrange(5 if dirt else 14, 29)
+        draw = tile.part(cast=1, depth=1.5)
+        draw.rectangle([x, y, x + 2, y + 1], fill=(160, 124, 92, 255))
+        draw.point([(x, y), (x + 2, y + 1)], fill=DIRT)
     if not dirt:
+        draw = tile.part(cast=3, closed=False, depth=4)
         draw.rectangle([0, 0, 31, 8], fill=GRASS)
-        draw.line([(0, 0), (31, 0)], fill=GRASS_LIGHT)
         for x in range(0, 32, 4):
             draw.polygon([(x, 8), (x + 2, 12), (x + 4, 8)], fill=GRASS)
-            draw.point((x + 1, 2), fill=GRASS_LIGHT)
-        draw.line([(0, 9), (31, 9)], fill=GRASS_DARK)
+        tile.shift([(x, 0) for x in range(32)], 2)
+        tile.shift([(x, 1) for x in range(32)], 1)
+        tile.shift([(x, 2) for x in range(1, 32, 4)], 1)
+        tile.shift([(x, y) for y in (7, 8) for x in range(32)], -1)
+        tile.shift([(x + 3, y) for x in range(0, 32, 4) for y in (9, 10)], -1)
+        tile.shift([(x, 4 + (x * 7) % 3) for x in range(2, 32, 5)], -1)
+        tile.shift([(x, 3 + (x * 5) % 3) for x in range(0, 32, 7)], 1)
+    top = 0 if dirt else 2
     if open_left:
-        draw.line([(0, 0 if dirt else 2), (0, 31)], fill=OUTLINE)
-        draw.line([(1, 0 if dirt else 2), (1, 31)], fill=DIRT_DARK)
+        tile.shade(lambda x, y: x in (1, 2) and y >= top, 1)
+        draw = tile.flat()
+        draw.line([(0, top), (0, 31)], fill=OUTLINE)
         if not dirt:
-            draw.rectangle([0, 0, 1, 1], fill=(0, 0, 0, 0))
+            draw.point((1, 1), fill=OUTLINE)
+            tile.commit()
+            tile.base.paste((0, 0, 0, 0), (0, 0, 2, 2))
+            tile.base.putpixel((1, 1), OUTLINE)
     if open_right:
-        draw.line([(31, 0 if dirt else 2), (31, 31)], fill=OUTLINE)
-        draw.line([(30, 0 if dirt else 2), (30, 31)], fill=DIRT_DARK)
+        tile.shade(lambda x, y: x in (28, 29, 30) and y >= top, -1)
+        tile.shade(lambda x, y: x == 30 and y >= top, -1)
+        draw = tile.flat()
+        draw.line([(31, top), (31, 31)], fill=OUTLINE)
         if not dirt:
-            draw.rectangle([30, 0, 31, 1], fill=(0, 0, 0, 0))
-    return tile
-
-
-def block(face, light, dark, outline=OUTLINE):
-    """A bevelled block."""
-    tile = Image.new("RGBA", (CELL, CELL), face)
-    draw = ImageDraw.Draw(tile)
-    draw.rectangle([0, 0, 31, 31], outline=outline)
-    draw.line([(1, 1), (30, 1)], fill=light)
-    draw.line([(1, 1), (1, 30)], fill=light)
-    draw.line([(1, 30), (30, 30)], fill=dark)
-    draw.line([(30, 1), (30, 30)], fill=dark)
-    return tile
+            draw.point((30, 1), fill=OUTLINE)
+            tile.commit()
+            tile.base.paste((0, 0, 0, 0), (30, 0, 32, 2))
+            tile.base.putpixel((30, 1), OUTLINE)
+    return tile.image()
 
 
 def stone():
-    """A grey stone block with cracks."""
-    tile = block((150, 150, 160, 255), (200, 200, 210, 255), (100, 100, 112, 255))
-    draw = ImageDraw.Draw(tile)
-    draw.line([(8, 6), (12, 12), (10, 18)], fill=(110, 110, 122, 255))
-    draw.line([(22, 20), (26, 26)], fill=(110, 110, 122, 255))
-    return tile
+    """A grey stone block, bevelled, cracked and worn."""
+    tile = lit()
+    draw = tile.part(depth=3)
+    draw.rectangle([0, 0, 31, 31], fill=(150, 150, 160, 255), outline=OUTLINE)
+    tile.grain(21, 0.10, down=1, up=1)
+    cracks = [[(8, 6), (12, 12), (10, 18), (13, 23)], [(22, 20), (26, 26)], [(19, 4), (23, 8), (22, 12)]]
+    draw = tile.paint()
+    for crack in cracks:
+        draw.line(crack, fill=(104, 104, 118, 255))
+    tile.commit()
+    for crack in cracks:
+        for (x0, y0), (x1, y1) in zip(crack, crack[1:]):
+            steps = max(abs(x1 - x0), abs(y1 - y0))
+            tile.shift([(x0 + (x1 - x0) * i // steps + 1, y0 + (y1 - y0) * i // steps + 1) for i in range(steps)], 1)
+    tile.shift([(5, 25), (6, 25), (5, 26), (25, 5), (26, 5), (26, 6)], -1)
+    return tile.image()
 
 
 def brick():
-    """Red bricks in staggered rows, light mortar."""
-    tile = Image.new("RGBA", (CELL, CELL), (230, 214, 186, 255))
-    draw = ImageDraw.Draw(tile)
+    """Red bricks in staggered rows, each lit on its top and left and throwing its shade on the light mortar."""
+    tile = lit(wrap=True)
+    draw = tile.part(cast=0, closed=False)
+    draw.rectangle([0, 0, 31, 31], fill=(230, 214, 186, 255))
+    tints = ((196, 84, 52, 255), (206, 96, 58, 255), (184, 74, 50, 255), (200, 88, 60, 255))
     for row in range(4):
         offset = 0 if row % 2 == 0 else 8
         for column in range(-1, 3):
             x = column * 16 + offset
-            draw.rectangle([x + 1, row * 8 + 1, x + 15, row * 8 + 7], fill=(196, 84, 52, 255))
-            draw.line([(x + 1, row * 8 + 1), (x + 14, row * 8 + 1)], fill=(232, 128, 88, 255))
+            draw = tile.part(cast=1, depth=2, closed=False)
+            draw.rectangle([x + 1, row * 8 + 1, x + 15, row * 8 + 7], fill=tints[(row * 3 + column) % 4])
+    tile.grain(22, 0.07, down=2, up=1)
+    tile.shift([(5, 4), (6, 4), (22, 12), (12, 20), (13, 21), (27, 27), (3, 28)], -1)
+    draw = tile.flat()
     draw.rectangle([0, 0, 31, 31], outline=OUTLINE)
-    return tile
+    return tile.image()
 
 
 def bonus(used):
-    """A bonus block: gold with an acorn emblem, or brown and dented once used."""
+    """A bonus block: polished gold with rivets and an acorn emblem, a glint across it; or brown and dented once
+    used."""
+    tile = lit()
     if used:
-        tile = block((140, 98, 60, 255), (170, 124, 80, 255), (100, 66, 40, 255))
-        draw = ImageDraw.Draw(tile)
+        draw = tile.part(depth=3)
+        draw.rectangle([0, 0, 31, 31], fill=(140, 98, 60, 255), outline=OUTLINE)
+        tile.grain(23, 0.08, down=2, up=1)
         for x, y in ((5, 5), (25, 5), (5, 25), (25, 25)):
+            draw = tile.flat()
             draw.rectangle([x, y, x + 1, y + 1], fill=(80, 52, 30, 255))
-        return tile
-    tile = block((246, 190, 52, 255), (255, 236, 140, 255), (196, 132, 24, 255))
-    draw = ImageDraw.Draw(tile)
+            tile.shift([(x + 2, y + 2), (x + 1, y + 2), (x + 2, y + 1)], 1)
+        tile.shade(lambda x, y: 9 <= x <= 22 and 10 <= y <= 21 and (x - 16) ** 2 + (y - 16) ** 2 < 36, -1)
+        tile.shade(lambda x, y: (x - 17) ** 2 + (y - 17) ** 2 < 30 and (x - 16) ** 2 + (y - 16) ** 2 >= 36, 1)
+        return tile.image()
+    draw = tile.part(depth=3)
+    draw.rectangle([0, 0, 31, 31], fill=(246, 190, 52, 255), outline=OUTLINE)
+    tile.shade(lambda x, y: 2 < x < 29 and 2 < y < 29 and (x + y) in (17, 18, 19, 23), 1)
     for x, y in ((4, 4), (26, 4), (4, 26), (26, 26)):
-        draw.rectangle([x, y, x + 1, y + 1], fill=(150, 96, 20, 255))
+        draw = tile.part(cast=1, depth=1.5)
+        draw.rectangle([x, y, x + 1, y + 1], fill=(186, 124, 28, 255))
+    draw = tile.part(cast=2)
     draw.ellipse([10, 13, 21, 25], fill=(170, 100, 40, 255), outline=OUTLINE)
+    draw = tile.part(cast=1)
     draw.chord([9, 8, 22, 18], 180, 360, fill=(110, 66, 30, 255), outline=OUTLINE)
+    draw = tile.paint()
+    for x in range(11, 21, 3):
+        draw.point((x, 10 + (x % 2)), fill=(84, 48, 22, 255))
+    draw = tile.flat()
     draw.line([(15, 5), (15, 8)], fill=OUTLINE, width=2)
-    draw.point((13, 16), fill=(220, 160, 90, 255))
-    return tile
+    draw.point((13, 16), fill=(255, 226, 170, 255))
+    draw.point((13, 17), fill=(232, 176, 110, 255))
+    return tile.image()
 
 
 def plank(left, right):
-    """A wooden plank across the top of the tile, nailed, its ends rounded."""
-    tile = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(tile)
+    """A wooden plank across the top of the tile, its grain and nails showing, lit along its top and shading the
+    posts that hold its ends."""
+    tile = lit(wrap=not (left or right))
     x0 = 2 if left else 0
     x1 = 29 if right else 31
-    draw.rectangle([x0, 0, x1, 9], fill=(196, 140, 80, 255))
-    draw.line([(x0, 0), (x1, 0)], fill=(232, 186, 120, 255))
-    draw.line([(x0, 9), (x1, 9)], fill=(120, 76, 40, 255))
-    draw.line([(x0, 4), (x1, 4)], fill=(168, 112, 62, 255))
+    if left:
+        draw = tile.part(cast=0, depth=1.5)
+        draw.rectangle([5, 9, 9, 19], fill=WOOD_DARK, outline=OUTLINE)
+    if right:
+        draw = tile.part(cast=0, depth=1.5)
+        draw.rectangle([22, 9, 26, 19], fill=WOOD_DARK, outline=OUTLINE)
+    draw = tile.part(cast=3, depth=2.5, closed=False)
+    draw.rectangle([x0, 0, x1, 9], fill=WOOD)
+    tile.shift([(x, 0) for x in range(x0, x1 + 1)], 1)
+    tile.shift([(x, 9) for x in range(x0, x1 + 1)], -1)
+    tile.shift([(x, 4) for x in range(x0, x1 + 1)], -2)
+    tile.shift([(x, 5) for x in range(x0, x1 + 1)], 1)
+    grain = [(x, y) for y, start, step in ((2, 3, 9), (7, 8, 11), (6, 1, 13)) for x0g in range(start, 32, step)
+             for x in range(x0g, min(x0g + 4, 32))]
+    tile.shift([(x, y) for x, y in grain if x0 < x < x1], -1)
     for x in (6, 26):
-        draw.point((x, 2), fill=(70, 60, 60, 255))
-        draw.point((x, 7), fill=(70, 60, 60, 255))
+        for y in (2, 7):
+            draw = tile.flat()
+            draw.point((x, y), fill=(64, 56, 60, 255))
+            tile.shift([(x - 1, y - 1)], 1)
+    draw = tile.flat()
     if left:
         draw.line([(2, 0), (2, 9)], fill=OUTLINE)
-        draw.rectangle([6, 10, 8, 18], fill=(120, 76, 40, 255))
     if right:
         draw.line([(29, 0), (29, 9)], fill=OUTLINE)
-        draw.rectangle([23, 10, 25, 18], fill=(120, 76, 40, 255))
-    return tile
+    return tile.image()
 
 
 def flower(petal):
-    """A flower on its stem, standing on the ground of the tile under it."""
-    tile = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(tile)
+    """A flower on its stem, standing on the ground of the tile under it: four round petals around a golden heart."""
+    tile = lit()
+    draw = tile.part(cast=0, depth=1.5)
     draw.line([(16, 31), (16, 18)], fill=GRASS_DARK, width=2)
+    draw = tile.part(cast=1)
     draw.ellipse([17, 24, 23, 28], fill=GRASS)
-    for dx, dy in ((-4, 0), (4, 0), (0, -4), (0, 4)):
+    draw = tile.part(cast=1)
+    draw.ellipse([9, 26, 15, 29], fill=GRASS)
+    for dx, dy in ((0, 4), (4, 0), (-4, 0), (0, -4)):
+        draw = tile.part(cast=1)
         draw.ellipse([14 + dx, 14 + dy, 19 + dx, 19 + dy], fill=petal, outline=OUTLINE)
+    draw = tile.part(cast=1)
     draw.ellipse([14, 14, 19, 19], fill=(255, 220, 60, 255), outline=OUTLINE)
-    return tile
+    draw = tile.flat()
+    draw.point((16, 16), fill=(255, 250, 200, 255))
+    draw.point((17, 17), fill=(214, 150, 30, 255))
+    return tile.image()
 
 
 def grass():
-    """A tuft of tall grass."""
-    tile = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(tile)
-    for x, top, lean in ((8, 16, -3), (12, 12, -1), (16, 10, 1), (20, 14, 3), (24, 18, 4)):
+    """A tuft of tall grass: blades leaning apart, each lit on its side toward the sun."""
+    tile = Lit(CELL, CELL, DAY, None)
+    for x, top, lean in ((24, 18, 4), (8, 16, -3), (20, 14, 3), (12, 12, -1), (16, 10, 1), (5, 22, -4), (27, 23, 3)):
+        draw = tile.part(cast=1, depth=1.5)
         draw.polygon([(x - 2, 31), (x + lean, top), (x + 2, 31)], fill=GRASS_DARK if x % 8 else GRASS)
-    return tile
+    return tile.image()
 
 
 def bush():
-    """A round bush with berries."""
-    tile = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(tile)
+    """A round bush of three leaf masses with red berries."""
+    tile = Lit(CELL, CELL, DAY, LEAF_EDGE)
     for x, y, r in ((9, 22, 8), (23, 22, 8), (16, 16, 10)):
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=GRASS_DARK, outline=(30, 90, 40, 255))
+        draw = tile.part(cast=2)
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=GRASS_DARK, outline=LEAF_EDGE)
+    draw = tile.part(cast=0, soft=True)
     draw.ellipse([8, 12, 24, 26], fill=GRASS)
-    for x, y in ((12, 18), (20, 15), (18, 23)):
+    draw = tile.part(cast=1, soft=True)
+    draw.ellipse([9, 11, 17, 18], fill=GRASS)
+    tile.grain(24, 0.12, down=2, up=1)
+    for x, y in ((12, 18), (20, 15), (18, 23), (7, 24), (25, 25)):
+        draw = tile.part(cast=1, depth=1.5)
         draw.ellipse([x, y, x + 2, y + 2], fill=(220, 40, 60, 255))
+        draw = tile.flat()
+        draw.point((x, y), fill=(255, 170, 170, 255))
+    draw = tile.part(cast=0, depth=1.5)
     draw.rectangle([2, 30, 29, 31], fill=GRASS_DARK)
-    return tile
+    return tile.image()
 
 
 def sign():
-    """A wooden sign with an arrow to the right."""
-    tile = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(tile)
-    draw.rectangle([14, 14, 17, 31], fill=(120, 76, 40, 255), outline=OUTLINE)
+    """A wooden sign with an arrow to the right: a board of two planks nailed on a post it shades."""
+    tile = lit()
+    draw = tile.part(cast=0, depth=2)
+    draw.rectangle([14, 14, 17, 31], fill=WOOD_DARK, outline=OUTLINE)
+    draw = tile.part(cast=3, depth=2)
     draw.rectangle([4, 4, 27, 16], fill=(206, 152, 90, 255), outline=OUTLINE)
+    tile.shift([(x, 10) for x in range(5, 27)], -1)
+    tile.shift([(x, y) for x, y in ((7, 6), (8, 6), (9, 6), (20, 14), (21, 14), (22, 14), (11, 13), (12, 13))], -1)
+    tile.shift([(x, y) for x in range(9, 20) for y in (12,)] + [(20, 13), (21, 12), (22, 11)], -1)
+    draw = tile.flat()
     draw.polygon([(9, 9), (19, 9), (19, 7), (23, 10), (19, 13), (19, 11), (9, 11)], fill=(255, 250, 240, 255))
-    return tile
+    draw.point([(6, 6), (25, 6), (6, 14), (25, 14)], fill=(92, 60, 40, 255))
+    return tile.image()
 
 
 def tiles():
@@ -361,15 +591,18 @@ def tiles():
 
 
 def fox(pose, frame):
-    """The fox, facing right, standing on the bottom of the cell. Poses: stand, run, jump, fall, hurt, thrown."""
-    cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
+    """The fox, facing right, standing on the bottom of the cell. Poses: stand, run, jump, fall, hurt, thrown. Its
+    tail, legs, body and head are lit one by one, each shading the one behind it."""
+    cell = lit()
     bob = (0, 0, 1, 1)[frame] if pose == "stand" else (0, 1, 0, 1)[frame] if pose == "run" else 0
     tail_up = pose in ("jump", "fall", "thrown")
     tail = [(1, 10 + bob), (13, 22 + bob)] if tail_up else [(0, 15 + bob), (12, 25 + bob)]
+    draw = cell.part()
     draw.ellipse(tail, fill=FOX, outline=OUTLINE)
-    tip = (tail[0][0] + 1, tail[0][1] + 1, tail[0][0] + 6, tail[0][1] + 6)
-    draw.ellipse(tip, fill=CREAM)
+    tx, ty = tail[0]
+    draw = cell.paint()
+    draw.ellipse((tx + 1, ty + 1, tx + 6, ty + 6), fill=CREAM)
+    draw.point([(tx + 7, ty + 3), (tx + 6, ty + 6), (tx + 7, ty + 5)], fill=CREAM)
     legs = {
         "stand": ((11, 26, 13, 31), (19, 26, 21, 31)),
         "run": (((8, 25, 10, 30), (21, 26, 23, 31)), ((11, 26, 13, 31), (18, 25, 20, 30)),
@@ -380,16 +613,29 @@ def fox(pose, frame):
         "thrown": ((9, 22, 11, 26), (21, 22, 23, 26)),
     }[pose]
     for x0, y0, x1, y1 in legs:
+        draw = cell.part(cast=0)
         draw.rectangle([x0, y0, x1, y1], fill=FOX_DARK, outline=OUTLINE)
+        draw = cell.paint()
+        draw.line([(x0 + 1, y1 - 2), (x0 + 1, y1 - 1)], fill=SOCK)
+    draw = cell.part(cast=1)
     draw.ellipse([8, 15 + bob, 24, 28 + bob], fill=FOX, outline=OUTLINE)
+    draw = cell.paint()
     draw.ellipse([13, 20 + bob, 21, 27 + bob], fill=CREAM)
+    draw.point([(12, 23 + bob), (22, 23 + bob), (14, 20 + bob)], fill=CREAM)
     head = 4 + bob - (1 if pose == "jump" else 0)
+    draw = cell.part(cast=0)
     draw.polygon([(17, head + 2), (19, head - 4), (22, head + 1)], fill=FOX, outline=OUTLINE)
     draw.polygon([(24, head + 1), (27, head - 4), (28, head + 3)], fill=FOX, outline=OUTLINE)
+    draw = cell.paint()
+    draw.point([(19, head - 2), (19, head - 1), (20, head - 1), (27, head - 2), (27, head - 1), (26, head - 1)],
+               fill=SOCK)
+    draw = cell.part(cast=2)
     draw.ellipse([16, head, 29, head + 12], fill=FOX, outline=OUTLINE)
     draw.polygon([(25, head + 6), (31, head + 8), (25, head + 11)], fill=CREAM, outline=OUTLINE)
-    draw.point((31, head + 8), fill=BLACK)
+    draw = cell.paint()
     draw.ellipse([18, head + 7, 24, head + 12], fill=CREAM)
+    draw = cell.flat()
+    draw.point((31, head + 8), fill=BLACK)
     if pose == "hurt" or pose == "thrown":
         draw.line([(22, head + 3), (25, head + 6)], fill=BLACK)
         draw.line([(25, head + 3), (22, head + 6)], fill=BLACK)
@@ -397,7 +643,8 @@ def fox(pose, frame):
         draw.line([(22, head + 5), (25, head + 5)], fill=BLACK)
     else:
         draw.rectangle([23, head + 3, 24, head + 5], fill=BLACK)
-    return cell
+        draw.point((24, head + 3), fill=WHITE)
+    return cell.image()
 
 
 def foxes():
@@ -412,88 +659,142 @@ def foxes():
 
 
 def hedgehog(frame, flat=False):
-    """A hedgehog facing left: a brown spiky dome, a cream face, a black nose; flat once stomped."""
-    cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
+    """A hedgehog facing left: a brown dome bristling with quills, a cream face, a black nose; flat once stomped."""
+    cell = lit()
+    coat, quill = (120, 82, 56, 255), (98, 64, 44, 255)
     if flat:
-        draw.ellipse([3, 24, 29, 31], fill=(120, 82, 56, 255), outline=OUTLINE)
+        draw = cell.part()
+        draw.ellipse([3, 24, 29, 31], fill=coat, outline=OUTLINE)
+        cell.shift([(x, 26 + (x % 2)) for x in range(13, 27, 3)], -1)
+        draw = cell.flat()
         draw.line([(8, 27), (11, 26)], fill=BLACK)
         draw.line([(8, 26), (11, 27)], fill=BLACK)
-        return cell
+        return cell.image()
     step = (0, 1, 0, -1)[frame]
     for x in range(8, 28, 4):
-        draw.polygon([(x - 3, 16), (x + 1, 7 + (x % 8) // 4), (x + 3, 16)], fill=(98, 64, 44, 255), outline=OUTLINE)
-    draw.ellipse([6, 11, 29, 29], fill=(120, 82, 56, 255), outline=OUTLINE)
+        draw = cell.part(cast=0)
+        draw.polygon([(x - 3, 16), (x + 1, 7 + (x % 8) // 4), (x + 3, 16)], fill=quill, outline=OUTLINE)
+    for x in (10 + step, 20 - step):
+        draw = cell.part(cast=0)
+        draw.rectangle([x, 28, x + 3, 31], fill=(70, 46, 32, 255))
+    draw = cell.part(cast=1)
+    draw.ellipse([6, 11, 29, 29], fill=coat, outline=OUTLINE)
+    marks = [(x, y) for y in range(14, 27, 3) for x in range(15 + (y % 2) * 2, 28, 4)
+             if (x - 17.5) ** 2 / 110.0 + (y - 20) ** 2 / 64.0 < 1.0]
+    draw = cell.paint()
+    for x, y in marks:
+        draw.line([(x, y), (x + 1, y - 2)], fill=quill)
+    cell.shift([(x + 1, y) for x, y in marks], 1)
+    draw = cell.part(cast=1)
     draw.ellipse([2, 17, 15, 28], fill=(240, 214, 170, 255), outline=OUTLINE)
+    draw = cell.paint()
+    draw.point([(11, 24), (12, 23), (10, 25)], fill=(244, 168, 150, 255))
+    draw = cell.flat()
     draw.ellipse([1, 20, 4, 23], fill=BLACK)
+    draw.point((2, 21), fill=(150, 150, 170, 255))
     draw.rectangle([8, 19, 9, 21], fill=BLACK)
-    draw.rectangle([10 + step, 28, 13 + step, 31], fill=(70, 46, 32, 255))
-    draw.rectangle([20 - step, 28, 23 - step, 31], fill=(70, 46, 32, 255))
-    return cell
+    draw.point((8, 19), fill=WHITE)
+    return cell.image()
 
 
 def beetle(frame, flat=False):
-    """A beetle facing left: a shiny violet shell and a black head; on its back once stomped."""
-    cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
+    """A beetle facing left: a shiny violet shell in two halves and a black head; on its back once stomped."""
+    cell = lit()
+    shell = (126, 82, 196, 255)
     if flat:
+        draw = cell.part()
         draw.chord([5, 18, 27, 34], 180, 360, fill=(110, 70, 170, 255), outline=OUTLINE)
+        draw = cell.flat()
         for x in (9, 15, 21):
             draw.line([(x, 20), (x - 2, 15)], fill=BLACK)
-        return cell
+        return cell.image()
     step = frame % 2
+    draw = cell.flat()
     for x in (10, 16, 22):
         draw.line([(x, 26), (x - 3 + step * 2, 31)], fill=BLACK, width=2)
-    draw.chord([7, 10, 29, 34], 180, 360, fill=(126, 82, 196, 255), outline=OUTLINE)
+    draw = cell.part(cast=1)
+    draw.chord([7, 10, 29, 34], 180, 360, fill=shell, outline=OUTLINE)
+    draw = cell.paint()
     draw.line([(18, 11), (18, 22)], fill=(80, 50, 140, 255))
-    draw.ellipse([11, 13, 16, 17], fill=(210, 190, 255, 255))
-    draw.ellipse([1, 16, 11, 27], fill=(40, 34, 48, 255), outline=OUTLINE)
-    draw.rectangle([3, 19, 4, 21], fill=(255, 255, 255, 255))
+    draw.ellipse([22, 16, 25, 19], fill=(94, 58, 160, 255))
+    draw.ellipse([11, 18, 13, 20], fill=(94, 58, 160, 255))
+    cell.shift([(19, y) for y in range(12, 22)], 1)
+    draw = cell.flat()
+    draw.ellipse([11, 13, 16, 16], fill=(214, 196, 255, 255))
+    draw.point([(12, 13), (13, 13)], fill=WHITE)
+    draw.point((21, 13), fill=(214, 196, 255, 255))
+    draw = cell.part(cast=1)
+    draw.ellipse([1, 16, 11, 27], fill=(52, 44, 66, 255), outline=OUTLINE)
+    draw = cell.flat()
+    draw.rectangle([3, 19, 4, 21], fill=WHITE)
+    draw.point((3, 21), fill=BLACK)
     draw.line([(4, 17), (1, 12)], fill=BLACK)
-    return cell
+    draw.point((1, 12), fill=(126, 82, 196, 255))
+    return cell.image()
 
 
 def bee(frame, dazed=False):
-    """A bee facing left: a striped yellow body, a stinger at the back, wings flapping."""
-    cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
+    """A bee facing left: a striped yellow body, a stinger at the back, a veined wing flapping."""
+    cell = lit()
     wing = (2, 6, 10, 6)[frame] if not dazed else 6
+    draw = cell.flat()
     draw.ellipse([12, wing, 22, wing + 10], fill=(220, 240, 255, 200), outline=(120, 150, 190, 255))
+    draw.line([(17, wing + 2), (17, wing + 8)], fill=(170, 200, 232, 230))
+    draw.line([(14, wing + 4), (17, wing + 7)], fill=(170, 200, 232, 230))
+    draw.point([(15, wing + 2), (16, wing + 1)], fill=(255, 255, 255, 240))
     draw.polygon([(26, 18), (31, 20), (26, 22)], fill=BLACK)
+    draw = cell.part(cast=1)
     draw.ellipse([6, 12, 28, 27], fill=(255, 210, 40, 255), outline=OUTLINE)
+    draw = cell.paint()
     for x in (14, 20):
-        draw.rectangle([x, 13, x + 2, 26], fill=BLACK)
+        draw.rectangle([x, 13, x + 2, 26], fill=(46, 36, 40, 255))
+    draw = cell.part(cast=1)
     draw.ellipse([2, 13, 12, 24], fill=(255, 210, 40, 255), outline=OUTLINE)
+    draw = cell.flat()
     if dazed:
         draw.line([(4, 16), (7, 19)], fill=BLACK)
         draw.line([(7, 16), (4, 19)], fill=BLACK)
     else:
         draw.rectangle([4, 16, 5, 18], fill=BLACK)
+        draw.point((4, 16), fill=WHITE)
     draw.line([(5, 13), (3, 8)], fill=BLACK)
-    return cell
+    draw.point((3, 21), fill=(232, 120, 60, 255))
+    return cell.image()
 
 
 def bat(frame, dazed=False):
-    """A bat, its wings up, level, down and level."""
-    cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
+    """A bat, its ribbed wings up, level, down and level."""
+    cell = lit()
     tip = (6, 14, 22, 14)[frame] if not dazed else 22
     color = (96, 70, 120, 255)
+    rib = (70, 48, 92, 255)
+    draw = cell.part(cast=0)
     draw.polygon([(13, 16), (1, tip), (4, 20), (8, 18), (11, 22)], fill=color, outline=OUTLINE)
+    draw = cell.part(cast=0)
     draw.polygon([(19, 16), (31, tip), (28, 20), (24, 18), (21, 22)], fill=color, outline=OUTLINE)
-    draw.ellipse([10, 11, 22, 25], fill=(120, 92, 146, 255), outline=OUTLINE)
+    draw = cell.paint()
+    draw.line([(12, 17), (5, (tip + 20) // 2 + (1 if tip < 20 else -1))], fill=rib)
+    draw.line([(20, 17), (27, (tip + 20) // 2 + (1 if tip < 20 else -1))], fill=rib)
+    draw = cell.part(cast=0)
     draw.polygon([(11, 13), (12, 7), (15, 12)], fill=color, outline=OUTLINE)
     draw.polygon([(17, 12), (20, 7), (21, 13)], fill=color, outline=OUTLINE)
+    draw = cell.part(cast=1)
+    draw.ellipse([10, 11, 22, 25], fill=(120, 92, 146, 255), outline=OUTLINE)
+    draw = cell.paint()
+    draw.ellipse([13, 19, 19, 24], fill=(146, 118, 170, 255))
+    draw = cell.flat()
     if dazed:
         for x in (12, 17):
-            draw.line([(x, 15), (x + 3, 18)], fill=(255, 255, 255, 255))
-            draw.line([(x + 3, 15), (x, 18)], fill=(255, 255, 255, 255))
+            draw.line([(x, 15), (x + 3, 18)], fill=WHITE)
+            draw.line([(x + 3, 15), (x, 18)], fill=WHITE)
     else:
         draw.rectangle([13, 16, 14, 17], fill=(255, 230, 80, 255))
         draw.rectangle([18, 16, 19, 17], fill=(255, 230, 80, 255))
-        draw.point((15, 21), fill=(255, 255, 255, 255))
-        draw.point((17, 21), fill=(255, 255, 255, 255))
-    return cell
+        draw.point([(14, 17), (19, 17)], fill=(232, 150, 40, 255))
+        draw.point([(13, 16), (18, 16)], fill=(255, 252, 200, 255))
+        draw.point((15, 21), fill=WHITE)
+        draw.point((17, 21), fill=WHITE)
+    return cell.image()
 
 
 def monsters():
@@ -512,25 +813,33 @@ def monsters():
 
 
 def coin(frame, size=CELL):
-    """A gold coin turning: full, narrow, edge, narrow."""
-    cell = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
+    """A gold coin turning: full, narrow, edge, narrow; its rim raised, a glint sliding over it as it turns."""
+    cell = lit(size)
     scale = size / CELL
     half = (9, 6, 2, 6)[frame] * scale
     center, top, bottom = size / 2, 6 * scale, 26 * scale
-    draw.ellipse([center - half, top, center + half, bottom], fill=(250, 200, 40, 255), outline=OUTLINE)
+    draw = cell.part(depth=2 if size == CELL else 1.5)
+    draw.ellipse([center - half, top, center + half, bottom], fill=GOLD, outline=OUTLINE)
     if half > 3:
+        draw = cell.paint()
         draw.ellipse([center - half + 3 * scale, top + 3 * scale, center + half - 3 * scale, bottom - 3 * scale],
                      outline=(255, 240, 150, 255))
         draw.line([(center, top + 6 * scale), (center, bottom - 6 * scale)], fill=(200, 140, 20, 255),
                   width=max(1, int(2 * scale)))
-    return cell
+        if size == CELL:
+            draw = cell.flat()
+            glint = ((center - half + 4, top + 5), (center - 2, top + 4), None, (center + 1, top + 5))[frame]
+            draw.line([glint, (glint[0] + 1, glint[1] - 1)], fill=(255, 255, 236, 255))
+            draw.point((glint[0], glint[1] + 1), fill=(255, 250, 200, 255))
+    elif size == CELL:
+        cell.shift([(int(center) - 1, y) for y in range(int(top) + 2, int(bottom) - 1)], 1)
+    return cell.image()
 
 
 def heart(size, color=(236, 52, 76, 255), outline=OUTLINE, cell_size=CELL):
-    """A heart of a given width, centered in its cell."""
-    cell = Image.new("RGBA", (cell_size, cell_size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
+    """A heart of a given width, centered in its cell, glossy: lit on its upper left, shaded under."""
+    cell = Lit(cell_size, cell_size, DAY, outline)
+    draw = cell.part(depth=2 if size < 14 else 3)
     c = cell_size / 2
     r = size / 4
     top = c - size / 3
@@ -541,22 +850,30 @@ def heart(size, color=(236, 52, 76, 255), outline=OUTLINE, cell_size=CELL):
     draw.ellipse([c - 2 * r + 1, top + 1, c - 1, top + 2 * r - 1], fill=color)
     draw.ellipse([c + 1, top + 1, c + 2 * r - 1, top + 2 * r - 1], fill=color)
     if size > 8:
-        draw.ellipse([c - 1.5 * r, top + r * 0.5, c - r * 0.7, top + r * 1.2], fill=(255, 190, 200, 255))
-    return cell
+        draw = cell.flat()
+        draw.ellipse([c - 1.5 * r, top + r * 0.5, c - r * 0.7, top + r * 1.2], fill=blend(color, WHITE, 0.72))
+    return cell.image()
 
 
 def mark(frame):
-    """The mark of a hit: a star burst growing and fading."""
+    """The mark of a hit: a star burst growing and fading, white at its heart, yellow, then orange at its points."""
     cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
     draw = ImageDraw.Draw(cell)
     radius = (6, 10, 13, 15)[frame]
     alpha = (255, 230, 170, 100)[frame]
-    points = []
-    for i in range(16):
-        angle = math.pi * i / 8
-        r = radius if i % 2 == 0 else radius * 0.45
-        points.append((16 + r * math.cos(angle), 16 + r * math.sin(angle)))
-    draw.polygon(points, fill=(255, 250, 200, alpha), outline=(255, 170, 40, alpha))
+    for scale, fill, edge in ((1.0, (255, 196, 70, alpha), (255, 140, 40, alpha)),
+                              (0.72, (255, 240, 150, alpha), None), (0.42, (255, 255, 236, alpha), None)):
+        points = []
+        for i in range(16):
+            angle = math.pi * i / 8
+            r = radius * scale if i % 2 == 0 else radius * scale * 0.45
+            points.append((16 + r * math.cos(angle), 16 + r * math.sin(angle)))
+        draw.polygon(points, fill=fill, outline=edge)
+    if frame >= 2:
+        for i in range(8):
+            angle = math.pi * i / 4 + 0.39
+            x, y = 16 + (radius - 2) * math.cos(angle), 16 + (radius - 2) * math.sin(angle)
+            draw.point((x, y), fill=(255, 250, 220, alpha))
     return cell
 
 
@@ -571,27 +888,58 @@ def items():
 
 
 def den(inside):
-    """The den: an old hollow stump with roots, leaves on top and a round door; the fox peeks out once home."""
-    cell = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(cell)
-    for x, y, r in ((14, 22, 14), (32, 14, 17), (50, 22, 14), (32, 30, 16)):
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=GRASS_DARK, outline=(30, 90, 40, 255))
-    for x, y in ((22, 12), (40, 10), (30, 24), (46, 26)):
+    """The den: an old hollow stump with ribbed bark and roots, heaps of leaves on top and a deep round door; the fox
+    peeks out once home, in a warm light."""
+    cell = Lit(64, 96, DAY, OUTLINE)
+    cell.outlines.add(LEAF_EDGE)
+    draw = cell.part(depth=5)
+    draw.rectangle([10, 36, 54, 95], fill=BARK, outline=OUTLINE)
+    draw.polygon([(10, 95), (2, 95), (10, 82)], fill=BARK, outline=OUTLINE)
+    draw.polygon([(54, 95), (62, 95), (54, 80)], fill=BARK, outline=OUTLINE)
+    draw = cell.paint()
+    draw.line([(10, 83), (10, 94)], fill=BARK)
+    draw.line([(54, 81), (54, 94)], fill=BARK)
+    for x, wobble in ((18, 0.0), (24, 1.4), (30, 2.3), (37, 0.7), (44, 3.1), (49, 1.9)):
+        ridge = [(x + int(1.4 * math.sin(y / 7.0 + wobble)), y) for y in range(40, 93)]
+        cell.shift(ridge, -1)
+        cell.shift([(px + 1, py) for px, py in ridge if py % 3], 1)
+    cell.grain(41, 0.05, down=2, up=1, box=(11, 37, 54, 95))
+    draw = cell.flat()
+    draw.ellipse([40, 46, 45, 50], fill=(96, 62, 38, 255), outline=(70, 44, 28, 255))
+    for x, y, r in ((14, 22, 14), (50, 22, 14), (32, 30, 16), (32, 14, 17)):
+        draw = cell.part(cast=3)
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=GRASS_DARK, outline=LEAF_EDGE)
+    for x, y, r in ((10, 16, 7), (26, 8, 8), (42, 12, 8), (24, 26, 8), (40, 28, 7), (52, 18, 6)):
+        draw = cell.part(cast=1, soft=True)
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=GRASS_DARK)
+    cell.grain(42, 0.10, down=1, up=1, box=(0, 0, 64, 47))
+    for x, y in ((22, 12), (40, 10), (30, 24), (46, 26), (10, 20)):
+        draw = cell.part(cast=1, depth=2)
         draw.ellipse([x, y, x + 6, y + 5], fill=GRASS_LIGHT)
-    draw.rectangle([10, 36, 54, 95], fill=(140, 96, 58, 255), outline=OUTLINE)
-    for x in (18, 30, 44):
-        draw.line([(x, 40), (x, 92)], fill=(112, 74, 44, 255))
-    draw.polygon([(10, 95), (2, 95), (10, 82)], fill=(140, 96, 58, 255), outline=OUTLINE)
-    draw.polygon([(54, 95), (62, 95), (54, 80)], fill=(140, 96, 58, 255), outline=OUTLINE)
-    draw.chord([18, 56, 46, 96], 180, 360, fill=(46, 28, 20, 255), outline=OUTLINE)
-    draw.rectangle([18, 76, 46, 95], fill=(46, 28, 20, 255))
+    draw = cell.flat()
+    hollow, deep = (46, 28, 20, 255), (30, 18, 14, 255)
+    draw.chord([18, 56, 46, 96], 180, 360, fill=hollow, outline=OUTLINE)
+    draw.rectangle([18, 76, 46, 95], fill=hollow)
+    draw.line([(18, 76), (18, 95)], fill=OUTLINE)
+    draw.line([(46, 76), (46, 95)], fill=OUTLINE)
+    draw.chord([20, 58, 42, 92], 180, 360, fill=deep)
+    draw.rectangle([20, 75, 38, 95], fill=deep)
+    if inside:
+        draw.chord([22, 66, 44, 100], 180, 360, fill=(112, 64, 30, 255))
+        draw.rectangle([22, 83, 44, 95], fill=(112, 64, 30, 255))
+        draw.chord([25, 72, 43, 104], 180, 360, fill=(170, 102, 40, 255))
+        draw.rectangle([25, 88, 43, 95], fill=(170, 102, 40, 255))
+    cell.commit()
+    picture = cell.image()
     if inside:
         face = fox("stand", 0).crop((14, 0, 32, 18))
-        cell.alpha_composite(face, (23, 70))
+        picture.alpha_composite(face, (23, 70))
+        draw = ImageDraw.Draw(picture)
         for x, y in ((8, 48), (52, 54), (30, 40)):
             draw.polygon([(x, y - 4), (x + 1, y - 1), (x + 4, y), (x + 1, y + 1), (x, y + 4), (x - 1, y + 1),
                           (x - 4, y), (x - 1, y - 1)], fill=(255, 250, 200, 255))
-    return cell
+            draw.point((x, y), fill=WHITE)
+    return picture
 
 
 def dens():
@@ -609,12 +957,15 @@ def icons():
     paste(image, 1, heart(12, (70, 40, 50, 255), (30, 20, 24, 255), 16), 5, 16, 16)
     paste(image, 2, fox("stand", 0).crop((14, 0, 32, 18)).resize((16, 16), Image.NEAREST), 5, 16, 16)
     paste(image, 3, coin(0, 16), 5, 16, 16)
-    clock = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(clock)
-    draw.ellipse([1, 1, 14, 14], fill=(255, 255, 255, 255), outline=OUTLINE)
+    clock = lit(16)
+    draw = clock.part(depth=2)
+    draw.ellipse([1, 1, 14, 14], fill=(244, 244, 250, 255), outline=OUTLINE)
+    draw = clock.flat()
     draw.line([(8, 8), (8, 4)], fill=BLACK)
     draw.line([(8, 8), (11, 8)], fill=BLACK)
-    paste(image, 4, clock, 5, 16, 16)
+    draw.point((8, 8), fill=(214, 60, 60, 255))
+    draw.point([(8, 2), (13, 8), (8, 13), (2, 8)], fill=(150, 150, 170, 255))
+    paste(image, 4, clock.image(), 5, 16, 16)
     return image
 
 

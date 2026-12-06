@@ -21,20 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.BufferCapabilities;
-import java.awt.Canvas;
-import java.awt.Graphics;
-import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsEnvironment;
-import java.awt.image.BufferStrategy;
-import java.awt.image.BufferedImage;
-import java.awt.image.VolatileImage;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,7 +34,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
-import org.lwjgl.opengl.GL11C;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
@@ -54,7 +42,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -63,10 +50,12 @@ import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterPass;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.PassScale;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
@@ -80,15 +69,17 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 /**
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
- * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-001,
- * REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124, ADR-0127,
- * ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196).
+ * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
+ * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124,
+ * ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196, ADR-0197).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
  * for 45 degrees: a pixel center exactly on a boundary may take either texel, a tie each renderer breaks its own way),
  * tint, opacity over another entry, a viewport, a source rectangle partly outside its texture, and the blend modes (an
- * additive square over the grid enlarged, a multiplied square overlapping it, drawn after it, ADR-0196), presented with
+ * additive square over the grid enlarged, a multiplied square overlapping it, drawn after it, ADR-0196), and drawn
+ * primitives of {@link Shapes} (a filled and an outlined rectangle, a filled and an outlined circle, translucent ones
+ * among them, a vertical line and two diagonal lines off the pixel centers, ADR-0197), presented with
  * {@code INTEGER} scaling at a scale of 2 with black bars; then with bilinear filtering; then with a custom post filter
  * that has a CPU version for the AWT renderer and a fragment shader for the OpenGL one; then with the standard CRT post
  * filter, computed on the CPU by the AWT renderer and by its shader on the OpenGL one, first at its default parameters,
@@ -100,12 +91,11 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * </p>
  *
  * <p>
- * Neither frame is read from the screen. {@code render-awt} presents on a {@link RecordingCanvas}, whose buffer
- * strategy, a {@link FrameRecorder}, draws into an accelerated image of the graphics configuration of the AWT window,
- * with the Java2D pipeline of the screen (XRender under Xvfb), and keeps each frame shown; the OpenGL frame is read
- * from its back buffer before it is shown. A screen capture depended on the window system: under Xvfb without a window
- * manager, AWT could report the canvas at the origin of the screen, every capture was then black, and each
- * {@code Robot.waitForIdle} took up to seconds, so a run made no capture, or ran for minutes.
+ * Neither frame is read from the screen: each is read through {@link RenderBackend#capture(FrameSource, int[])} of its
+ * renderer with {@link FrameSource#SURFACE}, in the render callback after the present and before the platform swaps
+ * (ADR-0199). A screen capture depended on the window system: under Xvfb without a window manager, AWT could report
+ * the canvas at the origin of the screen, every capture was then black, and each {@code Robot.waitForIdle} took up to
+ * seconds, so a run made no capture, or ran for minutes.
  * </p>
  */
 @Tag("platform")
@@ -432,9 +422,10 @@ final class DesktopRendererParityTest
      * Fills the commands of the compared frame.
      *
      * @param textures The texture store of the renderer.
+     * @param shapes The shapes drawn by the renderer.
      * @param commands The commands.
      */
-    private static void fill(TextureStore textures, CommandBuffer commands)
+    private static void fill(TextureStore textures, Shapes shapes, CommandBuffer commands)
     {
         final int quad = textures.create(2, 2, new int[]
         {
@@ -470,6 +461,13 @@ final class DesktopRendererParityTest
                 .alpha(0.75F)
                 .blend(BlendMode.ADDITIVE);
         commands.add(quad, 0, 0, 2, 2).position(76.0F, 40.0F).scale(6.0F, 6.0F).alpha(0.6F).blend(BlendMode.MULTIPLY);
+        shapes.layer(1).color(0xC0FF00FF).fillRectangle(commands, 22.0F, 54.0F, 6.0F, 5.0F);
+        shapes.color(0xFF00FFFF).width(1.5F).rectangle(commands, 30.25F, 53.4F, 9.5F, 9.2F);
+        shapes.color(0xFFFFFF00).fillCircle(commands, 46.0F, 58.3F, 4.6F);
+        shapes.color(0x8000FF80).circle(commands, 56.5F, 58.0F, 5.0F);
+        shapes.color(0xFFFF4040).line(commands, 1.3F, 62.2F, 19.1F, 54.7F);
+        shapes.width(1.0F).line(commands, 24.5F, 14.0F, 24.5F, 36.0F);
+        shapes.line(commands, 60.6F, 20.2F, 90.1F, 26.7F);
     }
 
     /**
@@ -477,40 +475,39 @@ final class DesktopRendererParityTest
      *
      * @param platform The platform with the renderer attached.
      * @param backend The renderer.
-     * @param capture The capture of the presented frame, called after each present.
      * @param diagnosis Receives the frames run and the last surface size seen, for the message of a failed assertion.
      * @return The captures, ARGB from the top-left corner.
      */
-    private static List<int[]> run(Platform platform,
-                                   RenderBackend backend,
-                                   Capture capture,
-                                   StringBuilder diagnosis)
+    private static List<int[]> run(Platform platform, RenderBackend backend, StringBuilder diagnosis)
     {
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
-        fill(backend.getTextureStore(), commands);
-        final Session session = new Session(platform, backend, capture);
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        try (Shapes shapes = new Shapes(backend.getTextureStore()))
         {
-            // Nothing to update: the frame is fixed.
-        }, (alpha, delta) ->
-        {
-            backend.present(commands);
-            session.onFrame();
-        });
-        session.loop = loop;
-        platform.start(loop, loop.getInbox());
-        diagnosis.append(session.captures.size())
-                 .append(" captures after ")
-                 .append(session.total)
-                 .append(" frames, last surface size ")
-                 .append(session.lastWidth)
-                 .append('x')
-                 .append(session.lastHeight);
-        return session.captures;
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
+            fill(backend.getTextureStore(), shapes, commands);
+            final Session session = new Session(platform, backend);
+            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+            {
+                // Nothing to update: the frame is fixed.
+            }, (alpha, delta) ->
+            {
+                backend.present(commands);
+                session.onFrame();
+            });
+            session.loop = loop;
+            platform.start(loop, loop.getInbox());
+            diagnosis.append(session.captures.size())
+                     .append(" captures after ")
+                     .append(session.total)
+                     .append(" frames, last surface size ")
+                     .append(session.lastWidth)
+                     .append('x')
+                     .append(session.lastHeight);
+            return session.captures;
+        }
     }
 
     /**
-     * Presents with {@code render-awt} on the platform of an AWT window and reads each frame where the renderer draws it.
+     * Presents with {@code render-awt} on the platform of an AWT window and reads each frame through its capture.
      *
      * @param diagnosis Receives the diagnosis of the run.
      * @return The captures.
@@ -518,47 +515,15 @@ final class DesktopRendererParityTest
     private static List<int[]> runAwt(StringBuilder diagnosis)
     {
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request(List.of()), new Log().getSink());
-        final FrameRecorder recorder = new FrameRecorder(platform);
-        final AwtRenderBackend backend = new AwtRenderBackend(withCanvas(platform, new RecordingCanvas(recorder)));
+        final AwtRenderBackend backend = new AwtRenderBackend(platform);
         backend.register(rows());
         backend.register(passes());
         platform.attach(backend);
-        return run(platform, backend, recorder::read, diagnosis);
+        return run(platform, backend, diagnosis);
     }
 
     /**
-     * Returns a view of a platform whose {@link AwtSurface} capability gives another canvas; every other call goes to
-     * the platform.
-     *
-     * @param platform The platform.
-     * @param canvas The canvas of the surface.
-     * @return The view.
-     */
-    private static Platform withCanvas(Platform platform, Canvas canvas)
-    {
-        final AwtSurface surface = () -> canvas;
-        return (Platform) Proxy.newProxyInstance(Platform.class.getClassLoader(), new Class<?>[]
-        {
-            Platform.class
-        }, (proxy, method, arguments) ->
-        {
-            if ("getCapability".equals(method.getName()) && AwtSurface.class.equals(arguments[0]))
-            {
-                return surface;
-            }
-            try
-            {
-                return method.invoke(platform, arguments);
-            }
-            catch (final InvocationTargetException exception)
-            {
-                throw exception.getCause();
-            }
-        });
-    }
-
-    /**
-     * Presents with {@code render-opengl} on the LWJGL platform and reads the back buffer before it is shown.
+     * Presents with {@code render-opengl} on the LWJGL platform and reads each frame through its capture.
      *
      * @param diagnosis Receives the diagnosis of the run.
      * @return The captures.
@@ -579,25 +544,7 @@ final class DesktopRendererParityTest
         backend.register(rows());
         backend.register(passes());
         platform.attach(backend);
-        final ByteBuffer pixels = ByteBuffer.allocateDirect(width(CAPTURES - 1) * height(CAPTURES - 1) * 4)
-                                            .order(ByteOrder.nativeOrder());
-        return run(platform, backend, (width, height) ->
-        {
-            GL11C.glReadPixels(0, 0, width, height, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
-            final int[] argb = new int[width * height];
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    final int index = ((height - 1 - y) * width + x) * 4;
-                    argb[y * width + x] = 0xFF000000
-                                                  | (pixels.get(index) & 0xFF) << 16
-                                                  | (pixels.get(index + 1) & 0xFF) << 8
-                                                  | pixels.get(index + 2) & 0xFF;
-                }
-            }
-            return argb;
-        }, diagnosis);
+        return run(platform, backend, diagnosis);
     }
 
     /**
@@ -719,8 +666,6 @@ final class DesktopRendererParityTest
         private final Platform platform;
         /** Renderer of the run. */
         private final RenderBackend backend;
-        /** Capture of the presented frame. */
-        private final Capture capture;
         /** Captures kept. */
         private final List<int[]> captures = new ArrayList<>();
         /** Loop of the run, stopped at the end. */
@@ -741,13 +686,11 @@ final class DesktopRendererParityTest
          *
          * @param platform The platform of the run.
          * @param backend The renderer of the run.
-         * @param capture The capture of the presented frame.
          */
-        Session(Platform platform, RenderBackend backend, Capture capture)
+        Session(Platform platform, RenderBackend backend)
         {
             this.platform = platform;
             this.backend = backend;
-            this.capture = capture;
         }
 
         /**
@@ -763,7 +706,8 @@ final class DesktopRendererParityTest
             final boolean sized = lastWidth == width(index) && lastHeight == height(index);
             if (sized && frames >= PERIOD)
             {
-                final int[] image = capture.read(lastWidth, lastHeight);
+                final int[] image = new int[lastWidth * lastHeight];
+                backend.capture(FrameSource.SURFACE, image);
                 if (Arrays.equals(image, previous) && !isBlack(image))
                 {
                     captures.add(image);
@@ -788,137 +732,5 @@ final class DesktopRendererParityTest
                 loop.stop();
             }
         }
-    }
-
-    /**
-     * Buffer strategy given to {@code render-awt} instead of the one of the AWT window: it draws into an accelerated
-     * image of the graphics configuration of the window, of the surface size, the kind of image the buffer strategy of
-     * the window draws into, and keeps a copy of each frame shown. Thread: the runtime thread, once the window is open.
-     */
-    private static final class FrameRecorder extends BufferStrategy
-    {
-        /** Platform of the window, for its canvas and its surface size. */
-        private final Platform platform;
-        /** Image drawn into, {@code null} before the first frame. */
-        private VolatileImage buffer;
-        /** Copy of the last frame shown, {@code null} before the first one. */
-        private BufferedImage shown;
-
-        /**
-         * Creates the recorder.
-         *
-         * @param platform The platform of the window, with the {@link AwtSurface} capability.
-         */
-        FrameRecorder(Platform platform)
-        {
-            super();
-            this.platform = platform;
-        }
-
-        /**
-         * Reads the last frame shown.
-         *
-         * @param width The surface width.
-         * @param height The surface height.
-         * @return The pixels of the surface, ARGB from the top-left corner.
-         */
-        int[] read(int width, int height)
-        {
-            return shown.getRGB(0, 0, width, height, null, 0, width);
-        }
-
-        /**
-         * Returns the graphics configuration of the window canvas.
-         *
-         * @return The configuration the window is drawn with.
-         */
-        private GraphicsConfiguration getConfiguration()
-        {
-            return platform.getCapability(AwtSurface.class).getCanvas().getGraphicsConfiguration();
-        }
-
-        @Override
-        public BufferCapabilities getCapabilities()
-        {
-            return getConfiguration().getBufferCapabilities();
-        }
-
-        @Override
-        public Graphics getDrawGraphics()
-        {
-            final GraphicsConfiguration configuration = getConfiguration();
-            final int width = platform.getSurfaceWidth();
-            final int height = platform.getSurfaceHeight();
-            if (buffer == null
-                || buffer.getWidth() != width
-                || buffer.getHeight() != height
-                || buffer.validate(configuration) == VolatileImage.IMAGE_INCOMPATIBLE)
-            {
-                buffer = configuration.createCompatibleVolatileImage(width, height);
-            }
-            return buffer.createGraphics();
-        }
-
-        @Override
-        public boolean contentsLost()
-        {
-            return buffer.contentsLost();
-        }
-
-        @Override
-        public boolean contentsRestored()
-        {
-            return false;
-        }
-
-        @Override
-        public void show()
-        {
-            shown = buffer.getSnapshot();
-        }
-    }
-
-    /**
-     * Canvas handed to {@code render-awt}, never shown: its buffer strategy is a {@link FrameRecorder}. Not meant to be
-     * serialized: no {@code serialVersionUID} is declared (Sonar S4926).
-     */
-    @SuppressWarnings("serial")
-    private static final class RecordingCanvas extends Canvas
-    {
-        /** Buffer strategy of the canvas. */
-        private final transient BufferStrategy strategy;
-
-        /**
-         * Creates the canvas.
-         *
-         * @param strategy The buffer strategy of the canvas.
-         */
-        RecordingCanvas(BufferStrategy strategy)
-        {
-            super();
-            this.strategy = strategy;
-        }
-
-        @Override
-        public BufferStrategy getBufferStrategy()
-        {
-            return strategy;
-        }
-    }
-
-    /**
-     * Capture of the presented frame.
-     */
-    @FunctionalInterface
-    private interface Capture
-    {
-        /**
-         * Reads the frame.
-         *
-         * @param width The surface width.
-         * @param height The surface height.
-         * @return The pixels, ARGB from the top-left corner, rows of the surface width.
-         */
-        int[] read(int width, int height);
     }
 }

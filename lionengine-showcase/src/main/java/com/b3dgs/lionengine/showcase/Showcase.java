@@ -75,6 +75,18 @@ public interface Showcase
     }
 
     /**
+     * Gives the game the built-in device of the platform, its keyboard, mouse or touch, already attached to the input
+     * state, before the start, so that the game can rumble it: the vibrator of the phone on Android, nothing on the
+     * desktop (REQ-IN-007, ADR-0202). Does nothing by default, for a game that does not rumble.
+     *
+     * @param device The built-in device.
+     */
+    default void attachBuiltIn(InputDevice device)
+    {
+        // A game that does not rumble leaves the device to its input state.
+    }
+
+    /**
      * Attaches the gamepad slots to the players, before the start: slot {@code n} plays for player {@code n}, with the
      * hot-plug of the slots (ADR-0138). Does nothing by default, for a game without gamepads.
      *

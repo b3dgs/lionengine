@@ -111,6 +111,7 @@ These rules apply when writing code that uses the engine (examples, demonstrator
 - Compile and run the tests after each change. A method that does not compile does not exist: search for the right one instead of inventing it.
 - A public API change is not complete without its compiled example and its API-index entry (REQ-DOC-001, REQ-DOC-002).
 - If the engine lacks a needed capability, raise an engine change request instead of working around it inside the game.
+- Every text a player sees (menus, option values, help lines, heads-up display, banners, subtitles, item names and descriptions) goes to strings files (`lionengine.strings`, ADR-0200), never into the code, in English, French, Spanish, German, Portuguese and Italian, and a new or changed text is written in the six files in the same change. A text that holds a game value takes it as a placeholder (`{0}`, `{n}`), never by concatenation. The showcase games use `GameStrings` and the characters of `GameText.CHARACTERS` (capitals, with the accented capitals of the six languages), and offer the language in their options, kept in their settings, the language of the system on a first run; their tests check that every language has every key of English with the same placeholders and only font characters (`ShowcaseStringsTest`), and that each label of the game has its text (ADR-0204). Stay in English: game names, key names, logs, exception messages and the engine examples.
 - Work split between local and cloud agents: [`docs/agent-workflow.md`](docs/agent-workflow.md).
 
 ## 9. Changing the architecture

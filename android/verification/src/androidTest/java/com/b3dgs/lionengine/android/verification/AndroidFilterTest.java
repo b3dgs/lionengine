@@ -23,8 +23,6 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -32,7 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import android.opengl.GLES20;
 import android.os.SystemClock;
 
 import androidx.test.core.app.ActivityScenario;
@@ -50,6 +47,7 @@ import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.libretro.LibretroShaders;
@@ -447,8 +445,10 @@ public final class AndroidFilterTest
         final int[] columns = new int[4];
         /** Requested chain. */
         private final List<OutputFilter> chain;
-        /** Pixel read back. */
-        private final ByteBuffer pixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
+        /** Surface captured through the renderer, reallocated when the surface size changes. */
+        private int[] surface = new int[0];
+        /** Width of {@link #surface}. */
+        private int surfaceWidth;
         /** Commands of the frame. */
         private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         /** Level the game asks for, set by the test thread, applied on the GL thread. */
@@ -506,7 +506,7 @@ public final class AndroidFilterTest
         }
 
         /**
-         * Applies the level, presents the frame and reads it back, on the GL thread.
+         * Applies the level, presents the frame and captures its surface, on the GL thread (ADR-0199).
          */
         private void render()
         {
@@ -519,6 +519,7 @@ public final class AndroidFilterTest
             commands.clear();
             commands.add(texture, 0, 0, 1, 1).scale(WIDTH, HEIGHT);
             backend.present(commands);
+            capture();
             result = platform.getEffectiveResult();
             final PresentationGeometry geometry = platform.getPresentationGeometry();
             final int middle = geometry.y() + geometry.height() / 2;
@@ -549,7 +550,21 @@ public final class AndroidFilterTest
         }
 
         /**
-         * Reads a pixel of the surface.
+         * Captures the surface just presented through the renderer.
+         */
+        private void capture()
+        {
+            surfaceWidth = platform.getSurfaceWidth();
+            final int size = surfaceWidth * platform.getSurfaceHeight();
+            if (surface.length != size)
+            {
+                surface = new int[size];
+            }
+            backend.capture(FrameSource.SURFACE, surface);
+        }
+
+        /**
+         * Reads a pixel of the last capture of the surface.
          *
          * @param x The x in device pixels from the left.
          * @param y The y in device pixels from the top.
@@ -557,14 +572,7 @@ public final class AndroidFilterTest
          */
         private int read(int x, int y)
         {
-            GLES20.glReadPixels(x,
-                                platform.getSurfaceHeight() - 1 - y,
-                                1,
-                                1,
-                                GLES20.GL_RGBA,
-                                GLES20.GL_UNSIGNED_BYTE,
-                                pixel);
-            return 0xFF000000 | (pixel.get(0) & 0xFF) << 16 | (pixel.get(1) & 0xFF) << 8 | pixel.get(2) & 0xFF;
+            return surface[y * surfaceWidth + x];
         }
     }
 }

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import com.b3dgs.lionengine.JsonWriter;
@@ -63,14 +64,16 @@ public final class DisplayOptions implements SettingsContent
     public static final int CRT_VIGNETTE = 3;
     /** Window scale of the first start: twice the logical frame. */
     public static final int DEFAULT_SCALE = 2;
-    /** Label of the resolution in a full window, which covers the desktop. */
-    private static final String DESKTOP = "DESKTOP";
+    /** Key of the text of the resolution in a full window, which covers the desktop. */
+    public static final String KEY_DESKTOP = "display.desktop";
+    /** Key of the text of a value on. */
+    public static final String KEY_ON = "value.on";
+    /** Key of the text of a value off. */
+    public static final String KEY_OFF = "value.off";
+    /** Start of the key of the text of a screen mode, followed by its name in small letters. */
+    public static final String KEY_SCREEN = "display.";
     /** Separator of a width and a height in a label. */
     private static final String BY = "X";
-    /** Label of the CRT on. */
-    private static final String ON = "ON";
-    /** Label of the CRT off. */
-    private static final String OFF = "OFF";
     /** Member of the settings file: the object of the display options. */
     private static final String MEMBER_DISPLAY = "display";
     /** Member of the settings file: the screen mode, by its name. */
@@ -152,8 +155,8 @@ public final class DisplayOptions implements SettingsContent
     private final int height;
     /** Supported screen modes. */
     private final List<ScreenMode> screens = new ArrayList<>();
-    /** Labels of the supported screen modes. */
-    private final List<String> screenLabels = new ArrayList<>();
+    /** Keys of the texts of the supported screen modes. */
+    private final List<String> screenKeys = new ArrayList<>();
     /** Window sizes. */
     private final List<WindowSize> windows = new ArrayList<>();
     /** Labels of the window sizes. */
@@ -191,7 +194,7 @@ public final class DisplayOptions implements SettingsContent
             if (platform.isSupported(candidate))
             {
                 screens.add(candidate);
-                screenLabels.add(candidate.name().replace('_', ' '));
+                screenKeys.add(KEY_SCREEN + candidate.name().toLowerCase(Locale.ROOT));
             }
         }
         listModes(platform.getDisplayModes());
@@ -328,13 +331,14 @@ public final class DisplayOptions implements SettingsContent
     }
 
     /**
-     * Returns the label of the CRT.
+     * Returns the label of the CRT, in the language of the player.
      *
-     * @return {@code ON} or {@code OFF}.
+     * @param strings The texts of the game.
+     * @return The text of {@value #KEY_ON} or {@value #KEY_OFF}.
      */
-    public String getCrtLabel()
+    public String getCrtLabel(GameStrings strings)
     {
-        return isCrtOn() ? ON : OFF;
+        return strings.get(isCrtOn() ? KEY_ON : KEY_OFF);
     }
 
     /**
@@ -374,27 +378,31 @@ public final class DisplayOptions implements SettingsContent
     }
 
     /**
-     * Returns the label of the screen mode.
+     * Returns the label of the screen mode, in the language of the player.
      *
-     * @return The label, such as {@code FULL SCREEN}.
+     * @param strings The texts of the game.
+     * @return The text of {@value #KEY_SCREEN} and the name of the mode in small letters, such as
+     *         {@code display.full_screen}.
      */
-    public String getScreenLabel()
+    public String getScreenLabel(GameStrings strings)
     {
-        return screenLabels.get(screen);
+        return strings.get(screenKeys.get(screen));
     }
 
     /**
      * Returns the label of the resolution.
      *
-     * @return The window size in a window, the display mode in full screen, {@code DESKTOP} in a full window.
+     * @param strings The texts of the game.
+     * @return The window size in a window, the display mode in full screen, such as {@code 1280X720}, the text of
+     *         {@value #KEY_DESKTOP} in a full window.
      */
-    public String getResolutionLabel()
+    public String getResolutionLabel(GameStrings strings)
     {
         return switch (screens.get(screen))
         {
             case WINDOWED -> windowLabels.get(window);
             case FULL_SCREEN -> modeLabels.get(mode);
-            case FULL_WINDOW -> DESKTOP;
+            case FULL_WINDOW -> strings.get(KEY_DESKTOP);
         };
     }
 

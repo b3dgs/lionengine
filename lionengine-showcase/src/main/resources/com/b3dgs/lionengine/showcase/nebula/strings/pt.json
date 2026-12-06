@@ -1,0 +1,17 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "pt",
+  "comment": "The texts of Star Moth in Portuguese (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.shields": "ESCUDOS",
+    "menu.best": "RECORDE {0}",
+    "hud.power": "POTÊNCIA",
+    "hud.score": "PONTOS",
+    "hud.ready": "PREPARE-SE",
+    "hud.paused": "PAUSA",
+    "hud.crossed": "NEBULOSA CRUZADA",
+    "hud.lost": "MARIPOSA ABATIDA",
+    "hud.prompt": "PRESSIONE ENTER OU CLIQUE"
+  }
+}

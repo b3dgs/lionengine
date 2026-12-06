@@ -80,6 +80,8 @@ public abstract class ShowcaseActivity extends Activity
     public static final String NEBULA = "nebula";
     /** Asset folder of Grim Hollow. */
     public static final String HOLLOW = "hollow";
+    /** Asset folder of the files shared by every game, such as the common strings files. */
+    public static final String COMMON = "common";
 
     /** Message logged when the files folder is not available. */
     private static final String NO_SAVES = "No folder for the settings, the game keeps them in memory:";
@@ -117,7 +119,8 @@ public abstract class ShowcaseActivity extends Activity
      *
      * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
-     * @param resources The resources serving the files of the game from the assets.
+     * @param resources The resources serving the files of the game from the assets, then the files shared by every
+     *            game.
      * @param log The log of the game.
      * @return The game.
      */
@@ -141,12 +144,14 @@ public abstract class ShowcaseActivity extends Activity
                                                                                            width,
                                                                                            height),
                                                              log.getSink());
-        final Resources resources = new Resources(new AssetProvider(getAssets(), folder));
+        final Resources resources = new Resources(new AssetProvider(getAssets(), folder),
+                                                  new AssetProvider(getAssets(), COMMON));
         final GlRenderBackend renderer = new GlRenderBackend(platform, resources);
         final Showcase created = create(platform, renderer, resources, log);
         keepSettings(created, log);
         final AndroidInput input = new AndroidInput(platform, created.getInbox());
         input.attach(created.getInput());
+        created.attachBuiltIn(input);
         created.attachGamepads(Arrays.asList(input.getGamepad(0), input.getGamepad(1)));
         created.enableTouch();
         created.enableCrt();

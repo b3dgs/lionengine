@@ -30,6 +30,14 @@ import com.b3dgs.lionengine.Inbox;
  * is not posted. Posts come from one thread at a time (the test thread, or one producer thread).
  * </p>
  *
+ * <p>
+ * Rumble (REQ-IN-007, ADR-0202): created without motor, the device cannot rumble, as a keyboard; after
+ * {@link #setMotors(boolean)} it can while connected, and records the last rumble asked by the game
+ * ({@link #getRumbleLow()}, {@link #getRumbleHigh()}, {@link #getRumbleSeconds()}, {@link #getRumbleCount()}), which a
+ * focus loss, a detachment, a disconnection and {@link #stopRumble()} stop. The recorded rumble never ends by itself:
+ * a game test reads what was asked, not the time it lasts.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class FakeDevice implements InputDevice
@@ -61,6 +69,16 @@ public final class FakeDevice implements InputDevice
 
     /** Events of the device. */
     private final DeviceEvents events;
+    /** Whether the device has motors. */
+    private boolean motors;
+    /** Intensity of the heavy motor, {@code 0} when stopped. */
+    private double low;
+    /** Intensity of the light motor, {@code 0} when stopped. */
+    private double high;
+    /** Duration of the rumble asked last, {@code 0} when stopped. */
+    private double seconds;
+    /** Number of rumbles started. */
+    private int count;
 
     /**
      * Creates a device attached to a state.
@@ -182,6 +200,7 @@ public final class FakeDevice implements InputDevice
     public void focusLost()
     {
         check(events.releaseAll());
+        stopRumble();
     }
 
     /**
@@ -202,6 +221,61 @@ public final class FakeDevice implements InputDevice
     public void disconnect()
     {
         check(events.disconnect());
+        stopRumble();
+    }
+
+    /**
+     * Gives the device motors, or takes them away, as a gamepad with or without rumble. Taking them stops the rumble.
+     *
+     * @param motors {@code true} if the device can rumble while connected.
+     */
+    public void setMotors(boolean motors)
+    {
+        this.motors = motors;
+        if (!motors)
+        {
+            stopRumble();
+        }
+    }
+
+    /**
+     * Returns the intensity of the heavy low-frequency motor.
+     *
+     * @return The intensity of the rumble running, {@code 0} when stopped.
+     */
+    public double getRumbleLow()
+    {
+        return low;
+    }
+
+    /**
+     * Returns the intensity of the light high-frequency motor.
+     *
+     * @return The intensity of the rumble running, {@code 0} when stopped.
+     */
+    public double getRumbleHigh()
+    {
+        return high;
+    }
+
+    /**
+     * Returns the duration of the rumble running.
+     *
+     * @return The seconds asked, {@code 0} when stopped.
+     */
+    public double getRumbleSeconds()
+    {
+        return seconds;
+    }
+
+    /**
+     * Returns the number of rumbles started since the creation, a stop excluded.
+     *
+     * @return The number of rumbles started.
+     */
+    public int getRumbleCount()
+    {
+        return count;
     }
 
     /**
@@ -228,6 +302,7 @@ public final class FakeDevice implements InputDevice
     public void detach()
     {
         events.detach();
+        stopRumble();
     }
 
     @Override
@@ -252,5 +327,39 @@ public final class FakeDevice implements InputDevice
     public boolean isConnected()
     {
         return events.isConnected();
+    }
+
+    @Override
+    public boolean canRumble()
+    {
+        return motors && events.isConnected();
+    }
+
+    @Override
+    public void rumble(double low, double high, double seconds)
+    {
+        InputDevice.super.rumble(low, high, seconds);
+        if (canRumble())
+        {
+            if (low > 0.0 || high > 0.0)
+            {
+                this.low = low;
+                this.high = high;
+                this.seconds = seconds;
+                count++;
+            }
+            else
+            {
+                stopRumble();
+            }
+        }
+    }
+
+    @Override
+    public void stopRumble()
+    {
+        low = 0.0;
+        high = 0.0;
+        seconds = 0.0;
     }
 }

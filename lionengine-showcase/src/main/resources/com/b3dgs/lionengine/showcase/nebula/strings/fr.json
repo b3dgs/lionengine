@@ -1,0 +1,17 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "fr",
+  "comment": "The texts of Star Moth in French (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.shields": "BOUCLIERS",
+    "menu.best": "MEILLEUR {0}",
+    "hud.power": "PUISSANCE",
+    "hud.score": "SCORE",
+    "hud.ready": "EN POSITION",
+    "hud.paused": "PAUSE",
+    "hud.crossed": "NÉBULEUSE FRANCHIE",
+    "hud.lost": "PHALÈNE ABATTUE",
+    "hud.prompt": "APPUYEZ SUR ENTRÉE OU CLIQUEZ"
+  }
+}

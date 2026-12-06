@@ -41,6 +41,11 @@ import com.b3dgs.lionengine.render.opengl.Gl;
  * objects from OpenGL 3.0 or {@code ARB_framebuffer_object}, and a swap interval of {@code 1}. The last error reported
  * by GLFW is kept to explain a failure. Not thread-safe: the thread that initialized GLFW only.
  * </p>
+ *
+ * <p>
+ * The calls of each frame (events, close flag, swap) go through {@link GlfwFrameCalls}, bound by {@link #init()},
+ * which allocate nothing (ADR-0208).
+ * </p>
  */
 final class LwjglGlfw implements Glfw
 {
@@ -73,6 +78,8 @@ final class LwjglGlfw implements Glfw
     private GLFWErrorCallback errors;
     /** Description of the last error reported by GLFW, empty if none. */
     private String error = "";
+    /** The calls of each frame, bound by {@link #init()}. */
+    private GlfwFrameCalls frameCalls;
 
     /**
      * Creates the access to GLFW; nothing is initialized.
@@ -110,6 +117,7 @@ final class LwjglGlfw implements Glfw
         {
             throw new IllegalStateException("GLFW already in use: one LWJGL platform at a time");
         }
+        frameCalls = new GlfwFrameCalls();
         // The error code is not kept: the description names the error.
         final GLFWErrorCallback callback = GLFWErrorCallback.create((code, description) ->
         {
@@ -232,6 +240,7 @@ final class LwjglGlfw implements Glfw
         GLFW.glfwSetWindowIconifyCallback(window, (handle, iconified) -> receiver.onIconify(iconified));
         // The scancode and the modifier bits are not kept: a modifier is a key of its own (ADR-0129).
         GLFW.glfwSetKeyCallback(window, (handle, key, scancode, action, mods) -> receiver.onKey(key, action));
+        GLFW.glfwSetCharCallback(window, (handle, codePoint) -> receiver.onCharacter(codePoint));
         GLFW.glfwSetMouseButtonCallback(window,
                                         (handle, button, action, mods) -> receiver.onMouseButton(button, action));
         GLFW.glfwSetCursorPosCallback(window, (handle, x, y) -> receiver.onCursorPosition(x, y));
@@ -336,13 +345,13 @@ final class LwjglGlfw implements Glfw
     @Override
     public void pollEvents()
     {
-        GLFW.glfwPollEvents();
+        frameCalls.pollEvents();
     }
 
     @Override
     public boolean takeCloseRequest(long window)
     {
-        final boolean requested = GLFW.glfwWindowShouldClose(window);
+        final boolean requested = frameCalls.windowShouldClose(window);
         if (requested)
         {
             GLFW.glfwSetWindowShouldClose(window, false);
@@ -353,7 +362,7 @@ final class LwjglGlfw implements Glfw
     @Override
     public void swapBuffers(long window)
     {
-        GLFW.glfwSwapBuffers(window);
+        frameCalls.swapBuffers(window);
     }
 
     @Override

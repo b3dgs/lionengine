@@ -190,6 +190,8 @@ public final class Game extends ShowcaseGame
     private final Assets assets;
     /** The sounds. */
     private final GameSounds sounds;
+    /** The names and descriptions of the items, in the language of the player. */
+    private final ItemTexts items;
 
     /**
      * Creates the game.
@@ -202,9 +204,10 @@ public final class Game extends ShowcaseGame
      */
     private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
     {
-        super(platform, renderer, COMMANDS, clock, log);
+        super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
+        items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
         setFont(assets.getFont());
     }
 
@@ -278,6 +281,16 @@ public final class Game extends ShowcaseGame
     Assets getAssets()
     {
         return assets;
+    }
+
+    /**
+     * Returns the names and descriptions of the items, in the language of the player.
+     *
+     * @return The texts of the items.
+     */
+    ItemTexts getItems()
+    {
+        return items;
     }
 
     /**

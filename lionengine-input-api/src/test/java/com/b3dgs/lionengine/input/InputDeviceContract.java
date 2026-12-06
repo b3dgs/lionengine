@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -49,8 +50,10 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * also checked for its connection and disconnection edges, a device without it for being always connected. A device
  * with axes
  * ({@link #hasAxes()}) is also checked for its axis values, a device with a pointer ({@link #hasPointer()}) for the
- * conversion of its positions at delivery, its exit, its detachment and positions posted from another thread; the
- * tests of a capability the device lacks are skipped.
+ * conversion of its positions at delivery, its exit, its detachment and positions posted from another thread. Every
+ * device is checked for the arguments of a rumble; a device with motors ({@link #hasRumble()}) is also checked for the
+ * rumble its motors take and for its stop on focus loss, detachment and disconnection (REQ-IN-007, ADR-0202), a
+ * device without them for never rumbling. The tests of a capability the device lacks are skipped.
  * </p>
  *
  * @since 11.0.0
@@ -94,6 +97,14 @@ public abstract class InputDeviceContract
     private static final int LOGICAL_Y = 3;
     /** Column of a pointer sample: {@code 1} if expected inside, {@code 0} if outside. */
     private static final int INSIDE = 4;
+    /** Column of the motors: intensity of the heavy motor. */
+    private static final int LOW = 0;
+    /** Column of the motors: intensity of the light motor. */
+    private static final int HIGH = 1;
+    /** Column of the motors: duration, in seconds. */
+    private static final int SECONDS = 2;
+    /** Tolerance of a rumble duration, in seconds: platforms count milliseconds. */
+    private static final double SECONDS_TOLERANCE = 0.000_5;
 
     /**
      * Creates a device, detached, posting to an inbox. A device with hot-plug is created connected, and may post its
@@ -255,6 +266,57 @@ public abstract class InputDeviceContract
     protected double[][] getPointerSamples()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Tells whether the device has motors and rumbles once created, or once connected for a device with hot-plug;
+     * {@link #getMotors(InputDevice)} is then implemented.
+     *
+     * @return {@code true} if it does, {@code false} by default.
+     */
+    protected boolean hasRumble()
+    {
+        return false;
+    }
+
+    /**
+     * Applies the rumble requests that wait for the platform, as the platform thread of the device would, then returns
+     * what the motors were last told: the intensity of the heavy motor, of the light motor, and the duration in
+     * seconds, all {@code 0} when stopped.
+     *
+     * @param device The device.
+     * @return The motors, three values.
+     */
+    protected double[] getMotors(InputDevice device)
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Returns the largest difference between an intensity asked and the one the motors take: {@code 0} by default, the
+     * step of the integer values of a platform that drives its motors with integers (SDL with 16 bits, Android with 8).
+     *
+     * @return The tolerance, zero or positive.
+     */
+    protected double getRumbleTolerance()
+    {
+        return 0.0;
+    }
+
+    /**
+     * Checks the motors of a device.
+     *
+     * @param device The device.
+     * @param low The expected intensity of the heavy motor.
+     * @param high The expected intensity of the light motor.
+     * @param seconds The expected duration.
+     */
+    private void assertMotors(InputDevice device, double low, double high, double seconds)
+    {
+        final double[] motors = getMotors(device);
+        assertEquals(low, motors[LOW], getRumbleTolerance(), "Low");
+        assertEquals(high, motors[HIGH], getRumbleTolerance(), "High");
+        assertEquals(seconds, motors[SECONDS], SECONDS_TOLERANCE, "Seconds");
     }
 
     /**
@@ -978,5 +1040,164 @@ public abstract class InputDeviceContract
                 Thread.onSpinWait();
             }
         }
+    }
+
+    /**
+     * Every device refuses intensities outside {@code [0, 1]} and durations outside {@code (0, 10]}, and accepts the
+     * bounds and a stop, whether it can rumble or not.
+     */
+    @Test
+    void testRumbleArguments()
+    {
+        final InputDevice device = createDevice(new InboxSpy());
+        final double[][] refused =
+        {
+            {
+                -0.1, 0.0, 1.0
+            },
+            {
+                1.1, 0.0, 1.0
+            },
+            {
+                Double.NaN, 0.0, 1.0
+            },
+            {
+                0.0, -0.1, 1.0
+            },
+            {
+                0.0, 1.1, 1.0
+            },
+            {
+                0.0, Double.NaN, 1.0
+            },
+            {
+                0.5, 0.5, 0.0
+            },
+            {
+                0.5, 0.5, -1.0
+            },
+            {
+                0.5, 0.5, InputDevice.MAX_RUMBLE_SECONDS + 0.001
+            },
+            {
+                0.5, 0.5, Double.NaN
+            },
+            {
+                0.5, 0.5, Double.POSITIVE_INFINITY
+            }
+        };
+        for (final double[] arguments : refused)
+        {
+            assertThrows(IllegalArgumentException.class,
+                         () -> device.rumble(arguments[LOW], arguments[HIGH], arguments[SECONDS]),
+                         Arrays.toString(arguments));
+        }
+        device.rumble(0.0, 1.0, InputDevice.MAX_RUMBLE_SECONDS);
+        device.rumble(1.0, 0.0, 0.001);
+        device.stopRumble();
+        device.stopRumble();
+    }
+
+    /**
+     * A device without motors never rumbles and ignores the requests.
+     */
+    @Test
+    void testNoRumble()
+    {
+        Assumptions.assumeFalse(hasRumble(), "Motors");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+        step(inbox, state);
+
+        assertFalse(device.canRumble());
+        device.rumble(1.0, 1.0, 1.0);
+        device.stopRumble();
+        assertFalse(device.canRumble());
+    }
+
+    /**
+     * A device with motors rumbles as asked; a new rumble replaces the running one; both intensities at {@code 0} and
+     * {@link InputDevice#stopRumble()} stop it.
+     */
+    @Test
+    void testRumble()
+    {
+        Assumptions.assumeTrue(hasRumble(), "No motor");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+        step(inbox, state);
+
+        assertTrue(device.canRumble());
+        assertMotors(device, 0.0, 0.0, 0.0);
+        device.rumble(0.25, 0.75, 0.5);
+        assertMotors(device, 0.25, 0.75, 0.5);
+        device.rumble(1.0, 0.0, InputDevice.MAX_RUMBLE_SECONDS);
+        assertMotors(device, 1.0, 0.0, InputDevice.MAX_RUMBLE_SECONDS);
+        device.stopRumble();
+        assertMotors(device, 0.0, 0.0, 0.0);
+        device.rumble(0.0, 0.5, 0.2);
+        assertMotors(device, 0.0, 0.5, 0.2);
+        device.rumble(0.0, 0.0, 0.2);
+        assertMotors(device, 0.0, 0.0, 0.0);
+    }
+
+    /**
+     * Focus loss and detachment stop the rumble; the device still rumbles afterwards.
+     */
+    @Test
+    void testRumbleStopped()
+    {
+        Assumptions.assumeTrue(hasRumble(), "No motor");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+        step(inbox, state);
+
+        device.rumble(0.5, 0.5, 1.0);
+        assertMotors(device, 0.5, 0.5, 1.0);
+        focusLost(device);
+        step(inbox, state);
+        assertMotors(device, 0.0, 0.0, 0.0);
+
+        device.rumble(0.5, 0.5, 1.0);
+        assertMotors(device, 0.5, 0.5, 1.0);
+        device.detach();
+        assertMotors(device, 0.0, 0.0, 0.0);
+        assertTrue(device.canRumble());
+    }
+
+    /**
+     * A disconnected slot cannot rumble and ignores the requests; a connected one rumbles until its disconnection.
+     */
+    @Test
+    void testRumbleHotPlug()
+    {
+        Assumptions.assumeTrue(hasRumble() && hasConnection(), "No motor or no hot-plug");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createSlot(inbox, InputState.DEVICES - 1);
+        final InputState state = state();
+        device.attach(state);
+
+        assertFalse(device.canRumble());
+        device.rumble(0.5, 0.5, 1.0);
+        assertMotors(device, 0.0, 0.0, 0.0);
+
+        connect(device);
+        step(inbox, state);
+        assertTrue(device.canRumble());
+        device.rumble(0.5, 0.5, 1.0);
+        assertMotors(device, 0.5, 0.5, 1.0);
+
+        disconnect(device);
+        step(inbox, state);
+        assertFalse(device.canRumble());
+        assertMotors(device, 0.0, 0.0, 0.0);
+        device.rumble(0.5, 0.5, 1.0);
+        assertMotors(device, 0.0, 0.0, 0.0);
     }
 }

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.reef;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
@@ -26,8 +27,8 @@ import com.b3dgs.lionengine.showcase.GameText;
  * lives in the left margin; and the messages of the round in a band across the maze: ready, cleared, paused, over.
  *
  * <p>
- * The display does not shake with the camera. Every label is a constant, and the numbers are written into a reused
- * buffer, so drawing allocates nothing.
+ * The display does not shake with the camera. Every label is a text in the language of the player (ADR-0204), read
+ * from the strings each frame, and the numbers are written into a reused buffer, so drawing allocates nothing.
  * </p>
  */
 final class Hud
@@ -64,32 +65,34 @@ final class Hud
     private static final int HINT_Y = 198;
     /** Scale of the large message. */
     private static final int MESSAGE_SCALE = 3;
-    /** Label of player 1. */
-    private static final String P1 = "1UP ";
-    /** Label of player 2. */
-    private static final String P2 = "2UP ";
-    /** Label of the level. */
-    private static final String LEVEL = "LV ";
-    /** Message at the start. */
-    private static final String READY = "READY!";
-    /** Message of a cleared maze. */
-    private static final String CLEAR = "MAZE CLEAR!";
-    /** Message of the puffer of the computer caught for good. */
-    private static final String CAUGHT = "PUFF CAUGHT!";
-    /** Message of a game over. */
-    private static final String OVER = "GAME OVER";
-    /** Message of the puffer of the computer escaping. */
-    private static final String ESCAPED = "THE PUFF ESCAPED";
-    /** Hint of a game over. */
-    private static final String BACK = "ENTER OR ESC: MENU";
-    /** Message of a pause. */
-    private static final String PAUSED = "PAUSED";
-    /** Hint of a pause. */
-    private static final String RESUME = "P: RESUME   ESC: MENU";
-    /** Hint at the start, for the puffers. */
-    private static final String EAT = "EAT EVERY PEARL!";
-    /** Hint at the start, for the jellies. */
-    private static final String HUNT = "CATCH THE PUFF!";
+    /** Key of the label of player 1. */
+    private static final String P1 = "hud.p1";
+    /** Key of the label of player 2. */
+    private static final String P2 = "hud.p2";
+    /** Key of the label of the level. */
+    private static final String LEVEL = "hud.level";
+    /** Key of the message at the start. */
+    private static final String READY = "hud.ready";
+    /** Key of the message of a cleared maze. */
+    private static final String CLEAR = "hud.clear";
+    /** Key of the message of the puffer of the computer caught for good. */
+    private static final String CAUGHT = "hud.caught";
+    /** Key of the message of a game over. */
+    private static final String OVER = "hud.over";
+    /** Key of the message of the puffer of the computer escaping. */
+    private static final String ESCAPED = "hud.escaped";
+    /** Key of the hint of a game over. */
+    private static final String BACK = "hud.back";
+    /** Key of the message of a pause. */
+    private static final String PAUSED = "hud.paused";
+    /** Key of the hint of a pause. */
+    private static final String RESUME = "hud.resume";
+    /** Key of the hint at the start, for the puffers. */
+    private static final String EAT = "hud.eat";
+    /** Key of the hint at the start, for the jellies. */
+    private static final String HUNT = "hud.hunt";
+    /** Separator of a label and its number. */
+    private static final char SPACE = ' ';
     /** Capacity of the number buffer. */
     private static final int CAPACITY = 16;
 
@@ -99,6 +102,8 @@ final class Hud
     private final CommandBuffer commands;
     /** Text drawer. */
     private final GameText text;
+    /** The texts of the game. */
+    private final GameStrings strings;
     /** Buffer of a label and a number. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
 
@@ -111,6 +116,7 @@ final class Hud
     {
         assets = game.getAssets();
         text = game.getText();
+        strings = game.getStrings();
         commands = game.getCommands();
     }
 
@@ -161,7 +167,7 @@ final class Hud
         }
         else if (state == RoundState.CLEARED)
         {
-            message(round.isReverse() ? CAUGHT : CLEAR, round.getMaze().getName(), MenuScene.GOLD);
+            message(round.isReverse() ? CAUGHT : CLEAR, round.getMaze().getKey(), MenuScene.GOLD);
         }
         else if (state == RoundState.OVER)
         {
@@ -172,15 +178,15 @@ final class Hud
     /**
      * Draws a message in a band across the maze.
      *
-     * @param line The large line.
-     * @param hint The small line below it.
+     * @param line The key of the text of the large line.
+     * @param hint The key of the text of the small line below it.
      * @param color The color of the large line.
      */
     private void message(String line, String hint, int color)
     {
         band(MESSAGE_Y, MESSAGE_HEIGHT);
-        text.drawCentered(line, Game.WIDTH / 2.0, LINE_Y, MESSAGE_SCALE, color);
-        text.drawCentered(hint, Game.WIDTH / 2.0, HINT_Y, 1, MenuScene.WHITE);
+        text.drawCentered(strings.get(line), Game.WIDTH / 2.0, LINE_Y, MESSAGE_SCALE, color);
+        text.drawCentered(strings.get(hint), Game.WIDTH / 2.0, HINT_Y, 1, MenuScene.WHITE);
     }
 
     /**
@@ -203,13 +209,13 @@ final class Hud
     /**
      * Writes a label followed by a number into the reused buffer.
      *
-     * @param label The label.
+     * @param label The key of the text of the label.
      * @param value The number.
      * @return The buffer.
      */
     private StringBuilder label(String label, int value)
     {
         buffer.setLength(0);
-        return buffer.append(label).append(value);
+        return buffer.append(strings.get(label)).append(SPACE).append(value);
     }
 }

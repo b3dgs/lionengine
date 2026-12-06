@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
+import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
@@ -102,7 +103,7 @@ public final class Game extends ShowcaseGame
      *
      * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
-     * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
+     * @param resources The resources serving the game files under their keys, such as {@code fonts/proportional.fnt}.
      * @param clock The clock of the loop.
      * @param log The log of the game.
      * @return The game.
@@ -122,7 +123,7 @@ public final class Game extends ShowcaseGame
      *
      * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
-     * @param resources The resources serving the files of the game under their keys, such as {@code images/font.png}.
+     * @param resources The resources serving the game files under their keys, such as {@code fonts/proportional.fnt}.
      * @param clock The clock of the loop.
      * @param log The log of the game.
      * @param seed The seed of the waves.
@@ -165,7 +166,7 @@ public final class Game extends ShowcaseGame
      */
     private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
     {
-        super(platform, renderer, COMMANDS, clock, log);
+        super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
@@ -187,8 +188,20 @@ public final class Game extends ShowcaseGame
     }
 
     /**
+     * Adds the built-in device to the rumble: on Android, the vibrator of the phone.
+     *
+     * @param device The built-in device.
+     */
+    @Override
+    public void attachBuiltIn(InputDevice device)
+    {
+        controls.getRumbles().add(device);
+    }
+
+    /**
      * Attaches the first gamepad slot to the player: its left stick or its pad moves the moth, its button {@code A}
-     * fires, and it drives the menu; a gamepad plugged in later simply starts to play (ADR-0138).
+     * fires, and it drives the menu; a gamepad plugged in later simply starts to play (ADR-0138). The slot also
+     * rumbles.
      *
      * @param slots The gamepad slots, in order; the first one plays, the others are left unattached.
      */
@@ -198,6 +211,7 @@ public final class Game extends ShowcaseGame
         if (!slots.isEmpty())
         {
             slots.get(0).attach(getInput());
+            controls.getRumbles().add(slots.get(0));
         }
     }
 
@@ -212,6 +226,7 @@ public final class Game extends ShowcaseGame
     public void keepSettings(SaveStore store)
     {
         keep(store, NAME, settings);
+        applyRumble();
     }
 
     /**
@@ -220,6 +235,24 @@ public final class Game extends ShowcaseGame
     void applyVolumes()
     {
         sounds.setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Applies the rumble option of the settings.
+     */
+    void applyRumble()
+    {
+        controls.getRumbles().setEnabled(settings.isRumble());
+    }
+
+    /**
+     * Returns the rumble.
+     *
+     * @return The rumble.
+     */
+    Rumbles getRumbles()
+    {
+        return controls.getRumbles();
     }
 
     /**

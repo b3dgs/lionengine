@@ -1,0 +1,17 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "en",
+  "comment": "The texts of Star Moth in English (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.shields": "SHIELDS",
+    "menu.best": "BEST {0}",
+    "hud.power": "POWER",
+    "hud.score": "SCORE",
+    "hud.ready": "GET READY",
+    "hud.paused": "PAUSED",
+    "hud.crossed": "NEBULA CROSSED",
+    "hud.lost": "MOTH DOWN",
+    "hud.prompt": "PRESS ENTER OR CLICK"
+  }
+}

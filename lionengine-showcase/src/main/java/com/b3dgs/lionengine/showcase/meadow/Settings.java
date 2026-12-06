@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.meadow;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.SettingsContent;
 import com.b3dgs.lionengine.showcase.SettingsReader;
@@ -53,6 +54,8 @@ final class Settings implements SettingsContent
     private static final String MEMBER_MUSIC = "music";
     /** Member of the settings file: the effects volume. */
     private static final String MEMBER_EFFECTS = "effects";
+    /** Member of the settings file: the rumble. */
+    private static final String MEMBER_RUMBLE = "rumble";
     /** Member of the settings file: the keys, by slot. */
     private static final String MEMBER_KEYS = "keys";
     /** Labels of the numbers, so that the menu allocates nothing. */
@@ -100,6 +103,8 @@ final class Settings implements SettingsContent
     private int music = DEFAULT_MUSIC;
     /** Effects volume. */
     private int effects = DEFAULT_EFFECTS;
+    /** {@code true} if the device rumbles on a hit. */
+    private boolean rumble = true;
 
     /**
      * Creates the default settings.
@@ -119,7 +124,9 @@ final class Settings implements SettingsContent
               .name(MEMBER_MUSIC)
               .value(music)
               .name(MEMBER_EFFECTS)
-              .value(effects);
+              .value(effects)
+              .name(MEMBER_RUMBLE)
+              .value(rumble);
         keys.write(writer, MEMBER_KEYS);
     }
 
@@ -130,6 +137,7 @@ final class Settings implements SettingsContent
         health = reader.getInt(MEMBER_HEALTH, health, 1, Tuning.MAX_HEALTH);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
+        rumble = reader.getBoolean(MEMBER_RUMBLE, rumble);
         keys.read(reader, MEMBER_KEYS);
     }
 
@@ -171,6 +179,34 @@ final class Settings implements SettingsContent
     void cycleEffects(int step)
     {
         effects = cycle(effects, step, 0, MAX_VOLUME);
+    }
+
+    /**
+     * Turns the rumble on or off.
+     */
+    void toggleRumble()
+    {
+        rumble = !rumble;
+    }
+
+    /**
+     * Tells whether the device rumbles on a hit.
+     *
+     * @return {@code true} if the rumble is on.
+     */
+    boolean isRumble()
+    {
+        return rumble;
+    }
+
+    /**
+     * Returns the key of the text of the rumble option (ADR-0204).
+     *
+     * @return {@value DisplayOptions#KEY_ON} or {@value DisplayOptions#KEY_OFF}.
+     */
+    String getRumbleKey()
+    {
+        return rumble ? DisplayOptions.KEY_ON : DisplayOptions.KEY_OFF;
     }
 
     /**

@@ -556,7 +556,7 @@ final class GameTest
         tap(Key.ESCAPE);
         assertEquals(MenuScene.OPTIONS, menu.getPage());
         assertEquals("CRT", menu.getChosen());
-        tap(Key.DOWN, 2);
+        tap(Key.DOWN, 3);
         assertEquals("BACK", menu.getChosen());
         tap(Key.ENTER);
         assertEquals(MenuScene.MAIN, menu.getPage());
@@ -573,7 +573,7 @@ final class GameTest
         final MenuScene menu = menu();
         final MenuInput input = game.getControls().getInput();
         openOptions();
-        tap(Key.DOWN, 9);
+        tap(Key.DOWN, 10);
         assertEquals("KEYS", menu.getChosen());
         tap(Key.ENTER);
         assertEquals(MenuScene.KEYS, menu.getPage());
@@ -626,8 +626,8 @@ final class GameTest
         openOptions();
         tap(Key.DOWN, 4);
         assertEquals("DISPLAY", menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(), menu.getValue(4));
-        assertEquals(game.getDisplay().getResolutionLabel(), menu.getValue(5));
+        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(4));
+        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(5));
 
         tap(Key.RIGHT);
         assertFalse(menu.isActive(5));
@@ -662,7 +662,7 @@ final class GameTest
         tap(PointerButton.LEFT);
         assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, game.getSettings().getFoes());
 
-        point(CENTER_X, FIRST_Y + ROW * 10 + ROW / 2.0);
+        point(CENTER_X, FIRST_Y + ROW * 11 + ROW / 2.0);
         assertEquals("BACK", menu().getChosen());
         tap(PointerButton.LEFT);
         assertEquals(MenuScene.MAIN, menu().getPage());
@@ -701,7 +701,7 @@ final class GameTest
         }
 
         assertEquals(MenuScene.OPTIONS, menu.getPage());
-        assertEquals(10, menu.size());
+        assertEquals(11, menu.size());
         for (int i = 0; i < menu.size(); i++)
         {
             assertNotEquals("CRT", menu.getLabel(i));

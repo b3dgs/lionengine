@@ -24,7 +24,7 @@ import java.util.Arrays;
 enum Page
 {
     /** The main page: who plays, the maze, and the start. */
-    MAIN("A LIONENGINE SHOWCASE",
+    MAIN("page.main",
          Option.PLAYERS,
          Option.SIDE,
          Option.JELLIES,
@@ -33,7 +33,7 @@ enum Page
          Option.OPTIONS,
          Option.QUIT),
     /** The options: difficulty, lives, display and sound. */
-    OPTIONS("OPTIONS",
+    OPTIONS("page.options",
             Option.DIFFICULTY,
             Option.LIVES,
             Option.DISPLAY,
@@ -41,10 +41,11 @@ enum Page
             Option.MUSIC,
             Option.EFFECTS,
             Option.CRT,
+            Option.LANGUAGE,
             Option.KEYS,
             Option.BACK),
     /** The standard CRT: on or off, and its four parameters. */
-    CRT("CRT",
+    CRT("page.crt",
         Option.CRT_ON,
         Option.SCANLINE,
         Option.MASK,
@@ -52,7 +53,7 @@ enum Page
         Option.VIGNETTE,
         Option.BACK),
     /** The keys of the players. */
-    KEYS("KEYS",
+    KEYS("page.keys",
          Option.P1_UP,
          Option.P1_LEFT,
          Option.P1_DOWN,
@@ -63,7 +64,7 @@ enum Page
          Option.P2_RIGHT,
          Option.BACK);
 
-    /** Heading shown under the title. */
+    /** Key of the text of the heading shown under the title. */
     private final String heading;
     /** Options, in their order on screen. */
     private final Option[] options;
@@ -71,7 +72,7 @@ enum Page
     /**
      * Creates a page.
      *
-     * @param heading The heading shown under the title.
+     * @param heading The key of the text of the heading shown under the title.
      * @param options The options, in their order on screen.
      */
     Page(String heading, Option... options)
@@ -81,13 +82,14 @@ enum Page
     }
 
     /**
-     * Returns the heading shown under the title.
+     * Returns the heading shown under the title, in the language of the player.
      *
+     * @param game The game.
      * @return The heading.
      */
-    String getHeading()
+    String getHeading(Game game)
     {
-        return heading;
+        return game.getStrings().get(heading);
     }
 
     /**

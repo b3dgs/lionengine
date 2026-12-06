@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
@@ -114,26 +115,28 @@ final class Hud
     private static final int SPENT = 0xFF803028;
     /** Color of the mark of the endurance to regain. */
     private static final int MARK = 0xFFE4DCC4;
-    /** Text of a soldier out of breath. */
-    private static final String BREATH = "OUT OF BREATH";
-    /** Message of the start. */
-    private static final String READY = "GET READY";
-    /** Start of the line under the message of the start. */
-    private static final String SLAY = "SLAY ";
-    /** End of the line under the message of the start. */
-    private static final String MONSTERS = " MONSTERS";
-    /** Message of a pause. */
-    private static final String PAUSED = "PAUSED";
-    /** Message of a hunt won. */
-    private static final String CLEANSED = "THE HOLLOW IS CLEANSED";
-    /** Message of a hunt lost. */
-    private static final String FALLEN = "YOU DIED";
-    /** Start of the line under the message of a hunt over. */
-    private static final String SLAIN = "SLAIN ";
-    /** Middle of the line under the message of a hunt over. */
-    private static final String GOLD = "   GOLD ";
-    /** Prompt of a hunt over. */
-    private static final String PROMPT = "PRESS ENTER OR CLICK";
+    /** Key of the text of a soldier out of breath. */
+    private static final String BREATH = "hud.breath";
+    /** Key of the message of the start. */
+    private static final String READY = "hud.ready";
+    /** Key of the plural line under the message of the start: the monsters to slay are {@code {n}}. */
+    private static final String SLAY = "hud.slay";
+    /** Key of the message of a pause. */
+    private static final String PAUSED = "hud.paused";
+    /** Key of the message of a hunt won. */
+    private static final String CLEANSED = "hud.cleansed";
+    /** Key of the message of a hunt lost. */
+    private static final String FALLEN = "hud.fallen";
+    /** Key of the label of the monsters slain, under the message of a hunt over. */
+    private static final String SLAIN = "hud.slain";
+    /** Key of the label of the gold, under the message of a hunt over. */
+    private static final String GOLD = "hud.gold";
+    /** Key of the prompt of a hunt over. */
+    private static final String PROMPT = "hud.prompt";
+    /** Separator of a label and its number. */
+    private static final char SPACE = ' ';
+    /** Separator of the monsters slain and the gold. */
+    private static final String GAP = "   ";
     /** Capacity of the text buffer. */
     private static final int CAPACITY = 32;
 
@@ -143,6 +146,8 @@ final class Hud
     private final CommandBuffer commands;
     /** The text. */
     private final GameText text;
+    /** The texts of the game, in the language of the player. */
+    private final GameStrings strings;
     /** The text buffer. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
 
@@ -156,6 +161,7 @@ final class Hud
         assets = game.getAssets();
         commands = game.getCommands();
         text = game.getText();
+        strings = game.getStrings();
     }
 
     /**
@@ -180,7 +186,7 @@ final class Hud
         {
             final double mark = INSIDE_X + GAUGE_WIDTH * Tuning.RECOVERED / Tuning.MAX_ENDURANCE;
             bar(mark, ENDURANCE_INSIDE_Y, 1.0, GAUGE_HEIGHT, MARK);
-            text.draw(BREATH, VALUE_X, ENDURANCE_INSIDE_Y, 1, lit ? MenuScene.BLOOD : MenuScene.ASH);
+            text.draw(strings.get(BREATH), VALUE_X, ENDURANCE_INSIDE_Y, 1, lit ? MenuScene.BLOOD : MenuScene.ASH);
         }
         icon(CLOCK, CLOCK_X, TOP_Y);
         text.drawTime(stage.getTime(), TIME_X, TEXT_Y, 1, MenuScene.BONE);
@@ -195,7 +201,7 @@ final class Hud
             text.drawNumber(i + 1, BELT_X + (double) i * BELT_CELL, BELT_Y, 1, MenuScene.ASH);
         }
         text.drawCentered(stage.getNotice(), Game.WIDTH / 2.0, NOTICE_Y, 1, MenuScene.EMBER);
-        renderAmmo(stage.getBag(), soldier);
+        renderAmmo(stage.getBag(), soldier, stage.getItems());
         renderMessage(stage, paused);
     }
 
@@ -204,15 +210,16 @@ final class Hud
      *
      * @param bag The bag of the soldier.
      * @param soldier The soldier.
+     * @param items The names of the items.
      */
-    private void renderAmmo(Bag bag, Soldier soldier)
+    private void renderAmmo(Bag bag, Soldier soldier, ItemTexts items)
     {
         final ItemDefinition ammo = bag.getAmmo();
         if (ammo != null)
         {
             final int left = bag.getAmmoCount();
             buffer.setLength(0);
-            buffer.append(ammo.getName()).append(' ').append(left);
+            buffer.append(items.getName(ammo)).append(SPACE).append(left);
             text.draw(buffer, GAUGE_X, AMMO_Y, 1, left > 0 ? MenuScene.BONE : MenuScene.BLOOD);
             final double loading = soldier.getLoading();
             if (loading < 1.0)
@@ -235,25 +242,26 @@ final class Hud
         if (stage.isOver())
         {
             final boolean won = phase == Phase.CLEANSED;
-            text.drawCentered(won ? CLEANSED : FALLEN, center, MESSAGE_Y, MESSAGE_SCALE,
+            text.drawCentered(strings.get(won ? CLEANSED : FALLEN), center, MESSAGE_Y, MESSAGE_SCALE,
                               won ? MenuScene.EMBER : MenuScene.BLOOD);
             buffer.setLength(0);
-            buffer.append(SLAIN).append(stage.getKills()).append(GOLD).append(stage.getBag().getGold());
+            buffer.append(strings.get(SLAIN)).append(SPACE).append(stage.getKills()).append(GAP);
+            buffer.append(strings.get(GOLD)).append(SPACE).append(stage.getBag().getGold());
             text.drawCentered(buffer, center, DETAIL_Y, 1, MenuScene.BONE);
             if (stage.getPhaseTime() >= Tuning.OVER_TIME)
             {
-                text.drawCentered(PROMPT, center, PROMPT_Y, 1, MenuScene.ASH);
+                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, MenuScene.ASH);
             }
         }
         else if (paused)
         {
-            text.drawCentered(PAUSED, center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.BONE);
+            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.BONE);
         }
         else if (phase == Phase.READY)
         {
-            text.drawCentered(READY, center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.EMBER);
+            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.EMBER);
             buffer.setLength(0);
-            buffer.append(SLAY).append(stage.getTarget()).append(MONSTERS);
+            strings.getTable().appendPlural(buffer, SLAY, stage.getTarget());
             text.drawCentered(buffer, center, DETAIL_Y, 1, MenuScene.BONE);
         }
     }

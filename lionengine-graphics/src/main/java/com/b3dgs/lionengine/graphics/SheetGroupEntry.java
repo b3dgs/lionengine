@@ -81,9 +81,9 @@ final class SheetGroupEntry
      * @param grid The grid.
      * @param pivotX The horizontal pivot in pixels, finite.
      * @param pivotY The vertical pivot in pixels, finite.
-     * @param definition The definition of the sheet, which checks the image size before the sheet is created and gives
-     *            its animations and templates; {@code null} for a sheet added in code, without check, animation or
-     *            template.
+     * @param definition The content of the file of the sheet, which checks the image size before the sheet is created
+     *            and gives its animations and templates; {@code null} for a sheet added in code, without check,
+     *            animation or template.
      * @return The sheet.
      * @throws IllegalArgumentException If an argument is {@code null}, a pivot is not finite, or the grid does not fit
      *             in the image.
@@ -94,7 +94,7 @@ final class SheetGroupEntry
                     SheetGrid grid,
                     double pivotX,
                     double pivotY,
-                    SheetDefinition definition)
+                    SheetContent definition)
     {
         ImageCache.checkNotNull(id, NAME_ID);
         ImageCache.checkNotNull(image, "Image");

@@ -43,7 +43,7 @@ final class CrtMenuTest
     /** Duration of a frame, in nanoseconds: one update step per frame. */
     private static final long FRAME = 16_666_667L;
     /** Number of rows of the options page before the CRT row. */
-    private static final int BEFORE_CRT = 6;
+    private static final int BEFORE_CRT = 7;
     /** Page of the keys. */
     private static final int KEYS = 2;
     /** Page of the CRT. */
@@ -135,7 +135,7 @@ final class CrtMenuTest
     }
 
     /**
-     * Without the CRT the options page has no CRT row: the sixth row down leads to the keys.
+     * Without the CRT the options page has no CRT row: the language takes its row, and the next one leads to the keys.
      */
     @Test
     void testNotOffered()
@@ -144,7 +144,7 @@ final class CrtMenuTest
         frames(2);
         openOptions();
 
-        tap(Key.DOWN, BEFORE_CRT);
+        tap(Key.DOWN, BEFORE_CRT + 1);
         tap(Key.ENTER, 1);
 
         assertEquals(KEYS, menu().getPage());

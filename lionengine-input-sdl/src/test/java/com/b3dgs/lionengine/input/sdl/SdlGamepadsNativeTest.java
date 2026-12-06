@@ -32,6 +32,7 @@ import com.sun.management.ThreadMXBean;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -67,21 +68,30 @@ final class SdlGamepadsNativeTest
     }
 
     /**
-     * Returns the gamepad thread.
+     * Returns the gamepad thread once it is the only one alive: the thread of an adapter refused by an earlier test
+     * ends just after the refusal, and its allocation counter reads {@code -1} once it ended.
      *
+     * @param rig The rig.
      * @return The thread.
-     * @throws AssertionError If it does not run.
+     * @throws AssertionError If no gamepad thread or several run.
      */
-    private static Thread findGamepadThread()
+    private static Thread findGamepadThread(GamepadRig rig)
     {
-        for (final Thread thread : Thread.getAllStackTraces().keySet())
+        final Thread[] found = new Thread[1];
+        assertTrue(rig.await(() ->
         {
-            if (SdlGamepads.THREAD_NAME.equals(thread.getName()))
+            int alive = 0;
+            for (final Thread thread : Thread.getAllStackTraces().keySet())
             {
-                return thread;
+                if (SdlGamepads.THREAD_NAME.equals(thread.getName()) && thread.isAlive())
+                {
+                    found[0] = thread;
+                    alive++;
+                }
             }
-        }
-        throw new AssertionError("No gamepad thread");
+            return alive == 1;
+        }), "One gamepad thread");
+        return found[0];
     }
 
     /**
@@ -105,6 +115,38 @@ final class SdlGamepadsNativeTest
             {
                 rig.frame();
             }
+        }
+    }
+
+    /**
+     * A virtual gamepad has motors: the slot rumbles them as asked, SDL stops them at the end of the duration, and a
+     * focus loss and the detachment stop them (REQ-IN-007, ADR-0202).
+     */
+    @Test
+    void testRumble()
+    {
+        final GamepadRig rig = new GamepadRig();
+        try (SdlGamepads gamepads = new SdlGamepads(rig.getPlatform(), rig.getInbox(), 1);
+             VirtualGamepad pad = new VirtualGamepad(NAME))
+        {
+            rig.attach(gamepads);
+            final InputDevice slot = gamepads.getSlot(1);
+            assertTrue(rig.await(slot::canRumble));
+
+            slot.rumble(1.0, 0.5, 0.2);
+            assertTrue(rig.await(() -> pad.getLow() == SdlSlot.FULL && pad.getHigh() == 32_768));
+            assertTrue(rig.await(() -> pad.getLow() == 0 && pad.getHigh() == 0), "Stopped at the end of the duration");
+
+            slot.rumble(0.5, 0.0, InputDevice.MAX_RUMBLE_SECONDS);
+            assertTrue(rig.await(() -> pad.getLow() == 32_768));
+            rig.getPlatform().post(PlatformEvent.Kind.FOCUS_LOST);
+            assertTrue(rig.await(() -> pad.getLow() == 0), "Stopped on focus loss");
+            rig.getPlatform().post(PlatformEvent.Kind.FOCUS_GAINED);
+
+            slot.rumble(0.0, 1.0, InputDevice.MAX_RUMBLE_SECONDS);
+            assertTrue(rig.await(() -> pad.getHigh() == SdlSlot.FULL));
+            slot.detach();
+            assertTrue(rig.await(() -> pad.getHigh() == 0), "Stopped at the detachment");
         }
     }
 
@@ -237,7 +279,10 @@ final class SdlGamepadsNativeTest
 
     /**
      * Once warmed up, the gamepad thread allocates nothing per event: the wait for an SDL event, its reading, the
-     * mapping and the posting to the slot (ADR-0030).
+     * mapping and the posting to the slot (ADR-0030). The test JVM of the module runs without escape analysis, so an
+     * object that only the C2 compiler would remove fails every run, not only the runs where it is not removed: the
+     * {@code MemorySegment} that the LWJGL bindings create per call on JDK 25 measured 80,000 bytes per round
+     * (ADR-0206).
      */
     @Test
     void testNoAllocationOnGamepadThread()
@@ -249,7 +294,8 @@ final class SdlGamepadsNativeTest
         {
             rig.attach(gamepads);
             assertTrue(rig.await(() -> gamepads.getSlot(1).isConnected()));
-            final long id = findGamepadThread().threadId();
+            final Thread thread = findGamepadThread(rig);
+            final long id = thread.threadId();
             long allocated = Long.MAX_VALUE;
             for (int round = 0; round < ROUNDS && allocated >= ALLOCATION_TOLERANCE; round++)
             {
@@ -258,7 +304,8 @@ final class SdlGamepadsNativeTest
                 allocated = bean.getThreadAllocatedBytes(id) - before;
             }
             final long measured = allocated;
-            assertTrue(measured < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + measured);
+            assertTrue(thread.isAlive(), "Gamepad thread measured to the end");
+            assertTrue(measured >= 0L && measured < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + measured);
         }
     }
 }

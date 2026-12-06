@@ -282,7 +282,7 @@ final class GameTest
         tap(Key.RIGHT);
         assertEquals(played, audio.getPlayed().size());
         assertEquals("", menu.getValue(MenuEntry.PLAY.ordinal()));
-        assertEquals(MenuEntry.PLAY.getLabel(), menu.getLabel(MenuEntry.PLAY.ordinal()));
+        assertEquals("PLAY", menu.getLabel(MenuEntry.PLAY.ordinal()));
 
         tap(Key.DOWN);
         tap(Key.RIGHT, 2);
@@ -320,8 +320,8 @@ final class GameTest
         final MenuScene menu = menu();
         tap(Key.DOWN, 2);
         assertEquals(MenuEntry.DISPLAY, menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(), menu.getValue(MenuEntry.DISPLAY.ordinal()));
-        assertEquals(game.getDisplay().getResolutionLabel(), menu.getValue(MenuEntry.RESOLUTION.ordinal()));
+        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(MenuEntry.DISPLAY.ordinal()));
+        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(MenuEntry.RESOLUTION.ordinal()));
 
         tap(Key.RIGHT);
         assertFalse(menu.isActive(MenuEntry.RESOLUTION.ordinal()));
@@ -369,7 +369,7 @@ final class GameTest
         assertEquals(MenuEntry.values().length - 1, menu.size());
         for (int i = 0; i < menu.size(); i++)
         {
-            assertNotEquals(MenuEntry.CRT.getLabel(), menu.getLabel(i));
+            assertNotEquals("CRT", menu.getLabel(i));
         }
         plain.close();
     }

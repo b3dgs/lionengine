@@ -7,10 +7,14 @@ Usage (from the repository root, Python 3 with Pillow, and ffmpeg with libvorbis
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/nebula/: images/*.png,
 sheets/*.json, sounds/*.wav and sounds/music.ogg. Everything is drawn or synthesized here, without third-party
 material and without generative image or audio model, so the assets share the license of the repository. The moth
-faces right, the drones face left. The drone is drawn with three exact body colors, which the template "wasp" of its
-sheet definition maps to the colors of the wasp: no anti-aliasing may blend them. The three background images repeat
-side by side. The 5 by 7 glyphs of the font come from the Neon Rally script of the same folder, given a dark outline
-here; the tone shapes come from the Pearl Puff script.
+faces right, the drones face left. The three background images repeat side by side. The 5 by 7 glyphs of the font come
+from the Neon Rally script of the same folder, given a dark outline here; the tone shapes come from the Pearl Puff
+script.
+
+The sprites are drawn part by part and lit from the top left by shading.py of the same folder: each part is a small
+volume that drops a shadow on the parts below it, in whole light levels. The drone is drawn with three exact body
+colors, which the template "wasp" of its sheet definition maps to the colors of the wasp: the template lists every
+light level of each of them, and no anti-aliasing may blend them.
 """
 import importlib.util
 import json
@@ -68,7 +72,12 @@ def load(name):
 
 RALLY = load("generate-assets.py")
 REEF = load("generate-reef-assets.py")
+SHADING = load("shading.py")
 note, sweep, mix, melody = REEF.note, REEF.sweep, REEF.mix, REEF.melody
+Lit = SHADING.Lit
+
+# The light of the nebula: pale and pink from the upper left, its shadows a deep violet.
+GLOW = SHADING.Light(glow=(255, 240, 255), dusk=(0.62, 0.56, 0.86))
 
 
 def sheet(columns, rows, width=CELL, height=CELL):
@@ -97,14 +106,37 @@ def outlined(image, color=OUTLINE):
     return result
 
 
+def haloed(image, color, reach=2, strength=0.5):
+    """Adds the light a bright thing throws around itself: a fading ring of a color on the transparent pixels within
+    a few pixels of the opaque ones."""
+    source = image.load()
+    result = image.copy()
+    pixels = result.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            if source[x, y][3] != 0:
+                continue
+            nearest = None
+            for dy in range(-reach, reach + 1):
+                for dx in range(-reach, reach + 1):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < image.width and 0 <= ny < image.height and source[nx, ny][3] != 0:
+                        distance = math.hypot(dx, dy)
+                        if nearest is None or distance < nearest:
+                            nearest = distance
+            if nearest is not None and nearest <= reach + 0.5:
+                pixels[x, y] = tuple(color[:3]) + (int(255 * strength * (1.0 - (nearest - 1.0) / (reach + 0.5))),)
+    return result
+
+
 def font():
-    """Font sheet: 16 columns by 4 rows of 8 by 10 cells, characters 32 to 95: white glyphs fading to a pale violet,
-    with a dark indigo outline."""
+    """Font sheet: 16 columns by 6 rows of 8 by 10 cells, the characters of the Neon Rally script: white glyphs fading
+    to a pale violet, deeper on their lower right edge, with a dark indigo outline that is darker under the glyph."""
     glyphs = RALLY.FONT
-    image = sheet(16, 4, 8, 10)
+    image = sheet(16, RALLY.FONT_ROWS, 8, 10)
     pixels = image.load()
-    for index in range(64):
-        rows = glyphs[chr(32 + index)].split(" ")
+    for index, character in enumerate(RALLY.CHARACTERS):
+        rows = glyphs[character].split(" ")
         lit = set()
         for y, row in enumerate(rows):
             for x, value in enumerate(row):
@@ -116,38 +148,62 @@ def font():
                 for dy in (-1, 0, 1, 2):
                     px, py = x + dx, y + dy
                     if (px, py) not in lit and 0 <= px < 8 and 0 <= py < 10:
-                        pixels[left + px, top + py] = OUTLINE
+                        under = (px, py - 1) in lit or (px, py - 2) in lit or (px - 1, py - 1) in lit
+                        pixels[left + px, top + py] = (12, 6, 30, 255) if under else (36, 24, 72, 255)
         for x, y in lit:
             level = 255 - (y - 1) * 7
+            if (x + 1, y) not in lit and (x, y + 1) not in lit:
+                level -= 24
+            elif (x - 1, y) not in lit and (x, y - 1) not in lit:
+                level = 255
             pixels[left + x, top + y] = (level, level, 255, 255)
     return image
 
 
 def nebula():
-    """Background: a deep violet sky with soft clouds of gas, repeating side by side."""
+    """Background: a deep violet sky with clouds of gas in violet, rose and teal, an amber one, their sides toward the
+    upper left bright as if lit from there and the others dim, with dark lanes of dust; it repeats side by side."""
     rng = random.Random(11)
     image = Image.new("RGB", (WIDTH, HEIGHT))
     pixels = image.load()
     clouds = [(rng.randint(1, 3), rng.uniform(0, 2 * math.pi), rng.uniform(0.008, 0.02), rng.uniform(0, 2 * math.pi))
               for _ in range(5)]
+
+    def density(x, y):
+        depth = y / HEIGHT
+        gas = 0.0
+        for waves, phase, pitch, shift in clouds:
+            gas += math.sin(2 * math.pi * waves * x / WIDTH + phase + 1.6 * math.sin(y * pitch + shift))
+        gas = gas / len(clouds) + 0.25 * math.sin(math.pi * depth) - 0.1
+        wisp = math.sin(2 * math.pi * 7 * x / WIDTH + 3.0 * math.sin(y / 17.0)) * \
+            math.sin(2 * math.pi * 4 * x / WIDTH - y / 23.0 + 1.3 * math.sin(2 * math.pi * 3 * x / WIDTH))
+        fine = math.sin(2 * math.pi * 19 * x / WIDTH + y / 6.0) * math.sin(y / 9.0 + 2 * math.pi * 5 * x / WIDTH)
+        return max(0.0, gas * (1.0 + 0.45 * wisp + 0.12 * fine))
+
+    field = [[density(x, y) for x in range(WIDTH)] for y in range(-4, HEIGHT)]
     for y in range(HEIGHT):
         depth = y / HEIGHT
         for x in range(WIDTH):
-            gas = 0.0
-            for waves, phase, pitch, shift in clouds:
-                gas += math.sin(2 * math.pi * waves * x / WIDTH + phase + 1.6 * math.sin(y * pitch + shift))
-            gas = max(0.0, gas / len(clouds) + 0.25 * math.sin(math.pi * depth) - 0.1)
+            gas = field[y + 4][x]
+            slope = gas - field[y][(x - 4) % WIDTH]
+            lit = max(0.0, slope) * 2.4
+            dim = max(0.0, -slope) * 1.3
             teal = max(0.0, math.sin(2 * math.pi * x / WIDTH + 4.0 * depth + 1.0)) * gas
+            amber = max(0.0, math.sin(2 * math.pi * x / WIDTH - 2.6 * depth + 3.6)) ** 3 * gas
+            dust = max(0.0, math.sin(2 * math.pi * 2 * x / WIDTH + 5.0 * depth + 0.7 * math.sin(y / 14.0)) - 0.86) * 5.0
             dither = ((x * 7 + y * 13) % 5 - 2) * 0.6
-            red = 10 + 22 * depth + 96 * gas + dither
-            green = 8 + 6 * depth + 30 * gas + 70 * teal + dither
-            blue = 30 + 26 * depth + 120 * gas + 40 * teal + dither
-            pixels[x, y] = (int(max(0, min(255, red))), int(max(0, min(255, green))), int(max(0, min(255, blue))))
+            red = 10 + 22 * depth + 104 * gas + 150 * lit * gas + 110 * amber - 60 * dim * gas + dither
+            green = 8 + 6 * depth + 30 * gas + 70 * teal + 120 * lit * gas + 50 * amber - 20 * dim * gas + dither
+            blue = 30 + 26 * depth + 124 * gas + 40 * teal + 110 * lit * gas - 30 * amber - 40 * dim * gas + dither
+            shade = 1.0 - min(0.55, dust * gas)
+            pixels[x, y] = (int(max(0, min(255, red * shade))), int(max(0, min(255, green * shade))),
+                            int(max(0, min(255, blue * shade))))
     return image
 
 
 def stars(seed, count, bright):
-    """A layer of stars on a transparent image, repeating side by side: dots, and crosses for the bright ones."""
+    """A layer of stars on a transparent image, repeating side by side: dots, crosses for the bright ones, and for a
+    few of those a larger star with long rays and a faint ring of its own color."""
     rng = random.Random(seed)
     image = Image.new("RGBA", (WIDTH, HEIGHT), CLEAR)
     pixels = image.load()
@@ -161,60 +217,102 @@ def stars(seed, count, bright):
             faint = color[:3] + (130,)
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 pixels[(x + dx) % WIDTH, (y + dy) % HEIGHT] = faint
+    for _ in range(7 if bright else 10):
+        x, y = rng.randrange(WIDTH), rng.randrange(4, HEIGHT - 4)
+        tint = rng.choice(((255, 240, 220), (190, 220, 255), (255, 200, 240), (200, 255, 240)))
+        if not bright:
+            pixels[x, y] = tint + (200,)
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                pixels[(x + dx) % WIDTH, y + dy] = tint + (70,)
+            continue
+        pixels[x, y] = (255, 255, 255, 255)
+        for step, alpha in ((1, 220), (2, 130), (3, 60)):
+            for dx, dy in ((-step, 0), (step, 0), (0, -step), (0, step)):
+                pixels[(x + dx) % WIDTH, y + dy] = tint + (alpha,)
+        for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            pixels[(x + dx) % WIDTH, y + dy] = tint + (70,)
     return image
 
 
 def moth(frame):
-    """The moth, 48 by 32, facing right: a cream body, two violet wings flapping, antennae and a cyan flame."""
-    image = Image.new("RGBA", (48, 32), CLEAR)
-    draw = ImageDraw.Draw(image)
+    """The moth, 48 by 32, facing right: a furry cream body in rings, a golden head, two violet wings flapping, lit
+    from the upper left, each with its veins and a golden eye spot, feathered antennae and a cyan flame that lights
+    the air behind it."""
+    cell = Lit(48, 32, GLOW, None)
     middle = 16
     spread = (13, 10, 6, 10)[frame]
-    for side in (-1, 1):
+    for side in (1, -1):
         tip = middle + side * spread
+        draw = cell.part(cast=0, shift=-1 if side == 1 else 0, depth=3)
         draw.polygon([(31, middle + side * 2), (20, tip), (11, tip - side * 2), (14, middle + side * 2)], fill=WING)
+        draw = cell.paint()
         draw.polygon([(29, middle + side * 3), (21, tip - side * 2), (15, tip - side * 3), (17, middle + side * 3)],
                      fill=WING_LIGHT)
         draw.line([(14, middle + side * 2), (11, tip - side * 2)], fill=WING_DARK)
+        draw.line([(26, middle + side * 3), (19, tip - side * 2)], fill=WING)
+        draw.line([(22, middle + side * 3), (16, tip - side * 3)], fill=WING)
+        draw = cell.flat()
         draw.point((20, tip - side * 3), fill=GOLD)
+        draw.point((19, tip - side * 3), fill=AMBER)
+        draw.point((20, tip - side * 4), fill=WING_DARK)
+    draw = cell.part(cast=1)
     draw.ellipse([13, middle - 4, 36, middle + 3], fill=CREAM)
-    draw.ellipse([30, middle - 5, 40, middle + 4], fill=GOLD)
+    draw = cell.paint()
     draw.line([(16, middle + 2), (30, middle + 2)], fill=AMBER)
+    cell.shift([(x, y) for x in (18, 22, 26) for y in range(middle - 3, middle + 2)], -1)
+    draw = cell.part(cast=1)
+    draw.ellipse([30, middle - 5, 40, middle + 4], fill=GOLD)
+    draw = cell.flat()
     draw.rectangle([36, middle - 2, 37, middle - 1], fill=OUTLINE)
     draw.point((37, middle - 2), fill=WHITE)
     draw.line([(38, middle - 4), (43, middle - 8)], fill=CREAM)
     draw.line([(38, middle + 3), (43, middle + 7)], fill=CREAM)
-    image = outlined(image)
-    draw = ImageDraw.Draw(image)
-    flame = (9, 12, 9, 6)[frame]
-    draw.polygon([(12, middle - 2), (12 - flame, middle), (12, middle + 1)], fill=CYAN)
-    draw.line([(12, middle - 1), (12 - flame // 2, middle - 1)], fill=WHITE)
-    return image
+    draw.point([(41, middle - 8), (42, middle - 9), (41, middle + 7), (42, middle + 8)], fill=GOLD)
+    cell.outline(OUTLINE)
+    image = cell.image()
+    flame = Image.new("RGBA", (48, 32), CLEAR)
+    draw = ImageDraw.Draw(flame)
+    length = (9, 12, 9, 6)[frame]
+    draw.polygon([(12, middle - 2), (12 - length, middle), (12, middle + 1)], fill=CYAN)
+    draw.line([(12, middle - 1), (12 - length // 2, middle - 1)], fill=WHITE)
+    draw.point((12 - length + 1, middle), fill=(60, 150, 240, 255))
+    flame = haloed(flame, (90, 190, 255), 2, 0.42)
+    flame.alpha_composite(image)
+    return flame
 
 
 def drone(frame):
-    """A drone, 32 by 32, facing left: a round shell of three exact colors, a glowing eye and two fins beating."""
-    image = Image.new("RGBA", (CELL, CELL), CLEAR)
-    draw = ImageDraw.Draw(image)
+    """A drone, 32 by 32, facing left: a round shell lit from the upper left, a glowing eye and two fins beating. Its
+    shell has three colors, each in the shades of the light: the template of the sheet maps every one of them."""
+    cell = Lit(CELL, CELL, GLOW, None, selout=0)
     lift = (6, 4, 2, 4)[frame]
-    for side in (-1, 1):
+    for side in (1, -1):
+        draw = cell.part(cast=0, depth=2, shift=-1 if side == 1 else 0)
         draw.polygon([(17, 16 + side * 5), (27, 16 + side * (6 + lift)), (22, 16 + side * 4)], fill=TEAL_DARK)
+    draw = cell.part(cast=0, depth=1.5)
+    draw.rectangle([24, 15, 27, 16], fill=TEAL_DARK)
+    draw = cell.part(cast=1)
     draw.ellipse([6, 8, 25, 23], fill=TEAL)
+    draw = cell.paint()
     draw.chord([6, 8, 25, 23], 20, 160, fill=TEAL_DARK)
     draw.arc([8, 9, 23, 20], 190, 300, fill=TEAL_LIGHT)
     draw.line([(10, 12), (14, 10)], fill=TEAL_LIGHT)
+    draw.line([(18, 9), (18, 22)], fill=TEAL_DARK)
+    draw.point([(21, 12), (21, 19)], fill=TEAL_LIGHT)
+    draw = cell.flat()
     draw.ellipse([8, 13, 14, 19], fill=OUTLINE)
     draw.ellipse([9, 14, 13, 18], fill=GOLD)
+    draw.point([(12, 17), (13, 16), (12, 18)], fill=AMBER)
     draw.point((10, 15), fill=WHITE)
-    draw.rectangle([24, 15, 27, 16], fill=TEAL_DARK)
-    return outlined(image)
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def rock(radius, seed):
-    """A rock in a cell of 64 by 64: an uneven outline, a light side, a dark side and craters."""
+    """A rock in a cell of 64 by 64: an uneven outline, a rough face lit from the upper left and dark on the other
+    side, with a ridge, cracks and craters whose far rim catches the light."""
     rng = random.Random(seed)
-    image = Image.new("RGBA", (64, 64), CLEAR)
-    draw = ImageDraw.Draw(image)
+    cell = Lit(64, 64, GLOW, None)
     corners = 11
     points, lights = [], []
     for i in range(corners):
@@ -222,82 +320,154 @@ def rock(radius, seed):
         reach = radius * rng.uniform(0.78, 1.0)
         points.append((32 + reach * math.cos(angle), 32 + reach * math.sin(angle)))
         lights.append((30 + reach * 0.72 * math.cos(angle), 29 + reach * 0.72 * math.sin(angle)))
-    draw.polygon(points, fill=STONE_DARK)
-    draw.polygon(lights, fill=STONE)
-    draw.polygon([(30 + (x - 30) * 0.5 - radius * 0.2, 29 + (y - 29) * 0.5 - radius * 0.2) for x, y in lights],
-                 fill=STONE_LIGHT)
+    draw = cell.part(cast=0, depth=max(3.0, radius * 0.5))
+    draw.polygon(points, fill=STONE)
+    mask = Image.new("L", (64, 64), 0)
+    ImageDraw.Draw(mask).polygon(lights, fill=255)
+    ImageDraw.Draw(mask).polygon([(30 + (x - 30) * 0.5 - radius * 0.2, 29 + (y - 29) * 0.5 - radius * 0.2)
+                                  for x, y in lights], fill=128)
+    plateau = mask.load()
+    cell.shade(lambda x, y: plateau[x, y] == 128, 1)
+    cell.shade(lambda x, y: plateau[x, y] == 0 and x + y > 66, -1)
+    cell.grain(seed * 31, 0.10, down=3, up=2)
     for _ in range(max(2, int(radius / 5))):
         angle, reach = rng.uniform(0, 2 * math.pi), rng.uniform(0.1, 0.6) * radius
         x, y = 32 + reach * math.cos(angle), 32 + reach * math.sin(angle)
         size = rng.uniform(1.0, radius / 7)
+        draw = cell.paint()
         draw.ellipse([x - size, y - size, x + size, y + size], fill=STONE_DARK)
         draw.arc([x - size, y - size, x + size, y + size], 20, 160, fill=STONE_LIGHT)
-    return outlined(image)
+        cell.shift([(int(x - size * 0.7), int(y - size * 0.7))], -1)
+    if radius > 20:
+        for crack in ([(22, 40), (27, 44), (26, 50), (30, 53)], [(40, 16), (43, 21), (48, 22)]):
+            draw = cell.paint()
+            draw.line(crack, fill=STONE_DARK)
+            cell.shift([(x + 1, y + 1) for x, y in crack], 1)
+    cell.outline(OUTLINE)
+    return cell.image()
+
+
+def blob(draw, x, y, size, color, light):
+    """A ball of fire or smoke: its color, lighter on its upper left."""
+    draw.ellipse([x - size, y - size, x + size, y + size], fill=color)
+    if size >= 1.5:
+        draw.ellipse([x - size, y - size, x + size * 0.2, y + size * 0.2], fill=light)
+    else:
+        draw.point((x - 1, y - 1), fill=light)
 
 
 def burst(frame):
-    """A frame of an explosion: a white flash growing into an orange ring that breaks up."""
+    """A frame of an explosion: a white flash with rays, growing into rings of yellow and orange fire, then into a
+    ring of embers and smoke that breaks up."""
     image = Image.new("RGBA", (CELL, CELL), CLEAR)
     draw = ImageDraw.Draw(image)
     rng = random.Random(40 + frame)
     radius = (4, 8, 11, 13, 14, 15)[frame]
+    red, smoke = (216, 84, 56, 255), (120, 80, 120, 255)
     if frame < 3:
-        draw.ellipse([16 - radius, 16 - radius, 15 + radius, 15 + radius], fill=(AMBER, GOLD, AMBER)[frame])
+        rim = (GOLD, AMBER, red)[frame]
+        draw.ellipse([16 - radius, 16 - radius, 15 + radius, 15 + radius], fill=rim)
+        middle = radius * (0.9, 0.86, 0.8)[frame]
+        draw.ellipse([16 - middle, 16 - middle, 15 + middle, 15 + middle], fill=(AMBER, GOLD, AMBER)[frame])
         inner = radius * (0.8, 0.7, 0.5)[frame]
         draw.ellipse([16 - inner, 16 - inner, 15 + inner, 15 + inner], fill=(WHITE, WHITE, GOLD)[frame])
+        if frame > 0:
+            core = radius * (0.0, 0.42, 0.26)[frame]
+            draw.ellipse([16 - core - 1, 16 - core - 1, 14 + core, 14 + core], fill=(WHITE, (255, 255, 230, 255),
+                                                                                     (255, 244, 190, 255))[frame])
+            for i in range(8):
+                angle = math.pi * i / 4 + 0.3 * frame
+                reach = radius + (2, 3, 4)[frame] * (1 if i % 2 else 0.5)
+                draw.line([(15.5 + (radius - 1) * math.cos(angle), 15.5 + (radius - 1) * math.sin(angle)),
+                           (15.5 + reach * math.cos(angle), 15.5 + reach * math.sin(angle))],
+                          fill=(GOLD, GOLD, AMBER)[frame])
     else:
-        color = (AMBER, (216, 84, 56, 255), (120, 80, 120, 255))[frame - 3]
+        color = (AMBER, red, smoke)[frame - 3]
+        light = (GOLD, AMBER, (160, 116, 150, 255))[frame - 3]
+        if frame == 3:
+            for i in range(9):
+                angle = 2 * math.pi * i / 9 + 0.5
+                blob(draw, 16 + 6 * math.cos(angle), 16 + 6 * math.sin(angle), 2.5, red, AMBER)
+            blob(draw, 15, 15, 3, (150, 96, 130, 255), (190, 140, 160, 255))
+        elif frame == 4:
+            for i in range(6):
+                angle = 2 * math.pi * i / 6 + 1.1
+                blob(draw, 16 + 6 * math.cos(angle), 16 + 6 * math.sin(angle), 2, smoke, (160, 116, 150, 255))
         for i in range((14, 10, 6)[frame - 3]):
             angle = 2 * math.pi * i / (14, 10, 6)[frame - 3] + rng.uniform(-0.2, 0.2)
             reach = radius * rng.uniform(0.75, 1.0)
             size = (2, 1.5, 1)[frame - 3]
-            x, y = 16 + reach * math.cos(angle), 16 + reach * math.sin(angle)
-            draw.ellipse([x - size, y - size, x + size, y + size], fill=color)
+            blob(draw, 16 + reach * math.cos(angle), 16 + reach * math.sin(angle), size, color, light)
+        for i in range(5):
+            angle = 2 * math.pi * i / 5 + frame
+            draw.point((16 + (radius - 4) * math.cos(angle), 16 + (radius - 4) * math.sin(angle)),
+                       fill=(255, 240, 200, (230, 170, 110)[frame - 3]))
     return image
 
 
 def orb(frame):
-    """A shot of a wasp: a magenta ball with a white core, pulsing."""
-    image = Image.new("RGBA", (CELL, CELL), CLEAR)
-    draw = ImageDraw.Draw(image)
+    """A shot of a wasp: a magenta ball lit from the upper left, with a white core, pulsing, in a magenta light."""
+    cell = Lit(CELL, CELL, SHADING.Light(glow=(255, 220, 250), dusk=(0.70, 0.50, 0.80)), None, selout=0)
     radius = 5 + frame
+    draw = cell.part(cast=0, depth=3)
     draw.ellipse([16 - radius, 16 - radius, 15 + radius, 15 + radius], fill=MAGENTA)
+    draw = cell.flat()
     draw.ellipse([13, 13, 18, 18], fill=(255, 190, 236, 255))
     draw.ellipse([14, 14, 17, 17], fill=WHITE)
-    return outlined(image, (96, 16, 88, 255))
+    draw.point((16 - radius + 2, 16 - radius + 3), fill=(255, 214, 244, 255))
+    cell.outline((96, 16, 88, 255))
+    return haloed(cell.image(), MAGENTA, 2, 0.34)
 
 
 def spark(frame):
-    """A spark to take: a golden star of four points, twinkling."""
+    """A spark to take: a golden star of four points with a pale cross in it, twinkling, in a golden light."""
     image = Image.new("RGBA", (CELL, CELL), CLEAR)
     draw = ImageDraw.Draw(image)
     reach = 7 + 2 * frame
     waist = 2
     draw.polygon([(16, 16 - reach), (16 + waist, 16 - waist), (16 + reach, 16), (16 + waist, 16 + waist),
                   (16, 16 + reach), (16 - waist, 16 + waist), (16 - reach, 16), (16 - waist, 16 - waist)], fill=GOLD)
+    draw.line([(16, 16 - reach + 2), (16, 16 + reach - 3)], fill=(255, 236, 160, 255))
+    draw.line([(16 - reach + 2, 16), (16 + reach - 3, 16)], fill=(255, 236, 160, 255))
+    draw.line([(17, 17), (16 + reach - 2, 17)], fill=AMBER)
+    draw.line([(17, 17), (17, 16 + reach - 2)], fill=AMBER)
     draw.ellipse([13, 13, 18, 18], fill=WHITE)
-    return outlined(image, AMBER)
+    draw.point([(18, 18), (17, 18), (18, 17)], fill=(255, 236, 160, 255))
+    if frame % 2:
+        for dx, dy in ((-4, -4), (4, -4), (-4, 4), (4, 4)):
+            draw.point((16 + dx, 16 + dy), fill=(255, 236, 160, 255))
+    return haloed(outlined(image, AMBER), GOLD, 2, 0.3)
 
 
 def bolt():
-    """A shot of the moth: a short cyan beam with a white core."""
+    """A shot of the moth: a short cyan beam with a white core, pointed ahead, in a blue light."""
     image = Image.new("RGBA", (CELL, CELL), CLEAR)
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle([8, 14, 24, 17], radius=2, fill=CYAN)
+    draw.line([(9, 17), (22, 17)], fill=(70, 170, 240, 255))
     draw.line([(11, 15), (22, 15)], fill=WHITE)
     draw.line([(11, 16), (22, 16)], fill=WHITE)
-    return image
+    draw.point([(23, 15), (23, 16)], fill=(214, 250, 255, 255))
+    return haloed(image, (80, 180, 255), 2, 0.4)
 
 
 def shield(full):
-    """A shield of the display: a small pair of wings, bright when held and dim when lost."""
-    image = Image.new("RGBA", (CELL, CELL), CLEAR)
-    draw = ImageDraw.Draw(image)
+    """A shield of the display: a small pair of wings, bright and lit when held, dim when lost."""
+    cell = Lit(CELL, CELL, GLOW, None, selout=0)
     color = WING_LIGHT if full else (70, 60, 110, 255)
+    draw = cell.part(cast=0, depth=3)
     draw.polygon([(16, 12), (7, 8), (9, 20), (16, 23)], fill=color)
+    draw = cell.part(cast=0, depth=3, shift=-1)
     draw.polygon([(16, 12), (25, 8), (23, 20), (16, 23)], fill=color)
+    draw = cell.paint()
+    for start, end in (((15, 14), (9, 11)), ((15, 18), (10, 17)), ((17, 14), (23, 11)), ((17, 18), (22, 17))):
+        draw.line([start, end], fill=WING if full else (56, 48, 92, 255))
+    draw = cell.flat()
     draw.line([(16, 10), (16, 24)], fill=GOLD if full else (110, 100, 140, 255))
-    return outlined(image)
+    if full:
+        draw.point((16, 11), fill=(255, 244, 190, 255))
+    cell.outline(OUTLINE)
+    return cell.image()
 
 
 def effects():
@@ -325,21 +495,27 @@ def write_sheet(name, definition):
         out.write("\n")
 
 
+def wasp_template():
+    """The template of the wasp: each shade of the three shell colors of the drone to the same shade of its own."""
+    entries = SHADING.template(GLOW, {TEAL: WASP, TEAL_DARK: WASP_DARK, TEAL_LIGHT: WASP_LIGHT})
+    return {hex_color(source): hex_color(target) for source, target in entries.items()}
+
+
 def sheets():
     """Sheet definitions: the grid of each image, its named animations and, for the foes, the colors of the wasp."""
     write_sheet("font.json", {
-        "comment": "The font: 16 columns by 4 rows of 8 by 10 pixels, characters 32 to 95.",
+        "comment": "The font: 16 columns by 6 rows of 8 by 10 pixels, the characters of GameText.CHARACTERS in order.",
         "image": "images/font.png", "cellWidth": 8, "cellHeight": 10})
     write_sheet("moth.json", {
         "comment": "The moth: four frames of 48 by 32 pixels, its wings beating.",
         "image": "images/moth.png", "cellWidth": 48, "cellHeight": 32,
         "animations": {"fly": {"frames": [0, 1, 2, 3], "frameDuration": 0.07, "loop": "loop"}}})
     write_sheet("foes.json", {
-        "comment": "The drone: four frames of 32 by 32 pixels; the template wasp maps its three shell colors.",
+        "comment": "The drone: four frames of 32 by 32 pixels; the template wasp maps the shades of its three shell "
+                   "colors.",
         "image": "images/foes.png", "cellWidth": CELL, "cellHeight": CELL,
         "animations": {"drone": {"frames": [0, 1, 2, 3], "frameDuration": 0.09, "loop": "loop"}},
-        "templates": {"wasp": {hex_color(TEAL): hex_color(WASP), hex_color(TEAL_DARK): hex_color(WASP_DARK),
-                               hex_color(TEAL_LIGHT): hex_color(WASP_LIGHT)}}})
+        "templates": {"wasp": wasp_template()}})
     write_sheet("rocks.json", {
         "comment": "The rock and the pebble, each in a cell of 64 by 64 pixels.",
         "image": "images/rocks.png", "cellWidth": 64, "cellHeight": 64})

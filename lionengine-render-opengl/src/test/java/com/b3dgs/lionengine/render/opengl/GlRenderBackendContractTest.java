@@ -27,12 +27,14 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
+import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * Binding of the {@link RenderBackendContract} suite on the OpenGL renderer, over a fake binding (REQ-SPRITE-010,
- * REQ-SPRITE-014, ADR-0064, ADR-0196): a GPU backend, which needs the fragment shader of a custom filter. The fake
- * draws no pixel, so the pixel checks of the blend modes are skipped here; this class checks the blend function of each
- * mode instead, and the parity tests of {@code examples} and of the Android verification compare the pixels.
+ * REQ-SPRITE-014, REQ-SPRITE-015, REQ-FE-004, ADR-0064, ADR-0196, ADR-0197, ADR-0199): a GPU backend, which needs the
+ * fragment shader of a custom filter. The fake draws no pixel, so the suite checks the rules of the capture and skips
+ * the checks of the pixels; this class checks the blend function of each mode instead, and the binding of the suite on
+ * desktop OpenGL ({@code platform-lwjgl}) and the parity tests compare the pixels.
  */
 final class GlRenderBackendContractTest extends RenderBackendContract
 {
@@ -62,6 +64,15 @@ final class GlRenderBackendContractTest extends RenderBackendContract
     protected boolean isGpu()
     {
         return true;
+    }
+
+    /**
+     * The fake binding draws no pixel: a capture reads zero bytes, made opaque.
+     */
+    @Override
+    protected boolean isDrawn()
+    {
+        return false;
     }
 
     /**
@@ -104,6 +115,45 @@ final class GlRenderBackendContractTest extends RenderBackendContract
         final List<FakeGl.Draw> next = sprites(context.getFakeGl());
         assertEquals(1, next.size());
         assertDraw(next.get(0), NORMAL, 1);
+    }
+
+    /**
+     * The entries of drawn primitives share the texture of their {@link Shapes}: lines, rectangles and circles of one
+     * blend mode and one viewport are drawn in one batch, a change of mode or an entry of another texture breaking it
+     * (ADR-0197).
+     */
+    @Test
+    void testShapesBatch()
+    {
+        final FakeGlContext context = new FakeGlContext();
+        final GlRenderBackend backend = new GlRenderBackend(GlFixtures.platform(WIDTH, HEIGHT, context),
+                                                            GlFixtures.resources());
+        final int sprite = backend.getTextureStore().create(1, 1, new int[]
+        {
+            0xFFFFFFFF
+        });
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 8);
+        try (Shapes shapes = new Shapes(backend.getTextureStore()))
+        {
+            shapes.color(0xFF00FF00);
+            shapes.fillRectangle(commands, 1.0F, 1.0F, 10.0F, 10.0F);
+            shapes.rectangle(commands, 20.0F, 1.0F, 10.0F, 10.0F);
+            shapes.line(commands, 0.0F, 0.0F, 30.0F, 20.0F);
+            shapes.fillCircle(commands, 50.0F, 50.0F, 5.0F);
+            final int first = commands.size();
+            commands.add(sprite, 0, 0, 1, 1);
+            shapes.line(commands, 0.0F, 30.0F, 30.0F, 30.0F);
+            shapes.blend(BlendMode.ADDITIVE).line(commands, 0.0F, 40.0F, 30.0F, 50.0F);
+
+            backend.present(commands);
+
+            final List<FakeGl.Draw> draws = sprites(context.getFakeGl());
+            assertEquals(4, draws.size());
+            assertDraw(draws.get(0), NORMAL, first);
+            assertDraw(draws.get(1), NORMAL, 1);
+            assertDraw(draws.get(2), NORMAL, 1);
+            assertDraw(draws.get(3), ADDITIVE, 1);
+        }
     }
 
     /**

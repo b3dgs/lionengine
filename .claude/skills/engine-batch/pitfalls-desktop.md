@@ -19,6 +19,13 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   images drawn before in the same JVM (the XRender scratch surface, fixed for `BILINEAR` on 2026-12-01): reproduce a
   CI failure with the test classes that ran before it in its log, in the same JVM (`-Dtest=<previous>,<failing>` with
   `-Dsurefire.runOrder=alphabetical` or `reversealphabetical`, whichever runs `<previous>` first).
+- Since frame-capture batch 1 (2026-12-06, ADR-0199) a test reads a frame with `RenderBackend.capture(FrameSource, int[])`
+  right after `present`, never with `glReadPixels` or a buffer strategy of its own; `RenderBackendContract` runs on desktop
+  OpenGL (`LwjglRenderBackendContractTest`, one `LwjglPlatform` per backend, closed in `@AfterEach`, GLFW running one at a
+  time). A platform test of `platform-lwjgl` whose window size changes sees the new surface size only once the inbox
+  delivers the resize: call `inbox.deliverAll()` after `platform.iterate()`, as the `RenderDriver` of
+  `LwjglRenderWindowTest` does; to draw at 1920 × 1080, start `xvfb-run -a -s "-screen 0 1920x1080x24"` with a
+  `FULL_WINDOW` request.
 - A golden-image test proves something only if it fails on a wrong image: invert one expectation once (the orientation
   of a pass, for example), see it fail under `xvfb-run -a`, then restore it (output-filtering batch 6).
 - A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`
@@ -51,7 +58,16 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   and never waits on a buffer the GPU still reads, so a change aimed at driver synchronization (orphaning, offsets)
   shows no frame-time change under `xvfb-run`: say so and leave the measure to the device (review follow-ups batch 2,
   2026-12-02).
-- An allocation test of a Java2D drawing (`AwtFrame`) needs a long warm-up before `AllocationMeasure.steadyState` (3,000 frames of 40 entries, review follow-ups batch 3, 2026-12-03): until the JIT compiler has compiled the drawing code, `drawImage` allocates about 96 bytes per entry, so a test measured too early passes or fails by the speed of the machine (the macOS runner failed where Linux passed). Compare the result with an absolute bound, and check that the test fails on the former code.
+- An allocation test of a Java2D drawing (`AwtFrame`) needs a long warm-up before `AllocationMeasure.steadyState` (3,000 frames of 40 entries, review follow-ups batch 3, 2026-12-03): until the JIT compiler has compiled the drawing code, `drawImage` allocates about 96 bytes per entry, so a test measured too early passes or fails by the speed of the machine (the macOS runner failed where Linux passed). Compare the result with an absolute bound, and check that the test fails on the former code. A scaled or rotated entry keeps allocating inside Java2D after the warm-up (about 350 bytes per entry on OpenJDK 25, platform-and-rendering batch 8, 2026-12-06): an AWT allocation test measures unscaled, unrotated entries only.
+- On JDK 25 every LWJGL 3.4.3 binding call allocates a `MemorySegment` (`JNI.invokeXX` wraps the function address
+  through FFM, no option selects JNI): 0 bytes once C2 inlines the call, about 40 bytes per call when it does not, for the whole
+  run (`SdlGamepadsNativeTest`, 80,000 bytes per round on the CI, ADR-0206, 2026-12-06). A path that must not allocate
+  calls the function through a downcall handle bound once to `<Module>.Functions.<Name>` with primitive arguments, and its
+  allocation test runs with `-XX:-DoEscapeAnalysis`; find such an object with JFR under `-Xint -XX:-UseTLAB`
+  (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`). The OpenGL bindings are native
+  methods of LWJGL and allocate nothing; the GLFW calls of a frame go through `GlfwFrameCalls` and `platform-lwjgl` runs
+  its tests without escape analysis too (ADR-0208). A probe that drives frames through `InboxSpy.deliverAll()` measures
+  its copy of the list (about 40 bytes per frame): drive them with a `ManualLoopDriver` that delivers nothing.
 - A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164, 2026-12-03):
   on macOS only those tests get `-XstartOnFirstThread`, in the Surefire execution `lwjgl-first-thread`; an untagged one is
   skipped on a Mac. Check the split on Linux with `-Dlwjgl.firstThreadSkip=false -Dlwjgl.firstThreadExcluded=,lwjgl`

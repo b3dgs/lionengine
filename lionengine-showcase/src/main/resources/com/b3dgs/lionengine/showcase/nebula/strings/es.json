@@ -1,0 +1,17 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "es",
+  "comment": "The texts of Star Moth in Spanish (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.shields": "ESCUDOS",
+    "menu.best": "RÉCORD {0}",
+    "hud.power": "POTENCIA",
+    "hud.score": "PUNTOS",
+    "hud.ready": "¡PREPÁRATE!",
+    "hud.paused": "PAUSA",
+    "hud.crossed": "NEBULOSA CRUZADA",
+    "hud.lost": "POLILLA DERRIBADA",
+    "hud.prompt": "PULSA INTRO O HAZ CLIC"
+  }
+}

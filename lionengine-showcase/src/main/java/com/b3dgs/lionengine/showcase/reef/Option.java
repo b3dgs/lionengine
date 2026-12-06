@@ -25,99 +25,112 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 /**
  * The options of the menu: the value of each one, what changing it does, and what activating it does. A value option
  * changes with the left and right keys and goes to its next value when activated; an action option only acts; a key
- * option waits for the next key pressed.
+ * option waits for the next key pressed. The label of an option is the text of its key in the language of the player
+ * (ADR-0204).
  */
 enum Option
 {
     /** Number of players. */
-    PLAYERS("PLAYERS", game -> Settings.number(game.getSettings().getPlayers()),
+    PLAYERS("option.players", game -> Settings.number(game.getSettings().getPlayers()),
             (game, step) -> game.getSettings().cyclePlayers(step)),
     /** Side of the players: the puffer, or the jellies (reverse mode). */
-    SIDE("SIDE", game -> game.getSettings().getSideLabel(), (game, step) -> game.getSettings().switchSide()),
+    SIDE("option.side",
+         game -> game.getStrings().get(game.getSettings().getSideKey()),
+         (game, step) -> game.getSettings().switchSide()),
     /** Number of jellies. */
-    JELLIES("JELLIES", game -> Settings.number(game.getSettings().getHunters()),
+    JELLIES("option.jellies", game -> Settings.number(game.getSettings().getHunters()),
             (game, step) -> game.getSettings().cycleHunters(step)),
     /** Maze of the first level. */
-    MAZE("MAZE", game -> game.getSettings().getMazeLabel(), (game, step) -> game.getSettings().cycleMaze(step)),
+    MAZE("option.maze",
+         game -> game.getStrings().get(game.getSettings().getMazeKey()),
+         (game, step) -> game.getSettings().cycleMaze(step)),
     /** Starts a game. */
-    PLAY("PLAY", (game, menu) -> game.showMatch()),
+    PLAY("option.play", (game, menu) -> game.showMatch()),
     /** Opens the options. */
-    OPTIONS("OPTIONS", (game, menu) -> menu.open(Page.OPTIONS)),
+    OPTIONS("option.options", (game, menu) -> menu.open(Page.OPTIONS)),
     /** Quits the game. */
-    QUIT("QUIT", (game, menu) -> game.quit()),
+    QUIT("option.quit", (game, menu) -> game.quit()),
     /** Skill of the computer. */
-    DIFFICULTY("DIFFICULTY", game -> game.getSettings().getDifficulty().getLabel(),
+    DIFFICULTY("option.difficulty", game -> game.getStrings().getChoice(game.getSettings().getDifficulty()),
                (game, step) -> game.getSettings().cycleDifficulty(step)),
     /** Lives at the start. */
-    LIVES("LIVES", game -> Settings.number(game.getSettings().getLives()),
+    LIVES("option.lives", game -> Settings.number(game.getSettings().getLives()),
           (game, step) -> game.getSettings().cycleLives(step)),
     /** Window, full window or full screen. */
-    DISPLAY("DISPLAY", game -> game.getDisplay().getScreenLabel(), (game, step) -> game.getDisplay().cycleScreen(step)),
+    DISPLAY("option.display",
+            game -> game.getDisplay().getScreenLabel(game.getStrings()),
+            (game, step) -> game.getDisplay().cycleScreen(step)),
     /** Window size, or display mode in full screen; not in a full window. */
-    RESOLUTION("RESOLUTION", game -> game.getDisplay().getResolutionLabel(),
+    RESOLUTION("option.resolution", game -> game.getDisplay().getResolutionLabel(game.getStrings()),
                (game, step) -> game.getDisplay().cycleResolution(step)),
     /** The standard CRT: opens its page, or switches it on and off. */
-    CRT("CRT",
-        game -> game.getDisplay().getCrtLabel(),
+    CRT("option.crt",
+        game -> game.getDisplay().getCrtLabel(game.getStrings()),
         (game, step) -> game.getDisplay().toggleCrt(),
         (game, menu) -> menu.open(Page.CRT)),
     /** The CRT on or off, on its page. */
-    CRT_ON("ENABLED", game -> game.getDisplay().getCrtLabel(), (game, step) -> game.getDisplay().toggleCrt()),
+    CRT_ON("option.enabled",
+           game -> game.getDisplay().getCrtLabel(game.getStrings()),
+           (game, step) -> game.getDisplay().toggleCrt()),
     /** Strength of the scanlines of the CRT. */
-    SCANLINE("SCANLINES",
+    SCANLINE("option.scanlines",
              game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE),
              (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, step)),
     /** Strength of the aperture grille of the CRT. */
-    MASK("MASK",
+    MASK("option.mask",
          game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_MASK),
          (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_MASK, step)),
     /** Curvature of the CRT. */
-    CURVATURE("CURVATURE",
+    CURVATURE("option.curvature",
               game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_CURVATURE),
               (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_CURVATURE, step)),
     /** Darkness of the corners of the CRT. */
-    VIGNETTE("VIGNETTE",
+    VIGNETTE("option.vignette",
              game -> game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_VIGNETTE),
              (game, step) -> game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_VIGNETTE, step)),
     /** Music volume, applied at once. */
-    MUSIC("MUSIC", game -> Settings.number(game.getSettings().getMusic()), (game, step) ->
+    MUSIC("option.music", game -> Settings.number(game.getSettings().getMusic()), (game, step) ->
     {
         game.getSettings().cycleMusic(step);
         game.getSounds().setVolumes(game.getSettings());
     }),
     /** Effects volume, applied at once. */
-    EFFECTS("EFFECTS", game -> Settings.number(game.getSettings().getEffects()), (game, step) ->
+    EFFECTS("option.effects", game -> Settings.number(game.getSettings().getEffects()), (game, step) ->
     {
         game.getSettings().cycleEffects(step);
         game.getSounds().setVolumes(game.getSettings());
     }),
+    /** Language of the texts, shown by its own name. */
+    LANGUAGE("option.language",
+             game -> game.getStrings().getLanguage().getLabel(),
+             (game, step) -> game.getStrings().cycle(step)),
     /** Opens the keys. */
-    KEYS("KEYS", (game, menu) -> menu.open(Page.KEYS)),
+    KEYS("option.keys", (game, menu) -> menu.open(Page.KEYS)),
     /** Key of player 1 moving up. */
-    P1_UP("P1 UP", 0),
+    P1_UP("option.p1_up", 0),
     /** Key of player 1 moving left. */
-    P1_LEFT("P1 LEFT", 1),
+    P1_LEFT("option.p1_left", 1),
     /** Key of player 1 moving down. */
-    P1_DOWN("P1 DOWN", 2),
+    P1_DOWN("option.p1_down", 2),
     /** Key of player 1 moving right. */
-    P1_RIGHT("P1 RIGHT", 3),
+    P1_RIGHT("option.p1_right", 3),
     /** Key of player 2 moving up. */
-    P2_UP("P2 UP", 4),
+    P2_UP("option.p2_up", 4),
     /** Key of player 2 moving left. */
-    P2_LEFT("P2 LEFT", 5),
+    P2_LEFT("option.p2_left", 5),
     /** Key of player 2 moving down. */
-    P2_DOWN("P2 DOWN", 6),
+    P2_DOWN("option.p2_down", 6),
     /** Key of player 2 moving right. */
-    P2_RIGHT("P2 RIGHT", 7),
+    P2_RIGHT("option.p2_right", 7),
     /** Back to the previous page. */
-    BACK("BACK", (game, menu) -> menu.back());
+    BACK("option.back", (game, menu) -> menu.back());
 
     /** No key slot. */
     private static final int NO_SLOT = -1;
     /** Empty value, of the options that only act. */
     private static final String NO_VALUE = "";
 
-    /** Label shown in the menu. */
+    /** Key of the text of the label shown in the menu. */
     private final String label;
     /** Key slot, {@link #NO_SLOT} if the option is not a key. */
     private final int slot;
@@ -131,7 +144,7 @@ enum Option
     /**
      * Creates a value option.
      *
-     * @param label The label shown in the menu.
+     * @param label The key of the text of the label shown in the menu.
      * @param value The value shown.
      * @param change The change of the value by a step, {@code 1} or {@code -1}.
      */
@@ -143,7 +156,7 @@ enum Option
     /**
      * Creates a value option that also acts when activated.
      *
-     * @param label The label shown in the menu.
+     * @param label The key of the text of the label shown in the menu.
      * @param value The value shown in the menu.
      * @param change The change of the value by a step.
      * @param action What activating the option does.
@@ -159,7 +172,7 @@ enum Option
     /**
      * Creates an action option.
      *
-     * @param label The label shown in the menu.
+     * @param label The key of the text of the label shown in the menu.
      * @param action The action.
      */
     Option(String label, BiConsumer<Game, MenuScene> action)
@@ -170,7 +183,7 @@ enum Option
     /**
      * Creates a key option.
      *
-     * @param label The label shown in the menu.
+     * @param label The key of the text of the label shown in the menu.
      * @param slot The key slot.
      */
     Option(String label, int slot)
@@ -181,7 +194,7 @@ enum Option
     /**
      * Creates an option.
      *
-     * @param label The label shown in the menu.
+     * @param label The key of the text of the label shown in the menu.
      * @param slot The key slot, {@link #NO_SLOT} if the option is not a key.
      * @param value The value shown, {@code null} for an action or a key.
      * @param change The change of the value, {@code null} for an action or a key.
@@ -201,13 +214,14 @@ enum Option
     }
 
     /**
-     * Returns the label shown in the menu.
+     * Returns the label shown in the menu, in the language of the player.
      *
+     * @param game The game.
      * @return The label.
      */
-    String getLabel()
+    String getLabel(Game game)
     {
-        return label;
+        return game.getStrings().get(label);
     }
 
     /**

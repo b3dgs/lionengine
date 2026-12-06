@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-font-assets.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-06",
+  "comment": "Proportional pixel font of the showcase game (ADR-0195 decision 8): a copy of the font of the example ProportionalFontExample (the 95 printable ASCII characters and the 26 accented capitals and inverted marks of the showcase, 1 to 5 pixels wide, line height 10, base 8, kerning pairs AV, VA and To), its page image and its BMFont text file, served under the keys fonts/proportional.png and fonts/proportional.fnt. It replaces the monospaced font of the images folder, which the game no longer loads."
+}

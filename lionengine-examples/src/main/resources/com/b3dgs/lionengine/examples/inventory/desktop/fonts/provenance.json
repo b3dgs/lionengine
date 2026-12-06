@@ -4,8 +4,8 @@
   "source": "generated",
   "author": "LionEngine project",
   "license": "GPL-3.0-or-later",
-  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-inventory-assets.py, deterministic",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-font-assets.py, deterministic",
   "model": "none: drawn by the script, no AI model, no third-party material",
-  "date": "2026-12-04",
-  "comment": "Font of the example InventoryDesktop (ADR-0179): the letters, the digits and the punctuation of the reference descriptions, 8 by 8 pixel cells, a white glyph with a black shadow, served under the key fonts/text.png."
+  "date": "2026-12-06",
+  "comment": "Proportional pixel font of the example InventoryDesktop (ADR-0195 decision 8): a copy of the font of the example ProportionalFontExample (the 95 printable ASCII characters and the 26 accented capitals and inverted marks of the showcase, 1 to 5 pixels wide, line height 10, base 8, kerning pairs AV, VA and To), its page image and its BMFont text file, served under the keys fonts/proportional.png and fonts/proportional.fnt. It replaces the 8 by 8 cell font of ADR-0179, whose glyphs the script generate-inventory-assets.py still uses to draw the labels of the panel images."
 }

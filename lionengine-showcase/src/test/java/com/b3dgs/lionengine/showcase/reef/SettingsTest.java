@@ -40,10 +40,10 @@ final class SettingsTest
 
         assertEquals(1, settings.getPlayers());
         assertFalse(settings.isReverse());
-        assertEquals("PUFFER", settings.getSideLabel());
+        assertEquals("side.puffer", settings.getSideKey());
         assertEquals(Tuning.DEFAULT_HUNTERS, settings.getHunters());
         assertEquals(0, settings.getMaze());
-        assertEquals("CORAL", settings.getMazeLabel());
+        assertEquals("maze.coral", settings.getMazeKey());
         assertEquals(Difficulty.NORMAL, settings.getDifficulty());
         assertEquals(Tuning.DEFAULT_LIVES, settings.getLives());
         assertEquals(Key.UP, settings.getKeys().get(0));
@@ -69,15 +69,14 @@ final class SettingsTest
         settings.cycleEffects(1);
 
         assertEquals(2, settings.getPlayers());
-        assertEquals("JELLY", settings.getSideLabel());
+        assertEquals("side.jelly", settings.getSideKey());
         assertEquals(Tuning.MIN_HUNTERS, settings.getHunters());
         assertEquals(Settings.RANDOM_MAZE, settings.getMaze());
-        assertEquals(MazeLayouts.RANDOM, settings.getMazeLabel());
+        assertEquals(MazeLayouts.RANDOM_KEY, settings.getMazeKey());
         assertEquals(Difficulty.HARD, settings.getDifficulty());
         assertEquals(1, settings.getLives());
         assertEquals(5, settings.getMusic());
         assertEquals(9, settings.getEffects());
-        assertEquals("EASY", Difficulty.EASY.getLabel());
         assertTrue(Difficulty.HARD.getSpeed() > Difficulty.EASY.getSpeed());
     }
 
