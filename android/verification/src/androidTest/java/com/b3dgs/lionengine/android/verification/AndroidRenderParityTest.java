@@ -129,8 +129,12 @@ public final class AndroidRenderParityTest
     {
         0xFF00FF00, 0xFF00FFFF, 0xFFFFFF00, 0xFFFF00FF, 0xFFFF0000, 0xFFFFFFFF, 0xFF0000FF
     };
-    /** Distance of a pixel center to an edge of a diagonal line under which the GPU may cover it or not. */
-    private static final double TIE = 0.01;
+    /**
+     * Distance of a pixel center to an edge of a diagonal line under which the GPU may cover it or not: 1/16 of a
+     * pixel, the coarsest sub-pixel precision OpenGL ES 2.0 allows a rasterizer ({@code GL_SUBPIXEL_BITS} at least 4),
+     * which snaps the vertices of the rotated entry.
+     */
+    private static final double TIE = 1.0 / 16.0;
 
     /**
      * Returns the pattern of the hqx tests: a white staircase, a red diagonal and a green dot, which hqx smooths, on
