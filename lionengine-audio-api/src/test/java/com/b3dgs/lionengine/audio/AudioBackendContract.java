@@ -30,8 +30,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 
 /**
- * Contract suite of {@link AudioBackend} (ADR-0045, ADR-0065, ADR-0068, ADR-0069, ADR-0071, ADR-0072, REQ-AUDIO-007,
- * REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012).
+ * Contract suite of {@link AudioBackend} (ADR-0045, ADR-0065, ADR-0068, ADR-0069, ADR-0071, ADR-0072, ADR-0213,
+ * REQ-AUDIO-007, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016).
  *
  * <p>
  * Published in the {@code audio-api} test JAR: every backend binds it by creating a backend on an inbox and letting
@@ -51,6 +51,12 @@ import com.b3dgs.lionengine.InboxSpy;
  * checked by each backend.
  * </p>
  *
+ * <p>
+ * The pitch is checked in time: a voice of pitch {@code 2} ends in half the frames, one of pitch {@code 0.5} in twice
+ * as many; the pan and the low-pass cutoff are checked for their refusals and for changing no time, what they sound
+ * like being checked by each backend (ADR-0213).
+ * </p>
+ *
  * @since 11.0.0
  */
 public abstract class AudioBackendContract
@@ -65,6 +71,10 @@ public abstract class AudioBackendContract
     protected static final int FADE_FRAMES = 8_820;
     /** Margin of the fade checks, in frames: four audio buffers of 512 frames. */
     protected static final int MARGIN = 2_048;
+    /** Frames of the sound of the pitch checks: 0.4 s, so that half of it and twice it stay apart by the margins. */
+    protected static final int PITCH_FRAMES = 8 * FRAMES;
+    /** Cutoff of the low-pass checks, in Hz. */
+    protected static final double LOW_PASS = 1_000.0;
 
     /**
      * Creates a sound of the suite: a quiet square wave.
@@ -793,6 +803,141 @@ public abstract class AudioBackendContract
         assertEquals(calls, failing.getCalls());
         assertEquals(List.of(Integer.valueOf(voice), Integer.valueOf(other)), ended);
         assertTrue(backend.play(sound(FRAMES), 1.0, false) > 0);
+        backend.close();
+    }
+
+    /**
+     * A voice of the highest pitch ends in half the frames of its sound, a voice of the lowest pitch in twice as many,
+     * whether the pitch is given at the play or set later, for a buffer and for a stream.
+     */
+    @Test
+    void testPitchInTime()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final AudioBackend backend = createBackend(inbox);
+        final List<Integer> ended = new ArrayList<>();
+        backend.setVoiceListener(ended::add);
+        final PcmBuffer buffer = sound(PITCH_FRAMES);
+        final int fast = backend.play(buffer, 1.0, Audio.CENTER_PAN, Audio.MAX_PITCH, Audio.NO_LOW_PASS, false);
+        final int stream = backend.play(new CountingStream(PITCH_FRAMES),
+                                        1.0,
+                                        Audio.CENTER_PAN,
+                                        Audio.MAX_PITCH,
+                                        Audio.NO_LOW_PASS);
+        final int changed = backend.play(buffer, 1.0, false);
+        backend.setPitch(changed, Audio.MAX_PITCH);
+
+        advance(backend, PITCH_FRAMES / 2 + MARGIN);
+        inbox.deliverAll();
+
+        assertEquals(List.of(Integer.valueOf(fast), Integer.valueOf(stream), Integer.valueOf(changed)), ended);
+        final int slow = backend.play(buffer, 1.0, Audio.CENTER_PAN, Audio.MIN_PITCH, Audio.NO_LOW_PASS, false);
+        final int normal = backend.play(buffer, 1.0, false);
+        advance(backend, PITCH_FRAMES - MARGIN);
+        inbox.deliverAll();
+        assertTrue(backend.isPlaying(normal));
+        advance(backend, 2 * MARGIN);
+        inbox.deliverAll();
+        assertFalse(backend.isPlaying(normal));
+        assertTrue(backend.isPlaying(slow));
+        advance(backend, PITCH_FRAMES + MARGIN);
+        inbox.deliverAll();
+        assertFalse(backend.isPlaying(slow));
+        backend.close();
+    }
+
+    /**
+     * The pan and the low-pass cutoff change no time: a voice played at a side, filtered, ends as a centered one.
+     */
+    @Test
+    void testPanAndLowPassInTime()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final AudioBackend backend = createBackend(inbox);
+        final List<Integer> ended = new ArrayList<>();
+        backend.setVoiceListener(ended::add);
+        final int voice = backend.play(sound(PITCH_FRAMES), 1.0, Audio.MIN_PAN, Audio.NORMAL_PITCH, LOW_PASS, false);
+        final int stream = backend.play(new CountingStream(PITCH_FRAMES),
+                                        1.0,
+                                        Audio.MAX_PAN,
+                                        Audio.NORMAL_PITCH,
+                                        LOW_PASS);
+        backend.setPan(voice, Audio.MAX_PAN);
+        backend.setLowPass(voice, Audio.NO_LOW_PASS);
+        backend.setLowPass(stream, LOW_PASS / 2.0);
+
+        advance(backend, PITCH_FRAMES - MARGIN);
+        inbox.deliverAll();
+        assertTrue(ended.isEmpty());
+        advance(backend, 2 * MARGIN);
+        inbox.deliverAll();
+
+        assertEquals(List.of(Integer.valueOf(voice), Integer.valueOf(stream)), ended);
+        backend.close();
+    }
+
+    /**
+     * Pans in {@code [-1, 1]}, pitches in {@code [0.5, 2]} and positive cutoffs are accepted at the play and later, also
+     * for an ended or unknown voice, without effect; NaN and out of range values are refused at the play and later,
+     * whatever the voice, and nothing is played then.
+     */
+    @Test
+    void testShapeRefused()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final AudioBackend backend = createBackend(inbox);
+        final PcmBuffer buffer = sound(FRAMES);
+        final CountingStream stream = new CountingStream(FRAMES);
+        final int voice = backend.play(buffer, 1.0, false);
+        backend.setPan(Integer.MAX_VALUE, Audio.MAX_PAN);
+        backend.setPitch(Integer.MAX_VALUE, Audio.MIN_PITCH);
+        backend.setLowPass(Integer.MAX_VALUE, LOW_PASS);
+        final double[] pans =
+        {
+            -1.5, 1.5, Double.NaN
+        };
+        for (final double pan : pans)
+        {
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(buffer, 1.0, pan, Audio.NORMAL_PITCH, Audio.NO_LOW_PASS, false));
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(stream, 1.0, pan, Audio.NORMAL_PITCH, Audio.NO_LOW_PASS));
+            assertThrows(IllegalArgumentException.class, () -> backend.setPan(voice, pan));
+            assertThrows(IllegalArgumentException.class, () -> backend.setPan(Integer.MAX_VALUE, pan));
+        }
+        final double[] pitches =
+        {
+            0.25, 2.5, 0.0, Double.NaN
+        };
+        for (final double pitch : pitches)
+        {
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(buffer, 1.0, Audio.CENTER_PAN, pitch, Audio.NO_LOW_PASS, false));
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(stream, 1.0, Audio.CENTER_PAN, pitch, Audio.NO_LOW_PASS));
+            assertThrows(IllegalArgumentException.class, () -> backend.setPitch(voice, pitch));
+        }
+        final double[] cutoffs =
+        {
+            0.0, -LOW_PASS, Double.NaN, Double.NEGATIVE_INFINITY
+        };
+        for (final double cutoff : cutoffs)
+        {
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(buffer, 1.0, Audio.CENTER_PAN, Audio.NORMAL_PITCH, cutoff, false));
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(stream, 1.0, Audio.CENTER_PAN, Audio.NORMAL_PITCH, cutoff));
+            assertThrows(IllegalArgumentException.class, () -> backend.setLowPass(voice, cutoff));
+        }
+        advance(backend, 3 * FRAMES);
+        inbox.deliverAll();
+
+        assertFalse(backend.isPlaying(voice));
+        backend.setPan(voice, Audio.MIN_PAN);
+        backend.setPitch(voice, Audio.MAX_PITCH);
+        backend.setLowPass(voice, LOW_PASS);
+        assertEquals(0, stream.getCalls());
+        assertTrue(backend.play(buffer, 1.0, false) > voice);
         backend.close();
     }
 

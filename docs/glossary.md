@@ -98,6 +98,7 @@
 | Seam (cross-module contract) | A contract defined in one module and implemented or used by another; listed per module in `architecture/interfaces.md` (ADR-0049). |
 | Session | A network server or client connection set with its players, chat and messages (module `network`, ADR-0039). |
 | Shapes | `Shapes` of `render-api`: draws lines, rectangles and circles, outlined or filled, as render command entries of one white pixel it owns, tinted with its color; a shape covers the pixels whose center is inside it (ADR-0197). |
+| Sound emitter | `SoundEmitter` of `audio-api`: the pan, the pitch and the optional position in meters of a game object that makes sounds; the voices played through it follow its changes, and a positional one takes its pan and a distance factor of its gain from the listener of the `Audio` (ADR-0213). |
 | Short sound | Low-latency sound effect of at most 10 s, cached for heavy reuse; played individually and stopped (ADR-0004, ADR-0033). |
 | Simulation step | Fixed duration, in seconds, by which the simulation advances in one update (default 1/60 s, ADR-0017). |
 | Slot (system) | `int` giving a system's place in the update order, lower first (ADR-0030, ADR-0034). |
@@ -130,6 +131,6 @@
 | View transform | Per-frame immutable value (`scale`, `offsetX`, `offsetY`) converting world meters to logical-frame pixels (ADR-0029, ADR-0034). |
 | Viewport | Rectangle of the logical frame, in pixels, in which a view is presented; it clips and offsets render commands (ADR-0021, ADR-0031). |
 | Viewport culling | Drawing only the tiles that intersect the viewport rectangle (plus a margin). |
-| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0213). |
+| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0214). |
 | Worker task | `WorkerTask` of `core`: one unit of read-and-decode work run by the platform's `WorkerPool`; it reports back through the inbox (ADR-0019, ADR-0040). |
 | World | Container owning the objects, traits, queries, systems, flush and seeded random source; hosted by `ecs` (ADR-0021). |
