@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import com.b3dgs.lionengine.Timer;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -51,7 +52,7 @@ final class Foe
     /** Time left before the next orb of a wasp, in seconds. */
     private double reload;
     /** Time left of the white flash of a hit, in seconds. */
-    private double flash;
+    private final Timer flash = new Timer();
 
     /**
      * Creates the trait.
@@ -73,7 +74,7 @@ final class Foe
         health = kind.getHealth();
         age = 0.0;
         reload = Tuning.WASP_RELOAD;
-        flash = 0.0;
+        flash.stop();
     }
 
     /**
@@ -105,7 +106,7 @@ final class Foe
     {
         age += seconds;
         reload -= seconds;
-        flash = Math.max(0.0, flash - seconds);
+        flash.update(seconds);
     }
 
     /**
@@ -114,7 +115,7 @@ final class Foe
     void hit()
     {
         health--;
-        flash = Tuning.FLASH_TIME;
+        flash.start(Tuning.FLASH_TIME, false);
     }
 
     /**
@@ -187,6 +188,6 @@ final class Foe
      */
     boolean isFlashing()
     {
-        return flash > 0.0;
+        return flash.isRunning();
     }
 }
