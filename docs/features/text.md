@@ -106,14 +106,22 @@ Specified and decided on 2026-12-06 (`OQ-209`, ADR-0195). Each batch records her
   - The example font: the space is a blank glyph 3 pixels wide; every glyph is 7 rows high (9 for `g`, `j`, `p`, `q`, `y`) at `yoffset=1` and `xoffset=0`, white on a clear page, placed in code order one pixel apart on rows 10 pixels high (4 rows used); the file keeps the usual extras of the tools (`base`, `chnl`, `chars count`, ...), which the loader ignores.
   - Known limitation: a file starting with a UTF-8 byte order mark is refused as another form (its first tag is not `info`); the tools named do not write one.
 
+- **Batch 3 (2026-12-06), the text box** (no new ADR, ADR-0195 decisions 5, 6 and 7 cover it): `TextBox` lays a text out from an index with every rule of "The text box" and draws it, `VerticalAlign` places the lines together; `TextBoxExample` pages a dialogue through a long text, centers a title at scale 2 and writes a label against the right edge, over the font of batch 2. New `TextBoxTest` (28 cases: each line-break, space and line rule, paging, `start` at the length, each alignment, spacing and scale, kerning inside a line only, a grid font and a file font of equal advances laid out the same way, the refusals keeping the last layout, the allocation of `measure` and `draw`), `TextBoxExampleTest`, the device test `GraphicsTest.testTextBox` (its logic run once on the JVM, the container having no emulator).
+- **Details of batch 3 left to the batch**:
+  - API: the setters `setSize(width, height)`, `setAlign(TextAlign)`, `setVerticalAlign(VerticalAlign)`, `setSpacing(int)`, `setScale(int)` and `setTint(int)`, no getter of the settings; `measure` and `draw` return nothing, the queries answer. A setting changed after a call applies from the next call: the queries keep describing the last layout.
+  - Each line is drawn by `BitmapFont.draw` with `TextAlign.LEFT` over a window of the text (the package-private `TextRange`, created with the box), so its commands are exactly those of the one-line rule; the lines are laid out by the package-private `TextLayout` (its line arrays allocated with the box), for which `resolve`, `units` and the advance of a glyph (`getGlyphAdvance`) of `BitmapFont` became package-private. A line is compared at scale `1` with `floorDiv(width, scale)`, the same test as its width times the scale against the width, without overflow.
+  - "At least one character" counts the spaces kept at the start of a line: an indentation wider than the box ends its line (of width `0`) before the word, which starts the next line. A text of spaces only, or the spaces after a `\n` up to the end of the text, make one line of width `0`. A `\r` not followed by a `\n` is a character like any other (normally drawn as `?`).
+  - `draw` checks its arguments and the image of the font before it lays the text out, so a refusal of either kind keeps the last layout.
+  - The example keeps the start of its page itself: `TextBoxExample.run(resources, textures, commands, start)` draws the page starting at `start` and returns `getEnd()`.
+
 ## Acceptance criteria
 
-Per batch; batches 1 and 2 (`REQ-TEXT-001`, `REQ-TEXT-002`) are checked here, batches 3 and 4 are open.
+Per batch; batches 1 to 3 (`REQ-TEXT-001` to `REQ-TEXT-003`) are checked here, batch 4 (optional) is open.
 
-- [x] Requirements covered (batch 1; batch 2, with the device test `GraphicsTest.testFontFile` of both).
-- [x] API reviewed in the pull request (batch 1: `getAdvance(char)`; batch 2: `FontLoader`).
-- [x] Automated tests added and passing (batches 1 and 2).
-- [x] Complete Javadoc (batches 1 and 2).
-- [x] Traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batches 1 and 2); example and `api-index.md` row (batch 2: `ProportionalFontExample`).
+- [x] Requirements covered (batch 1; batch 2, with the device test `GraphicsTest.testFontFile` of both; batch 3, with `GraphicsTest.testTextBox`).
+- [x] API reviewed in the pull request (batch 1: `getAdvance(char)`; batch 2: `FontLoader`; batch 3: `TextBox`, `VerticalAlign`).
+- [x] Automated tests added and passing (batches 1 to 3).
+- [x] Complete Javadoc (batches 1 to 3).
+- [x] Traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batches 1 to 3); example and `api-index.md` row (batch 2: `ProportionalFontExample`; batch 3: `TextBoxExample`).
 - [x] No forbidden coupling.
-- [x] Android/DEX compatibility verified: only `Arrays.fill`, `Arrays.sort`, `Arrays.binarySearch`, `Character.isSurrogate`, `isHighSurrogate`, `isLowSurrogate` and `toUpperCase(char)`, available at API 26 (batch 1); `String(byte[], Charset)`, `StringBuilder`, `ArrayList`, `HashSet` and `Arrays.copyOf` (API 1 to 9) and the device test (batch 2).
+- [x] Android/DEX compatibility verified: only `Arrays.fill`, `Arrays.sort`, `Arrays.binarySearch`, `Character.isSurrogate`, `isHighSurrogate`, `isLowSurrogate` and `toUpperCase(char)`, available at API 26 (batch 1); `String(byte[], Charset)`, `StringBuilder`, `ArrayList`, `HashSet` and `Arrays.copyOf` (API 1 to 9) and the device test (batch 2); `CharSequence` and `Math.floorDiv(int, int)` (API 1 and 24) and the device test (batch 3).
