@@ -37,6 +37,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
 | [Particles](#particles) | In progress | 5–6 |
+| [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 ## Game loop and timing
 
@@ -267,7 +268,7 @@ Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day
 
 [`features/ui-widgets.md`](features/ui-widgets.md)
 
-Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); in progress since [`features/ui-widgets.md`](features/ui-widgets.md) batch 1 (2026-12-06, [ADR-0201](decisions/0201-ui-widgets-batch-1-api-focus-repeat-and-drawing-details.md)); batch 2 (the mouse and touch), batch 3 (on/off settings, choices and sliders) and batch 4 (scrolling lists of save slots or resolutions) done the same day ([ADR-0203](decisions/0203-ui-widgets-batch-2-pointer-capture-hover-and-shapes.md), [ADR-0207](decisions/0207-ui-widgets-batch-3-value-widgets.md), [ADR-0215](decisions/0215-ui-widgets-batch-4-list.md)). The showcase games still write their own menus.
+Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); in progress since [`features/ui-widgets.md`](features/ui-widgets.md) batch 1 (2026-12-06, [ADR-0201](decisions/0201-ui-widgets-batch-1-api-focus-repeat-and-drawing-details.md)); batch 2 (the mouse and touch), batch 3 (on/off settings, choices and sliders) and batch 4 (scrolling lists of save slots or resolutions) done the same day ([ADR-0203](decisions/0203-ui-widgets-batch-2-pointer-capture-hover-and-shapes.md), [ADR-0207](decisions/0207-ui-widgets-batch-3-value-widgets.md), [ADR-0216](decisions/0216-ui-widgets-batch-4-list.md)). The showcase games still write their own menus.
 
 - Menus built from buttons, labels, on/off settings, choices, sliders and scrolling lists, with pages opened from a button and closed by *back*.
 - The same menu played with the keys, a gamepad, the mouse or a finger, on the desktop and on Android; a held direction repeats.
@@ -321,6 +322,18 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed (specified).
 - Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; crates are pushed by who walks into them; a character crushed between two solids is reported (specified).
 - Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform.
+
+## Debug overlay
+
+[`features/debug-overlay.md`](features/debug-overlay.md)
+
+Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same day (owner answers to `OQ-219`, [ADR-0215](decisions/0215-debug-overlay-module.md)); batch 1 done the same day, with the example `DebugOverlayExample`; batch 2, the overlay in a showcase game, is optional.
+
+- While a game runs, a developer sees its frame rate, its mean and longest frame time and a graph of the last frames against the frame budget (available).
+- The overlay tells the draw calls the renderer made for the last frame, the memory in use and, on the desktop, the memory allocated per frame (available).
+- The outlines of the collision boxes are drawn over the objects, solid and trigger boxes in two colors (available).
+- The last lines of the log are shown in a small console, errors and warnings in color (available).
+- The game shows and hides the overlay, for example on a key, in its development builds; the overlay itself allocates nothing per frame.
 
 ## Hardening proposed by the review of 2026-12-01
 

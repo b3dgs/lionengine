@@ -38,6 +38,7 @@
         <module>lionengine-input-api</module>
         <module>lionengine-ecs</module>
         <module>lionengine-traits</module>
+        <module>lionengine-debug</module>
         <module>lionengine-composition</module>
         <module>lionengine-network</module>
         <module>lionengine-multiplayer</module>

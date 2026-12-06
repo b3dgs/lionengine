@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * The rows of a {@link ListBox}, given by the game: a save slot, a resolution, a level (REQ-UI-005, ADR-0198 decision
- * 6, ADR-0215).
+ * 6, ADR-0216).
  *
  * <p>
  * The list reads the source at each update and frame of its screen and never copies it: the game may add, remove or

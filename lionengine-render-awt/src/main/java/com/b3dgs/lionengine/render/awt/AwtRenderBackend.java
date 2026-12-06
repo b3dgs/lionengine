@@ -278,6 +278,19 @@ public final class AwtRenderBackend implements RenderBackend
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A CPU backend: one draw call per entry whose texture was alive, the presentation on the surface not counted.
+     * </p>
+     */
+    @Override
+    public int getDrawCalls()
+    {
+        return frame.getDrawn();
+    }
+
+    /**
      * Makes the buffers of the canvas again when the surface size or the screen mode changed since they were made, on
      * the runtime thread that draws into them. Buffers kept across a change of screen mode can present nothing on some
      * systems (Windows, after leaving exclusive full screen), and making them on another thread while this one draws

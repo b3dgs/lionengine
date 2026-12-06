@@ -30,9 +30,11 @@
 | Coyote time | The short time, default 0.1 s, during which `JumpSystem` still accepts a jump after the last step an object was seen grounded, for example just after walking off a ledge; counted down by the step in `Jumpable.getCoyoteRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
 | Custom filter | An output filter supplied by a game: `CustomFilter` of `render-api`, with its `OutputFilter` id and `FilterKind` (scaling or post), a fragment shader `ResourceKey`, with an optional vertex shader, and/or a `CpuFilter`, and its parameters (`FilterParameter`), or passes (`FilterPass`), registered explicitly on the render backend (ADR-0033, ADR-0047, ADR-0131, ADR-0135). |
 | D8 / R8 | Android tools that convert Java bytecode to DEX (D8) and shrink/optimize it (R8). |
+| Debug overlay | The panel of the `debug` module drawn last on the logical frame of a game in development (`DebugOverlay`): frame rate and times, a graph of the last frames against the frame budget, entries and draw calls, heap and allocation per frame, the last log lines; shown and hidden by the game (ADR-0215). |
 | Definition file | A JSON data file declaring `"format"` and `"version"` (sprite sheet, tileset, object definition), read by the strict reader of `core` (ADR-0028, ADR-0032). |
 | DEX | Dalvik Executable: the bytecode format run by Android. |
 | Display mode | A combination of width and height in pixels, refresh rate in Hz and color depth in bits supported by a display; `0` means unknown or multiple (ADR-0002, ADR-0022). |
+| Draw call | One drawing order a render backend gives for the entries of a frame (`RenderBackend.getDrawCalls()`): one `glDrawElements` per batch of quads on OpenGL, one per entry on the CPU renderer, `-1` when the backend does not count (ADR-0215). |
 | ECS | Entity-Component-System: model that stores entities as sets of components processed by systems; the single object model of the engine (ADR-0021). |
 | Edge (input) | `pressed` or `released` transition of a digital action, seen by exactly one update step (ADR-0035). |
 | Effective result | Immutable value reporting, per field, the requested and the actually applied value of a display or filter request, with a `degraded` flag and a reason (ADR-0006). |
@@ -64,6 +66,7 @@
 | Lag cap | Maximum real time added to the accumulator in one iteration (default 0.25 s); the excess is dropped and reported (ADR-0017, ADR-0031). |
 | Layer and mask (collision) | Two objects collide only if each one's mask includes the other's layer (ADR-0030); both are `int` bit sets, one bit per layer, 32 layers (ADR-0082). |
 | Libretro shader, preset | A shader file of the libretro GLSL format, both stages in one file under `VERTEX` and `FRAGMENT`, with `#pragma parameter` lines, and a `.glslp` preset listing its passes; loaded as a custom filter by `LibretroShaders` of `render-libretro`. The engine ships none; a game records the license of each it uses (ADR-0023, ADR-0135). |
+| Log console | A log sink of the `debug` module (`LogConsole`) placed in front of the sink of a log: it keeps the last lines for the debug overlay and gives every message to the next sink (ADR-0215). |
 | Logical resolution | Resolution in pixels of the frame the game renders, independent of the output display mode. |
 | Long sound | Music or ambient sound, streamed by default, released when no longer needed (ADR-0004, ADR-0027). |
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |
@@ -133,6 +136,6 @@
 | View transform | Per-frame immutable value (`scale`, `offsetX`, `offsetY`) converting world meters to logical-frame pixels (ADR-0029, ADR-0034). |
 | Viewport | Rectangle of the logical frame, in pixels, in which a view is presented; it clips and offsets render commands (ADR-0021, ADR-0031). |
 | Viewport culling | Drawing only the tiles that intersect the viewport rectangle (plus a margin). |
-| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0215). |
+| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0216). |
 | Worker task | `WorkerTask` of `core`: one unit of read-and-decode work run by the platform's `WorkerPool`; it reports back through the inbox (ADR-0019, ADR-0040). |
 | World | Container owning the objects, traits, queries, systems, flush and seeded random source; hosted by `ecs` (ADR-0021). |

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.testsupport.RecordedCommand;
 /**
  * Tests of the drawing of {@link ListBox} on the recording backend: the fill of its state, the selection fill, the
  * visible rows and their colors, and no allocation per update and frame while the list is played by the keys and the
- * pointer (REQ-UI-005, REQ-UI-006, ADR-0198 decisions 6 and 9, ADR-0215).
+ * pointer (REQ-UI-005, REQ-UI-006, ADR-0198 decisions 6 and 9, ADR-0216).
  *
  * <p>
  * The page holds the list {@code list} of five rows of 12 pixels at {@code (10, 20)} 100 by 36 pixels (three visible
