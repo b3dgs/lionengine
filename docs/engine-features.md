@@ -31,7 +31,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Inventory](#inventory) | Available | 5 |
 | [Save data](#save-data) | Available | 5–6 |
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
-| [Text](#text) | Specified | 5–6 |
+| [Text](#text) | In progress | 5–6 |
 
 ## Game loop and timing
 
@@ -247,7 +247,7 @@ Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day
 
 [`features/text.md`](features/text.md)
 
-Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day (owner answer to `OQ-209`, [ADR-0195](decisions/0195-proportional-text-bmfont-files-and-text-boxes.md)); not available yet. Today a bitmap font is monospaced and draws one line (see [Images, sprites and animations](#images-sprites-and-animations)).
+Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day (owner answer to `OQ-209`, [ADR-0195](decisions/0195-proportional-text-bmfont-files-and-text-boxes.md)); in progress since [`features/text.md`](features/text.md) batch 1 (2026-12-06): the font measures and draws letters of their own widths, offsets and kerning, but a game cannot build such a font before the font file loader (batch 2). Today a game draws with a monospaced font, one line at a time (see [Images, sprites and animations](#images-sprites-and-animations)).
 
 - Fonts whose letters have their own widths and kerning, read from the BMFont text files that BMFont, Hiero and Littera write; a monospaced font cut from a grid keeps working.
 - Text laid out in a box: wrapped at spaces and at line breaks, each line aligned left, centered or right, the lines aligned to the top, middle or bottom, with a line spacing and a whole scale.
