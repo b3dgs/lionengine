@@ -23,8 +23,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -35,7 +33,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import android.opengl.GLES20;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
@@ -52,6 +49,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
@@ -287,8 +285,8 @@ public final class AndroidPlatformTest
         final ThreadConfinement confinement = new ThreadConfinement("Game");
         /** Colors read at the center of each quarter of the presented frame. */
         final int[] quarters = new int[COLORS.length];
-        /** Pixel read back. */
-        private final ByteBuffer pixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
+        /** Surface captured through the renderer, reallocated when the surface size changes. */
+        private int[] surface = new int[0];
         /** Commands of the frame. */
         private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
         /** Platform. */
@@ -380,15 +378,16 @@ public final class AndroidPlatformTest
             surfaceHeight = platform.getSurfaceHeight();
             screenMode = platform.getEffectiveResult().effective().screenMode();
             final PresentationGeometry geometry = platform.getPresentationGeometry();
+            if (surface.length != surfaceWidth * surfaceHeight)
+            {
+                surface = new int[surfaceWidth * surfaceHeight];
+            }
+            backend.capture(FrameSource.SURFACE, surface);
             for (int i = 0; i < COLORS.length; i++)
             {
                 final int x = geometry.x() + geometry.width() * (1 + 2 * (i % 2)) / 4;
                 final int y = geometry.y() + geometry.height() * (1 + 2 * (i / 2)) / 4;
-                GLES20.glReadPixels(x, surfaceHeight - 1 - y, 1, 1, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixel);
-                quarters[i] = 0xFF000000
-                              | (pixel.get(0) & 0xFF) << 16
-                              | (pixel.get(1) & 0xFF) << 8
-                              | pixel.get(2) & 0xFF;
+                quarters[i] = surface[y * surfaceWidth + x];
             }
             frames.incrementAndGet();
         }
