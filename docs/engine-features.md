@@ -279,13 +279,13 @@ Works now: menus of labels and buttons played with the keys, a gamepad, the mous
 
 [`features/particles.md`](features/particles.md)
 
-Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`); the definition files (batch 2) and a showcase game using particles (batch 3) are not done.
+Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`), and so do the definition files (batch 2, 2026-12-06, [ADR-0213](decisions/0213-particle-definition-files.md), example `ParticleLoaderExample`); a showcase game using particles (batch 3) is not done.
 
 - Works now: sparks, smoke, dust, rain or fire drawn as many small images that appear by bursts or at a rate, in a point, a rectangle or a circle, leave in a direction within a spread, fall, slow down, turn, grow or shrink, change color and fade over their life along an easing curve, and die.
 - Works now: particles live in the world, in meters, follow the scroll and the zoom of the camera, move with the simulation (a pause stops them, a slow motion slows them) and are drawn smoothly between updates.
 - Works now: squares of a color or the frames of a sprite sheet (one at random, or played over the life), glowing with the additive blend mode.
 - Works now: a fixed number of particles per emitter, with no garbage while the game plays; the extra particles are dropped and counted; the same seed gives the same particles on every platform.
-- Planned (batch 2): particles described in data files, changed without touching the code.
+- Works now: particles described in data files (`lionengine.particles`), every value optional with its default, changed without touching the code; a mistake in a file is reported with its file, line and field.
 
 ## Frame capture
 
