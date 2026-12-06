@@ -36,16 +36,17 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
- * ADR-0131, ADR-0135, ADR-0196, ADR-0197, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
- * REQ-FILTER-006, REQ-FILTER-007).
+ * ADR-0131, ADR-0135, ADR-0196, ADR-0197, ADR-0199, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015, REQ-FILTER-002,
+ * REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007, REQ-FE-004).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
- * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels. What a backend draws is checked by its own
- * tests; this suite checks what every backend shares, and the pixels of the blend modes and of the drawn primitives of
- * {@link Shapes} when the binding can read the frame its backend draws ({@link #readFrame(RenderBackend)}). A GPU backend reads the shaders of the suite,
- * {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created
- * with.
+ * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels on a surface of the same size. What a backend
+ * draws is checked by its own tests; this suite checks what every backend shares, the rules of the frame capture
+ * (ADR-0199), and the pixels of the blend modes and of the drawn primitives of {@link Shapes} read through the capture
+ * when the backend draws pixels ({@link #isCaptured()}, {@link #isDrawn()}). A GPU backend reads the shaders of the
+ * suite, {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is
+ * created with.
  * </p>
  *
  * @since 11.0.0
@@ -78,6 +79,14 @@ public abstract class RenderBackendContract
     private static final int GREY = 0xFF808080;
     /** Half-transparent orange. */
     private static final int HALF_ORANGE = 0x80FF8000;
+    /** Opaque red, at the top-left corner of the layout check. */
+    private static final int RED = 0xFFFF0000;
+    /** Opaque sky blue, at the bottom-right corner of the layout check. */
+    private static final int SKY = 0xFF0080FF;
+    /** Opaque black, the color of a cleared frame. */
+    private static final int BLACK = 0xFF000000;
+    /** Value a capture must not write. */
+    private static final int SENTINEL = 0x12345678;
     /** Modes of the blend checks, one per row. */
     private static final BlendMode[] MODES =
     {
@@ -152,7 +161,8 @@ public abstract class RenderBackendContract
     };
 
     /**
-     * Creates a backend ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels.
+     * Creates a backend ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels on a surface of the same
+     * size, without output filter.
      *
      * @return The backend.
      */
@@ -167,32 +177,43 @@ public abstract class RenderBackendContract
     protected abstract boolean isGpu();
 
     /**
-     * Returns the logical frame drawn by the last present of a backend, for the pixel checks of the blend modes
-     * (ADR-0196). A binding that cannot read the pixels its backend draws (a fake binding) keeps this default, and those
-     * checks are then reported as skipped.
+     * Tells whether the backend implements {@link RenderBackend#capture(FrameSource, int[])} (ADR-0199). A backend that
+     * draws no pixel keeps the default method, which throws {@link UnsupportedOperationException}: its binding returns
+     * {@code false}, the suite checks that refusal, and the checks of the pixels are then reported as skipped.
      *
-     * @param backend A backend made by {@link #createBackend()}, after a present.
-     * @return The color of each pixel in its 24 low bits (the alpha bits are ignored), row-major from the top-left
-     *         corner, {@link #WIDTH} times {@link #HEIGHT} values; an empty array when the binding cannot read them.
+     * @return {@code true} by default.
      */
-    protected int[] readFrame(RenderBackend backend)
+    protected boolean isCaptured()
     {
-        return new int[0];
+        return true;
     }
 
     /**
-     * Presents the commands and reads the frame drawn, skipping the rest of the test when the binding cannot read it.
+     * Tells whether the frames the backend captures are the pixels its render commands drew. A binding over a fake
+     * graphics library, which captures without drawing, returns {@code false}: the suite checks the rules of the
+     * capture, and the checks of the pixels are then reported as skipped.
+     *
+     * @return {@code true} by default.
+     */
+    protected boolean isDrawn()
+    {
+        return true;
+    }
+
+    /**
+     * Presents the commands and captures the logical frame drawn, skipping the rest of the test when the binding does
+     * not capture drawn pixels.
      *
      * @param backend The backend.
      * @param commands The commands.
-     * @return The frame.
+     * @return The frame, {@link #WIDTH} times {@link #HEIGHT} values.
      */
     private int[] presentAndRead(RenderBackend backend, CommandBuffer commands)
     {
         backend.present(commands);
-        final int[] frame = readFrame(backend);
-        Assumptions.assumeTrue(frame.length > 0, "The binding cannot read the frame its backend draws");
-        assertEquals(WIDTH * HEIGHT, frame.length);
+        Assumptions.assumeTrue(isCaptured() && isDrawn(), "The backend does not capture the pixels it draws");
+        final int[] frame = new int[WIDTH * HEIGHT];
+        backend.capture(FrameSource.LOGICAL, frame);
         return frame;
     }
 
@@ -743,6 +764,135 @@ public abstract class RenderBackendContract
 
         assertEquals(pixel(frame, 1, 0), pixel(frame, 0, 0));
         assertEquals(BLENDED[0][2], pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+    }
+
+    /**
+     * Captures a source into a new array of {@link #WIDTH} times {@link #HEIGHT} values.
+     *
+     * @param backend The backend, after a present.
+     * @param source The source.
+     * @return The pixels.
+     */
+    private static int[] capture(RenderBackend backend, FrameSource source)
+    {
+        final int[] pixels = new int[WIDTH * HEIGHT];
+        backend.capture(source, pixels);
+        return pixels;
+    }
+
+    /**
+     * Checks that a capture wrote nothing into an array.
+     *
+     * @param pixels The array, filled with {@link #SENTINEL} before.
+     */
+    private static void assertUntouched(int[] pixels)
+    {
+        for (int i = 0; i < pixels.length; i++)
+        {
+            assertEquals(SENTINEL, pixels[i], "Written at " + i);
+        }
+    }
+
+    /**
+     * A backend that draws no pixel refuses to capture. Otherwise a capture before the first present, of a
+     * {@code null} source or into a {@code null} array or an array shorter than the source is refused, and writes
+     * nothing (ADR-0199, REQ-FE-004).
+     */
+    @Test
+    void testCaptureRefused()
+    {
+        final RenderBackend backend = createBackend();
+        final int[] target = new int[WIDTH * HEIGHT];
+        final int[] shorter = new int[WIDTH * HEIGHT - 1];
+        Arrays.fill(target, SENTINEL);
+        Arrays.fill(shorter, SENTINEL);
+        if (isCaptured())
+        {
+            for (final FrameSource source : FrameSource.values())
+            {
+                assertThrows(IllegalStateException.class, () -> backend.capture(source, target));
+            }
+            backend.present(new CommandBuffer(WIDTH, HEIGHT, 1));
+            assertThrows(IllegalArgumentException.class, () -> backend.capture(null, target));
+            for (final FrameSource source : FrameSource.values())
+            {
+                assertThrows(IllegalArgumentException.class, () -> backend.capture(source, null));
+                assertThrows(IllegalArgumentException.class, () -> backend.capture(source, shorter));
+            }
+            assertUntouched(target);
+            assertUntouched(shorter);
+        }
+        else
+        {
+            backend.present(new CommandBuffer(WIDTH, HEIGHT, 1));
+            assertThrows(UnsupportedOperationException.class, () -> backend.capture(FrameSource.LOGICAL, target));
+        }
+    }
+
+    /**
+     * A capture of each source writes width times height values, opaque, and leaves the values after them; the pixels
+     * are those drawn, row-major from the top-left corner, and the surface of the suite, of the logical size without
+     * filter, is the logical frame (ADR-0199, REQ-FE-004).
+     */
+    @Test
+    void testCaptureLayout()
+    {
+        Assumptions.assumeTrue(isCaptured(), "The backend draws no pixel");
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        commands.add(texture(store, RED), 0, 0, 1, 1);
+        commands.add(texture(store, SKY), 0, 0, 1, 1).position(WIDTH - 1.0F, HEIGHT - 1.0F);
+        backend.present(commands);
+        final int count = WIDTH * HEIGHT;
+        final int[] logical = new int[count + 1];
+        final int[] surface = new int[count + 1];
+        logical[count] = SENTINEL;
+        surface[count] = SENTINEL;
+
+        backend.capture(FrameSource.LOGICAL, logical);
+        backend.capture(FrameSource.SURFACE, surface);
+
+        assertEquals(SENTINEL, logical[count]);
+        assertEquals(SENTINEL, surface[count]);
+        for (int i = 0; i < count; i++)
+        {
+            assertEquals(0xFF, logical[i] >>> 24, "Alpha of the logical frame at " + i);
+            assertEquals(0xFF, surface[i] >>> 24, "Alpha of the surface at " + i);
+        }
+        if (isDrawn())
+        {
+            assertEquals(RED, logical[0], () -> hex(logical[0]));
+            assertEquals(BLACK, logical[1], () -> hex(logical[1]));
+            assertEquals(BLACK, logical[WIDTH], () -> hex(logical[WIDTH]));
+            assertEquals(SKY, logical[count - 1], () -> hex(logical[count - 1]));
+            assertTrue(Arrays.equals(logical, surface), "The surface differs from the logical frame");
+        }
+    }
+
+    /**
+     * A capture changes nothing: two captures of a frame are equal, and the frame presented again after them is
+     * captured the same (ADR-0199, REQ-FE-004).
+     */
+    @Test
+    void testCaptureChangesNothing()
+    {
+        Assumptions.assumeTrue(isCaptured(), "The backend draws no pixel");
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        square(commands, texture(store, HALF_ORANGE), 1, 1).blend(BlendMode.ADDITIVE);
+        backend.present(commands);
+
+        final int[] logical = capture(backend, FrameSource.LOGICAL);
+        final int[] surface = capture(backend, FrameSource.SURFACE);
+
+        assertTrue(Arrays.equals(logical, capture(backend, FrameSource.LOGICAL)));
+        assertTrue(Arrays.equals(surface, capture(backend, FrameSource.SURFACE)));
+        backend.present(commands);
+        assertTrue(Arrays.equals(logical, capture(backend, FrameSource.LOGICAL)));
+        assertTrue(Arrays.equals(surface, capture(backend, FrameSource.SURFACE)));
     }
 
     /**

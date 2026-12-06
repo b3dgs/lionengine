@@ -362,6 +362,22 @@ public interface Gl
     void glPixelStorei(int parameter, int param);
 
     /**
+     * Reads a block of pixels of the bound framebuffer, in pixels from its bottom-left corner, row {@code 0} at the
+     * bottom (ADR-0199): the renderer reads with the format {@code GL_RGBA} and the type {@code GL_UNSIGNED_BYTE}, the
+     * pair every OpenGL ES 2.0 implementation supports, four bytes per pixel, the rows packed with the default pack
+     * alignment of 4.
+     *
+     * @param x The left edge in pixels.
+     * @param y The bottom edge in pixels.
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @param format The format of the pixels.
+     * @param type The type of the pixel components.
+     * @param pixels The buffer the pixels are written to, from its position (never {@code null}).
+     */
+    void glReadPixels(int x, int y, int width, int height, int format, int type, Buffer pixels);
+
+    /**
      * Sets the scissor box, in pixels of the bound framebuffer from its bottom-left corner.
      *
      * @param x The left edge in pixels.

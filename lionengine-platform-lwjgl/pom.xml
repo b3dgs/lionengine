@@ -183,6 +183,14 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- ADR-0045, ADR-0199: the RenderBackend contract suite of the render-api test JAR, on desktop OpenGL. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-render-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- ADR-0045: the fake GL binding of the render-opengl test JAR. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

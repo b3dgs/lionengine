@@ -33,13 +33,14 @@ import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend of the AWT platform (ADR-0006, ADR-0022, ADR-0026, ADR-0033, ADR-0043, ADR-0046, ADR-0047, ADR-0127,
- * ADR-0131, REQ-SPRITE-010, REQ-FE-003, REQ-PLATFORM-001, REQ-FILTER-001, REQ-FILTER-005).
+ * ADR-0131, ADR-0199, REQ-SPRITE-010, REQ-FE-003, REQ-FE-004, REQ-PLATFORM-001, REQ-FILTER-001, REQ-FILTER-005).
  *
  * <p>
  * Created for a platform that has the {@link AwtSurface} capability ({@code platform-awt}), then attached to it before
@@ -48,7 +49,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * platform, in device pixels (ADR-0043), with the scaling filter of the effective chain, and fills the rest of the
  * canvas with black. A tinted entry
  * copies its source rectangle on the CPU; an entry whose texture is not alive draws nothing. Before the window is
- * shown, only the logical frame is drawn.
+ * shown, only the logical frame is drawn. A capture copies the logical frame, or draws it again as presented into
+ * an image of the surface size ({@link #capture(FrameSource, int[])}).
  * </p>
  *
  * <p>
@@ -98,6 +100,8 @@ public final class AwtRenderBackend implements RenderBackend
     private final AwtFilters filters;
     /** Identity transform, to draw in device pixels. */
     private final AffineTransform identity = new AffineTransform();
+    /** Capture of the presented frames. */
+    private final AwtCapture capture;
     /** Surface width the buffers were made for, {@code -1} before the first present. */
     private int buffersWidth = -1;
     /** Surface height the buffers were made for. */
@@ -126,27 +130,18 @@ public final class AwtRenderBackend implements RenderBackend
         canvas = surface.getCanvas();
         frame = new AwtFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
         filters = new AwtFilters(platform.getLogicalWidth(), platform.getLogicalHeight());
-    }
-
-    /**
-     * Returns the image of the logical frame, for the tests.
-     *
-     * @return The image of the last frame drawn.
-     */
-    BufferedImage getLogicalFrame()
-    {
-        return frame.getImage();
+        capture = new AwtCapture(canvas, filters, BARS, platform.getLogicalWidth(), platform.getLogicalHeight());
     }
 
     /**
      * Draws the logical frame on the surface, in device pixels, until the buffer contents are kept.
      *
      * @param strategy The buffer strategy of the canvas.
+     * @param geometry The presentation geometry.
+     * @param chain The effective chain.
      */
-    private void show(BufferStrategy strategy)
+    private void show(BufferStrategy strategy, PresentationGeometry geometry, List<OutputFilter> chain)
     {
-        final PresentationGeometry geometry = platform.getPresentationGeometry();
-        final List<OutputFilter> chain = platform.getEffectiveResult().effective().filters();
         final BufferedImage image = frame.getImage();
         do
         {
@@ -251,12 +246,32 @@ public final class AwtRenderBackend implements RenderBackend
             throw new IllegalArgumentException("Commands must not be null");
         }
         frame.draw(commands, textures);
+        final PresentationGeometry geometry = platform.getPresentationGeometry();
+        final List<OutputFilter> chain = platform.getEffectiveResult().effective().filters();
+        capture.presented(geometry, chain, platform.getSurfaceWidth(), platform.getSurfaceHeight());
         refreshBuffers();
         final BufferStrategy strategy = canvas.getBufferStrategy();
         if (strategy != null)
         {
-            show(strategy);
+            show(strategy, geometry, chain);
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * {@link FrameSource#LOGICAL} copies the image of the logical frame. {@link FrameSource#SURFACE} draws the logical
+     * frame again with the same bars, presentation geometry, effective chain and CPU filters as the last present, into
+     * an image of the graphics configuration of the canvas, the kind of image its buffers are, or into an image in
+     * memory when the canvas has none (never shown); the frame shown cannot be read back from the buffer strategy. The
+     * image is kept while the surface size and the configuration stay the same.
+     * </p>
+     */
+    @Override
+    public void capture(FrameSource source, int[] target)
+    {
+        capture.capture(source, target, frame.getImage());
     }
 
     /**
