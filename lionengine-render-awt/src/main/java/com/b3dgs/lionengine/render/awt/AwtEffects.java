@@ -22,10 +22,11 @@ import java.awt.image.WritableRaster;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.RenderStage;
+import com.b3dgs.lionengine.render.StageKind;
 
 /**
- * Stages of the AWT renderer: the effects run on the logical frame between the entries of two layers (ADR-0209,
- * REQ-FILTER-009).
+ * Stages of the AWT renderer: the effects and the lightings run on the logical frame between the entries of two layers
+ * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016).
  *
  * <p>
  * The frame calls {@link #begin(CommandBuffer)} at the start of a frame, {@link #runBefore(int, BufferedImage)} before
@@ -33,8 +34,9 @@ import com.b3dgs.lionengine.render.RenderStage;
  * every entry of a layer up to its own and before every entry of a higher layer. An effect copies the frame into a
  * source array, opaque, runs the {@link CpuFilter} of its filter at the logical size into a target array, and copies
  * the target into the frame inside the viewport of the stage, clipped to the frame; an effect whose filter has no CPU
- * implementation registered on the backend, or whose viewport is outside the frame, changes nothing. The arrays are
- * made at the first effect and kept, so a frame allocates nothing afterwards. Runtime thread only.
+ * implementation registered on the backend, or whose viewport is outside the frame, changes nothing. A lighting
+ * multiplies the frame inside its viewport by its light map ({@link AwtLighting}). The arrays are made at the first
+ * effect or lighting and kept, so a frame allocates nothing afterwards. Runtime thread only.
  * </p>
  */
 final class AwtEffects
@@ -44,6 +46,8 @@ final class AwtEffects
 
     /** Filters of the backend. */
     private final AwtFilters filters;
+    /** Lighting stages. */
+    private final AwtLighting lighting;
     /** Stage being run, read once from the commands. */
     private final RenderStage stage = new RenderStage();
     /** Logical frame width in pixels. */
@@ -73,6 +77,7 @@ final class AwtEffects
     AwtEffects(AwtFilters filters, int width, int height)
     {
         this.filters = filters;
+        lighting = new AwtLighting(width, height);
         this.width = width;
         this.height = height;
     }
@@ -128,10 +133,17 @@ final class AwtEffects
      */
     private void runNext(BufferedImage image)
     {
-        final CpuFilter filter = filters.getEffect(stage.getFilter());
-        if (filter != null)
+        if (stage.getKind() == StageKind.LIGHTING)
         {
-            run(filter, image.getRaster());
+            lighting.run(stage, image.getRaster());
+        }
+        else
+        {
+            final CpuFilter filter = filters.getEffect(stage.getFilter());
+            if (filter != null)
+            {
+                run(filter, image.getRaster());
+            }
         }
         next++;
         if (next < count)

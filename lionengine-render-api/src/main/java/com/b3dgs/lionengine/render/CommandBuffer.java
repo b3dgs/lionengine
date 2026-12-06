@@ -47,8 +47,11 @@ import java.util.Arrays;
  * <p>
  * Between the entries of two layers, the backend runs the stages of the buffer (ADR-0209): an effect added with
  * {@link #effect(int, OutputFilter)} runs a custom post filter on the logical frame drawn so far, inside the viewport
- * current when it was added, after every entry of a layer up to its own and before every entry of a higher layer; the
- * stages of one layer run in the order added. The stages grow like the entries and are removed by {@link #clear()}.
+ * current when it was added, after every entry of a layer up to its own and before every entry of a higher layer; a
+ * lighting added with {@link #lighting(int, int)}, and its lights added with
+ * {@link #light(float, float, float, int, float)}, multiplies the frame drawn so far by a light map at the same place
+ * (REQ-SPRITE-016). The stages of one layer run in the order added. The stages and lights grow like the entries and
+ * are removed by {@link #clear()}.
  * </p>
  *
  * @since 11.0.0
@@ -74,6 +77,8 @@ public final class CommandBuffer
     private static final int FIELD_HEIGHT = 3;
     /** Error message of a setter without entry. */
     private static final String ERROR_NO_ENTRY = "No entry added since the last clear";
+    /** Color channels of a {@code 0xRRGGBB} value. */
+    private static final int RGB = 0xFFFFFF;
     /** Error message of a {@code null} holder. */
     private static final String ERROR_TARGET = "Target must not be null";
 
@@ -401,6 +406,53 @@ public final class CommandBuffer
     }
 
     /**
+     * Adds a lighting stage (ADR-0209, REQ-SPRITE-016): after every entry of a layer lower than or equal to
+     * {@code layer} is drawn, and before every entry of a higher layer, the backend multiplies the frame inside the
+     * current viewport, clipped to the frame, by a light map: the ambient color plus the lights added to the stage by
+     * {@link #light(float, float, float, int, float)}, clamped to {@code 255} per channel. Each channel of the frame
+     * becomes {@code d * L / 255}, rounded half up on the CPU, within 2 units on a GPU; the frame stays opaque, the
+     * pixels outside the viewport are unchanged, and the entries of the higher layers are drawn over the result unlit.
+     * The stages of one layer run in the order added, effects and lightings mixed. Each lighting stage has its own
+     * lights. The stage does not change the entries, and is not a setter of the last entry.
+     *
+     * @param layer The layer after which the lighting runs.
+     * @param ambient The ambient color, {@code 0xRRGGBB}, the alpha byte ignored: {@code 0xFFFFFF} leaves the frame
+     *            unchanged where no light reaches, {@code 0x000000} is total darkness.
+     */
+    public void lighting(int layer, int ambient)
+    {
+        stages.addLighting(layer, ambient & RGB, viewport);
+    }
+
+    /**
+     * Adds a point light to the last lighting stage added since the last {@link #clear()} (ADR-0209, REQ-SPRITE-016).
+     * At a pixel whose center {@code p} is at the distance {@code d} of the light, each channel {@code c} of the light
+     * map gains {@code round(C_c * intensity * f(d / radius))}, with {@code f(t) = (1 - t) * (1 - t)} below
+     * {@code 1} and {@code 0} beyond, {@code C} the color of the light in {@code [0, 255]}. The number of lights is not
+     * limited.
+     *
+     * @param x The horizontal position of the light in logical-frame pixels, relative to the viewport of the stage.
+     * @param y The vertical position of the light in logical-frame pixels, relative to the viewport of the stage.
+     * @param radius The radius in pixels, beyond which the light adds nothing (finite and positive).
+     * @param color The color, {@code 0xRRGGBB}, the alpha byte ignored.
+     * @param intensity The intensity (finite, not negative): {@code 1} for the color as given, more to saturate.
+     * @throws IllegalArgumentException If {@code radius} or {@code intensity} is out of range; nothing is added.
+     * @throws IllegalStateException If no lighting stage was added since the last clear; nothing is added.
+     */
+    public void light(float x, float y, float radius, int color, float intensity)
+    {
+        if (Float.isNaN(radius) || radius <= 0.0F || Float.isInfinite(radius))
+        {
+            throw new IllegalArgumentException("Radius not finite and positive: " + radius);
+        }
+        if (Float.isNaN(intensity) || intensity < 0.0F || Float.isInfinite(intensity))
+        {
+            throw new IllegalArgumentException("Intensity not finite and not negative: " + intensity);
+        }
+        stages.addLight(x, y, radius, color & RGB, intensity);
+    }
+
+    /**
      * Returns the number of stages.
      *
      * @return The number of stages since the last clear.
@@ -426,8 +478,7 @@ public final class CommandBuffer
             throw new IllegalArgumentException(ERROR_TARGET);
         }
         final int stage = stages.get(rank);
-        target.layer = stages.getLayer(stage);
-        target.filter = stages.getFilter(stage);
+        stages.read(stage, target);
         final int offset = stages.getViewport(stage) * VIEWPORT_FIELDS;
         target.viewportX = viewports[offset + FIELD_X];
         target.viewportY = viewports[offset + FIELD_Y];
@@ -468,7 +519,8 @@ public final class CommandBuffer
         checkEntry(rank);
         if (!sorted)
         {
-            sort();
+            EntryOrder.sort(layers, size, order, scratch);
+            sorted = true;
         }
         return order[rank];
     }
@@ -820,71 +872,6 @@ public final class CommandBuffer
         if (index < 0 || index >= size)
         {
             throw new IndexOutOfBoundsException("Entry " + index + " outside [0, " + size + ')');
-        }
-    }
-
-    /**
-     * Sorts the entries by ascending layer, keeping the submission order within a layer: a bottom-up merge sort into
-     * the preallocated scratch array, skipped when the layers are already in order.
-     */
-    private void sort()
-    {
-        boolean ordered = true;
-        for (int i = 0; i < size; i++)
-        {
-            order[i] = i;
-            if (i > 0 && layers[i] < layers[i - 1])
-            {
-                ordered = false;
-            }
-        }
-        if (!ordered)
-        {
-            int[] source = order;
-            int[] target = scratch;
-            for (int width = 1; width < size; width *= GROWTH)
-            {
-                for (int start = 0; start < size; start += GROWTH * width)
-                {
-                    merge(source, target, start, Math.min(start + width, size), Math.min(start + GROWTH * width, size));
-                }
-                final int[] swap = source;
-                source = target;
-                target = swap;
-            }
-            if (source != order)
-            {
-                System.arraycopy(source, 0, order, 0, size);
-            }
-        }
-        sorted = true;
-    }
-
-    /**
-     * Merges two consecutive sorted runs, the left run first on equal layers.
-     *
-     * @param source The runs.
-     * @param target The merged run.
-     * @param start The first index of the left run.
-     * @param middle The first index of the right run.
-     * @param end The index after the right run.
-     */
-    private void merge(int[] source, int[] target, int start, int middle, int end)
-    {
-        int left = start;
-        int right = middle;
-        for (int i = start; i < end; i++)
-        {
-            if (left < middle && (right >= end || layers[source[left]] <= layers[source[right]]))
-            {
-                target[i] = source[left];
-                left++;
-            }
-            else
-            {
-                target[i] = source[right];
-                right++;
-            }
         }
     }
 
