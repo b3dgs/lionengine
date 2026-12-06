@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.rally;
 
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
@@ -25,8 +26,8 @@ import com.b3dgs.lionengine.showcase.GameText;
  * <p>
  * In the horizontal view the time is above the court and the scores are on the left and right of it, next to their
  * players. In the vertical view the time is on the left of the court and the scores on its right, player 2 at the top
- * and player 1 at the bottom, again next to their players. Every label is a constant or computed when a match starts,
- * so drawing allocates nothing.
+ * and player 1 at the bottom, again next to their players. Every label is a text in the language of the player
+ * (ADR-0204), read from the strings each frame or built when a match starts, so drawing allocates nothing.
  * </p>
  */
 final class Hud
@@ -75,40 +76,44 @@ final class Hud
     private static final double BANNER_Y = 150.0;
     /** Distance from the banner to the line below it. */
     private static final int BANNER_GAP = 44;
-    /** Label of the time. */
-    private static final String TIME = "TIME";
-    /** Key reminder. */
-    private static final String KEYS = "ESC: MENU   TAB: ROTATE";
-    /** Line below the end banner. */
-    private static final String AGAIN = "CLICK OR ENTER: BACK TO MENU";
-
-    /** Label of player 1 in the two-player mode. */
-    private static final String P1 = "P1";
-    /** Label of player 2 in the two-player mode. */
-    private static final String P2 = "P2";
-    /** Label of the current run in solo. */
-    private static final String RUN = "RUN";
-    /** Label of the best run in solo. */
-    private static final String BEST = "BEST";
-    /** Label of the human player against the computer. */
-    private static final String YOU = "YOU";
-    /** Label of the computer. */
-    private static final String CPU = "CPU";
-    /** End of a serve hint. */
-    private static final String SERVE = ": SERVE";
-    /** Separator of a player and its hint. */
-    private static final String SEPARATOR = " - ";
-    /** Serve hint of the mouse player in the two-player mode, after the label. */
-    private static final String CLICK = SEPARATOR + "CLICK";
-    /** Start of the serve hint of a player with the mouse and the keyboard. */
-    private static final String CLICK_OR = "CLICK OR ";
-    /** End of a banner. */
-    private static final String WINS = " WINS";
+    /** Key of the label of the time. */
+    private static final String TIME = "hud.time";
+    /** Key of the key reminder. */
+    private static final String KEYS = "hud.keys";
+    /** Key of the line below the end banner. */
+    private static final String AGAIN = "hud.again";
+    /** Start of the key of the label of a player. */
+    private static final String LABEL = "hud.";
+    /** Start of the key of the banner of a win of a player. */
+    private static final String WINS = "hud.wins.";
+    /** Key of the serve hint of the mouse player in the two-player mode: the label of the player is {@code {0}}. */
+    private static final String SERVE_CLICK = "hud.serve.click";
+    /**
+     * Key of the serve hint of the keyboard player in the two-player mode: the label of the player is {@code {0}}, the
+     * key {@code {1}}.
+     */
+    private static final String SERVE_KEY = "hud.serve.key";
+    /** Key of the serve hint of a player with the mouse and the keyboard: the key is {@code {0}}. */
+    private static final String SERVE_CLICK_OR_KEY = "hud.serve.click_or_key";
+    /** Player 1 in the two-player mode, in the keys of its texts. */
+    private static final String P1 = "p1";
+    /** Player 2 in the two-player mode, in the keys of its texts. */
+    private static final String P2 = "p2";
+    /** The current run in solo, in the keys of its texts. */
+    private static final String RUN = "run";
+    /** The best run in solo, in the keys of its texts. */
+    private static final String BEST = "best";
+    /** The human player against the computer, in the keys of its texts. */
+    private static final String YOU = "you";
+    /** The computer, in the keys of its texts. */
+    private static final String CPU = "cpu";
     /** No hint. */
     private static final String NONE = "";
 
     /** Text drawer. */
     private final GameText text;
+    /** The texts of the game. */
+    private final GameStrings strings;
     /** Label of player 1. */
     private String firstLabel = "";
     /** Label of player 2. */
@@ -126,31 +131,34 @@ final class Hud
      * Creates the display.
      *
      * @param text The text drawer.
+     * @param strings The texts of the game.
      */
-    Hud(GameText text)
+    Hud(GameText text, GameStrings strings)
     {
         this.text = text;
+        this.strings = strings;
     }
 
     /**
-     * Computes the labels of a match.
+     * Computes the labels of a match, in the language of the player: it does not change during a match.
      *
      * @param settings The options of the match.
      */
     void prepare(Settings settings)
     {
-        final String serve = settings.getKeys().getLabel(Settings.KEY_SERVE) + SERVE;
+        final String serve = settings.getKeys().getLabel(Settings.KEY_SERVE);
         final Settings.Mode mode = settings.getMode();
         if (mode == Settings.Mode.TWO_PLAYERS)
         {
             setLabels(P1, P2);
-            firstHint = P1 + CLICK + SERVE;
-            secondHint = P2 + SEPARATOR + serve;
+            firstHint = format(SERVE_CLICK, firstLabel);
+            secondHint = format(SERVE_KEY, secondLabel, serve);
         }
         else
         {
-            setLabels(mode == Settings.Mode.SOLO_WALL ? RUN : YOU, mode == Settings.Mode.SOLO_WALL ? BEST : CPU);
-            firstHint = CLICK_OR + serve;
+            final boolean solo = mode == Settings.Mode.SOLO_WALL;
+            setLabels(solo ? RUN : YOU, solo ? BEST : CPU);
+            firstHint = format(SERVE_CLICK_OR_KEY, serve);
             secondHint = NONE;
         }
     }
@@ -158,15 +166,27 @@ final class Hud
     /**
      * Sets the player labels and the banners made from them.
      *
-     * @param first The label of player 1.
-     * @param second The label of player 2.
+     * @param first Player 1 in the keys of its texts.
+     * @param second Player 2 in the keys of its texts.
      */
     private void setLabels(String first, String second)
     {
-        firstLabel = first;
-        secondLabel = second;
-        firstWins = first + WINS;
-        secondWins = second + WINS;
+        firstLabel = strings.get(LABEL + first);
+        secondLabel = strings.get(LABEL + second);
+        firstWins = strings.get(WINS + first);
+        secondWins = strings.get(WINS + second);
+    }
+
+    /**
+     * Returns a text with its arguments.
+     *
+     * @param key The key of the text.
+     * @param arguments The arguments of {@code {0}} and {@code {1}}.
+     * @return The text.
+     */
+    private String format(String key, CharSequence... arguments)
+    {
+        return strings.append(new StringBuilder(), key, arguments).toString();
     }
 
     /**
@@ -185,18 +205,18 @@ final class Hud
         }
         else
         {
-            text.drawCentered(TIME, TIME_COLUMN_X, TIME_COLUMN_Y - TIME_GAP, 1, LAVENDER);
+            text.drawCentered(strings.get(TIME), TIME_COLUMN_X, TIME_COLUMN_Y - TIME_GAP, 1, LAVENDER);
             text.drawTime(match.getTime(), TIME_COLUMN_X, TIME_COLUMN_Y, TIME_SCALE, WHITE);
             renderScore(secondLabel, match.getSecondScore(), SCORE_COLUMN_X, TOP_SCORE_Y, MAGENTA);
             renderScore(firstLabel, match.getFirstScore(), SCORE_COLUMN_X, BOTTOM_SCORE_Y, CYAN);
         }
-        text.draw(KEYS, CORNER, CORNER, 1, LAVENDER);
+        text.draw(strings.get(KEYS), CORNER, CORNER, 1, LAVENDER);
         if (match.isOver())
         {
             final boolean first = match.getWinner() == Match.FIRST;
             final int color = first ? CYAN : MAGENTA;
             text.drawCentered(first ? firstWins : secondWins, Game.WIDTH / 2.0, BANNER_Y, BANNER_SCALE, color);
-            text.drawCentered(AGAIN, Game.WIDTH / 2.0, BANNER_Y + BANNER_GAP, 1, WHITE);
+            text.drawCentered(strings.get(AGAIN), Game.WIDTH / 2.0, BANNER_Y + BANNER_GAP, 1, WHITE);
         }
         else if (match.isServing())
         {

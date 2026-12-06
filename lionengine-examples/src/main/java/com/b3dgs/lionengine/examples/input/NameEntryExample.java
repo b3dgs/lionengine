@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.input.TypedText;
 
 /**
  * A name entry field: the player types a name, {@code BACKSPACE} erases the last character, {@code ENTER} confirms and
- * {@code ESCAPE} clears it, with the typed text of {@link InputState#getTypedText()} (REQ-IN-008, ADR-0204).
+ * {@code ESCAPE} clears it, with the typed text of {@link InputState#getTypedText()} (REQ-IN-008, ADR-0205).
  *
  * <p>
  * The characters come from the keyboard layout of the player, so a capital, an accent or a symbol arrives as typed, and

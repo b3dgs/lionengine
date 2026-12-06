@@ -1,4 +1,4 @@
-# ADR-0204 — Typed text stream
+# ADR-0205 — Typed text stream
 
 - Status: ACCEPTED
 - Date: 2026-12-06

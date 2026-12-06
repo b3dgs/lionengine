@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * Test the typed characters: {@link TypedText}, {@link InputState#type(int)} and {@link DeviceEvents#type(int)}
- * (REQ-IN-008, ADR-0204).
+ * (REQ-IN-008, ADR-0205).
  */
 final class TypedTextTest
 {

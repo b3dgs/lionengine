@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.input;
 
 /**
  * The characters typed during one update step: the text a player enters, as Unicode code points, apart from the key
- * codes that actions are bound to (REQ-IN-008, ADR-0204).
+ * codes that actions are bound to (REQ-IN-008, ADR-0205).
  *
  * <p>
  * An {@link InputState} owns one, reached with {@link InputState#getTypedText()}. Adapters post the characters the

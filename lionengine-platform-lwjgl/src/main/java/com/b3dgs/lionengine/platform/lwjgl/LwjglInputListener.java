@@ -28,7 +28,7 @@ package com.b3dgs.lionengine.platform.lwjgl;
  * key token ({@code GLFW_KEY_*}), which names a key by its position on a US keyboard whatever the layout of the
  * keyboard, and a mouse button is a GLFW mouse button number. Positions are in device pixels of the surface, as the
  * platform reports its size (ADR-0043). A typed character is a Unicode code point, as the layout and the
- * modifiers of the keyboard give it (REQ-IN-008, ADR-0204).
+ * modifiers of the keyboard give it (REQ-IN-008, ADR-0205).
  * </p>
  *
  * @since 11.0.0

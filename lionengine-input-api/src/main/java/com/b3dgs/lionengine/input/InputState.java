@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.input;
 /**
  * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
  * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-IN-008, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046,
- * ADR-0096, ADR-0098, ADR-0099, ADR-0111, ADR-0204).
+ * ADR-0096, ADR-0098, ADR-0099, ADR-0111, ADR-0205).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -65,7 +65,7 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
- * Typed text (REQ-IN-008, ADR-0204): {@link #type(int)} adds a character the player typed, and the step reads the
+ * Typed text (REQ-IN-008, ADR-0205): {@link #type(int)} adds a character the player typed, and the step reads the
  * characters of the step with {@link #getTypedText()}, each seen by exactly one step like a press.
  * </p>
  *

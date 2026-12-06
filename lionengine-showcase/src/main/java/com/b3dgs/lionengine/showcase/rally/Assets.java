@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 
 /**
@@ -34,7 +35,7 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}), each served under its
  * resource key, so that the image cache and the sound cache read them as any other resource. The font is a sheet of
- * 8 by 8 cells, characters 32 to 95 (a {@link BitmapFont}).
+ * 8 by 8 cells, the characters of {@link GameText#CHARACTERS} (a {@link BitmapFont}).
  * </p>
  */
 final class Assets
@@ -83,8 +84,8 @@ final class Assets
     private static final int BALL_SIDE = 16;
     /** Height of a grid frame, in pixels: the frame below the horizon. */
     private static final int GRID_HEIGHT = 150;
-    /** Characters of the font cells, 32 to 95. */
-    private static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
+    /** Characters of the font cells, in sheet order. */
+    private static final String FONT_CHARACTERS = GameText.CHARACTERS;
     /** Horizontal advance of a character, in pixels. */
     private static final int FONT_ADVANCE = 6;
 

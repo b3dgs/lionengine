@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.InboxEvent;
 /**
  * The raw events of one input device on their way to an {@link InputState}: what an adapter calls from its platform
  * thread, and the {@link InputDevice} it gives the game (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-008,
- * ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0204).
+ * ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0205).
  *
  * <p>
  * {@link #press(int)}, {@link #release(int)}, {@link #type(int)}, {@link #axis(int, double)}, {@link #move(int, double,
@@ -257,7 +257,7 @@ public final class DeviceEvents implements InputDevice
 
     /**
      * Posts a typed character: the character the keyboard layout produced for the player, which the attached state
-     * gives to the step as {@link InputState#getTypedText()} (REQ-IN-008, ADR-0204). Platform thread.
+     * gives to the step as {@link InputState#getTypedText()} (REQ-IN-008, ADR-0205). Platform thread.
      *
      * <p>
      * Unlike a press, a repeat is posted: a key held down types its character again, as the system repeats it. A

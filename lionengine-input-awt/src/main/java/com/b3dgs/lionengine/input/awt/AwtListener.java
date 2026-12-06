@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.TypedText;
 /**
  * Listener of the canvas: maps the AWT key and mouse button events to engine codes and posts them, and posts the mouse
  * position as pointer {@code 0} in device pixels, and the loss of the focus (REQ-IN-002, REQ-IN-004, REQ-IN-005,
- * REQ-IN-008, ADR-0097, ADR-0098, ADR-0099, ADR-0204).
+ * REQ-IN-008, ADR-0097, ADR-0098, ADR-0099, ADR-0205).
  *
  * <p>
  * Called by AWT on its event thread, the one platform thread of the device. Events without an engine code are

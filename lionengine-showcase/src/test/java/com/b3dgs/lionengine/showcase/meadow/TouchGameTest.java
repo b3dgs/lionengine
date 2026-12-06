@@ -204,7 +204,7 @@ final class TouchGameTest
     void testFullWindow()
     {
         assertEquals(ScreenMode.FULL_WINDOW, platform.getEffectiveResult().effective().screenMode());
-        assertEquals("FULL WINDOW", game.getDisplay().getScreenLabel());
+        assertEquals("FULL WINDOW", game.getDisplay().getScreenLabel(game.getStrings()));
     }
 
     /**
