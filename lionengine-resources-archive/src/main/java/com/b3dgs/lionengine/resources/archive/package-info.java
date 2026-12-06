@@ -16,6 +16,6 @@
  */
 
 /**
- * ZIP archive resource provider, read through the standard zip API.
+ * ZIP archive resource provider, read through the standard zip API: {@link ArchiveProvider} (ADR-0212).
  */
 package com.b3dgs.lionengine.resources.archive;
