@@ -32,6 +32,7 @@ import com.sun.management.ThreadMXBean;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -105,6 +106,38 @@ final class SdlGamepadsNativeTest
             {
                 rig.frame();
             }
+        }
+    }
+
+    /**
+     * A virtual gamepad has motors: the slot rumbles them as asked, SDL stops them at the end of the duration, and a
+     * focus loss and the detachment stop them (REQ-IN-007, ADR-0202).
+     */
+    @Test
+    void testRumble()
+    {
+        final GamepadRig rig = new GamepadRig();
+        try (SdlGamepads gamepads = new SdlGamepads(rig.getPlatform(), rig.getInbox(), 1);
+             VirtualGamepad pad = new VirtualGamepad(NAME))
+        {
+            rig.attach(gamepads);
+            final InputDevice slot = gamepads.getSlot(1);
+            assertTrue(rig.await(slot::canRumble));
+
+            slot.rumble(1.0, 0.5, 0.2);
+            assertTrue(rig.await(() -> pad.getLow() == SdlSlot.FULL && pad.getHigh() == 32_768));
+            assertTrue(rig.await(() -> pad.getLow() == 0 && pad.getHigh() == 0), "Stopped at the end of the duration");
+
+            slot.rumble(0.5, 0.0, InputDevice.MAX_RUMBLE_SECONDS);
+            assertTrue(rig.await(() -> pad.getLow() == 32_768));
+            rig.getPlatform().post(PlatformEvent.Kind.FOCUS_LOST);
+            assertTrue(rig.await(() -> pad.getLow() == 0), "Stopped on focus loss");
+            rig.getPlatform().post(PlatformEvent.Kind.FOCUS_GAINED);
+
+            slot.rumble(0.0, 1.0, InputDevice.MAX_RUMBLE_SECONDS);
+            assertTrue(rig.await(() -> pad.getHigh() == SdlSlot.FULL));
+            slot.detach();
+            assertTrue(rig.await(() -> pad.getHigh() == 0), "Stopped at the detachment");
         }
     }
 

@@ -35,6 +35,8 @@ enum MenuEntry
     MUSIC("MUSIC"),
     /** The effects volume. */
     EFFECTS("EFFECTS"),
+    /** The rumble, on or off. */
+    RUMBLE("RUMBLE"),
     /** Quits the game. */
     QUIT("QUIT");
 
@@ -43,7 +45,7 @@ enum MenuEntry
     /** The options of a platform without CRT. */
     private static final MenuEntry[] PLAIN =
     {
-        PLAY, SHIELDS, DISPLAY, RESOLUTION, MUSIC, EFFECTS, QUIT
+        PLAY, SHIELDS, DISPLAY, RESOLUTION, MUSIC, EFFECTS, RUMBLE, QUIT
     };
 
     /**

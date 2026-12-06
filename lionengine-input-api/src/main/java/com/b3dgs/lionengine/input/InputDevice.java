@@ -39,14 +39,27 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
+ * Rumble (REQ-IN-007, ADR-0202): a device with motors, a gamepad or the vibrator of a phone, rumbles when the game asks
+ * it to, with a heavy low-frequency motor and a light high-frequency one, each from {@code 0} to {@code 1}, for a
+ * duration in seconds. A device that has no motor, such as a keyboard and mouse, keeps the default methods: it tells
+ * that it cannot rumble and ignores the requests, so a game rumbles the devices of its players with the same code on
+ * every platform. The rumble stops at its end, at a new request, on focus loss, at the disconnection, at the detachment
+ * and when the adapter closes.
+ * </p>
+ *
+ * <p>
  * Threads: {@link #attach(InputState)}, {@link #detach()} and {@link #isAttached()} on the runtime thread, or on the
- * application thread before the loop starts; the platform events on the platform thread.
+ * application thread before the loop starts; {@link #canRumble()}, {@link #rumble(double, double, double)} and
+ * {@link #stopRumble()} on the runtime thread; the platform events on the platform thread.
  * </p>
  *
  * @since 11.0.0
  */
 public interface InputDevice
 {
+    /** Longest rumble, in seconds: a longer effect is made of several requests. */
+    double MAX_RUMBLE_SECONDS = 10.0;
+
     /**
      * Routes the events delivered from now on to a state. When the device is attached to another state, it is
      * detached from it first ({@link #detach()}); attaching it to its current state does nothing.
@@ -100,4 +113,73 @@ public interface InputDevice
      * @return {@code true} if connected; a built-in device is always connected.
      */
     boolean isConnected();
+
+    /**
+     * Tells whether the device can rumble now: it has at least one motor the adapter can drive, and it is connected.
+     *
+     * <p>
+     * The default implementation, for a device without motor, returns {@code false}.
+     * </p>
+     *
+     * @return {@code true} if {@link #rumble(double, double, double)} moves a motor, {@code false} if it is ignored.
+     */
+    default boolean canRumble()
+    {
+        return false;
+    }
+
+    /**
+     * Starts a rumble, which replaces the one running, if any: the heavy low-frequency motor and the light
+     * high-frequency one turn at the given intensities for the given duration, then stop. A device with one motor
+     * turns it at the larger intensity of the two. Both intensities at {@code 0} stop the rumble. Ignored when the
+     * device cannot rumble ({@link #canRumble()}) or the application does not have the input focus.
+     *
+     * <p>
+     * The default implementation, for a device without motor, checks the arguments and does nothing; an implementation
+     * calls it first to check them.
+     * </p>
+     *
+     * @param low The intensity of the heavy low-frequency motor, in {@code [0, 1]}.
+     * @param high The intensity of the light high-frequency motor, in {@code [0, 1]}.
+     * @param seconds The duration, in {@code (0, }{@link #MAX_RUMBLE_SECONDS}{@code ]}.
+     * @throws IllegalArgumentException If an intensity is outside {@code [0, 1]}, or the duration outside
+     *             {@code (0, }{@link #MAX_RUMBLE_SECONDS}{@code ]} (NaN included).
+     */
+    default void rumble(double low, double high, double seconds)
+    {
+        checkIntensity(low, "Low");
+        checkIntensity(high, "High");
+        if (!(seconds > 0.0 && seconds <= MAX_RUMBLE_SECONDS))
+        {
+            throw new IllegalArgumentException("Rumble seconds must be in (0, " + MAX_RUMBLE_SECONDS + "]: " + seconds);
+        }
+    }
+
+    /**
+     * Stops the rumble running, if any. Does nothing when the device does not rumble.
+     *
+     * <p>
+     * The default implementation, for a device without motor, does nothing.
+     * </p>
+     *
+     */
+    default void stopRumble()
+    {
+        // No motor.
+    }
+
+    /**
+     * Checks a rumble intensity.
+     *
+     * @param intensity The intensity.
+     * @param motor The name of the motor, for the message.
+     * @throws IllegalArgumentException If the intensity is outside {@code [0, 1]} (NaN included).
+     */
+    private static void checkIntensity(double intensity, String motor)
+    {
+        if (!(intensity >= 0.0 && intensity <= 1.0))
+        {
+            throw new IllegalArgumentException(motor + " rumble intensity must be in [0, 1]: " + intensity);
+        }
+    }
 }

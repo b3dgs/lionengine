@@ -1,4 +1,4 @@
-# ADR-0202 — Interface widgets batch 2: the pointer (capture, release, hover, the focus shown, the returned flag) and the fills drawn with `Shapes`
+# ADR-0203 — Interface widgets batch 2: the pointer (capture, release, hover, the focus shown, the returned flag) and the fills drawn with `Shapes`
 
 - Status: ACCEPTED
 - Date: 2026-12-06

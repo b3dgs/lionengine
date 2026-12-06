@@ -4,6 +4,9 @@
      the engine icon of platform-android. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Fox Hop and Star Moth vibrate the phone and the gamepads on a hit (ADR-0202); the engine asks nothing itself. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:label="LionEngine showcase"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">

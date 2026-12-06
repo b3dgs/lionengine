@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.testsupport.RecordedCommand;
  * Tests of the drawing of {@link UiScreen} on the recording backend: the recorded commands of a page of three buttons
  * in each state, the fills drawn by the shapes of the screen, the layers, the theme values, the pressed look and the
  * hidden focus of a touch, the shapes closed with the screen, and no allocation per update and frame with the pointer
- * moving (REQ-UI-001, REQ-UI-004, REQ-UI-006, ADR-0197, ADR-0198 decisions 4 and 9, ADR-0201, ADR-0202).
+ * moving (REQ-UI-001, REQ-UI-004, REQ-UI-006, ADR-0197, ADR-0198 decisions 4 and 9, ADR-0201, ADR-0203).
  *
  * <p>
  * The page holds {@code PLAY} (focused), {@code OPTIONS} with the value text {@code ON}, and {@code QUIT} (disabled),

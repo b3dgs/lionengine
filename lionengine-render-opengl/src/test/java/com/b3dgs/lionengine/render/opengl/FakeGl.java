@@ -40,8 +40,10 @@ import java.util.Map;
  * each call giving data to a buffer (recording can be turned off for the allocation tests). The data of a buffer is
  * kept as bytes in the native order, a new storage of the same size zeroing the same array so that an orphaning each
  * frame allocates nothing; an indexed draw decodes its vertices with the attribute pointers {@code 0} to {@code 2} of
- * the sprite program, from the vertex of its first index. It can refuse a compilation, a link or a framebuffer, cap the
- * texture size, and lose every object as a context loss would. Shaders compile and programs link unless refused; every
+ * the sprite program, from the vertex of its first index. A read of pixels writes, whatever framebuffer is bound, the
+ * block of the image a test set ({@link #setReadImage(int, byte[])}), zero bytes without one, and is recorded with the
+ * framebuffer bound. It can refuse a compilation, a link or a framebuffer, cap the texture size, and lose every object
+ * as a context loss would. Shaders compile and programs link unless refused; every
  * name of a uniform is active. Single-threaded, as a context.
  * </p>
  *
@@ -126,6 +128,22 @@ public final class FakeGl implements Gl
     }
 
     /**
+     * A recorded read of pixels.
+     *
+     * @param framebuffer The bound framebuffer, {@code 0} for the surface.
+     * @param x The left edge in pixels.
+     * @param y The bottom edge in pixels.
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @param format The format of the pixels.
+     * @param type The type of the pixel components.
+     */
+    public record Read(int framebuffer, int x, int y, int width, int height, int format, int type)
+    {
+        // Values only.
+    }
+
+    /**
      * A recorded call giving data to a buffer.
      *
      * @param target The target, {@link GlValues#ARRAY_BUFFER} or {@link GlValues#ELEMENT_ARRAY_BUFFER}.
@@ -174,6 +192,8 @@ public final class FakeGl implements Gl
     private final List<Draw> draws = new ArrayList<>();
     /** Recorded calls giving data to a buffer. */
     private final List<BufferCall> bufferCalls = new ArrayList<>();
+    /** Recorded reads of pixels. */
+    private final List<Read> reads = new ArrayList<>();
     /** Types of the vertex attributes. */
     private final int[] attributeTypes = new int[ATTRIBUTES];
     /** Components of the vertex attributes. */
@@ -229,6 +249,10 @@ public final class FakeGl implements Gl
     private int framebufferStatus = COMPLETE;
     /** Maximum texture size. */
     private int maxTextureSize = DEFAULT_MAX_TEXTURE_SIZE;
+    /** Image the reads of pixels copy from, RGBA bytes with row {@code 0} at the bottom, {@code null} for none. */
+    private byte[] readImage;
+    /** Width of {@link #readImage} in pixels. */
+    private int readWidth;
 
     /**
      * Creates a binding without objects.
@@ -313,6 +337,28 @@ public final class FakeGl implements Gl
     }
 
     /**
+     * Sets the image the reads of pixels copy from, whatever framebuffer is bound.
+     *
+     * @param width The width of the image in pixels.
+     * @param rgba The RGBA bytes, row {@code 0} at the bottom as OpenGL reads them, {@code null} to read zero bytes.
+     */
+    public void setReadImage(int width, byte[] rgba)
+    {
+        readWidth = width;
+        readImage = rgba;
+    }
+
+    /**
+     * Returns the recorded reads of pixels.
+     *
+     * @return The reads, in call order.
+     */
+    public List<Read> getReads()
+    {
+        return reads;
+    }
+
+    /**
      * Returns the recorded calls giving data to a buffer.
      *
      * @return The calls, in call order.
@@ -323,12 +369,13 @@ public final class FakeGl implements Gl
     }
 
     /**
-     * Forgets the recorded draws, the recorded buffer calls and the clear count.
+     * Forgets the recorded draws, the recorded buffer calls, the recorded reads and the clear count.
      */
     public void clearDraws()
     {
         draws.clear();
         bufferCalls.clear();
+        reads.clear();
         clears = 0;
     }
 
@@ -1032,6 +1079,42 @@ public final class FakeGl implements Gl
     public void glPixelStorei(int parameter, int param)
     {
         // Rows are packed.
+    }
+
+    @Override
+    public void glReadPixels(int x, int y, int width, int height, int format, int type, Buffer pixels)
+    {
+        if (recording)
+        {
+            reads.add(new Read(framebuffer, x, y, width, height, format, type));
+        }
+        final ByteBuffer bytes = (ByteBuffer) pixels;
+        final int start = bytes.position();
+        for (int row = 0; row < height; row++)
+        {
+            for (int column = 0; column < width * QUAD_VERTICES; column++)
+            {
+                bytes.put(start + row * width * QUAD_VERTICES + column, readByte(x, y + row, column));
+            }
+        }
+    }
+
+    /**
+     * Returns a byte of the image of the reads.
+     *
+     * @param x The left edge of the read in pixels.
+     * @param y The row of the image, from the bottom.
+     * @param column The byte in the row of the read.
+     * @return The byte, {@code 0} outside the image or without one.
+     */
+    private byte readByte(int x, int y, int column)
+    {
+        final int index = (y * readWidth + x) * QUAD_VERTICES + column;
+        if (readImage == null || index >= readImage.length)
+        {
+            return 0;
+        }
+        return readImage[index];
     }
 
     @Override

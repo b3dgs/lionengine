@@ -55,6 +55,15 @@ final class RecordingBackendTest extends RenderBackendContract
     }
 
     /**
+     * The recording backend draws no pixel: it keeps the default capture, which refuses (ADR-0199).
+     */
+    @Override
+    protected boolean isCaptured()
+    {
+        return false;
+    }
+
+    /**
      * Each presentation records a frame with the commands in presentation order and every value.
      */
     @Test

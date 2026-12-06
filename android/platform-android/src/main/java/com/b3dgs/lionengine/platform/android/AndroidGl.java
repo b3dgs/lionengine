@@ -267,6 +267,12 @@ final class AndroidGl implements Gl
     }
 
     @Override
+    public void glReadPixels(int x, int y, int width, int height, int format, int type, Buffer pixels)
+    {
+        GLES20.glReadPixels(x, y, width, height, format, type, pixels);
+    }
+
+    @Override
     public void glScissor(int x, int y, int width, int height)
     {
         GLES20.glScissor(x, y, width, height);

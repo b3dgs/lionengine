@@ -35,7 +35,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Tests of the focus navigation, the repeat of a held direction, the page stack, the listener and the pointer of
  * {@link UiScreen} (REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, ADR-0198 decisions 2 to 5, 7 and 8, ADR-0201,
- * ADR-0202).
+ * ADR-0203).
  *
  * <p>
  * Each rule of the pointer is checked with a mouse ({@code hover} {@code true}) and a finger ({@code false}). The

@@ -47,6 +47,12 @@ import com.b3dgs.lionengine.runtime.Scene;
  * {@link InputState#wasDisconnected(int)}).
  * </p>
  *
+ * <p>
+ * Rumble (REQ-IN-007, ADR-0202): {@link #RUMBLE}, the button {@code A} or the space key, rumbles every device that can
+ * ({@link InputDevice#canRumble()}), the heavy motor at {@link #RUMBLE_LOW} and the light one at {@link #RUMBLE_HIGH}
+ * for {@link #RUMBLE_SECONDS}; the keyboard cannot, so only the gamepads with motors rumble.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class GamepadSquare implements Scene
@@ -67,6 +73,14 @@ public final class GamepadSquare implements Scene
     public static final Action MOVE_X = new Action(0, "move_x", ActionKind.ANALOG);
     /** Vertical move: up negative, Y down. */
     public static final Action MOVE_Y = new Action(1, "move_y", ActionKind.ANALOG);
+    /** Rumble of the devices that can. */
+    public static final Action RUMBLE = new Action(2, "rumble", ActionKind.DIGITAL);
+    /** Intensity of the heavy motor of a rumble. */
+    public static final double RUMBLE_LOW = 1.0;
+    /** Intensity of the light motor of a rumble. */
+    public static final double RUMBLE_HIGH = 0.5;
+    /** Duration of a rumble, in seconds. */
+    public static final double RUMBLE_SECONDS = 0.3;
     /** Bindings: arrow keys, D-pad and left stick. */
     public static final Bindings BINDINGS = new BindingsBuilder().bind(MOVE_X, Key.LEFT, -1)
                                                                   .bind(MOVE_X, Key.RIGHT, 1)
@@ -78,6 +92,8 @@ public final class GamepadSquare implements Scene
                                                                   .bind(MOVE_Y, GamepadButton.DPAD_UP, -1)
                                                                   .bind(MOVE_Y, GamepadButton.DPAD_DOWN, 1)
                                                                   .bind(MOVE_Y, GamepadAxis.LEFT_Y)
+                                                                  .bind(RUMBLE, GamepadButton.A)
+                                                                  .bind(RUMBLE, Key.SPACE)
                                                                   .build();
     /** Space between the marks and around them, in pixels. */
     private static final int GAP = 4;
@@ -192,9 +208,15 @@ public final class GamepadSquare implements Scene
         previousY = y;
         x = Math.clamp(x + SPEED * state.getValue(MOVE_X) * stepSeconds, 0.0, maxX);
         y = Math.clamp(y + SPEED * state.getValue(MOVE_Y) * stepSeconds, 0.0, maxY);
+        final boolean rumble = state.wasPressed(RUMBLE);
         for (int i = 0; i < devices.size(); i++)
         {
-            final int index = devices.get(i).getIndex();
+            final InputDevice device = devices.get(i);
+            if (rumble && device.canRumble())
+            {
+                device.rumble(RUMBLE_LOW, RUMBLE_HIGH, RUMBLE_SECONDS);
+            }
+            final int index = device.getIndex();
             if (state.wasConnected(index))
             {
                 log.log(LogLevel.INFO, "Gamepad connected in slot:", index);

@@ -22,8 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -32,7 +30,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL11C;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.LoopDriver;
@@ -47,6 +44,7 @@ import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterPass;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.PassScale;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -59,9 +57,9 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The {@code render-opengl} renderer on the OpenGL 2.1 context of a real GLFW window, through the desktop binding: the
- * pixels of the presented frame are read back from the back buffer before it is shown (platform test, REQ-FE-002,
- * REQ-SPRITE-004, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-007, REQ-FILTER-008, ADR-0124, ADR-0127,
- * ADR-0131, ADR-0135).
+ * pixels of the presented frame are read through the capture of the surface, from the back buffer before it is shown
+ * (platform test, REQ-FE-002, REQ-FE-004, REQ-SPRITE-004, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
+ * REQ-FILTER-007, REQ-FILTER-008, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0199).
  */
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglRenderWindowTest
@@ -74,8 +72,6 @@ final class LwjglRenderWindowTest
     private static final int SURFACE_WIDTH = WIDTH * 2;
     /** Surface height: the logical frame at a scale of 2. */
     private static final int SURFACE_HEIGHT = HEIGHT * 2;
-    /** Bytes per pixel read back. */
-    private static final int RGBA = 4;
     /** Opaque red. */
     private static final int RED = 0xFFFF0000;
     /** Opaque green. */
@@ -259,20 +255,16 @@ final class LwjglRenderWindowTest
     }
 
     /**
-     * Returns the color of a pixel read back.
+     * Returns the color of a pixel captured.
      *
-     * @param pixels The pixels, rows from the bottom.
+     * @param pixels The pixels of the surface, row-major from the top-left corner.
      * @param x The x in device pixels from the left.
      * @param y The y in device pixels from the top.
      * @return The color, opaque ARGB.
      */
-    private static int color(ByteBuffer pixels, int x, int y)
+    private static int color(int[] pixels, int x, int y)
     {
-        final int index = ((SURFACE_HEIGHT - 1 - y) * SURFACE_WIDTH + x) * RGBA;
-        return 0xFF000000
-               | (pixels.get(index) & 0xFF) << 16
-               | (pixels.get(index + 1) & 0xFF) << 8
-               | pixels.get(index + 2) & 0xFF;
+        return pixels[y * SURFACE_WIDTH + x];
     }
 
     /**
@@ -283,7 +275,7 @@ final class LwjglRenderWindowTest
      * @param x The x in device pixels.
      * @param y The y in device pixels.
      */
-    private static void assertColor(int expected, ByteBuffer pixels, int x, int y)
+    private static void assertColor(int expected, int[] pixels, int x, int y)
     {
         final int actual = color(pixels, x, y);
         for (int shift = 0; shift < 24; shift += 8)
@@ -327,19 +319,12 @@ final class LwjglRenderWindowTest
             commands.add(white, 0, 0, 1, 1).position(30.0F, 10.0F).scale(4.0F, 4.0F).tint(GREEN).alpha(0.5F);
             commands.setViewport(new Viewport(0, 30, 8, 8));
             commands.add(white, 0, 0, 1, 1).position(6.0F, 6.0F).scale(4.0F, 4.0F);
-            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
-                                                .order(ByteOrder.nativeOrder());
+            final int[] pixels = new int[SURFACE_WIDTH * SURFACE_HEIGHT];
             final GlContext context = platform.getCapability(GlContext.class);
             final RenderDriver driver = new RenderDriver(() ->
             {
                 backend.present(commands);
-                GL11C.glReadPixels(0,
-                                   0,
-                                   SURFACE_WIDTH,
-                                   SURFACE_HEIGHT,
-                                   GL11C.GL_RGBA,
-                                   GL11C.GL_UNSIGNED_BYTE,
-                                   pixels);
+                backend.capture(FrameSource.SURFACE, pixels);
             });
             platform.start(driver, driver.inbox);
 
@@ -435,18 +420,11 @@ final class LwjglRenderWindowTest
                 commands.add(plain, 0, 0, 1, 1).position(x, 0.0F).scale(8.0F, 8.0F).tint(tint).alpha(alpha);
                 commands.add(bake, 0, 0, 1, 1).position(x, 8.0F).scale(8.0F, 8.0F);
             }
-            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
-                                                .order(ByteOrder.nativeOrder());
+            final int[] pixels = new int[SURFACE_WIDTH * SURFACE_HEIGHT];
             final RenderDriver driver = new RenderDriver(() ->
             {
                 backend.present(commands);
-                GL11C.glReadPixels(0,
-                                   0,
-                                   SURFACE_WIDTH,
-                                   SURFACE_HEIGHT,
-                                   GL11C.GL_RGBA,
-                                   GL11C.GL_UNSIGNED_BYTE,
-                                   pixels);
+                backend.capture(FrameSource.SURFACE, pixels);
             });
             platform.start(driver, driver.inbox);
             platform.iterate();
@@ -489,18 +467,11 @@ final class LwjglRenderWindowTest
                 WHITE
             });
             commands.add(white, 0, 0, 1, 1).scale(WIDTH, HEIGHT);
-            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
-                                                .order(ByteOrder.nativeOrder());
+            final int[] pixels = new int[SURFACE_WIDTH * SURFACE_HEIGHT];
             final RenderDriver driver = new RenderDriver(() ->
             {
                 backend.present(commands);
-                GL11C.glReadPixels(0,
-                                   0,
-                                   SURFACE_WIDTH,
-                                   SURFACE_HEIGHT,
-                                   GL11C.GL_RGBA,
-                                   GL11C.GL_UNSIGNED_BYTE,
-                                   pixels);
+                backend.capture(FrameSource.SURFACE, pixels);
             });
             platform.start(driver, driver.inbox);
             platform.iterate();
@@ -595,18 +566,11 @@ final class LwjglRenderWindowTest
                 color
             });
             commands.add(texture, 0, 0, 1, 1).scale(WIDTH, HEIGHT);
-            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
-                                                .order(ByteOrder.nativeOrder());
+            final int[] pixels = new int[SURFACE_WIDTH * SURFACE_HEIGHT];
             final RenderDriver driver = new RenderDriver(() ->
             {
                 backend.present(commands);
-                GL11C.glReadPixels(0,
-                                   0,
-                                   SURFACE_WIDTH,
-                                   SURFACE_HEIGHT,
-                                   GL11C.GL_RGBA,
-                                   GL11C.GL_UNSIGNED_BYTE,
-                                   pixels);
+                backend.capture(FrameSource.SURFACE, pixels);
             });
             platform.start(driver, driver.inbox);
             platform.iterate();
@@ -638,9 +602,9 @@ final class LwjglRenderWindowTest
      *
      * @param filter The filter of the chain, registered.
      * @param setup The setup of the backend before the frame.
-     * @return The pixels, rows from the bottom.
+     * @return The pixels of the surface, row-major from the top-left corner.
      */
-    private static ByteBuffer presentHalves(CustomFilter filter, BackendSetup setup)
+    private static int[] presentHalves(CustomFilter filter, BackendSetup setup)
     {
         final LwjglPlatform platform = new LwjglPlatform(WIDTH,
                                                          HEIGHT,
@@ -661,18 +625,11 @@ final class LwjglRenderWindowTest
                 BLUE
             });
             commands.add(blue, 0, 0, 1, 1).scale(WIDTH, HEIGHT / 2);
-            final ByteBuffer pixels = ByteBuffer.allocateDirect(SURFACE_WIDTH * SURFACE_HEIGHT * RGBA)
-                                                .order(ByteOrder.nativeOrder());
+            final int[] pixels = new int[SURFACE_WIDTH * SURFACE_HEIGHT];
             final RenderDriver driver = new RenderDriver(() ->
             {
                 backend.present(commands);
-                GL11C.glReadPixels(0,
-                                   0,
-                                   SURFACE_WIDTH,
-                                   SURFACE_HEIGHT,
-                                   GL11C.GL_RGBA,
-                                   GL11C.GL_UNSIGNED_BYTE,
-                                   pixels);
+                backend.capture(FrameSource.SURFACE, pixels);
             });
             platform.start(driver, driver.inbox);
             platform.iterate();
@@ -718,7 +675,7 @@ final class LwjglRenderWindowTest
                                                                false,
                                                                0,
                                                                null));
-        final ByteBuffer pixels = presentHalves(new PassFilter(ENGINE_PASSES, passes, List.of()), backend ->
+        final int[] pixels = presentHalves(new PassFilter(ENGINE_PASSES, passes, List.of()), backend ->
         {
             // Nothing to set.
         });
@@ -761,7 +718,7 @@ final class LwjglRenderWindowTest
                                                                0,
                                                                null));
         final PassFilter filter = new PassFilter(LIBRETRO_PASSES, passes, List.of(STRENGTH));
-        final ByteBuffer pixels = presentHalves(filter,
+        final int[] pixels = presentHalves(filter,
                                                 backend -> backend.setParameter(LIBRETRO_PASSES,
                                                                                 STRENGTH.name(),
                                                                                 STRENGTH_VALUE));

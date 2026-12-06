@@ -139,6 +139,7 @@ final class SdlLoop implements Runnable, FocusListener
         while (!stopped)
         {
             applyFocus();
+            slots.applyRumble();
             if (backend.poll(event, WAIT_MILLIS))
             {
                 slots.handle(event);

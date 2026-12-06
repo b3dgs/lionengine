@@ -123,7 +123,7 @@
 | Transition (scene) | A link of the scene flow from a scene (or any scene) to a target, selected by a trigger and a condition and applied at the next frame boundary (ADR-0036). |
 | Trigger (collision) | A `Collidable` with its trigger flag set: an area that reports the objects entering and leaving it and never blocks (ADR-0030, ADR-0082). |
 | Trigger (scene) | Name (for example `finished`, `pause`) passed to the scene flow to request a transition (ADR-0036). |
-| UI screen | The object of the `ui` module that a game updates with its `UiInput` and draws (`UiScreen`): its stack of pages, the repeat, the capture of the pointer, the listener, the theme and the `Shapes` of its fills, which it owns until it is closed (ADR-0198, ADR-0201, ADR-0202). |
+| UI screen | The object of the `ui` module that a game updates with its `UiInput` and draws (`UiScreen`): its stack of pages, the repeat, the capture of the pointer, the listener, the theme and the `Shapes` of its fills, which it owns until it is closed (ADR-0198, ADR-0201, ADR-0203). |
 | Update and render callbacks | `UpdateCallback` (one fixed step, in seconds) and `RenderCallback` (one frame, with `alpha` and the unscaled delta) of `runtime`, wired to the game loop by the application or `composition` (ADR-0040). |
 | Variant set | Group of short-sound files; playing it selects one variant or plays several at once (composed sound) (ADR-0027). |
 | View | One camera paired with one viewport (ADR-0021); type provided by `composition`. |

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 /**
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
- * the listener (REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-006, ADR-0198, ADR-0201, ADR-0202).
+ * the listener (REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-006, ADR-0198, ADR-0201, ADR-0203).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -58,7 +58,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
- * Pointer (ADR-0198 decision 4, ADR-0202), read only inside the frame: the widget under the pointer is the visible
+ * Pointer (ADR-0198 decision 4, ADR-0203), read only inside the frame: the widget under the pointer is the visible
  * widget of the top page whose rectangle holds it (left and top edges in, right and bottom edges out), the last in the
  * order of the page when several overlap. A primary press on a focusable widget captures it and gives it the focus; the
  * release over the same widget activates it, as {@code confirm} does, and a release elsewhere activates nothing

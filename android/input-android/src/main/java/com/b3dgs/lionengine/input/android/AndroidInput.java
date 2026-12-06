@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 
 /**
  * Keys, touches and gamepads of the Android platform: the keys and touches as one {@link InputDevice}, and one device
- * per gamepad slot (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098,
- * ADR-0099, ADR-0122).
+ * per gamepad slot (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0040, ADR-0046, ADR-0097,
+ * ADR-0098, ADR-0099, ADR-0122, ADR-0202).
  *
  * <p>
  * Created with the platform and the inbox of the loop, on the main thread, in the {@code onCreate} of the activity,
@@ -79,9 +79,21 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * </p>
  *
  * <p>
+ * Rumble (REQ-IN-007, ADR-0202): this device rumbles with the vibrator of the phone, and each gamepad slot with the
+ * vibrators of its gamepad, only when the manifest of the game declares {@code android.permission.VIBRATE}: without
+ * it, {@link #canRumble()} is {@code false} and the requests are ignored. A gamepad with two vibrators (API 31 and
+ * later) gives the heavy intensity to the first and the light one to the second; a single vibrator, the phone's or a
+ * gamepad's, takes the larger of the two, as an amplitude from {@code 1} to {@code 255} when it controls its amplitude,
+ * at its default strength otherwise. A request reaches the system at once; it is ignored while the window does not have
+ * the input focus, whose loss stops every rumble; a disconnection stops the rumble of its gamepad, a detachment the
+ * rumble of its device. The system allocates one effect per request.
+ * </p>
+ *
+ * <p>
  * Threads: the constructor and the Android events on the main thread; {@link #attach(InputState)}, {@link #detach()},
  * {@link #isAttached()}, {@link #isAttachedTo(InputState)} and {@link #isConnected()} on the runtime thread, or before
- * the start; {@link #getIndex()}, {@link #getGamepad(int)} and {@link #getDroppedCount()} from any thread.
+ * the start; the rumble methods on the runtime thread; {@link #getIndex()}, {@link #getGamepad(int)} and
+ * {@link #getDroppedCount()} from any thread.
  * </p>
  *
  * @since 11.0.0
@@ -113,7 +125,8 @@ public final class AndroidInput implements InputDevice
         }
         final AndroidPointer conversion = new AndroidPointer(platform);
         events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion);
-        router = new AndroidRouter(events, new AndroidGamepads(inbox, conversion));
+        final MotorSource motors = new AndroidMotorSource(platform.getView().getContext());
+        router = new AndroidRouter(events, new AndroidGamepads(inbox, conversion, motors), motors.getPhone());
         platform.addInputListener(new AndroidListener(router));
         platform.addCloseListener(router);
         final View view = platform.getView();
@@ -160,6 +173,7 @@ public final class AndroidInput implements InputDevice
     {
         events.detach();
         router.setState(null);
+        router.getPhone().stop();
     }
 
     @Override
@@ -184,5 +198,27 @@ public final class AndroidInput implements InputDevice
     public boolean isConnected()
     {
         return events.isConnected();
+    }
+
+    @Override
+    public boolean canRumble()
+    {
+        return router.getPhone().isAvailable();
+    }
+
+    @Override
+    public void rumble(double low, double high, double seconds)
+    {
+        InputDevice.super.rumble(low, high, seconds);
+        if (router.getGamepads().isFocused())
+        {
+            AndroidGamepads.start(router.getPhone(), low, high, seconds);
+        }
+    }
+
+    @Override
+    public void stopRumble()
+    {
+        router.getPhone().stop();
     }
 }
