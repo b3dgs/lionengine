@@ -16,7 +16,7 @@ The plate, the lettering and the speed lines are traced from [`../../logo.png`](
 
 The middle of the plate (2026-12-06) is drawn, not traced: the grey pixel blocks of the painting were removed and replaced by a gear ring inside the rim, for the "engine" half of the name. The lion and the lettering pass in front of it.
 
-The lion head (2026-12-06) is traced from a second painting of the head, supplied by the owner, with more detail than the first. The head was cut out of it by color, each pixel was given the nearest of eight flat colors, from cream to dark brown, the borders between colors were smoothed, and the outline of each color was followed into paths. A dark shape behind the head gives it its outline. The same head is in the three files; in the main logo the name passes in front of the mane.
+The lion head (2026-12-06) is traced from a second painting of the head, supplied by the owner, with more detail than the first. The head was cut out of it by color, each pixel was given the nearest of four flat colors (cream, yellow, orange, brown), the borders between colors were smoothed, the smallest patches were dropped, and the outline of each color was followed into paths. A dark shape behind the head gives it its outline. The same head is in the three files; in the main logo the name passes in front of the mane.
 
 ## Provenance and license
 
