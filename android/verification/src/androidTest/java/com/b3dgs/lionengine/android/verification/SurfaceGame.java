@@ -16,13 +16,10 @@
  */
 package com.b3dgs.lionengine.android.verification;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import android.opengl.GLES20;
 import android.os.SystemClock;
 
 import com.b3dgs.lionengine.Log;
@@ -32,6 +29,7 @@ import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
@@ -42,7 +40,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * Game of the device tests of the display and of the GPU parity (ADR-0144): a fixed frame presented by the Android
  * platform with {@link GlRenderBackend}, the display requests of the test applied on the GL thread, the effective
  * result, the geometry and the surface size kept after each frame, the results posted to a display listener, and the
- * whole surface read back on demand.
+ * whole surface captured on demand through the renderer (ADR-0199).
  */
 final class SurfaceGame
 {
@@ -50,8 +48,6 @@ final class SurfaceGame
     static final long TIMEOUT = 20_000L;
     /** Polling period in milliseconds. */
     private static final long POLL = 50L;
-    /** Bytes per pixel read back. */
-    private static final int RGBA = 4;
 
     /**
      * Waits until a condition holds.
@@ -93,9 +89,9 @@ final class SurfaceGame
     volatile AndroidPlatform platform;
     /** Request to apply on the GL thread, {@code null} if none. */
     private volatile DisplayRequest next;
-    /** Whether the next frame is read back. */
+    /** Whether the next frame is captured. */
     private volatile boolean capture;
-    /** Surface read back, ARGB from the top-left corner, {@code null} until read. */
+    /** Surface captured, ARGB from the top-left corner, {@code null} until read. */
     private volatile int[] snapshot;
     /** Commands of the frame. */
     private CommandBuffer commands;
@@ -150,7 +146,7 @@ final class SurfaceGame
     }
 
     /**
-     * Reads the whole surface at the next frame, from the test thread.
+     * Captures the whole surface at the next frame, from the test thread.
      *
      * @return The surface, ARGB from the top-left corner, {@code null} if no frame came before the limit.
      */
@@ -163,7 +159,7 @@ final class SurfaceGame
     }
 
     /**
-     * Applies the request of the test, presents the frame, keeps the display state and reads the surface back when
+     * Applies the request of the test, presents the frame, keeps the display state and captures the surface when
      * asked, on the GL thread.
      */
     private void render()
@@ -182,36 +178,10 @@ final class SurfaceGame
         if (capture)
         {
             capture = false;
-            snapshot = read(surfaceWidth, surfaceHeight);
+            snapshot = new int[surfaceWidth * surfaceHeight];
+            backend.capture(FrameSource.SURFACE, snapshot);
         }
         frames.incrementAndGet();
-    }
-
-    /**
-     * Reads the surface.
-     *
-     * @param surfaceWidth The surface width.
-     * @param surfaceHeight The surface height.
-     * @return The pixels, opaque ARGB from the top-left corner.
-     */
-    private static int[] read(int surfaceWidth, int surfaceHeight)
-    {
-        final ByteBuffer pixels = ByteBuffer.allocateDirect(surfaceWidth * surfaceHeight * RGBA)
-                                            .order(ByteOrder.nativeOrder());
-        GLES20.glReadPixels(0, 0, surfaceWidth, surfaceHeight, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels);
-        final int[] argb = new int[surfaceWidth * surfaceHeight];
-        for (int y = 0; y < surfaceHeight; y++)
-        {
-            for (int x = 0; x < surfaceWidth; x++)
-            {
-                final int index = ((surfaceHeight - 1 - y) * surfaceWidth + x) * RGBA;
-                argb[y * surfaceWidth + x] = 0xFF000000
-                                             | (pixels.get(index) & 0xFF) << 16
-                                             | (pixels.get(index + 1) & 0xFF) << 8
-                                             | pixels.get(index + 2) & 0xFF;
-            }
-        }
-        return argb;
     }
 
     /**
