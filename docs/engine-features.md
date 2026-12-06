@@ -32,7 +32,8 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Save data](#save-data) | Available | 5–6 |
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | In progress | 5–6 |
-| [Interface widgets](#interface-widgets) | Planned | 5–6 |
+| [Frame capture](#frame-capture) | Specified | 5–6 |
+| [Interface widgets](#interface-widgets) | Specified | 5–6 |
 
 ## Game loop and timing
 
@@ -249,7 +250,7 @@ Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day
 
 [`features/text.md`](features/text.md)
 
-Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day (owner answer to `OQ-209`, [ADR-0195](decisions/0195-proportional-text-bmfont-files-and-text-boxes.md)); in progress since [`features/text.md`](features/text.md) batch 1 (2026-12-06): the font measures and draws letters of their own widths, offsets and kerning, but a game cannot build such a font before the font file loader (batch 2). Today a game draws with a monospaced font, one line at a time (see [Images, sprites and animations](#images-sprites-and-animations)).
+Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day (owner answer to `OQ-209`, [ADR-0195](decisions/0195-proportional-text-bmfont-files-and-text-boxes.md)); in progress since [`features/text.md`](features/text.md) batch 1 (2026-12-06). Works now (batches 1 and 2, 2026-12-06): a font whose letters have their own widths, offsets and kerning, read from the BMFont text file that BMFont, Hiero or Littera writes, with every mistake of the file reported by line, column and field, drawn one line at a time like the monospaced font cut from a grid (example `ProportionalFontExample`). Text laid out in a box comes with batch 3: until then a game breaks its lines itself.
 
 - Fonts whose letters have their own widths and kerning, read from the BMFont text files that BMFont, Hiero and Littera write; a monospaced font cut from a grid keeps working.
 - Text laid out in a box: wrapped at spaces and at line breaks, each line aligned left, centered or right, the lines aligned to the top, middle or bottom, with a line spacing and a whole scale.
@@ -260,13 +261,22 @@ Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day
 
 [`features/ui-widgets.md`](features/ui-widgets.md)
 
-Proposed on 2026-12-06 from rank 6 of the gap analysis; not decided (`OQ-211`). Today each showcase game writes its own menus.
+Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); not available yet. Today each showcase game writes its own menus.
 
 - Menus built from buttons, labels, on/off settings, choices, sliders and scrolling lists, with pages opened from a button and closed by *back*.
 - The same menu played with the keys, a gamepad, the mouse or a finger, on the desktop and on Android; a held direction repeats.
 - The focus moves through a page in order, or along links the game sets for a grid or a dialog.
 - A theme sets the font, the colors of each state and images that stretch to any size; nothing is allocated per frame.
 - The game is told when the focus moves, a button is activated, a value changes or *back* leaves the menu, to play its sounds and apply its settings.
+## Frame capture
+
+[`features/frame-capture.md`](features/frame-capture.md)
+
+Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same day (owner answers to `OQ-212`, [ADR-0199](decisions/0199-frame-capture-and-png-encoder.md)); no batch done yet. Today a game cannot read the frame it draws.
+
+- A game reads the frame it has just shown: its own pixels at the game resolution, or the window as the player sees it, with its scaling and filters.
+- A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses.
+- The tests of every renderer read their frames the same way.
 
 ## Hardening proposed by the review of 2026-12-01
 

@@ -145,7 +145,7 @@ Compared with what LibGDX, MonoGame/FNA, Godot (2D), LÖVE and Phaser give a 2D 
 | 3 | Particles (emitters, pooled, data-driven) | High | M | Images, sprites and animations | Needs rank 2 for additive blending; zero-allocation pool fits the engine rules |
 | 4 | Text: proportional bitmap fonts (BMFont/AngelCode), line wrapping, alignment in a box | High | M | Images, sprites and animations | **In progress**: batch 1 (glyph metrics, kerning) done, BMFont loader next (ADR-0195). `BitmapFont` was monospaced, one line |
 | 5 | Tweens, timers and easing shared by all modules | High | S | Game loop and timing | **Done** (ADR-0194: `Easing`, `Tween`, `Timer`; `ZoomCurve` removed) |
-| 6 | Interface widgets: focus navigation, buttons, lists, sliders for menus, with gamepad and touch | High | L | Scenes and navigation | **In progress**: proposed in [`docs/features/ui-widgets.md`](docs/features/ui-widgets.md), 6 batches, waiting for the owner's answers to `OQ-211` |
+| 6 | Interface widgets: focus navigation, buttons, lists, sliders for menus, with gamepad and touch | High | L | Scenes and navigation | **In progress**: specified in [`docs/features/ui-widgets.md`](docs/features/ui-widgets.md), 6 batches, decided on 2026-12-06 ([ADR-0198](docs/decisions/0198-interface-widgets-in-a-ui-module.md), `OQ-211`); batch 1 next |
 | 7 | Scene composition and split screen (`composition`, already Phase 3, no feature page) | Medium–high | M | Multiplayer and network (local) | **Done** (five batches, ADR-0147 to ADR-0153) |
 | 8 | Texture atlas (packing at load, sub-rectangles) and Aseprite sheet import | Medium–high on Android | M–L | Images, sprites and animations | One texture per image today: one draw call per texture change (review finding P5) |
 | 9 | Tile maps: several layers, flipped and rotated tiles, animated tiles, slopes (ADR-0034 defers them), LDtk import | Medium–high | M each | Tile maps | The Tiled loader refuses these with a message today |
@@ -159,7 +159,7 @@ Compared with what LibGDX, MonoGame/FNA, Godot (2D), LÖVE and Phaser give a 2D 
 | 17 | Packaging: a game project template (Maven archetype), `jpackage` and Android bundle recipes, releases on Maven Central (ADR-0042) | Medium, high at release | M | Platforms | Phase 6 creates the first game repository: the template shortens it |
 | 18 | ZIP archive provider (`resources-archive`, reserved for the local agents) | Low–medium | S | Resources and data files | Already a batch (resources batch 4) |
 | 19 | Lights and normal maps, screen-space effects per layer | Low–medium | L | Window, display and rendering | After rank 2; the filter chain covers the whole frame only |
-| 20 | Frame capture (screenshot) for the game and for tests | Low–medium | S | Window, display and rendering | The parity test reads frames with private helpers |
+| 20 | Frame capture (screenshot) for the game and for tests | Low–medium | S | Window, display and rendering | **In progress**: specified in [`docs/features/frame-capture.md`](docs/features/frame-capture.md), 4 batches, decided on 2026-12-06 ([ADR-0199](docs/decisions/0199-frame-capture-and-png-encoder.md), `OQ-212`), none done yet. The parity test reads frames with private helpers |
 | 21 | Web target (TeaVM) and iOS | Low now | XL | Platforms | No reflection and no hidden thread help; out of the vision's scope today |
 | 22 | Video playback, a scripting language, an editor | Low | L–XL | — | Non-goals of `docs/vision.md` |
 

@@ -126,15 +126,15 @@ public final class SheetGroup
     }
 
     /**
-     * Adds a sheet read from a definition, after a check of the image size, with the templates of the definition, for
-     * {@link SheetLoader}.
+     * Adds a sheet read from a file, after a check of the image size, with the animations and templates of the file,
+     * for {@link SheetLoader} and {@link FontLoader}.
      *
      * @param id The id of the sheet.
      * @param image The resource key of the image.
      * @param grid The grid of the sheet.
      * @param pivotX The horizontal pivot of the cells, in pixels.
      * @param pivotY The vertical pivot of the cells, in pixels.
-     * @param definition The definition, whose check of the image may throw before the sheet is created.
+     * @param definition The content of the file, whose check of the image may throw before the sheet is created.
      * @return The sheet.
      */
     SpriteSheet add(ResourceKey id,
@@ -142,7 +142,7 @@ public final class SheetGroup
                     SheetGrid grid,
                     double pivotX,
                     double pivotY,
-                    SheetDefinition definition)
+                    SheetContent definition)
     {
         checkUsable();
         return entry.add(id, image, grid, pivotX, pivotY, definition);
