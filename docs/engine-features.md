@@ -32,7 +32,7 @@ Today the build skeleton, the cross-module contracts ([`features/contract-skelet
 | [Save data](#save-data) | Available | 5–6 |
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | In progress | 5–6 |
-| [Interface widgets](#interface-widgets) | Planned | 5–6 |
+| [Interface widgets](#interface-widgets) | Specified | 5–6 |
 
 ## Game loop and timing
 
@@ -259,7 +259,7 @@ Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day
 
 [`features/ui-widgets.md`](features/ui-widgets.md)
 
-Proposed on 2026-12-06 from rank 6 of the gap analysis; not decided (`OQ-211`). Today each showcase game writes its own menus.
+Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); not available yet. Today each showcase game writes its own menus.
 
 - Menus built from buttons, labels, on/off settings, choices, sliders and scrolling lists, with pages opened from a button and closed by *back*.
 - The same menu played with the keys, a gamepad, the mouse or a finger, on the desktop and on Android; a held direction repeats.
