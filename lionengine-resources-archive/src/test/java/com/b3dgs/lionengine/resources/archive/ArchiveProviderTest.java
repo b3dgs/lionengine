@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.resources.ResourceProviderContract;
 
 /**
  * Test {@link ArchiveProvider} against the {@link ResourceProvider} contract of the {@code resources} test JAR, and its
- * own rules: root, refused archives, damaged entries, close, read-only (ADR-0211, REQ-RES-002, REQ-RES-003,
+ * own rules: root, refused archives, damaged entries, close, read-only (ADR-0212, REQ-RES-002, REQ-RES-003,
  * REQ-RES-006).
  */
 final class ArchiveProviderTest extends ResourceProviderContract

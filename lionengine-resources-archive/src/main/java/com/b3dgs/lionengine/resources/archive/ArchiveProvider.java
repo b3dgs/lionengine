@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
  * Read-only provider of the entries of a ZIP archive under a root folder of the archive, read through
- * {@link ZipFile} (ADR-0007, ADR-0037, ADR-0211, REQ-RES-002, REQ-RES-006).
+ * {@link ZipFile} (ADR-0007, ADR-0037, ADR-0212, REQ-RES-002, REQ-RES-006).
  *
  * <p>
  * A key {@code sprites/hero.png} of a provider rooted at {@code data} reads the entry {@code data/sprites/hero.png};

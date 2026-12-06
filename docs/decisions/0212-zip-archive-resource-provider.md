@@ -1,4 +1,4 @@
-# ADR-0211 — The ZIP archive resource provider of `resources-archive`
+# ADR-0212 — The ZIP archive resource provider of `resources-archive`
 
 - Status: ACCEPTED
 - Date: 2026-12-06

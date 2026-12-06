@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.resources.archive.ArchiveProvider;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
- * Reads game data from a ZIP archive, with a mod folder overriding some of its files (ADR-0211, REQ-RES-001,
+ * Reads game data from a ZIP archive, with a mod folder overriding some of its files (ADR-0212, REQ-RES-001,
  * REQ-RES-002, REQ-RES-003).
  *
  * <p>

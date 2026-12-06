@@ -53,7 +53,7 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@code resources}, {@code resources-memory}, {@code resources-file} and {@code resources-archive} on Android
- * API 26 (ADR-0044, ADR-0211): keys, the provider contract on the memory provider, on the file provider over the
+ * API 26 (ADR-0044, ADR-0212): keys, the provider contract on the memory provider, on the file provider over the
  * application cache folder and on the archive provider over a ZIP archive of that folder, the application-stream
  * provider and the provider chain. Expected values are the ones of the JVM tests (ResourceKeyTest,
  * ResourceProviderContract, ArchiveProviderTest, StreamProviderTest, ResourcesTest).
