@@ -237,7 +237,7 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 ## Proposed decisions
 
-None at the moment.
+- [`ADR-0214`](0214-generated-shared-documents-reserved-ids-and-parallel-batches.md) — Generated shared documents: the batch status, the decision index, the open-questions tables, the API index and the traceability matrix generated from one source per entry or per module and checked fresh by `check-docs.py`; identifier ranges reserved per batch in its prompt; parallel batches only with disjoint declared file sets; a merge driver and `scripts/update-branch.py` for the generated regions (PROPOSED 2026-12-06, `OQ-219`).
 
 ADR-0050 supersedes the test framework version of ADR-0012 (JUnit 5), whose text is kept unchanged as history. ADR-0041 to ADR-0044 closed every question open at the time; the questions opened since are in [`../open-questions.md`](../open-questions.md). ADR-0044 fully supersedes ADR-0041; the text of ADR-0041 is kept unchanged as history.
 

@@ -17,6 +17,7 @@ Updated 2026-12-06 (`OQ-218`, opened by the audio pan, pitch and filter proposal
 | `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
 | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
 | `OQ-170` | Local model benchmark results | Open, results to record in `local-agents.md` | none |
+| `OQ-219` | Acceptance of ADR-0214 (generated shared documents, reserved identifiers, disjoint parallel batches) and its CI step | Open, owner decision | Before batches run in parallel again |
 
 The release-gated rows (`OQ-174`, `OQ-189`, `OQ-190`) are repeated as one checklist in [`roadmap.md`](roadmap.md), "Release gate". The runs that answer `OQ-174`, `OQ-189` and `OQ-190` are listed in [`roadmap.md`](roadmap.md), "Mac run checklist" ([ADR-0164](decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md)).
 
@@ -416,6 +417,14 @@ Raised by the proposal [`features/lights-and-layer-effects.md`](features/lights-
 | ID | Question | Needed by |
 |---|---|---|
 | OQ-215 | **RESOLVED** by [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md) (owner answers of 2026-12-06: option A of each of the four points; `REQ-FILTER-009`, `REQ-SPRITE-016`, `REQ-SPRITE-017` and [`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md) VALIDATED). Original question, rank 19 of the gap analysis: (1) Scope and order: (A) one feature page, four batches: screen-space effects per layer, 2D lights, normal maps, then the normal maps of `Sprite`, `AnimatedSprite` and `TileMap` with an example; (B) effects and lights only, normal maps later; (C) per-layer effects only. (2) Effects: (A) after a layer: a registered custom post filter transforms the opaque logical frame composed so far, inside the viewport current when added, the later layers drawn untouched, an unsupported filter skipped; (B) a layer range drawn into its own transparent image, filtered, then laid over the frame; (C) both, B later. (3) Lights: (A) built in: a lighting stage with an ambient color and point lights (position, radius, color, intensity, falloff `(1 − d/r)²`) multiplying the frame by `min(1, ambient + Σ lights)` after a layer, the later layers unlit, every backend within 2 units, no spot light or shadow; (B) a `graphics` helper on the blend modes (a `MULTIPLY` darkness and `ADDITIVE` glows); (C) A with spot lights and occluder shadows. (4) Normal maps: (A) a normal-map texture per entry (OpenGL convention), a normal image rotated and flipped with the entries, no directional term without a map, a light height, diffuse `N · L` only; (B) diffuse and specular; (C) none. | Batch 1 of [`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md) |
+
+## Parallel batches and shared documents (2026-12-06)
+
+Raised by [ADR-0214](decisions/0214-generated-shared-documents-reserved-ids-and-parallel-batches.md), written at the owner's request to reduce the merge conflicts of parallel batches. The recommended option is the first of each point.
+
+| ID | Question | Needed by |
+|---|---|---|
+| OQ-219 | Open. (1) Accept ADR-0214 as written: generated regions checked fresh, per-entry sources, reserved identifier ranges, disjoint declared file sets, the merge driver and `scripts/update-branch.py`; or B: keep the generated regions and drop the reservation and dispatch rules; or C: revert. (2) Step 2 of decision 6, the CI run of `update-branch.py` on a conflicting agent pull request: A, a GitHub App token (secret of the repository) used by one workflow whose pushes start `build.yml`; B, the `merge` job of `build.yml` also accepting a build dispatched for a pull request number; C, no CI step, the agent runs the script. (3) Extend the per-module sources to `architecture/interfaces.md`, `testing.md`, `architecture/contracts.md`, `android-compatibility.md`, `requirements.md` and the rows of the open questions: A, one batch per document when its conflicts are measured again; B, all in one batch; C, no. (4) Default range sizes: A, one ADR for an implementation batch, two ADRs and two questions for a proposal batch; B, other sizes. Assumption until answered: 1A, 2C, 3A, 4A, all reversible (the generated regions turn back into hand-written text by deleting their markers and sources). | Before batches run in parallel again |
 
 ## Local agents (issue #910, 2026-11-25)
 
