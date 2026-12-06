@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import com.b3dgs.lionengine.Timer;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -91,9 +92,9 @@ final class Stage
     /** Power of the moth: the bolts of a shot. */
     private int power;
     /** Time left without damage, in seconds. */
-    private double safe;
+    private final Timer safe = new Timer();
     /** Time left before the next shot, in seconds. */
-    private double reload;
+    private final Timer reload = new Timer();
     /** Score. */
     private int score;
     /** Foes destroyed. */
@@ -129,8 +130,8 @@ final class Stage
         maxShields = startShields;
         shields = startShields;
         power = 1;
-        safe = 0.0;
-        reload = 0.0;
+        safe.stop();
+        reload.stop();
         score = 0;
         kills = 0;
         time = 0.0;
@@ -155,8 +156,8 @@ final class Stage
         pending = 0;
         burstCount = 0;
         clock = Math.max(0.0, clock - seconds);
-        safe = Math.max(0.0, safe - seconds);
-        reload = Math.max(0.0, reload - seconds);
+        safe.update(seconds);
+        reload.update(seconds);
         final Movable motion = sky.getMotion(sky.getMoth());
         switch (phase)
         {
@@ -189,7 +190,7 @@ final class Stage
     {
         motion.setVelocity(moveX * Tuning.MOTH_SPEED, moveY * Tuning.MOTH_SPEED);
         time += seconds;
-        if (fire && reload <= 0.0)
+        if (fire && !reload.isRunning())
         {
             shoot();
         }
@@ -221,7 +222,7 @@ final class Stage
             sky.addBolt(x, y, Tuning.BOLT_SPREAD);
             sky.addBolt(x, y, -Tuning.BOLT_SPREAD);
         }
-        reload = Tuning.RELOAD;
+        reload.start(Tuning.RELOAD, false);
         events |= EVENT_SHOT;
     }
 
@@ -286,7 +287,7 @@ final class Stage
                 score += Tuning.SPARK_POINTS;
             }
         }
-        else if (safe <= 0.0 && !(layer == Sky.FOE_LAYER && sky.getFoe(other).isDestroyed()))
+        else if (!safe.isRunning() && !(layer == Sky.FOE_LAYER && sky.getFoe(other).isDestroyed()))
         {
             if (layer == Sky.FOE_LAYER)
             {
@@ -305,7 +306,7 @@ final class Stage
     {
         shields--;
         power = Math.max(1, power - 1);
-        safe = Tuning.SAFE_TIME;
+        safe.start(Tuning.SAFE_TIME, false);
         events |= EVENT_HURT;
         if (shields <= 0)
         {
@@ -491,7 +492,7 @@ final class Stage
      */
     double getSafe()
     {
-        return safe;
+        return safe.getRemaining();
     }
 
     /**
