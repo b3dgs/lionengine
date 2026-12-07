@@ -33,13 +33,14 @@ import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.RenderStage;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend that records the frames it presents, for headless tests of rendering code (ADR-0045, ADR-0056,
- * ADR-0131, ADR-0196, ADR-0199, ADR-0209, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014,
- * REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
+ * ADR-0131, ADR-0196, ADR-0199, ADR-0209, ADR-0245, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014,
+ * REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017, REQ-RASTER-001).
  *
  * <p>
  * Each {@link #present(CommandBuffer)} records one frame: the list of the commands in presentation order (ascending
@@ -48,8 +49,10 @@ import com.b3dgs.lionengine.render.TextureStore;
  * {@link RecordedLight}s and their heights (ADR-0209); it draws no pixel, so it
  * keeps the default {@link RenderBackend#capture(com.b3dgs.lionengine.render.FrameSource, int[])}, which throws {@link
  * UnsupportedOperationException} (ADR-0199). Textures are kept with their pixels, so a test can check what was created,
- * prepared and released. The test chooses the output filters it implements; {@link OutputFilter#NONE} always is, and a
- * registered custom filter is when it has a fragment shader, as on a GPU backend (ADR-0064); its shaders are not read.
+ * prepared and released; so are the index maps and the line palettes of the rasters (ADR-0245), with the number of
+ * updates of each line palette, and each recorded command gives the raster of its entry. The test chooses the output
+ * filters it implements; {@link OutputFilter#NONE} always is, and a registered custom filter is when it has a fragment
+ * shader, as on a GPU backend (ADR-0064); its shaders are not read.
  * It keeps the values of the parameters of the standard CRT and of the registered custom filters, which a test reads
  * back with {@link #getParameter(OutputFilter, String)} (ADR-0131). It applies every color effect per frame until the
  * test switches one off with {@link #setSupported(ColorEffect, boolean)}, to check the CPU fallback of the rendering
@@ -107,8 +110,12 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     private final Map<Integer, int[]> textures = new HashMap<>();
     /** Sizes of the live textures by handle: width, then height. */
     private final Map<Integer, int[]> sizes = new HashMap<>();
-    /** Prepared textures. */
+    /** Prepared textures and raster resources. */
     private final Set<Integer> prepared = new HashSet<>();
+    /** Index maps and line palettes. */
+    private final RecordingRasters rasters = new RecordingRasters();
+    /** Entry read as a backend reads it. */
+    private final RenderCommand read = new RenderCommand();
     /** Last texture handle. */
     private int lastHandle;
 
@@ -195,10 +202,10 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     }
 
     /**
-     * Tells whether a live texture was prepared.
+     * Tells whether a live texture, index map or line palette was prepared.
      *
-     * @param texture The texture handle.
-     * @return {@code true} if the texture is alive and was prepared.
+     * @param texture The handle.
+     * @return {@code true} if the resource is alive and was prepared.
      */
     public boolean isPrepared(int texture)
     {
@@ -238,6 +245,50 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     public int getTextureHeight(int texture)
     {
         return size(texture)[1];
+    }
+
+    /**
+     * Returns the description of a live index map (ADR-0245).
+     *
+     * @param indexMap The index-map handle.
+     * @return Its rectangle and its number of colors, {@code null} if the handle is not a living index map.
+     */
+    public RecordedIndexMap getIndexMap(int indexMap)
+    {
+        return rasters.getIndexMap(indexMap);
+    }
+
+    /**
+     * Returns the slots of a live index map, as given at its creation.
+     *
+     * @param indexMap The index-map handle.
+     * @return The shared slots, {@code null} if the handle is not a living index map.
+     */
+    public byte[] getSlots(int indexMap)
+    {
+        return rasters.getSlots(indexMap);
+    }
+
+    /**
+     * Returns the description of a live line palette (ADR-0245).
+     *
+     * @param linePalette The line-palette handle.
+     * @return Its sizes and the number of its updates so far, {@code null} if the handle is not a living line palette.
+     */
+    public RecordedLinePalette getLinePalette(int linePalette)
+    {
+        return rasters.getLinePalette(linePalette);
+    }
+
+    /**
+     * Returns the colors of a live line palette: the array given at its creation, which its owner rewrites.
+     *
+     * @param linePalette The line-palette handle.
+     * @return The shared colors, {@code null} if the handle is not a living line palette.
+     */
+    public int[] getLineColors(int linePalette)
+    {
+        return rasters.getColors(linePalette);
     }
 
     /**
@@ -358,7 +409,8 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         final List<RecordedCommand> frame = new ArrayList<>(commands.size());
         for (int rank = 0; rank < commands.size(); rank++)
         {
-            frame.add(new RecordedCommand(commands, commands.getEntry(rank)));
+            commands.read(rank, read);
+            frame.add(new RecordedCommand(commands, commands.getEntry(rank), read));
         }
         frames.add(Collections.unmodifiableList(frame));
         final List<RecordedStage> frameStages = new ArrayList<>(commands.getStageCount());
@@ -387,9 +439,34 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     }
 
     @Override
+    public int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
+    {
+        rasters.addIndexMap(lastHandle + 1, new RecordedIndexMap(x, y, width, height, colors), slots);
+        lastHandle++;
+        return lastHandle;
+    }
+
+    @Override
+    public int createLinePalette(int colors, int lines, int[] rgb)
+    {
+        rasters.addLinePalette(lastHandle + 1, colors, lines, rgb);
+        lastHandle++;
+        return lastHandle;
+    }
+
+    @Override
+    public void update(int linePalette)
+    {
+        rasters.update(linePalette);
+    }
+
+    @Override
     public void prepare(int texture)
     {
-        size(texture);
+        if (!rasters.has(texture))
+        {
+            size(texture);
+        }
         prepared.add(Integer.valueOf(texture));
     }
 
@@ -400,5 +477,6 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         textures.remove(handle);
         sizes.remove(handle);
         prepared.remove(handle);
+        rasters.release(texture);
     }
 }

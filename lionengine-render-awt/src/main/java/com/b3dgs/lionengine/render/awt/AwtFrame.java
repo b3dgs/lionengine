@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Logical frame of the AWT renderer: an image of the logical frame size on which the render commands are drawn
- * (ADR-0026, ADR-0196, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014).
+ * (ADR-0026, ADR-0196, ADR-0245, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-RASTER-001).
  *
  * <p>
  * Each frame starts cleared to opaque black. Each entry is clipped to its viewport and offset by it, then drawn with
@@ -39,7 +39,9 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * tint channel over 255 (the scale rounded to single precision) and truncated. A {@link BlendMode#NORMAL} entry is
  * drawn over the frame with the source-over composite of its opacity; the composites of the last
  * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
- * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. The stages of the buffer run
+ * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. An entry with a raster that
+ * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245). The stages of the
+ * buffer run
  * between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
  * after it with the same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
  * </p>
@@ -94,6 +96,8 @@ final class AwtFrame
     private final AwtBlend blend;
     /** Stages run between the entries of two layers. */
     private final AwtEffects effects;
+    /** Drawing of the entries with a raster. */
+    private final AwtRaster raster;
     /** Opacities of {@link #composites}. */
     private final float[] opacities = new float[MAX_COMPOSITES];
     /** Composite of each opacity of {@link #opacities}, the first {@link #composited} entries. */
@@ -130,11 +134,12 @@ final class AwtFrame
         this.height = height;
         blend = new AwtBlend(width, height);
         effects = new AwtEffects(filters, width, height);
+        raster = new AwtRaster(width, height);
         image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                                   RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        graphics.setBackground(new Color(CLEAR, true));
+        graphics.setBackground(Color.BLACK);
     }
 
     /**
@@ -160,7 +165,14 @@ final class AwtFrame
             final BufferedImage texture = textures.getImage(command.getTexture());
             if (texture != null)
             {
-                drawEntry(texture);
+                if (command.getIndexMap() == CommandBuffer.NO_RASTER)
+                {
+                    drawEntry(texture);
+                }
+                else
+                {
+                    drawRastered(texture, textures);
+                }
                 effects.drawNormals(command, transform, textures);
                 drawn++;
             }
@@ -179,7 +191,30 @@ final class AwtFrame
     }
 
     /**
-     * Draws the entry read.
+     * Draws the entry read, which names a raster: by its raster when it applies, otherwise by Java2D as an entry
+     * without raster.
+     *
+     * @param texture The image of its texture.
+     * @param textures The textures.
+     */
+    private void drawRastered(BufferedImage texture, AwtTextures textures)
+    {
+        transform.setToTranslation(command.getViewportX() + (double) command.getX(),
+                                   command.getViewportY() + (double) command.getY());
+        transform.rotate(-Math.toRadians(command.getRotation()));
+        transform.scale(command.getScaleX(), command.getScaleY());
+        transform.translate(-command.getPivotX(), -command.getPivotY());
+        if (!raster.draw(command, transform, textures, image))
+        {
+            drawEntry(texture);
+        }
+    }
+
+    /**
+     * Draws the entry read with Java2D. This method is the one of the entries without raster and is left as it was
+     * before the rasters: the temporary objects of Java2D are removed by the just-in-time compiler only while its
+     * calls are inlined together from here, and a change of this method or one more call above it made it allocate
+     * at each entry.
      *
      * @param texture The image of its texture.
      */

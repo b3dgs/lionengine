@@ -73,6 +73,22 @@ final class ArrayGrowth
     }
 
     /**
+     * Returns an array of a capacity with the values of another.
+     *
+     * @param array The current array, {@code null} if none.
+     * @param capacity The capacity.
+     * @return The new array.
+     */
+    static long[] grow(long[] array, int capacity)
+    {
+        if (array == null)
+        {
+            return new long[capacity];
+        }
+        return Arrays.copyOf(array, capacity);
+    }
+
+    /**
      * Private constructor.
      */
     private ArrayGrowth()
