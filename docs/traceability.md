@@ -296,11 +296,11 @@ Maps each requirement to its decisions, the questions that are still open for it
 | REQ-RASTER-003 | Should | VALIDATED | ADR-0245 | — | — | batch 1 of `features/raster-effects.md` |
 | REQ-RASTER-004 | Should | VALIDATED | ADR-0245 | — | — | batch 4 of `features/raster-effects.md` |
 | REQ-RASTER-005 | Should | VALIDATED | ADR-0245 | — | — | batches 2 and 3 of `features/raster-effects.md` |
-| REQ-DEPTH-001 | Should | PROPOSED | — | OQ-238 | — | batch 1 of `features/two-and-a-half-d.md` |
-| REQ-DEPTH-002 | Should | PROPOSED | — | OQ-238 | — | batch 2 of `features/two-and-a-half-d.md` |
-| REQ-DEPTH-003 | Should | PROPOSED | — | OQ-238 | — | batch 2 of `features/two-and-a-half-d.md` |
-| REQ-DEPTH-004 | Should | PROPOSED | — | OQ-238 | — | batch 4 of `features/two-and-a-half-d.md` |
-| REQ-DEPTH-005 | Should | PROPOSED | — | OQ-238 | — | batch 3 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-001 | Should | VALIDATED | ADR-0250 | — | — | batch 1 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-002 | Should | VALIDATED | ADR-0250 | — | — | batch 2 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-003 | Should | VALIDATED | ADR-0250 | — | — | batch 2 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-004 | Should | VALIDATED | ADR-0250 | — | — | batch 4 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-005 | Should | VALIDATED | ADR-0250 | — | — | batch 3 of `features/two-and-a-half-d.md` |
 | REQ-DEBUG-001 | Should | VALIDATED | ADR-0215 | `FrameStats`, `DebugOverlay` (`debug`) | `FrameStatsTest`, `DebugOverlayTest` (lines, graph, hidden, no allocation), `DebugOverlayExampleTest` | batches 1 and 2 done (2026-12-06, 2026-12-07; showcase: `DebugTest` of Fox Hop) |
 | REQ-DEBUG-002 | Should | VALIDATED | ADR-0215 | `RenderBackend.getDrawCalls` (`render-api`, `render-awt`, `render-opengl`), `AllocationCounter`, `DebugOverlay` (`debug`) | `RenderBackendContract.testDrawCalls`, `AwtRenderBackendTest.testDrawCalls`, `GlRenderBackendTest`, `DebugOverlayTest` | batches 1 and 2 done (2026-12-06, 2026-12-07; showcase: `DebugTest` of Fox Hop) |
 | REQ-DEBUG-003 | Should | VALIDATED | ADR-0215 | `LogConsole` (`debug`) | `LogConsoleTest` (format, ring, forward, two threads, no allocation), `DebugOverlayTest` (console colors) | batches 1 and 2 done (2026-12-06, 2026-12-07; showcase: `DebugTest` of Fox Hop) |
