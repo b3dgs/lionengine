@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 24 areas stand (the table below): 17 *Available*, 6 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 24 areas stand (the table below): 17 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -43,7 +43,7 @@ Where the 24 areas stand (the table below): 17 *Available*, 6 *In progress*, 1 *
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
-| [Rigid bodies](#rigid-bodies) | Specified | after 5 |
+| [Rigid bodies](#rigid-bodies) | In progress | after 5 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 <!-- generated:end area-states -->
@@ -357,11 +357,13 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - No mass, rotation, friction, bounce or joints for these objects; the same result on every platform. Rigid bodies bring them in an optional module ([Rigid bodies](#rigid-bodies), below).
 
 ## Rigid bodies
-<!-- area-state: Specified | phase: after 5 -->
+<!-- area-state: In progress | phase: after 5 -->
 
 [`features/rigid-bodies.md`](features/rigid-bodies.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, none done yet (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first done (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+
+- Turned boxes and convex polygons of up to 8 corners, their mass, center of mass and moment of inertia, and the contact points of any two circles, boxes or polygons, without a world (available in `physics`: `OrientedBox`, `ConvexPolygon`, `MassData`, `ContactManifold`; the bodies that use them come next).
 
 - Bodies with a mass that turn, fall, slide with friction and bounce: circles, boxes and convex shapes, static, moved by the game or moved by the forces, impulses and contacts (specified).
 - Stacks that come to rest or topple, balls that roll down a slope, crates that slide on ice and stop on sand; bodies at rest sleep and cost nothing (specified).
