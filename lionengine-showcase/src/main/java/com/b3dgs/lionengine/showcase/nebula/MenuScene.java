@@ -18,12 +18,14 @@ package com.b3dgs.lionengine.showcase.nebula;
 
 import com.b3dgs.lionengine.graphics.Animator;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
-import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.runtime.Scene;
-import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameText;
-import com.b3dgs.lionengine.showcase.MenuInput;
-import com.b3dgs.lionengine.showcase.MenuList;
+import com.b3dgs.lionengine.showcase.MenuActions;
+import com.b3dgs.lionengine.showcase.MenuUi;
+import com.b3dgs.lionengine.ui.Page;
+import com.b3dgs.lionengine.ui.UiListener;
+import com.b3dgs.lionengine.ui.UiScreen;
+import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The menu: the title over the drifting nebula, the moth beating its wings beside one page of options, the best score
@@ -31,13 +33,14 @@ import com.b3dgs.lionengine.showcase.MenuList;
  *
  * <p>
  * Options: play, the shields of the moth, the display and its resolution, the CRT where the platform offers it, the
- * music and effects volumes, the rumble, quit. The arrows or the pad choose an option and change its value,
- * {@code ENTER} or the button {@code A} activates it, {@code ESCAPE} quits; the pointer chooses the option under it
- * and a click activates it. The resolution is dimmed and skipped in a full window ({@link MenuList}). Display and
- * volume changes apply at once.
+ * music and effects volumes, the rumble, the language, quit. They are the widgets of a {@code ui} screen
+ * ({@link MenuPage}): the arrows or the pad choose an option and change its value, a held arrow repeats,
+ * {@code ENTER} or the button {@code A} activates it, {@code ESCAPE} quits; the pointer chooses the option under it and
+ * a click activates it. The resolution is dimmed and skipped in a full window. Display and volume changes apply at
+ * once.
  * </p>
  */
-final class MenuScene implements Scene, MenuList.Entries
+final class MenuScene implements Scene, UiListener
 {
     /** Gold of the sparks, first part of the title. */
     static final int GOLD = 0xFFFFC854;
@@ -64,14 +67,6 @@ final class MenuScene implements Scene, MenuList.Entries
     private static final int TITLE_Y = 14;
     /** Top of the heading. */
     private static final int HEADING_Y = 82;
-    /** Top of the first option. */
-    private static final int FIRST_Y = 110;
-    /** Height of an option row. */
-    private static final int ROW = 24;
-    /** Left edge of the labels. */
-    private static final int LABEL_X = 210;
-    /** Right edge of the values. */
-    private static final int VALUE_X = 520;
     /** Top of the best score. */
     private static final int BEST_Y = 316;
     /** Top of the help line. */
@@ -88,19 +83,23 @@ final class MenuScene implements Scene, MenuList.Entries
     private static final double BOB_PULSE = 2.2;
     /** Layer of the moth. */
     private static final int MOTH_LAYER = 6;
+    /** Layer of the fills of the options, under their texts on the text layer. */
+    private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
     /** Capacity of the buffer of the best score. */
     private static final int CAPACITY = 32;
 
     /** The game. */
     private final Game game;
-    /** Options on screen. */
-    private final MenuList list;
+    /** The input of the screen. */
+    private final MenuUi pad;
     /** Wings of the moth. */
     private final Animator wings = new Animator();
     /** Line of the best score. */
     private final StringBuilder bestLine = new StringBuilder(CAPACITY);
-    /** Options listed: with the CRT once the launcher offered it, after the creation of the game. */
-    private MenuEntry[] entries = MenuEntry.list(false);
+    /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
+    private UiScreen screen;
+    /** The widgets of the options. */
+    private MenuPage options;
 
     /**
      * Creates the menu.
@@ -109,17 +108,30 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     MenuScene(Game game)
     {
+        super();
+
         this.game = game;
-        list = new MenuList(game.getText(), FIRST_Y, ROW, LABEL_X, VALUE_X);
-        list.setColors(LILAC, DIM, PINK);
+        pad = new MenuUi(game.getControls().getInput(),
+                         new MenuActions(Controls.UP,
+                                         Controls.DOWN,
+                                         Controls.LEFT,
+                                         Controls.RIGHT,
+                                         Controls.CONFIRM,
+                                         Controls.BACK,
+                                         Controls.CLICK));
         wings.play(game.getAssets().getMoth().getAnimation(Assets.FLY));
     }
 
     @Override
     public void enter()
     {
-        entries = MenuEntry.list(game.getDisplay().hasCrt());
-        list.setSelected(0);
+        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), MenuPage.SCALE, LILAC, DIM, PINK),
+                              game.getAssets().getCache(),
+                              game.getTextures());
+        options = new MenuPage(game, screen);
+        screen.setListener(this);
+        screen.open(options.getPage());
+        options.refresh();
         writeBest();
     }
 
@@ -136,90 +148,45 @@ final class MenuScene implements Scene, MenuList.Entries
     public void update(double stepSeconds)
     {
         wings.update(stepSeconds);
-        final MenuInput input = game.getControls().getInput();
-        final int vertical = direction(input, Controls.UP, Controls.DOWN);
-        final int horizontal = direction(input, Controls.LEFT, Controls.RIGHT);
-        boolean acted = list.hover(input, this);
-        if (vertical != 0)
+        options.refresh();
+        pad.update(screen, stepSeconds);
+    }
+
+    @Override
+    public void onFocused(Widget widget)
+    {
+        game.getSounds().playMenu();
+    }
+
+    @Override
+    public void onActivated(Widget widget)
+    {
+        game.getSounds().playMenu();
+        final MenuEntry entry = options.getEntry(widget);
+        if (entry == MenuEntry.PLAY)
         {
-            list.move(this, vertical);
-            acted = true;
+            game.showMatch();
         }
-        else if (horizontal != 0)
-        {
-            acted = change(horizontal);
-        }
-        else if (input.wasPressed(Controls.CONFIRM) || list.isClicked(input, this, Controls.CLICK))
-        {
-            activate();
-            acted = true;
-        }
-        else if (input.wasPressed(Controls.BACK))
+        else if (entry == MenuEntry.QUIT)
         {
             game.quit();
         }
-        if (acted)
+    }
+
+    @Override
+    public void onChanged(Widget widget)
+    {
+        game.getSounds().playMenu();
+        if (options.change(widget) == MenuEntry.LANGUAGE)
         {
-            game.getSounds().playMenu();
+            writeBest();
         }
     }
 
-    /**
-     * Returns the direction two opposite actions ask at this step.
-     *
-     * @param input The input.
-     * @param back The action of the direction {@code -1}.
-     * @param forth The action of the direction {@code 1}.
-     * @return {@code -1}, {@code 1}, or {@code 0} for none or both.
-     */
-    private static int direction(MenuInput input, Action back, Action forth)
+    @Override
+    public void onBack(Page page)
     {
-        return (input.wasPressed(forth) ? 1 : 0) - (input.wasPressed(back) ? 1 : 0);
-    }
-
-    /**
-     * Changes the value of the option chosen; play and quit have none.
-     *
-     * @param step {@code 1} for the next value, {@code -1} for the previous one.
-     * @return {@code true} if the option has a value.
-     */
-    private boolean change(int step)
-    {
-        final Settings settings = game.getSettings();
-        final DisplayOptions display = game.getDisplay();
-        boolean changed = true;
-        switch (entries[list.getSelected()])
-        {
-            case SHIELDS -> settings.changeShields(step);
-            case DISPLAY -> display.cycleScreen(step);
-            case RESOLUTION -> display.cycleResolution(step);
-            case CRT -> display.toggleCrt();
-            case MUSIC -> settings.changeMusic(step);
-            case EFFECTS -> settings.changeEffects(step);
-            case RUMBLE -> settings.toggleRumble();
-            case LANGUAGE ->
-            {
-                game.getStrings().cycle(step);
-                writeBest();
-            }
-            default -> changed = false;
-        }
-        game.applyVolumes();
-        game.applyRumble();
-        return changed;
-    }
-
-    /**
-     * Activates the option chosen: play starts a flight, quit ends the game, a value goes to the next one.
-     */
-    private void activate()
-    {
-        switch (entries[list.getSelected()])
-        {
-            case PLAY -> game.showMatch();
-            case QUIT -> game.quit();
-            default -> change(1);
-        }
+        game.quit();
     }
 
     @Override
@@ -245,46 +212,9 @@ final class MenuScene implements Scene, MenuList.Entries
         final double center = Game.WIDTH / 2.0;
         text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, GOLD, PINK);
         text.drawCentered(game.getStrings().get(HEADING), center, HEADING_Y, 1, WHITE);
-        list.render(this);
+        screen.render(game.getCommands(), MENU_LAYER);
         text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
         text.drawCentered(game.getStrings().get(HELP), center, HELP_Y, 1, LILAC);
-    }
-
-    @Override
-    public int size()
-    {
-        return entries.length;
-    }
-
-    @Override
-    public String getLabel(int index)
-    {
-        return game.getStrings().get(entries[index].getKey());
-    }
-
-    @Override
-    public String getValue(int index)
-    {
-        final Settings settings = game.getSettings();
-        final DisplayOptions display = game.getDisplay();
-        return switch (entries[index])
-        {
-            case SHIELDS -> Settings.label(settings.getShields());
-            case DISPLAY -> display.getScreenLabel(game.getStrings());
-            case RESOLUTION -> display.getResolutionLabel(game.getStrings());
-            case CRT -> display.getCrtLabel(game.getStrings());
-            case MUSIC -> Settings.label(settings.getMusic());
-            case EFFECTS -> Settings.label(settings.getEffects());
-            case RUMBLE -> game.getStrings().get(settings.getRumbleKey());
-            case LANGUAGE -> game.getStrings().getLanguage().getLabel();
-            default -> "";
-        };
-    }
-
-    @Override
-    public boolean isActive(int index)
-    {
-        return entries[index] != MenuEntry.RESOLUTION || game.getDisplay().hasResolution();
     }
 
     @Override
@@ -296,7 +226,11 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public void dispose()
     {
-        // Nothing to release.
+        if (screen != null)
+        {
+            screen.close();
+            screen = null;
+        }
     }
 
     /**
@@ -306,6 +240,49 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     MenuEntry getChosen()
     {
-        return entries[list.getSelected()];
+        return options.getChosen();
+    }
+
+    /**
+     * Returns the number of options shown, for the tests.
+     *
+     * @return The number of options on screen.
+     */
+    int size()
+    {
+        return options.size();
+    }
+
+    /**
+     * Returns the label of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The label, in the language of the player.
+     */
+    String getLabel(int index)
+    {
+        return options.get(index).getLabel().toString();
+    }
+
+    /**
+     * Returns the value of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The value, empty for an option that only acts.
+     */
+    String getValue(int index)
+    {
+        return options.get(index).getValueText().toString();
+    }
+
+    /**
+     * Tells whether an option shown can be chosen, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return {@code true} if it is not dimmed.
+     */
+    boolean isActive(int index)
+    {
+        return options.get(index).isEnabled();
     }
 }
