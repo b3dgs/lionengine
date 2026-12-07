@@ -205,8 +205,7 @@ public final class OrientedBox
      */
     public double getVertexX(int index)
     {
-        checkVertex(index);
-        return hull.x[index];
+        return hull.getVertexX(index);
     }
 
     /**
@@ -219,8 +218,7 @@ public final class OrientedBox
      */
     public double getVertexY(int index)
     {
-        checkVertex(index);
-        return hull.y[index];
+        return hull.getVertexY(index);
     }
 
     /**
@@ -310,22 +308,7 @@ public final class OrientedBox
         this.x = x;
         this.y = y;
         this.angle = angle;
-        final double radians = Math.toRadians(angle);
-        hull.place(x, y, Math.cos(radians), Math.sin(radians));
-    }
-
-    /**
-     * Checks a vertex index.
-     *
-     * @param index The index.
-     * @throws IllegalArgumentException If the index is outside {@code [0, 4)}.
-     */
-    private static void checkVertex(int index)
-    {
-        if (index < 0 || index >= VERTICES)
-        {
-            throw new IllegalArgumentException("Vertex outside [0, " + VERTICES + "): " + index);
-        }
+        hull.place(x, y, angle);
     }
 
     /**

@@ -60,7 +60,7 @@ final class View
     /** Animation of each effect type. */
     private static final String[] EFFECTS =
     {
-        "slash", "blood", "bones", "wood", "burn"
+        "slash", "burn"
     };
     /** Animation of the glint of the loot. */
     private static final String GLINT = "glint";
@@ -87,6 +87,8 @@ final class View
 
     /** The assets. */
     private final Assets assets;
+    /** The blood, the bone shards and the splinters. */
+    private final Gore gore;
     /** The command buffer. */
     private final CommandBuffer commands;
     /** The brush. */
@@ -112,6 +114,7 @@ final class View
     View(Game game)
     {
         assets = game.getAssets();
+        gore = game.getGore();
         commands = game.getCommands();
         brush = new Brush(commands);
         scenery = new Scenery(assets, brush);
@@ -148,6 +151,7 @@ final class View
         renderStanding(stage);
         renderShots(stage.getShots());
         renderEffects(stage.getEffects());
+        gore.render(commands, brush.getScale(), -x, Game.HEIGHT + (double) y, factor);
     }
 
     /**

@@ -110,6 +110,7 @@ final class PlayScene implements Scene
         hunts++;
         final Level level = settings.isRandom() ? assets.createWilds(seed + hunts) : assets.getLevel();
         stage.start(level, settings.getFoes(), settings.getLoot());
+        game.getGore().reset();
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
         weather.reset(seed + hunts, settings.isWeather());
         ambience = 0;
@@ -168,6 +169,7 @@ final class PlayScene implements Scene
         orders.move(controls.getMoveX(), controls.getMoveY(), controls.isRun());
         orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
         stage.update(stepSeconds);
+        game.getGore().update(stage.getSplashes(), stepSeconds);
         ambience |= weather.update(stepSeconds);
     }
 

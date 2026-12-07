@@ -1,4 +1,4 @@
-# ADR-0225 — Normal maps batch 4: the normal map of `Sprite`, `AnimatedSprite`, `TileMap` and `TileMapChunks`, and the lights example
+# ADR-0226 — Normal maps batch 4: the normal map of `Sprite`, `AnimatedSprite`, `TileMap` and `TileMapChunks`, and the lights example
 
 - Status: ACCEPTED
 - Date: 2026-12-07

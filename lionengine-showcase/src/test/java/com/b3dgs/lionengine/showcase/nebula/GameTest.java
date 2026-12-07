@@ -688,17 +688,24 @@ final class GameTest
     }
 
     /**
-     * The game runs on another thread than the one that loaded it, as the desktop loop does: a flight with its waves,
-     * the moth weaving and firing.
+     * The game runs on another thread than the one that loaded it, as the desktop loop does: it is created here, then
+     * started and run by the other thread, which owns the screen of its menu; a flight with its waves, the moth weaving
+     * and firing.
      *
      * @throws InterruptedException If interrupted.
      */
     @Test
     void testRuntimeThread() throws InterruptedException
     {
+        game.close();
+        renderer = new RecordingBackend(OutputFilter.CRT);
+        platform = platform(renderer);
+        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
         final AtomicReference<Throwable> failure = new AtomicReference<>();
         final Thread runtime = new Thread(() ->
         {
+            game.start();
+            frames(2);
             tap(Key.ENTER);
             game.getInput().press(Key.SPACE);
             for (int i = 0; i < 12; i++)
