@@ -174,8 +174,7 @@ public final class ConvexPolygon
      */
     public double getVertexX(int index)
     {
-        checkVertex(index);
-        return hull.x[index];
+        return hull.getVertexX(index);
     }
 
     /**
@@ -187,8 +186,7 @@ public final class ConvexPolygon
      */
     public double getVertexY(int index)
     {
-        checkVertex(index);
-        return hull.y[index];
+        return hull.getVertexY(index);
     }
 
     /**
@@ -264,22 +262,7 @@ public final class ConvexPolygon
         this.x = x;
         this.y = y;
         this.angle = angle;
-        final double radians = Math.toRadians(angle);
-        hull.place(x, y, Math.cos(radians), Math.sin(radians));
-    }
-
-    /**
-     * Checks a vertex index.
-     *
-     * @param index The index.
-     * @throws IllegalArgumentException If the index is outside {@code [0, getVertexCount())}.
-     */
-    private void checkVertex(int index)
-    {
-        if (index < 0 || index >= hull.getCount())
-        {
-            throw new IllegalArgumentException("Vertex outside [0, " + hull.getCount() + "): " + index);
-        }
+        hull.place(x, y, angle);
     }
 
     /**
