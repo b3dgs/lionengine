@@ -1,1 +1,0 @@
-open: | `OQ-222` | Rigid bodies: module, body model, solver, joints, coexistence with kinematic collision, default values | Open, proposed by ADR-0221: owner answers awaited | Batch 1 of `features/rigid-bodies.md` |
