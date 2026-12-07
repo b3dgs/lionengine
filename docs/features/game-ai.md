@@ -6,7 +6,7 @@
 - Roadmap phase: 5–6 (before or during the first game: an enemy that walks around the walls, a guard that patrols, chases and gives up, a flock, a character whose animation follows its state; [`../roadmap.md`](../roadmap.md))
 - Affected modules: `pathfinding` (A*), `core` (state machine), `graphics` (animation states), `traits` (steering), `examples`; optional: `showcase`
 - Requirements: `REQ-PATH-002` (R1), `REQ-FSM-001` (R2), `REQ-ANIM-004` (R3), `REQ-STD-019` (R4), `REQ-STD-020` (R5); kept: `REQ-PATH-001`, `REQ-ANIM-002`, `REQ-DET-001`, `REQ-RT-006`, `REQ-PERF-001`
-- Applicable ADRs: [`ADR-0141`](../decisions/0141-grid-distance-map-in-a-pathfinding-module.md) (module `pathfinding`, its decision 4 amended by ADR-0230), [`ADR-0058`](../decisions/0058-animator-transitions-finish-and-frame-advance.md) (`Animator` states and the finish of a `ONCE` animation), [`ADR-0080`](../decisions/0080-standard-traits-transformable-movable-capture-and-movement.md) (`Transformable`, `Movable`, the movement at slot 3000), [`ADR-0137`](../decisions/0137-standard-traits-factories-of-the-standard-trait-ids.md) (factories of the standard trait IDs), [`ADR-0157`](../decisions/0157-trait-reader-over-a-query.md) (trait reader over a query), [`ADR-0194`](../decisions/0194-tweens-timers-and-easing-in-core.md) (the shape of the small runtime helpers of `core`), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (rays against a `ShapeQuery` and the objects of `CollisionSystem`), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees counter-clockwise from `+X`), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step); [`ADR-0230`](../decisions/0230-game-ai-a-star-steering-and-state-machines.md) (this feature, ACCEPTED)
+- Applicable ADRs: [`ADR-0141`](../decisions/0141-grid-distance-map-in-a-pathfinding-module.md) (module `pathfinding`, its decision 4 amended by ADR-0230), [`ADR-0058`](../decisions/0058-animator-transitions-finish-and-frame-advance.md) (`Animator` states and the finish of a `ONCE` animation), [`ADR-0080`](../decisions/0080-standard-traits-transformable-movable-capture-and-movement.md) (`Transformable`, `Movable`, the movement at slot 3000), [`ADR-0137`](../decisions/0137-standard-traits-factories-of-the-standard-trait-ids.md) (factories of the standard trait IDs), [`ADR-0157`](../decisions/0157-trait-reader-over-a-query.md) (trait reader over a query), [`ADR-0194`](../decisions/0194-tweens-timers-and-easing-in-core.md) (the shape of the small runtime helpers of `core`), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (rays against a `ShapeQuery` and the objects of `CollisionSystem`), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees counter-clockwise from `+X`), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step); [`ADR-0230`](../decisions/0230-game-ai-a-star-steering-and-state-machines.md) (this feature, ACCEPTED), [`ADR-0231`](../decisions/0231-game-ai-batch-1-a-star-signatures-and-details.md) (batch 1: the signatures and details of A*)
 - Open questions involved: `OQ-227` (resolved by ADR-0230)
 
 ## Objective
@@ -40,7 +40,7 @@ No new module. A* goes in `pathfinding` (on `core` alone, ADR-0141 decision 1); 
 - **Search.** A search object `GridPathFinder` is built for a grid size and a `GridMoves`, owns all its arrays, and has the wrap-around of each axis as a setting, off until set. `find(grid, startX, startY, goalX, goalY, path)` searches with A*: the heuristic is the Manhattan distance for `FOUR` and the octile distance `max(dx, dy) + (sqrt(2) - 1) * min(dx, dy)` for `EIGHT`, each axis distance taken the short way round on an axis that wraps; with every cost at least `1` the heuristic never overestimates, so the path found is a cheapest one. The open set is ordered by `f = g + h`, then by `h`, then by the cell index `y * width + x`, lower first; the neighbours are visited in a fixed order (left, right, down, up, then down-left, down-right, up-left, up-right); a cell closed is opened again only if a strictly cheaper way to it is found (rounding of the diagonal costs). The same grid and the same call give the same path on every platform.
 - **Result.** A `GridPath`, built by the caller for a capacity in cells, receives the cells from the start to the goal, both included, readable by index (column, row) with the total cost; `find` returns `true` when a path exists. Start equal to goal: a path of one cell, cost `0`. No path: `false`, the path emptied (length `0`, cost `0`).
 - **Errors.** `IllegalArgumentException`, the path unchanged: a `null` grid or path, a grid of another size than the search, a path whose capacity is under `width * height`, a start or a goal out of the grid or impassable, a cost read during the search that is under `1`, not finite or `NaN` (the message names the cell). A size that is not positive, a grid of more cells than an `int` counts, or a `null` `GridMoves` is refused at construction.
-- **Cost and threads.** No allocation after construction, checked by an allocation test; the arrays hold about 24 bytes per cell (1.5 MiB for 256 by 256 cells); runtime thread only, the grid not changing during a call. The time of a search on a 256 by 256 grid is measured by the batch and recorded in [`../testing.md`](../testing.md).
+- **Cost and threads.** No allocation after construction, checked by an allocation test; the arrays hold about 32 bytes per cell (2 MiB for 256 by 256 cells, ADR-0231); runtime thread only, the grid not changing during a call. The time of a search on a 256 by 256 grid is recorded in [`../testing.md`](../testing.md): about 15 ms from corner to corner with costs 1 to 4, 0.1 ms on an open grid of cost 1 (ADR-0231).
 
 ### State machine (point 3, A)
 
@@ -127,7 +127,9 @@ No new dependency between modules: `pathfinding` → `core`; `graphics` → `cor
 
 ## State
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-227`, ADR-0230). No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified and decided on 2026-12-07 (owner answers to `OQ-227`, ADR-0230). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- Batch 1 (A* paths), 2026-12-07, [ADR-0231](../decisions/0231-game-ai-batch-1-a-star-signatures-and-details.md): `CostGrid`, `GridMoves`, `GridPath`, `GridPathFinder` in `pathfinding`, example `GridPathExample`; `GridPathFinderTest` checks the cost of every path against a Dijkstra reference on 200 seeded random grids. Gap found: a search across a large grid whose costs are well above 1 expands nearly every cell (about 15 ms for 256 by 256 cells on the cloud container), since the heuristic counts the minimum cost; the search budget of option B of point 2 would bound it if a game needs it.
 
 ## Acceptance criteria
 
@@ -145,6 +147,6 @@ phase: 5–6
 modules: `pathfinding`, `core`, `graphics`, `traits`
 requirements: REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020
 batches: 6
-done: none
-remaining: 1 to 6 (6 optional); next: batch 1 (A* paths), batch 2 (state machine) in parallel
+done: 1 (2026-12-07, ADR-0231)
+remaining: 2 to 6 (6 optional); next: batch 2 (state machine)
 -->
