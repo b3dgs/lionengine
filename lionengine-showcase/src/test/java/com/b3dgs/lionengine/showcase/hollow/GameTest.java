@@ -813,7 +813,7 @@ final class GameTest
     void testBlood()
     {
         final Stage stage = play();
-        final Gore gore = game.getGore();
+        final Gore gore = game.getParticles().getGore();
         assertEquals(0, gore.getCount());
         final Transformable place = soldier();
         stage.getRealm().addMonster(Kind.GOBLIN, place.getX() + 1.0, place.getY(), 0.0);
@@ -1740,7 +1740,7 @@ final class GameTest
         final Stage stage = play();
         final Field field = stage.getRealm().getField();
         final int fire = prop(PropKind.FIRE);
-        final Fumes fumes = game.getFumes();
+        final Fumes fumes = game.getParticles().getFumes();
         fumes.reset();
         teleport(field.getX(fire) + 2.5, field.getY(fire) + 2.5);
         frames(SECOND);
@@ -1763,7 +1763,7 @@ final class GameTest
     {
         game.getSettings().toggleWeather();
         play();
-        final Drizzle drizzle = game.getDrizzle();
+        final Drizzle drizzle = game.getParticles().getDrizzle();
         drizzle.reset();
         final double x = soldier().getX();
         final double y = soldier().getY();
@@ -1777,6 +1777,32 @@ final class GameTest
 
         drizzle.reset();
         assertEquals(0, drizzle.getCount());
+    }
+
+    /**
+     * A soldier that walks kicks up dust at its feet, drawn on the layer of the things, and one that stands kicks up
+     * none.
+     */
+    @Test
+    void testDust()
+    {
+        game.getSettings().toggleWeather();
+        play();
+        final Dust dust = game.getParticles().getDust();
+        dust.reset();
+        frames(SECOND / 2);
+        assertEquals(0, dust.getCount());
+
+        game.getInput().press(Key.D);
+        boolean raised = false;
+        for (int i = 0; i < SECOND && !raised; i++)
+        {
+            frames(1);
+            raised = dust.getCount() > 0;
+        }
+        game.getInput().release(Key.D);
+
+        assertTrue(raised);
     }
 
     /**

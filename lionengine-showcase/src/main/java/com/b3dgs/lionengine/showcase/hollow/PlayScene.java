@@ -111,9 +111,7 @@ final class PlayScene implements Scene
         hunts++;
         final Level level = settings.isRandom() ? assets.createWilds(seed + hunts) : assets.getLevel();
         stage.start(level, settings.getFoes(), settings.getLoot());
-        game.getGore().reset();
-        game.getFumes().reset();
-        game.getDrizzle().reset();
+        game.getParticles().reset();
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
         weather.reset(seed + hunts, settings.isWeather());
         ambience = 0;
@@ -172,11 +170,12 @@ final class PlayScene implements Scene
         orders.move(controls.getMoveX(), controls.getMoveY(), controls.isRun());
         orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
         stage.update(stepSeconds);
-        game.getGore().update(stage.getSplashes(), stepSeconds);
+        game.getParticles().getGore().update(stage.getSplashes(), stepSeconds);
         final Transformable soldier = stage.getRealm().getPosition(stage.getRealm().getSoldier());
-        game.getFumes().update(stage.getRealm().getField(), soldier.getX(), soldier.getY(), stepSeconds);
+        game.getParticles().getDust().update(soldier, stepSeconds);
+        game.getParticles().getFumes().update(stage.getRealm().getField(), soldier.getX(), soldier.getY(), stepSeconds);
         ambience |= weather.update(stepSeconds);
-        game.getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
+        game.getParticles().getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
     }
 
     /**

@@ -188,12 +188,8 @@ public final class Game extends ShowcaseGame
     private final Controls controls = new Controls(settings);
     /** The images, the level and the panels. */
     private final Assets assets;
-    /** The blood, the bone shards and the splinters. */
-    private final Gore gore;
-    /** The smoke and the embers of the fires. */
-    private final Fumes fumes;
-    /** The splashes of the rain. */
-    private final Drizzle drizzle;
+    /** The blood, the smoke, the rain splashes and the dust. */
+    private final Particles particles;
     /** The sounds. */
     private final GameSounds sounds;
     /** The names and descriptions of the items, in the language of the player. */
@@ -212,9 +208,7 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
-        gore = Gore.create(resources, renderer.getTextureStore());
-        fumes = Fumes.create(resources, renderer.getTextureStore());
-        drizzle = Drizzle.create(resources, renderer.getTextureStore());
+        particles = Particles.create(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
         setFont(assets.getFont());
@@ -251,9 +245,7 @@ public final class Game extends ShowcaseGame
     protected void release()
     {
         sounds.release();
-        gore.release();
-        fumes.release();
-        drizzle.release();
+        particles.release();
         assets.release();
     }
 
@@ -286,33 +278,13 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Returns the splashes of the rain.
+     * Returns the particles: the blood, the smoke, the rain splashes and the dust.
      *
-     * @return The drizzle.
+     * @return The particles.
      */
-    Drizzle getDrizzle()
+    Particles getParticles()
     {
-        return drizzle;
-    }
-
-    /**
-     * Returns the smoke and the embers of the fires.
-     *
-     * @return The fumes.
-     */
-    Fumes getFumes()
-    {
-        return fumes;
-    }
-
-    /**
-     * Returns the blood, the bone shards and the splinters.
-     *
-     * @return The gore.
-     */
-    Gore getGore()
-    {
-        return gore;
+        return particles;
     }
 
     /**
