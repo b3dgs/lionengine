@@ -103,7 +103,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |
-| 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210) | 6 optional (the showcase) |
+| 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210), 6 (2026-12-07, ADR-0210) | none |
 | after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | 1 | 2 to 6 (6, the showcase, optional) |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |

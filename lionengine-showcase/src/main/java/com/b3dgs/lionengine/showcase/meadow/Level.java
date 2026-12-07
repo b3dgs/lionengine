@@ -37,7 +37,9 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * <p>
  * Objects, by type: {@code start} (a point, where the fox stands), {@code den} (the rectangle of the goal),
  * {@code monster} (a point on the ground or in the air, its property {@code kind} the name of a {@link Kind}),
- * {@code coin} (the cell of a coin) and {@code heart} (the cell of a bonus block holding a heart instead of a coin).
+ * {@code coin} (the cell of a coin), {@code heart} (the cell of a bonus block holding a heart instead of a coin), and
+ * the props (ADR-0210): {@code plank} (the rectangle a moving plank crosses, left and right), {@code lift} (the
+ * rectangle a lift crosses, up and down, as wide as the lift) and {@code crate} (the cell a crate stands on).
  * The map is changed during a life by the blocks hit; {@link #restore()} puts the cells back as designed for the next
  * life. One tile is one meter; outside the map nothing is solid, so the fox falls into the pits under the bottom row.
  * </p>
@@ -88,6 +90,8 @@ final class Level
     private final boolean[] hearts;
     /** The monsters. */
     private final List<Spawn> spawns = new ArrayList<>();
+    /** The props: moving planks, lifts and crates. */
+    private final List<Placement> placements = new ArrayList<>();
     /** The start of the fox. */
     private final TiledObject start;
     /** The den. */
@@ -119,6 +123,13 @@ final class Level
         for (final TiledObject monster : level.getObjects(TYPE_MONSTER))
         {
             spawns.add(new Spawn(Kind.of(monster.getProperty(KIND, "")), monster.x(), monster.y()));
+        }
+        for (final PropKind kind : PropKind.values())
+        {
+            for (final TiledObject prop : level.getObjects(kind.getType()))
+            {
+                placements.add(new Placement(kind, prop.x(), prop.y(), prop.width(), prop.height()));
+            }
         }
         mark(level.getObjects(TYPE_COIN), coins);
         mark(level.getObjects(TYPE_HEART), hearts);
@@ -308,6 +319,16 @@ final class Level
     }
 
     /**
+     * Returns the places of the props.
+     *
+     * @return The moving planks, the lifts and the crates, in the order of the map; unmodifiable.
+     */
+    List<Placement> getPlacements()
+    {
+        return Collections.unmodifiableList(placements);
+    }
+
+    /**
      * Returns the start of the fox.
      *
      * @return The point, in tiles.
@@ -335,6 +356,20 @@ final class Level
      * @param y The bottom, in meters.
      */
     record Spawn(Kind kind, double x, double y)
+    {
+        // Value type of the level.
+    }
+
+    /**
+     * A prop placed in the level: the rectangle of its course, or the cell of a crate.
+     *
+     * @param kind The kind.
+     * @param x The left side, in meters.
+     * @param y The bottom, in meters.
+     * @param width The width, in meters.
+     * @param height The height, in meters.
+     */
+    record Placement(PropKind kind, double x, double y, double width, double height)
     {
         // Value type of the level.
     }
