@@ -176,23 +176,26 @@ final class Actors implements FollowLookup
         final Prop prop = props.add(id);
         double x = place.x() + place.width() / 2.0;
         double y = place.y() + thickness / 2.0;
-        if (kind == PropKind.PLANK)
+        switch (kind)
         {
-            x = place.x() + width / 2.0;
-            y = place.y() + place.height() - thickness / 2.0;
-            prop.set(kind, x, place.x() + place.width() - width / 2.0);
-            movable.setVelocity(kind.getSpeed(), 0.0);
-        }
-        else if (kind == PropKind.LIFT)
-        {
-            prop.set(kind, y, place.y() + place.height() - thickness / 2.0);
-            movable.setVelocity(0.0, kind.getSpeed());
-        }
-        else
-        {
-            prop.set(kind, 0.0, 0.0);
-            addGravity(id);
-            jumpables.add(id);
+            case PLANK ->
+            {
+                x = place.x() + width / 2.0;
+                y = place.y() + place.height() - thickness / 2.0;
+                prop.set(kind, x, place.x() + place.width() - width / 2.0);
+                movable.setVelocity(kind.getSpeed(), 0.0);
+            }
+            case LIFT ->
+            {
+                prop.set(kind, y, place.y() + place.height() - thickness / 2.0);
+                movable.setVelocity(0.0, kind.getSpeed());
+            }
+            default ->
+            {
+                prop.set(kind, 0.0, 0.0);
+                addGravity(id);
+                jumpables.add(id);
+            }
         }
         transformable.setSize(width, thickness);
         transformable.setPosition(x, y);
