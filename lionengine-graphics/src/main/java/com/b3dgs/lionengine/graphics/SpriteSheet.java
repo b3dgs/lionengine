@@ -23,15 +23,25 @@ import java.util.Map;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Image cut into a grid of cells, the frames of sprites and the tiles of a tileset (ADR-0003, ADR-0026, ADR-0033,
- * ADR-0057, REQ-SHEET-001, REQ-SHEET-002, REQ-SPRITE-005, REQ-ANIM-001).
+ * Image cut into cells, the frames of sprites and the tiles of a tileset (ADR-0003, ADR-0026, ADR-0033, ADR-0057,
+ * ADR-0228, ADR-0237, REQ-SHEET-001, REQ-SHEET-002, REQ-SPRITE-005, REQ-ANIM-001, REQ-ATLAS-003).
  *
  * <p>
  * A sheet is created by a {@link SheetGroup}, which holds it under its id and holds its image: every cell is a region
- * of the same cached immutable image, drawn with its texture. Cells are numbered row by row from the top-left cell,
- * starting at {@code 0}; {@link #getCellX(int)} and {@link #getCellY(int)} give the top-left corner of a cell in pixels
- * of the texture of the image, and the cell size gives the rest of its source rectangle. These lookups allocate
- * nothing.
+ * of the same cached immutable image, drawn with its texture. {@link #getCellX(int)} and {@link #getCellY(int)} give
+ * the top-left corner of a cell in pixels of the texture of the image, and {@link #getCellWidth(int)} and
+ * {@link #getCellHeight(int)} the rest of its source rectangle. These lookups allocate nothing.
+ * </p>
+ *
+ * <p>
+ * Two forms ({@link #isGrid()}). A grid sheet ({@link SheetGrid}) has cells of one size numbered row by row from the
+ * top-left cell, starting at {@code 0}. A frame sheet ({@link SheetFrames}) has a list of frames, the cell index being
+ * the index in the list: each a rectangle anywhere in the image, possibly trimmed, placed at
+ * {@link #getCellOffsetX(int)} and {@link #getCellOffsetY(int)} inside a full frame of {@link #getCellWidth()} by
+ * {@link #getCellHeight()} pixels, possibly of size {@code 0} (a frame with no pixel); the grid values
+ * ({@link #getColumns()}, {@link #getRows()}, {@link #getMargin()}, {@link #getSpacing()}) are {@code 0}. The drawers
+ * of the engine draw a trimmed cell where it lies in its full frame: {@link Sprite}, {@link AnimatedSprite} and
+ * {@link ParticleEmitter}; the users of a grid (a tile map, a monospaced {@link BitmapFont}) refuse a frame sheet.
  * </p>
  *
  * <p>
@@ -61,7 +71,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * The grid never changes. Once the group is released, the geometry stays readable but the image is released.
+ * The cells never change. Once the group is released, the geometry stays readable but the image is released.
  * Runtime thread only, like its group (ADR-0018).
  * </p>
  *
@@ -79,6 +89,22 @@ public final class SpriteSheet
     private static final String ERROR_TEMPLATE = "Template not in the sheet ";
     /** Separator of the messages. */
     private static final String COLON = ": ";
+    /** Separator of the values in the messages. */
+    private static final String SEPARATOR = ", ";
+    /** Values per cell of a frame sheet: left, top, width, height, offset x, offset y. */
+    private static final int STRIDE = 6;
+    /** Index of the left edge in the values of a cell, in the texture. */
+    private static final int LEFT = 0;
+    /** Index of the top edge in the values of a cell, in the texture. */
+    private static final int TOP = 1;
+    /** Index of the width in the values of a cell. */
+    private static final int WIDTH = 2;
+    /** Index of the height in the values of a cell. */
+    private static final int HEIGHT = 3;
+    /** Index of the horizontal offset in the values of a cell. */
+    private static final int OFFSET_X = 4;
+    /** Index of the vertical offset in the values of a cell. */
+    private static final int OFFSET_Y = 5;
     /** Name of the template argument, for the messages. */
     private static final String NAME_TEMPLATE = "Template name";
 
@@ -134,7 +160,7 @@ public final class SpriteSheet
         {
             throw new IllegalArgumentException("Sheet grid outside its image: "
                                                + id
-                                               + ", "
+                                               + SEPARATOR
                                                + count
                                                + " cells of "
                                                + cell
@@ -142,6 +168,44 @@ public final class SpriteSheet
                                                + size);
         }
         return result;
+    }
+
+    /**
+     * Creates the values of the cells of a frame sheet, checking that every frame lies in the image.
+     *
+     * @param id The sheet id, for the messages.
+     * @param image The image.
+     * @param frames The frames.
+     * @return The values of the cells, {@link #STRIDE} per cell, the edges in the texture of the image.
+     * @throws IllegalArgumentException If a frame is outside the image.
+     */
+    private static int[] createCells(ResourceKey id, Image image, SheetFrames frames)
+    {
+        final int count = frames.size();
+        final int[] cells = new int[count * STRIDE];
+        for (int i = 0; i < count; i++)
+        {
+            final SheetFrame frame = frames.frames().get(i);
+            final boolean wide = (long) frame.x() + frame.width() > image.getWidth();
+            final boolean high = (long) frame.y() + frame.height() > image.getHeight();
+            if (wide || high)
+            {
+                throw new IllegalArgumentException("Sheet frame outside its image: "
+                                                   + id
+                                                   + COLON
+                                                   + i
+                                                   + SEPARATOR
+                                                   + frame);
+            }
+            final int base = i * STRIDE;
+            cells[base + LEFT] = image.getTextureX() + frame.x();
+            cells[base + TOP] = image.getTextureY() + frame.y();
+            cells[base + WIDTH] = frame.width();
+            cells[base + HEIGHT] = frame.height();
+            cells[base + OFFSET_X] = frame.offsetX();
+            cells[base + OFFSET_Y] = frame.offsetY();
+        }
+        return cells;
     }
 
     /** The id of the sheet in its group. */
@@ -166,6 +230,8 @@ public final class SpriteSheet
     private final int originY;
     /** Number of cells. */
     private final int cellCount;
+    /** The values of the cells of a frame sheet, {@link #STRIDE} per cell, {@code null} for a grid sheet. */
+    private final int[] cells;
     /** Horizontal pivot in pixels from the left edge of a cell. */
     private final double pivotX;
     /** Vertical pivot in pixels from the top edge of a cell. */
@@ -229,12 +295,47 @@ public final class SpriteSheet
         originX = image.getTextureX();
         originY = image.getTextureY();
         cellCount = columns * rows;
+        cells = null;
         this.pivotX = pivotX;
         this.pivotY = pivotY;
         this.animations = animations;
         animationNames = List.copyOf(animations.keySet());
         this.templates = templates;
         templateNames = List.copyOf(templates.keySet());
+    }
+
+    /**
+     * Creates a frame sheet over an image, for {@link SheetGroup} only.
+     *
+     * @param id The id of the sheet.
+     * @param image The image, held by the group.
+     * @param frames The frames, each checked to lie in the image.
+     * @param pivotX The horizontal pivot in pixels from the left edge of a full frame.
+     * @param pivotY The vertical pivot in pixels from the top edge of a full frame.
+     * @throws IllegalArgumentException If a frame is outside the image.
+     */
+    SpriteSheet(ResourceKey id, Image image, SheetFrames frames, double pivotX, double pivotY)
+    {
+        super();
+
+        this.id = id;
+        this.image = image;
+        cellWidth = frames.frameWidth();
+        cellHeight = frames.frameHeight();
+        margin = 0;
+        spacing = 0;
+        columns = 0;
+        rows = 0;
+        originX = image.getTextureX();
+        originY = image.getTextureY();
+        cells = createCells(id, image, frames);
+        cellCount = frames.size();
+        this.pivotX = pivotX;
+        this.pivotY = pivotY;
+        animations = Collections.emptyMap();
+        animationNames = List.of();
+        templates = Collections.emptyMap();
+        templateNames = List.of();
     }
 
     /**
@@ -258,9 +359,20 @@ public final class SpriteSheet
     }
 
     /**
-     * Returns the width of a cell.
+     * Tells the form of the sheet.
      *
-     * @return The width in pixels.
+     * @return {@code true} for a grid sheet ({@link SheetGrid}), {@code false} for a frame sheet
+     *         ({@link SheetFrames}).
+     */
+    public boolean isGrid()
+    {
+        return cells == null;
+    }
+
+    /**
+     * Returns the width of a cell: the size of a sprite of the sheet, and the space of its pivot.
+     *
+     * @return The width in pixels: the cell width of a grid, the frame width of a frame sheet.
      */
     public int getCellWidth()
     {
@@ -268,9 +380,9 @@ public final class SpriteSheet
     }
 
     /**
-     * Returns the height of a cell.
+     * Returns the height of a cell: the size of a sprite of the sheet, and the space of its pivot.
      *
-     * @return The height in pixels.
+     * @return The height in pixels: the cell height of a grid, the frame height of a frame sheet.
      */
     public int getCellHeight()
     {
@@ -280,7 +392,7 @@ public final class SpriteSheet
     /**
      * Returns the number of columns.
      *
-     * @return The number of columns, given or derived from the width of the image.
+     * @return The number of columns, given or derived from the width of the image; {@code 0} for a frame sheet.
      */
     public int getColumns()
     {
@@ -290,7 +402,7 @@ public final class SpriteSheet
     /**
      * Returns the number of rows.
      *
-     * @return The number of rows, given or derived from the height of the image.
+     * @return The number of rows, given or derived from the height of the image; {@code 0} for a frame sheet.
      */
     public int getRows()
     {
@@ -300,7 +412,8 @@ public final class SpriteSheet
     /**
      * Returns the margin.
      *
-     * @return The free space in pixels between the top and left edges of the image and the first cell.
+     * @return The free space in pixels between the top and left edges of the image and the first cell; {@code 0} for
+     *         a frame sheet.
      */
     public int getMargin()
     {
@@ -310,7 +423,7 @@ public final class SpriteSheet
     /**
      * Returns the spacing.
      *
-     * @return The free space in pixels between two cells.
+     * @return The free space in pixels between two cells; {@code 0} for a frame sheet.
      */
     public int getSpacing()
     {
@@ -320,7 +433,8 @@ public final class SpriteSheet
     /**
      * Returns the number of cells.
      *
-     * @return The number of cells, columns times rows; valid indexes go from {@code 0} to this number minus one.
+     * @return The number of cells, columns times rows of a grid or the frames of a frame sheet; valid indexes go from
+     *         {@code 0} to this number minus one.
      */
     public int getCellCount()
     {
@@ -330,7 +444,7 @@ public final class SpriteSheet
     /**
      * Returns the horizontal pivot of the cells.
      *
-     * @return The pivot in pixels from the left edge of a cell, half the cell width by default.
+     * @return The pivot in pixels from the left edge of a cell (of a full frame), half the cell width by default.
      */
     public double getPivotX()
     {
@@ -340,7 +454,7 @@ public final class SpriteSheet
     /**
      * Returns the vertical pivot of the cells.
      *
-     * @return The pivot in pixels from the top edge of a cell, half the cell height by default.
+     * @return The pivot in pixels from the top edge of a cell (of a full frame), half the cell height by default.
      */
     public double getPivotY()
     {
@@ -438,7 +552,7 @@ public final class SpriteSheet
      * Returns the left edge of a cell in the texture of the image: the left edge of its source rectangle in a render
      * command.
      *
-     * @param index The cell index, from {@code 0} at the top-left, row by row.
+     * @param index The cell index, from {@code 0} at the top-left, row by row, or in the order of the frames.
      * @return The horizontal position of the cell's top-left pixel in the texture, in pixels: its position in the
      *         image, plus {@link Image#getTextureX()} for a packed image (ADR-0228).
      * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
@@ -446,14 +560,23 @@ public final class SpriteSheet
     public int getCellX(int index)
     {
         checkIndex(index);
-        return originX + margin + index % columns * (cellWidth + spacing);
+        final int x;
+        if (cells == null)
+        {
+            x = originX + margin + index % columns * (cellWidth + spacing);
+        }
+        else
+        {
+            x = cells[index * STRIDE + LEFT];
+        }
+        return x;
     }
 
     /**
      * Returns the top edge of a cell in the texture of the image: the top edge of its source rectangle in a render
      * command.
      *
-     * @param index The cell index, from {@code 0} at the top-left, row by row.
+     * @param index The cell index, from {@code 0} at the top-left, row by row, or in the order of the frames.
      * @return The vertical position of the cell's top-left pixel in the texture, in pixels: its position in the image,
      *         plus {@link Image#getTextureY()} for a packed image (ADR-0228).
      * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
@@ -461,7 +584,92 @@ public final class SpriteSheet
     public int getCellY(int index)
     {
         checkIndex(index);
-        return originY + margin + index / columns * (cellHeight + spacing);
+        final int y;
+        if (cells == null)
+        {
+            y = originY + margin + index / columns * (cellHeight + spacing);
+        }
+        else
+        {
+            y = cells[index * STRIDE + TOP];
+        }
+        return y;
+    }
+
+    /**
+     * Returns the width of the pixels of a cell: the width of its source rectangle in a render command.
+     *
+     * @param index The cell index.
+     * @return The width in pixels: {@link #getCellWidth()} on a grid, the width of the trimmed rectangle of the frame
+     *         on a frame sheet, possibly {@code 0}.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
+     */
+    public int getCellWidth(int index)
+    {
+        return value(index, WIDTH, cellWidth);
+    }
+
+    /**
+     * Returns the height of the pixels of a cell: the height of its source rectangle in a render command.
+     *
+     * @param index The cell index.
+     * @return The height in pixels: {@link #getCellHeight()} on a grid, the height of the trimmed rectangle of the
+     *         frame on a frame sheet, possibly {@code 0}.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
+     */
+    public int getCellHeight(int index)
+    {
+        return value(index, HEIGHT, cellHeight);
+    }
+
+    /**
+     * Returns the left edge of the pixels of a cell inside its full frame: a trimmed rectangle is drawn this far right
+     * of the left edge of the frame.
+     *
+     * @param index The cell index.
+     * @return The offset in pixels: {@code 0} on a grid.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
+     */
+    public int getCellOffsetX(int index)
+    {
+        return value(index, OFFSET_X, 0);
+    }
+
+    /**
+     * Returns the top edge of the pixels of a cell inside its full frame: a trimmed rectangle is drawn this far below
+     * the top edge of the frame.
+     *
+     * @param index The cell index.
+     * @return The offset in pixels: {@code 0} on a grid.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
+     */
+    public int getCellOffsetY(int index)
+    {
+        return value(index, OFFSET_Y, 0);
+    }
+
+    /**
+     * Returns a value of a cell.
+     *
+     * @param index The cell index.
+     * @param field The index of the value in the values of a frame.
+     * @param grid The value on a grid sheet.
+     * @return The value.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
+     */
+    private int value(int index, int field, int grid)
+    {
+        checkIndex(index);
+        final int value;
+        if (cells == null)
+        {
+            value = grid;
+        }
+        else
+        {
+            value = cells[index * STRIDE + field];
+        }
+        return value;
     }
 
     /**
