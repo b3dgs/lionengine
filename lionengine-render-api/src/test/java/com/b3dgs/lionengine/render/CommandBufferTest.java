@@ -577,7 +577,7 @@ final class CommandBufferTest
     /**
      * Each light is half its radius high until {@link CommandBuffer#lightHeight(float)} sets the height of the last
      * light, chained after {@link CommandBuffer#light(float, float, float, int, float)}, the last call winning; a height
-     * without a light since the last clear is refused (ADR-0222, REQ-SPRITE-017).
+     * without a light since the last clear is refused (ADR-0223, REQ-SPRITE-017).
      */
     @Test
     void testLightHeights()

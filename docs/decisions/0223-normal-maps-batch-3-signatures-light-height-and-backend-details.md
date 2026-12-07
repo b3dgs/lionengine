@@ -1,4 +1,4 @@
-# ADR-0222 — Normal maps batch 3: the normal map of an entry, the light height and the details of the backends
+# ADR-0223 — Normal maps batch 3: the normal map of an entry, the light height and the details of the backends
 
 - Status: ACCEPTED
 - Date: 2026-12-07
