@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
- * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088, ADR-0090,
- * ADR-0229).
+ * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-DEF-001, ADR-0028, ADR-0032,
+ * ADR-0088, ADR-0090, ADR-0229, ADR-0235).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one tileset; several tile layers through
@@ -58,6 +58,17 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@link TileCollision#EMPTY}. Refused with a {@link DefinitionException}, before the sheet enters the group: an entry
  * that is not an object, an {@code id} missing, outside {@code tilecount} or given twice, another type or value of the
  * property.
+ * </p>
+ *
+ * <p>
+ * Animated tiles (REQ-MAP-013, ADR-0229, ADR-0235): the array {@code animation} of an entry of {@code tiles} gives the
+ * frames of the tile, each an object of a {@code tileid}, a tile of the tileset, and a {@code duration}, a positive
+ * whole number of milliseconds read as {@code duration / 1000} seconds. The animation loops
+ * ({@link com.b3dgs.lionengine.graphics.AnimationLoop#LOOP}, Tiled's only mode) and is set on the tileset of the map
+ * ({@link Tileset#setAnimation(int, com.b3dgs.lionengine.graphics.Animation)}), starting at its first frame; an empty
+ * array is no animation. Refused with a {@link DefinitionException}, before the sheet enters the group: a field that is
+ * not an array of objects, a frame whose {@code tileid} or {@code duration} is missing or not an integer, a
+ * {@code tileid} outside {@code tilecount}, a {@code duration} that is not positive.
  * </p>
  *
  * <p>
@@ -208,12 +219,12 @@ public final class TiledMapLoader implements TileMapLoader
      * <p>
      * Every layer has the size of the map and the rules of {@link #load(SheetGroup, ResourceKey)} for its data. The
      * tile maps share the sheet of the one tileset, entered once in the group, and each has its own cells and its own
-     * {@link Tileset}, with the collision of each tile and the auto-tiling rules of the Tiled tileset: a change of one
-     * layer changes no other, and the game chooses which layers collide by the maps it gives to its collision. The
-     * name of a layer is its field {@code name}, empty when absent; names may repeat. The fields {@code visible},
-     * {@code opacity}, {@code tintcolor}, the offsets, the parallax factors and the properties of a layer are ignored:
-     * the game draws each map on the layer and with the scroll it chooses. Every layer and every object is read and
-     * checked before the tileset enters the group, so a failed load leaves the group unchanged.
+     * {@link Tileset}, with the collision and the animation of each tile and the auto-tiling rules of the Tiled
+     * tileset: a change of one layer changes no other, and the game chooses which layers collide by the maps it gives
+     * to its collision. The name of a layer is its field {@code name}, empty when absent; names may repeat. The fields
+     * {@code visible}, {@code opacity}, {@code tintcolor}, the offsets, the parallax factors and the properties of a
+     * layer are ignored: the game draws each map on the layer and with the scroll it chooses. Every layer and every
+     * object is read and checked before the tileset enters the group, so a failed load leaves the group unchanged.
      * </p>
      *
      * @param group The sheet group of the caller, receiving the tileset sheet.
@@ -303,6 +314,7 @@ public final class TiledMapLoader implements TileMapLoader
             System.arraycopy(cells, 0, result.getCells(), 0, cells.length);
             result.getTileset().setAutoTileRules(prepared.rules());
             tileset.setCollisions(result.getTileset());
+            tileset.setAnimations(result.getTileset());
             maps.add(result);
         }
         return maps;

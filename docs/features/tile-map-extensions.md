@@ -97,7 +97,8 @@ Orientations are bits; animation durations are seconds of simulation time (Tiled
 
 Specified and decided on 2026-12-07 (owner answers to `OQ-226`, ADR-0229). Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
-- Batch 1 done on 2026-12-07 (`REQ-MAP-012`): `TileOrientation` and the orientation of a cell in `TileMap` (`set(tx, ty, tile, orientation)`, `getOrientation`, stored in bits 28 to 30 of the cell, a tileset of at most `TileMap.MAX_TILES`, `2^28`, tiles), the render table of the eight orientations, the chunks and their normals baked turned, the flip flags read by the Tiled loader; example `TileOrientationExample`; details in [ADR-0231](../decisions/0231-tile-map-extensions-batch-1-orientation-signatures-and-details.md). Gap found and decided by the batch: a flip flag on a global tile id of `0` (an empty cell), which this page did not mention, is refused (ADR-0231 decision 6). Batch 2 (animated tiles) comes next.
+- Batch 1 done on 2026-12-07 (`REQ-MAP-012`): `TileOrientation` and the orientation of a cell in `TileMap` (`set(tx, ty, tile, orientation)`, `getOrientation`, stored in bits 28 to 30 of the cell, a tileset of at most `TileMap.MAX_TILES`, `2^28`, tiles), the render table of the eight orientations, the chunks and their normals baked turned, the flip flags read by the Tiled loader; example `TileOrientationExample`; details in [ADR-0231](../decisions/0231-tile-map-extensions-batch-1-orientation-signatures-and-details.md). Gap found and decided by the batch: a flip flag on a global tile id of `0` (an empty cell), which this page did not mention, is refused (ADR-0231 decision 6).
+- Batch 2 done on 2026-12-07 (`REQ-MAP-013`): `Tileset.setAnimation(tile, animation)` and `getAnimation`, `TileMap.update(stepSeconds)` and `TiledLayers.update(stepSeconds)` (the owner's answers: each map has its own tileset and its own clock, the layers updated together by one call), one animator per animated tile, the frame of every cell drawn with its orientation and normals, the chunks leaving animated cells out of their bake and drawing them over it each frame, the Tiled `animation` arrays; example `AnimatedTilesExample`; details in [ADR-0235](../decisions/0235-tile-map-extensions-batch-2-animated-tile-signatures-clock-and-chunks.md). Details this page left open and decided by the batch: a frame is drawn as its cell of the sheet, the animation of a frame that is itself animated not applied; setting the animation of a tile again restarts it; `TiledLayers.update` stops at the first closed map (ADR-0235 decisions 2 and 3). `TileMap` is now at the method count of the quality gate (Sonar `java:S1448`, 50): batch 3 makes room for `querySlopes` first (a helper moved out of the class). Batch 3 (slope tiles and the slope query) comes next.
 
 ## Acceptance criteria
 
@@ -115,7 +116,7 @@ phase: 5–6
 modules: `tilemap`, `physics`, `traits`, `examples`; optional: `showcase`
 requirements: REQ-MAP-012 to REQ-MAP-015, REQ-STD-018
 batches: 7
-done: 1
-remaining: 2 to 7 (7, the showcase, optional); next: batch 2 (animated tiles)
-next-rank: 2
+done: 2
+remaining: 3 to 7 (7, the showcase, optional); next: batch 3 (slope tiles and the slope query)
+next-rank: 3
 -->
