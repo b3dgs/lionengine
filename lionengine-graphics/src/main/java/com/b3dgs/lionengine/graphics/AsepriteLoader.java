@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Loads the sprite sheets Aseprite exports, a JSON data file beside its sheet image, into a {@link SheetGroup} as
- * frame sheets with their tags as animations (ADR-0228 decision 5, ADR-0240, REQ-ATLAS-004).
+ * frame sheets with their tags as animations (ADR-0228 decision 5, ADR-0241, REQ-ATLAS-004).
  *
  * <p>
  * The data file is the JSON Aseprite writes with its sheet (Export Sprite Sheet, or {@code --data} on the command

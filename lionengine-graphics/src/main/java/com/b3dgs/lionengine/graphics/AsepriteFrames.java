@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Frames of an Aseprite data file, in the hash or the array form, read and checked for {@link AsepriteDefinition}:
- * their rectangles in the image, their offsets in the full frame and their durations (ADR-0240, REQ-ATLAS-004).
+ * their rectangles in the image, their offsets in the full frame and their durations (ADR-0241, REQ-ATLAS-004).
  */
 final class AsepriteFrames
 {

@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Tags of an Aseprite data file, read and checked as the animations of the sheet for {@link AsepriteDefinition}: the
- * frames Aseprite plays for each direction and repeat count (ADR-0058, ADR-0240, REQ-ATLAS-004).
+ * frames Aseprite plays for each direction and repeat count (ADR-0058, ADR-0241, REQ-ATLAS-004).
  */
 final class AsepriteTags
 {

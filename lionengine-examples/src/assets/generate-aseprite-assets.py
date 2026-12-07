@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the files of the example AsepriteExample (ADR-0240): a slime of four trimmed frames packed in one PNG image,
+"""Writes the files of the example AsepriteExample (ADR-0241): a slime of four trimmed frames packed in one PNG image,
 its data file in the layout Aseprite 1.3 exports (hash form), and the array form of the same data for the tests.
 
 Usage (from the repository root): python3 -I lionengine-examples/src/assets/generate-aseprite-assets.py

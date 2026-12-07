@@ -1,4 +1,4 @@
-# ADR-0240 — Texture atlas batch 3: Aseprite loader signatures and details
+# ADR-0241 — Texture atlas batch 3: Aseprite loader signatures and details
 
 - Status: ACCEPTED
 - Date: 2026-12-07
@@ -21,7 +21,7 @@ Batch 3 of [`../features/texture-atlas.md`](../features/texture-atlas.md) implem
 6. **Unknown fields ignored** (owner answer 4). The loader reads only the fields above and checks the type and range of each one it reads; any other field (`trimmed`, `filename`, `meta.app`, `meta.version`, `meta.format`, `meta.scale`, `meta.layers`, the colors and user data of tags and slices) is ignored, so the exports of later Aseprite versions are read too. Every mistake is a `DefinitionException` with the key of the file, the line, the column, the JSON path and the field.
 7. **The sheet carries the animations.** `SheetGroup` gains a package-private `add` of a frame sheet with a `SheetContent` (the check of the image and the animations), the package-private `AsepriteDefinition` implementing it; `SpriteSheet` gains a package-private frame constructor with animations and templates. The public `SheetGroup.add` with frames is unchanged: a frame sheet added in code still has no animation.
 8. **Example data** (owner answer 3). The example `AsepriteExample` reads `aseprite/slime.json` and `aseprite/slime.png`: four frames of 16 by 16 pixels, trimmed and packed in an image of 26 by 20, a ping-pong tag `idle`, a tag `hop` (ping-pong, `repeat` 2) and a pivot slice `feet`. The image is drawn and the data written, in the layout of an Aseprite 1.3 export, by the standard-library script `lionengine-examples/src/assets/generate-aseprite-assets.py`, which also writes the array form of the same data in the test resources; their `provenance.json` records them as generated for the engine, not exported by Aseprite.
-9. **Number.** The batch prompt reserved `ADR-0238`, taken by another batch before this one started, and an open pull request claims the next number, so this batch takes `ADR-0240`, which was not reserved.
+9. **Number.** The batch prompt reserved `ADR-0238`, taken by another batch before this one started, and open pull requests claim the next two numbers, so this batch takes `ADR-0241`, which was not reserved.
 
 ## Options considered
 

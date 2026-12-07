@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Content of an Aseprite data file, read and checked by {@link AsepriteLoader}, and the check of the image of the
- * sheet once loaded: it must have the size of {@code meta.size} (ADR-0228 decision 5, ADR-0240, REQ-ATLAS-004).
+ * sheet once loaded: it must have the size of {@code meta.size} (ADR-0228 decision 5, ADR-0241, REQ-ATLAS-004).
  * Unknown fields are ignored.
  */
 final class AsepriteDefinition implements SheetContent

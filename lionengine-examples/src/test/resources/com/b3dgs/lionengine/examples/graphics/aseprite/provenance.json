@@ -7,5 +7,5 @@
   "tool": "Python 3, standard library only: lionengine-examples/src/assets/generate-aseprite-assets.py, deterministic",
   "model": "none: written by the script, no AI model, no third-party material",
   "date": "2026-12-07",
-  "comment": "Array form of the data file of the example AsepriteExample (ADR-0240), slime-array.json: the same frames, tags and slice as aseprite/slime.json in the layout of an Aseprite 1.3 export, for AsepriteExampleTest; not exported by Aseprite."
+  "comment": "Array form of the data file of the example AsepriteExample (ADR-0241), slime-array.json: the same frames, tags and slice as aseprite/slime.json in the layout of an Aseprite 1.3 export, for AsepriteExampleTest; not exported by Aseprite."
 }

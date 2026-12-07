@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Loads a sprite sheet exported by Aseprite and plays one of its tags (REQ-ATLAS-004, ADR-0228 decision 5, ADR-0240).
+ * Loads a sprite sheet exported by Aseprite and plays one of its tags (REQ-ATLAS-004, ADR-0228 decision 5, ADR-0241).
  *
  * <p>
  * The data file {@code aseprite/slime.json} and its image {@code aseprite/slime.png} are packaged with the classes,

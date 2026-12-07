@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test of {@link AsepriteLoader}: the hash and array forms of the JSON data Aseprite exports, read into a frame sheet
- * with its tags as animations, its pivot and its errors (ADR-0228 decision 5, ADR-0240, REQ-ATLAS-004).
+ * with its tags as animations, its pivot and its errors (ADR-0228 decision 5, ADR-0241, REQ-ATLAS-004).
  *
  * <p>
  * The documents are written in the layout Aseprite 1.3 exports, over the images of {@link FrameSheetDrawingTest}: the
