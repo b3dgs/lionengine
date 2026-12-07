@@ -45,6 +45,7 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledLevel;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
@@ -65,10 +66,11 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * solid cell in the world placement, row by row from the bottom-left, nothing outside the map, and follows set,
  * clear and destroy, the collision coming from the code or from the Tiled tile property {@code collision}
  * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132), and the objects of the object
- * layers (ADR-0136). Expected values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest,
- * TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest). The
- * tileset image
- * comes from a stand-in decoder, so that the test needs no image encoder.
+ * layers (ADR-0136); a cell holds one of eight orientations, drawn turned about the center of its tile and read from
+ * the flip flags of Tiled (ADR-0229, ADR-0231). Expected values are the ones of the JVM tests of
+ * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
+ * AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest). The tileset image comes from a stand-in
+ * decoder, so that the test needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
 public final class TileMapTest
@@ -377,8 +379,8 @@ public final class TileMapTest
     }
 
     /**
-     * Corrupt and truncated zlib and gzip data and a flip flag are refused with a definition exception (ADR-0032,
-     * ADR-0088).
+     * Corrupt and truncated zlib and gzip data, the hexagonal rotation flag and a flip flag on an empty cell are refused
+     * with a definition exception (ADR-0032, ADR-0088, ADR-0231).
      */
     @Test
     public void testRefusedTiled()
@@ -391,13 +393,98 @@ public final class TileMapTest
             {zlib + '"' + ZLIB.substring(0, 16) + '"', "Invalid zlib data: "},
             {gzip + "\"AQIDBAUGBwg=\"", "Invalid gzip data: "},
             {gzip + '"' + GZIP.substring(0, 32) + '"', "Invalid gzip data: "},
-            {"\"data\": [1, 2, 0, 0, 3, 2147483654]", "Flip and rotation flags are not supported: gid 2147483654"}
+            {"\"data\": [1, 2, 0, 0, 3, 268435462]", "Hexagonal rotation flag is not supported: gid 268435462"},
+            {"\"data\": [1, 2, 0, 0, 3, 2147483648]", "Flip flags on an empty cell: gid 2147483648"}
         };
         for (final String[] refused : cases)
         {
             final DefinitionException exception = assertThrows(DefinitionException.class,
                                                                () -> loadTiled(refused[0]));
             assertTrue(exception.getMessage(), exception.getMessage().startsWith(refused[1]));
+        }
+    }
+
+    /**
+     * A cell holds a tile and one of eight orientations, an empty cell none; an orientation outside {@code [0, 7]} or
+     * with an empty cell is refused, nothing changed; a change of the orientation alone is reported with the same old
+     * and new tile; an upright cell is drawn at its top-left corner as before, an oriented one turned about the center
+     * of its tile by the scale and rotation of its orientation; the Tiled loader reads the flip flags, bit 31
+     * horizontal, bit 30 vertical, bit 29 diagonal (REQ-MAP-012, ADR-0229, ADR-0231).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testOrientations() throws IOException
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, TileOrientation.COUNT, 1);
+        final int[] changes = new int[1];
+        map.setTileChangedListener((tx, ty, old, tile) -> changes[0]++);
+        for (int orientation = 0; orientation < TileOrientation.COUNT; orientation++)
+        {
+            map.set(orientation, 0, 4, orientation);
+            assertEquals(4, map.get(orientation, 0));
+            assertEquals(orientation, map.getOrientation(orientation, 0));
+        }
+        assertEquals(TileOrientation.COUNT, changes[0]);
+        map.set(1, 0, 4, TileOrientation.FLIP_HORIZONTAL);
+        assertEquals(TileOrientation.COUNT, changes[0]);
+        map.set(1, 0, 4);
+        assertEquals(TileOrientation.COUNT + 1, changes[0]);
+        assertEquals(TileOrientation.NONE, map.getOrientation(1, 0));
+        map.set(1, 0, 4, TileOrientation.FLIP_HORIZONTAL);
+        assertThrows(IllegalArgumentException.class, () -> map.set(0, 0, 4, TileOrientation.COUNT));
+        assertThrows(IllegalArgumentException.class, () -> map.set(0, 0, 4, -1));
+        assertThrows(IllegalArgumentException.class, () -> map.set(0, 0, TileMap.EMPTY, 1));
+        assertEquals(TileOrientation.NONE, map.getOrientation(0, 0));
+
+        final CommandBuffer commands = new CommandBuffer(320, 320, 1);
+        map.setRenderMargin(0);
+        map.render(commands, 0, 0, TileOrientation.COUNT * 16, 16);
+        assertEquals(TileOrientation.COUNT, commands.size());
+        assertEquals(0.0F, commands.getX(0), 0.0F);
+        assertEquals(0.0F, commands.getPivotX(0), 0.0F);
+        assertEquals(1.0F, commands.getScaleX(0), 0.0F);
+        final float[] scaleX =
+        {
+            1.0F, -1.0F, 1.0F, -1.0F, -1.0F, 1.0F, 1.0F, -1.0F
+        };
+        final float[] scaleY =
+        {
+            1.0F, 1.0F, -1.0F, -1.0F, 1.0F, 1.0F, 1.0F, 1.0F
+        };
+        final float[] rotation =
+        {
+            0.0F, 0.0F, 0.0F, 0.0F, 90.0F, 270.0F, 90.0F, 270.0F
+        };
+        for (int orientation = 1; orientation < TileOrientation.COUNT; orientation++)
+        {
+            assertEquals(orientation * 16.0F + 8.0F, commands.getX(orientation), 0.0F);
+            assertEquals(8.0F, commands.getY(orientation), 0.0F);
+            assertEquals(8.0F, commands.getPivotX(orientation), 0.0F);
+            assertEquals(8.0F, commands.getPivotY(orientation), 0.0F);
+            assertEquals(scaleX[orientation], commands.getScaleX(orientation), 0.0F);
+            assertEquals(scaleY[orientation], commands.getScaleY(orientation), 0.0F);
+            assertEquals(rotation[orientation], commands.getRotation(orientation), 0.0F);
+        }
+        map.close();
+        group.release();
+
+        final TileMap loaded = loadTiled("\"data\": [2147483649, 1073741826, 536870915, 0, 3758096387, 6]");
+        try
+        {
+            assertEquals(0, loaded.get(0, 1));
+            assertEquals(TileOrientation.FLIP_HORIZONTAL, loaded.getOrientation(0, 1));
+            assertEquals(TileOrientation.FLIP_VERTICAL, loaded.getOrientation(1, 1));
+            assertEquals(TileOrientation.FLIP_DIAGONAL, loaded.getOrientation(2, 1));
+            assertEquals(2, loaded.get(1, 0));
+            assertEquals(TileOrientation.COUNT - 1, loaded.getOrientation(1, 0));
+            assertEquals(TileOrientation.NONE, loaded.getOrientation(2, 0));
+        }
+        finally
+        {
+            loaded.close();
         }
     }
 

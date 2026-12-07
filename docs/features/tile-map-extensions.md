@@ -95,7 +95,9 @@ Orientations are bits; animation durations are seconds of simulation time (Tiled
 
 ## State
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-226`, ADR-0229). No batch done yet; each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified and decided on 2026-12-07 (owner answers to `OQ-226`, ADR-0229). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- Batch 1 done on 2026-12-07 (`REQ-MAP-012`): `TileOrientation` and the orientation of a cell in `TileMap` (`set(tx, ty, tile, orientation)`, `getOrientation`, stored in bits 28 to 30 of the cell, a tileset of at most `TileMap.MAX_TILES`, `2^28`, tiles), the render table of the eight orientations, the chunks and their normals baked turned, the flip flags read by the Tiled loader; example `TileOrientationExample`; details in [ADR-0231](../decisions/0231-tile-map-extensions-batch-1-orientation-signatures-and-details.md). Gap found and decided by the batch: a flip flag on a global tile id of `0` (an empty cell), which this page did not mention, is refused (ADR-0231 decision 6). Batch 2 (animated tiles) comes next.
 
 ## Acceptance criteria
 
@@ -113,7 +115,7 @@ phase: 5–6
 modules: `tilemap`, `physics`, `traits`, `examples`; optional: `showcase`
 requirements: REQ-MAP-012 to REQ-MAP-015, REQ-STD-018
 batches: 7
-done: none
-remaining: 1 to 7 (7, the showcase, optional); next: batch 1 (flipped and rotated tiles)
-next-rank: 1
+done: 1
+remaining: 2 to 7 (7, the showcase, optional); next: batch 2 (animated tiles)
+next-rank: 2
 -->

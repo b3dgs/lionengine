@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
- * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088, ADR-0090).
+ * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088, ADR-0090,
+ * ADR-0229).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one tileset; several tile layers through
@@ -41,13 +42,13 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * Refused with a {@link DefinitionException}: another orientation (isometric, staggered, hexagonal), an infinite map,
- * several tile layers (but through {@link #loadLayers(SheetGroup, ResourceKey)}) or none, several tilesets or
- * none, a tileset without an image (an image collection), the flip
- * and rotation flags of a tile, {@code zstd} and any other compression or encoding, a global tile id outside the
- * tileset, a number of cells other than {@code width * height}, invalid base64 or compressed data. Ignored: object,
- * image and group layers, with the layers inside a group, the properties of the map, the properties of the tileset
- * but {@code autotile}, the properties of the tiles but {@code collision}, and every field this list does not name, so
- * that files of newer Tiled versions still load.
+ * several tile layers (but through {@link #loadLayers(SheetGroup, ResourceKey)}) or none, several tilesets or none, a
+ * tileset without an image (an image collection), the hexagonal rotation flag of a tile (bit {@code 28}), its diagonal
+ * flip flag on a map whose tiles are not square, a flip flag on an empty cell, {@code zstd} and any other compression
+ * or encoding, a global tile id outside the tileset, a number of cells other than {@code width * height}, invalid
+ * base64 or compressed data. Ignored: object, image and group layers, with the layers inside a group, the properties of
+ * the map, the properties of the tileset but {@code autotile}, the properties of the tiles but {@code collision}, and
+ * every field this list does not name, so that files of newer Tiled versions still load.
  * </p>
  *
  * <p>
@@ -73,7 +74,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * Conversions: Tiled writes the rows from the top; the rows are flipped, so the first row of the data is the top row
  * of the map ({@code ty = height - 1}) and the cells start from the bottom-left one (ADR-0028, decision 2). A global
  * tile id of {@code 0} is {@link TileMap#EMPTY}; any other is the tile {@code gid - firstgid}, a cell index of the
- * tileset sheet.
+ * tileset sheet, once its flags are taken out. The flip flags give the orientation of the cell
+ * ({@link TileMap#getOrientation(int, int)}, ADR-0229): bit {@code 31} {@link TileOrientation#FLIP_HORIZONTAL}, bit
+ * {@code 30} {@link TileOrientation#FLIP_VERTICAL}, bit {@code 29} {@link TileOrientation#FLIP_DIAGONAL}. The flags of
+ * a tile object ({@code gid} of an object) are ignored.
  * </p>
  *
  * <p>
@@ -264,7 +268,12 @@ public final class TiledMapLoader implements TileMapLoader
         final List<int[]> cells = new ArrayList<>();
         for (final Configuration layer : map.getTileLayers())
         {
-            cells.add(TiledLayer.decode(layer, map.getWidth(), map.getHeight(), firstGid, tileset.getTileCount()));
+            cells.add(TiledLayer.decode(layer,
+                                        map.getWidth(),
+                                        map.getHeight(),
+                                        firstGid,
+                                        tileset.getTileCount(),
+                                        map.getTileWidth() == map.getTileHeight()));
         }
         AutoTileRules rules = AutoTileRules.NONE;
         final ResourceKey rulesKey = tileset.getRulesKey();
