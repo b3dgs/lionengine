@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Allocation measure of {@link AnimationStates}: the updates over an {@link Animator} and an {@link AnimatedSprite},
  * with the plays on entry and the next states requested when an animation finishes, allocate nothing (REQ-ANIM-004,
- * REQ-PERF-001, ADR-0030, ADR-0237).
+ * REQ-PERF-001, ADR-0030, ADR-0238).
  */
 final class AnimationStatesAllocationTest
 {

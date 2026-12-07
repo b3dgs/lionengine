@@ -1,4 +1,4 @@
-# ADR-0237 — Game AI batch 3: animation states signatures and details
+# ADR-0238 — Game AI batch 3: animation states signatures and details
 
 - Status: ACCEPTED
 - Date: 2026-12-07

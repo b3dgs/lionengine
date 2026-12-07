@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.graphics.Animator;
 
 /**
  * A hero whose animation follows its state: it stands, runs, jumps and attacks, the attack going back to idle when its
- * animation finishes (REQ-ANIM-004, REQ-FSM-001, ADR-0230, ADR-0237).
+ * animation finishes (REQ-ANIM-004, REQ-FSM-001, ADR-0230, ADR-0238).
  *
  * <p>
  * A {@link StateMachine} and an {@link AnimationStates} are built once for every hero; each hero has its own

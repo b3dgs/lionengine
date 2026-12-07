@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Test {@link AnimationStates} and {@link AnimationStatesBuilder}: the animation of a state played on its entry only,
  * a state without an animation leaving the animator as it is, the next state requested when a {@code ONCE} animation
  * finishes and applied at the next update of the machine, the refusals, and the form of an {@link AnimatedSprite}
- * (REQ-ANIM-004, ADR-0230, ADR-0237).
+ * (REQ-ANIM-004, ADR-0230, ADR-0238).
  */
 final class AnimationStatesTest
 {

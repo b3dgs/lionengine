@@ -21,7 +21,7 @@ import java.util.Map;
 
 /**
  * Builds {@link AnimationStates}: the animation of each state and the next state of a state whose animation is played
- * once (REQ-ANIM-004, ADR-0230, ADR-0237).
+ * once (REQ-ANIM-004, ADR-0230, ADR-0238).
  *
  * <p>
  * A state is given at most one animation. A next state is accepted only with an {@link AnimationLoop#ONCE}

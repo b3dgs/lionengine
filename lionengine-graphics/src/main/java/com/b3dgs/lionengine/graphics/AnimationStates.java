@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.StateTrack;
 
 /**
  * The animations of the states of a {@link StateMachine}, shared by the objects of a kind: the animation of an object
- * follows its state (REQ-ANIM-004, ADR-0230, ADR-0237).
+ * follows its state (REQ-ANIM-004, ADR-0230, ADR-0238).
  *
  * <p>
  * Built once per kind of object by an {@link AnimationStatesBuilder}: the {@link Animation} of each state, and for a
