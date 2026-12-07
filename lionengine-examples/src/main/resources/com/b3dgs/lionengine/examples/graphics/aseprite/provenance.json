@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3, standard library only: lionengine-examples/src/assets/generate-aseprite-assets.py, deterministic",
+  "model": "none: drawn and written by the script, no AI model, no third-party material",
+  "date": "2026-12-07",
+  "comment": "Slime of the example AsepriteExample (ADR-0240): four trimmed frames of 16x16 pixels packed in a 26x20 image, slime.png, and its data file slime.json written by the script in the layout of an Aseprite 1.3 export (hash form, tags idle and hop, a pivot slice), not exported by Aseprite; served under the keys aseprite/slime.png and aseprite/slime.json."
+}
