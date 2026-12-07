@@ -56,11 +56,11 @@ final class GlNormals
     /** Index of the location of the frame uniform. */
     private static final int FRAME = 0;
     /** Index of the location of the texture uniform. */
-    private static final int TEXTURE = 1;
+    private static final int TEXTURE_UNIFORM = 1;
     /** Index of the location of the normal map uniform. */
     private static final int NORMAL_MAP = 2;
     /** Index of the location of the mapped uniform. */
-    private static final int MAPPED = 3;
+    private static final int MAPPED_UNIFORM = 3;
     /** Index of the color attribute. */
     private static final int COLOR_ATTRIBUTE = 2;
     /** Index of the normal coordinate attribute. */
@@ -91,7 +91,7 @@ final class GlNormals
     /** Names of the vertex buffer, at {@link #VERTEX_BUFFER}, and of the index buffer, at {@link #INDEX_BUFFER}. */
     private final int[] buffers = new int[BUFFER_COUNT];
     /** Uniform locations, by index. */
-    private final int[] locations = new int[MAPPED + 1];
+    private final int[] locations = new int[MAPPED_UNIFORM + 1];
     /** Viewport of the batch: x, y, width, height; width {@code -1} when none. */
     private final int[] box = new int[QUADRUPLE];
     /** Logical frame width in pixels. */
@@ -216,7 +216,7 @@ final class GlNormals
     {
         gl.glUseProgram(program);
         gl.glUniform2f(locations[FRAME], (float) (2.0 / width), (float) (2.0 / height));
-        gl.glUniform1i(locations[TEXTURE], 0);
+        gl.glUniform1i(locations[TEXTURE_UNIFORM], 0);
         gl.glUniform1i(locations[NORMAL_MAP], 1);
         gl.glBindBuffer(GlValues.ARRAY_BUFFER, buffers[VERTEX_BUFFER]);
         gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, buffers[INDEX_BUFFER]);
@@ -269,7 +269,7 @@ final class GlNormals
             mapped = map != CommandBuffer.NO_NORMAL_MAP && textures.bind(gl, map, current);
             gl.glActiveTexture(GlValues.TEXTURE0);
             drawable = textures.bind(gl, handle, current);
-            gl.glUniform1f(locations[MAPPED], mapped ? 1.0F : 0.0F);
+            gl.glUniform1f(locations[MAPPED_UNIFORM], mapped ? 1.0F : 0.0F);
         }
         if (drawable)
         {
@@ -347,9 +347,9 @@ final class GlNormals
             program = GlPrograms.link(gl, vertex, fragment, GlShaders.NORMAL_ATTRIBUTES);
             generation = current;
             locations[FRAME] = gl.glGetUniformLocation(program, GlShaders.FRAME);
-            locations[TEXTURE] = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
+            locations[TEXTURE_UNIFORM] = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
             locations[NORMAL_MAP] = gl.glGetUniformLocation(program, GlShaders.NORMAL_MAP);
-            locations[MAPPED] = gl.glGetUniformLocation(program, GlShaders.MAPPED);
+            locations[MAPPED_UNIFORM] = gl.glGetUniformLocation(program, GlShaders.MAPPED);
             gl.glGenBuffers(BUFFER_COUNT, buffers, 0);
             gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, buffers[INDEX_BUFFER]);
             final ShortBuffer indices = GlNormalQuads.createIndices();

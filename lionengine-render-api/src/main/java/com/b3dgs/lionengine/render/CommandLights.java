@@ -32,7 +32,7 @@ final class CommandLights
     /** Capacity growth factor. */
     private static final int GROWTH = 2;
     /** Default height of a light, in radiuses. */
-    private static final float HALF = 0.5F;
+    private static final double HALF = 0.5;
 
     /** Horizontal positions, relative to the viewport of the stage. */
     private float[] positionX = new float[CAPACITY];
@@ -91,7 +91,7 @@ final class CommandLights
         radiuses[size] = radius;
         colors[size] = color;
         intensities[size] = intensity;
-        heights[size] = radius * HALF;
+        heights[size] = (float) (radius * HALF);
         size++;
     }
 

@@ -529,7 +529,7 @@ final class CommandBufferTest
         buffer.setViewport(new Viewport(10, 20, 30, 40));
         buffer.lighting(2, 0xFF102030);
         buffer.light(1.5F, -2.5F, 8.0F, 0x80FFC080, 0.0F);
-        assertSame(buffer, buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F).lightHeight(1.0F).lightHeight(12.5F));
+        buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F).lightHeight(12.5F);
         buffer.resetViewport();
         buffer.effect(2, EFFECT);
         buffer.lighting(1, 0xFFFFFF);
@@ -554,9 +554,6 @@ final class CommandBufferTest
         {
             3.0F, 4.0F, 0.25F, 2.5F
         }, 0x00FF00);
-        assertEquals(4.0F, stage.getLightHeight(0));
-        assertEquals(12.5F, stage.getLightHeight(1));
-        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightHeight(2));
         assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightX(2));
         assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightY(-1));
         assertStage(buffer, stage, 2, 2, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
@@ -570,12 +567,38 @@ final class CommandBufferTest
         {
             5.0F, 6.0F, 7.0F, 1.0F
         }, 0x0000FF);
-        assertEquals(3.5F, stage.getLightHeight(0));
 
         buffer.clear();
 
         assertEquals(0, buffer.getStageCount());
         assertThrows(IllegalStateException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, 1.0F));
+    }
+
+    /**
+     * Each light is half its radius high until {@link CommandBuffer#lightHeight(float)} sets the height of the last
+     * light, chained after {@link CommandBuffer#light(float, float, float, int, float)}, the last call winning; a height
+     * without a light since the last clear is refused (ADR-0222, REQ-SPRITE-017).
+     */
+    @Test
+    void testLightHeights()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        buffer.lighting(0, 0);
+        buffer.light(1.5F, -2.5F, 8.0F, 0xFFC080, 1.0F);
+        assertSame(buffer, buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F).lightHeight(1.0F).lightHeight(12.5F));
+        buffer.lighting(1, 0);
+        buffer.light(5.0F, 6.0F, 7.0F, 0x0000FF, 1.0F);
+
+        buffer.readStage(0, stage);
+        assertEquals(4.0F, stage.getLightHeight(0));
+        assertEquals(12.5F, stage.getLightHeight(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightHeight(2));
+        buffer.readStage(1, stage);
+        assertEquals(3.5F, stage.getLightHeight(0));
+
+        buffer.clear();
+
         assertThrows(IllegalStateException.class, () -> buffer.lightHeight(1.0F));
     }
 

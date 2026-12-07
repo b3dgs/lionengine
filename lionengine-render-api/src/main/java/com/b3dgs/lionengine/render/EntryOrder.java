@@ -18,7 +18,8 @@ package com.b3dgs.lionengine.render;
 
 /**
  * Drawing order of the entries of a {@link CommandBuffer}: by ascending layer, keeping the submission order within a
- * layer, computed into preallocated arrays without allocation. Stateless.
+ * layer, computed into preallocated arrays without allocation, and kept until the layers or the entries change. Not
+ * thread-safe: owned by its buffer.
  */
 final class EntryOrder
 {
@@ -34,7 +35,7 @@ final class EntryOrder
      * @param order Receives the entries in drawing order, at least {@code size} long.
      * @param scratch Scratch array, at least {@code size} long.
      */
-    static void sort(int[] layers, int size, int[] order, int[] scratch)
+    private static void sort(int[] layers, int size, int[] order, int[] scratch)
     {
         boolean ordered = true;
         for (int i = 0; i < size; i++)
@@ -100,11 +101,57 @@ final class EntryOrder
         }
     }
 
+    /** Entries in drawing order. */
+    private int[] order = new int[0];
+    /** Scratch array of the sort. */
+    private int[] scratch = new int[0];
+    /** {@code true} when {@link #order} is up to date. */
+    private boolean sorted;
+
     /**
-     * Private constructor.
+     * Creates an empty order.
      */
-    private EntryOrder()
+    EntryOrder()
     {
-        throw new UnsupportedOperationException();
+        super();
+    }
+
+    /**
+     * Replaces the arrays by arrays of a capacity, the order to be computed again.
+     *
+     * @param capacity The capacity of the buffer.
+     */
+    void allocate(int capacity)
+    {
+        order = new int[capacity];
+        scratch = new int[capacity];
+        sorted = false;
+    }
+
+    /**
+     * Marks the order to be computed again at the next read: an entry was added, a layer changed or the buffer was
+     * cleared.
+     */
+    void invalidate()
+    {
+        sorted = false;
+    }
+
+    /**
+     * Returns the entry drawn at a rank, the order computed first when it is not up to date.
+     *
+     * @param layers The layer of each entry.
+     * @param size The number of entries.
+     * @param rank The rank in drawing order, in {@code [0, size)}, checked by the caller.
+     * @return The entry index.
+     */
+    int get(int[] layers, int size, int rank)
+    {
+        if (!sorted)
+        {
+            sort(layers, size, order, scratch);
+            sorted = true;
+        }
+        return order[rank];
     }
 }

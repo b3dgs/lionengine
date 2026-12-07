@@ -144,8 +144,11 @@ final class GlShaders
     /** Distance from the light of a light fragment, in radius units, clamped to one. */
     private static final String LIGHT_DISTANCE = "    float t = min(length(v_offset), 1.0);\n";
     /** Varyings of the normal program. */
-    private static final String NORMAL_VARYINGS = "varying float v_opacity;\nvarying vec2 v_normalCoord;\n"
-                                                  + "varying vec4 v_basis;\n";
+    private static final String NORMAL_VARYINGS = """
+            varying float v_opacity;
+            varying vec2 v_normalCoord;
+            varying vec4 v_basis;
+            """;
     /** Start of a block of a shader. */
     private static final String OPEN = "    {\n";
     /** End of a block of a shader. */

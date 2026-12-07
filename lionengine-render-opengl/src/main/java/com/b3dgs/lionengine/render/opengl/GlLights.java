@@ -241,7 +241,7 @@ final class GlLights
         {
             gl.glUseProgram(normalProgram);
             gl.glUniform2f(normalFrameLocation, frameX, frameY);
-            gl.glUniform2f(frameSizeLocation, map.getWidth(), map.getHeight());
+            gl.glUniform2f(frameSizeLocation, (float) map.getWidth(), (float) map.getHeight());
             gl.glUniform1i(normalsLocation, 0);
             gl.glActiveTexture(GlValues.TEXTURE0);
             gl.glBindTexture(GlValues.TEXTURE_2D, normals);

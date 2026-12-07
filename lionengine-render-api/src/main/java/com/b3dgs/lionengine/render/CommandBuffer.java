@@ -140,10 +140,6 @@ public final class CommandBuffer
     private int[] normalMaps;
     /** Viewport index of each entry, {@link #FRAME} for the whole frame. */
     private int[] entryViewports;
-    /** Entries in presentation order. */
-    private int[] order;
-    /** Merge buffer of the sort. */
-    private int[] scratch;
     /** Number of entries. */
     private int size;
     /** Viewport rectangles, four values each: x, y, width, height; the first is the whole logical frame. */
@@ -152,8 +148,8 @@ public final class CommandBuffer
     private int viewportCount = 1;
     /** Viewport of the next entries. */
     private int viewport = FRAME;
-    /** {@code true} when {@link #order} is up to date. */
-    private boolean sorted;
+    /** Entries in presentation order, computed at the first read after a change. */
+    private final EntryOrder order = new EntryOrder();
     /** Stages run between the entries of two layers. */
     private final CommandStages stages = new CommandStages();
 
@@ -185,7 +181,7 @@ public final class CommandBuffer
         size = 0;
         viewportCount = 1;
         viewport = FRAME;
-        sorted = false;
+        order.invalidate();
     }
 
     /**
@@ -260,7 +256,7 @@ public final class CommandBuffer
         normalMaps[entry] = NO_NORMAL_MAP;
         entryViewports[entry] = viewport;
         size++;
-        sorted = false;
+        order.invalidate();
         return this;
     }
 
@@ -369,7 +365,7 @@ public final class CommandBuffer
     public CommandBuffer layer(int layer)
     {
         layers[last()] = layer;
-        sorted = false;
+        order.invalidate();
         return this;
     }
 
@@ -573,12 +569,7 @@ public final class CommandBuffer
     public int getEntry(int rank)
     {
         checkEntry(rank);
-        if (!sorted)
-        {
-            EntryOrder.sort(layers, size, order, scratch);
-            sorted = true;
-        }
-        return order[rank];
+        return order.get(layers, size, rank);
     }
 
     /**
@@ -959,8 +950,6 @@ public final class CommandBuffer
         blends = ArrayGrowth.grow(blends, capacity);
         normalMaps = ArrayGrowth.grow(normalMaps, capacity);
         entryViewports = ArrayGrowth.grow(entryViewports, capacity);
-        order = new int[capacity];
-        scratch = new int[capacity];
-        sorted = false;
+        order.allocate(capacity);
     }
 }

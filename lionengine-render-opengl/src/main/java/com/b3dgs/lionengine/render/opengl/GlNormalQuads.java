@@ -85,7 +85,7 @@ final class GlNormalQuads
     /** Quad of the entry being added. */
     private final GlQuads quad = new GlQuads(1);
     /** Matrix of the normals of the entry being added. */
-    private final float[] basis = new float[GlQuads.VERTICES_PER_QUAD];
+    private final float[] axes = new float[GlQuads.VERTICES_PER_QUAD];
     /** Vertex words of the batch, in the byte order of {@link GlQuads}. */
     private final IntBuffer words = ByteBuffer.allocateDirect(BATCH_QUADS * WORDS_PER_QUAD * Integer.BYTES)
                                               .order(ByteOrder.nativeOrder())
@@ -132,23 +132,35 @@ final class GlNormalQuads
             for (int vertex = 0; vertex < GlQuads.VERTICES_PER_QUAD; vertex++)
             {
                 final int offset = base + vertex * WORDS_PER_VERTEX;
-                for (int word = 0; word < GlQuads.WORDS_PER_VERTEX; word++)
-                {
-                    words.put(offset + word, vertices[vertex * GlQuads.WORDS_PER_VERTEX + word]);
-                }
+                copy(vertices, vertex, offset);
                 final boolean rightSide = vertex == 1 || vertex == 2;
                 final boolean bottomSide = vertex >= 2;
                 words.put(offset + NORMAL_COORD, Float.floatToRawIntBits(rightSide ? s1 : s0));
                 words.put(offset + NORMAL_COORD + 1, Float.floatToRawIntBits(bottomSide ? t1 : t0));
-                for (int value = 0; value < basis.length; value++)
-                {
-                    words.put(offset + BASIS + value, Float.floatToRawIntBits(basis[value]));
-                }
             }
             quad.clear();
             size++;
         }
         return inside;
+    }
+
+    /**
+     * Writes the words of a vertex of the quad and the matrix of the normals of its entry.
+     *
+     * @param vertices The words of the quad.
+     * @param vertex The vertex, in {@code [0, 4)}.
+     * @param offset The offset of the vertex in the batch, in words.
+     */
+    private void copy(int[] vertices, int vertex, int offset)
+    {
+        for (int word = 0; word < GlQuads.WORDS_PER_VERTEX; word++)
+        {
+            words.put(offset + word, vertices[vertex * GlQuads.WORDS_PER_VERTEX + word]);
+        }
+        for (int value = 0; value < axes.length; value++)
+        {
+            words.put(offset + BASIS + value, Float.floatToRawIntBits(axes[value]));
+        }
     }
 
     /**
@@ -163,10 +175,10 @@ final class GlNormalQuads
         final double sin = Math.sin(radians);
         final double flipX = command.getScaleX() < 0.0F ? -1.0 : 1.0;
         final double flipY = command.getScaleY() < 0.0F ? -1.0 : 1.0;
-        basis[0] = (float) (flipX * cos);
-        basis[1] = (float) (-flipY * sin);
-        basis[SECOND_ROW] = (float) (flipX * sin);
-        basis[LAST] = (float) (flipY * cos);
+        axes[0] = (float) (flipX * cos);
+        axes[1] = (float) (-flipY * sin);
+        axes[SECOND_ROW] = (float) (flipX * sin);
+        axes[LAST] = (float) (flipY * cos);
     }
 
     /**

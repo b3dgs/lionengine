@@ -110,10 +110,11 @@ final class RecordingBackendTest extends RenderBackendContract
 
         final RecordedCommand command = frame.get(0);
         assertEquals(2, command.getTexture());
-        assertEquals(1, command.getSourceX());
-        assertEquals(2, command.getSourceY());
-        assertEquals(3, command.getSourceWidth());
-        assertEquals(4, command.getSourceHeight());
+        assertEquals(List.of(1, 2, 3, 4),
+                     List.of(command.getSourceX(),
+                             command.getSourceY(),
+                             command.getSourceWidth(),
+                             command.getSourceHeight()));
         assertEquals(5.0F, command.getX());
         assertEquals(6.0F, command.getY());
         assertEquals(-1.0F, command.getScaleX());

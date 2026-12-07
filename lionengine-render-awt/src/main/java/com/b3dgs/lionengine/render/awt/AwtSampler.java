@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
 final class AwtSampler
 {
     /** Values of a transform matrix. */
-    private static final int MATRIX = 6;
+    private static final int MATRIX_VALUES = 6;
     /** Index of the {@code m01} value of the matrix. */
     private static final int M01 = 2;
     /** Index of the {@code m11} value of the matrix. */
@@ -49,7 +49,7 @@ final class AwtSampler
     private static final double HALF = 0.5;
 
     /** Matrix of the transform: {@code m00, m10, m01, m11, m02, m12}. */
-    private final double[] matrix = new double[MATRIX];
+    private final double[] matrix = new double[MATRIX_VALUES];
     /** Inverse coefficient from the frame {@code x} to the source {@code x}. */
     private double inverseXX;
     /** Inverse coefficient from the frame {@code y} to the source {@code x}. */
