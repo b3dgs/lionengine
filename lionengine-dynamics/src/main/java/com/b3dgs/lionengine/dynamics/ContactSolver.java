@@ -343,9 +343,9 @@ final class ContactSolver
         }
         if (k11 * k11 < MAX_CONDITION * (k11 * k22 - k12 * k12))
         {
-            contacts.block[ContactSet.BLOCK * c] = k11;
-            contacts.block[ContactSet.BLOCK * c + 1] = k12;
-            contacts.block[ContactSet.BLOCK * c + 2] = k22;
+            contacts.block[ContactSet.BLOCK_VALUES * c] = k11;
+            contacts.block[ContactSet.BLOCK_VALUES * c + 1] = k12;
+            contacts.block[ContactSet.BLOCK_VALUES * c + 2] = k22;
         }
         else
         {
@@ -370,18 +370,18 @@ final class ContactSolver
         final double ny = contacts.normalY[c];
         final double old1 = contacts.normalImpulse[p];
         final double old2 = contacts.normalImpulse[p + 1];
-        final double k12 = contacts.block[ContactSet.BLOCK * c + 1];
+        final double k12 = contacts.block[ContactSet.BLOCK_VALUES * c + 1];
         final double b1 = relativeSpeed(bodies, contacts, c, p, nx, ny)
                           - contacts.target[p]
-                          - contacts.block[ContactSet.BLOCK * c] * old1
+                          - contacts.block[ContactSet.BLOCK_VALUES * c] * old1
                           - k12 * old2;
         final double b2 = relativeSpeed(bodies, contacts, c, p + 1, nx, ny)
                           - contacts.target[p + 1]
                           - k12 * old1
-                          - contacts.block[ContactSet.BLOCK * c + 2] * old2;
-        if (!solveBoth(contacts, c, b1, b2) && !solveOne(contacts.block[ContactSet.BLOCK * c], k12, b1, b2))
+                          - contacts.block[ContactSet.BLOCK_VALUES * c + 2] * old2;
+        if (!solveBoth(contacts, c, b1, b2) && !solveOne(contacts.block[ContactSet.BLOCK_VALUES * c], k12, b1, b2))
         {
-            final boolean secondOnly = solveOne(contacts.block[ContactSet.BLOCK * c + 2], k12, b2, b1);
+            final boolean secondOnly = solveOne(contacts.block[ContactSet.BLOCK_VALUES * c + 2], k12, b2, b1);
             final double second = solution1;
             solution1 = secondOnly ? solution2 : old1;
             solution2 = secondOnly ? second : old2;
@@ -410,9 +410,9 @@ final class ContactSolver
      */
     private boolean solveBoth(ContactSet contacts, int c, double b1, double b2)
     {
-        final double k11 = contacts.block[ContactSet.BLOCK * c];
-        final double k12 = contacts.block[ContactSet.BLOCK * c + 1];
-        final double k22 = contacts.block[ContactSet.BLOCK * c + 2];
+        final double k11 = contacts.block[ContactSet.BLOCK_VALUES * c];
+        final double k12 = contacts.block[ContactSet.BLOCK_VALUES * c + 1];
+        final double k22 = contacts.block[ContactSet.BLOCK_VALUES * c + 2];
         final double determinant = k11 * k22 - k12 * k12;
         solution1 = (k12 * b2 - k22 * b1) / determinant;
         solution2 = (k12 * b1 - k11 * b2) / determinant;

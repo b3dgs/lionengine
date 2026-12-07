@@ -40,7 +40,7 @@ final class ContactSet
     /** Body index of a tile. */
     static final int TILE = -1;
     /** The values of the block matrix of a contact: its two diagonal terms and its off-diagonal term. */
-    static final int BLOCK = 3;
+    static final int BLOCK_VALUES = 3;
     /** Half of a value. */
     private static final double HALF = 0.5;
 
@@ -336,7 +336,7 @@ final class ContactSet
         friction = new double[capacity];
         restitution = new double[capacity];
         pointCount = new int[capacity];
-        block = new double[capacity * BLOCK];
+        block = new double[capacity * BLOCK_VALUES];
         final int n = capacity * POINTS;
         feature = new int[n];
         normalImpulse = new double[n];
