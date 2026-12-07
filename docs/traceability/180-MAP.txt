@@ -9,3 +9,7 @@
 | REQ-MAP-009 | Should | VALIDATED | ADR-0034, ADR-0090, ADR-0132 | — | `TileMapCollisionTest.testPlatforms`, `TileMapPlatformQueryContractTest` (the `physics` shape-query suite bound to `map::queryPlatforms`), `TiledMapLoaderTest` (the value `"one-way"`), `PlatformCollisionTest` (landing at 1/30, 1/60 and 1/120 s, jumping and walking through, the previous bottom under the top, beside a solid block, platforms alone, no allocation), `OneWayPlatformExampleTest`, device `TileMapTest.testLoadCollision`, `PhysicsTest.testPlatforms` | covered |
 | REQ-MAP-010 | Should | VALIDATED | ADR-0088, ADR-0136 | — | `TiledLevelTest`, `TiledObjectsExampleTest`, Fox Hop `LevelTest`, device `TileMapTest.testLoadLevel` | covered |
 | REQ-MAP-011 | Should | VALIDATED | ADR-0182 | `TiledLayersExample`, the Grim Hollow `Level` and `Wilds` (the same layers built in code, ADR-0188) | `TiledLayersTest`, `TiledLayersExampleTest`, Grim Hollow `LevelTest` and `WildsTest`, device `TileMapTest.testLoadLayers` | covered |
+| REQ-MAP-012 | Should | VALIDATED | ADR-0229 | — | — | no test yet |
+| REQ-MAP-013 | Should | VALIDATED | ADR-0229 | — | — | no test yet |
+| REQ-MAP-014 | Should | VALIDATED | ADR-0229 | — | — | no test yet |
+| REQ-MAP-015 | Should | VALIDATED | ADR-0229 | — | — | no test yet |
