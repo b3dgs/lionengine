@@ -220,9 +220,10 @@ final class GlRasterTest
     }
 
     /**
-     * The batches of a frame that share a raster bind its textures once; a batch with another index map binds again
-     * and sets the uniforms that differ, and the first raster drawn again gets its own back; a raster drawn after a
-     * stage, whose pass put a normal map on a texture unit of the raster, is bound again.
+     * Each batch of a frame is drawn with the uniforms and the textures of its own raster: a batch with another
+     * texture and another index map sets the uniforms that differ and binds again, and the first raster drawn again
+     * gets its own back; a raster drawn after a stage, whose pass put a normal map on a texture unit of the raster, is
+     * bound again.
      */
     @Test
     void testRastersOfAFrame()
@@ -257,9 +258,58 @@ final class GlRasterTest
         assertEquals(first.texture1(), last.texture1());
         assertEquals(first.texture2(), last.texture2());
         assertNotEquals(gl.getDraws().indexOf(third) + 1, gl.getDraws().indexOf(last));
-        assertPair(8.0F, 4.0F, gl.getUniform(first.program(), GlShaders.TEXTURE_SIZE));
-        assertPair(1.0F / 5.0F, 1.0F / 4.0F, gl.getUniform(first.program(), GlShaders.MAP_TEXEL));
-        assertPair(-2.0F / 5.0F, 0.0F, gl.getUniform(first.program(), GlShaders.MAP_ORIGIN));
+        for (final int own : new int[]
+        {
+            0, 2, gl.getDraws().indexOf(last)
+        })
+        {
+            assertPair(8.0F, 4.0F, gl.getUniform(own, program, GlShaders.TEXTURE_SIZE));
+            assertPair(1.0F / 8.0F, 1.0F / 4.0F, gl.getUniform(own, program, GlShaders.TEXEL));
+            assertPair(8.0F / 5.0F, 1.0F, gl.getUniform(own, program, GlShaders.MAP_SCALE));
+            assertPair(-2.0F / 5.0F, 0.0F, gl.getUniform(own, program, GlShaders.MAP_OFFSET));
+            assertPair(1.0F / 5.0F, 1.0F / 4.0F, gl.getUniform(own, program, GlShaders.MAP_TEXEL));
+            assertPair(-2.0F / 5.0F, 0.0F, gl.getUniform(own, program, GlShaders.MAP_ORIGIN));
+        }
+        assertPair(4.0F, 4.0F, gl.getUniform(1, program, GlShaders.TEXTURE_SIZE));
+        assertPair(1.0F / 4.0F, 1.0F / 4.0F, gl.getUniform(1, program, GlShaders.TEXEL));
+        assertPair(4.0F / 5.0F, 4.0F / 5.0F, gl.getUniform(1, program, GlShaders.MAP_SCALE));
+        assertPair(0.0F, 0.0F, gl.getUniform(1, program, GlShaders.MAP_OFFSET));
+        assertPair(1.0F / 5.0F, 1.0F / 5.0F, gl.getUniform(1, program, GlShaders.MAP_TEXEL));
+        assertPair(0.0F, 0.0F, gl.getUniform(1, program, GlShaders.MAP_ORIGIN));
+    }
+
+    /**
+     * Two batches of a frame that share a raster and the size of their textures bind the textures of the raster once
+     * and set no uniform again: the second batch costs one texture binding, as a batch without raster.
+     */
+    @Test
+    void testSharedRaster()
+    {
+        platform.attach(backend);
+        final TextureStore store = backend.getTextureStore();
+        final int texture = store.create(4, 4, new int[16]);
+        final int other = store.create(4, 4, new int[16]);
+        final int indexMap = store.createIndexMap(0, 0, 4, 4, 3, new byte[16]);
+        final int linePalette = store.createLinePalette(3, 5, COLORS.clone());
+        commands.add(texture, 0, 0, 4, 4).raster(indexMap, linePalette);
+        backend.present(commands);
+        backend.present(commands);
+        final int binds = gl.getTextureBinds();
+        final int uniforms = gl.getUniformCalls();
+        backend.present(commands);
+        final int frameBinds = gl.getTextureBinds() - binds;
+        final int frameUniforms = gl.getUniformCalls() - uniforms;
+        commands.add(other, 0, 0, 4, 4).position(8.0F, 0.0F).raster(indexMap, linePalette);
+        backend.present(commands);
+        gl.clearDraws();
+        final int before = gl.getTextureBinds();
+        final int set = gl.getUniformCalls();
+
+        backend.present(commands);
+
+        assertEquals(2, gl.getDraws().stream().filter(draw -> draw.program() == gl.getDraws().get(0).program()).count());
+        assertEquals(frameBinds + 1, gl.getTextureBinds() - before);
+        assertEquals(frameUniforms, gl.getUniformCalls() - set);
     }
 
     /**
@@ -428,7 +478,8 @@ final class GlRasterTest
     }
 
     /**
-     * After a lost context the textures of a raster are made again from the arrays kept, with a new program.
+     * After a lost context the textures of a raster are made again from the arrays kept, with a new program that gets
+     * every uniform again.
      */
     @Test
     void testContextLoss()
@@ -449,6 +500,10 @@ final class GlRasterTest
         final FakeGl.Draw after = gl.getDraws().get(0);
         assertEquals(6, gl.getUploads());
         assertNotEquals(before.program(), after.program());
+        assertPair(4.0F, 4.0F, gl.getUniform(0, after.program(), GlShaders.TEXTURE_SIZE));
+        assertPair(1.0F / 5.0F, 1.0F / 4.0F, gl.getUniform(0, after.program(), GlShaders.MAP_TEXEL));
+        assertPair(HEIGHT, 1.0F / 8.0F, gl.getUniform(0, after.program(), GlShaders.LINE));
+        assertEquals(1.0F, gl.getUniform(0, after.program(), GlShaders.INDEX_MAP)[0]);
         assertNotEquals(before.texture1(), after.texture1());
         assertNotEquals(before.texture2(), after.texture2());
         assertTrue(gl.isGone(before.texture1()));

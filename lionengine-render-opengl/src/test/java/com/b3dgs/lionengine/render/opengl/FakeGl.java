@@ -194,6 +194,12 @@ public final class FakeGl implements Gl
     private final List<String> uniformNames = new ArrayList<>();
     /** Uniform values by location. */
     private final List<float[]> uniformValues = new ArrayList<>();
+    /** Uniform values at each recorded draw, by location. */
+    private final List<float[][]> drawUniforms = new ArrayList<>();
+    /** Number of texture binding calls. */
+    private int textureBinds;
+    /** Number of calls setting a uniform of two values. */
+    private int uniformCalls;
     /** Recorded draws. */
     private final List<Draw> draws = new ArrayList<>();
     /** Recorded calls giving data to a buffer. */
@@ -383,6 +389,7 @@ public final class FakeGl implements Gl
     public void clearDraws()
     {
         draws.clear();
+        drawUniforms.clear();
         bufferCalls.clear();
         reads.clear();
         clears = 0;
@@ -548,6 +555,41 @@ public final class FakeGl implements Gl
     {
         final Integer location = locations.get(name + ":" + uniform);
         return location == null ? null : uniformValues.get(location);
+    }
+
+    /**
+     * Returns the values a uniform of a program held when a draw was recorded.
+     *
+     * @param draw The index of the draw in {@link #getDraws()}.
+     * @param name The program name.
+     * @param uniform The uniform name.
+     * @return The values at that draw, {@code null} if the location was not asked for before it.
+     */
+    public float[] getUniform(int draw, int name, String uniform)
+    {
+        final Integer location = locations.get(name + ":" + uniform);
+        final float[][] snapshot = drawUniforms.get(draw);
+        return location == null || location.intValue() >= snapshot.length ? null : snapshot[location.intValue()];
+    }
+
+    /**
+     * Returns the number of calls that bound a texture.
+     *
+     * @return The number of {@code glBindTexture} calls.
+     */
+    public int getTextureBinds()
+    {
+        return textureBinds;
+    }
+
+    /**
+     * Returns the number of calls that set a uniform of two values.
+     *
+     * @return The number of {@code glUniform2f} calls.
+     */
+    public int getUniformCalls()
+    {
+        return uniformCalls;
     }
 
     /**
@@ -777,6 +819,12 @@ public final class FakeGl implements Gl
      */
     private void addDraw(int mode, int count, float[] vertices)
     {
+        final float[][] snapshot = new float[uniformValues.size()][];
+        for (int i = 0; i < snapshot.length; i++)
+        {
+            snapshot[i] = uniformValues.get(i).clone();
+        }
+        drawUniforms.add(snapshot);
         draws.add(new Draw(mode,
                            count,
                            program,
@@ -885,6 +933,7 @@ public final class FakeGl implements Gl
     {
         texture = name;
         textures[unit] = name;
+        textureBinds++;
     }
 
     @Override
@@ -1255,6 +1304,7 @@ public final class FakeGl implements Gl
     @Override
     public void glUniform2f(int location, float vx, float vy)
     {
+        uniformCalls++;
         final float[] values = uniformValues.get(location);
         values[0] = vx;
         values[1] = vy;

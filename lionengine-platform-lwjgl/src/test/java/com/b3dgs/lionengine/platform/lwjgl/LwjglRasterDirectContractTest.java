@@ -16,11 +16,15 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Tag;
 
 import com.b3dgs.lionengine.platform.Platform;
@@ -39,8 +43,12 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglRasterDirectContractTest extends LwjglRasterContractTest
 {
-    /** Line defining the macro of the way that finds a texel once, as the shader sources carry it. */
-    private static final String DEFINE = "#define RASTER_TEXEL\n";
+    /** Start of a line defining the macro of the way that finds a texel once. */
+    private static final String MACRO = "#define RASTER_TEXEL";
+    /** Line defining that macro, as the shader sources carry it. */
+    private static final String DEFINE = MACRO + '\n';
+    /** Number of shader sources the definition was removed from, over the suite. */
+    private static final AtomicInteger REMOVED = new AtomicInteger();
     /** Name of the binding function that takes a shader source. */
     private static final String SHADER_SOURCE = "glShaderSource";
     /** Name of the platform function that gives a capability. */
@@ -68,6 +76,37 @@ final class LwjglRasterDirectContractTest extends LwjglRasterContractTest
     }
 
     /**
+     * Removes the definition of the macro from a shader source, counting the sources it was in.
+     *
+     * @param source The shader source.
+     * @return The source without the definition.
+     * @throws IllegalStateException If the source still defines the macro, written another way: the suite would then
+     *             run the other way of the shader without telling.
+     */
+    private static String withoutMacro(String source)
+    {
+        final String removed = source.replace(DEFINE, "");
+        if (removed.contains(MACRO))
+        {
+            throw new IllegalStateException("Macro still defined: " + removed);
+        }
+        if (removed.length() < source.length())
+        {
+            REMOVED.incrementAndGet();
+        }
+        return removed;
+    }
+
+    /**
+     * The suite removed the definition of the macro from a shader source at least once: it ran the way without it.
+     */
+    @AfterAll
+    static void checkRemoved()
+    {
+        assertTrue(REMOVED.get() > 0, "No shader source defined the macro");
+    }
+
+    /**
      * Wraps a binding: every function is the one of the binding, and a shader source loses the line that defines the
      * macro.
      *
@@ -80,7 +119,7 @@ final class LwjglRasterDirectContractTest extends LwjglRasterContractTest
         {
             if (SHADER_SOURCE.equals(method.getName()))
             {
-                arguments[1] = ((String) arguments[1]).replace(DEFINE, "");
+                arguments[1] = withoutMacro((String) arguments[1]);
             }
             return call(gl, method, arguments);
         };

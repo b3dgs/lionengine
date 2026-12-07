@@ -113,7 +113,7 @@ final class GlRastersTest
     @Test
     void testLineRowMediumPrecision()
     {
-        for (int lines = 1; lines <= 1024; lines += 7)
+        for (int lines = 1; lines <= 1024; lines++)
         {
             final int side = GlRasters.side(lines);
             for (int line = 0; line < lines; line++)
@@ -129,25 +129,43 @@ final class GlRastersTest
     /**
      * In single precision, the way of the raster program where the fragment stage has high precision finds the texel
      * under a pixel center and reads it at a coordinate inside that texel, in the texture of the entry and in the
-     * texture of an index map with a border, for textures of every size up to 16,384 texels, powers of two or not.
+     * texture of an index map with a border: for every texture size up to 300 texels, then for sizes sampled up to
+     * 16,384 texels, the powers of two and their neighbours among them.
      */
     @Test
     void testTexelSinglePrecision()
     {
-        for (int size = 1; size <= 16_384; size += size < 70 ? 1 : 211)
+        for (int size = 1; size <= 300; size++)
         {
-            final float texelSize = (float) (1.0 / size);
-            final float mapTexel = (float) (1.0 / (size + 2));
-            final float mapOrigin = (float) (1.0 / (size + 2));
-            for (int texel = 0; texel < size; texel += size < 600 ? 1 : 7)
-            {
-                final float coordinate = (float) ((texel + 0.5) / size);
-                final float center = (float) Math.floor(coordinate * size) + 0.5F;
-                final int read = (int) Math.floor(center * texelSize * size);
-                final int slot = (int) Math.floor((center * mapTexel + mapOrigin) * (size + 2));
-                assertEquals(texel, read, "Texel " + texel + " of " + size);
-                assertEquals(texel + 1, slot, "Slot of texel " + texel + " of " + size);
-            }
+            assertTexels(size);
+        }
+        for (int size = 512; size <= 16_384; size *= 2)
+        {
+            assertTexels(size - 1);
+            assertTexels(size);
+            assertTexels(size + 1);
+            assertTexels(size + size / 3);
+        }
+    }
+
+    /**
+     * Checks the texel found and the two coordinates read for the texels of a texture of a size.
+     *
+     * @param size The side of the texture in texels.
+     */
+    private static void assertTexels(int size)
+    {
+        final float texelSize = (float) (1.0 / size);
+        final float mapTexel = (float) (1.0 / (size + 2));
+        final float mapOrigin = (float) (1.0 / (size + 2));
+        for (int texel = 0; texel < size; texel++)
+        {
+            final float coordinate = (float) ((texel + 0.5) / size);
+            final float center = (float) Math.floor(coordinate * size) + 0.5F;
+            final int read = (int) Math.floor(center * texelSize * size);
+            final int slot = (int) Math.floor((center * mapTexel + mapOrigin) * (size + 2));
+            assertEquals(texel, read, "Texel " + texel + " of " + size);
+            assertEquals(texel + 1, slot, "Slot of texel " + texel + " of " + size);
         }
     }
 }

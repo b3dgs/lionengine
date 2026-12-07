@@ -40,11 +40,11 @@ import java.util.Arrays;
  *
  * <p>
  * The slots of an index map are shared read-only and the colors of a line palette stay the array of the caller: both
- * are kept to make the textures at the first frame that draws with them, and again in a new context (ADR-0047,
- * ADR-0114). A line palette is uploaded once after its creation and after each
- * {@link com.b3dgs.lionengine.render.TextureStore#update(int)}, at the next frame that draws with it, and never
- * otherwise. Nothing is allocated after the upload buffer reached the size of the largest resource. Runtime thread
- * only.
+ * are kept to make the textures at the first frame that draws with them or when they are prepared, and again in a
+ * new context (ADR-0047, ADR-0114). A line palette is uploaded once after its creation and after each
+ * {@link com.b3dgs.lionengine.render.TextureStore#update(int)}, at the next frame that draws with it or when it is
+ * prepared, and never otherwise. Nothing is allocated after the upload buffer reached the size of the largest
+ * resource. Runtime thread only.
  * </p>
  */
 final class GlRasters

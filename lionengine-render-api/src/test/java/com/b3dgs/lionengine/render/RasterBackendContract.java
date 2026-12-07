@@ -746,6 +746,85 @@ public abstract class RasterBackendContract
     }
 
     /**
+     * Returns the color a texel of the image of the suite shows on a frame line with the palette of {@link #COLORS}
+     * colors per line of the suite: the background for a transparent texel, its own color for the slot {@code 0}, the
+     * color of its slot on that line otherwise.
+     *
+     * @param image The pixels of the image.
+     * @param slots The slots of the image.
+     * @param colors The colors of the palette.
+     * @param texel The index of the texel.
+     * @param line The frame line.
+     * @return The color, {@code 0xRRGGBB}.
+     */
+    private static int shown(int[] image, byte[] slots, int[] colors, int texel, int line)
+    {
+        int color = BACKGROUND & RGB;
+        if (image[texel] >>> 24 != 0)
+        {
+            color = slots[texel] == 0 ? image[texel] & RGB : colors[line * COLORS + slots[texel] - 1];
+        }
+        return color;
+    }
+
+    /**
+     * Two images of different sizes, each with its own index map, the second one over a part of its texture, drawn in
+     * one frame, the first one again after the second: each entry shows the colors of its own raster, whatever the
+     * entry drawn before it.
+     */
+    @Test
+    void testRasterTwoImages()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final int[] image = image();
+        final byte[] slots = slots();
+        final int[] colors = colors(HEIGHT);
+        final int texture = store.create(IMAGE_WIDTH, IMAGE_HEIGHT, image);
+        final int indexMap = store.createIndexMap(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, COLORS, slots);
+        final int linePalette = store.createLinePalette(COLORS, HEIGHT, colors);
+        final int[] small =
+        {
+            OPAQUE | 0x101010, OPAQUE | 0x202020, OPAQUE | 0x303030, OPAQUE | 0x404040, OPAQUE | 0x505050,
+            OPAQUE | 0x606060
+        };
+        final byte[] smallSlots =
+        {
+            1, 0, 2, 3
+        };
+        final int other = store.create(3, 2, small);
+        final int otherMap = store.createIndexMap(1, 0, 2, 2, COLORS, smallSlots);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+        background(store, commands);
+        commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT).position(2.0F, 2.0F).layer(1);
+        commands.raster(indexMap, linePalette);
+        commands.add(other, 0, 0, 3, 2).position(20.0F, 2.0F).layer(1).raster(otherMap, linePalette);
+        commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT).position(2.0F, 20.0F).layer(1);
+        commands.raster(indexMap, linePalette);
+
+        final int[] frame = draw(backend, commands);
+
+        for (int i = 0; i < TEXELS; i++)
+        {
+            final int texel = i;
+            final int x = 2 + i % IMAGE_WIDTH;
+            final int y = 2 + i / IMAGE_WIDTH;
+            assertEquals(shown(image, slots, colors, i, y), frame[y * WIDTH + x] & RGB, () -> "First, texel " + texel);
+            assertEquals(shown(image, slots, colors, i, y + 18),
+                         frame[(y + 18) * WIDTH + x] & RGB,
+                         () -> "Again, texel " + texel);
+        }
+        for (int i = 0; i < small.length; i++)
+        {
+            final int texel = i;
+            final int line = 2 + i / 3;
+            final int slot = i % 3 == 0 ? 0 : smallSlots[i / 3 * 2 + i % 3 - 1];
+            final int expected = slot == 0 ? small[i] & RGB : colors[line * COLORS + slot - 1];
+            assertEquals(expected, frame[line * WIDTH + 20 + i % 3] & RGB, () -> "Second, texel " + texel);
+        }
+    }
+
+    /**
      * A palette of 255 colors, the most a palette holds, replaces each of its slots by its own color on each line: an
      * image of 256 texels, one per slot, drawn texel for pixel, shows exactly the color of each slot on the line of
      * its pixel, and its own color for the slot 0.
