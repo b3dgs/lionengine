@@ -1,0 +1,5 @@
+| REQ-RASTER-001 | Should | PROPOSED | — | — | — | proposal `features/raster-effects.md`, `OQ-235` open; batches 2 and 3 |
+| REQ-RASTER-002 | Should | PROPOSED | — | — | — | proposal `features/raster-effects.md`, `OQ-235` open; batches 2 and 3 |
+| REQ-RASTER-003 | Should | PROPOSED | — | — | — | proposal `features/raster-effects.md`, `OQ-235` open; batch 1 |
+| REQ-RASTER-004 | Should | PROPOSED | — | — | — | proposal `features/raster-effects.md`, `OQ-235` open; batch 4 |
+| REQ-RASTER-005 | Should | PROPOSED | — | — | — | proposal `features/raster-effects.md`, `OQ-235` open; batches 2 and 3 |
