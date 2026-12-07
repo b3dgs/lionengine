@@ -126,6 +126,53 @@ public final class SheetGroup
     }
 
     /**
+     * Adds a frame sheet: loads its image through the cache and keeps the rectangles of its frames (ADR-0237,
+     * REQ-ATLAS-003). The pivot of the frames is the center of the frame size.
+     *
+     * @param id The id of the sheet, unique in the group (never {@code null}).
+     * @param image The resource key of the image (never {@code null}).
+     * @param frames The frames of the sheet (never {@code null}).
+     * @return The sheet, also returned by {@link #get(ResourceKey)}.
+     * @throws IllegalArgumentException If an argument is {@code null}, or a frame is outside the image; nothing is
+     *             added and the image is released.
+     * @throws IllegalStateException If the id is already in the group, if the handle is released, if the image would
+     *             exceed the limit of the cache, or if called on another thread than the owner of the cache.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the image is missing or cannot be read.
+     * @throws ImageDecodingException If the image cannot be decoded.
+     */
+    public SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames)
+    {
+        checkUsable();
+        ImageCache.checkNotNull(frames, "Frames");
+        return entry.add(id, image, frames, frames.frameWidth() / 2.0, frames.frameHeight() / 2.0);
+    }
+
+    /**
+     * Adds a frame sheet with the pivot of its frames: loads its image through the cache and keeps the rectangles of
+     * its frames (ADR-0237, REQ-ATLAS-003).
+     *
+     * @param id The id of the sheet, unique in the group (never {@code null}).
+     * @param image The resource key of the image (never {@code null}).
+     * @param frames The frames of the sheet (never {@code null}).
+     * @param pivotX The horizontal pivot of the frames, in pixels from the left edge of the frame size (finite; may be
+     *            outside the frame).
+     * @param pivotY The vertical pivot of the frames, in pixels from the top edge of the frame size (finite; may be
+     *            outside the frame).
+     * @return The sheet, also returned by {@link #get(ResourceKey)}.
+     * @throws IllegalArgumentException If an argument is {@code null}, a pivot is not finite, or a frame is outside
+     *             the image; nothing is added and the image is released.
+     * @throws IllegalStateException If the id is already in the group, if the handle is released, if the image would
+     *             exceed the limit of the cache, or if called on another thread than the owner of the cache.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the image is missing or cannot be read.
+     * @throws ImageDecodingException If the image cannot be decoded.
+     */
+    public SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames, double pivotX, double pivotY)
+    {
+        checkUsable();
+        return entry.add(id, image, frames, pivotX, pivotY);
+    }
+
+    /**
      * Adds a sheet read from a file, after a check of the image size, with the animations and templates of the file,
      * for {@link SheetLoader} and {@link FontLoader}.
      *

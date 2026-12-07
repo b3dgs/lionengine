@@ -259,8 +259,10 @@ final class SheetGroupTest
         assertThrows(IllegalArgumentException.class, () -> new SheetGroup(null));
         assertThrows(IllegalArgumentException.class, () -> group.add(null, HERO_IMAGE, GRID));
         assertThrows(IllegalArgumentException.class, () -> group.add(HERO, null, GRID));
-        assertThrows(IllegalArgumentException.class, () -> group.add(HERO, HERO_IMAGE, null));
-        assertThrows(IllegalArgumentException.class, () -> group.add(HERO, HERO_IMAGE, null, 0.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> group.add(HERO, HERO_IMAGE, (SheetGrid) null));
+        assertThrows(IllegalArgumentException.class, () -> group.add(HERO, HERO_IMAGE, (SheetGrid) null, 0.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> group.add(HERO, HERO_IMAGE, (SheetFrames) null));
+        assertThrows(IllegalArgumentException.class, () -> group.add(HERO, HERO_IMAGE, (SheetFrames) null, 0.0, 0.0));
         assertThrows(IllegalArgumentException.class, () -> group.get(null));
         assertThrows(IllegalArgumentException.class, () -> group.has(null));
         assertEquals(0, cache.size());

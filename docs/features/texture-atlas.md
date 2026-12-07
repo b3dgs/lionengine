@@ -6,7 +6,7 @@
 - Roadmap phase: before Phase 6 (a phone draws a layer of mixed sprites in one call; [`../roadmap.md`](../roadmap.md))
 - Affected modules: `graphics`; `tilemap`, `ui`, `inventory-ui` (their drawers, batch 1); `examples`; `showcase` in batch 4
 - Requirements: `REQ-ATLAS-001` to `REQ-ATLAS-004`; keeps `REQ-SPRITE-002`, `REQ-SPRITE-017`, `REQ-SHEET-001`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-PERF-001`
-- Applicable ADRs: [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md) and [`ADR-0055`](../decisions/0055-cache-thread-check-opt-in-limit-and-development-reload.md) (the runtime thread and the limit of the cache), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md) (the cache, sheets and render commands), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (errors of definition files, batch 3), [`ADR-0047`](../decisions/0047-render-api-texture-pixel-data-and-shader-resource-keys.md) (textures share their pixels), [`ADR-0058`](../decisions/0058-animator-transitions-finish-and-frame-advance.md) (ping-pong as Aseprite plays it), [`ADR-0209`](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md) (normal maps), [`ADR-0215`](../decisions/0215-debug-overlay-module.md) (the draw calls of the backends); [`ADR-0228`](../decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md) (ACCEPTED)
+- Applicable ADRs: [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md) and [`ADR-0055`](../decisions/0055-cache-thread-check-opt-in-limit-and-development-reload.md) (the runtime thread and the limit of the cache), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md) (the cache, sheets and render commands), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (errors of definition files, batch 3), [`ADR-0047`](../decisions/0047-render-api-texture-pixel-data-and-shader-resource-keys.md) (textures share their pixels), [`ADR-0058`](../decisions/0058-animator-transitions-finish-and-frame-advance.md) (ping-pong as Aseprite plays it), [`ADR-0209`](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md) (normal maps), [`ADR-0215`](../decisions/0215-debug-overlay-module.md) (the draw calls of the backends); [`ADR-0228`](../decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md) (ACCEPTED); [`ADR-0237`](../decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md) (batch 2, ACCEPTED)
 - Open questions involved: none open; `OQ-225` (points 1 to 4) resolved on 2026-12-07, the recommended option of each point
 
 ## Objective
@@ -30,7 +30,7 @@ Packing on a loading worker; packing derived images (color variants, modified co
 
 ## Envisaged APIs / contracts
 
-Batch 1 (ADR-0228 decision 9): `ImageCache.pack(List<ResourceKey>)` and `pack(List<ResourceKey>, int)`; `ImageAtlas` with `DEFAULT_PAGE_SIZE`, `MAX_PAGE_SIZE`, `SPACING`, `size()`, `has(ResourceKey)`, `get(ResourceKey)`, `isPacked(ResourceKey)`, `getPageCount()`, `release()`, `isReleased()`; `Image.getTextureX()` and `getTextureY()`. Batch 2 proposes the frame sheet signatures (a frame list given to `SheetGroup`, the per-cell size and offset getters of `SpriteSheet`); batch 3 the Aseprite loader (in the shape of `SheetLoader`: a constructor on `Resources`, `load(SheetGroup, ResourceKey)`).
+Batch 1 (ADR-0228 decision 9): `ImageCache.pack(List<ResourceKey>)` and `pack(List<ResourceKey>, int)`; `ImageAtlas` with `DEFAULT_PAGE_SIZE`, `MAX_PAGE_SIZE`, `SPACING`, `size()`, `has(ResourceKey)`, `get(ResourceKey)`, `isPacked(ResourceKey)`, `getPageCount()`, `release()`, `isReleased()`; `Image.getTextureX()` and `getTextureY()`. Batch 2 (ADR-0237): the records `SheetFrame(x, y, width, height, offsetX, offsetY)` and `SheetFrames(frameWidth, frameHeight, frames)`; `SheetGroup.add(id, image, frames)` and `add(id, image, frames, pivotX, pivotY)`; `SpriteSheet.isGrid()`, `getCellWidth(index)`, `getCellHeight(index)`, `getCellOffsetX(index)`, `getCellOffsetY(index)`. Batch 3 the Aseprite loader (in the shape of `SheetLoader`: a constructor on `Resources`, `load(SheetGroup, ResourceKey)`).
 
 ## Batches (order)
 
@@ -53,9 +53,9 @@ None: `graphics` already depends on `core`, `resources` and `render-api`; `tilem
 
 ## Tests
 
-- Unit tests: `AtlasPackerTest` (layout, determinism, pages, sizes), `ImageCachePackTest` (offsets, borders and memory of a page, sharing with later loads and a `SheetGroup`, an image already cached, an image too large, determinism across caches, atomic failures on a missing image and on the limit, release of the pages, refusals, reload of the same and of another size, a baked variant, prepare, the normal map rule, the thread), `AtlasDrawingTest` (`Sprite` of an image and of a cell, `AnimatedSprite`, color variants packed or baked, `BitmapFont` grid and proportional, `ParallaxLayer` and `ParticleEmitter`: the same entries reading the same pixels from the page), `TileMapAtlasTest` (tiles and chunks of a packed tileset, its normal map packed at the same place, one elsewhere refused), `NineSliceRenderTest.testPacked` (`ui`), `InventoryPanelTest.testPacked` (`inventory-ui`).
+- Unit tests: `AtlasPackerTest` (layout, determinism, pages, sizes), `ImageCachePackTest` (offsets, borders and memory of a page, sharing with later loads and a `SheetGroup`, an image already cached, an image too large, determinism across caches, atomic failures on a missing image and on the limit, release of the pages, refusals, reload of the same and of another size, a baked variant, prepare, the normal map rule, the thread), `AtlasDrawingTest` (`Sprite` of an image and of a cell, `AnimatedSprite`, color variants packed or baked, `BitmapFont` grid and proportional, `ParallaxLayer` and `ParticleEmitter`: the same entries reading the same pixels from the page), `TileMapAtlasTest` (tiles and chunks of a packed tileset, its normal map packed at the same place, one elsewhere refused), `NineSliceRenderTest.testPacked` (`ui`), `InventoryPanelTest.testPacked` (`inventory-ui`); batch 2: `SheetFramesTest` (the records and their refusals), `FrameSheetTest` (getters, grid values at `0`, refusals of the group, the image released on a failure, the grid font), `FrameSheetDrawingTest` (the pictures of a trimmed frame sheet and of its untrimmed grid sheet compared pixel by pixel through `Sprite`, `AnimatedSprite` and `ParticleEmitter` under scales, rotations, flips and pivots, packed or not; empty frames; no allocation), `TileMapTest.testFrameSheetTileset`.
 - Contract tests: none (one implementation).
-- Integration tests: `AtlasExampleTest` (the example drawn through a recording backend, the texture changes counted).
+- Integration tests: `AtlasExampleTest` (the example drawn through a recording backend, the texture changes counted), `FrameSheetExampleTest` (the entries and pixels of a trimmed sheet).
 - Platform/performance tests: the draw calls of the OpenGL renderer on the desktop in batch 4.
 
 ## State
@@ -63,10 +63,11 @@ None: `graphics` already depends on `core`, `resources` and `render-api`; `tilem
 Specified and decided on 2026-12-07 (`OQ-225`, ADR-0228); each batch records here what it delivered, with its date, ADR and the gaps it found.
 
 - **Batch 1 (2026-12-07), packing at load in the cache** (ADR-0228 decisions 9 to 12 are its details). `ImageCache.pack(keys)` and `pack(keys, pageSize)` return an `ImageAtlas` (`size`, `has`, `get`, `isPacked`, `getPageCount`, `release`, `isReleased`; `DEFAULT_PAGE_SIZE` 2048, `MAX_PAGE_SIZE` 16384, `SPACING` 2). The package-private `AtlasPacker` (bottom-left skyline per page, `AtlasSkyline`) places the bordered images; `AtlasPage` draws them with their extruded border, owns the page texture, counts its bytes once and leaves with its last image; `ImagePacking` makes the pack atomic (decode, reserve, then cache). A packed `ImageEntry` reads its pixels, copies and bakes from its page. `Image.getTextureX` and `getTextureY` give the place of an image in its texture; `SpriteSheet.getCellX` and `getCellY` add it; `Sprite` (including a variant at another place), `BitmapFont` (proportional metrics), `ParallaxLayer`, `TileMap`, `TileMapChunks` (pixel reads), the theme images of `ui` and `InventoryPanel` use it; `Sprite.setNormalMap` and `TileMap.setNormalMap` refuse a normal map at another place in its texture. `reload` of a packed image of the same size replaces its page texture; another size is refused. `AtlasExample` draws eight sprites of four sheets interleaved in one layer: eight texture changes before packing, one after. Gaps: none; the draw calls on a real renderer are measured by batch 4.
+- **Batch 2 (2026-12-07), frame sheets** (ADR-0237; the owner chose the recommended option of each of its four questions). `SheetFrame` and `SheetFrames` describe the frames; `SheetGroup.add` with frames makes a frame sheet (pivot at the center of the frame size by default; a frame outside the image refused, the image released). `SpriteSheet.isGrid()`; `getCellWidth()` and `getCellHeight()` give the frame size; the per-cell getters give the rectangle and offset of each frame (the cell size and `0` on a grid); columns, rows, margin and spacing are `0` on a frame sheet. `Sprite` (so `AnimatedSprite`) and `ParticleEmitter` draw the trimmed rectangle with the pivot less the offset, the same picture as the untrimmed grid sheet; an empty frame adds no entry. `TileMap` and the grid constructor of `BitmapFont` refuse a frame sheet. The sheet definition file stays grid-only: frames come from code or, in batch 3, from Aseprite. `FrameSheetExample` draws a trimmed explosion of four frames: three entries reading 1044 pixels instead of 4096. Gaps: none.
 
 ## Acceptance criteria
 
-Per batch; batch 1 (`REQ-ATLAS-001`, `REQ-ATLAS-002`) is checked here.
+Per batch; batches 1 (`REQ-ATLAS-001`, `REQ-ATLAS-002`) and 2 (`REQ-ATLAS-003`) are checked here.
 
 - [x] Requirements covered (batch 1).
 - [x] API reviewed in the pull request (batch 1).
@@ -75,7 +76,7 @@ Per batch; batch 1 (`REQ-ATLAS-001`, `REQ-ATLAS-002`) is checked here.
 - [x] Headless example `AtlasExample`, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batch 1).
 - [x] No forbidden coupling (batch 1).
 - [x] Android/DEX compatibility verified: nothing new (batch 1).
-- [ ] Batch 2: frame sheets.
+- [x] Batch 2: frame sheets (`REQ-ATLAS-003`): requirements covered, API reviewed in the pull request, tests added and passing, Javadoc complete, headless example `FrameSheetExample` with its `api-index.md` entry, traceability and `engine-features.md` updated, no forbidden coupling, nothing new for Android.
 - [ ] Batch 3: Aseprite import with its example.
 - [ ] Batch 4 (optional): a showcase game packs its images, draw calls measured.
 
@@ -85,6 +86,6 @@ phase: 5–6
 modules: `graphics`, `tilemap`, `ui`, `inventory-ui`, `examples`; optional: `showcase`
 requirements: REQ-ATLAS-001 to REQ-ATLAS-004
 batches: 4
-done: 1 (2026-12-07, ADR-0228)
-remaining: 2 to 4 (4, the showcase, optional); next: batch 2 (frame sheets)
+done: 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237)
+remaining: 3 to 4 (4, the showcase, optional); next: batch 3 (Aseprite import)
 -->

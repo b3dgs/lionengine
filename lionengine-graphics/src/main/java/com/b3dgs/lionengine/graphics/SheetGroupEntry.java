@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -41,6 +42,45 @@ final class SheetGroupEntry
     private static final String ERROR_UNKNOWN = "Sheet id not in the group: ";
     /** Name of the id argument, for the messages. */
     private static final String NAME_ID = "Id";
+
+    /**
+     * Creates a grid sheet, after the check of its file.
+     *
+     * @param id The id of the sheet.
+     * @param image The handle on its image.
+     * @param grid The grid.
+     * @param pivotX The horizontal pivot in pixels.
+     * @param pivotY The vertical pivot in pixels.
+     * @param definition The content of the file of the sheet, {@code null} for a sheet added in code.
+     * @return The sheet.
+     * @throws IllegalArgumentException If the grid does not fit in the image.
+     * @throws DefinitionException If the file does not fit the image.
+     */
+    private static SpriteSheet create(ResourceKey id,
+                                      Image image,
+                                      SheetGrid grid,
+                                      double pivotX,
+                                      double pivotY,
+                                      SheetContent definition)
+    {
+        final SpriteSheet sheet;
+        if (definition == null)
+        {
+            sheet = new SpriteSheet(id, image, grid, pivotX, pivotY);
+        }
+        else
+        {
+            definition.check(image.getWidth(), image.getHeight());
+            sheet = new SpriteSheet(id,
+                                    image,
+                                    grid,
+                                    pivotX,
+                                    pivotY,
+                                    definition.getAnimations(),
+                                    definition.getTemplates());
+        }
+        return sheet;
+    }
 
     /** The cache of the images. */
     private final ImageCache cache;
@@ -96,9 +136,51 @@ final class SheetGroupEntry
                     double pivotY,
                     SheetContent definition)
     {
+        ImageCache.checkNotNull(grid, "Grid");
+        return put(id, image, pivotX, pivotY, handle -> create(id, handle, grid, pivotX, pivotY, definition));
+    }
+
+    /**
+     * Adds a frame sheet.
+     *
+     * @param id The id of the sheet.
+     * @param image The resource key of its image.
+     * @param frames The frames.
+     * @param pivotX The horizontal pivot in pixels, finite.
+     * @param pivotY The vertical pivot in pixels, finite.
+     * @return The sheet.
+     * @throws IllegalArgumentException If an argument is {@code null}, a pivot is not finite, or a frame is outside
+     *             the image.
+     * @throws IllegalStateException If the id is already in the group.
+     */
+    SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames, double pivotX, double pivotY)
+    {
+        ImageCache.checkNotNull(frames, "Frames");
+        return put(id, image, pivotX, pivotY, handle -> new SpriteSheet(id, handle, frames, pivotX, pivotY));
+    }
+
+    /**
+     * Loads the image of a sheet, creates the sheet over it and adds it; the image is released if the sheet cannot be
+     * created.
+     *
+     * @param id The id of the sheet.
+     * @param image The resource key of its image.
+     * @param pivotX The horizontal pivot in pixels, finite.
+     * @param pivotY The vertical pivot in pixels, finite.
+     * @param factory The creation of the sheet over the handle on its image.
+     * @return The sheet.
+     * @throws IllegalArgumentException If an argument is {@code null}, a pivot is not finite, or the sheet does not fit
+     *             in the image.
+     * @throws IllegalStateException If the id is already in the group.
+     */
+    private SpriteSheet put(ResourceKey id,
+                            ResourceKey image,
+                            double pivotX,
+                            double pivotY,
+                            Function<Image, SpriteSheet> factory)
+    {
         ImageCache.checkNotNull(id, NAME_ID);
         ImageCache.checkNotNull(image, "Image");
-        ImageCache.checkNotNull(grid, "Grid");
         if (!Double.isFinite(pivotX) || !Double.isFinite(pivotY))
         {
             throw new IllegalArgumentException("Pivot not finite: " + pivotX + ", " + pivotY);
@@ -111,21 +193,7 @@ final class SheetGroupEntry
         final SpriteSheet sheet;
         try
         {
-            if (definition == null)
-            {
-                sheet = new SpriteSheet(id, handle, grid, pivotX, pivotY);
-            }
-            else
-            {
-                definition.check(handle.getWidth(), handle.getHeight());
-                sheet = new SpriteSheet(id,
-                                        handle,
-                                        grid,
-                                        pivotX,
-                                        pivotY,
-                                        definition.getAnimations(),
-                                        definition.getTemplates());
-            }
+            sheet = factory.apply(handle);
         }
         catch (final IllegalArgumentException | DefinitionException exception)
         {
