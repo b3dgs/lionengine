@@ -53,6 +53,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/` | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
 | 5–6 | [`game-ai.md`](game-ai.md) | `pathfinding`, `core`, `graphics`, `traits` | REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020 |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | REQ-RASTER-001 to REQ-RASTER-005 |
+| 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | `camera`, `graphics`, `traits`, `composition`, `render-awt`, `examples` | REQ-DEPTH-001 to REQ-DEPTH-005 |
 
 <!-- generated:end feature-pages -->
 
@@ -117,6 +118,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
 | 5–6 | [`game-ai.md`](game-ai.md) | 6 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238) | 4 to 6 (6 optional); next: batch 4 (steering) |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | none | 1 to 4; next: batch 1 (palettes, programs and tables in `graphics`) |
+| 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | none | 1 to 4; next: batch 1 (projection) |
 
 <!-- generated:end batch-status -->
 

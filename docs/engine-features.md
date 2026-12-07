@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 27 areas stand (the table below): 20 *Available*, 6 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 28 areas stand (the table below): 20 *Available*, 6 *In progress*, 2 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -44,6 +44,7 @@ Where the 27 areas stand (the table below): 20 *Available*, 6 *In progress*, 1 *
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Raster effects](#raster-effects) | Specified | 5–6 |
+| [Depth (2.5D)](#depth-25d) | Specified | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | In progress | after 5 |
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | In progress | 5–6 |
@@ -375,6 +376,19 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 - The game writes which set of colors each line uses as a few segments (bands, a split, nothing), every frame, from its camera and its water level, and reads its palettes from small image files (specified).
 - After a chosen layer, the lines of the picture are shifted by a few pixels each, as a wave or as steps travelling down the lines, or show another line for a reflection: the world moves, the heads-up display drawn after it does not (specified).
 - The same pixels on every renderer, desktop and Android, in a split screen too (specified).
+
+## Depth (2.5D)
+<!-- area-state: Specified | phase: 5–6 -->
+
+[`features/two-and-a-half-d.md`](features/two-and-a-half-d.md)
+
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, none done.
+
+- A game places ordinary sprites in a world with a depth and moves a camera through it: the engine gives each sprite its place and its size on screen by one true perspective, draws the far ones first and leaves out those behind the camera, too far, too small or off screen, without any image being resized (specified).
+- A background layer takes a distance, and its parallax comes from it: it moves with the sprites that are as far as it is (specified).
+- The depth follows the 2D camera of the game (its position, its shake, its zoom), so that a flat scene and a scene in depth line up, or stands alone for a title screen, a corridor or a star field (specified).
+- The objects of a world take a depth as they take a position, and are drawn in depth without the game sorting or scaling anything (specified).
+- The same pixels on every renderer, desktop and Android (specified).
 
 ## Kinematic collision
 <!-- area-state: Available | phase: 5–6 -->
