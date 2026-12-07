@@ -671,6 +671,7 @@ final class GameTest
         point(CENTER_X, FIRST_Y + ROW / 2.0);
         assertEquals(PLAY, menu().getChosen());
         tap(PointerButton.LEFT);
+        frames(1);
 
         assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, stage().getTarget());
     }

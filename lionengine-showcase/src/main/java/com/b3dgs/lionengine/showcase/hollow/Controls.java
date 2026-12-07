@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.KeySlots;
@@ -129,12 +130,18 @@ final class Controls
                .bind(BELT_3, Key.DIGIT_3)
                .bind(BELT_4, Key.DIGIT_4)
                .bind(UP, Key.UP)
+               .bind(UP, GamepadButton.DPAD_UP)
                .bind(DOWN, Key.DOWN)
+               .bind(DOWN, GamepadButton.DPAD_DOWN)
                .bind(LEFT, Key.LEFT)
-               .bind(RIGHT, Key.RIGHT);
+               .bind(LEFT, GamepadButton.DPAD_LEFT)
+               .bind(RIGHT, Key.RIGHT)
+               .bind(RIGHT, GamepadButton.DPAD_RIGHT);
         return builder.bind(CONFIRM, Key.ENTER)
+                      .bind(CONFIRM, GamepadButton.A)
                       .bind(BACK, Key.ESCAPE)
                       .bind(BACK, Key.BACK)
+                      .bind(BACK, GamepadButton.B)
                       .bind(PAUSE, Key.P)
                       .bind(CLICK, PointerButton.LEFT)
                       .build();

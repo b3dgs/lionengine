@@ -16,8 +16,11 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -41,7 +44,8 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
  * where the mouse moves, wears, drinks and throws things back on the ground. The hunt is won once the monsters asked
  * for are slain. Played with the keyboard and the mouse, or by touch on Android (ADR-0184): a pad of virtual buttons
  * walks and runs, a finger on the world swings toward it, and the inventory screen takes taps, long presses and
- * carries. The game takes no gamepad.
+ * carries. The first gamepad plays the menu only: its D-pad chooses, its button {@code A} activates and its button
+ * {@code B} goes back; the hunt itself is not played with a gamepad.
  * </p>
  *
  * <p>
@@ -231,6 +235,22 @@ public final class Game extends ShowcaseGame
     {
         keep(store, NAME, settings);
         controls.apply(settings);
+    }
+
+    /**
+     * Attaches the first gamepad slot to the menu: its D-pad chooses, its button {@code A} activates and its button
+     * {@code B} goes back (in the menu, and from the hunt to the menu); a gamepad plugged in later simply plays the
+     * menu. The hunt takes no gamepad.
+     *
+     * @param slots The gamepad slots, in order; the first one plays the menu, the others are left unattached.
+     */
+    @Override
+    public void attachGamepads(List<InputDevice> slots)
+    {
+        if (!slots.isEmpty())
+        {
+            slots.get(0).attach(getInput());
+        }
     }
 
     @Override
