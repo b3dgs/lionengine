@@ -17,11 +17,16 @@
 package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.ecs.TraitReader;
+import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.RayCaster;
+import com.b3dgs.lionengine.physics.RayHit;
+import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * Steers objects: each behavior gives the change of velocity it wants, the weighted sum is applied as an acceleration
- * limited by the {@link Steerer}, and the velocity is written into the {@link Movable} (REQ-STD-019, ADR-0230,
- * ADR-0255).
+ * limited by the {@link Steerer}, and the velocity is written into the {@link Movable} (REQ-STD-019, REQ-STD-020,
+ * ADR-0230, ADR-0255, ADR-0262).
  *
  * <p>
  * A game system of the decision band (slots 1000 to 2000, ADR-0034), before {@link MovementSystem}, owns one steering
@@ -35,7 +40,9 @@ import com.b3dgs.lionengine.RandomSource;
  * {@link #pursue(double, double, double, double, double, double)},
  * {@link #evade(double, double, double, double, double, double, double)},
  * {@link #wander(double, double, double, RandomSource, double)},
- * {@link #follow(double[], int, double, double, double)};</li>
+ * {@link #follow(double[], int, double, double, double)}, {@link #separate(TraitReader, double, double)},
+ * {@link #align(TraitReader, TraitReader, double, double)}, {@link #cohere(TraitReader, double, double)},
+ * {@link #avoid(RayCaster, ShapeQuery, CollisionSystem, int, double, double, double)};</li>
  * <li>calls {@link #apply()}: the weighted sum {@code ΣΔv} is turned into the acceleration {@code ΣΔv / step}, its
  * length limited to the maximum acceleration of the steerer, and the velocity becomes {@code v + a * step}, written
  * into the movable, whose maximum speed {@link MovementSystem} then applies (ADR-0080).</li>
@@ -58,14 +65,23 @@ import com.b3dgs.lionengine.RandomSource;
  * distance ahead of it (along {@code v}, along {@code +X} when it does not move), plus the radius in the direction of
  * the wander angle turned counter-clockwise from that heading;</li>
  * <li>follow a path of world points: while the next point is not the last and is within the reach radius, the path
- * index of the steerer moves on; the object seeks the next point, or arrives at the last one.</li>
+ * index of the steerer moves on; the object seeks the next point, or arrives at the last one;</li>
+ * <li>separation from the neighbours, the objects of a query of the flock other than the steered one within a radius,
+ * walked in the query order: {@code Δv = s * w}, {@code w} the sum of the unit vectors away from each neighbour scaled
+ * by {@code 1 - d / radius}, its length limited to {@code 1}; alignment: {@code Δv = mean(v_j) - v}; cohesion: seek
+ * the mean position of the neighbours; nothing without a neighbour (a flock of {@code n} costs {@code n²});</li>
+ * <li>obstacle avoidance: a ray from the edge of the box of the object along its heading, of length
+ * {@code max(minimum, |v| * time)}, cast against solid shapes and the objects of a collision system; at the nearest
+ * hit at the fraction {@code f} with the normal {@code n}, {@code Δv = s * (1 - f) * n}; nothing when nothing is hit
+ * or the normal is {@code (0, 0)}.</li>
  * </ul>
  *
  * <p>
  * The velocity of the movable is written by {@link #apply()} only; the wander angle and the path index of the steerer
  * are changed by their behaviors. The behaviors are summed in the order of the calls, so the same world, seed and
  * calls give the same velocities on every platform ({@link StrictMath} for the angles, within an eighth of a turn,
- * where it allocates nothing). Runtime thread only; nothing allocates.
+ * where it allocates nothing). Runtime thread only; nothing allocates once the buffer of the caster of the avoidance
+ * fits (a warm-up cost of {@link RayCaster}).
  * </p>
  *
  * @since 11.0.0
@@ -92,7 +108,17 @@ public final class Steering
     private static final String NAME_VELOCITY = "Velocity";
     /** Name of the prediction time in messages. */
     private static final String NAME_PREDICTION = "Maximum prediction time";
+    /** Half of a size. */
+    private static final double HALF = 0.5;
+    /** Ulps of the coordinates of the object added around its box before the start of the ray of the avoidance. */
+    private static final double MARGIN_ULPS = 4.0;
 
+    /** The hit of the solid shapes met by the ray of the avoidance. */
+    private final RayHit shapeHit = new RayHit();
+    /** The hit of the objects met by the ray of the avoidance. */
+    private final RayHit objectHit = new RayHit();
+    /** The solid shape met by the ray of the avoidance. */
+    private final Box shapeMet = new Box();
     /** The transformable of the object steered, {@code null} when not started. */
     private Transformable transformable;
     /** The movable of the object steered. */
@@ -109,6 +135,14 @@ public final class Steering
     private double directionX;
     /** Vertical component of the unit vector of the last angle given to {@link #setDirection(double)}. */
     private double directionY;
+    /** Horizontal component of the heading set by {@link #setHeading()}. */
+    private double headingX;
+    /** Vertical component of the heading set by {@link #setHeading()}. */
+    private double headingY;
+    /** Horizontal origin of the ray set by {@link #setRayStart()}, in meters. */
+    private double rayX;
+    /** Vertical origin of the ray set by {@link #setRayStart()}, in meters. */
+    private double rayY;
 
     /**
      * Creates a steering, not started.
@@ -338,16 +372,7 @@ public final class Steering
         final double angle = normalize(steerer.getWanderAngle() + (2.0 * random.nextDouble() - 1.0) * jitter * step);
         steerer.setWanderAngle(angle);
 
-        final double vx = movable.getVelocityX();
-        final double vy = movable.getVelocityY();
-        final double length = Math.sqrt(vx * vx + vy * vy);
-        double headingX = 1.0;
-        double headingY = 0.0;
-        if (length > 0.0)
-        {
-            headingX = vx / length;
-            headingY = vy / length;
-        }
+        setHeading();
         setDirection(angle);
         final double cos = directionX;
         final double sin = directionY;
@@ -401,6 +426,233 @@ public final class Steering
     }
 
     /**
+     * Separates the object from its neighbours: {@code Δv = s * w}, {@code w} the sum, over the neighbours at a
+     * distance {@code d > 0}, of the unit vectors away from each one scaled by {@code 1 - d / radius}, its length
+     * limited to {@code 1}; nothing without such a neighbour.
+     *
+     * <p>
+     * A neighbour is an object of the flock other than the steered one (the same {@link Transformable} instance)
+     * whose squared distance to the object is under the squared radius; the flock is walked in the order of its
+     * query, so the cost is the size of the query. A neighbour at the same position counts but gives no direction.
+     * </p>
+     *
+     * @param flock The positions of the flock, a reader of its query, not {@code null}; the steered object in it or
+     *            not.
+     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
+     * @param weight The weight of the change, positive or zero.
+     * @throws IllegalArgumentException If the flock is {@code null}, or the radius or the weight is negative or not
+     *             finite; nothing changes then.
+     * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
+     */
+    public void separate(TraitReader<Transformable> flock, double radius, double weight)
+    {
+        checkFlock(flock);
+        checkPositive(radius, NAME_RADIUS);
+        checkPositive(weight, NAME_WEIGHT);
+        final double speed = getSpeed();
+        final double x = transformable.getX();
+        final double y = transformable.getY();
+        final double square = radius * radius;
+        double awayX = 0.0;
+        double awayY = 0.0;
+        final int count = flock.getQuery().getCount();
+        for (int i = 0; i < count; i++)
+        {
+            final Transformable other = flock.get(i);
+            final double dx = x - other.getX();
+            final double dy = y - other.getY();
+            final double squared = dx * dx + dy * dy;
+            if (other != transformable && squared > 0.0 && squared < square)
+            {
+                final double distance = Math.sqrt(squared);
+                final double scale = (1.0 - distance / radius) / distance;
+                awayX += dx * scale;
+                awayY += dy * scale;
+            }
+        }
+        final double length = Math.sqrt(awayX * awayX + awayY * awayY);
+        if (length > 0.0)
+        {
+            final double factor = speed / Math.max(length, 1.0);
+            add(awayX * factor, awayY * factor, weight);
+        }
+    }
+
+    /**
+     * Aligns the velocity of the object with that of its neighbours: {@code Δv = mean(v_j) - v}; nothing without a
+     * neighbour.
+     *
+     * <p>
+     * A neighbour is an object of the flock other than the steered one (the same {@link Transformable} instance)
+     * whose squared distance to the object is under the squared radius, a neighbour at the same position included;
+     * the flock is walked in the order of its query, the velocity of a neighbour read at its position in the query.
+     * </p>
+     *
+     * @param positions The positions of the flock, a reader of its query, not {@code null}; the steered object in it
+     *            or not.
+     * @param velocities The velocities of the flock, a reader of the same query, not {@code null}.
+     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
+     * @param weight The weight of the change, positive or zero.
+     * @throws IllegalArgumentException If a reader is {@code null}, the readers do not read the same query, or the
+     *             radius or the weight is negative or not finite; nothing changes then.
+     * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
+     */
+    public void align(TraitReader<Transformable> positions,
+                      TraitReader<Movable> velocities,
+                      double radius,
+                      double weight)
+    {
+        checkFlock(positions);
+        if (velocities == null || velocities.getQuery() != positions.getQuery())
+        {
+            throw new IllegalArgumentException("Velocities must read the query of the positions");
+        }
+        checkPositive(radius, NAME_RADIUS);
+        checkPositive(weight, NAME_WEIGHT);
+        checkSpeed();
+        final double square = radius * radius;
+        double sumVelocityX = 0.0;
+        double sumVelocityY = 0.0;
+        int neighbours = 0;
+        final int count = positions.getQuery().getCount();
+        for (int i = 0; i < count; i++)
+        {
+            if (isNeighbour(positions.get(i), square))
+            {
+                final Movable other = velocities.get(i);
+                sumVelocityX += other.getVelocityX();
+                sumVelocityY += other.getVelocityY();
+                neighbours++;
+            }
+        }
+        if (neighbours > 0)
+        {
+            add(sumVelocityX / neighbours - movable.getVelocityX(),
+                sumVelocityY / neighbours - movable.getVelocityY(),
+                weight);
+        }
+    }
+
+    /**
+     * Keeps the object with its neighbours: seeks their mean position; nothing without a neighbour.
+     *
+     * <p>
+     * A neighbour is an object of the flock other than the steered one (the same {@link Transformable} instance)
+     * whose squared distance to the object is under the squared radius, a neighbour at the same position included;
+     * the flock is walked in the order of its query.
+     * </p>
+     *
+     * @param flock The positions of the flock, a reader of its query, not {@code null}; the steered object in it or
+     *            not.
+     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
+     * @param weight The weight of the change, positive or zero.
+     * @throws IllegalArgumentException If the flock is {@code null}, or the radius or the weight is negative or not
+     *             finite; nothing changes then.
+     * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
+     */
+    public void cohere(TraitReader<Transformable> flock, double radius, double weight)
+    {
+        checkFlock(flock);
+        checkPositive(radius, NAME_RADIUS);
+        checkPositive(weight, NAME_WEIGHT);
+        final double speed = getSpeed();
+        final double square = radius * radius;
+        double totalX = 0.0;
+        double totalY = 0.0;
+        int neighbours = 0;
+        final int count = flock.getQuery().getCount();
+        for (int i = 0; i < count; i++)
+        {
+            final Transformable other = flock.get(i);
+            if (isNeighbour(other, square))
+            {
+                totalX += other.getX();
+                totalY += other.getY();
+                neighbours++;
+            }
+        }
+        if (neighbours > 0)
+        {
+            addSeek(totalX / neighbours, totalY / neighbours, speed, weight);
+        }
+    }
+
+    /**
+     * Avoids the solid shapes and the objects ahead: casts a ray from the edge of the box of the object along its
+     * heading, of length {@code max(minimum, |v| * lookAhead)}, against the shapes of a query and the objects of a
+     * collision system; at the nearest hit, at the fraction {@code f} of the ray with the normal {@code n},
+     * {@code Δv = s * (1 - f) * n}; nothing when nothing is hit or the normal is {@code (0, 0)}.
+     *
+     * <p>
+     * The heading is along the velocity, along {@code +X} when the object does not move. The box of the object is
+     * that of its {@link Transformable}: its position at the center, its width and height; the ray starts where the
+     * heading leaves the box grown by a few ulps of its coordinates on each side, so strictly outside it: an object
+     * whose collision shape lies within that box never meets itself. The shapes are cast with
+     * {@link RayCaster#cast(ShapeQuery, double, double, double, double, RayHit, Box)} (a game without tiles gives a
+     * query that finds nothing, {@code (area, results) -> 0}), the objects with
+     * {@link CollisionSystem#castRay(double, double, double, double, int, RayHit)}: those of its last step, in the
+     * layers of the mask ({@code 0}: none). On a tie, the shape is kept. Allocates nothing once the buffer of the
+     * caster fits (a warm-up cost).
+     * </p>
+     *
+     * @param caster The caster of the shapes, owned by the game system, not {@code null}.
+     * @param shapes The solid shapes, a tile map or the game's own, not {@code null}.
+     * @param objects The collision system of the objects, not {@code null}.
+     * @param mask The layers of the objects the ray meets.
+     * @param lookAhead The time ahead, in seconds, positive or zero.
+     * @param minimum The minimum length of the ray, in meters, positive or zero.
+     * @param weight The weight of the change, positive or zero.
+     * @throws IllegalArgumentException If the caster, the shapes or the objects are {@code null}, or the time, the
+     *             length or the weight is negative or not finite; nothing changes then.
+     * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
+     */
+    public void avoid(RayCaster caster,
+                      ShapeQuery shapes,
+                      CollisionSystem objects,
+                      int mask,
+                      double lookAhead,
+                      double minimum,
+                      double weight)
+    {
+        if (caster == null || shapes == null || objects == null)
+        {
+            throw new IllegalArgumentException("Caster, shapes or objects must not be null");
+        }
+        checkPositive(lookAhead, "Look-ahead time");
+        checkPositive(minimum, "Minimum length");
+        checkPositive(weight, NAME_WEIGHT);
+        final double speed = getSpeed();
+        final double velocityX = movable.getVelocityX();
+        final double velocityY = movable.getVelocityY();
+        final double length = Math.max(minimum, Math.sqrt(velocityX * velocityX + velocityY * velocityY) * lookAhead);
+        setHeading();
+        setRayStart();
+        final double dx = headingX * length;
+        final double dy = headingY * length;
+        double fraction = Double.POSITIVE_INFINITY;
+        double normalX = 0.0;
+        double normalY = 0.0;
+        if (caster.cast(shapes, rayX, rayY, dx, dy, shapeHit, shapeMet))
+        {
+            fraction = shapeHit.getFraction();
+            normalX = shapeHit.getNormalX();
+            normalY = shapeHit.getNormalY();
+        }
+        final long object = objects.castRay(rayX, rayY, dx, dy, mask, objectHit);
+        if (object != CollisionSystem.NO_OBJECT && objectHit.getFraction() < fraction)
+        {
+            fraction = objectHit.getFraction();
+            normalX = objectHit.getNormalX();
+            normalY = objectHit.getNormalY();
+        }
+        if (normalX * normalX + normalY * normalY > 0.0)
+        {
+            final double factor = speed * (1.0 - fraction);
+            add(normalX * factor, normalY * factor, weight);
+        }
+    }
+
+    /**
      * Applies the weighted sum of the changes of velocity: the acceleration {@code ΣΔv / step}, its length limited to
      * the maximum acceleration of the steerer, gives the velocity {@code v + a * step}, written into the movable. The
      * steering is then no longer started.
@@ -447,13 +699,8 @@ public final class Steering
      */
     private double getSpeed()
     {
-        checkStarted();
-        final double speed = movable.getMaxSpeed();
-        if (Double.isInfinite(speed))
-        {
-            throw new IllegalStateException("Maximum speed of a steered object must be finite");
-        }
-        return speed;
+        checkSpeed();
+        return movable.getMaxSpeed();
     }
 
     /**
@@ -541,6 +788,97 @@ public final class Steering
         }
         steerer.setPathIndex(index);
         return index;
+    }
+
+    /**
+     * Checks that the steering is started and the maximum speed of the object is finite.
+     *
+     * @throws IllegalStateException If the steering is not started or the maximum speed is infinite.
+     */
+    private void checkSpeed()
+    {
+        checkStarted();
+        if (Double.isInfinite(movable.getMaxSpeed()))
+        {
+            throw new IllegalStateException("Maximum speed of a steered object must be finite");
+        }
+    }
+
+    /**
+     * Checks a reader of a flock.
+     *
+     * @param flock The reader.
+     * @throws IllegalArgumentException If the reader is {@code null}.
+     */
+    private static void checkFlock(TraitReader<Transformable> flock)
+    {
+        if (flock == null)
+        {
+            throw new IllegalArgumentException("Flock must not be null");
+        }
+    }
+
+    /**
+     * Tells if an object is a neighbour: not the steered one, its squared distance to the object under a squared
+     * radius.
+     *
+     * @param other The transformable of the object.
+     * @param square The squared radius, in square meters.
+     * @return {@code true} if the object is a neighbour.
+     */
+    private boolean isNeighbour(Transformable other, double square)
+    {
+        final double dx = other.getX() - transformable.getX();
+        final double dy = other.getY() - transformable.getY();
+        return other != transformable && dx * dx + dy * dy < square;
+    }
+
+    /**
+     * Sets the heading of the object: the unit vector of its velocity, {@code +X} when it does not move.
+     */
+    private void setHeading()
+    {
+        final double vx = movable.getVelocityX();
+        final double vy = movable.getVelocityY();
+        final double length = Math.sqrt(vx * vx + vy * vy);
+        if (length > 0.0)
+        {
+            headingX = vx / length;
+            headingY = vy / length;
+        }
+        else
+        {
+            headingX = 1.0;
+            headingY = 0.0;
+        }
+    }
+
+    /**
+     * Sets the origin of the ray of the avoidance: where the heading, from the center, leaves the box of the object
+     * grown by {@link #MARGIN_ULPS} ulps of the sum of the magnitudes of its center and half sizes on each side, the
+     * coordinate of the side it leaves by taken exactly, so the origin is strictly outside the box.
+     */
+    private void setRayStart()
+    {
+        final double x = transformable.getX();
+        final double y = transformable.getY();
+        final double halfWidth = transformable.getWidth() * HALF;
+        final double halfHeight = transformable.getHeight() * HALF;
+        final double margin = Math.ulp(Math.abs(x) + Math.abs(y) + halfWidth + halfHeight) * MARGIN_ULPS;
+        final double reachX = halfWidth + margin;
+        final double reachY = halfHeight + margin;
+        final double alongX = Math.abs(headingX);
+        final double alongY = Math.abs(headingY);
+        if (reachX * alongY <= reachY * alongX)
+        {
+            rayX = x + Math.copySign(reachX, headingX);
+            rayY = y + headingY * (reachX / alongX);
+        }
+        else
+        {
+            rayX = x + headingX * (reachY / alongY);
+            rayY = y + Math.copySign(reachY, headingY);
+        }
     }
 
     /**
