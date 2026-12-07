@@ -19,11 +19,12 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * The contact of two shapes: a unit normal and at most two points with their depths and feature keys (REQ-PHYS-003,
- * ADR-0221, ADR-0224).
+ * ADR-0221, ADR-0224, ADR-0227).
  *
  * <p>
  * A plain mutable value, reused by its owner, filled by the {@code collide} methods for every pair of {@link Circle},
- * {@link OrientedBox} and {@link ConvexPolygon}, the first argument called {@code A} and the second {@code B}:
+ * {@link OrientedBox} and {@link ConvexPolygon} (the last two as their common type {@link ConvexShape}), the first
+ * argument called {@code A} and the second {@code B}:
  * </p>
  * <ul>
  * <li>the count ({@link #getCount()}): {@code 0} when the shapes do not meet, otherwise {@code 1} (a circle in the
@@ -114,112 +115,42 @@ public final class ContactManifold
     }
 
     /**
-     * Fills the manifold of a circle and a box.
+     * Fills the manifold of a circle and a box or a polygon.
      *
      * @param a The circle, not kept.
-     * @param b The box, not kept.
+     * @param b The box or the polygon, not kept.
      * @return {@code true} if the shapes meet.
      * @throws IllegalArgumentException If a shape is {@code null}; the manifold is left unchanged.
      */
-    public boolean collide(Circle a, OrientedBox b)
+    public boolean collide(Circle a, ConvexShape b)
     {
         check(a, b);
         return circleHull(a, b.getHull());
     }
 
     /**
-     * Fills the manifold of a circle and a polygon.
+     * Fills the manifold of a box or a polygon and a circle.
      *
-     * @param a The circle, not kept.
-     * @param b The polygon, not kept.
-     * @return {@code true} if the shapes meet.
-     * @throws IllegalArgumentException If a shape is {@code null}; the manifold is left unchanged.
-     */
-    public boolean collide(Circle a, ConvexPolygon b)
-    {
-        check(a, b);
-        return circleHull(a, b.getHull());
-    }
-
-    /**
-     * Fills the manifold of a box and a circle.
-     *
-     * @param a The box, not kept.
+     * @param a The box or the polygon, not kept.
      * @param b The circle, not kept.
      * @return {@code true} if the shapes meet.
      * @throws IllegalArgumentException If a shape is {@code null}; the manifold is left unchanged.
      */
-    public boolean collide(OrientedBox a, Circle b)
+    public boolean collide(ConvexShape a, Circle b)
     {
         check(a, b);
         return hullCircle(a.getHull(), b);
     }
 
     /**
-     * Fills the manifold of two boxes.
+     * Fills the manifold of two boxes or polygons, in any combination.
      *
-     * @param a The first box, not kept.
-     * @param b The second box, not kept.
-     * @return {@code true} if the boxes meet.
-     * @throws IllegalArgumentException If a box is {@code null}; the manifold is left unchanged.
-     */
-    public boolean collide(OrientedBox a, OrientedBox b)
-    {
-        check(a, b);
-        return hulls(a.getHull(), b.getHull());
-    }
-
-    /**
-     * Fills the manifold of a box and a polygon.
-     *
-     * @param a The box, not kept.
-     * @param b The polygon, not kept.
+     * @param a The first box or polygon, not kept.
+     * @param b The second box or polygon, not kept.
      * @return {@code true} if the shapes meet.
      * @throws IllegalArgumentException If a shape is {@code null}; the manifold is left unchanged.
      */
-    public boolean collide(OrientedBox a, ConvexPolygon b)
-    {
-        check(a, b);
-        return hulls(a.getHull(), b.getHull());
-    }
-
-    /**
-     * Fills the manifold of a polygon and a circle.
-     *
-     * @param a The polygon, not kept.
-     * @param b The circle, not kept.
-     * @return {@code true} if the shapes meet.
-     * @throws IllegalArgumentException If a shape is {@code null}; the manifold is left unchanged.
-     */
-    public boolean collide(ConvexPolygon a, Circle b)
-    {
-        check(a, b);
-        return hullCircle(a.getHull(), b);
-    }
-
-    /**
-     * Fills the manifold of a polygon and a box.
-     *
-     * @param a The polygon, not kept.
-     * @param b The box, not kept.
-     * @return {@code true} if the shapes meet.
-     * @throws IllegalArgumentException If a shape is {@code null}; the manifold is left unchanged.
-     */
-    public boolean collide(ConvexPolygon a, OrientedBox b)
-    {
-        check(a, b);
-        return hulls(a.getHull(), b.getHull());
-    }
-
-    /**
-     * Fills the manifold of two polygons.
-     *
-     * @param a The first polygon, not kept.
-     * @param b The second polygon, not kept.
-     * @return {@code true} if the polygons meet.
-     * @throws IllegalArgumentException If a polygon is {@code null}; the manifold is left unchanged.
-     */
-    public boolean collide(ConvexPolygon a, ConvexPolygon b)
+    public boolean collide(ConvexShape a, ConvexShape b)
     {
         check(a, b);
         return hulls(a.getHull(), b.getHull());

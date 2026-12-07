@@ -1,0 +1,227 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.dynamics;
+
+import com.b3dgs.lionengine.ecs.GameSystem;
+import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitStorage;
+import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.traits.CollisionSystem;
+import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.TransformCaptureSystem;
+import com.b3dgs.lionengine.traits.Transformable;
+
+/**
+ * System {@code Dynamics}: steps the rigid bodies with gravity, forces, impulses and contacts (REQ-DYN-001,
+ * REQ-DYN-002, REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224, ADR-0227).
+ *
+ * <p>
+ * At each step, over the objects having a {@link Transformable} (the center of mass) and a {@link RigidBody} with a
+ * shape, in ascending object ID, with the gravity and the values of its {@link DynamicsSettings}:
+ * </p>
+ * <ol>
+ * <li>integrates the velocities of the dynamic bodies: gravity times their gravity scale, forces, torques and impulses
+ * applied since the previous step (then cleared), damping;</li>
+ * <li>broad phase on the bounding boxes, grown by the slop, with a {@link BroadPhase}; the pairs with a dynamic body
+ * whose layers and masks accept each other (each mask includes the other one's layer); the solid tiles of the
+ * {@link ShapeQuery} ({@link #setShapeQuery(ShapeQuery)}) overlapping the grown box of a dynamic body, as static boxes
+ * met whatever the layer and mask of the body;</li>
+ * <li>narrow phase: the contact manifold of each candidate pair ({@link com.b3dgs.lionengine.physics.ContactManifold}),
+ * at most two points, kept as a contact when it has a point; the contacts are in ascending key: the lower ID, its tiles
+ * (by center) before its bodies (by ID);</li>
+ * <li>velocity iterations: sequential impulses on the normal (the sum clamped at zero) and the friction (clamped by the
+ * combined friction times the normal impulse), warm started from the impulses of the point of the same feature key in
+ * the contact of the same key at the previous step; the restitution applies only above the restitution threshold of
+ * relative normal speed;</li>
+ * <li>integrates the positions and the angles of the dynamic and kinematic bodies;</li>
+ * <li>position iterations: split position correction of the depth beyond the slop, by the correction factor, never
+ * changing the velocities;</li>
+ * <li>writes the positions to the {@link Transformable}s and the angles, normalized to {@code [0, 360)} (ADR-0016),
+ * and the velocities to the {@link RigidBody}s, and places their shapes.</li>
+ * </ol>
+ *
+ * <p>
+ * A static body never moves and keeps its velocities as set; a kinematic body moves by its velocities and pushes the
+ * dynamic bodies without being pushed; a body without shape is not stepped (its loads are cleared). The solid tiles
+ * have the friction and the restitution of the settings. Sleeping, sensors, bullets, the contact listener, joints and
+ * the coexistence with {@link CollisionSystem} come with the later batches of the feature.
+ * </p>
+ *
+ * <p>
+ * Units: meters, seconds, kilograms, degrees in the traits (radians inside). Determinism: every order is by object ID
+ * and contact key, so the same world and inputs give the same results on one machine (REQ-DET-001); no hash order,
+ * clock or random source. Results may differ in the last bits between the JVM and Android, where {@link Math#sin},
+ * {@link Math#cos} and {@link Math#sqrt} round alike but the trigonometric functions need not (REQ-DET-002).
+ * </p>
+ *
+ * <p>
+ * Slot: {@value #SLOT}, after {@link MovementSystem} ({@value MovementSystem#SLOT}) and before
+ * {@link CollisionSystem} ({@value CollisionSystem#SLOT}); the previous positions are captured by
+ * {@link TransformCaptureSystem} at the start of the step, as for every object.
+ * </p>
+ *
+ * <p>
+ * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
+ * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
+ * {@link #SLOT}; the positions are finite. It creates one query at construction. Its arrays start at the trait
+ * capacity of the world and double when a step has more bodies, pairs, contacts or tiles, a warm-up cost; a step
+ * allocates nothing once they fit the busiest step (REQ-RT-006). Runtime thread only.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class DynamicsSystem implements GameSystem
+{
+    /** The slot of the system: after the movement, before the collision (ADR-0221). */
+    public static final int SLOT = 3500;
+
+    /** The transformables. */
+    private final TraitStorage<Transformable> transformables;
+    /** The rigid bodies. */
+    private final TraitStorage<RigidBody> bodies;
+    /** The stepped objects. */
+    private final Query stepped;
+    /** The settings. */
+    private final DynamicsSettings settings = new DynamicsSettings();
+    /** The bodies of the step. */
+    private final Bodies state;
+    /** The broad and narrow phases. */
+    private final NarrowPhase narrowPhase;
+    /** The solver. */
+    private final ContactSolver solver = new ContactSolver();
+    /** The contacts of the step. */
+    private ContactSet contacts;
+    /** The contacts of the previous step. */
+    private ContactSet previous;
+    /** The solid tiles, {@code null} for none. */
+    private ShapeQuery tiles;
+
+    /**
+     * Creates the system, with the default cell size of the broad phase.
+     *
+     * @param world The world the system is added to.
+     * @param transformables The storage of {@link Transformable#TYPE} in the world.
+     * @param bodies The storage of {@link RigidBody#TYPE} in the world.
+     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
+     * @throws IllegalStateException If called during a flush, or if the world failed.
+     */
+    public DynamicsSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
+    {
+        this(world, transformables, bodies, BroadPhase.DEFAULT_CELL_SIZE);
+    }
+
+    /**
+     * Creates the system.
+     *
+     * @param world The world the system is added to.
+     * @param transformables The storage of {@link Transformable#TYPE} in the world.
+     * @param bodies The storage of {@link RigidBody#TYPE} in the world.
+     * @param cellSize The cell size of the broad phase, in meters, positive and finite
+     *            ({@link BroadPhase#DEFAULT_CELL_SIZE} by default).
+     * @throws IllegalArgumentException If an argument is {@code null}, the cell size is not positive and finite, or a
+     *             storage belongs to another world.
+     * @throws IllegalStateException If called during a flush, or if the world failed.
+     */
+    public DynamicsSystem(World world,
+                          TraitStorage<Transformable> transformables,
+                          TraitStorage<RigidBody> bodies,
+                          double cellSize)
+    {
+        if (world == null || transformables == null || bodies == null)
+        {
+            throw new IllegalArgumentException("World or storage is null");
+        }
+        stepped = world.createQuery(transformables, bodies);
+        this.transformables = transformables;
+        this.bodies = bodies;
+        final int capacity = Math.max(1, bodies.getCapacity());
+        narrowPhase = new NarrowPhase(cellSize, capacity);
+        state = new Bodies(capacity);
+        contacts = new ContactSet(capacity);
+        previous = new ContactSet(capacity);
+    }
+
+    /**
+     * Returns the settings, read at each step.
+     *
+     * @return The settings, owned by the system: a change applies from the next step.
+     */
+    public DynamicsSettings getSettings()
+    {
+        return settings;
+    }
+
+    /**
+     * Returns the solid tiles.
+     *
+     * @return The solid shapes, {@code null} for none.
+     */
+    public ShapeQuery getShapeQuery()
+    {
+        return tiles;
+    }
+
+    /**
+     * Sets the solid tiles, static boxes for the dynamic bodies from the next step.
+     *
+     * @param tiles The solid shapes, for example the solid tiles of a map; {@code null} for none.
+     */
+    public void setShapeQuery(ShapeQuery tiles)
+    {
+        this.tiles = tiles;
+    }
+
+    /**
+     * Returns the stepped objects.
+     *
+     * @return The query of the objects having a {@link Transformable} and a {@link RigidBody}.
+     */
+    public Query getQuery()
+    {
+        return stepped;
+    }
+
+    /**
+     * Steps the rigid bodies.
+     *
+     * @param stepSeconds The constant step, in seconds, positive and finite (ADR-0017).
+     */
+    @Override
+    public void update(double stepSeconds)
+    {
+        state.gather(stepped, transformables, bodies);
+        state.integrateVelocities(settings, stepSeconds);
+        state.place();
+        final ContactSet swap = previous;
+        previous = contacts;
+        contacts = swap;
+        narrowPhase.find(state, tiles, settings, previous, contacts);
+        ContactSolver.prepare(state, contacts, previous, settings, stepSeconds);
+        for (int i = 0; i < settings.getVelocityIterations(); i++)
+        {
+            solver.solveVelocities(state, contacts);
+        }
+        state.integratePositions(stepSeconds);
+        for (int i = 0; i < settings.getPositionIterations(); i++)
+        {
+            solver.solvePositions(state, contacts, settings);
+        }
+        state.writeBack();
+    }
+}
