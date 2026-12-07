@@ -65,6 +65,18 @@ final class GlShaders
                                             precision mediump int;
                                             #endif
                                             """;
+    /**
+     * Precision of the samplers of the raster program under version 100: the highest precision of the fragment stage,
+     * as the slot read from an index map selects a column among up to 256 (ADR-0248). The default precision of a
+     * sampler is low, 8 bits, which cannot tell 255 columns apart.
+     */
+    private static final String SAMPLER_PRECISION = """
+                                                    #ifdef GL_FRAGMENT_PRECISION_HIGH
+                                                    precision highp sampler2D;
+                                                    #else
+                                                    precision mediump sampler2D;
+                                                    #endif
+                                                    """;
     /** Vertex attribute of the position. */
     static final String POSITION = "a_position";
     /** Vertex attribute of the texture coordinate. */
@@ -106,6 +118,26 @@ final class GlShaders
     static final String NORMAL_MAP = "u_normalMap";
     /** Uniform of the normal program: {@code 1} when the entries of the batch have a normal map, {@code 0} if not. */
     static final String MAPPED = "u_mapped";
+    /** Uniform of the raster program: the index map of the entries of the batch, on texture unit {@code 1}. */
+    static final String INDEX_MAP = "u_indexMap";
+    /** Uniform of the raster program: the line palette of the entries of the batch, on texture unit {@code 2}. */
+    static final String PALETTE = "u_palette";
+    /** Uniform of the raster program: the size of the texture of the entries of the batch, in texels. */
+    static final String TEXTURE_SIZE = "u_size";
+    /** Uniform of the raster program: one over the size of the texture of the entries of the batch. */
+    static final String TEXEL = "u_texel";
+    /** Uniform of the raster program: one over the size of the texture of the index map. */
+    static final String MAP_SCALE = "u_mapScale";
+    /**
+     * Uniform of the raster program: the place of the first texel of the texture of the entries in the texture of the
+     * index map, its border less the origin of its rectangle, over the size of that texture.
+     */
+    static final String MAP_OFFSET = "u_mapOffset";
+    /**
+     * Uniform of the raster program: the height of the logical frame in pixels, then one over the height of the
+     * texture of the line palette, a power of two.
+     */
+    static final String LINE = "u_line";
     /** Uniform of the light program with normals: the normal image, on texture unit {@code 0}. */
     static final String NORMALS = "u_normals";
     /** Vertex attribute of the normal program: the texture coordinate in the normal map. */
@@ -139,6 +171,8 @@ final class GlShaders
     private static final String VARYING_TEX_COORD = "varying vec2 v_texCoord;\n";
     /** Varying color of the sprite program. */
     private static final String VARYING_COLOR = "varying vec4 v_color;\n";
+    /** Output of the sprite and raster programs: the color premultiplied by its alpha (ADR-0196). */
+    private static final String PREMULTIPLIED = "    gl_FragColor = vec4(color.rgb * color.a, color.a);\n";
     /** Varyings of the light fragment shaders: the offset from the light and the light color. */
     private static final String LIGHT_VARYINGS = "varying vec2 v_offset;\nvarying vec3 v_color;\n";
     /** Distance from the light of a light fragment, in radius units, clamped to one. */
@@ -181,7 +215,37 @@ final class GlShaders
                                           + VARYING_COLOR
                                           + MAIN
                                           + "    vec4 color = texture2D(u_texture, v_texCoord) * v_color;\n"
-                                          + "    gl_FragColor = vec4(color.rgb * color.a, color.a);\n"
+                                          + PREMULTIPLIED
+                                          + END;
+    /**
+     * Body of the fragment shader of the raster program (ADR-0245, ADR-0248, REQ-RASTER-001), linked with
+     * {@link #SPRITE_VERTEX}. The fragment finds its texel once, and reads the texture of the entry and the index map
+     * at the center of that texel: its color and its slot thus always come from the same texel, also for a pixel
+     * whose center falls exactly between two texels, where two lookups rounded by the device could differ. The slot
+     * read from the index map is the horizontal coordinate of its column in the line palette, and the line of the
+     * fragment, counted from the top of the logical frame, its vertical coordinate, scaled by a power of two. The
+     * column of the slot {@code 0} is transparent and the others opaque, so that the alpha of the palette chooses
+     * between the color of the texel and its replacement; the alpha of the texel is kept, then the tint, the opacity
+     * and the premultiplied output are those of the sprite program (ADR-0196).
+     */
+    static final String RASTER_FRAGMENT = UNIFORM_TEXTURE
+                                          + "uniform sampler2D u_indexMap;\nuniform sampler2D u_palette;\n"
+                                          + "uniform vec2 u_size;\nuniform vec2 u_texel;\n"
+                                          + "uniform vec2 u_mapScale;\nuniform vec2 u_mapOffset;\n"
+                                          + "uniform vec2 u_line;\n"
+                                          + VARYING_TEX_COORD
+                                          + VARYING_COLOR
+                                          + MAIN
+                                          + "    vec2 center = clamp(floor(v_texCoord * u_size), vec2(0.0), "
+                                          + "u_size - 1.0) + 0.5;\n"
+                                          + "    vec4 texel = texture2D(u_texture, center * u_texel);\n"
+                                          + "    float slot = texture2D(u_indexMap, center * u_mapScale + "
+                                          + "u_mapOffset).r;\n"
+                                          + "    float line = (u_line.x - gl_FragCoord.y) * u_line.y;\n"
+                                          + "    vec4 replaced = texture2D(u_palette, vec2(slot, line));\n"
+                                          + "    vec4 color = vec4(mix(texel.rgb, replaced.rgb, replaced.a), texel.a)"
+                                          + " * v_color;\n"
+                                          + PREMULTIPLIED
                                           + END;
     /** Body of the vertex shader of the present program and of the filters. */
     static final String PRESENT_VERTEX = ATTRIBUTES
@@ -449,6 +513,22 @@ final class GlShaders
             return vertexHeader(version) + PRECISION;
         }
         return vertexHeader(version);
+    }
+
+    /**
+     * Returns the header of the fragment shader of the raster program: the header of a fragment shader, then for
+     * version {@value #ES_100} the precision of its samplers (ADR-0248).
+     *
+     * @param version The shading language version, {@value #ES_100} or {@value #DESKTOP_120}.
+     * @return The header.
+     */
+    static String rasterFragmentHeader(int version)
+    {
+        if (version == ES_100)
+        {
+            return fragmentHeader(version) + SAMPLER_PRECISION;
+        }
+        return fragmentHeader(version);
     }
 
     /**

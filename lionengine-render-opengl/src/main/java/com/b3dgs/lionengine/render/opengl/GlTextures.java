@@ -22,6 +22,7 @@ import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.render.RasterResources;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
@@ -83,6 +84,8 @@ final class GlTextures implements TextureStore
 
     /** Context of the platform. */
     private final GlContext context;
+    /** Index maps and line palettes, in the handle space of the textures. */
+    private final GlRasters rasters = new GlRasters();
     /** Scratch array of names. */
     private final int[] names = new int[1];
     /** Pixels by handle, {@code null} for a free slot. */
@@ -121,10 +124,20 @@ final class GlTextures implements TextureStore
     }
 
     /**
+     * Returns the index maps and the line palettes of the store.
+     *
+     * @return The raster resources, in the handle space of the textures.
+     */
+    GlRasters getRasters()
+    {
+        return rasters;
+    }
+
+    /**
      * Tells whether a texture is created and not released.
      *
      * @param texture The texture handle.
-     * @return {@code true} if the texture is alive.
+     * @return {@code true} if the handle is a living texture, not an index map nor a line palette.
      */
     boolean isAlive(int texture)
     {
@@ -244,6 +257,20 @@ final class GlTextures implements TextureStore
         {
             throw new IllegalArgumentException("Invalid texture: " + width + 'x' + height);
         }
+        final int texture = next();
+        pixels[texture] = argb;
+        widths[texture] = width;
+        heights[texture] = height;
+        return texture;
+    }
+
+    /**
+     * Takes the next handle, growing the arrays when full.
+     *
+     * @return The handle.
+     */
+    private int next()
+    {
         last++;
         if (last == pixels.length)
         {
@@ -254,28 +281,51 @@ final class GlTextures implements TextureStore
             textures = Arrays.copyOf(textures, slots);
             generations = Arrays.copyOf(generations, slots);
         }
-        pixels[last] = argb;
-        widths[last] = width;
-        heights[last] = height;
         return last;
+    }
+
+    @Override
+    public int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
+    {
+        RasterResources.checkIndexMap(x, y, width, height, colors, slots);
+        final int indexMap = next();
+        rasters.addIndexMap(indexMap, x, y, width, height, colors, slots);
+        return indexMap;
+    }
+
+    @Override
+    public int createLinePalette(int colors, int lines, int[] rgb)
+    {
+        RasterResources.checkLinePalette(colors, lines, rgb);
+        final int linePalette = next();
+        rasters.addLinePalette(linePalette, colors, lines, rgb);
+        return linePalette;
+    }
+
+    @Override
+    public void update(int linePalette)
+    {
+        rasters.update(linePalette);
     }
 
     /**
      * {@inheritDoc}
      *
      * <p>
-     * Without a context current on the calling thread, the upload waits for the first use.
+     * Without a context current on the calling thread, the upload waits for the first use. An index map and a line
+     * palette are checked only: their textures are made at the first frame that draws with them.
      * </p>
      */
     @Override
     public void prepare(int texture)
     {
-        if (!isAlive(texture))
+        final boolean raster = rasters.isIndexMap(texture) || rasters.isLinePalette(texture);
+        if (!raster && !isAlive(texture))
         {
             throw new IllegalArgumentException(ERROR_NOT_ALIVE + texture);
         }
         final int generation = context.getGeneration();
-        if (generation > 0)
+        if (!raster && generation > 0)
         {
             bind(context.getGl(), texture, generation);
         }
@@ -292,6 +342,7 @@ final class GlTextures implements TextureStore
     @Override
     public void release(int texture)
     {
+        rasters.release(context, texture);
         if (isAlive(texture))
         {
             final int generation = context.getGeneration();

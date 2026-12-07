@@ -166,8 +166,10 @@ public final class FakeGl implements Gl
     private int[] widths = new int[NAMES];
     /** Texture heights by name. */
     private int[] heights = new int[NAMES];
-    /** Texture images by name, RGBA bytes, {@code null} without data. */
+    /** Texture images by name, the bytes of their format, {@code null} without data. */
     private byte[][] images = new byte[NAMES][];
+    /** Texture formats by name, {@code 0} before the first image. */
+    private int[] formats = new int[NAMES];
     /** Texture magnification filters by name. */
     private int[] filters = new int[NAMES];
     /** Data of the buffers by name, in the native order, {@code null} without storage. */
@@ -279,9 +281,10 @@ public final class FakeGl implements Gl
     }
 
     /**
-     * Turns the recording of the draws on or off.
+     * Turns the recording of the draws and of the images given to the textures on or off; an upload is counted
+     * either way.
      *
-     * @param enabled {@code true} to record the draws.
+     * @param enabled {@code true} to record them.
      */
     public void setRecording(boolean enabled)
     {
@@ -439,6 +442,17 @@ public final class FakeGl implements Gl
     public byte[] getImage(int name)
     {
         return images[name];
+    }
+
+    /**
+     * Returns the format of the last image given to a texture.
+     *
+     * @param name The texture name.
+     * @return The format, {@code 0} before the first image.
+     */
+    public int getFormat(int name)
+    {
+        return formats[name];
     }
 
     /**
@@ -602,6 +616,7 @@ public final class FakeGl implements Gl
             widths = Arrays.copyOf(widths, size);
             heights = Arrays.copyOf(heights, size);
             images = Arrays.copyOf(images, size);
+            formats = Arrays.copyOf(formats, size);
             filters = Arrays.copyOf(filters, size);
             buffers = Arrays.copyOf(buffers, size);
             sources = Arrays.copyOf(sources, size);
@@ -1156,14 +1171,19 @@ public final class FakeGl implements Gl
     {
         widths[texture] = width;
         heights[texture] = height;
+        formats[texture] = format;
         if (pixels instanceof final ByteBuffer bytes)
         {
-            final byte[] image = new byte[width * height * QUAD_VERTICES];
-            for (int i = 0; i < image.length; i++)
+            if (recording)
             {
-                image[i] = bytes.get(bytes.position() + i);
+                final int texelBytes = format == GlValues.LUMINANCE ? 1 : QUAD_VERTICES;
+                final byte[] image = new byte[width * height * texelBytes];
+                for (int i = 0; i < image.length; i++)
+                {
+                    image[i] = bytes.get(bytes.position() + i);
+                }
+                images[texture] = image;
             }
-            images[texture] = image;
             uploads++;
         }
     }

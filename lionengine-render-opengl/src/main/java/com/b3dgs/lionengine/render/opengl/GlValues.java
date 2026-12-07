@@ -41,6 +41,8 @@ final class GlValues
     static final int BLEND = 0x0BE2;
     /** {@code GL_SCISSOR_TEST}. */
     static final int SCISSOR_TEST = 0x0C11;
+    /** {@code GL_UNPACK_ALIGNMENT}. */
+    static final int UNPACK_ALIGNMENT = 0x0CF5;
     /** {@code GL_MAX_TEXTURE_SIZE}. */
     static final int MAX_TEXTURE_SIZE = 0x0D33;
     /** {@code GL_TEXTURE_2D}. */
@@ -53,6 +55,8 @@ final class GlValues
     static final int FLOAT = 0x1406;
     /** {@code GL_RGBA}. */
     static final int RGBA = 0x1908;
+    /** {@code GL_LUMINANCE}. */
+    static final int LUMINANCE = 0x1909;
     /** {@code GL_NEAREST}. */
     static final int NEAREST = 0x2600;
     /** {@code GL_LINEAR}. */

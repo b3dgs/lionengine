@@ -76,6 +76,8 @@ public abstract class RasterBackendContract
     private static final int TRANSPARENT_EVERY = 7;
     /** Rank of the transparent texel among those. */
     private static final int TRANSPARENT_AT = 3;
+    /** Half a pixel. */
+    private static final float HALF = 0.5F;
     /** Side of a square of the formula checks, in pixels. */
     private static final int SQUARE = 6;
     /** Side of a cell of the formula checks, in pixels. */
@@ -173,6 +175,32 @@ public abstract class RasterBackendContract
     protected int getTolerance()
     {
         return 0;
+    }
+
+    /**
+     * Tells whether the backend itself chooses the texel of a pixel whose center falls exactly between two texels, as
+     * for an entry drawn texel for pixel at a half pixel. A backend that leaves that choice to the rounding of a
+     * device, a GPU, returns {@code false}: such a pixel shows either texel, with and without raster, so the suite
+     * does not compare the two drawings there; it still checks that the pixel shows one texel whole
+     * ({@link #testRasterBetweenTexels()}).
+     *
+     * @return {@code true} by default.
+     */
+    protected boolean isExactBetweenTexels()
+    {
+        return true;
+    }
+
+    /**
+     * Tells whether a placement of {@link #PLACEMENTS} puts pixel centers exactly between two texels: a fraction of
+     * one half on an axis.
+     *
+     * @param placement The placement.
+     * @return {@code true} if it does.
+     */
+    private static boolean isBetweenTexels(float[] placement)
+    {
+        return Float.compare(placement[0], HALF) == 0 || Float.compare(placement[1], HALF) == 0;
     }
 
     /**
@@ -668,7 +696,9 @@ public abstract class RasterBackendContract
     /**
      * An entry drawn with the art raster, whose palette holds the colors of its texels, shows the pixels it shows
      * without raster: a raster moves no pixel of an entry drawn texel for pixel, mirrored or flipped, at a whole
-     * position, at a quarter, at a half or at three quarters of a pixel, with or without a pivot.
+     * position, at a quarter, at a half or at three quarters of a pixel, with or without a pivot. The placements at a
+     * half pixel are compared only where the backend chooses the texel of a pixel center that falls between two
+     * ({@link #isExactBetweenTexels()}).
      */
     @Test
     void testRasterKeepsPlacement()
@@ -690,6 +720,18 @@ public abstract class RasterBackendContract
     }
 
     /**
+     * A pixel whose center falls exactly between two texels, as for an entry at a half pixel, mirrored or not, or
+     * drawn at half its height, shows one texel whole: its color, its alpha and its slot are those of the same texel.
+     */
+    @Test
+    void testRasterBetweenTexels()
+    {
+        assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(10.5F, 7.5F)) > 0);
+        assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(20.5F, 9.5F).scale(-1.0F, 1.0F)) > 0);
+        assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(7.0F, 5.0F).scale(1.0F, HALF)) > 0);
+    }
+
+    /**
      * Draws the image of the suite at each placement of {@link #PLACEMENTS}, in cells of the frame.
      *
      * @param backend The backend.
@@ -702,18 +744,22 @@ public abstract class RasterBackendContract
     {
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, PLACEMENTS.length + 1);
         background(backend.getTextureStore(), commands);
+        final boolean exact = isExactBetweenTexels();
         for (int i = 0; i < PLACEMENTS.length; i++)
         {
             final float[] placement = PLACEMENTS[i];
             final float mirrored = placement[2] < 0.0F ? IMAGE_WIDTH : 0.0F;
             final float flipped = placement[3] < 0.0F ? IMAGE_HEIGHT : 0.0F;
-            commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT)
-                    .position(i % 4 * 16 + 2 + mirrored + placement[0] + placement[4],
-                              i / 4 * 12 + 2 + flipped + placement[1] + placement[5])
-                    .scale(placement[2], placement[3])
-                    .pivot(placement[4], placement[5])
-                    .layer(1)
-                    .raster(indexMap, linePalette);
+            if (exact || !isBetweenTexels(placement))
+            {
+                commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT)
+                        .position(i % 4 * 16 + 2 + mirrored + placement[0] + placement[4],
+                                  i / 4 * 12 + 2 + flipped + placement[1] + placement[5])
+                        .scale(placement[2], placement[3])
+                        .pivot(placement[4], placement[5])
+                        .layer(1)
+                        .raster(indexMap, linePalette);
+            }
         }
         return draw(backend, commands);
     }
