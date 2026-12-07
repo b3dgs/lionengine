@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The page of the menu: one widget per {@link MenuEntry}, the settings they show and change, and the rows they take
- * (REQ-UI-001 to REQ-UI-005, ADR-0223).
+ * (REQ-UI-001 to REQ-UI-005, ADR-0225).
  *
  * <p>
  * The labels and the stepped values read their text from the game at each frame, so a change of language shows at once.

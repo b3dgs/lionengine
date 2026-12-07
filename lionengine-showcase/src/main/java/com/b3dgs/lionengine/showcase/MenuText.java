@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 /**
  * A text that reads its characters from a source at each frame: the label of an option in the language of the player,
  * or a value of the settings, so that a widget of a menu follows a change of language or of option without being
- * written again (ADR-0223).
+ * written again (ADR-0225).
  *
  * <p>
  * The source returns a text it already holds (a string of {@link GameStrings}, a label kept by the settings), so

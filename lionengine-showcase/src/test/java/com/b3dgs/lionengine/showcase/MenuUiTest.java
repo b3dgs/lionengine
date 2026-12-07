@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.ui.UiInput;
 
 /**
  * Test the filling of the input of the menus from the actions of a game (REQ-UI-001 to REQ-UI-003, REQ-DOC-001,
- * ADR-0223).
+ * ADR-0225).
  */
 final class MenuUiTest
 {
@@ -151,6 +151,27 @@ final class MenuUiTest
         state.release(PointerButton.LEFT);
         assertTrue(step().isPrimaryReleased());
         assertFalse(pad.getInput().isPrimaryHeld());
+    }
+
+    /**
+     * A finger that lifts leaves the frame in the step where its button is released: the release still counts as made
+     * over the position it touched, so that a tap activates, while a pointer outside the frame stays outside.
+     */
+    @Test
+    void testFingerLift()
+    {
+        final InputState state = input.getState();
+        state.setPointer(0, 12.0, 34.0, true);
+        state.press(PointerButton.LEFT);
+        step();
+
+        state.setPointer(0, 12.0, 34.0, false);
+        state.release(PointerButton.LEFT);
+        final UiInput ui = step();
+        assertTrue(ui.isPrimaryReleased());
+        assertTrue(ui.isPointerInside());
+
+        assertFalse(step().isPointerInside());
     }
 
     /**

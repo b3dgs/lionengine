@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.ui.WidgetState;
 
 /**
  * The menus of a showcase game over the {@code ui} module: the theme that gives them the look of the games, and the
- * filling of the input of a step from the actions of the game (REQ-UI-001 to REQ-UI-003, ADR-0198, ADR-0223).
+ * filling of the input of a step from the actions of the game (REQ-UI-001 to REQ-UI-003, ADR-0198, ADR-0225).
  *
  * <p>
  * The look: the options in the color of the game, the chosen option in white, an option that does not apply dimmed,
@@ -35,8 +35,10 @@ import com.b3dgs.lionengine.ui.WidgetState;
  * input: the four directions held (or pressed in this step, so that a tap shorter than a step moves once), the
  * confirmation and the way back pressed in this step, and the pointer with the edges of its button. While a key is
  * captured ({@link MenuInput#isCapturing()}) the menus read nothing. The pointer always hovers: on a touch screen the
- * finger is seen only while it touches, and the option it touched stays chosen, as in the menus before {@code ui}.
- * Shared by the games of the showcase; runtime thread only, allocates nothing per step.
+ * finger is seen only while it touches, and the option it touched stays chosen, as in the menus before {@code ui}; the
+ * step where the button is released counts the pointer inside, where a finger that lifts leaves the frame, so that a
+ * tap activates the option it touched. Shared by the games of the showcase; runtime thread only, allocates nothing per
+ * step.
  * </p>
  *
  * @since 11.0.0
@@ -129,9 +131,10 @@ public final class MenuUi
         final InputState state = input.getState();
         final boolean live = !input.isCapturing();
         fillKeys(state, live);
+        final boolean lifted = state.wasReleased(actions.click());
         ui.setPointer(state.getPointerX(POINTER),
                       state.getPointerY(POINTER),
-                      live && state.isPointerInside(POINTER),
+                      live && (state.isPointerInside(POINTER) || lifted),
                       true);
         ui.setPrimary(live && state.wasPressed(actions.click()),
                       live && state.isDown(actions.click()),

@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * Test the text read from its source at each use (ADR-0223).
+ * Test the text read from its source at each use (ADR-0225).
  */
 final class MenuTextTest
 {

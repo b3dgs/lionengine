@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.ui.Choice;
 
 /**
- * Test the options the game steps through itself (ADR-0223).
+ * Test the options the game steps through itself (ADR-0225).
  */
 final class MenuStepsTest
 {

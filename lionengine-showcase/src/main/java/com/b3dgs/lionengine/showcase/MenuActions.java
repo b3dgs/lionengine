@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.input.Action;
 
 /**
  * The actions of a game that drive its menus: the four directions, the confirmation, the way back and the button of
- * the pointer (ADR-0223).
+ * the pointer (ADR-0225).
  *
  * <p>
  * Every game declares its own actions over the same bindings of the keys, the gamepad and the Android back key; this

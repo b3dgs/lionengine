@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.ui.Choice;
  * An option the game steps through itself, such as the screen mode, the resolution or the language: a {@link Choice} of
  * three copies of the live text of its value, which the game puts back on the middle one after each change, so that the
  * value shown stays the game's own and the side the player pressed, or the next value for a confirmation or a click,
- * tells the step (ADR-0223).
+ * tells the step (ADR-0225).
  *
  * <p>
  * The game creates the choice with {@link #create(String, CharSequence, CharSequence)}, and in its
