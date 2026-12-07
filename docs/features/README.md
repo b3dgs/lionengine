@@ -61,7 +61,7 @@ Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, wit
 
 - [`ui-widgets.md`](ui-widgets.md): 5 and 6; next: batch 5 (images and the demonstrator); batch 6 optional
 
-- [`lights-and-layer-effects.md`](lights-and-layer-effects.md): 3 and 4; next: batch 3 (normal maps)
+- [`lights-and-layer-effects.md`](lights-and-layer-effects.md): 4; next: batch 4 (helpers and the example)
 
 - [`particles.md`](particles.md): 3 (a showcase game); next: batch 3
 
@@ -105,7 +105,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216) | 5 and 6; next: batch 5 (images and the demonstrator); batch 6 optional |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
-| 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209) | 3 and 4; next: batch 3 (normal maps) |
+| 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0222) | 4; next: batch 4 (helpers and the example) |
 | 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210) | 6 optional (the showcase) |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214) | 3 (a showcase game); next: batch 3 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |

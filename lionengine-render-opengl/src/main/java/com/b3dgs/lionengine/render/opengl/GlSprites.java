@@ -221,7 +221,7 @@ final class GlSprites
         drawable = false;
         viewportWidth = -1;
         drawCalls = 0;
-        stages.begin(commands);
+        stages.begin(commands, textures, current);
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
         {
@@ -229,7 +229,7 @@ final class GlSprites
             if (stages.isDue(command.getLayer()))
             {
                 flush(gl);
-                if (stages.run(gl, commands, frame, command.getLayer()))
+                if (stages.run(gl, commands, frame, command.getLayer(), rank))
                 {
                     restore(gl);
                 }
@@ -237,7 +237,7 @@ final class GlSprites
             add(gl, textures, current);
         }
         flush(gl);
-        stages.run(gl, commands, frame, GlStages.LAST);
+        stages.run(gl, commands, frame, GlStages.LAST, size);
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glDisable(GlValues.BLEND);
     }

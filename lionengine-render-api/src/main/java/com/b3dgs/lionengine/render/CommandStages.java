@@ -131,6 +131,17 @@ final class CommandStages
     }
 
     /**
+     * Sets the height of the last light added.
+     *
+     * @param height The height in pixels above the frame plane.
+     * @throws IllegalStateException If no light was added since the last clear.
+     */
+    void setLightHeight(float height)
+    {
+        lights.setHeight(height);
+    }
+
+    /**
      * Adds a stage of a kind, growing the arrays when full.
      *
      * @param kind The kind.

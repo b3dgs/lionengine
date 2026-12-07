@@ -215,6 +215,45 @@ final class AwtFrameAllocationTest
     }
 
     /**
+     * Entries with normal maps under a lighting, alternating with entries without normal map and of each blend mode,
+     * allocate nothing once the normal image exists (ADR-0209, REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMapsAllocateNothing()
+    {
+        final int texture = texture();
+        final int normalMap = texture();
+        commands.clear();
+        for (int i = 0; i < ENTRIES; i++)
+        {
+            commands.add(texture, 0, 0, SIZE, SIZE)
+                    .position(i % 3 * SIZE, i % 2 * SIZE)
+                    .alpha(OPACITIES[i % OPACITIES.length])
+                    .blend(MODES[i % MODES.length])
+                    .normalMap(i % 2 == 0 ? normalMap : CommandBuffer.NO_NORMAL_MAP)
+                    .layer(i % 2);
+        }
+        commands.lighting(0, 0x202020);
+        commands.light(10.0F, 12.0F, 16.0F, 0xFFC080, 1.5F).lightHeight(4.0F);
+        commands.lighting(1, 0x808080);
+        commands.light(40.5F, 30.5F, 24.0F, 0x4080FF, 0.75F);
+        for (int i = 0; i < WARM_UP; i++)
+        {
+            frame.draw(commands, textures);
+        }
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < FRAMES; i++)
+            {
+                frame.draw(commands, textures);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
      * An effect stage replaces the frame drawn so far by the output of the CPU implementation of its filter, inside its
      * viewport, clipped to the frame, and the next layers are drawn over it unchanged (ADR-0209).
      */

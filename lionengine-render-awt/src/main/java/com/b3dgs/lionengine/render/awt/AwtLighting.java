@@ -22,15 +22,18 @@ import com.b3dgs.lionengine.render.RenderStage;
 
 /**
  * Lighting stages of the AWT renderer: the frame inside the viewport of a stage multiplied by its light map, on the CPU
- * (ADR-0209, REQ-SPRITE-016).
+ * (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
  *
  * <p>
  * The light map holds one {@code int} per channel of each pixel of the viewport clipped to the frame, set to the
- * ambient color; each light adds, over its bounding square clipped to the viewport, {@code round(C * I * f(t))} per
- * channel at the pixel centers, {@code f(t) = (1 - t) * (1 - t)} below a distance of one radius {@code t}, each sum
- * clamped to {@code 255}; each channel of the frame then becomes {@code (d * L + 127) / 255}, its product with the
- * light map rounded half up, and the frame stays opaque. A viewport outside the frame changes nothing. The arrays grow
- * to the largest viewport once, so a frame allocates nothing afterwards. Runtime thread only.
+ * ambient color; each light adds, over its bounding square clipped to the viewport, {@code round(C * I * f(t) * D)}
+ * per channel at the pixel centers, {@code f(t) = (1 - t) * (1 - t)} below a distance of one radius {@code t}, each
+ * sum clamped to {@code 255}; the diffuse factor {@code D} is {@code max(0, n . normalize(x - p_x, p_y - y, h))} at a
+ * pixel {@code p} of the normal image ({@link AwtNormals}) with a normal {@code n}, decoded from its 8 bits per
+ * component, {@code h} the height of the light, and {@code 1} at a pixel with no normal, without normal image or when
+ * the light is at the pixel center; each channel of the frame then becomes {@code (d * L + 127) / 255}, its product
+ * with the light map rounded half up, and the frame stays opaque. A viewport outside the frame changes nothing. The
+ * arrays grow to the largest viewport once, so a frame allocates nothing afterwards. Runtime thread only.
  * </p>
  */
 final class AwtLighting
@@ -83,6 +86,8 @@ final class AwtLighting
     private int[] map;
     /** Pixels of the viewport. */
     private int[] pixels;
+    /** Normals of the frame, {@code null} without normal image. */
+    private int[] normals;
     /** Left edge of the viewport clipped to the frame. */
     private int left;
     /** Top edge of the viewport clipped to the frame. */
@@ -109,9 +114,11 @@ final class AwtLighting
      *
      * @param stage The stage.
      * @param raster The pixels of the logical frame.
+     * @param frameNormals The normal image of the frame ({@link AwtNormals}), {@code null} for none.
      */
-    void run(RenderStage stage, WritableRaster raster)
+    void run(RenderStage stage, WritableRaster raster, int[] frameNormals)
     {
+        normals = frameNormals;
         left = Math.max(stage.getViewportX(), 0);
         top = Math.max(stage.getViewportY(), 0);
         areaWidth = Math.min(stage.getViewportX() + stage.getViewportWidth(), width) - left;
@@ -164,6 +171,35 @@ final class AwtLighting
     }
 
     /**
+     * Returns the diffuse factor of a light at a pixel.
+     *
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     * @param x The horizontal position of the light in the frame.
+     * @param y The vertical position of the light in the frame.
+     * @param lightHeight The height of the light.
+     * @return {@code max(0, n . normalize(x - p_x, p_y - y, h))} at a pixel with a normal {@code n}, {@code 1}
+     *         otherwise.
+     */
+    private double diffuse(int i, int j, double x, double y, double lightHeight)
+    {
+        final int normal = normals == null ? AwtNormals.NONE : normals[j * width + i];
+        final double dx = x - (i + HALF);
+        final double dy = j + HALF - y;
+        final double length = Math.sqrt(dx * dx + dy * dy + lightHeight * lightHeight);
+        double diffuse = 1.0;
+        if (normal != AwtNormals.NONE && Double.compare(length, 0.0) != 0)
+        {
+            final double nx = AwtNormals.decode(normal, RED);
+            final double ny = AwtNormals.decode(normal, GREEN);
+            final double nz = AwtNormals.decode(normal, 0);
+            final double norm = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            diffuse = Math.max(0.0, (nx / norm * dx + ny / norm * dy + nz / norm * lightHeight) / length);
+        }
+        return diffuse;
+    }
+
+    /**
      * Adds a light to the light map, over its bounding square clipped to the area.
      *
      * @param stage The stage.
@@ -175,6 +211,7 @@ final class AwtLighting
         final double y = stage.getViewportY() + (double) stage.getLightY(light);
         final double radius = stage.getLightRadius(light);
         final double intensity = stage.getLightIntensity(light);
+        final double lightHeight = stage.getLightHeight(light);
         final int color = stage.getLightColor(light);
         final int startX = Math.max((int) Math.floor(x - radius), left);
         final int endX = Math.min((int) Math.ceil(x + radius), left + areaWidth);
@@ -189,7 +226,7 @@ final class AwtLighting
                 final double t = Math.sqrt(dx * dx + dy * dy) / radius;
                 if (t < 1.0)
                 {
-                    final double falloff = intensity * (1.0 - t) * (1.0 - t);
+                    final double falloff = intensity * (1.0 - t) * (1.0 - t) * diffuse(i, j, x, y, lightHeight);
                     final int base = ((j - top) * areaWidth + i - left) * CHANNELS;
                     map[base] = Math.min(map[base] + channel(color >> RED & MASK, falloff), MAX);
                     map[base + 1] = Math.min(map[base + 1] + channel(color >> GREEN & MASK, falloff), MAX);

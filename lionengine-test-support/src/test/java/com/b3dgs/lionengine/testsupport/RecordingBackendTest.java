@@ -93,7 +93,8 @@ final class RecordingBackendTest extends RenderBackendContract
                 .pivot(1.5F, 2.5F)
                 .tint(0x80FF00FF)
                 .alpha(0.5F)
-                .blend(BlendMode.ADDITIVE);
+                .blend(BlendMode.ADDITIVE)
+                .normalMap(3);
         backend.present(commands);
         commands.clear();
         backend.present(commands);
@@ -104,6 +105,7 @@ final class RecordingBackendTest extends RenderBackendContract
         assertEquals(2, frame.size());
         assertEquals(1, frame.get(1).getTexture());
         assertEquals(BlendMode.NORMAL, frame.get(1).getBlend());
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, frame.get(1).getNormalMap());
         assertEquals(new Viewport(0, 0, WIDTH, HEIGHT), frame.get(1).getViewport());
 
         final RecordedCommand command = frame.get(0);
@@ -123,6 +125,7 @@ final class RecordingBackendTest extends RenderBackendContract
         assertEquals(0.5F, command.getAlpha());
         assertEquals(0, command.getLayer());
         assertEquals(BlendMode.ADDITIVE, command.getBlend());
+        assertEquals(3, command.getNormalMap());
         assertEquals(new Viewport(10, 20, 30, 40), command.getViewport());
         assertThrows(UnsupportedOperationException.class, () -> frame.add(command));
     }
@@ -221,7 +224,8 @@ final class RecordingBackendTest extends RenderBackendContract
 
     /**
      * Each lighting stage records its ambient color, its viewport and its lights in the order added, mixed with the
-     * effects of its layer in the order added; the alpha bytes of the colors are dropped (ADR-0209, REQ-SPRITE-016).
+     * effects of its layer in the order added, with their heights, half their radius by default; the alpha bytes of the
+     * colors are dropped (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
      */
     @Test
     void testLightings()
@@ -232,7 +236,7 @@ final class RecordingBackendTest extends RenderBackendContract
         commands.setViewport(new Viewport(1, 2, 3, 4));
         commands.lighting(1, 0xFF203040);
         commands.light(1.5F, 2.5F, 8.0F, 0x80FFC080, 1.5F);
-        commands.light(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F);
+        commands.light(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F).lightHeight(5.0F);
         commands.resetViewport();
         commands.effect(1, blur);
         commands.lighting(0, 0xFFFFFF);
@@ -246,8 +250,8 @@ final class RecordingBackendTest extends RenderBackendContract
                                                null,
                                                new Viewport(1, 2, 3, 4),
                                                0x203040,
-                                               List.of(new RecordedLight(1.5F, 2.5F, 8.0F, 0xFFC080, 1.5F),
-                                                       new RecordedLight(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F))),
+                                               List.of(new RecordedLight(1.5F, 2.5F, 8.0F, 0xFFC080, 1.5F, 4.0F),
+                                                       new RecordedLight(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F, 5.0F))),
                              new RecordedStage(1, StageKind.EFFECT, blur, frame, 0, List.of())),
                      backend.getStages(0));
     }

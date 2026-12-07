@@ -332,12 +332,13 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 
 [`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md)
 
-Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); batches 1 and 2 done the same day: the effects after a layer and the 2D lights on every renderer.
+Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); batches 1 and 2 done the same day: the effects after a layer and the 2D lights on every renderer; batch 3 done on 2026-12-07 ([ADR-0222](decisions/0222-normal-maps-batch-3-signatures-light-height-and-backend-details.md)): the normal maps of the render commands. The normal maps of `Sprite`, `AnimatedSprite` and the tile maps, and the example, are batch 4.
 
 - A game applies one of its filters to the frame drawn so far, after a chosen layer and inside a view, so that it blurs, distorts or grades its world and keeps its heads-up display sharp (available: `CommandBuffer.effect(layer, filter)` with a registered custom post filter).
 - A game darkens a scene with an ambient color and lights it with colored point lights that move, the layers drawn after the lights staying unlit (its interface, its glowing parts) (available: `CommandBuffer.lighting(layer, ambient)`, then `light(x, y, radius, color, intensity)` for each light).
-- A game gives its sprites and tiles a normal map, so that a light lights them by the direction they face (specified).
-- The same pixels on every renderer, desktop and Android (available for the effects and the lights; specified for the normal maps).
+- A game gives the entries it draws a normal map, so that a light lights them by the direction they face, rotated and flipped with them, and sets the height of each light (available: `CommandBuffer.normalMap(texture)` on an entry, `lightHeight(height)` on a light, half its radius by default).
+- A game gives its sprites and tiles a normal map without writing the entries itself (specified: `Sprite`, `AnimatedSprite`, `TileMap`).
+- The same pixels on every renderer, desktop and Android (available for the effects, the lights and the normal maps).
 
 ## Kinematic collision
 <!-- area-state: In progress | phase: 5–6 -->

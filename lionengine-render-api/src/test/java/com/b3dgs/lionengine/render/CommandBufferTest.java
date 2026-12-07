@@ -95,6 +95,7 @@ final class CommandBufferTest
         assertEquals(1.0F, buffer.getAlpha(0));
         assertEquals(0, buffer.getLayer(0));
         assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
         assertEquals(0, buffer.getViewportX(0));
         assertEquals(0, buffer.getViewportY(0));
         assertEquals(WIDTH, buffer.getViewportWidth(0));
@@ -117,7 +118,8 @@ final class CommandBufferTest
               .tint(0x80FF0000)
               .alpha(0.5F)
               .layer(3)
-              .blend(BlendMode.MULTIPLY);
+              .blend(BlendMode.MULTIPLY)
+              .normalMap(TEXTURE + 1);
 
         assertEquals(VALUE, buffer.getX(1));
         assertEquals(-VALUE, buffer.getY(1));
@@ -130,9 +132,43 @@ final class CommandBufferTest
         assertEquals(0.5F, buffer.getAlpha(1));
         assertEquals(3, buffer.getLayer(1));
         assertEquals(BlendMode.MULTIPLY, buffer.getBlend(1));
+        assertEquals(TEXTURE + 1, buffer.getNormalMap(1));
         assertEquals(0.0F, buffer.getX(0));
         assertEquals(0, buffer.getLayer(0));
         assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
+    }
+
+    /**
+     * The normal map is a chained setter of the last entry: a second call replaces the first,
+     * {@link CommandBuffer#NO_NORMAL_MAP} removes it, each {@code add} starts without one, it survives the growth and
+     * a read gives it (ADR-0209, REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMap()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        assertThrows(IllegalStateException.class, () -> buffer.normalMap(TEXTURE));
+        assertSame(buffer, buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 1));
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 1).normalMap(TEXTURE + 2).layer(-1);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 3).normalMap(CommandBuffer.NO_NORMAL_MAP);
+
+        assertEquals(TEXTURE + 1, buffer.getNormalMap(0));
+        assertEquals(TEXTURE + 2, buffer.getNormalMap(1));
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(2));
+        final RenderCommand command = new RenderCommand();
+        buffer.read(0, command);
+        assertEquals(TEXTURE + 2, command.getNormalMap());
+        buffer.read(1, command);
+        assertEquals(TEXTURE + 1, command.getNormalMap());
+        buffer.read(2, command);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, command.getNormalMap());
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getNormalMap(3));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getNormalMap(-1));
+
+        buffer.clear();
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
     }
 
     /**
@@ -286,7 +322,8 @@ final class CommandBufferTest
               .tint(0x80112233)
               .alpha(0.5F)
               .layer(-1)
-              .blend(BlendMode.ADDITIVE);
+              .blend(BlendMode.ADDITIVE)
+              .normalMap(TEXTURE + 2);
         final RenderCommand command = new RenderCommand();
 
         for (int rank = 0; rank < buffer.size(); rank++)
@@ -337,6 +374,7 @@ final class CommandBufferTest
         assertEquals(buffer.getAlpha(entry), command.getAlpha());
         assertEquals(buffer.getLayer(entry), command.getLayer());
         assertEquals(buffer.getBlend(entry), command.getBlend());
+        assertEquals(buffer.getNormalMap(entry), command.getNormalMap());
         assertEquals(buffer.getViewportX(entry), command.getViewportX());
         assertEquals(buffer.getViewportY(entry), command.getViewportY());
         assertEquals(buffer.getViewportWidth(entry), command.getViewportWidth());
@@ -344,7 +382,8 @@ final class CommandBufferTest
     }
 
     /**
-     * The capacity doubles when full and is kept by a clear; entries survive the growth, their blend modes included.
+     * The capacity doubles when full and is kept by a clear; entries survive the growth, their blend modes and normal
+     * maps included.
      */
     @Test
     void testGrowth()
@@ -352,7 +391,7 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 2);
         for (int i = 0; i < 5; i++)
         {
-            buffer.add(i, 0, 0, SIZE, SIZE).layer(-i).blend(MODES[i % MODES.length]);
+            buffer.add(i, 0, 0, SIZE, SIZE).layer(-i).blend(MODES[i % MODES.length]).normalMap(i + 1);
         }
 
         assertEquals(8, buffer.getCapacity());
@@ -362,6 +401,7 @@ final class CommandBufferTest
         for (int i = 0; i < 5; i++)
         {
             assertEquals(MODES[i % MODES.length], buffer.getBlend(i));
+            assertEquals(i + 1, buffer.getNormalMap(i));
         }
 
         buffer.clear();
@@ -478,7 +518,8 @@ final class CommandBufferTest
     /**
      * Lighting stages run with the effects by ascending layer, then in the order added, each with the viewport current
      * when it was added, its ambient color and the lights added after it until the next lighting, the alpha bytes
-     * dropped; {@link CommandBuffer#clear()} removes them with their lights (ADR-0209, REQ-SPRITE-016).
+     * dropped, each light with its height, half its radius unless set; {@link CommandBuffer#clear()} removes them with
+     * their lights (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
      */
     @Test
     void testLightings()
@@ -488,7 +529,7 @@ final class CommandBufferTest
         buffer.setViewport(new Viewport(10, 20, 30, 40));
         buffer.lighting(2, 0xFF102030);
         buffer.light(1.5F, -2.5F, 8.0F, 0x80FFC080, 0.0F);
-        buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F);
+        assertSame(buffer, buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F).lightHeight(1.0F).lightHeight(12.5F));
         buffer.resetViewport();
         buffer.effect(2, EFFECT);
         buffer.lighting(1, 0xFFFFFF);
@@ -513,6 +554,9 @@ final class CommandBufferTest
         {
             3.0F, 4.0F, 0.25F, 2.5F
         }, 0x00FF00);
+        assertEquals(4.0F, stage.getLightHeight(0));
+        assertEquals(12.5F, stage.getLightHeight(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightHeight(2));
         assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightX(2));
         assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightY(-1));
         assertStage(buffer, stage, 2, 2, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
@@ -526,16 +570,20 @@ final class CommandBufferTest
         {
             5.0F, 6.0F, 7.0F, 1.0F
         }, 0x0000FF);
+        assertEquals(3.5F, stage.getLightHeight(0));
 
         buffer.clear();
 
         assertEquals(0, buffer.getStageCount());
         assertThrows(IllegalStateException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, 1.0F));
+        assertThrows(IllegalStateException.class, () -> buffer.lightHeight(1.0F));
     }
 
     /**
      * A light refuses a radius that is not finite and positive and an intensity that is not finite and not negative,
-     * and a light without a lighting stage since the last clear; nothing is added then (ADR-0209, REQ-SPRITE-016).
+     * and a light without a lighting stage since the last clear; nothing is added then. A height that is not finite
+     * and not negative, or without a light, is refused and leaves the light unchanged (ADR-0209, REQ-SPRITE-016,
+     * REQ-SPRITE-017).
      */
     @Test
     void testLightsInvalid()
@@ -561,10 +609,22 @@ final class CommandBufferTest
         {
             assertThrows(IllegalArgumentException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, intensity));
         }
+        assertThrows(IllegalStateException.class, () -> buffer.lightHeight(1.0F));
         buffer.readStage(1, stage);
         assertEquals(StageKind.LIGHTING, stage.getKind());
         assertNull(stage.getFilter());
         assertEquals(0, stage.getLightCount());
+
+        buffer.light(0.0F, 0.0F, 3.0F, 0, 1.0F).lightHeight(0.0F);
+        for (final float height : new float[]
+        {
+            -0.5F, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY
+        })
+        {
+            assertThrows(IllegalArgumentException.class, () -> buffer.lightHeight(height));
+        }
+        buffer.readStage(1, stage);
+        assertEquals(0.0F, stage.getLightHeight(0));
     }
 
     /**
@@ -580,7 +640,7 @@ final class CommandBufferTest
             buffer.lighting(i, i);
             for (int light = 0; light <= i; light++)
             {
-                buffer.light((float) i, (float) light, 1.0F + light, i << 8 | light, 0.5F);
+                buffer.light((float) i, (float) light, 1.0F + light, i << 8 | light, 0.5F).lightHeight(light * 3.0F);
             }
         }
 
@@ -595,6 +655,7 @@ final class CommandBufferTest
                 {
                     rank, light, 1.0F + light, 0.5F
                 }, rank << 8 | light);
+                assertEquals(light * 3.0F, stage.getLightHeight(light));
             }
         }
     }
@@ -688,12 +749,13 @@ final class CommandBufferTest
                 buffer.add(i, 0, 0, SIZE, SIZE)
                       .position((float) i, (float) frame)
                       .layer(63 - i)
-                      .blend(MODES[i % MODES.length]);
+                      .blend(MODES[i % MODES.length])
+                      .normalMap(i);
                 if (i % 8 == 0)
                 {
                     buffer.effect(63 - i, EFFECT);
                     buffer.lighting(63 - i, i);
-                    buffer.light((float) i, 1.0F, 2.0F, i, 1.0F);
+                    buffer.light((float) i, 1.0F, 2.0F, i, 1.0F).lightHeight(3.0F);
                 }
             }
             for (int rank = 0; rank < buffer.getStageCount(); rank++)
@@ -702,7 +764,8 @@ final class CommandBufferTest
                 checksum += stage.getLayer() + stage.getViewportWidth() + stage.getLightCount();
                 for (int light = 0; light < stage.getLightCount(); light++)
                 {
-                    checksum += stage.getLightColor(light) + (long) stage.getLightRadius(light);
+                    checksum += stage.getLightColor(light) + (long) stage.getLightRadius(light)
+                                + (long) stage.getLightHeight(light);
                 }
             }
             for (int rank = 0; rank < buffer.size(); rank++)
@@ -710,7 +773,8 @@ final class CommandBufferTest
                 final int entry = buffer.getEntry(rank);
                 checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry) + buffer.getBlend(entry).ordinal();
                 buffer.read(rank, command);
-                checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal();
+                checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal()
+                            + command.getNormalMap();
             }
         }
         return checksum;

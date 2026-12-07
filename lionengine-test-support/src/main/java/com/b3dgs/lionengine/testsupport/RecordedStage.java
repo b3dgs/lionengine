@@ -67,7 +67,8 @@ public record RecordedStage(int layer,
                                          holder.getLightY(light),
                                          holder.getLightRadius(light),
                                          holder.getLightColor(light),
-                                         holder.getLightIntensity(light)));
+                                         holder.getLightIntensity(light),
+                                         holder.getLightHeight(light)));
         }
         return new RecordedStage(holder.getLayer(),
                                  holder.getKind(),

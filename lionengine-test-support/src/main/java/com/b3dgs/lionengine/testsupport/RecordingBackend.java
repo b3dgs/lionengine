@@ -39,13 +39,13 @@ import com.b3dgs.lionengine.render.TextureStore;
 /**
  * Render backend that records the frames it presents, for headless tests of rendering code (ADR-0045, ADR-0056,
  * ADR-0131, ADR-0196, ADR-0199, ADR-0209, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014,
- * REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016).
+ * REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
  *
  * <p>
  * Each {@link #present(CommandBuffer)} records one frame: the list of the commands in presentation order (ascending
- * layer, then submission order), copied as {@link RecordedCommand}s with their blend modes, and its stages copied as
- * {@link RecordedStage}s, the effects with their filters and the lightings with their {@link RecordedLight}s
- * (ADR-0209); it draws no pixel, so it
+ * layer, then submission order), copied as {@link RecordedCommand}s with their blend modes and their normal maps, and
+ * its stages copied as {@link RecordedStage}s, the effects with their filters and the lightings with their
+ * {@link RecordedLight}s and their heights (ADR-0209); it draws no pixel, so it
  * keeps the default {@link RenderBackend#capture(com.b3dgs.lionengine.render.FrameSource, int[])}, which throws {@link
  * UnsupportedOperationException} (ADR-0199). Textures are kept with their pixels, so a test can check what was created,
  * prepared and released. The test chooses the output filters it implements; {@link OutputFilter#NONE} always is, and a

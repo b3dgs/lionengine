@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.render;
 
 /**
  * Point lights of the lighting stages of a {@link CommandBuffer}, in preallocated parallel arrays grown like its
- * entries (ADR-0209, REQ-SPRITE-016).
+ * entries (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
  *
  * <p>
  * The lights of one stage are consecutive: a light is always added to the last lighting stage. The values are checked
@@ -31,6 +31,8 @@ final class CommandLights
     private static final int CAPACITY = 8;
     /** Capacity growth factor. */
     private static final int GROWTH = 2;
+    /** Default height of a light, in radiuses. */
+    private static final float HALF = 0.5F;
 
     /** Horizontal positions, relative to the viewport of the stage. */
     private float[] positionX = new float[CAPACITY];
@@ -42,6 +44,8 @@ final class CommandLights
     private int[] colors = new int[CAPACITY];
     /** Intensities. */
     private float[] intensities = new float[CAPACITY];
+    /** Heights in pixels above the frame plane (REQ-SPRITE-017). */
+    private float[] heights = new float[CAPACITY];
     /** Number of lights. */
     private int size;
 
@@ -80,13 +84,30 @@ final class CommandLights
             radiuses = ArrayGrowth.grow(radiuses, capacity);
             colors = ArrayGrowth.grow(colors, capacity);
             intensities = ArrayGrowth.grow(intensities, capacity);
+            heights = ArrayGrowth.grow(heights, capacity);
         }
         positionX[size] = x;
         positionY[size] = y;
         radiuses[size] = radius;
         colors[size] = color;
         intensities[size] = intensity;
+        heights[size] = radius * HALF;
         size++;
+    }
+
+    /**
+     * Sets the height of the last light added.
+     *
+     * @param height The height in pixels above the frame plane.
+     * @throws IllegalStateException If no light was added since the last clear.
+     */
+    void setHeight(float height)
+    {
+        if (size == 0)
+        {
+            throw new IllegalStateException("No light added since the last clear");
+        }
+        heights[size - 1] = height;
     }
 
     /**
@@ -152,5 +173,16 @@ final class CommandLights
     float getIntensity(int light)
     {
         return intensities[light];
+    }
+
+    /**
+     * Returns the height of a light.
+     *
+     * @param light The light index.
+     * @return The height in pixels above the frame plane, half its radius unless set.
+     */
+    float getHeight(int light)
+    {
+        return heights[light];
     }
 }

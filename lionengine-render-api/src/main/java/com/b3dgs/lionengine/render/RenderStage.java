@@ -18,7 +18,8 @@ package com.b3dgs.lionengine.render;
 
 /**
  * One stage read from a {@link CommandBuffer}, for a render backend: a step run between the entries of two layers,
- * copied by {@link CommandBuffer#readStage(int, RenderStage)} (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016).
+ * copied by {@link CommandBuffer#readStage(int, RenderStage)} (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016,
+ * REQ-SPRITE-017).
  *
  * <p>
  * A backend keeps one instance and reads each stage of the frame into it, in the order the stages run: by ascending
@@ -26,12 +27,15 @@ package com.b3dgs.lionengine.render;
  * higher layer. An {@link StageKind#EFFECT} runs its filter on the logical frame drawn so far, at the logical size,
  * and its output replaces the frame inside the viewport of the stage. A {@link StageKind#LIGHTING} multiplies the frame
  * inside its viewport by its light map: per channel {@code c}, {@code L_c = min(255, A_c + sum of T_k,c)}, with
- * {@code A} its ambient color and {@code T_k,c = round(C_k,c * I_k * f(d_k / r_k))} for each light {@code k} of
- * color {@code C}, intensity {@code I} and radius {@code r} at the distance {@code d} of the pixel center
- * ({@code i + 0.5}, {@code j + 0.5} from the top-left corner of the viewport), {@code f(t) = (1 - t) * (1 - t)} below
- * {@code 1} and {@code 0} beyond; each channel of the frame becomes {@code d * L_c / 255}, rounded half up on the CPU,
- * within 2 units on a GPU, and stays opaque. The lights are read from the buffer, not copied: they are valid until
- * the buffer changes. The values are meaningless before the first read. Not thread-safe: owned by the backend that
+ * {@code A} its ambient color and {@code T_k,c = round(C_k,c * I_k * f(d_k / r_k) * D_k)} for each light {@code k}
+ * of color {@code C}, intensity {@code I} and radius {@code r} at the distance {@code d} of the pixel center
+ * {@code p} ({@code i + 0.5}, {@code j + 0.5} from the top-left corner of the viewport),
+ * {@code f(t) = (1 - t) * (1 - t)} below {@code 1} and {@code 0} beyond, and the diffuse factor
+ * {@code D_k = max(0, n . normalize(x_k - p_x, p_y - y_k, h_k))} at a pixel where an entry drawn before the stage
+ * wrote a normal {@code n} from its normal map, {@code h} the height of the light, {@code 1} elsewhere
+ * (REQ-SPRITE-017); each channel of the frame becomes {@code d * L_c / 255}, rounded half up on the CPU, within 2
+ * units on a GPU, and stays opaque. The lights are read from the buffer, not copied: they are valid until the buffer
+ * changes. The values are meaningless before the first read. Not thread-safe: owned by the backend that
  * reads the frame.
  * </p>
  *
@@ -178,6 +182,20 @@ public final class RenderStage
     public float getLightIntensity(int light)
     {
         return lights.getIntensity(index(light));
+    }
+
+    /**
+     * Returns the height of a light of a lighting stage (ADR-0209, REQ-SPRITE-017): the {@code z} of the light above
+     * the frame plane in the diffuse factor of the normal maps.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The height in pixels, finite and not negative: half the radius unless set by
+     *         {@link CommandBuffer#lightHeight(float)}.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public float getLightHeight(int light)
+    {
+        return lights.getHeight(index(light));
     }
 
     /**
