@@ -134,11 +134,13 @@ final class Hull
      *
      * @param px The world position of the local origin, horizontal, in meters.
      * @param py The world position of the local origin, vertical, in meters.
-     * @param cos The cosine of the angle.
-     * @param sin The sine of the angle.
+     * @param angle The angle, in degrees, counter-clockwise from {@code +X}.
      */
-    void place(double px, double py, double cos, double sin)
+    void place(double px, double py, double angle)
     {
+        final double radians = Math.toRadians(angle);
+        final double cos = Math.cos(radians);
+        final double sin = Math.sin(radians);
         minX = Double.POSITIVE_INFINITY;
         maxX = Double.NEGATIVE_INFINITY;
         minY = Double.POSITIVE_INFINITY;
@@ -166,6 +168,32 @@ final class Hull
     int getCount()
     {
         return count;
+    }
+
+    /**
+     * Returns the world horizontal coordinate of a vertex.
+     *
+     * @param index The vertex index.
+     * @return The vertex X, in meters.
+     * @throws IllegalArgumentException If the index is outside {@code [0, getCount())}.
+     */
+    double getVertexX(int index)
+    {
+        checkVertex(index);
+        return x[index];
+    }
+
+    /**
+     * Returns the world vertical coordinate of a vertex.
+     *
+     * @param index The vertex index.
+     * @return The vertex Y, in meters.
+     * @throws IllegalArgumentException If the index is outside {@code [0, getCount())}.
+     */
+    double getVertexY(int index)
+    {
+        checkVertex(index);
+        return y[index];
     }
 
     /**
@@ -206,6 +234,20 @@ final class Hull
     double getMaxY()
     {
         return maxY;
+    }
+
+    /**
+     * Checks a vertex index.
+     *
+     * @param index The index.
+     * @throws IllegalArgumentException If the index is outside {@code [0, getCount())}.
+     */
+    private void checkVertex(int index)
+    {
+        if (index < 0 || index >= count)
+        {
+            throw new IllegalArgumentException("Vertex outside [0, " + count + "): " + index);
+        }
     }
 
     /**
