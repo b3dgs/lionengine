@@ -1,4 +1,4 @@
-# ADR-0225 — Rigid bodies batch 2: the shared convex shape type, the angle range and the details of the bodies and the solver
+# ADR-0227 — Rigid bodies batch 2: the shared convex shape type, the angle range and the details of the bodies and the solver
 
 - Status: ACCEPTED
 - Date: 2026-12-07

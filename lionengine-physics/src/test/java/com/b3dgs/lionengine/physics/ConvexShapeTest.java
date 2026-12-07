@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link ConvexShape}: a box and a polygon read and placed through their common type (REQ-PHYS-003,
- * ADR-0225).
+ * ADR-0227).
  */
 final class ConvexShapeTest
 {

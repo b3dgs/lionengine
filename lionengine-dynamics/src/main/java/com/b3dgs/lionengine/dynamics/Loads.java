@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 /**
- * The forces, torques and impulses applied to a {@link RigidBody} until the next step (REQ-DYN-001, ADR-0225).
+ * The forces, torques and impulses applied to a {@link RigidBody} until the next step (REQ-DYN-001, ADR-0227).
  *
  * <p>
  * A force or an impulse at a world point is kept as its sum and its moment about the world origin, so that its moment

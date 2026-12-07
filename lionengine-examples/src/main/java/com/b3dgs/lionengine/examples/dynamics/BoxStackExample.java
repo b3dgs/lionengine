@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * A stack of ten boxes, a bouncing ball and a crate on a ramp, stepped by the rigid bodies of {@code dynamics}
- * (REQ-DYN-001, REQ-DYN-002, ADR-0221, ADR-0225).
+ * (REQ-DYN-001, REQ-DYN-002, ADR-0221, ADR-0227).
  *
  * <p>
  * The game registers {@link Transformable} and {@link RigidBody} with their {@code TYPE} constants, adds

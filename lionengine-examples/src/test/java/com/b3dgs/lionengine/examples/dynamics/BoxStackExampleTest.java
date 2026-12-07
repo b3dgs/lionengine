@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Tests of {@link BoxStackExample}: the stack at rest, the bounce of the ball, the crate on the ramp
- * (REQ-DYN-001, REQ-DYN-002, REQ-DOC-001, ADR-0221, ADR-0225).
+ * (REQ-DYN-001, REQ-DYN-002, REQ-DOC-001, ADR-0221, ADR-0227).
  */
 final class BoxStackExampleTest
 {

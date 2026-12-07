@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A convex polygon of 3 to 8 vertices placed in world coordinates by a position and an angle (REQ-PHYS-003, ADR-0013,
- * ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0225).
+ * ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0227).
  *
  * <p>
  * A plain mutable value like {@link Box}, reused by its owner so that collision paths allocate nothing. Its vertices

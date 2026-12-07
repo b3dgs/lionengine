@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.traits.Collidable;
 
 /**
  * Trait of a rigid body: its type, shape, density, angle, velocities, damping, friction, restitution, layer and mask
- * (REQ-DYN-001, REQ-DYN-002, ADR-0013, ADR-0014, ADR-0016, ADR-0082, ADR-0221, ADR-0225).
+ * (REQ-DYN-001, REQ-DYN-002, ADR-0013, ADR-0014, ADR-0016, ADR-0082, ADR-0221, ADR-0227).
  *
  * <p>
  * Beside a {@link com.b3dgs.lionengine.traits.Transformable}, which holds the position of the <b>center of mass</b>
@@ -37,14 +37,14 @@ import com.b3dgs.lionengine.traits.Collidable;
  * <li>the shape, in body coordinates around the center of mass: a circle ({@link #setShape(Circle)}) of positive
  * radius, or an oriented box or a convex polygon ({@link #setShape(ConvexShape)}); the shape given is copied and its
  * pose ignored: a circle and a box are centered on the center of mass, at the angle of the body, and a polygon keeps
- * its vertices relative to its pose, shifted so that their centroid is the center of mass (ADR-0225). The copy is
+ * its vertices relative to its pose, shifted so that their centroid is the center of mass (ADR-0227). The copy is
  * placed at the pose of the body at each step ({@link #getCircle()}, {@link #getConvexShape()}). A new body has no
  * shape, and the system does not step it until it has one;</li>
  * <li>the density ({@link #getDensity()}), in kilograms per square meter, {@value #DEFAULT_DENSITY} by default, from
  * which the mass ({@link #getMass()}, kilograms) and the moment of inertia about the center of mass
  * ({@link #getInertia()}, kilogram square meters) follow; a dynamic body of zero density is refused;</li>
  * <li>the angle ({@link #getAngle()}), in degrees, counter-clockwise from {@code +X}: any finite value may be set, and
- * the system normalizes it to {@code [0, 360)} at each step (ADR-0016, ADR-0225);</li>
+ * the system normalizes it to {@code [0, 360)} at each step (ADR-0016, ADR-0227);</li>
  * <li>the linear velocity ({@link #getVelocityX()}, {@link #getVelocityY()}), in meters per second, and the angular
  * velocity ({@link #getAngularVelocity()}), in degrees per second, counter-clockwise positive, not normalized;</li>
  * <li>the linear and angular damping ({@link #getLinearDamping()}, {@link #getAngularDamping()}), per second,

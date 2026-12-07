@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of {@link DynamicsSettings}: defaults, setters and validation (REQ-DYN-002, ADR-0225).
+ * Tests of {@link DynamicsSettings}: defaults, setters and validation (REQ-DYN-002, ADR-0227).
  */
 final class DynamicsSettingsTest
 {

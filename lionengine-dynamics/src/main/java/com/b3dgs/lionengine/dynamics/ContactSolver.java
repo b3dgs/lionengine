@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * Sequential impulses with Coulomb friction, restitution and warm starting, then split position correction
- * (REQ-DYN-002, ADR-0221, ADR-0225).
+ * (REQ-DYN-002, ADR-0221, ADR-0227).
  *
  * <p>
  * {@link #prepare(Bodies, ContactSet, ContactSet, DynamicsSettings, double)} gives each point of a contact the impulses

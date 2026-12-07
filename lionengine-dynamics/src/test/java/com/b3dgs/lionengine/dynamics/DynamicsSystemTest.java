@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Tests of {@link DynamicsSystem}: integration, body types, loads, angle normalization, filtering and tiles
- * (REQ-DYN-001, REQ-DYN-002, ADR-0221, ADR-0225).
+ * (REQ-DYN-001, REQ-DYN-002, ADR-0221, ADR-0227).
  */
 final class DynamicsSystemTest
 {

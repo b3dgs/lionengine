@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The broad and narrow phases of a step: finds the contacts of the bodies with each other and with the solid tiles, in
- * ascending contact key (REQ-DYN-002, ADR-0082, ADR-0224, ADR-0225).
+ * ascending contact key (REQ-DYN-002, ADR-0082, ADR-0224, ADR-0227).
  *
  * <p>
  * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a

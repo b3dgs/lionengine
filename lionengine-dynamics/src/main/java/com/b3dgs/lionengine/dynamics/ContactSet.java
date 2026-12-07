@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.physics.ContactManifold;
 
 /**
  * The contacts of one step, in ascending contact key, with the solver values of their points (REQ-DYN-002, ADR-0224,
- * ADR-0225).
+ * ADR-0227).
  *
  * <p>
  * A contact joins a body {@code A} to a body {@code B} of greater ID, or to a solid tile; its key is the ID of

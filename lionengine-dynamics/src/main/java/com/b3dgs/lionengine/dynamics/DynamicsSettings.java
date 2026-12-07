@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 /**
- * The gravity and the solver values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002, ADR-0221, ADR-0225).
+ * The gravity and the solver values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002, ADR-0221, ADR-0227).
  *
  * <p>
  * A plain mutable value owned by its system ({@link DynamicsSystem#getSettings()}) and read at each step, so a change
@@ -25,7 +25,7 @@ package com.b3dgs.lionengine.dynamics;
  * {@code (0, }{@value #DEFAULT_GRAVITY_Y}{@code )} m/s², {@value #DEFAULT_VELOCITY_ITERATIONS} velocity iterations,
  * {@value #DEFAULT_POSITION_ITERATIONS} position iterations, a slop of {@value #DEFAULT_SLOP} m, a correction factor of
  * {@value #DEFAULT_CORRECTION_FACTOR}, a restitution threshold of {@value #DEFAULT_RESTITUTION_THRESHOLD} m/s; and, by
- * ADR-0225, a friction of {@value #DEFAULT_TILE_FRICTION} and a restitution of {@value #DEFAULT_TILE_RESTITUTION} for
+ * ADR-0227, a friction of {@value #DEFAULT_TILE_FRICTION} and a restitution of {@value #DEFAULT_TILE_RESTITUTION} for
  * the solid tiles, the defaults of a {@link RigidBody}.
  * </p>
  *

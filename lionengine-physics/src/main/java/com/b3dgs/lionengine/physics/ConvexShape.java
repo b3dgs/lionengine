@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A convex shape placed in world coordinates by a pose: an {@link OrientedBox} or a {@link ConvexPolygon}
- * (REQ-PHYS-003, ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0225).
+ * (REQ-PHYS-003, ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0227).
  *
  * <p>
  * The common type of the two shapes, so that a contact manifold, a rigid body or a broad phase takes either one: the

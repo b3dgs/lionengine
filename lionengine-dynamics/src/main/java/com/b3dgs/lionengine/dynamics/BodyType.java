@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 /**
- * How a {@link RigidBody} moves (REQ-DYN-001, ADR-0221, ADR-0225).
+ * How a {@link RigidBody} moves (REQ-DYN-001, ADR-0221, ADR-0227).
  *
  * @since 11.0.0
  */
