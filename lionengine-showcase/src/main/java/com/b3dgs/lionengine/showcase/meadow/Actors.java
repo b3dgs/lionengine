@@ -174,14 +174,13 @@ final class Actors implements FollowLookup
         final Transformable transformable = transformables.add(id);
         final Movable movable = movables.add(id);
         final Prop prop = props.add(id);
-        double x = place.x() + place.width() / 2.0;
-        double y = place.y() + thickness / 2.0;
+        final boolean plank = kind == PropKind.PLANK;
+        final double x = plank ? place.x() + width / 2.0 : place.x() + place.width() / 2.0;
+        final double y = plank ? place.y() + place.height() - thickness / 2.0 : place.y() + thickness / 2.0;
         switch (kind)
         {
             case PLANK ->
             {
-                x = place.x() + width / 2.0;
-                y = place.y() + place.height() - thickness / 2.0;
                 prop.set(kind, x, place.x() + place.width() - width / 2.0);
                 movable.setVelocity(kind.getSpeed(), 0.0);
             }
