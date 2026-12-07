@@ -29,7 +29,8 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <p>
  * Run after the velocity iterations, before the positions are integrated, for each awake dynamic bullet that is not a
  * sensor: its move over the step (its velocity and spin times the step, poses interpolated linearly) is tested against
- * each static or kinematic body that is not a sensor, whose layers and masks accept it, found by the broad phase in the
+ * each static or kinematic body that is not a sensor, whose layers and masks accept it and that no joint keeps from
+ * colliding with it (ADR-0239), found by the broad phase in the
  * box swept by the bullet (grown by the farthest move of a kinematic body), and against each tile of the
  * {@link ShapeQuery} in that box. A shape the bullet already touches at the start of the step is skipped (the contacts
  * of the step handle it). Otherwise, from {@code t = 0}, the bullet is advanced by the separation of the two shapes
@@ -80,6 +81,10 @@ final class BulletSweep
     private int[] found;
     /** The bullet. */
     private RigidBody bullet;
+    /** The index of the bullet in the step. */
+    private int bulletIndex;
+    /** The joints of the step. */
+    private Joints joints;
     /** The other body, {@code null} for the tile. */
     private RigidBody other;
     /** Start pose and move of the bullet, by the indices {@link #X} to {@link #TURN}. */
@@ -109,11 +114,18 @@ final class BulletSweep
      *            {@code 1}.
      * @param broadPhase The broad phase of the step, holding the grown box of each body at its index.
      * @param query The solid tiles, {@code null} for none.
+     * @param joints The joints, bound to the bodies of the step.
      * @param settings The settings.
      * @param step The step, in seconds.
      */
-    void sweep(Bodies bodies, BroadPhase broadPhase, ShapeQuery query, DynamicsSettings settings, double step)
+    void sweep(Bodies bodies,
+               BroadPhase broadPhase,
+               ShapeQuery query,
+               Joints joints,
+               DynamicsSettings settings,
+               double step)
     {
+        this.joints = joints;
         double reach = -1.0;
         for (int i = 0; i < bodies.count; i++)
         {
@@ -150,6 +162,7 @@ final class BulletSweep
                            double reach)
     {
         bullet = bodies.traits[i];
+        bulletIndex = i;
         bulletReach = setPose(bodies, i, step, bulletPose);
         final double radius = bullet.isCircle() ? bullet.getCircle().getRadius() : bulletReach;
         final double margin = radius + reach + TARGET * settings.getSlop();
@@ -311,7 +324,8 @@ final class BulletSweep
     }
 
     /**
-     * Tells whether a body may stop the bullet: static or kinematic, not a sensor, its layers and masks accepting it.
+     * Tells whether a body may stop the bullet: static or kinematic, not a sensor, its layers and masks accepting it,
+     * no joint keeping them from colliding.
      *
      * @param bodies The bodies.
      * @param j The body index.
@@ -320,7 +334,8 @@ final class BulletSweep
     private boolean isObstacle(Bodies bodies, int j)
     {
         final RigidBody body = bodies.traits[j];
-        return !bodies.isDynamic(j) && !body.isSensor() && NarrowPhase.accepts(bullet, body);
+        final boolean meets = NarrowPhase.accepts(bullet, body) && !joints.excludes(bulletIndex, j);
+        return !bodies.isDynamic(j) && !body.isSensor() && meets;
     }
 
     /**

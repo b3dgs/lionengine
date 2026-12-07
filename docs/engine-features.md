@@ -396,14 +396,14 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 
 [`features/rigid-bodies.md`](features/rigid-bodies.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first three done (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first four done (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
 
 - Turned boxes and convex polygons of up to 8 corners, their mass, center of mass and moment of inertia, and the contact points of any two circles, boxes or polygons, without a world (available in `physics`: `OrientedBox`, `ConvexPolygon`, their common type `ConvexShape`, `MassData`, `ContactManifold`).
 
 - Bodies with a mass that turn, fall, slide with friction and bounce: circles, boxes and convex shapes, static, moved by the game or moved by the forces, impulses and contacts, standing on the solid tiles of the level; a stack of ten boxes comes to rest at 30, 60 or 120 updates per second, a ball bounces back to the height its bounciness gives, a crate slides down a slope only when the friction is low enough; the same result for the same inputs on one machine, and no memory churn while it runs (available in `dynamics`: `RigidBody`, `DynamicsSystem`; example `BoxStackExample`).
 - Bodies at rest sleep: a settled pile is no longer solved and wakes when something touches it, pushes it or takes its support away; a game can place a settled pile asleep; a pile of 1,000 bodies steps in about half the time once asleep (available in `dynamics`: `RigidBody.setSleeping`, the sleep settings of `DynamicsSettings`).
 - Fast bodies flagged as bullets do not cross thin walls, tiles or moving platforms, even at 500 m/s; sensors report what enters them without slowing it; the game hears when two bodies, or a body and a tile, start and stop touching, with the point, the direction and the strength of the contact, and no memory churn (available in `dynamics`: `RigidBody.setBullet`, `RigidBody.setSensor`, `RigidContactListener`).
-- Joints: ropes and springs, hinges with limits and motors (a swinging lamp, a wheel, a rope bridge), welded bodies (specified).
+- Joints: ropes, rods and springs, hinges that turn with limits and a motor (a swinging lamp, a wheel, a rope bridge), welded bodies; a pendulum keeps its period within 2 % at 30, 60 or 120 updates per second, a bridge of planks holds a crate; two jointed bodies do not collide unless allowed, a joint wakes what it holds, and removing a body removes its joints and tells the game; no memory churn while it runs (available in `dynamics`: `DistanceJoint`, `RevoluteJoint`, `WeldJoint`, `JointListener`; example `RopeBridgeExample`, which also shows a sensor and the contact listener).
 - Beside the kinematic characters: they stand on the bodies and push them, and the bodies meet the solid tiles, walls and moving platforms (specified).
 - Not bit for bit the same between desktop and Android (specified).
 

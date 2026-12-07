@@ -28,9 +28,10 @@ import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * System {@code Dynamics}: steps the rigid bodies with gravity, forces, impulses and contacts, puts the still islands
- * to sleep, stops the bullets at their time of impact and reports the contacts (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003,
- * REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224, ADR-0227, ADR-0233).
+ * System {@code Dynamics}: steps the rigid bodies with gravity, forces, impulses, contacts and joints, puts the still
+ * islands to sleep, stops the bullets at their time of impact and reports the contacts (REQ-DYN-001, REQ-DYN-002,
+ * REQ-DYN-003, REQ-DYN-004, REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224,
+ * ADR-0227, ADR-0233, ADR-0239).
  *
  * <p>
  * At each step, over the objects having a {@link Transformable} (the center of mass) and a {@link RigidBody} with a
@@ -40,7 +41,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <li>integrates the velocities of the awake dynamic bodies: gravity times their gravity scale, forces, torques and
  * impulses applied since the previous step (then cleared), damping;</li>
  * <li>broad phase on the bounding boxes, grown by the slop, with a {@link BroadPhase}; the pairs with a dynamic body
- * whose layers and masks accept each other (each mask includes the other one's layer); the solid tiles of the
+ * whose layers and masks accept each other (each mask includes the other one's layer) and that no {@link Joint} keeps
+ * from colliding ({@link Joint#isCollideConnected()}); the solid tiles of the
  * {@link ShapeQuery} ({@link #setShapeQuery(ShapeQuery)}) overlapping the grown box of a dynamic body, as static boxes
  * met whatever the layer and mask of the body;</li>
  * <li>narrow phase: the contact manifold of each candidate pair ({@link com.b3dgs.lionengine.physics.ContactManifold}),
@@ -48,19 +50,21 @@ import com.b3dgs.lionengine.traits.Transformable;
  * (by center) before its bodies (by ID); a contact is a sensor contact when one of its bodies is a sensor; sleeping
  * bodies take part as the others;</li>
  * <li>waking ({@link RigidBody#isSleeping()}): the dynamic bodies of a contact without a sensor that ended, or that
- * began between bodies already stepped, wake; the islands (dynamic bodies linked by contacts without a sensor) that
- * have an awake body wake whole, and so does a dynamic body touching a moving kinematic body; the step solves the
- * contacts without a sensor that have an awake dynamic body, the others cost no iteration;</li>
- * <li>velocity iterations: sequential impulses on the normal (the sum clamped at zero) and the friction (clamped by the
- * combined friction times the normal impulse), warm started from the impulses of the point of the same feature key in
- * the contact of the same key at the previous step; the restitution applies only above the restitution threshold of
- * relative normal speed;</li>
+ * began between bodies already stepped, wake; the islands (dynamic bodies linked by contacts without a sensor and by
+ * joints) that have an awake body wake whole, and so does a dynamic body touching, or jointed to, a moving kinematic
+ * body; the step solves the contacts without a sensor and the joints that have an awake dynamic body, the others cost
+ * no iteration;</li>
+ * <li>velocity iterations: in each one, first the joints in creation order, then the contacts in ascending key, by
+ * sequential impulses: on the normal (the sum clamped at zero) and the friction (clamped by the combined friction
+ * times the normal impulse) of the contacts, warm started from the impulses of the point of the same feature key in
+ * the contact of the same key at the previous step, the restitution applying only above the restitution threshold of
+ * relative normal speed; on the constraints of the joints, warm started from their impulses of the previous step;</li>
  * <li>for each awake dynamic bullet ({@link RigidBody#isBullet()}), the time of impact of its move against the static
  * and kinematic bodies and the solid tiles, by conservative advancement: it moves only to its earliest hit
  * (ADR-0233);</li>
  * <li>integrates the positions and the angles of the dynamic and kinematic bodies;</li>
- * <li>position iterations: split position correction of the depth beyond the slop, by the correction factor, never
- * changing the velocities;</li>
+ * <li>position iterations: split position correction of the depth beyond the slop, by the correction factor, then
+ * of the whole error of each rigid joint, never changing the velocities;</li>
  * <li>sleeping: each awake dynamic body under the sleep speeds of the settings counts the time it stays so; an island
  * whose bodies all stayed so for the sleep time, touching no moving kinematic body, falls asleep, its velocities set to
  * {@code 0};</li>
@@ -73,8 +77,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * A static body never moves and keeps its velocities as set; a kinematic body moves by its velocities and pushes the
  * dynamic bodies without being pushed; a body without shape is not stepped (its loads are cleared). The solid tiles
- * have the friction and the restitution of the settings. Joints and the coexistence with {@link CollisionSystem} come
- * with the later batches of the feature.
+ * have the friction and the restitution of the settings. The system owns the joints it creates
+ * ({@link #createDistanceJoint(long, long, double, double, double, double)},
+ * {@link #createRevoluteJoint(long, long, double, double)}, {@link #createWeldJoint(long, long, double, double)}):
+ * removed by {@link #removeJoint(Joint)}, or at the flush that removes the {@link RigidBody} of one of their bodies,
+ * reported to the {@link JointListener}s. The coexistence with {@link CollisionSystem} comes with a later batch of the
+ * feature.
  * </p>
  *
  * <p>
@@ -93,7 +101,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
  * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}; the positions are finite. It creates one query at construction. Its arrays start at the trait
+ * {@link #SLOT}; the positions are finite. It creates one query and registers one
+ * {@link com.b3dgs.lionengine.ecs.TraitListener} in the world at construction, which removes the joints of a removed
+ * body. Its arrays start at the trait
  * capacity of the world and double when a step has more bodies, pairs, contacts or tiles, a warm-up cost; a step
  * allocates nothing once they fit the busiest step, its events included (REQ-RT-006). Runtime thread only.
  * </p>
@@ -123,6 +133,8 @@ public final class DynamicsSystem implements GameSystem
     private final ContactEvents events = new ContactEvents();
     /** The time of impact of the bullets. */
     private final BulletSweep bullets;
+    /** The joints. */
+    private final Joints joints;
     /** The contacts of the step. */
     private ContactSet contacts;
     /** The contacts of the previous step. */
@@ -176,6 +188,7 @@ public final class DynamicsSystem implements GameSystem
         state = new Bodies(capacity);
         contacts = new ContactSet(capacity);
         previous = new ContactSet(capacity);
+        joints = Joints.create(world, transformables, bodies);
     }
 
     /**
@@ -241,6 +254,111 @@ public final class DynamicsSystem implements GameSystem
     }
 
     /**
+     * Creates a distance joint between two bodies, of the length between its anchors, rigid; it acts from the next
+     * step and wakes both bodies.
+     *
+     * @param objectA The first object, alive, with a {@link Transformable} and a {@link RigidBody}.
+     * @param objectB The second object, alive, with a {@link Transformable} and a {@link RigidBody}, not {@code A}.
+     * @param anchorAX The anchor on {@code A}, horizontal, in world meters at the current pose of {@code A}.
+     * @param anchorAY The anchor on {@code A}, vertical, in world meters.
+     * @param anchorBX The anchor on {@code B}, horizontal, in world meters at the current pose of {@code B}.
+     * @param anchorBY The anchor on {@code B}, vertical, in world meters.
+     * @return The joint, owned by the system.
+     * @throws IllegalArgumentException If the objects are the same, stale or without one of the traits, an anchor is
+     *             not finite, or the anchors are at the same point.
+     * @throws IllegalStateException If an object is pending, waiting for the flush.
+     */
+    public DistanceJoint createDistanceJoint(long objectA,
+                                             long objectB,
+                                             double anchorAX,
+                                             double anchorAY,
+                                             double anchorBX,
+                                             double anchorBY)
+    {
+        return joints.createDistance(objectA, objectB, anchorAX, anchorAY, anchorBX, anchorBY);
+    }
+
+    /**
+     * Creates a revolute joint between two bodies at a point, without limits nor motor; it acts from the next step and
+     * wakes both bodies.
+     *
+     * @param objectA The first object, alive, with a {@link Transformable} and a {@link RigidBody}.
+     * @param objectB The second object, alive, with a {@link Transformable} and a {@link RigidBody}, not {@code A}.
+     * @param anchorX The shared anchor, horizontal, in world meters at the current poses of the bodies.
+     * @param anchorY The shared anchor, vertical, in world meters.
+     * @return The joint, owned by the system.
+     * @throws IllegalArgumentException If the objects are the same, stale or without one of the traits, or the anchor
+     *             is not finite.
+     * @throws IllegalStateException If an object is pending, waiting for the flush.
+     */
+    public RevoluteJoint createRevoluteJoint(long objectA, long objectB, double anchorX, double anchorY)
+    {
+        return joints.createRevolute(objectA, objectB, anchorX, anchorY);
+    }
+
+    /**
+     * Creates a weld joint between two bodies at a point, keeping their relative position and angle; it acts from the
+     * next step and wakes both bodies.
+     *
+     * @param objectA The first object, alive, with a {@link Transformable} and a {@link RigidBody}.
+     * @param objectB The second object, alive, with a {@link Transformable} and a {@link RigidBody}, not {@code A}.
+     * @param anchorX The anchor, horizontal, in world meters at the current poses of the bodies.
+     * @param anchorY The anchor, vertical, in world meters.
+     * @return The joint, owned by the system.
+     * @throws IllegalArgumentException If the objects are the same, stale or without one of the traits, or the anchor
+     *             is not finite.
+     * @throws IllegalStateException If an object is pending, waiting for the flush.
+     */
+    public WeldJoint createWeldJoint(long objectA, long objectB, double anchorX, double anchorY)
+    {
+        return joints.createWeld(objectA, objectB, anchorX, anchorY);
+    }
+
+    /**
+     * Removes a joint, from the next step, and wakes its bodies; not reported to the {@link JointListener}s.
+     *
+     * @param joint The joint, created by this system and not removed yet.
+     * @throws IllegalArgumentException If the joint is {@code null}, of another system or already removed.
+     */
+    public void removeJoint(Joint joint)
+    {
+        joints.remove(joint);
+    }
+
+    /**
+     * Adds a joint listener at the end of the list; it receives the joints removed with their bodies from the next
+     * one.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
+     */
+    public void addJointListener(JointListener listener)
+    {
+        joints.addListener(listener);
+    }
+
+    /**
+     * Removes a joint listener; it receives no event from the next one.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     */
+    public void removeJointListener(JointListener listener)
+    {
+        joints.removeListener(listener);
+    }
+
+    /**
+     * Returns the number of joints.
+     *
+     * @return The joints not removed.
+     */
+    int getJointCount()
+    {
+        return joints.getCount();
+    }
+
+    /**
      * Returns the number of contacts the last step solved.
      *
      * @return The contacts solved, those without a sensor and with an awake dynamic body.
@@ -259,27 +377,32 @@ public final class DynamicsSystem implements GameSystem
     public void update(double stepSeconds)
     {
         state.gather(stepped, transformables, bodies);
+        joints.bind(state);
         state.integrateVelocities(settings, stepSeconds);
         state.place();
         final ContactSet swap = previous;
         previous = contacts;
         contacts = swap;
-        narrowPhase.find(state, tiles, settings, previous, contacts);
+        narrowPhase.find(state, tiles, settings, previous, joints, contacts);
         events.wake(state, previous, contacts);
-        Islands.link(state, contacts, settings);
+        Islands.link(state, contacts, joints, settings);
         solved = ContactSolver.prepare(state, contacts, previous, settings, stepSeconds);
+        joints.prepare(state, stepSeconds);
         for (int i = 0; i < settings.getVelocityIterations(); i++)
         {
+            joints.solveVelocities(state);
             solver.solveVelocities(state, contacts);
         }
-        bullets.sweep(state, narrowPhase.getBroadPhase(), tiles, settings, stepSeconds);
+        bullets.sweep(state, narrowPhase.getBroadPhase(), tiles, joints, settings, stepSeconds);
         state.integratePositions(stepSeconds);
         for (int i = 0; i < settings.getPositionIterations(); i++)
         {
             solver.solvePositions(state, contacts, settings);
+            joints.solvePositions(state);
         }
-        Islands.sleep(state, contacts, settings, stepSeconds);
+        Islands.sleep(state, contacts, joints, settings, stepSeconds);
         state.writeBack();
+        joints.store(state);
         events.dispatch(state, previous, contacts);
     }
 }
