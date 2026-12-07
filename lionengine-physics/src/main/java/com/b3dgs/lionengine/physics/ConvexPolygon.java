@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A convex polygon of 3 to 8 vertices placed in world coordinates by a position and an angle (REQ-PHYS-003, ADR-0013,
- * ADR-0014, ADR-0016, ADR-0221, ADR-0224).
+ * ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0225).
  *
  * <p>
  * A plain mutable value like {@link Box}, reused by its owner so that collision paths allocate nothing. Its vertices
@@ -46,7 +46,7 @@ package com.b3dgs.lionengine.physics;
  *
  * @since 11.0.0
  */
-public final class ConvexPolygon
+public final class ConvexPolygon extends ConvexShape
 {
     /** Fewest vertices of a polygon. */
     public static final int MIN_VERTICES = 3;
@@ -55,15 +55,6 @@ public final class ConvexPolygon
 
     /** Message of a {@code null} polygon. */
     private static final String NULL_POLYGON = "Convex polygon is null";
-
-    /** Vertices and normals. */
-    private final Hull hull = new Hull();
-    /** Position horizontal coordinate, in meters. */
-    private double x;
-    /** Position vertical coordinate, in meters. */
-    private double y;
-    /** Angle, in degrees. */
-    private double angle;
 
     /**
      * Creates a polygon at {@code (0, 0)} with an angle of {@code 0}.
@@ -89,22 +80,8 @@ public final class ConvexPolygon
     public void setVertices(double[] coordinates)
     {
         checkVertices(coordinates);
-        hull.setLocal(coordinates, coordinates.length / 2);
-        place(x, y, angle);
-    }
-
-    /**
-     * Places the polygon, keeping its local vertices.
-     *
-     * @param x The position of the local origin, horizontal, in meters, finite.
-     * @param y The position of the local origin, vertical, in meters, finite.
-     * @param angle The angle, in degrees, counter-clockwise from {@code +X}, finite.
-     * @throws IllegalArgumentException If a value is not finite; the polygon is left unchanged.
-     */
-    public void setPose(double x, double y, double angle)
-    {
-        OrientedBox.checkPose(x, y, angle);
-        place(x, y, angle);
+        getHull().setLocal(coordinates, coordinates.length / 2);
+        place(getX(), getY(), getAngle());
     }
 
     /**
@@ -119,114 +96,7 @@ public final class ConvexPolygon
         {
             throw new IllegalArgumentException(NULL_POLYGON);
         }
-        x = other.x;
-        y = other.y;
-        angle = other.angle;
-        hull.set(other.hull);
-    }
-
-    /**
-     * Returns the position horizontal coordinate.
-     *
-     * @return The world X of the local origin, in meters.
-     */
-    public double getX()
-    {
-        return x;
-    }
-
-    /**
-     * Returns the position vertical coordinate.
-     *
-     * @return The world Y of the local origin, in meters, Y up.
-     */
-    public double getY()
-    {
-        return y;
-    }
-
-    /**
-     * Returns the angle, as given.
-     *
-     * @return The angle, in degrees, counter-clockwise from {@code +X}.
-     */
-    public double getAngle()
-    {
-        return angle;
-    }
-
-    /**
-     * Returns the vertex count.
-     *
-     * @return The vertex count, from {@code 3} to {@code 8}.
-     */
-    public int getVertexCount()
-    {
-        return hull.getCount();
-    }
-
-    /**
-     * Returns the world horizontal coordinate of a vertex.
-     *
-     * @param index The vertex index, in the order of the local vertices.
-     * @return The vertex X, in meters.
-     * @throws IllegalArgumentException If the index is outside {@code [0, getVertexCount())}.
-     */
-    public double getVertexX(int index)
-    {
-        return hull.getVertexX(index);
-    }
-
-    /**
-     * Returns the world vertical coordinate of a vertex.
-     *
-     * @param index The vertex index, in the order of the local vertices.
-     * @return The vertex Y, in meters.
-     * @throws IllegalArgumentException If the index is outside {@code [0, getVertexCount())}.
-     */
-    public double getVertexY(int index)
-    {
-        return hull.getVertexY(index);
-    }
-
-    /**
-     * Returns the left bound of the bounding box.
-     *
-     * @return The smallest vertex X, in meters.
-     */
-    public double getMinX()
-    {
-        return hull.getMinX();
-    }
-
-    /**
-     * Returns the right bound of the bounding box.
-     *
-     * @return The largest vertex X, in meters.
-     */
-    public double getMaxX()
-    {
-        return hull.getMaxX();
-    }
-
-    /**
-     * Returns the bottom bound of the bounding box.
-     *
-     * @return The smallest vertex Y, in meters.
-     */
-    public double getMinY()
-    {
-        return hull.getMinY();
-    }
-
-    /**
-     * Returns the top bound of the bounding box.
-     *
-     * @return The largest vertex Y, in meters.
-     */
-    public double getMaxY()
-    {
-        return hull.getMaxY();
+        copy(other);
     }
 
     /**
@@ -237,32 +107,18 @@ public final class ConvexPolygon
     @Override
     public String toString()
     {
-        return "ConvexPolygon[x=" + x + ", y=" + y + ", angle=" + angle + ", vertices=" + hull.getCount() + "]";
-    }
-
-    /**
-     * Returns the vertices and normals.
-     *
-     * @return The hull, owned by this polygon.
-     */
-    Hull getHull()
-    {
-        return hull;
-    }
-
-    /**
-     * Places the polygon, its values checked.
-     *
-     * @param x The position horizontal coordinate, in meters.
-     * @param y The position vertical coordinate, in meters.
-     * @param angle The angle, in degrees.
-     */
-    private void place(double x, double y, double angle)
-    {
-        this.x = x;
-        this.y = y;
-        this.angle = angle;
-        hull.place(x, y, angle);
+        return "ConvexPolygon[x="
+               + getX()
+               + SEPARATOR
+               + "y="
+               + getY()
+               + SEPARATOR
+               + "angle="
+               + getAngle()
+               + SEPARATOR
+               + "vertices="
+               + getVertexCount()
+               + "]";
     }
 
     /**

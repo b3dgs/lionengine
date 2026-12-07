@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A box turned by an angle in world coordinates: a center, a half width, a half height and an angle (REQ-PHYS-003,
- * ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0224).
+ * ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0225).
  *
  * <p>
  * A plain mutable value like {@link Box}, reused by its owner so that collision paths allocate nothing: the center
@@ -45,28 +45,15 @@ package com.b3dgs.lionengine.physics;
  *
  * @since 11.0.0
  */
-public final class OrientedBox
+public final class OrientedBox extends ConvexShape
 {
     /** Vertex count of a box. */
     public static final int VERTICES = 4;
 
-    /** Message of a {@code null} box. */
-    private static final String NULL_BOX = "Oriented box is null";
-    /** Separator of two values in a message. */
-    private static final String SEPARATOR = ", ";
-
-    /** Vertices and normals. */
-    private final Hull hull = new Hull();
-    /** Center horizontal coordinate, in meters. */
-    private double x;
-    /** Center vertical coordinate, in meters. */
-    private double y;
     /** Half width, in meters. */
     private double halfWidth;
     /** Half height, in meters. */
     private double halfHeight;
-    /** Angle, in degrees. */
-    private double angle;
 
     /**
      * Creates a box.
@@ -107,21 +94,7 @@ public final class OrientedBox
         }
         this.halfWidth = halfWidth;
         this.halfHeight = halfHeight;
-        hull.setBox(halfWidth, halfHeight);
-        place(x, y, angle);
-    }
-
-    /**
-     * Moves the box, keeping its half extents.
-     *
-     * @param x The center horizontal coordinate, in meters, finite.
-     * @param y The center vertical coordinate, in meters, finite.
-     * @param angle The angle, in degrees, counter-clockwise from {@code +X}, finite.
-     * @throws IllegalArgumentException If a value is not finite; the box is left unchanged.
-     */
-    public void setPose(double x, double y, double angle)
-    {
-        checkPose(x, y, angle);
+        getHull().setBox(halfWidth, halfHeight);
         place(x, y, angle);
     }
 
@@ -135,34 +108,11 @@ public final class OrientedBox
     {
         if (other == null)
         {
-            throw new IllegalArgumentException(NULL_BOX);
+            throw new IllegalArgumentException("Oriented box is null");
         }
-        x = other.x;
-        y = other.y;
         halfWidth = other.halfWidth;
         halfHeight = other.halfHeight;
-        angle = other.angle;
-        hull.set(other.hull);
-    }
-
-    /**
-     * Returns the center horizontal coordinate.
-     *
-     * @return The center X, in meters.
-     */
-    public double getX()
-    {
-        return x;
-    }
-
-    /**
-     * Returns the center vertical coordinate.
-     *
-     * @return The center Y, in meters, Y up.
-     */
-    public double getY()
-    {
-        return y;
+        copy(other);
     }
 
     /**
@@ -186,82 +136,6 @@ public final class OrientedBox
     }
 
     /**
-     * Returns the angle, as given.
-     *
-     * @return The angle, in degrees, counter-clockwise from {@code +X}.
-     */
-    public double getAngle()
-    {
-        return angle;
-    }
-
-    /**
-     * Returns the horizontal coordinate of a vertex.
-     *
-     * @param index The vertex index, from {@code 0} (the corner at {@code (-halfWidth, -halfHeight)}) to {@code 3},
-     *            counter-clockwise.
-     * @return The vertex X, in meters.
-     * @throws IllegalArgumentException If the index is outside {@code [0, 4)}.
-     */
-    public double getVertexX(int index)
-    {
-        return hull.getVertexX(index);
-    }
-
-    /**
-     * Returns the vertical coordinate of a vertex.
-     *
-     * @param index The vertex index, from {@code 0} (the corner at {@code (-halfWidth, -halfHeight)}) to {@code 3},
-     *            counter-clockwise.
-     * @return The vertex Y, in meters.
-     * @throws IllegalArgumentException If the index is outside {@code [0, 4)}.
-     */
-    public double getVertexY(int index)
-    {
-        return hull.getVertexY(index);
-    }
-
-    /**
-     * Returns the left bound of the bounding box.
-     *
-     * @return The smallest vertex X, in meters.
-     */
-    public double getMinX()
-    {
-        return hull.getMinX();
-    }
-
-    /**
-     * Returns the right bound of the bounding box.
-     *
-     * @return The largest vertex X, in meters.
-     */
-    public double getMaxX()
-    {
-        return hull.getMaxX();
-    }
-
-    /**
-     * Returns the bottom bound of the bounding box.
-     *
-     * @return The smallest vertex Y, in meters.
-     */
-    public double getMinY()
-    {
-        return hull.getMinY();
-    }
-
-    /**
-     * Returns the top bound of the bounding box.
-     *
-     * @return The largest vertex Y, in meters.
-     */
-    public double getMaxY()
-    {
-        return hull.getMaxY();
-    }
-
-    /**
      * Describes the box.
      *
      * @return The center, the half extents and the angle.
@@ -270,10 +144,10 @@ public final class OrientedBox
     public String toString()
     {
         return "OrientedBox[x="
-               + x
+               + getX()
                + SEPARATOR
                + "y="
-               + y
+               + getY()
                + SEPARATOR
                + "halfWidth="
                + halfWidth
@@ -282,49 +156,8 @@ public final class OrientedBox
                + halfHeight
                + SEPARATOR
                + "angle="
-               + angle
+               + getAngle()
                + "]";
-    }
-
-    /**
-     * Returns the vertices and normals.
-     *
-     * @return The hull, owned by this box.
-     */
-    Hull getHull()
-    {
-        return hull;
-    }
-
-    /**
-     * Places the box, its values checked.
-     *
-     * @param x The center horizontal coordinate, in meters.
-     * @param y The center vertical coordinate, in meters.
-     * @param angle The angle, in degrees.
-     */
-    private void place(double x, double y, double angle)
-    {
-        this.x = x;
-        this.y = y;
-        this.angle = angle;
-        hull.place(x, y, angle);
-    }
-
-    /**
-     * Checks a pose.
-     *
-     * @param x The center horizontal coordinate.
-     * @param y The center vertical coordinate.
-     * @param angle The angle.
-     * @throws IllegalArgumentException If a value is not finite.
-     */
-    static void checkPose(double x, double y, double angle)
-    {
-        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(angle))
-        {
-            throw new IllegalArgumentException("Pose is not finite: " + x + SEPARATOR + y + SEPARATOR + angle);
-        }
     }
 
     /**
