@@ -330,12 +330,13 @@ Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day
 
 [`features/texture-atlas.md`](features/texture-atlas.md)
 
-Specified on 2026-12-07 from rank 8 of the gap analysis and decided the same day (owner answers to `OQ-225`, [ADR-0228](decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md)); in progress since batch 1 (2026-12-07): packing at load works now (example `AtlasExample`); the frame sheets (batch 2) and the Aseprite import (batch 3) are specified.
+Specified on 2026-12-07 from rank 8 of the gap analysis and decided the same day (owner answers to `OQ-225`, [ADR-0228](decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md)); in progress since batch 1 (2026-12-07): packing at load works now (example `AtlasExample`), and the frame sheets since batch 2 the same day ([ADR-0237](decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md), example `FrameSheetExample`); the Aseprite import (batch 3) is specified.
 
 - Works now: a game lists the images of a scene once and the image cache packs them into a few shared textures, so that the OpenGL renderer draws a layer of sprites of several sheets in one call instead of one per texture change (eight texture changes become one in `AtlasExample`).
 - Works now: nothing else changes in the game: its sheets, sprites, animations, fonts, particles, parallax layers, tile maps, interface themes and inventory panels draw the packed images as before; a scaled or rotated sprite shows no seam (each image has a border repeating its edges).
 - Works now: the same images give the same pages on every platform; a missing image or a full cache fails the whole pack, caching nothing; the textures leave memory with the last image drawn from them.
-- Specified: sprite sheets made of frames anywhere in the image, trimmed or not (batch 2), and the sheets and animations exported by Aseprite (batch 3).
+- Works now: sprite sheets made of frames anywhere in the image, trimmed to their visible pixels or not, each with its place in a frame size common to the sheet; sprites, animated sprites and particles draw a trimmed frame exactly as the full one, scaled, rotated or flipped, and an empty frame draws nothing; tile maps and grid fonts keep needing a grid.
+- Specified: the sheets and animations exported by Aseprite (batch 3).
 
 ## Frame capture
 <!-- area-state: Available | phase: 5–6 -->

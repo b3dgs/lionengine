@@ -215,12 +215,14 @@ public final class TileMap implements ShapeQuery
      *
      * @param group The sheet group holding the tileset (never {@code null}); the caller keeps its own handle and
      *            releases it on its own.
-     * @param tileset The id of the tileset sheet in the group (never {@code null}).
+     * @param tileset The id of the tileset sheet in the group (never {@code null}), a grid sheet
+     *            ({@link SpriteSheet#isGrid()}).
      * @param width The width in tiles (positive).
      * @param height The height in tiles (positive).
      * @throws IllegalArgumentException If an argument is {@code null}, a size is not positive,
-     *             {@code width * height} exceeds {@link Integer#MAX_VALUE}, the largest number of cells of one map, or
-     *             the tileset has more than {@link #MAX_TILES} tiles; no handle is acquired then.
+     *             {@code width * height} exceeds {@link Integer#MAX_VALUE}, the largest number of cells of one map, the
+     *             tileset is a frame sheet (ADR-0237), or it has more than {@link #MAX_TILES} tiles; no handle is
+     *             acquired then.
      * @throws IllegalStateException If the tileset is not in the group, if the group handle is released, or if called
      *             on another thread than the owner of the image cache; no handle is acquired then.
      */
@@ -235,7 +237,12 @@ public final class TileMap implements ShapeQuery
         {
             throw new IllegalStateException("Tileset not in the sheet group: " + tileset);
         }
-        TileCells.checkTileCount(group.get(tileset).getCellCount());
+        final SpriteSheet source = group.get(tileset);
+        if (!source.isGrid())
+        {
+            throw new IllegalArgumentException("Frame sheet not a tileset: " + tileset);
+        }
+        TileCells.checkTileCount(source.getCellCount());
         this.width = width;
         this.height = height;
         cells = new int[width * height];

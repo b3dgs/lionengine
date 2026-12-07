@@ -26,8 +26,11 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <p>
  * The source is an {@link Image} of an {@link ImageCache}, whose whole area is the only frame, or a
  * {@link SpriteSheet}, whose cells are the frames, numbered as in the sheet; the first frame is shown until
- * {@link #setFrame(int)}. The frames of a sheet can also be drawn from a variant of its image of the same size, such as
- * one baked with {@link ImageCache#bake(Image, ColorTransform)}. Loading a sprite is loading its image:
+ * {@link #setFrame(int)}. The frames of a frame sheet (ADR-0237) are drawn trimmed: the entry reads only the
+ * rectangle of the frame in the image, placed by its offset in the frame size, which keeps the picture, the pivot and
+ * the transform of the untrimmed frame; an empty frame adds no entry. The frames of a sheet can also be drawn from a
+ * variant of its image of the same size, such as one baked with {@link ImageCache#bake(Image, ColorTransform)}.
+ * Loading a sprite is loading its image:
  * {@link ImageCache#load(com.b3dgs.lionengine.resources.ResourceKey)} raises the
  * {@link com.b3dgs.lionengine.resources.ResourceException} of a missing resource and the
  * {@link ImageDecodingException} of invalid data, and {@link SheetGroup} and {@link SheetLoader} do the same for a
@@ -56,10 +59,10 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * </p>
  *
  * <p>
- * Rendering adds one entry to the command buffer and draws nothing directly: the texture of the image (its page for
- * an image packed in an atlas, ADR-0228), the source rectangle of the frame in that texture, the position, scale,
- * rotation and pivot, the tint and alpha, the normal map and the layer. Entries are presented by ascending layer, then
- * submission order.
+ * Rendering adds one entry to the command buffer, none for an empty frame, and draws nothing directly: the texture
+ * of the image (its page for an image packed in an atlas, ADR-0228), the source rectangle of the frame in that
+ * texture, the position, scale, rotation and pivot, the tint and alpha, the normal map and the layer. Entries are
+ * presented by ascending layer, then submission order.
  * </p>
  *
  * <p>
@@ -168,6 +171,14 @@ public final class Sprite
     private int sourceX;
     /** Top edge of the current frame in the texture of the image. */
     private int sourceY;
+    /** Width of the rectangle of the current frame in the image, in pixels, {@code 0} for an empty frame. */
+    private int sourceWidth;
+    /** Height of the rectangle of the current frame in the image, in pixels, {@code 0} for an empty frame. */
+    private int sourceHeight;
+    /** Horizontal offset of the rectangle of the current frame in the frame size, in pixels. */
+    private int offsetX;
+    /** Vertical offset of the rectangle of the current frame in the frame size, in pixels. */
+    private int offsetY;
     /** Horizontal position of the pivot in logical-frame pixels. */
     private double x;
     /** Vertical position of the pivot in logical-frame pixels. */
@@ -212,6 +223,8 @@ public final class Sprite
         shiftY = 0;
         sourceX = image.getTextureX();
         sourceY = image.getTextureY();
+        sourceWidth = width;
+        sourceHeight = height;
         pivotX = width / 2.0;
         pivotY = height / 2.0;
     }
@@ -266,8 +279,7 @@ public final class Sprite
         frameCount = sheet.getCellCount();
         shiftX = image.getTextureX() - own.getTextureX();
         shiftY = image.getTextureY() - own.getTextureY();
-        sourceX = sheet.getCellX(0) + shiftX;
-        sourceY = sheet.getCellY(0) + shiftY;
+        show(0);
         pivotX = sheet.getPivotX();
         pivotY = sheet.getPivotY();
     }
@@ -285,7 +297,8 @@ public final class Sprite
     /**
      * Returns the width of a frame.
      *
-     * @return The width in pixels: the width of the image, or of a cell of the sheet.
+     * @return The width in pixels: the width of the image, or of a cell of the sheet (the frame size of a frame
+     *         sheet).
      */
     public int getWidth()
     {
@@ -295,7 +308,8 @@ public final class Sprite
     /**
      * Returns the height of a frame.
      *
-     * @return The height in pixels: the height of the image, or of a cell of the sheet.
+     * @return The height in pixels: the height of the image, or of a cell of the sheet (the frame size of a frame
+     *         sheet).
      */
     public int getHeight()
     {
@@ -341,10 +355,24 @@ public final class Sprite
         }
         if (sheet != null)
         {
-            sourceX = sheet.getCellX(frame) + shiftX;
-            sourceY = sheet.getCellY(frame) + shiftY;
+            show(frame);
         }
         this.frame = frame;
+    }
+
+    /**
+     * Reads the rectangle and the offset of a cell of the sheet.
+     *
+     * @param cell The cell index, in the sheet.
+     */
+    private void show(int cell)
+    {
+        sourceX = sheet.getCellX(cell) + shiftX;
+        sourceY = sheet.getCellY(cell) + shiftY;
+        sourceWidth = sheet.getCellWidth(cell);
+        sourceHeight = sheet.getCellHeight(cell);
+        offsetX = sheet.getCellOffsetX(cell);
+        offsetY = sheet.getCellOffsetY(cell);
     }
 
     /**
@@ -584,7 +612,8 @@ public final class Sprite
     }
 
     /**
-     * Adds the render command of the sprite at its position ({@link #setPosition(double, double)}).
+     * Adds the render command of the sprite at its position ({@link #setPosition(double, double)}); none for an
+     * empty frame of a frame sheet.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @throws IllegalArgumentException If the buffer is {@code null}.
@@ -597,7 +626,8 @@ public final class Sprite
 
     /**
      * Adds the render command of the sprite at a position computed for the frame, for example interpolated between
-     * two steps or converted from the world by the camera, without changing the sprite.
+     * two steps or converted from the world by the camera, without changing the sprite; none for an empty frame of a
+     * frame sheet.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param x The horizontal position of the pivot in logical-frame pixels, relative to the viewport (finite).
@@ -609,15 +639,19 @@ public final class Sprite
     {
         ImageCache.checkNotNull(commands, "Commands");
         checkFinite(NAME_POSITION, x, y);
+        final int texture = image.getTexture();
         final int normal = normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
-        commands.add(image.getTexture(), sourceX, sourceY, width, height)
-                .position((float) x, (float) y)
-                .scale((float) scaleX, (float) scaleY)
-                .rotation((float) rotation)
-                .pivot((float) pivotX, (float) pivotY)
-                .tint(tint)
-                .alpha((float) alpha)
-                .layer(layer)
-                .normalMap(normal);
+        if (sourceWidth > 0 && sourceHeight > 0)
+        {
+            commands.add(texture, sourceX, sourceY, sourceWidth, sourceHeight)
+                    .position((float) x, (float) y)
+                    .scale((float) scaleX, (float) scaleY)
+                    .rotation((float) rotation)
+                    .pivot((float) (pivotX - offsetX), (float) (pivotY - offsetY))
+                    .tint(tint)
+                    .alpha((float) alpha)
+                    .layer(layer)
+                    .normalMap(normal);
+        }
     }
 }
