@@ -21,6 +21,7 @@ import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.MenuRow;
 
 /**
  * The options of the menu: the value of each one, what changing it does, and what activating it does. A value option
@@ -28,7 +29,7 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
  * option waits for the next key pressed. The label of an option is the text of its key in the language of the player
  * (ADR-0204).
  */
-enum Option
+enum Option implements MenuRow<Game>
 {
     /** Number of players. */
     PLAYERS("option.players", game -> Settings.number(game.getSettings().getPlayers()),
@@ -219,7 +220,8 @@ enum Option
      * @param game The game.
      * @return The label.
      */
-    String getLabel(Game game)
+    @Override
+    public String getLabel(Game game)
     {
         return game.getStrings().get(label);
     }
@@ -229,7 +231,8 @@ enum Option
      *
      * @return {@code true} for a value option, {@code false} for an action or a key.
      */
-    boolean hasValue()
+    @Override
+    public boolean hasValue()
     {
         return change != null;
     }
@@ -259,7 +262,8 @@ enum Option
      *
      * @return {@code true} for a key.
      */
-    boolean isKey()
+    @Override
+    public boolean isKey()
     {
         return slot != NO_SLOT;
     }
@@ -270,7 +274,8 @@ enum Option
      * @param game The game.
      * @return The value, the label of the key of a key option, empty for an action.
      */
-    String getValue(Game game)
+    @Override
+    public String getValue(Game game)
     {
         final String shown;
         if (isKey())
@@ -327,7 +332,8 @@ enum Option
      * @param game The game.
      * @return {@code true} if active.
      */
-    boolean isActive(Game game)
+    @Override
+    public boolean isActive(Game game)
     {
         final boolean resolution = this != RESOLUTION || game.getDisplay().hasResolution();
         return resolution && (!isCrtParameter() || game.getDisplay().isCrtOn());
@@ -349,7 +355,8 @@ enum Option
      * @param game The game.
      * @return {@code false} for the CRT when it is not offered.
      */
-    boolean isAvailable(Game game)
+    @Override
+    public boolean isAvailable(Game game)
     {
         return this != CRT || game.getDisplay().hasCrt();
     }

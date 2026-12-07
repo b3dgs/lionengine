@@ -20,8 +20,10 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuSteps;
 import com.b3dgs.lionengine.showcase.MenuUi;
+import com.b3dgs.lionengine.showcase.MenuWidgets;
 import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
@@ -34,7 +36,7 @@ import com.b3dgs.lionengine.ui.Widget;
  * The arrows choose an option and change its value, a held arrow repeats, {@code ENTER} activates it, {@code ESCAPE}
  * goes back to the previous page or quits from the main page; the mouse chooses the option under the pointer and a
  * click activates it. A key option waits for the next key pressed ({@code ESCAPE} cancels). An option that does not
- * apply is dimmed and skipped. The options are the widgets of a {@code ui} screen ({@link MenuPages}), made when the
+ * apply is dimmed and skipped. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made when the
  * menu is entered. Display and volume changes apply at once.
  * </p>
  */
@@ -59,6 +61,8 @@ final class MenuScene implements Scene, UiListener
     private static final String HELP = "menu.help";
     /** Key of the help line while a key is captured, the label of the key option its argument. */
     private static final String CAPTURE = "menu.capture";
+    /** Where the options are put. */
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 86, 22, 150, 490);
     /** Scale of the title. */
     private static final int TITLE_SCALE = 5;
     /** Top of the title. */
@@ -85,7 +89,7 @@ final class MenuScene implements Scene, UiListener
     /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
     private UiScreen screen;
     /** The widgets of the pages. */
-    private MenuPages pages;
+    private MenuWidgets<Game, Option> pages;
     /** Page shown. */
     private Page shown = Page.MAIN;
     /** Help line while a key is captured, built when the capture starts. */
@@ -119,7 +123,7 @@ final class MenuScene implements Scene, UiListener
     void open(Page next)
     {
         game.saveSettings();
-        screen.open(pages.get(next));
+        screen.open(pages.get(next.ordinal()));
         shown = next;
     }
 
@@ -136,7 +140,7 @@ final class MenuScene implements Scene, UiListener
         else
         {
             screen.closePage();
-            shown = pages.getPage(screen.getPage());
+            shown = Page.of(pages.getIndex(screen.getPage()));
         }
     }
 
@@ -165,13 +169,14 @@ final class MenuScene implements Scene, UiListener
     @Override
     public void enter()
     {
-        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), MenuPages.SCALE, FOAM, DIM, CORAL),
+        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), LAYOUT.scale(), FOAM, DIM, CORAL),
                               game.getAssets().getCache(),
                               game.getTextures());
-        pages = new MenuPages(game, screen, this);
+        pages = new MenuWidgets<>(game, screen, LAYOUT, LAYOUT.getTop(game.getAssets().getFont()), Page.getRows(),
+                                  this::isWaiting);
         screen.setListener(this);
         shown = Page.MAIN;
-        pages.openMain(screen, Option.PLAY);
+        pages.open(screen, Page.MAIN.ordinal(), Option.PLAY);
     }
 
     @Override
@@ -186,7 +191,7 @@ final class MenuScene implements Scene, UiListener
         else
         {
             pad.update(screen, stepSeconds);
-            final Page now = pages.getPage(screen.getPage());
+            final Page now = Page.of(pages.getIndex(screen.getPage()));
             if (now != shown)
             {
                 game.saveSettings();
@@ -319,7 +324,7 @@ final class MenuScene implements Scene, UiListener
      */
     int size()
     {
-        return pages.size(shown);
+        return pages.size(shown.ordinal());
     }
 
     /**
@@ -330,7 +335,7 @@ final class MenuScene implements Scene, UiListener
      */
     String getLabel(int index)
     {
-        return pages.get(shown, index).getLabel().toString();
+        return pages.get(shown.ordinal(), index).getLabel().toString();
     }
 
     /**
@@ -341,7 +346,7 @@ final class MenuScene implements Scene, UiListener
      */
     String getValue(int index)
     {
-        return pages.get(shown, index).getValueText().toString();
+        return pages.get(shown.ordinal(), index).getValueText().toString();
     }
 
     /**
@@ -352,6 +357,6 @@ final class MenuScene implements Scene, UiListener
      */
     boolean isActive(int index)
     {
-        return pages.get(shown, index).isEnabled();
+        return pages.get(shown.ordinal(), index).isEnabled();
     }
 }
