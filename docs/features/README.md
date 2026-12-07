@@ -60,7 +60,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`ui-widgets.md`](ui-widgets.md): 6 (optional, in progress: Star Moth, Pearl Puff, Fox Hop and Grim Hollow done 2026-12-07, ADR-0225); next: batch 6 (the showcase games on ui: Neon Rally)
+- none: no page has a `next-rank`; the owner chooses the next batch.
 
 <!-- generated:end next-batch -->
 
@@ -99,12 +99,12 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`save-data.md`](save-data.md) | 4 | all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193) | none |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | 4 | 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194) | none; batch 4 moved the one-shot countdowns of five showcase games, the signed and overshoot-carrying ones stay |
 | 5–6 | [`text.md`](text.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0195) | none; the page is done |
-| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222) | 6 (optional, in progress: Star Moth, Pearl Puff, Fox Hop and Grim Hollow done 2026-12-07, ADR-0225); next: batch 6 (the showcase games on ui: Neon Rally) |
+| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222), 6 (2026-12-07, ADR-0225) | none |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |
 | 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210), 6 (2026-12-07, ADR-0210) | none |
-| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | 1 | 2 to 6 (6, the showcase, optional) |
+| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | 2 | 3 to 6 (6, the showcase, optional) |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 2 (2026-12-07, ADR-0215) | none |

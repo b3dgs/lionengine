@@ -1,1 +1,0 @@
-open: | `OQ-223` | Angle range of the `RigidBody` trait: `[0, 360)` as ADR-0016 states for orientations, or `(-180, 180]` as the rigid-bodies feature page writes | Open; batch 2 applies `[0, 360)` (ADR-0016) unless the owner decides otherwise | Before rigid-bodies batch 2 |

@@ -1,0 +1,1 @@
+open: | `OQ-224` | Batch of the definition-file factory `lionengine:rigid-body` of `RigidBody`, named by the rigid-bodies feature page but assigned to no batch | Open; assumption: batch 5, with the codec of `RigidBody` | Rigid-bodies batch 5 |
