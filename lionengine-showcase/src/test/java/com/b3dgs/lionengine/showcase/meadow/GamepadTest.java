@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.meadow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -49,6 +50,8 @@ final class GamepadTest
     private static final long FRAME = 16_666_667L;
     /** Frames per second. */
     private static final int SECOND = 60;
+    /** Frames of a direction held for 0.45 s: it moves at once, and again after 0.4 s. */
+    private static final int HELD = 27;
 
     /** The saves. */
     private final SettingsFixture saves = new SettingsFixture();
@@ -166,6 +169,34 @@ final class GamepadTest
 
         tap(GamepadButton.START);
         assertEquals(0.0, pad.getRumbleLow(), 1E-9);
+    }
+
+    /**
+     * The menu is played with the gamepad: the D-pad chooses an option and changes its value, a held direction repeats,
+     * {@code A} activates and {@code B} goes back.
+     */
+    @Test
+    void testMenu()
+    {
+        final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        assertEquals(0, menu.getChosenRank());
+        tap(GamepadButton.DPAD_DOWN);
+        assertEquals(1, menu.getChosenRank());
+        tap(GamepadButton.A);
+        assertEquals(1, menu.getPage());
+
+        final String lives = menu.getValue(0);
+        tap(GamepadButton.DPAD_RIGHT);
+        assertNotEquals(lives, menu.getValue(0));
+
+        pad.press(GamepadButton.DPAD_DOWN);
+        frames(HELD);
+        pad.release(GamepadButton.DPAD_DOWN);
+        frames(1);
+        assertEquals(2, menu.getChosenRank());
+
+        tap(GamepadButton.B);
+        assertEquals(0, menu.getPage());
     }
 
     /**

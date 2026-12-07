@@ -60,7 +60,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`ui-widgets.md`](ui-widgets.md): 6 (optional, in progress: Star Moth and Pearl Puff done 2026-12-07, ADR-0225); next: batch 6 (the showcase games on ui: Fox Hop, Grim Hollow, Neon Rally)
+- [`ui-widgets.md`](ui-widgets.md): 6 (optional, in progress: Star Moth, Pearl Puff and Fox Hop done 2026-12-07, ADR-0225); next: batch 6 (the showcase games on ui: Grim Hollow, Neon Rally)
 
 <!-- generated:end next-batch -->
 
@@ -99,7 +99,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`save-data.md`](save-data.md) | 4 | all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193) | none |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | 4 | 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194) | none; batch 4 moved the one-shot countdowns of five showcase games, the signed and overshoot-carrying ones stay |
 | 5–6 | [`text.md`](text.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0195) | none; the page is done |
-| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222) | 6 (optional, in progress: Star Moth and Pearl Puff done 2026-12-07, ADR-0225); next: batch 6 (the showcase games on ui: Fox Hop, Grim Hollow, Neon Rally) |
+| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222) | 6 (optional, in progress: Star Moth, Pearl Puff and Fox Hop done 2026-12-07, ADR-0225); next: batch 6 (the showcase games on ui: Grim Hollow, Neon Rally) |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |

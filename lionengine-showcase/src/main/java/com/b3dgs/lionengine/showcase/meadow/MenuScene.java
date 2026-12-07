@@ -17,14 +17,19 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameText;
+import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuInput;
-import com.b3dgs.lionengine.showcase.MenuList;
+import com.b3dgs.lionengine.showcase.MenuSteps;
+import com.b3dgs.lionengine.showcase.MenuUi;
+import com.b3dgs.lionengine.ui.Choice;
+import com.b3dgs.lionengine.ui.UiListener;
+import com.b3dgs.lionengine.ui.UiScreen;
+import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The menu: the title over the meadow, a page of options, a help line, and the fox running from a hedgehog along the
@@ -33,14 +38,15 @@ import com.b3dgs.lionengine.showcase.MenuList;
  * <p>
  * Pages: the main page (play, options, quit), the options (lives, health, display, resolution, music and effects
  * volumes, the rumble, the CRT where the platform offers it, keys), the CRT (on or off and its four parameters) and
- * the keys (run left, run right, jump). The arrows choose an option and change its value,
- * {@code ENTER} activates it, {@code ESCAPE} goes back to the previous page or quits from the main page; the mouse
- * chooses the option under the pointer and a click activates it. A key option waits for the next key pressed
- * ({@code ESCAPE} cancels). The resolution is dimmed and skipped in a full window ({@link MenuList}). Display and
+ * the keys (run left, run right, jump). The arrows or the D-pad choose an option and change its value, a held one
+ * repeats, {@code ENTER} or the button A activates it, {@code ESCAPE} or the button B goes back to the previous page
+ * or quits from the main page; the mouse chooses the option under the pointer and a click activates it. A key option
+ * waits for the next key pressed ({@code ESCAPE} cancels). The resolution is dimmed and skipped in a full window. The
+ * options are the widgets of a {@code ui} screen ({@link MenuPages}), made when the menu is entered. Display and
  * volume changes apply at once.
  * </p>
  */
-final class MenuScene implements Scene, MenuList.Entries
+final class MenuScene implements Scene, UiListener
 {
     /** Orange of the fox, first part of the title. */
     static final int ORANGE = 0xFFFF9A2E;
@@ -82,75 +88,74 @@ final class MenuScene implements Scene, MenuList.Entries
     private static final String HELP = "menu.help";
     /** Key of the help line while a key is captured. */
     private static final String CAPTURE = "menu.capture";
-    /** Value shown while a key is captured. */
-    private static final String WAITING = "...";
     /** Scale of the title. */
     private static final int TITLE_SCALE = 6;
     /** Top of the title. */
     private static final int TITLE_Y = 14;
     /** Top of the heading. */
     private static final int HEADING_Y = 82;
-    /** Top of the first option. */
-    private static final int FIRST_Y = 104;
-    /** Height of an option row. */
-    private static final int ROW = 22;
-    /** Left edge of the labels. */
-    private static final int LABEL_X = 170;
-    /** Right edge of the values. */
-    private static final int VALUE_X = 470;
     /** Top of the help line. */
     private static final int HELP_Y = 340;
     /** Color of an option that does not apply. */
     private static final int DIM = 0xFF8AA0B0;
     /** Scroll of the background in the menu, in pixels per second. */
     private static final double SCROLL = 30.0;
+    /** Layer of the fills of the options, under their texts on the text layer. */
+    private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
 
     /** The game. */
     private final Game game;
-    /** Options on screen. */
-    private final MenuList list;
-    /** The resolution option, not active in a full window. */
-    private final Option resolution;
-    /** The parameters of the CRT, not active while it is off. */
-    private final Option[] parameters = new Option[CRT_PARAMETERS];
+    /** The input of the screen. */
+    private final MenuUi pad;
     /** Options of each page. */
-    private Option[][] pages;
-    /** Whether the pages were built with the CRT, which the launcher offers after the creation of the game. */
-    private boolean withCrt;
+    private final Option[][] rows;
+    /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
+    private UiScreen screen;
+    /** The widgets of the pages. */
+    private MenuPages pages;
     /** Page shown. */
     private int page = MAIN;
 
     /**
-     * Creates the menu.
+     * Creates the menu, on its main page once it is entered.
      *
      * @param game The game.
      */
     MenuScene(Game game)
     {
+        super();
+
         this.game = game;
-        list = new MenuList(game.getText(), FIRST_Y, ROW, LABEL_X, VALUE_X);
-        list.setColors(CREAM, DIM, GREEN);
-        resolution = Option.value("option.resolution", g -> g.getDisplay().getResolutionLabel(g.getStrings()),
-                                  (g, step) -> g.getDisplay().cycleResolution(step));
-        buildPages();
+        pad = new MenuUi(game.getControls().getInput(),
+                         new MenuActions(Controls.UP,
+                                         Controls.DOWN,
+                                         Controls.LEFT,
+                                         Controls.RIGHT,
+                                         Controls.CONFIRM,
+                                         Controls.BACK,
+                                         Controls.CLICK));
+        rows = buildPages();
     }
 
     /**
-     * Builds the options of every page: the options page lists the CRT, and the CRT page exists, only when the
-     * platform offers the CRT.
+     * Builds the options of every page: the CRT row of the options page and its page are offered only where the
+     * platform has the CRT, which the launcher can offer after the creation of the game.
+     *
+     * @return The options of each page.
      */
-    private void buildPages()
+    private Option[][] buildPages()
     {
-        withCrt = game.getDisplay().hasCrt();
         final Option back = Option.action("option.back", MenuScene::back);
-        final List<Option> options = new ArrayList<>(List.of(
+        final List<Option> list = new ArrayList<>(List.of(
             Option.value("option.lives", g -> Settings.number(g.getSettings().getLives()),
                          (g, step) -> g.getSettings().cycleLives(step)),
             Option.value("option.health", g -> Settings.number(g.getSettings().getHealth()),
                          (g, step) -> g.getSettings().cycleHealth(step)),
             Option.value("option.display", g -> g.getDisplay().getScreenLabel(g.getStrings()),
                          (g, step) -> g.getDisplay().cycleScreen(step)),
-            resolution,
+            Option.value("option.resolution", g -> g.getDisplay().getResolutionLabel(g.getStrings()),
+                         (g, step) -> g.getDisplay().cycleResolution(step))
+                  .appliesWhen(g -> g.getDisplay().hasResolution()),
             Option.value("option.music", g -> Settings.number(g.getSettings().getMusic()), (g, step) ->
             {
                 g.getSettings().cycleMusic(step);
@@ -165,24 +170,21 @@ final class MenuScene implements Scene, MenuList.Entries
             {
                 g.getSettings().toggleRumble();
                 g.applyRumble();
-            })));
-        if (withCrt)
-        {
-            options.add(Option.action(CRT_LABEL, menu -> menu.open(CRT)));
-        }
-        options.add(Option.value("option.language",
-                                 g -> g.getStrings().getLanguage().getLabel(),
-                                 (g, step) -> g.getStrings().cycle(step)));
-        options.add(Option.action(KEYS_LABEL, menu -> menu.open(KEYS)));
-        options.add(back);
-        pages = new Option[][]
+            }),
+            Option.action(CRT_LABEL, menu -> menu.open(CRT)).offeredWhen(g -> g.getDisplay().hasCrt()),
+            Option.value("option.language",
+                         g -> g.getStrings().getLanguage().getLabel(),
+                         (g, step) -> g.getStrings().cycle(step)),
+            Option.action(KEYS_LABEL, menu -> menu.open(KEYS)),
+            back));
+        return new Option[][]
         {
             {
                 Option.action("option.play", menu -> game.showMatch()),
                 Option.action(OPTIONS_LABEL, menu -> menu.open(OPTIONS)),
                 Option.action("option.quit", menu -> game.quit())
             },
-            options.toArray(new Option[0]),
+            list.toArray(new Option[0]),
             {
                 Option.key("option.run_left", Settings.LEFT),
                 Option.key("option.run_right", Settings.RIGHT),
@@ -199,27 +201,22 @@ final class MenuScene implements Scene, MenuList.Entries
      * @param back The option going back.
      * @return The options.
      */
-    private Option[] crtPage(Option back)
+    private static Option[] crtPage(Option back)
     {
-        parameters[DisplayOptions.CRT_SCANLINE] = parameter("option.scanlines", DisplayOptions.CRT_SCANLINE);
-        parameters[DisplayOptions.CRT_MASK] = parameter("option.mask", DisplayOptions.CRT_MASK);
-        parameters[DisplayOptions.CRT_CURVATURE] = parameter("option.curvature", DisplayOptions.CRT_CURVATURE);
-        parameters[DisplayOptions.CRT_VIGNETTE] = parameter("option.vignette", DisplayOptions.CRT_VIGNETTE);
-        return new Option[]
-        {
-            Option.value("option.enabled",
-                         g -> g.getDisplay().getCrtLabel(g.getStrings()),
-                         (g, step) -> g.getDisplay().toggleCrt()),
-            parameters[DisplayOptions.CRT_SCANLINE],
-            parameters[DisplayOptions.CRT_MASK],
-            parameters[DisplayOptions.CRT_CURVATURE],
-            parameters[DisplayOptions.CRT_VIGNETTE],
-            back
-        };
+        final Option[] crt = new Option[CRT_PARAMETERS + 2];
+        crt[0] = Option.value("option.enabled",
+                              g -> g.getDisplay().getCrtLabel(g.getStrings()),
+                              (g, step) -> g.getDisplay().toggleCrt());
+        crt[1 + DisplayOptions.CRT_SCANLINE] = parameter("option.scanlines", DisplayOptions.CRT_SCANLINE);
+        crt[1 + DisplayOptions.CRT_MASK] = parameter("option.mask", DisplayOptions.CRT_MASK);
+        crt[1 + DisplayOptions.CRT_CURVATURE] = parameter("option.curvature", DisplayOptions.CRT_CURVATURE);
+        crt[1 + DisplayOptions.CRT_VIGNETTE] = parameter("option.vignette", DisplayOptions.CRT_VIGNETTE);
+        crt[CRT_PARAMETERS + 1] = back;
+        return crt;
     }
 
     /**
-     * Creates the option of a parameter of the CRT.
+     * Creates the option of a parameter of the CRT, which applies while the CRT is on.
      *
      * @param label The key of the text of the label.
      * @param parameter The parameter, as {@link DisplayOptions#CRT_SCANLINE}.
@@ -227,8 +224,10 @@ final class MenuScene implements Scene, MenuList.Entries
      */
     private static Option parameter(String label, int parameter)
     {
-        return Option.value(label, g -> g.getDisplay().getCrtParameterLabel(parameter),
-                            (g, step) -> g.getDisplay().cycleCrtParameter(parameter, step));
+        return Option.value(label,
+                            g -> g.getDisplay().getCrtParameterLabel(parameter),
+                            (g, step) -> g.getDisplay().cycleCrtParameter(parameter, step))
+                     .appliesWhen(g -> g.getDisplay().isCrtOn());
     }
 
     /**
@@ -239,8 +238,8 @@ final class MenuScene implements Scene, MenuList.Entries
     private void open(int next)
     {
         game.saveSettings();
+        screen.open(pages.get(next));
         page = next;
-        list.setSelected(0);
     }
 
     /**
@@ -255,58 +254,72 @@ final class MenuScene implements Scene, MenuList.Entries
         }
         else
         {
-            final int opener = getOpener();
-            page = page == KEYS || page == CRT ? OPTIONS : MAIN;
-            list.setSelected(opener);
+            screen.closePage();
+            page = pages.getIndex(screen.getPage());
         }
     }
 
     /**
-     * Returns the index, on the parent page, of the option that opened the page shown.
+     * Returns the option the choice is on.
      *
-     * @return The index.
-     */
-    private int getOpener()
-    {
-        final int opener;
-        final int last = pages[OPTIONS].length - 1;
-        if (page == KEYS)
-        {
-            opener = last - 1;
-        }
-        else
-        {
-            opener = page == CRT ? last - 2 : 1;
-        }
-        return opener;
-    }
-
-    /**
-     * Returns the option chosen.
-     *
-     * @return The option.
+     * @return The option, {@code null} while the menu is not entered or shows no page.
      */
     private Option getChosen()
     {
-        return pages[page][list.getSelected()];
+        return pages == null ? null : pages.getOption(getFocus());
+    }
+
+    /**
+     * Returns the widget the choice is on.
+     *
+     * @return The widget, {@code null} while the menu is not entered or shows no page.
+     */
+    private Widget getFocus()
+    {
+        Widget focus = null;
+        if (screen != null)
+        {
+            final com.b3dgs.lionengine.ui.Page top = screen.getPage();
+            if (top != null)
+            {
+                focus = top.getFocus();
+            }
+        }
+        return focus;
+    }
+
+    /**
+     * Tells whether a key option waits for the next key pressed: it is the one chosen, while a key is captured.
+     *
+     * @param option The option.
+     * @return {@code true} if it shows {@code ...}.
+     */
+    boolean isWaiting(Option option)
+    {
+        return option.isKey() && game.getControls().getInput().isCapturing() && option.equals(getChosen());
     }
 
     @Override
     public void enter()
     {
-        if (game.getDisplay().hasCrt() != withCrt)
-        {
-            buildPages();
-        }
+        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), MenuPages.SCALE, CREAM, DIM, GREEN),
+                              game.getAssets().getCache(),
+                              game.getTextures());
+        pages = new MenuPages(game, screen, this, rows);
+        screen.setListener(this);
+        page = MAIN;
+        screen.open(pages.get(MAIN));
     }
 
     @Override
     public void update(double stepSeconds)
     {
+        pages.refresh();
         final MenuInput input = game.getControls().getInput();
         if (input.isCapturing())
         {
-            if (input.capture(game.getSettings().getKeys(), getChosen().slot()))
+            final Option chosen = getChosen();
+            if (chosen != null && input.capture(game.getSettings().getKeys(), chosen.slot()))
             {
                 game.getControls().apply(game.getSettings());
                 game.getSounds().playMenu();
@@ -314,69 +327,28 @@ final class MenuScene implements Scene, MenuList.Entries
         }
         else
         {
-            if (list.hover(input, this))
+            pad.update(screen, stepSeconds);
+            final int now = pages.getIndex(screen.getPage());
+            if (now != page)
             {
+                game.saveSettings();
                 game.getSounds().playMenu();
-            }
-            if (navigate(input))
-            {
-                game.getSounds().playMenu();
+                page = now;
             }
         }
     }
 
-    /**
-     * Applies the menu actions of this step.
-     *
-     * @param input The input.
-     * @return {@code true} if an action was taken.
-     */
-    private boolean navigate(MenuInput input)
+    @Override
+    public void onFocused(Widget widget)
     {
-        boolean acted = true;
-        if (input.wasPressed(Controls.UP) || input.wasPressed(Controls.DOWN))
-        {
-            list.move(this, input.wasPressed(Controls.UP) ? -1 : 1);
-        }
-        else if (input.wasPressed(Controls.LEFT) || input.wasPressed(Controls.RIGHT))
-        {
-            change(input.wasPressed(Controls.LEFT) ? -1 : 1);
-        }
-        else if (input.wasPressed(Controls.CONFIRM) || list.isClicked(input, this, Controls.CLICK))
-        {
-            activate();
-        }
-        else if (input.wasPressed(Controls.BACK))
-        {
-            back();
-        }
-        else
-        {
-            acted = false;
-        }
-        return acted;
+        game.getSounds().playMenu();
     }
 
-    /**
-     * Changes the value of the option chosen; an action or a key does nothing.
-     *
-     * @param step {@code 1} for the next value, {@code -1} for the previous one.
-     */
-    private void change(int step)
+    @Override
+    public void onActivated(Widget widget)
     {
-        final Option option = getChosen();
-        if (option.change() != null)
-        {
-            option.change().accept(game, step);
-        }
-    }
-
-    /**
-     * Activates the option chosen: an action acts, a key waits for the next key pressed, a value goes to the next one.
-     */
-    private void activate()
-    {
-        final Option option = getChosen();
+        game.getSounds().playMenu();
+        final Option option = pages.getOption(widget);
         if (option.action() != null)
         {
             option.action().accept(this);
@@ -385,10 +357,21 @@ final class MenuScene implements Scene, MenuList.Entries
         {
             game.getControls().getInput().startCapture();
         }
-        else
-        {
-            change(1);
-        }
+    }
+
+    @Override
+    public void onChanged(Widget widget)
+    {
+        game.getSounds().playMenu();
+        final Option option = pages.getOption(widget);
+        final int step = MenuSteps.take((Choice) widget);
+        option.change().accept(game, pad.isActivation() ? 1 : step);
+    }
+
+    @Override
+    public void onBack(com.b3dgs.lionengine.ui.Page shown)
+    {
+        back();
     }
 
     @Override
@@ -401,49 +384,11 @@ final class MenuScene implements Scene, MenuList.Entries
         final GameText text = game.getText();
         text.drawTitle(TITLE_START, TITLE_END, Game.WIDTH / 2.0, TITLE_Y, TITLE_SCALE, ORANGE, GREEN);
         text.drawCentered(game.getStrings().get(HEADINGS[page]), Game.WIDTH / 2.0, HEADING_Y, 1, WHITE);
-        list.render(this);
+        screen.render(game.getCommands(), MENU_LAYER);
         final boolean capturing = game.getControls().getInput().isCapturing();
         final String help = page == MAIN ? HELP_MAIN : HELP;
         final String shown = game.getStrings().get(capturing ? CAPTURE : help);
         text.drawCentered(shown, Game.WIDTH / 2.0, HELP_Y, 1, capturing ? ORANGE : CREAM);
-    }
-
-    @Override
-    public int size()
-    {
-        return pages[page].length;
-    }
-
-    @Override
-    public String getLabel(int index)
-    {
-        return game.getStrings().get(pages[page][index].label());
-    }
-
-    @Override
-    public String getValue(int index)
-    {
-        final Option option = pages[page][index];
-        final String shown;
-        if (option.isKey())
-        {
-            final boolean waiting = index == list.getSelected() && game.getControls().getInput().isCapturing();
-            shown = waiting ? WAITING : game.getSettings().getKeys().getLabel(option.slot());
-        }
-        else
-        {
-            shown = option.value() == null ? "" : option.value().apply(game);
-        }
-        return shown;
-    }
-
-    @Override
-    public boolean isActive(int index)
-    {
-        final Option option = pages[page][index];
-        final boolean parameter = Arrays.asList(parameters).contains(option);
-        final boolean shown = option != resolution || game.getDisplay().hasResolution();
-        return shown && (!parameter || game.getDisplay().isCrtOn());
     }
 
     @Override
@@ -455,7 +400,11 @@ final class MenuScene implements Scene, MenuList.Entries
     @Override
     public void dispose()
     {
-        // Nothing to release.
+        if (screen != null)
+        {
+            screen.close();
+            screen = null;
+        }
     }
 
     /**
@@ -466,5 +415,56 @@ final class MenuScene implements Scene, MenuList.Entries
     int getPage()
     {
         return page;
+    }
+
+    /**
+     * Returns the number of options shown, for the tests.
+     *
+     * @return The number of options of the page on screen.
+     */
+    int size()
+    {
+        return pages.size(page);
+    }
+
+    /**
+     * Returns the rank of the option the choice is on, for the tests.
+     *
+     * @return The rank among the options shown, {@code -1} for none.
+     */
+    int getChosenRank()
+    {
+        final Widget chosen = getFocus();
+        int rank = -1;
+        for (int i = 0; i < size(); i++)
+        {
+            if (pages.get(page, i) == chosen)
+            {
+                rank = i;
+            }
+        }
+        return rank;
+    }
+
+    /**
+     * Returns the label of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The label, in the language of the player.
+     */
+    String getLabel(int index)
+    {
+        return pages.get(page, index).getLabel().toString();
+    }
+
+    /**
+     * Returns the value of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The value, empty for an option that only acts.
+     */
+    String getValue(int index)
+    {
+        return pages.get(page, index).getValueText().toString();
     }
 }
