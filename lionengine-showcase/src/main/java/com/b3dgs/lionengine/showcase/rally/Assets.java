@@ -94,6 +94,8 @@ final class Assets
 
     /** Flash of the screen. */
     private final ScreenFlash flash;
+    /** Image cache of the game, owned by the thread that loaded it. */
+    private final ImageCache cache;
     /** Sheets of the game. */
     private final SheetGroup sheets;
     /** Background. */
@@ -117,7 +119,7 @@ final class Assets
      */
     Assets(Resources resources, TextureStore textures)
     {
-        final ImageCache cache = new ImageCache(resources, textures);
+        cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
@@ -168,6 +170,16 @@ final class Assets
     ScreenFlash getFlash()
     {
         return flash;
+    }
+
+    /**
+     * Returns the image cache, for the screens of the menus created with the assets.
+     *
+     * @return The image cache.
+     */
+    ImageCache getCache()
+    {
+        return cache;
     }
 
     /**

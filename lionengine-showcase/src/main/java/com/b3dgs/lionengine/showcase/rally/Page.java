@@ -89,6 +89,16 @@ enum Page
     }
 
     /**
+     * Returns every option of the page, in their order on screen, the platform offering them or not.
+     *
+     * @return The options.
+     */
+    MenuOption[] getAll()
+    {
+        return options.clone();
+    }
+
+    /**
      * Returns the options the platform offers, in their order on screen.
      *
      * @param game The game.

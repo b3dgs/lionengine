@@ -303,16 +303,24 @@ final class GamepadGameTest
     @Test
     void testCrtPage()
     {
-        final MenuScene menu = new MenuScene(game);
+        final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         menu.open(Page.OPTIONS);
+        frames(1);
         final int without = menu.size();
         game.enableCrt();
-        menu.open(Page.OPTIONS);
+        frames(1);
 
         assertEquals(without + 1, menu.size());
         final int crt = Arrays.asList(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.CRT);
         assertEquals(Arrays.asList(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.RESOLUTION) + 1, crt);
         assertEquals("CRT", menu.getLabel(crt));
+        pads.get(0).connect();
+        frames(1);
+        for (int i = 0; i < crt && menu.getSelected() != MenuOption.CRT; i++)
+        {
+            tap(pads.get(0), GamepadButton.DPAD_DOWN);
+        }
+        assertEquals(MenuOption.CRT, menu.getSelected());
 
         MenuOption.CRT.activate(game, menu);
         assertEquals(Page.CRT, menu.getPage());
@@ -321,6 +329,7 @@ final class GamepadGameTest
         assertEquals("VIGNETTE", menu.getLabel(4));
         assertFalse(menu.isActive(1));
         MenuOption.ENABLED.activate(game, menu);
+        frames(1);
         assertTrue(menu.isActive(1));
 
         menu.back();
@@ -330,13 +339,15 @@ final class GamepadGameTest
 
     /**
      * The menu of a game created before {@code enableCrt}, as the launcher does it, lists the CRT on its options page
-     * once it is entered again, and keeps its page and its choice.
+     * once it is entered again; it starts on its main page again, its choice on play (the only way out of the menu is
+     * the play option of its main page).
      */
     @Test
     void testMenuListsCrtAfterEnableCrt()
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         menu.open(Page.OPTIONS);
+        frames(1);
         final int without = menu.size();
 
         game.enableCrt();
@@ -346,7 +357,10 @@ final class GamepadGameTest
         frames(2);
 
         final MenuScene again = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        assertEquals(Page.OPTIONS, again.getPage());
+        assertEquals(Page.MAIN, again.getPage());
+        assertEquals(MenuOption.PLAY, again.getSelected());
+        again.open(Page.OPTIONS);
+        frames(1);
         assertEquals(without + 1, again.size());
         assertEquals(MenuOption.SPEED, again.getSelected());
     }
