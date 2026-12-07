@@ -26,12 +26,14 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
 import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SlopeQuery;
 
 /**
  * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose shapes
  * overlap and reports the pairs that start and stop overlapping, and casts rays against them (REQ-STD-005,
- * REQ-STD-008, REQ-STD-010, REQ-STD-011, REQ-MAP-008, REQ-MAP-009, REQ-STD-012, REQ-STD-014, REQ-STD-015, ADR-0011,
- * ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132, ADR-0136, ADR-0210).
+ * REQ-STD-008, REQ-STD-010, REQ-STD-011, REQ-MAP-008, REQ-MAP-009, REQ-STD-012, REQ-STD-014, REQ-STD-015,
+ * REQ-STD-018, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132, ADR-0136, ADR-0210,
+ * ADR-0263).
  *
  * <p>
  * Tiles (ADR-0083): a system created with the storages of {@link Movable} and {@link Jumpable} pushes objects out of
@@ -51,7 +53,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <li>an axis without displacement has no pass; a velocity component pointing into a shape that stopped the object is
  * set to {@code 0};</li>
  * <li>the {@link Jumpable} of the object, if it has one, is grounded if and only if the Y pass pushed it up (a contact
- * below); with no shape query and no platform query, the flags are not written;</li>
+ * below); with no shape, platform or slope query, the flags are not written;</li>
  * <li>each pass that stopped the object reports the side and the shape to the {@link TileContactListener}s
  * ({@link #addTileContactListener(TileContactListener)}, ADR-0136), synchronously.</li>
  * </ol>
@@ -63,6 +65,38 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * bottom of the box at the previous position: the object lands on it, is grounded and stands on it while gravity pulls
  * it. Otherwise a platform is passable: on X, moving up, and for an object already lower than its top, so an object
  * jumps through it from below, walks through it from the sides and lands on it from above.
+ * </p>
+ *
+ * <p>
+ * Slopes (REQ-STD-018, ADR-0229 decision 3, ADR-0263): the system also takes a {@link SlopeQuery} of floor slopes
+ * ({@link #setSlopeQuery(SlopeQuery)}, none by default; for a tile map, {@code map::querySlopes}). An object meets a
+ * slope by its point, the middle of the bottom of its box, at an X inside the box of the slope, edges included, and
+ * only from above: its point at the vertical reference must be at or above the surface at its end X, less its
+ * horizontal move of the step (the rise of 45 degrees, the steepest slope) and {@code 1e-6} m. A slope never stops an
+ * object on X and never from below: it walks through its high end from the side and jumps through it from under it.
+ * In the Y pass, among the slopes its box at the end position overlaps:
+ * </p>
+ * <ol>
+ * <li>landing and climbing: an object whose point ends under such a surface is put on it, moving down or up (a path
+ * shallower than the slope meets it from above), its downward velocity set to {@code 0}, grounded, the contact below
+ * reported with the box of the slope;</li>
+ * <li>descending: an object grounded at the previous step (the flag of its {@link Jumpable}) and not moving up whose
+ * point ends over such a surface by at most half the width of its box plus its horizontal move plus {@code 1e-6} m is
+ * put on it too, its box stopped on the way by a solid shape, an object or a platform; an object without
+ * {@link Jumpable} only lands;</li>
+ * <li>the object ends on the highest of its floors: the solid tops, the platform tops and the surface;</li>
+ * <li>stepping: in the X pass, an object grounded at the previous step whose point stood on a slope (within
+ * {@code 1e-6} m) is not stopped by a solid shape whose top is at most half the width of its box plus its horizontal
+ * move plus {@code 1e-6} m above its bottom there: it steps onto it in the Y pass, as at the top of a slope.</li>
+ * </ol>
+ *
+ * <p>
+ * A grounded object without vertical displacement has a Y pass when slopes are set, so it climbs and descends them
+ * without gravity. A pushable pushed on X follows the slope under its point at its new X by the same rules; solid and
+ * platform objects are never moved by a slope. A swept object not grounded at the previous step also casts its point
+ * along its path against the surfaces, met from above only (at most one slope contact, a contact below); a swept object
+ * then ends on the slopes by the Y pass of its end position, grounded at the previous step if it was or if its sweep
+ * met a floor.
  * </p>
  *
  * <p>
@@ -459,6 +493,32 @@ public final class CollisionSystem implements GameSystem
     public void setPlatformQuery(ShapeQuery platforms)
     {
         checkTiles().setPlatformQuery(platforms);
+    }
+
+    /**
+     * Returns the floor slopes the objects land on, climb and descend (REQ-STD-018, ADR-0263).
+     *
+     * @return The slope query, {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public SlopeQuery getSlopeQuery()
+    {
+        return checkTiles().getSlopeQuery();
+    }
+
+    /**
+     * Sets the floor slopes the objects land on, climb and descend, for example {@code map::querySlopes} of the map of
+     * a new level (REQ-STD-018, ADR-0263); used from the next step of the system. A slope holds an object meeting its
+     * surface from above only: it never stops it on X or from below.
+     *
+     * @param slopes The slope query, kept; {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void setSlopeQuery(SlopeQuery slopes)
+    {
+        checkTiles().setSlopeQuery(slopes);
     }
 
     /**
