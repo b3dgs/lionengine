@@ -24,8 +24,10 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuSteps;
 import com.b3dgs.lionengine.showcase.MenuUi;
+import com.b3dgs.lionengine.showcase.MenuWidgets;
 import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
@@ -42,7 +44,7 @@ import com.b3dgs.lionengine.ui.Widget;
  * repeats, {@code ENTER} or the button A activates it, {@code ESCAPE} or the button B goes back to the previous page
  * or quits from the main page; the mouse chooses the option under the pointer and a click activates it. A key option
  * waits for the next key pressed ({@code ESCAPE} cancels). The resolution is dimmed and skipped in a full window. The
- * options are the widgets of a {@code ui} screen ({@link MenuPages}), made when the menu is entered. Display and
+ * options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered. Display and
  * volume changes apply at once.
  * </p>
  */
@@ -88,6 +90,8 @@ final class MenuScene implements Scene, UiListener
     private static final String HELP = "menu.help";
     /** Key of the help line while a key is captured. */
     private static final String CAPTURE = "menu.capture";
+    /** Where the options are put. */
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 22, 170, 470);
     /** Scale of the title. */
     private static final int TITLE_SCALE = 6;
     /** Top of the title. */
@@ -112,7 +116,7 @@ final class MenuScene implements Scene, UiListener
     /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
     private UiScreen screen;
     /** The widgets of the pages. */
-    private MenuPages pages;
+    private MenuWidgets<Game, Option> pages;
     /** Page shown. */
     private int page = MAIN;
 
@@ -302,10 +306,11 @@ final class MenuScene implements Scene, UiListener
     @Override
     public void enter()
     {
-        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), MenuPages.SCALE, CREAM, DIM, GREEN),
+        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), LAYOUT.scale(), CREAM, DIM, GREEN),
                               game.getAssets().getCache(),
                               game.getTextures());
-        pages = new MenuPages(game, screen, this, rows);
+        pages = new MenuWidgets<>(game, screen, LAYOUT, LAYOUT.getTop(game.getAssets().getFont()), rows,
+                                  this::isWaiting);
         screen.setListener(this);
         page = MAIN;
         screen.open(pages.get(MAIN));

@@ -23,13 +23,14 @@ import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.MenuRow;
 
 /**
  * The options of the menu, gathered in {@link Page}s: the value of each one, what changing it does, what activating it
  * does, and when it applies. The label of an option is the text of the key {@code option.} and its name in small
  * letters, such as {@code option.play}, in the language of the player (ADR-0204).
  */
-enum MenuOption
+enum MenuOption implements MenuRow<Game>
 {
     /** Starts a match. */
     PLAY((c, m) -> c.showMatch()),
@@ -213,7 +214,8 @@ enum MenuOption
      *
      * @return {@code true} for a value option, {@code false} for an action or a key.
      */
-    boolean hasValue()
+    @Override
+    public boolean hasValue()
     {
         return change != null;
     }
@@ -234,7 +236,8 @@ enum MenuOption
      * @param game The game.
      * @return {@code false} for the CRT when it is not offered.
      */
-    boolean isAvailable(Game game)
+    @Override
+    public boolean isAvailable(Game game)
     {
         return available.test(game);
     }
@@ -245,7 +248,8 @@ enum MenuOption
      * @param game The game.
      * @return The label.
      */
-    String getLabel(Game game)
+    @Override
+    public String getLabel(Game game)
     {
         return game.getStrings().get(key);
     }
@@ -256,7 +260,8 @@ enum MenuOption
      * @param game The game.
      * @return The value, the label of the key of a key option, empty for an option that only acts.
      */
-    String getValue(Game game)
+    @Override
+    public String getValue(Game game)
     {
         final String shown;
         if (isKey())
@@ -312,7 +317,8 @@ enum MenuOption
      * @param game The game.
      * @return {@code true} if active.
      */
-    boolean isActive(Game game)
+    @Override
+    public boolean isActive(Game game)
     {
         return active.test(game);
     }
@@ -322,7 +328,8 @@ enum MenuOption
      *
      * @return {@code true} for a key.
      */
-    boolean isKey()
+    @Override
+    public boolean isKey()
     {
         return slot != NO_SLOT;
     }
