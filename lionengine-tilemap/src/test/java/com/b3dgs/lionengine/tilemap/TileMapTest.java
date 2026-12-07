@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -31,6 +33,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
+import com.b3dgs.lionengine.graphics.SheetFrame;
+import com.b3dgs.lionengine.graphics.SheetFrames;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -350,6 +354,22 @@ final class TileMapTest
                                                              () -> new TileMap(group, unknown, WIDTH, HEIGHT));
 
         assertEquals("Tileset not in the sheet group: " + unknown, exception.getMessage());
+        assertLastHandle();
+    }
+
+    /**
+     * A frame sheet is not a tileset: its frames are no grid of tiles (ADR-0237); no handle is acquired on the group.
+     */
+    @Test
+    void testFrameSheetTileset()
+    {
+        final ResourceKey frames = new ResourceKey("tiles/frames");
+        group.add(frames, IMAGE, new SheetFrames(TILE, TILE, List.of(new SheetFrame(0, 0, TILE, TILE))));
+
+        final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                                                () -> new TileMap(group, frames, WIDTH, HEIGHT));
+
+        assertEquals("Frame sheet not a tileset: " + frames, exception.getMessage());
         assertLastHandle();
     }
 

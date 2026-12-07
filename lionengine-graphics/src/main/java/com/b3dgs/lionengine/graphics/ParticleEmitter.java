@@ -66,6 +66,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * at {@link #close()}, so that its particles are squares of their color; one created with a {@link SpriteSheet} draws
  * the cells of the sheet, tinted with the color of each particle by a backend that supports the tint, and owns
  * nothing: the sheet stays owned by its acquirer, and once its image is released the emitter can no longer be drawn.
+ * The frames of a frame sheet (ADR-0237) are drawn trimmed, as by {@link Sprite}: the entry reads the rectangle of the
+ * frame and keeps the picture of the untrimmed frame, its center and its scale from the frame size; an empty frame
+ * adds no entry.
  * </p>
  *
  * <p>
@@ -95,6 +98,16 @@ public final class ParticleEmitter implements AutoCloseable
     private static final String NOT_FINITE = " not finite: ";
     /** Separator of the values of a message. */
     private static final String SEPARATOR = ", ";
+    /** Number of values of a frame in {@link #frames}: left, top, width, height, offset x, offset y. */
+    private static final int STRIDE = 6;
+    /** Index of the width of a frame in its values. */
+    private static final int WIDTH = 2;
+    /** Index of the height of a frame in its values. */
+    private static final int HEIGHT = 3;
+    /** Index of the horizontal offset of a frame in its values. */
+    private static final int OFFSET_X = 4;
+    /** Index of the vertical offset of a frame in its values. */
+    private static final int OFFSET_Y = 5;
 
     /**
      * Checks that a value is not {@code null}.
@@ -109,6 +122,43 @@ public final class ParticleEmitter implements AutoCloseable
         {
             throw new IllegalArgumentException(name + " is null");
         }
+    }
+
+    /**
+     * Returns the source rectangles and offsets of the frames drawn, read once from the sheet, whose cells never
+     * change.
+     *
+     * @param sheet The sheet, {@code null} for the white pixel.
+     * @param first The first frame of the definition.
+     * @param count The number of frames from the first one.
+     * @return The values of the frames, {@link #STRIDE} by frame from the first one.
+     */
+    private static int[] createFrames(SpriteSheet sheet, int first, int count)
+    {
+        final int[] frames;
+        if (sheet == null)
+        {
+            frames = new int[]
+            {
+                0, 0, 1, 1, 0, 0
+            };
+        }
+        else
+        {
+            frames = new int[count * STRIDE];
+            for (int i = 0; i < count; i++)
+            {
+                final int cell = first + i;
+                final int base = i * STRIDE;
+                frames[base] = sheet.getCellX(cell);
+                frames[base + 1] = sheet.getCellY(cell);
+                frames[base + WIDTH] = sheet.getCellWidth(cell);
+                frames[base + HEIGHT] = sheet.getCellHeight(cell);
+                frames[base + OFFSET_X] = sheet.getCellOffsetX(cell);
+                frames[base + OFFSET_Y] = sheet.getCellOffsetY(cell);
+            }
+        }
+        return frames;
     }
 
     /**
@@ -153,6 +203,8 @@ public final class ParticleEmitter implements AutoCloseable
     private final int frameWidth;
     /** Height of a frame, in pixels. */
     private final int frameHeight;
+    /** Source rectangles and offsets of the frames, {@link #STRIDE} values by frame from the first one. */
+    private final int[] frames;
     /** Number of frames, from the first one. */
     private final int frameCount;
     /** State of the particles. */
@@ -246,6 +298,7 @@ public final class ParticleEmitter implements AutoCloseable
         frameWidth = sheet == null ? 1 : sheet.getCellWidth();
         frameHeight = sheet == null ? 1 : sheet.getCellHeight();
         frameCount = definition.getLastFrame() - definition.getFirstFrame() + 1;
+        frames = createFrames(sheet, definition.getFirstFrame(), frameCount);
         pool = new ParticlePool(capacity);
         pixel = textures == null ? 0 : textures.create(1, 1, new int[]
         {
@@ -585,7 +638,7 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
-     * Adds the render command of one particle, unless its size or its opacity is {@code 0}.
+     * Adds the render command of one particle, unless its size or its opacity is {@code 0}, or its frame is empty.
      *
      * @param commands The command buffer.
      * @param texture The texture.
@@ -609,18 +662,19 @@ public final class ParticleEmitter implements AutoCloseable
         final double opacity = Math.clamp(lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased),
                                           0.0,
                                           1.0);
-        if (size > 0.0 && opacity > 0.0)
+        final int base = frameOf(i, life) * STRIDE;
+        final int width = frames[base + WIDTH];
+        final int height = frames[base + HEIGHT];
+        if (size > 0.0 && opacity > 0.0 && width > 0 && height > 0)
         {
-            final int frame = definition.getFirstFrame() + frameOf(i, life);
-            final int sourceX = sheet == null ? 0 : sheet.getCellX(frame);
-            final int sourceY = sheet == null ? 0 : sheet.getCellY(frame);
             final double factor = size * scale / frameWidth;
-            commands.add(texture, sourceX, sourceY, frameWidth, frameHeight)
+            commands.add(texture, frames[base], frames[base + 1], width, height)
                     .position((float) (offsetX + lerp(pool.previousXs[i], pool.xs[i], alpha) * scale),
                               (float) (offsetY - lerp(pool.previousYs[i], pool.ys[i], alpha) * scale))
                     .scale((float) factor, (float) factor)
                     .rotation((float) lerp(pool.previousRotations[i], pool.rotations[i], alpha))
-                    .pivot((float) (frameWidth * HALF), (float) (frameHeight * HALF))
+                    .pivot((float) (frameWidth * HALF - frames[base + OFFSET_X]),
+                           (float) (frameHeight * HALF - frames[base + OFFSET_Y]))
                     .tint(colorOf(eased))
                     .alpha((float) opacity)
                     .layer(layer)

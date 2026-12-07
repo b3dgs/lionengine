@@ -29,7 +29,7 @@ Sprite rendering and animation playback (see [`sprite.md`](sprite.md), [`animate
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Images, sprites and animations); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: pixel buffer, PNG decoder, image cache, sprite sheet, sheet group, sheet loader.
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Images, sprites and animations); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: pixel buffer, PNG decoder, image cache, sprite sheet, sheet group, sheet loader. A sheet is also a list of frames anywhere in its image, trimmed or not (`SheetFrames`, `SheetGroup.add` with frames, the per-cell getters of `SpriteSheet`): [`texture-atlas.md`](texture-atlas.md) batch 2, [ADR-0237](../decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md).
 
 ## Batches (order)
 
