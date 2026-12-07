@@ -16,7 +16,8 @@
  */
 
 /**
- * Standard traits and systems (REQ-STD-001 to REQ-STD-011, ADR-0011, ADR-0034, ADR-0080 to ADR-0085).
+ * Standard traits and systems, and the steering (REQ-STD-001 to REQ-STD-011, REQ-STD-019, ADR-0011, ADR-0034, ADR-0080
+ * to ADR-0085, ADR-0255).
  *
  * <p>
  * Traits are data only, in world units ({@code double} meters, meters per second, seconds; Y up); systems implement
@@ -44,7 +45,11 @@
  * {@link com.b3dgs.lionengine.traits.Jumpable};</li>
  * <li>{@link com.b3dgs.lionengine.traits.Jumpable} (impulse, grounded flag, jump held flag, coyote time, jump buffer,
  * cut factor) and {@link com.b3dgs.lionengine.traits.JumpSystem} (slot 1000), which applies the impulse with the
- * coyote time and the jump buffer and cuts an early-released jump.</li>
+ * coyote time and the jump buffer and cuts an early-released jump;</li>
+ * <li>{@link com.b3dgs.lionengine.traits.Steerer} (maximum acceleration, wander angle, path index) and the helper
+ * {@link com.b3dgs.lionengine.traits.Steering}, which a game system of the decision band (1000 to 2000) uses to seek,
+ * flee, arrive, pursue, evade, wander and follow a path, writing the velocity of a
+ * {@link com.b3dgs.lionengine.traits.Movable}.</li>
  * </ul>
  *
  * <p>
