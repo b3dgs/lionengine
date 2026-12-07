@@ -6,8 +6,8 @@
 - Roadmap phase: after Phase 5, optional (a physics puzzle, a stack that topples, a rope bridge, a vehicle; [`../roadmap.md`](../roadmap.md))
 - Affected modules: `physics` (oriented shapes, contact manifolds, mass properties), new optional module `dynamics`, `traits` (a dynamic body seen as a solid object by the kinematic movers), `multiplayer` (the codec of `RigidBody`, late batch), `examples`, `android/` (device test); optional: `showcase`
 - Requirements: `REQ-PHYS-003` (R1), `REQ-DYN-001` (R2), `REQ-DYN-002` (R3), `REQ-DYN-003` (R4), `REQ-DYN-004` (R5), `REQ-DYN-005` (R6); kept: `REQ-PHYS-001`, `REQ-PHYS-002`, `REQ-DET-001`, `REQ-DET-002`, `REQ-RT-006`, `REQ-PERF-001`
-- Applicable ADRs: [`ADR-0001`](../decisions/0001-technical-baseline-and-conventions.md) and [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Java and Android baseline), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees, counter-clockwise from `+X`), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md) (`physics` on `core` only), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (dependencies), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (box, broad phase, layers and masks), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (kinematic collision, its non-goal amended by ADR-0221); [`ADR-0221`](../decisions/0221-rigid-body-dynamics-module.md) (this feature, ACCEPTED)
-- Open questions involved: `OQ-222` (resolved by ADR-0221)
+- Applicable ADRs: [`ADR-0001`](../decisions/0001-technical-baseline-and-conventions.md) and [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Java and Android baseline), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees, counter-clockwise from `+X`), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md) (`physics` on `core` only), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (dependencies), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (box, broad phase, layers and masks), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (kinematic collision, its non-goal amended by ADR-0221); [`ADR-0221`](../decisions/0221-rigid-body-dynamics-module.md) (this feature, ACCEPTED), [`ADR-0222`](../decisions/0222-rigid-bodies-batch-1-shapes-mass-and-manifolds.md) (batch 1: shapes, mass properties and manifolds)
+- Open questions involved: `OQ-222` (resolved by ADR-0221), `OQ-223` (the angle range of `RigidBody`, open for batch 2)
 
 ## Objective
 
@@ -113,7 +113,8 @@ Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, deg
 
 ## State
 
-- Decided on 2026-12-07: the owner's answers to `OQ-222` (the recommended option of each point), ADR-0221 ACCEPTED, `REQ-PHYS-003` and `REQ-DYN-001` to `REQ-DYN-005` created. No batch done yet; batch 1 comes next.
+- Decided on 2026-12-07: the owner's answers to `OQ-222` (the recommended option of each point), ADR-0221 ACCEPTED, `REQ-PHYS-003` and `REQ-DYN-001` to `REQ-DYN-005` created.
+- Batch 1 done on 2026-12-07 (`REQ-PHYS-003`): `OrientedBox`, `ConvexPolygon`, `MassData` and `ContactManifold` in `physics`, their details in [ADR-0222](../decisions/0222-rigid-bodies-batch-1-shapes-mass-and-manifolds.md); no example yet (`BoxStackExample` comes with batch 2). Open for batch 2: `OQ-223`, the angle range of `RigidBody` (`[0, 360)` by ADR-0016 or `(-180, 180]` as written above). Batch 2 comes next.
 
 ## Acceptance criteria
 
@@ -132,6 +133,6 @@ phase: after 5
 modules: `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase`
 requirements: REQ-PHYS-003, REQ-DYN-*
 batches: 6
-done: none
-remaining: 1 to 6 (6, the showcase, optional)
+done: 1
+remaining: 2 to 6 (6, the showcase, optional)
 -->
