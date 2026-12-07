@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -796,7 +797,89 @@ public final class TileMapTest
                                                 + "\"collision\", \"value\": \"one_way\"}]}]}"));
         final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
         assertTrue(exception.getMessage(),
-                   exception.getMessage().startsWith("Collision neither empty, solid nor one-way: one_way"));
+                   exception.getMessage().startsWith("Collision neither empty, solid, one-way nor slope: one_way"));
+        group.release();
+    }
+
+    /**
+     * Slope tiles: the heights of a tile, the slope query with the world placement, the horizontal flip swapping the
+     * heights, the solid query leaving slopes out, the Tiled properties {@code slope-left} and {@code slope-right} read
+     * and refused (REQ-MAP-014, ADR-0229, ADR-0240).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testSlopes() throws IOException
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, WIDTH, HEIGHT);
+        final Tileset tileset = map.getTileset();
+        tileset.setCollision(0, TileCollision.SOLID);
+        tileset.setSlope(1, 0.0, 0.5);
+        tileset.setSlope(2, 0.5, 1.0);
+        assertThrows(IllegalArgumentException.class, () -> tileset.setCollision(3, TileCollision.SLOPE));
+        assertThrows(IllegalArgumentException.class, () -> tileset.setSlope(3, 0.0, Double.NaN));
+        assertEquals(TileCollision.SLOPE, tileset.getCollision(1));
+        assertEquals(0.5, tileset.getSlopeLeft(2), 0.0);
+        for (int tx = 0; tx < WIDTH; tx++)
+        {
+            map.set(tx, 0, 0);
+        }
+        map.set(1, 1, 1);
+        map.set(2, 1, 2);
+        map.set(3, 1, 2, TileOrientation.FLIP_HORIZONTAL);
+        map.setPlacement(-2.0, 1.0, 0.5);
+        final Slope[] results =
+        {
+            new Slope(), new Slope(), new Slope(), new Slope()
+        };
+        final Box row = new Box(-0.75, 1.75, 2.5, 0.5);
+
+        assertEquals(3, map.querySlopes(row, results));
+        assertEquals(-1.25, results[0].getX(), 0.0);
+        assertEquals(1.75, results[0].getY(), 0.0);
+        assertEquals(0.5, results[0].getWidth(), 0.0);
+        assertEquals(1.625, results[0].getSurfaceY(-1.25), 0.0);
+        assertEquals(1.0, results[2].getLeft(), 0.0);
+        assertEquals(0.5, results[2].getRight(), 0.0);
+        assertEquals(1.9375, results[2].getSurfaceY(-0.375), 0.0);
+        assertEquals(0, map.query(row, new Box[0]));
+        map.close();
+        assertThrows(IllegalStateException.class, () -> map.querySlopes(row, results));
+
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                   .replace("\"tilecount\": 6}",
+                            "\"tilecount\": 6, \"tiles\": [{\"id\": 2, \"properties\": ["
+                                                + "{\"name\": \"collision\", \"value\": \"slope\"},"
+                                                + "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 0.25},"
+                                                + "{\"name\": \"slope-right\", \"type\": \"int\", \"value\": 1}]}]}"));
+        final SheetGroup loaded = new SheetGroup(createCache(new Textures(), memory));
+        final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
+        final TileMap level = loader.load(loaded, LEVEL);
+
+        assertEquals(1, level.querySlopes(new Box(1.5, 1.0, 3.0, 2.0), results));
+        assertEquals(1.5, results[0].getX(), 0.0);
+        assertEquals(0.5, results[0].getY(), 0.0);
+        assertEquals(0.25, results[0].getLeft(), 0.0);
+        assertEquals(1.0, results[0].getRight(), 0.0);
+        level.close();
+
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                   .replace("\"tilecount\": 6}",
+                            "\"tilecount\": 6, \"tiles\": [{\"id\": 2, \"properties\": ["
+                                                + "{\"name\": \"collision\", \"value\": \"slope\"},"
+                                                + "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 1.5},"
+                                                + "{\"name\": \"slope-right\", \"type\": \"int\", \"value\": 1}]}]}"));
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                            () -> loader.load(loaded, LEVEL));
+        assertTrue(exception.getMessage(), exception.getMessage().startsWith("Slope height not in [0, 1]: 1.5"));
+        loaded.release();
         group.release();
     }
 

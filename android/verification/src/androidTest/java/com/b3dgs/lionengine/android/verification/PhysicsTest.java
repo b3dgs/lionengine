@@ -40,6 +40,8 @@ import com.b3dgs.lionengine.physics.Ray;
 import com.b3dgs.lionengine.physics.RayCaster;
 import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.physics.SlopeQuery;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionListener;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -94,6 +96,41 @@ public final class PhysicsTest
         assertEquals(-0.5, new Box(1.0, -2.0, 3.0, 0.5).getMinX(), 0.0);
         assertThrows(IllegalArgumentException.class, () -> new Box(Double.NaN, 0.0, 1.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> new Box(0.0, 0.0, -1.0, 1.0));
+    }
+
+    /**
+     * A slope is found by the strict overlap of its box, gives the height of its surface between its two end heights,
+     * and refuses heights outside {@code [0, 1]}; a lambda is a slope query (SlopeTest, REQ-MAP-014, ADR-0240).
+     */
+    @Test
+    public void testSlope()
+    {
+        final Slope hill = new Slope(2.5, 1.5, 1.0, 1.0, 0.0, 0.5);
+        final Slope copy = new Slope();
+        final SlopeQuery query = (area, results) ->
+        {
+            if (hill.overlaps(area) && results.length > 0)
+            {
+                results[0].set(hill);
+            }
+            return hill.overlaps(area) ? 1 : 0;
+        };
+
+        assertTrue(hill.overlaps(new Box(2.5, 1.9, 0.1, 0.1)));
+        assertFalse(hill.overlaps(new Box(3.5, 1.5, 1.0, 1.0)));
+        assertEquals(1.0, hill.getSurfaceY(2.0), 0.0);
+        assertEquals(1.5, hill.getSurfaceY(3.0), 0.0);
+        assertEquals(1.25, hill.getSurfaceY(2.5), 0.0);
+        assertEquals(1.5, hill.getSurfaceY(Double.POSITIVE_INFINITY), 0.0);
+        assertEquals(1, query.query(new Box(2.5, 1.5, 0.5, 0.5), new Slope[]
+        {
+            copy
+        }));
+        assertEquals(0.5, copy.getRight(), 0.0);
+        assertEquals(3.0, copy.getMaxX(), 0.0);
+        assertThrows(IllegalArgumentException.class, () -> new Slope(0.0, 0.0, 1.0, 1.0, 0.0, 1.5));
+        assertThrows(IllegalArgumentException.class, () -> new Slope(0.0, 0.0, 1.0, 1.0, Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> hill.getSurfaceY(Double.NaN));
     }
 
     /**
