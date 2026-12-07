@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
  * Binds the {@link TraitFactoryContract} to {@link Steerer#FACTORY} (REQ-STD-019, REQ-RT-007, REQ-DEF-002, ADR-0137,
- * ADR-0240).
+ * ADR-0255).
  */
 final class SteererFactoryContractTest extends TraitFactoryContract<Steerer>
 {

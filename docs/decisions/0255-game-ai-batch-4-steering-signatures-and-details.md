@@ -1,4 +1,4 @@
-# ADR-0240 — Game AI batch 4: steering signatures and details
+# ADR-0255 — Game AI batch 4: steering signatures and details
 
 - Status: ACCEPTED
 - Date: 2026-12-07

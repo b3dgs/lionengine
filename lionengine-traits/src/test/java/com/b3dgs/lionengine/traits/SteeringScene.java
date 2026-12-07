@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.ecs.World;
 
 /**
  * A world whose objects are steered by a game system before {@link MovementSystem}, for the steering tests
- * (REQ-STD-019, ADR-0240).
+ * (REQ-STD-019, ADR-0255).
  */
 final class SteeringScene
 {

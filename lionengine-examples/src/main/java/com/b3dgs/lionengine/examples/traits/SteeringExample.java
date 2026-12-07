@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Objects steered by a game system before the movement: a walker follows a path found by A* to rest at its end, and
- * a hunter pursues a runner that evades it (REQ-STD-019, ADR-0080, ADR-0230, ADR-0240).
+ * a hunter pursues a runner that evades it (REQ-STD-019, ADR-0080, ADR-0230, ADR-0255).
  *
  * <p>
  * Each object has a {@link Transformable}, a {@link Movable} with a finite maximum speed and a {@link Steerer} with a

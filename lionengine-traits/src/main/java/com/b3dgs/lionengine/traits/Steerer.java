@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
  * Standard trait: the steering of an object, its acceleration limit and the state of its behaviors (REQ-STD-019,
- * ADR-0230, ADR-0240).
+ * ADR-0230, ADR-0255).
  *
  * <p>
  * Data only, no logic. Fields:
@@ -79,7 +79,7 @@ public final class Steerer
 
     /**
      * The factory of the registry id {@code lionengine:steerer} for object definition files (REQ-RT-007, REQ-DEF-002,
-     * ADR-0137, ADR-0240): register it with the storage of {@link #TYPE} in a {@link TraitFactoryRegistry}.
+     * ADR-0137, ADR-0255): register it with the storage of {@link #TYPE} in a {@link TraitFactoryRegistry}.
      *
      * <p>
      * Parameter: {@code maxAcceleration} (m/s&sup2;, positive, no limit by default). The wander angle and the path

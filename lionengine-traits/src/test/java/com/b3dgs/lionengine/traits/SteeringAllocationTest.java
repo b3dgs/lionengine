@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.ecs.World;
 
 /**
  * Allocation measure of {@link Steering}: the start, every behavior of batch 4 and the apply, in a world with the
- * movement, allocate nothing (REQ-STD-019, REQ-PERF-001, ADR-0030, ADR-0240).
+ * movement, allocate nothing (REQ-STD-019, REQ-PERF-001, ADR-0030, ADR-0255).
  */
 final class SteeringAllocationTest
 {

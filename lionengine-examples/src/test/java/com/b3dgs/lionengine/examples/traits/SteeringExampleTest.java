@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.pathfinding.GridMoves;
 
 /**
  * Tests of {@link SteeringExample}: the walker at rest at the end of the A* path of {@link GridPathExample}, and the
- * hunter catching the runner that evades it (REQ-STD-019, REQ-DOC-001, ADR-0240).
+ * hunter catching the runner that evades it (REQ-STD-019, REQ-DOC-001, ADR-0255).
  */
 final class SteeringExampleTest
 {

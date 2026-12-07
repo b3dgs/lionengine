@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.RandomSource;
 /**
  * Test {@link Steering}: each behavior against hand-computed values, the zero lengths, the weighted sum, the
  * acceleration limit, the wander from a seed, the path index, the arrival at rest at several step rates, and the
- * refusals (REQ-STD-019, ADR-0230, ADR-0240).
+ * refusals (REQ-STD-019, ADR-0230, ADR-0255).
  */
 final class SteeringTest
 {

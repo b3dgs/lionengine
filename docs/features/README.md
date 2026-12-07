@@ -115,7 +115,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | 2 | 3 to 7 (7, the showcase, optional); next: batch 3 (slope tiles and the slope query) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
-| 5–6 | [`game-ai.md`](game-ai.md) | 6 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0240) | 5 to 6 (6 optional); next: batch 5 (flocking and obstacle avoidance) |
+| 5–6 | [`game-ai.md`](game-ai.md) | 6 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255) | 5 to 6 (6 optional); next: batch 5 (flocking and obstacle avoidance) |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | none | 1 to 4; next: batch 1 (palettes, programs and tables in `graphics`) |
 
 <!-- generated:end batch-status -->

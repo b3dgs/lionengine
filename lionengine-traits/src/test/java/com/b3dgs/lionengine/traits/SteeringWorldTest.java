@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.ecs.WorldConfig;
 /**
  * Integration of {@link Steering} with {@link MovementSystem} in a world: objects steered by a game system come to
  * rest at their point, follow a path to its end, and wander the same way from the same seed (REQ-STD-019, ADR-0080,
- * ADR-0240).
+ * ADR-0255).
  */
 final class SteeringWorldTest
 {

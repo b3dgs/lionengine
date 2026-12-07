@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.RandomSource;
 /**
  * Steers objects: each behavior gives the change of velocity it wants, the weighted sum is applied as an acceleration
  * limited by the {@link Steerer}, and the velocity is written into the {@link Movable} (REQ-STD-019, ADR-0230,
- * ADR-0240).
+ * ADR-0255).
  *
  * <p>
  * A game system of the decision band (slots 1000 to 2000, ADR-0034), before {@link MovementSystem}, owns one steering

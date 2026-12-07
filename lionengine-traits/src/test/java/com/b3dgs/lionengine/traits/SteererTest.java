@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Test {@link Steerer}: the reset state, the setters and their refusals (REQ-STD-019, ADR-0240).
+ * Test {@link Steerer}: the reset state, the setters and their refusals (REQ-STD-019, ADR-0255).
  */
 final class SteererTest
 {
