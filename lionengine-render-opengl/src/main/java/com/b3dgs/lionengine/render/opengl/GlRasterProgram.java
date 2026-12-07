@@ -17,41 +17,45 @@
 package com.b3dgs.lionengine.render.opengl;
 
 /**
- * Raster program of the OpenGL renderer: the vertex shader of the sprites, and a fragment shader that reads the index
- * map and the line palette of the entries of a batch on the texture units {@code 1} and {@code 2} (ADR-0245, ADR-0248,
- * REQ-RASTER-001).
+ * Raster program of the OpenGL renderer: a vertex shader that adds the coordinate of the index map to the one of the
+ * sprites, and a fragment shader that reads the index map and the line palette of the entries of a batch on the
+ * texture units {@code 1} and {@code 2} (ADR-0245, ADR-0248, REQ-RASTER-001).
  *
  * <p>
  * It takes the vertices of the sprite program, so a batch of the sprite pass is drawn with either. It is linked at its
- * first use in a context, and its frame uniforms are set at its first use in a frame: a frame without raster makes no
- * call for it. Runtime thread only.
+ * first use in a context: a frame without raster makes no call for it. The values of its uniforms stay in the program,
+ * so a batch sets only those that differ from the batch drawn before it with this program. Runtime thread only.
  * </p>
  */
 final class GlRasterProgram
 {
-    /** Index of the location of the frame uniform. */
-    private static final int FRAME = 0;
-    /** Index of the location of the texture uniform. */
-    private static final int TEXTURE = 1;
-    /** Index of the location of the index-map uniform. */
-    private static final int INDEX_MAP = 2;
-    /** Index of the location of the line-palette uniform. */
-    private static final int PALETTE = 3;
-    /** Index of the location of the size of the texture of the batch. */
-    private static final int TEXTURE_SIZE = 4;
-    /** Index of the location of the size of a texel of the texture of the batch. */
-    private static final int TEXEL = 5;
-    /** Index of the location of the scale of the index-map coordinate. */
-    private static final int MAP_SCALE = 6;
-    /** Index of the location of the offset of the index-map coordinate. */
-    private static final int MAP_OFFSET = 7;
-    /** Index of the location of the line uniform. */
-    private static final int LINE = 8;
+    /** Uniforms of two values set for a batch, in the order of {@link #values}. */
+    private static final String[] UNIFORMS =
+    {
+        GlShaders.TEXTURE_SIZE, GlShaders.TEXEL, GlShaders.MAP_SCALE, GlShaders.MAP_OFFSET, GlShaders.MAP_TEXEL,
+        GlShaders.MAP_ORIGIN, GlShaders.LINE
+    };
+    /** Index of the size of the texture of the batch in {@link #UNIFORMS}. */
+    private static final int TEXTURE_SIZE = 0;
+    /** Index of the size of a texel of the texture of the batch. */
+    private static final int TEXEL = 1;
+    /** Index of the scale of the coordinate of the index map, for the vertex stage. */
+    private static final int MAP_SCALE = 2;
+    /** Index of the offset of the coordinate of the index map, for the vertex stage. */
+    private static final int MAP_OFFSET = 3;
+    /** Index of the size of a texel of the index map, for the fragment stage. */
+    private static final int MAP_TEXEL = 4;
+    /** Index of the offset of the coordinate of the index map, for the fragment stage. */
+    private static final int MAP_ORIGIN = 5;
+    /** Index of the line uniform. */
+    private static final int LINE = 6;
     /** Texture unit of the line palette. */
     private static final int PALETTE_UNIT = 2;
 
-    /** Uniform locations, by the indices above. */
-    private final int[] locations = new int[LINE + 1];
+    /** Locations of {@link #UNIFORMS}, {@code -1} for a uniform the linked program does not use. */
+    private final int[] locations = new int[UNIFORMS.length];
+    /** Values the program holds for {@link #UNIFORMS}, two per uniform. */
+    private final float[] values = new float[UNIFORMS.length * 2];
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
@@ -64,8 +68,6 @@ final class GlRasterProgram
     private int generation;
     /** Program name. */
     private int program;
-    /** Whether the frame uniforms were set in the current frame. */
-    private boolean ready;
 
     /**
      * Creates the program of a logical frame.
@@ -78,20 +80,46 @@ final class GlRasterProgram
     {
         this.width = width;
         this.height = height;
-        vertex = GlShaders.vertexHeader(version) + GlShaders.SPRITE_VERTEX;
+        vertex = GlShaders.vertexHeader(version) + GlShaders.RASTER_VERTEX;
         fragment = GlShaders.rasterFragmentHeader(version) + GlShaders.RASTER_FRAGMENT;
     }
 
     /**
-     * Starts a frame: the next use sets the frame uniforms again.
+     * Makes the program the one in use, linking it at its first use in a context, where its constant uniforms are set:
+     * the frame and the three texture units.
+     *
+     * @param gl The OpenGL functions.
+     * @param current The context generation.
      */
-    void begin()
+    void use(Gl gl, int current)
     {
-        ready = false;
+        if (generation != current)
+        {
+            program = GlPrograms.link(gl, vertex, fragment, GlShaders.SPRITE_ATTRIBUTES);
+            generation = current;
+            gl.glUseProgram(program);
+            gl.glUniform2f(gl.glGetUniformLocation(program, GlShaders.FRAME),
+                           (float) (2.0 / width),
+                           (float) (2.0 / height));
+            gl.glUniform1i(gl.glGetUniformLocation(program, GlShaders.TEXTURE), 0);
+            gl.glUniform1i(gl.glGetUniformLocation(program, GlShaders.INDEX_MAP), 1);
+            gl.glUniform1i(gl.glGetUniformLocation(program, GlShaders.PALETTE), PALETTE_UNIT);
+            for (int i = 0; i < UNIFORMS.length; i++)
+            {
+                locations[i] = gl.glGetUniformLocation(program, UNIFORMS[i]);
+                values[i * 2] = Float.NaN;
+                values[i * 2 + 1] = Float.NaN;
+            }
+        }
+        else
+        {
+            gl.glUseProgram(program);
+        }
     }
 
     /**
-     * Uses the program for a batch of entries of one texture and one raster, whose textures are bound.
+     * Sets the uniforms of a batch of entries of one texture and one raster, the program in use: those whose values
+     * differ from the ones it holds.
      *
      * @param gl The OpenGL functions.
      * @param rasters The raster resources, the textures of the raster bound in the current context.
@@ -99,55 +127,40 @@ final class GlRasterProgram
      * @param linePalette The line-palette handle of the batch, alive.
      * @param textureWidth The width of the texture of the batch.
      * @param textureHeight The height of the texture of the batch.
-     * @param current The context generation.
      */
-    void use(Gl gl,
-             GlRasters rasters,
-             int indexMap,
-             int linePalette,
-             int textureWidth,
-             int textureHeight,
-             int current)
+    void set(Gl gl, GlRasters rasters, int indexMap, int linePalette, int textureWidth, int textureHeight)
     {
-        if (generation != current)
-        {
-            link(gl, current);
-        }
-        gl.glUseProgram(program);
-        if (!ready)
-        {
-            gl.glUniform2f(locations[FRAME], (float) (2.0 / width), (float) (2.0 / height));
-            gl.glUniform1i(locations[TEXTURE], 0);
-            gl.glUniform1i(locations[INDEX_MAP], 1);
-            gl.glUniform1i(locations[PALETTE], PALETTE_UNIT);
-            ready = true;
-        }
-        gl.glUniform2f(locations[TEXTURE_SIZE], textureWidth, textureHeight);
-        gl.glUniform2f(locations[TEXEL], (float) (1.0 / textureWidth), (float) (1.0 / textureHeight));
-        gl.glUniform2f(locations[MAP_SCALE], rasters.getScaleX(indexMap), rasters.getScaleY(indexMap));
-        gl.glUniform2f(locations[MAP_OFFSET], rasters.getOffsetX(indexMap), rasters.getOffsetY(indexMap));
-        gl.glUniform2f(locations[LINE], height, rasters.getLineScale(linePalette));
+        final float mapTexelX = rasters.getScaleX(indexMap);
+        final float mapTexelY = rasters.getScaleY(indexMap);
+        final float offsetX = rasters.getOffsetX(indexMap);
+        final float offsetY = rasters.getOffsetY(indexMap);
+        set(gl, TEXTURE_SIZE, textureWidth, textureHeight);
+        set(gl, TEXEL, (float) (1.0 / textureWidth), (float) (1.0 / textureHeight));
+        set(gl, MAP_SCALE, textureWidth * mapTexelX, textureHeight * mapTexelY);
+        set(gl, MAP_OFFSET, offsetX, offsetY);
+        set(gl, MAP_TEXEL, mapTexelX, mapTexelY);
+        set(gl, MAP_ORIGIN, offsetX, offsetY);
+        set(gl, LINE, height, rasters.getLineScale(linePalette));
     }
 
     /**
-     * Links the program in a context and reads the locations of its uniforms.
+     * Sets a uniform of two values of the program in use, unless the program uses none of this name or already holds
+     * these values.
      *
      * @param gl The OpenGL functions.
-     * @param current The context generation.
+     * @param uniform The index of the uniform in {@link #UNIFORMS}.
+     * @param first The first value.
+     * @param second The second value.
      */
-    private void link(Gl gl, int current)
+    private void set(Gl gl, int uniform, float first, float second)
     {
-        program = GlPrograms.link(gl, vertex, fragment, GlShaders.SPRITE_ATTRIBUTES);
-        generation = current;
-        locations[FRAME] = gl.glGetUniformLocation(program, GlShaders.FRAME);
-        locations[TEXTURE] = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
-        locations[INDEX_MAP] = gl.glGetUniformLocation(program, GlShaders.INDEX_MAP);
-        locations[PALETTE] = gl.glGetUniformLocation(program, GlShaders.PALETTE);
-        locations[TEXTURE_SIZE] = gl.glGetUniformLocation(program, GlShaders.TEXTURE_SIZE);
-        locations[TEXEL] = gl.glGetUniformLocation(program, GlShaders.TEXEL);
-        locations[MAP_SCALE] = gl.glGetUniformLocation(program, GlShaders.MAP_SCALE);
-        locations[MAP_OFFSET] = gl.glGetUniformLocation(program, GlShaders.MAP_OFFSET);
-        locations[LINE] = gl.glGetUniformLocation(program, GlShaders.LINE);
-        ready = false;
+        final int at = uniform * 2;
+        final boolean held = Float.compare(values[at], first) == 0 && Float.compare(values[at + 1], second) == 0;
+        if (locations[uniform] >= 0 && !held)
+        {
+            gl.glUniform2f(locations[uniform], first, second);
+            values[at] = first;
+            values[at + 1] = second;
+        }
     }
 }

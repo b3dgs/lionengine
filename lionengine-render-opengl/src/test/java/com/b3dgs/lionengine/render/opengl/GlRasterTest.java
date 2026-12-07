@@ -132,10 +132,10 @@ final class GlRasterTest
 
     /**
      * The uniforms of a batch with a raster: the units of the three textures, the size of the texture of the entries
-     * and of one of its texels, the scale and the offset from a texel of that texture to its place in the texture of
-     * the index map, the height of the frame and one over the height of the texture of the line palette. The raster
-     * program takes the vertex shader of the sprite program, and its fragment shader reads the texture and the index
-     * map at the center of one texel.
+     * and of one of its texels, the scale and the offset from a texture coordinate, then from a texel of that
+     * texture, to its place in the texture of the index map, the height of the frame and one over the height of the
+     * texture of the line palette. The index map is uploaded with an unpack alignment of 1, set back to 4, and the
+     * unit 0 is left active.
      */
     @Test
     void testUniforms()
@@ -146,37 +146,154 @@ final class GlRasterTest
         final int indexMap = store.createIndexMap(3, 1, 3, 2, 3, SLOTS);
         final int linePalette = store.createLinePalette(3, 5, COLORS.clone());
         commands.add(texture, 0, 0, 4, 4).raster(indexMap, linePalette);
-        commands.add(texture, 0, 0, 4, 4).position(16.0F, 0.0F);
 
         backend.present(commands);
 
         final int program = gl.getDraws().get(0).program();
-        final int plain = gl.getDraws().get(1).program();
-        assertEquals(gl.getVertexSource(plain), gl.getVertexSource(program));
-        assertTrue(gl.getFragmentSource(program).contains("floor(v_texCoord * u_size)"));
         assertEquals(0.0F, gl.getUniform(program, GlShaders.TEXTURE)[0]);
         assertEquals(1.0F, gl.getUniform(program, GlShaders.INDEX_MAP)[0]);
         assertEquals(2.0F, gl.getUniform(program, GlShaders.PALETTE)[0]);
-        assertArrayEquals(new float[]
-        {
-            8.0F, 4.0F
-        }, gl.getUniform(program, GlShaders.TEXTURE_SIZE), EPSILON);
-        assertArrayEquals(new float[]
-        {
-            1.0F / 8.0F, 1.0F / 4.0F
-        }, gl.getUniform(program, GlShaders.TEXEL), EPSILON);
-        assertArrayEquals(new float[]
-        {
-            1.0F / 5.0F, 1.0F / 4.0F
-        }, gl.getUniform(program, GlShaders.MAP_SCALE), EPSILON);
-        assertArrayEquals(new float[]
-        {
-            -2.0F / 5.0F, 0.0F
-        }, gl.getUniform(program, GlShaders.MAP_OFFSET), EPSILON);
-        assertArrayEquals(new float[]
-        {
-            HEIGHT, 1.0F / 8.0F
-        }, gl.getUniform(program, GlShaders.LINE), EPSILON);
+        assertPair(8.0F, 4.0F, gl.getUniform(program, GlShaders.TEXTURE_SIZE));
+        assertPair(1.0F / 8.0F, 1.0F / 4.0F, gl.getUniform(program, GlShaders.TEXEL));
+        assertPair(8.0F / 5.0F, 1.0F, gl.getUniform(program, GlShaders.MAP_SCALE));
+        assertPair(-2.0F / 5.0F, 0.0F, gl.getUniform(program, GlShaders.MAP_OFFSET));
+        assertPair(1.0F / 5.0F, 1.0F / 4.0F, gl.getUniform(program, GlShaders.MAP_TEXEL));
+        assertPair(-2.0F / 5.0F, 0.0F, gl.getUniform(program, GlShaders.MAP_ORIGIN));
+        assertPair(HEIGHT, 1.0F / 8.0F, gl.getUniform(program, GlShaders.LINE));
+        assertEquals(FakeGl.DEFAULT_UNPACK_ALIGNMENT, gl.getUnpackAlignment());
+        assertEquals(0, gl.getActiveUnit());
+    }
+
+    /**
+     * Checks the two values of a uniform.
+     *
+     * @param first The first value expected.
+     * @param second The second value expected.
+     * @param values The values of the uniform.
+     */
+    private static void assertPair(float first, float second, float[] values)
+    {
+        assertEquals(first, values[0], EPSILON);
+        assertEquals(second, values[1], EPSILON);
+    }
+
+    /**
+     * The fragment shader of the raster program has two ways: where the fragment stage has high precision, and on
+     * the desktop, it finds its texel once and reads the texture and the index map at its center; with medium
+     * precision only it reads both with the coordinates of the vertex stage, without arithmetic. The header of the
+     * version 100 chooses by the precision of the device, with the samplers at that precision; the header of the
+     * version 120 always takes the first way.
+     */
+    @Test
+    void testShaderWays()
+    {
+        platform.attach(backend);
+        final TextureStore store = backend.getTextureStore();
+        final int texture = store.create(4, 4, new int[16]);
+        commands.add(texture, 0, 0, 4, 4)
+                .raster(store.createIndexMap(1, 1, 3, 2, 3, SLOTS), store.createLinePalette(3, 5, COLORS.clone()));
+
+        backend.present(commands);
+
+        final int program = gl.getDraws().get(0).program();
+        final String fragment = gl.getFragmentSource(program);
+        assertEquals(GlShaders.rasterFragmentHeader(GlShaders.ES_100) + GlShaders.RASTER_FRAGMENT, fragment);
+        assertEquals(GlShaders.vertexHeader(GlShaders.ES_100) + GlShaders.RASTER_VERTEX, gl.getVertexSource(program));
+        final String texel = "#ifdef " + GlShaders.RASTER_TEXEL;
+        final int first = fragment.indexOf(texel, fragment.indexOf("void main()"));
+        final int other = fragment.indexOf("#else", first);
+        final String exact = fragment.substring(first, other);
+        final String direct = fragment.substring(other, fragment.indexOf("#endif", other));
+        assertTrue(exact.contains("floor(v_texCoord * u_size)"), exact);
+        assertTrue(exact.contains("texture2D(u_indexMap, center * u_mapTexel + u_mapOrigin)"), exact);
+        assertTrue(direct.contains("texture2D(u_texture, v_texCoord)"), direct);
+        assertTrue(direct.contains("texture2D(u_indexMap, v_mapCoord)"), direct);
+        final String header = GlShaders.rasterFragmentHeader(GlShaders.ES_100);
+        final int high = header.lastIndexOf("#ifdef GL_FRAGMENT_PRECISION_HIGH");
+        final int medium = header.indexOf("#else", high);
+        assertTrue(header.substring(high, medium).contains(GlShaders.DEFINE_RASTER_TEXEL), header);
+        assertTrue(header.substring(high, medium).contains("precision highp sampler2D;"), header);
+        assertFalse(header.substring(medium).contains(GlShaders.RASTER_TEXEL), header);
+        assertTrue(header.substring(medium).contains("precision mediump sampler2D;"), header);
+        assertTrue(GlShaders.rasterFragmentHeader(GlShaders.DESKTOP_120).endsWith(GlShaders.DEFINE_RASTER_TEXEL));
+        assertFalse(GlShaders.rasterFragmentHeader(GlShaders.DESKTOP_120).contains("precision"));
+    }
+
+    /**
+     * The batches of a frame that share a raster bind its textures once; a batch with another index map binds again
+     * and sets the uniforms that differ, and the first raster drawn again gets its own back; a raster drawn after a
+     * stage, whose pass put a normal map on a texture unit of the raster, is bound again.
+     */
+    @Test
+    void testRastersOfAFrame()
+    {
+        platform.attach(backend);
+        final TextureStore store = backend.getTextureStore();
+        final int texture = store.create(8, 4, new int[32]);
+        final int other = store.create(4, 4, new int[16]);
+        final int indexMap = store.createIndexMap(3, 1, 3, 2, 3, SLOTS);
+        final int whole = store.createIndexMap(0, 0, 4, 4, 3, new byte[16]);
+        final int linePalette = store.createLinePalette(3, 5, COLORS.clone());
+        commands.add(texture, 0, 0, 4, 4).raster(indexMap, linePalette);
+        commands.add(other, 0, 0, 4, 4).raster(whole, linePalette);
+        commands.add(texture, 0, 0, 4, 4).raster(indexMap, linePalette);
+        commands.add(texture, 0, 0, 4, 4).layer(1).raster(indexMap, linePalette);
+        commands.add(other, 0, 0, 4, 4).position(8.0F, 8.0F).normalMap(other);
+        commands.lighting(0, 0x404040);
+        commands.light(4.0F, 4.0F, 8.0F, 0xFFC080, 1.5F);
+
+        backend.present(commands);
+
+        final int program = gl.getDraws().get(0).program();
+        final List<FakeGl.Draw> draws = gl.getDraws().stream().filter(draw -> draw.program() == program).toList();
+        assertEquals(4, draws.size());
+        final FakeGl.Draw first = draws.get(0);
+        final FakeGl.Draw second = draws.get(1);
+        final FakeGl.Draw third = draws.get(2);
+        final FakeGl.Draw last = draws.get(3);
+        assertNotEquals(first.texture1(), second.texture1());
+        assertEquals(first.texture2(), second.texture2());
+        assertEquals(first.texture1(), third.texture1());
+        assertEquals(first.texture1(), last.texture1());
+        assertEquals(first.texture2(), last.texture2());
+        assertNotEquals(gl.getDraws().indexOf(third) + 1, gl.getDraws().indexOf(last));
+        assertPair(8.0F, 4.0F, gl.getUniform(first.program(), GlShaders.TEXTURE_SIZE));
+        assertPair(1.0F / 5.0F, 1.0F / 4.0F, gl.getUniform(first.program(), GlShaders.MAP_TEXEL));
+        assertPair(-2.0F / 5.0F, 0.0F, gl.getUniform(first.program(), GlShaders.MAP_ORIGIN));
+    }
+
+    /**
+     * Preparing an index map or a line palette makes its texture at once, so that the first frame that draws with it
+     * uploads nothing more; a prepared line palette that changes is uploaded again at the next frame.
+     */
+    @Test
+    void testPrepare()
+    {
+        platform.attach(backend);
+        final TextureStore store = backend.getTextureStore();
+        final int texture = store.create(4, 4, new int[16]);
+        final int indexMap = store.createIndexMap(1, 1, 3, 2, 3, SLOTS);
+        final int linePalette = store.createLinePalette(3, 5, COLORS.clone());
+        commands.add(texture, 0, 0, 4, 4).raster(indexMap, linePalette);
+        backend.present(new CommandBuffer(WIDTH, HEIGHT, 1));
+        final int before = gl.getUploads();
+
+        store.prepare(texture);
+        store.prepare(indexMap);
+        store.prepare(linePalette);
+        store.prepare(indexMap);
+        store.prepare(linePalette);
+
+        assertEquals(before + 3, gl.getUploads());
+        assertEquals(FakeGl.DEFAULT_UNPACK_ALIGNMENT, gl.getUnpackAlignment());
+        backend.present(commands);
+        assertEquals(before + 3, gl.getUploads());
+        final FakeGl.Draw draw = gl.getDraws().get(gl.getDraws().size() - 1);
+        assertEquals(GlValues.LUMINANCE, gl.getFormat(draw.texture1()));
+        assertEquals(GlValues.RGBA, gl.getFormat(draw.texture2()));
+        store.update(linePalette);
+        backend.present(commands);
+        assertEquals(before + 4, gl.getUploads());
     }
 
     /**

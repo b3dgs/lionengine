@@ -93,7 +93,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * color and two point lights, one saturated by its intensity, under the shapes of layer 1 (ADR-0209), one entry lit by
  * its normal map, rotated and flipped (REQ-SPRITE-017), and four entries drawn with a palette per line that changes at
  * every line, over an index map of a part of their texture with translucent texels: texel for pixel, mirrored,
- * enlarged, and with a tint and an alpha (ADR-0245).
+ * enlarged, and, after the stages of layer 0, with a tint and an alpha (ADR-0245).
  * </p>
  *
  * <p>
@@ -569,7 +569,7 @@ final class DesktopRendererParityTest
      * Adds the entries drawn with a palette per line (ADR-0245): an image of 8 by 8 texels, one in five translucent,
      * whose index map covers the 6 by 6 texels inside its border, one slot in four left unchanged, with a palette of
      * 3 colors that changes at every line of the frame; drawn texel for pixel, mirrored, enlarged twice from a part
-     * of the image, and with a tint and an alpha.
+     * of the image, and, at layer 1, after the effect and the lighting of layer 0 ran, with a tint and an alpha.
      *
      * @param textures The texture store of the renderer.
      * @param commands The commands.
@@ -602,6 +602,7 @@ final class DesktopRendererParityTest
                 .position(13.0F, 22.0F)
                 .tint(0xFFFF8040)
                 .alpha(0.75F)
+                .layer(1)
                 .raster(indexMap, linePalette);
     }
 

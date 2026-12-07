@@ -129,6 +129,10 @@ final class GlRasters
     private int maxSize;
     /** Context generation of {@link #maxSize}. */
     private int maxGeneration;
+    /** Index map bound on the unit {@code 1} since the last {@link #forget()}, {@code 0} for none known. */
+    private int boundMap;
+    /** Line palette bound on the unit {@code 2} since the last {@link #forget()}, {@code 0} for none known. */
+    private int boundPalette;
 
     /**
      * Creates the raster resources.
@@ -271,7 +275,81 @@ final class GlRasters
             textures[handle] = 0;
             generations[handle] = 0;
             changed[handle] = false;
+            forget();
         }
+    }
+
+    /**
+     * Forgets which textures are bound on the units of a raster: at the start of a frame, and after another pass
+     * used those units.
+     */
+    void forget()
+    {
+        boundMap = 0;
+        boundPalette = 0;
+    }
+
+    /**
+     * Makes the texture of an index map or of a line palette now, in the current context, instead of at the first
+     * frame that draws with it; another handle, and a resource that cannot be applied on the device, are left alone.
+     * The texture stays bound on the active unit.
+     *
+     * @param gl The OpenGL functions.
+     * @param handle The handle.
+     * @param generation The context generation (positive).
+     */
+    void prepare(Gl gl, int handle, int generation)
+    {
+        limit(gl, generation);
+        forget();
+        if (isIndexMap(handle) && generations[handle] != generation && fits(handle))
+        {
+            uploadIndexMap(gl, handle, side(colors[handle] + 1), generation);
+        }
+        else if (isLinePalette(handle) && fits(colors[handle], heights[handle]))
+        {
+            bindLinePalette(gl, handle, side(colors[handle] + 1), generation);
+        }
+    }
+
+    /**
+     * Reads the largest texture side of a context, once per context.
+     *
+     * @param gl The OpenGL functions.
+     * @param generation The context generation.
+     */
+    private void limit(Gl gl, int generation)
+    {
+        if (maxGeneration != generation)
+        {
+            gl.glGetIntegerv(GlValues.MAX_TEXTURE_SIZE, names, 0);
+            maxSize = names[0];
+            maxGeneration = generation;
+        }
+    }
+
+    /**
+     * Tells whether an index map covers texels a texture of the device can have: its rectangle starts below the
+     * largest texture side.
+     *
+     * @param indexMap The index-map handle, alive.
+     * @return {@code true} if it can be applied.
+     */
+    private boolean fits(int indexMap)
+    {
+        return originsX[indexMap] < maxSize && originsY[indexMap] < maxSize;
+    }
+
+    /**
+     * Tells whether the texture of a line palette fits the device.
+     *
+     * @param colorCount The number of colors of the palette.
+     * @param lines The number of lines of the palette.
+     * @return {@code true} if neither side passes the largest texture side.
+     */
+    private boolean fits(int colorCount, int lines)
+    {
+        return Math.max(side(colorCount + 1), side(lines)) <= maxSize;
     }
 
     /**
@@ -372,7 +450,8 @@ final class GlRasters
 
     /**
      * Binds the textures of a raster that applies, the index map on the unit {@code 1} and the line palette on the
-     * unit {@code 2}, making or uploading them when needed, and leaves the unit {@code 0} active.
+     * unit {@code 2}, making or uploading them when needed, and leaves the unit {@code 0} active. It makes no call
+     * when both are the ones bound since the last {@link #forget()} and the line palette did not change.
      *
      * @param gl The OpenGL functions.
      * @param indexMap The index-map handle, alive.
@@ -384,18 +463,12 @@ final class GlRasters
      */
     boolean bind(Gl gl, int indexMap, int linePalette, int generation)
     {
-        if (maxGeneration != generation)
+        limit(gl, generation);
+        final boolean fits = fits(indexMap) && fits(colors[linePalette], heights[linePalette]);
+        final boolean bound = indexMap == boundMap && linePalette == boundPalette && !changed[linePalette];
+        if (fits && !bound)
         {
-            gl.glGetIntegerv(GlValues.MAX_TEXTURE_SIZE, names, 0);
-            maxSize = names[0];
-            maxGeneration = generation;
-        }
-        final int side = side(colors[linePalette] + 1);
-        final boolean fits = originsX[indexMap] < maxSize
-                             && originsY[indexMap] < maxSize
-                             && Math.max(side, side(heights[linePalette])) <= maxSize;
-        if (fits)
-        {
+            final int side = side(colors[linePalette] + 1);
             gl.glActiveTexture(GlValues.TEXTURE1);
             if (generations[indexMap] == generation)
             {
@@ -408,6 +481,8 @@ final class GlRasters
             gl.glActiveTexture(GlValues.TEXTURE2);
             bindLinePalette(gl, linePalette, side, generation);
             gl.glActiveTexture(GlValues.TEXTURE0);
+            boundMap = indexMap;
+            boundPalette = linePalette;
         }
         return fits;
     }

@@ -312,8 +312,8 @@ final class GlTextures implements TextureStore
      * {@inheritDoc}
      *
      * <p>
-     * Without a context current on the calling thread, the upload waits for the first use. An index map and a line
-     * palette are checked only: their textures are made at the first frame that draws with them.
+     * Without a context current on the calling thread, the upload waits for the first use. The texture of an index
+     * map or of a line palette is made the same way, on the active texture unit.
      * </p>
      */
     @Override
@@ -325,7 +325,11 @@ final class GlTextures implements TextureStore
             throw new IllegalArgumentException(ERROR_NOT_ALIVE + texture);
         }
         final int generation = context.getGeneration();
-        if (!raster && generation > 0)
+        if (raster && generation > 0)
+        {
+            rasters.prepare(context.getGl(), texture, generation);
+        }
+        else if (generation > 0)
         {
             bind(context.getGl(), texture, generation);
         }

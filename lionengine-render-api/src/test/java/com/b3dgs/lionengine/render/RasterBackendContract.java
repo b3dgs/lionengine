@@ -192,6 +192,19 @@ public abstract class RasterBackendContract
     }
 
     /**
+     * Tells whether a pixel whose center falls exactly between two texels shows one texel whole: its color, its alpha
+     * and its slot from the same texel. A backend that leaves the two lookups to the rounding of a device returns
+     * {@code false}, and the case is then reported as skipped: the way of the OpenGL renderer for the devices whose
+     * fragment stage has medium precision only.
+     *
+     * @return {@code true} by default.
+     */
+    protected boolean isWholeBetweenTexels()
+    {
+        return true;
+    }
+
+    /**
      * Tells whether a placement of {@link #PLACEMENTS} puts pixel centers exactly between two texels: a fraction of
      * one half on an axis.
      *
@@ -726,9 +739,57 @@ public abstract class RasterBackendContract
     @Test
     void testRasterBetweenTexels()
     {
+        Assumptions.assumeTrue(isWholeBetweenTexels(), "The backend leaves both lookups to the rounding of a device");
         assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(10.5F, 7.5F)) > 0);
         assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(20.5F, 9.5F).scale(-1.0F, 1.0F)) > 0);
         assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(7.0F, 5.0F).scale(1.0F, HALF)) > 0);
+    }
+
+    /**
+     * A palette of 255 colors, the most a palette holds, replaces each of its slots by its own color on each line: an
+     * image of 256 texels, one per slot, drawn texel for pixel, shows exactly the color of each slot on the line of
+     * its pixel, and its own color for the slot 0.
+     */
+    @Test
+    void testRasterEveryColor()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final int side = 16;
+        final int[] grey = new int[side * side];
+        final byte[] slots = new byte[grey.length];
+        for (int i = 0; i < grey.length; i++)
+        {
+            grey[i] = OPAQUE | TEXEL_STEP;
+            slots[i] = (byte) i;
+        }
+        final int[] colors = new int[HEIGHT * RasterResources.MAX_COLORS];
+        for (int i = 0; i < colors.length; i++)
+        {
+            final int color = i % RasterResources.MAX_COLORS;
+            final int line = i / RasterResources.MAX_COLORS;
+            final int red = (color * 97 + line * 31) & 0xFF;
+            final int green = (color * 59 + 13) & 0xFF;
+            colors[i] = red << 16 | green << 8 | ((color * 193 + 7) & 0xFF);
+        }
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 2);
+        background(store, commands);
+        commands.add(store.create(side, side, grey), 0, 0, side, side)
+                .position(4.0F, 4.0F)
+                .layer(1)
+                .raster(store.createIndexMap(0, 0, side, side, RasterResources.MAX_COLORS, slots),
+                        store.createLinePalette(RasterResources.MAX_COLORS, HEIGHT, colors));
+
+        final int[] frame = draw(backend, commands);
+
+        for (int i = 0; i < grey.length; i++)
+        {
+            final int slot = i;
+            final int line = 4 + i / side;
+            final int expected = i == 0 ? TEXEL_STEP : colors[line * RasterResources.MAX_COLORS + i - 1];
+            assertEquals(expected, frame[line * WIDTH + 4 + i % side] & RGB, () -> "Slot " + slot);
+        }
+        assertEquals(BACKGROUND & RGB, frame[4 * WIDTH + 3] & RGB);
     }
 
     /**

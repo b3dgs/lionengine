@@ -149,7 +149,8 @@ public final class AndroidRasterParityTest
     }
 
     /**
-     * Returns a color of the palette of the image of every color.
+     * Returns a color of the palette of the image of every color: the colors of two neighbouring slots differ by 97
+     * in red and by 59 in green, so that a slot read in the column of another one cannot pass for it.
      *
      * @param line The line.
      * @param slot The slot, {@code 1} to {@link #WIDE_COLORS}.
@@ -157,7 +158,7 @@ public final class AndroidRasterParityTest
      */
     static int wideColor(int line, int slot)
     {
-        return slot << 16 | (255 - slot) << 8 | (line * 100 + 50);
+        return ((slot * 97) & 0xFF) << 16 | ((slot * 59 + 13) & 0xFF) << 8 | (line * 100 + 50);
     }
 
     /**
@@ -272,6 +273,28 @@ public final class AndroidRasterParityTest
     }
 
     /**
+     * Tells whether a frame pixel must show its color exactly: the background, an opaque texel of an entry without
+     * tint at full opacity, or the image of every color; the others are compared within the tolerance (ADR-0196).
+     *
+     * @param x The horizontal pixel of the frame.
+     * @param y The vertical pixel of the frame.
+     * @return {@code true} for an exact color.
+     */
+    static boolean isExact(int x, int y)
+    {
+        boolean exact = true;
+        for (final int[] entry : ENTRIES)
+        {
+            final int texel = texel(entry, x, y);
+            if (texel >= 0)
+            {
+                exact = image()[texel] >>> 24 == 0xFF && entry[8] == CommandBuffer.NO_TINT && entry[9] == 100;
+            }
+        }
+        return exact;
+    }
+
+    /**
      * Returns the expected color of a frame pixel.
      *
      * @param x The horizontal pixel of the frame.
@@ -303,7 +326,8 @@ public final class AndroidRasterParityTest
      * Compares a frame with the expected colors.
      *
      * @param frame The colors of the frame pixels, by row.
-     * @return The first mismatches, empty if every pixel is the expected one within the tolerance.
+     * @return The first mismatches, empty if every pixel is the expected one: exactly where {@link #isExact(int, int)}
+     *         tells so, within the tolerance elsewhere.
      */
     static List<String> compare(int[] frame)
     {
@@ -316,7 +340,7 @@ public final class AndroidRasterParityTest
             {
                 largest = Math.max(largest, Math.abs((wanted >> shift & 0xFF) - (frame[i] >> shift & 0xFF)));
             }
-            if (largest > TOLERANCE)
+            if (largest > (isExact(i % WIDTH, i / WIDTH) ? 0 : TOLERANCE))
             {
                 mismatches.add(i % WIDTH + "," + i / WIDTH + ": " + Integer.toHexString(frame[i]) + " not "
                                + Integer.toHexString(wanted));
@@ -334,9 +358,10 @@ public final class AndroidRasterParityTest
     }
 
     /**
-     * Each pixel of the frame shows the color of the formulas within the tolerance: the slot of its texel on its
-     * line, the texel itself for the slot 0 and outside the index map, blended by the alpha of the texel, the tint
-     * and the alpha of its entry; every column of a palette of 255 colors is read (REQ-RASTER-001).
+     * Each pixel of the frame shows the color of the formulas: the slot of its texel on its line, the texel itself
+     * for the slot 0 and outside the index map, exactly for an opaque texel of an entry without tint at full opacity,
+     * and within the tolerance when blended by the alpha of the texel, the tint or the alpha of its entry; every
+     * column of a palette of 255 colors is read, exactly (REQ-RASTER-001).
      */
     @Test
     public void testRasterParity()

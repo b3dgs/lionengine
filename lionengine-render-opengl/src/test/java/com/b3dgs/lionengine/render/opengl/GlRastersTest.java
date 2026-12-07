@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Tests of the arithmetic of {@link GlRasters} and of the raster program: the sides of the textures of the tables, the
  * byte of a slot, which must select the column of the slot in a line palette without arithmetic in the fragment stage,
- * and the line and the texel of a fragment at the medium precision of OpenGL ES 2.0 (ADR-0245, ADR-0248,
- * REQ-RASTER-005).
+ * the column and the line of a fragment at the medium precision of OpenGL ES 2.0, and its texel in single precision
+ * (ADR-0245, ADR-0248, REQ-RASTER-005).
  */
 final class GlRastersTest
 {
@@ -118,7 +118,7 @@ final class GlRastersTest
             final int side = GlRasters.side(lines);
             for (int line = 0; line < lines; line++)
             {
-                final double fragment = truncate(lines - line - 0.5, MEDIUM_BITS + 1);
+                final double fragment = truncate(lines - line - 0.5, MEDIUM_BITS);
                 final double coordinate = truncate((lines - fragment) / side, MEDIUM_BITS);
                 final int row = (int) Math.floor(truncate(coordinate * side, MEDIUM_BITS));
                 assertEquals(line, row, "Line " + line + " of " + lines);
@@ -127,20 +127,26 @@ final class GlRastersTest
     }
 
     /**
-     * The texel of a fragment, the floor of its texture coordinate times the size of the texture, is the texel under
-     * the center of the pixel for an entry drawn texel for pixel, for every texture of up to 1,024 texels on a side,
-     * with a medium precision float.
+     * In single precision, the way of the raster program where the fragment stage has high precision finds the texel
+     * under a pixel center and reads it at a coordinate inside that texel, in the texture of the entry and in the
+     * texture of an index map with a border, for textures of every size up to 16,384 texels, powers of two or not.
      */
     @Test
-    void testTexelMediumPrecision()
+    void testTexelSinglePrecision()
     {
-        for (int size = 1; size <= 1024; size += size < 64 ? 1 : 13)
+        for (int size = 1; size <= 16_384; size += size < 70 ? 1 : 211)
         {
-            for (int texel = 0; texel < size; texel++)
+            final float texelSize = (float) (1.0 / size);
+            final float mapTexel = (float) (1.0 / (size + 2));
+            final float mapOrigin = (float) (1.0 / (size + 2));
+            for (int texel = 0; texel < size; texel += size < 600 ? 1 : 7)
             {
-                final double coordinate = truncate((texel + 0.5) / size, MEDIUM_BITS);
-                final int found = (int) Math.floor(truncate(coordinate * size, MEDIUM_BITS));
-                assertEquals(texel, found, "Texel " + texel + " of " + size);
+                final float coordinate = (float) ((texel + 0.5) / size);
+                final float center = (float) Math.floor(coordinate * size) + 0.5F;
+                final int read = (int) Math.floor(center * texelSize * size);
+                final int slot = (int) Math.floor((center * mapTexel + mapOrigin) * (size + 2));
+                assertEquals(texel, read, "Texel " + texel + " of " + size);
+                assertEquals(texel + 1, slot, "Slot of texel " + texel + " of " + size);
             }
         }
     }

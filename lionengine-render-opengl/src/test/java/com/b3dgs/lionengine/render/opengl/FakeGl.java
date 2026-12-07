@@ -55,6 +55,8 @@ public final class FakeGl implements Gl
     public static final int COMPLETE = GlValues.FRAMEBUFFER_COMPLETE;
     /** Default maximum texture size. */
     public static final int DEFAULT_MAX_TEXTURE_SIZE = 4096;
+    /** Unpack alignment of a new context. */
+    public static final int DEFAULT_UNPACK_ALIGNMENT = 4;
     /** Kind of a texture name. */
     private static final int TEXTURE = 1;
     /** Kind of a buffer name. */
@@ -170,6 +172,8 @@ public final class FakeGl implements Gl
     private byte[][] images = new byte[NAMES][];
     /** Texture formats by name, {@code 0} before the first image. */
     private int[] formats = new int[NAMES];
+    /** Unpack alignment: the multiple of bytes each row of an image given to a texture starts at. */
+    private int unpackAlignment = DEFAULT_UNPACK_ALIGNMENT;
     /** Texture magnification filters by name. */
     private int[] filters = new int[NAMES];
     /** Data of the buffers by name, in the native order, {@code null} without storage. */
@@ -392,6 +396,26 @@ public final class FakeGl implements Gl
     public int getClears()
     {
         return clears;
+    }
+
+    /**
+     * Returns the unpack alignment in effect.
+     *
+     * @return The alignment of the rows of the next image given to a texture, in bytes.
+     */
+    public int getUnpackAlignment()
+    {
+        return unpackAlignment;
+    }
+
+    /**
+     * Returns the active texture unit.
+     *
+     * @return The unit, {@code 0} for the first one.
+     */
+    public int getActiveUnit()
+    {
+        return unit;
     }
 
     /**
@@ -1106,7 +1130,32 @@ public final class FakeGl implements Gl
     @Override
     public void glPixelStorei(int parameter, int param)
     {
-        // Rows are packed.
+        if (parameter == GlValues.UNPACK_ALIGNMENT)
+        {
+            unpackAlignment = param;
+        }
+    }
+
+    /**
+     * Reads the rows of an image as OpenGL unpacks them: each row starts at a multiple of the unpack alignment.
+     *
+     * @param bytes The data, read from its position.
+     * @param rowBytes The bytes of a row.
+     * @param rows The number of rows.
+     * @return The bytes of the rows, without the padding between them.
+     */
+    private byte[] unpack(ByteBuffer bytes, int rowBytes, int rows)
+    {
+        final int stride = (rowBytes + unpackAlignment - 1) / unpackAlignment * unpackAlignment;
+        final byte[] image = new byte[rowBytes * rows];
+        for (int row = 0; row < rows; row++)
+        {
+            for (int i = 0; i < rowBytes; i++)
+            {
+                image[row * rowBytes + i] = bytes.get(bytes.position() + row * stride + i);
+            }
+        }
+        return image;
     }
 
     @Override
@@ -1176,13 +1225,7 @@ public final class FakeGl implements Gl
         {
             if (recording)
             {
-                final int texelBytes = format == GlValues.LUMINANCE ? 1 : QUAD_VERTICES;
-                final byte[] image = new byte[width * height * texelBytes];
-                for (int i = 0; i < image.length; i++)
-                {
-                    image[i] = bytes.get(bytes.position() + i);
-                }
-                images[texture] = image;
+                images[texture] = unpack(bytes, width * (format == GlValues.LUMINANCE ? 1 : QUAD_VERTICES), height);
             }
             uploads++;
         }

@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.RasterBackendContract;
@@ -43,7 +44,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * texel, by the rounding of the device, and shows it whole (ADR-0245, ADR-0248, REQ-RASTER-001, REQ-RASTER-005).
  */
 @Tag(LwjglFixtures.PLATFORM)
-final class LwjglRasterContractTest extends RasterBackendContract
+class LwjglRasterContractTest extends RasterBackendContract
 {
     /** Largest difference per channel of a translucent, tinted, faded or blended pixel (ADR-0196). */
     private static final int TOLERANCE = 2;
@@ -117,10 +118,22 @@ final class LwjglRasterContractTest extends RasterBackendContract
                                                           ScalingPolicy.FIT,
                                                           List.of());
         platform = open(request);
-        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources(new FakeResourceProvider(false)));
+        final GlRenderBackend backend = new GlRenderBackend(context(platform),
+                                                            new Resources(new FakeResourceProvider(false)));
         platform.attach(backend);
         platform.start(new ManualLoopDriver(), new InboxSpy());
         return backend;
+    }
+
+    /**
+     * Returns the platform the backend takes its OpenGL context from.
+     *
+     * @param opened The platform opened for the backend.
+     * @return The platform itself by default.
+     */
+    protected Platform context(LwjglPlatform opened)
+    {
+        return opened;
     }
 
     @Override
