@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 /**
  * The collision role of an object: what it does to the other objects in the push-out of {@link CollisionSystem}
- * (REQ-STD-016, REQ-STD-017, ADR-0210).
+ * (REQ-STD-016, REQ-STD-017, ADR-0210, ADR-0220).
  *
  * <p>
  * A role acts only in a collision system created with the storages of {@link Movable} and {@link Jumpable} (its tile
@@ -50,11 +50,11 @@ public enum CollisionRole
      */
     PLATFORM,
     /**
-     * A pushable object: with a {@link Movable}, a mover that the other movers do not cross. A mover of role
-     * {@link #NONE} walking into it on X pushes it, itself blocked by the solid tiles, the solid objects and the other
-     * pushables (no chain), and stands on it or bumps under it on Y; another pushable blocks it like a solid object. It
-     * is carried, pushed and crushed by the solid and platform objects like any mover (a crate). Without a
-     * {@link Movable} it does nothing.
+     * A pushable object: with a {@link Movable}, a mover that the other movers do not cross. A mover of role {@link
+     * #NONE} walking into it on X pushes it, itself blocked by the solid tiles, the solid objects, the other pushables
+     * and the other movers of role {@link #NONE} (no chain), and stands on it or bumps under it on Y; another pushable
+     * blocks it like a solid object. It is carried, pushed and crushed by the solid and platform objects like any mover
+     * (a crate). Without a {@link Movable} it does nothing.
      */
     PUSHABLE
 }
