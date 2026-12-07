@@ -57,9 +57,11 @@ final class TraitDependencyTest
                                                                Gravity.class,
                                                                Jumpable.class,
                                                                Collidable.class,
-                                                               Lifetime.class);
+                                                               Lifetime.class,
+                                                               Depth.class);
     /** The standard systems, in slot order. */
     private static final List<Class<?>> SYSTEMS = Arrays.asList(TransformCaptureSystem.class,
+                                                                DepthCaptureSystem.class,
                                                                 JumpSystem.class,
                                                                 GravitySystem.class,
                                                                 MovementSystem.class,

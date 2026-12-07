@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-depth.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-07",
+  "comment": "Images of the depth examples DepthSceneExample, DepthCorridorExample and DepthFlightExample (ADR-0254), at 16 pixels per meter: a 16 by 48 pillar, a 48 by 64 door, a 160 by 60 ridge of mountains that repeats side by side, a 32 by 32 asteroid and an 8 by 8 star, as PNG."
+}
