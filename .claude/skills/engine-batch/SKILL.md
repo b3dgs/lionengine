@@ -172,6 +172,10 @@ Measured in a 4-processor cloud container (2026-11-28):
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).
+- A change of the parent POM or of the checkstyle rules is tried before it is published (parent rewrite, 2026-12-07):
+  `mvn -B -q install` in a checkout of `b3dgs-buildtools`, then of `b3dgs-parent`; the engine build then reads both from
+  `~/.m2`, a local install being newer than the published snapshot. The Gradle build of `android/` and the CI still read
+  the published parent, so the parent is published before the engine pull request that needs it.
 - After merging a newer `origin/rewrite/v11`, install the reactor again (`mvn -B -q -o -T 1C install -DskipTests`):
   a `-pl` build otherwise compiles a module against the stale JARs of the siblings another pull request changed.
 - A window test of a `ui` menu under `xvfb-run` (ui-widgets batch 5, 2026-12-07): the pointer of Xvfb rests in the middle

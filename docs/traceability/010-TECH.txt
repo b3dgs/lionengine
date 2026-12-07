@@ -1,5 +1,5 @@
 | REQ-TECH-001 | Must | VALIDATED | ADR-0001, ADR-0012, ADR-0041, ADR-0044 | — | enforcer rule (JDK 25 or later) in `pom.xml`; desktop modules at `--release 25` | verified by the build |
-| REQ-TECH-002 | Must | VALIDATED | ADR-0001, ADR-0012, ADR-0051 | — | Maven 3.9 reactor, `mvn -B verify` | verified by the build |
+| REQ-TECH-002 | Must | VALIDATED | ADR-0001, ADR-0012, ADR-0051, ADR-0234 | — | Maven 3.9 reactor, `mvn -B verify` | verified by the build |
 | REQ-TECH-003 | Must | VALIDATED | ADR-0001, ADR-0013 | — | — | no test yet |
 | REQ-TECH-004 | Must | VALIDATED | ADR-0001 | — | — | no test yet |
 | REQ-TECH-005 | Must | VALIDATED | ADR-0001 | — | — | no test yet |
