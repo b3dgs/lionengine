@@ -624,16 +624,28 @@ public final class TileMapChunks
                 final int tile = TileCells.tileOf(cells[index]);
                 if (tile != TileMap.EMPTY && tiles.isAnimated(tile))
                 {
-                    if (animated[slot] == null)
-                    {
-                        animated[slot] = new int[chunkTiles * chunkTiles];
-                    }
-                    animated[slot][count] = index;
+                    addAnimated(slot, count, index);
                     count++;
                 }
             }
         }
         animatedCounts[slot] = count;
+    }
+
+    /**
+     * Adds an animated cell to the list of a slot, allocated at its first use.
+     *
+     * @param slot The slot of the chunk.
+     * @param count The number of animated cells of the slot already listed.
+     * @param index The index of the cell in the cells of the map.
+     */
+    private void addAnimated(int slot, int count, int index)
+    {
+        if (animated[slot] == null)
+        {
+            animated[slot] = new int[chunkTiles * chunkTiles];
+        }
+        animated[slot][count] = index;
     }
 
     /**
@@ -715,19 +727,17 @@ public final class TileMapChunks
             {
                 final int cell = cells[ty * map.getWidth() + tx];
                 final int tile = TileCells.tileOf(cell);
-                if (tile != TileMap.EMPTY && !tiles.isAnimated(tile))
+                final int offset = offsetY * stride + (tx - firstTx) * tileWidth;
+                final int orientation = TileCells.orientationOf(cell);
+                // An empty cell and an animated one stay transparent: the animated cells are drawn over the chunk.
+                final boolean baked = tile != TileMap.EMPTY && !tiles.isAnimated(tile);
+                if (baked && orientation != TileOrientation.NONE)
                 {
-                    final int offset = offsetY * stride + (tx - firstTx) * tileWidth;
-                    final int orientation = TileCells.orientationOf(cell);
-                    if (orientation == TileOrientation.NONE)
-                    {
-                        final int sourceX = sheet.getCellX(tile) - originX;
-                        copy(image, sourceX, sheet.getCellY(tile) - originY, target, stride, offset);
-                    }
-                    else
-                    {
-                        copyOriented(image, tile, orientation, normals, target, stride, offset);
-                    }
+                    copyOriented(image, tile, orientation, normals, target, stride, offset);
+                }
+                else if (baked)
+                {
+                    copy(image, sheet.getCellX(tile) - originX, sheet.getCellY(tile) - originY, target, stride, offset);
                 }
             }
         }
