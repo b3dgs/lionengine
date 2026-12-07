@@ -249,7 +249,7 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 <!-- generated:begin proposed-decisions (do not edit: the sources are docs/decisions/index/NNNN.txt and the Status line of each ADR; run python3 -I scripts/generate-docs.py) -->
 
-None at the moment.
+- [`ADR-0221`](0221-rigid-body-dynamics-module.md) — Rigid-body dynamics in an optional module (PROPOSED, `OQ-222`): a headless module `dynamics` with a trait `RigidBody` (static, kinematic and dynamic bodies; circles, oriented boxes and convex polygons; mass, rotation, friction, restitution), a sequential-impulse solver with warm starting and sleeping, distance, revolute and weld joints, and rigid bodies beside the kinematic movers. Would amend ADR-0210 decision 1.
 
 <!-- generated:end proposed-decisions -->
 
