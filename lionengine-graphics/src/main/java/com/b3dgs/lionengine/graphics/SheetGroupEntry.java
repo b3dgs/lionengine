@@ -82,6 +82,45 @@ final class SheetGroupEntry
         return sheet;
     }
 
+    /**
+     * Creates a frame sheet, after the check of its file.
+     *
+     * @param id The id of the sheet.
+     * @param image The handle on its image.
+     * @param frames The frames.
+     * @param pivotX The horizontal pivot in pixels.
+     * @param pivotY The vertical pivot in pixels.
+     * @param definition The content of the file of the sheet, {@code null} for a sheet added in code.
+     * @return The sheet.
+     * @throws IllegalArgumentException If a frame is outside the image.
+     * @throws DefinitionException If the file does not fit the image.
+     */
+    private static SpriteSheet create(ResourceKey id,
+                                      Image image,
+                                      SheetFrames frames,
+                                      double pivotX,
+                                      double pivotY,
+                                      SheetContent definition)
+    {
+        final SpriteSheet sheet;
+        if (definition == null)
+        {
+            sheet = new SpriteSheet(id, image, frames, pivotX, pivotY);
+        }
+        else
+        {
+            definition.check(image.getWidth(), image.getHeight());
+            sheet = new SpriteSheet(id,
+                                    image,
+                                    frames,
+                                    pivotX,
+                                    pivotY,
+                                    definition.getAnimations(),
+                                    definition.getTemplates());
+        }
+        return sheet;
+    }
+
     /** The cache of the images. */
     private final ImageCache cache;
     /** The sheets by id. */
@@ -148,15 +187,23 @@ final class SheetGroupEntry
      * @param frames The frames.
      * @param pivotX The horizontal pivot in pixels, finite.
      * @param pivotY The vertical pivot in pixels, finite.
+     * @param definition The content of the file of the sheet, which checks the image size before the sheet is created
+     *            and gives its animations and templates; {@code null} for a sheet added in code, without check,
+     *            animation or template.
      * @return The sheet.
      * @throws IllegalArgumentException If an argument is {@code null}, a pivot is not finite, or a frame is outside
      *             the image.
      * @throws IllegalStateException If the id is already in the group.
      */
-    SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames, double pivotX, double pivotY)
+    SpriteSheet add(ResourceKey id,
+                    ResourceKey image,
+                    SheetFrames frames,
+                    double pivotX,
+                    double pivotY,
+                    SheetContent definition)
     {
         ImageCache.checkNotNull(frames, "Frames");
-        return put(id, image, pivotX, pivotY, handle -> new SpriteSheet(id, handle, frames, pivotX, pivotY));
+        return put(id, image, pivotX, pivotY, handle -> create(id, handle, frames, pivotX, pivotY, definition));
     }
 
     /**

@@ -52,30 +52,30 @@ final class FrameSheetDrawingTest
     /** Key of a tall image packed first, so the frames are away from the corner of the page. */
     private static final ResourceKey FILLER = new ResourceKey("sprites/filler.png");
     /** Key of the untrimmed image: 4 frames of 8 by 6 pixels in a row. */
-    private static final ResourceKey FULL = new ResourceKey("sprites/full.png");
+    static final ResourceKey FULL = new ResourceKey("sprites/full.png");
     /** Key of the trimmed image: the visible part of each frame, elsewhere opaque magenta. */
-    private static final ResourceKey TRIMMED = new ResourceKey("sprites/trimmed.png");
+    static final ResourceKey TRIMMED = new ResourceKey("sprites/trimmed.png");
     /** Id of the grid sheet. */
     private static final ResourceKey GRID = new ResourceKey("sheets/grid");
     /** Id of the frame sheet. */
     private static final ResourceKey FRAMES = new ResourceKey("sheets/frames");
     /** Width of a frame. */
-    private static final int FRAME_WIDTH = 8;
+    static final int FRAME_WIDTH = 8;
     /** Height of a frame. */
-    private static final int FRAME_HEIGHT = 6;
+    static final int FRAME_HEIGHT = 6;
     /** Width of the trimmed image. */
-    private static final int TRIMMED_WIDTH = 10;
+    static final int TRIMMED_WIDTH = 10;
     /** Height of the trimmed image. */
-    private static final int TRIMMED_HEIGHT = 12;
+    static final int TRIMMED_HEIGHT = 12;
     /** Index of the empty frame. */
-    private static final int EMPTY = 3;
+    static final int EMPTY = 3;
     /** Pixels outside the frames of the trimmed image, that a drawing must never read. */
     private static final int OUTSIDE = 0xFFFF00FF;
     /**
      * Visible part of each frame: left, top, width, height in the frame, then left and top in the trimmed image; the
      * last frame is empty.
      */
-    private static final int[][] VISIBLE =
+    static final int[][] VISIBLE =
     {
         {
             1, 2, 5, 3, 1, 7
@@ -91,15 +91,15 @@ final class FrameSheetDrawingTest
         }
     };
     /** Width of the picture. */
-    private static final int WIDTH = 96;
+    static final int WIDTH = 96;
     /** Height of the picture. */
-    private static final int HEIGHT = 64;
+    static final int HEIGHT = 64;
     /** Horizontal position of the drawings, away from the pixel edges. */
-    private static final double X = 47.37;
+    static final double X = 47.37;
     /** Vertical position of the drawings, away from the pixel edges. */
-    private static final double Y = 31.61;
+    static final double Y = 31.61;
     /** Transforms drawn: scale x, scale y, rotation in degrees. */
-    private static final double[][] TRANSFORMS =
+    static final double[][] TRANSFORMS =
     {
         {
             1.0, 1.0, 0.0
@@ -163,7 +163,7 @@ final class FrameSheetDrawingTest
      *
      * @return The pixels.
      */
-    private static int[] trimmedPixels()
+    static int[] trimmedPixels()
     {
         final int[] pixels = new int[TRIMMED_WIDTH * TRIMMED_HEIGHT];
         Arrays.fill(pixels, OUTSIDE);
@@ -204,7 +204,7 @@ final class FrameSheetDrawingTest
      *
      * @return The provider.
      */
-    private static FakeResourceProvider provider()
+    static FakeResourceProvider provider()
     {
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         final int[] filler = new int[3 * 20];
@@ -224,7 +224,7 @@ final class FrameSheetDrawingTest
      * @param commands The commands.
      * @return The picture, row by row, {@code 0} where nothing is drawn.
      */
-    private static int[] picture(RecordingBackend backend, CommandBuffer commands)
+    static int[] picture(RecordingBackend backend, CommandBuffer commands)
     {
         final int[] picture = new int[WIDTH * HEIGHT];
         for (int rank = 0; rank < commands.size(); rank++)
@@ -292,7 +292,7 @@ final class FrameSheetDrawingTest
      * @param picture The picture.
      * @return The pixels that are not {@code 0}.
      */
-    private static int drawn(int[] picture)
+    static int drawn(int[] picture)
     {
         int count = 0;
         for (final int pixel : picture)

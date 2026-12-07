@@ -144,7 +144,7 @@ public final class SheetGroup
     {
         checkUsable();
         ImageCache.checkNotNull(frames, "Frames");
-        return entry.add(id, image, frames, frames.frameWidth() / 2.0, frames.frameHeight() / 2.0);
+        return entry.add(id, image, frames, frames.frameWidth() / 2.0, frames.frameHeight() / 2.0, null);
     }
 
     /**
@@ -169,7 +169,7 @@ public final class SheetGroup
     public SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames, double pivotX, double pivotY)
     {
         checkUsable();
-        return entry.add(id, image, frames, pivotX, pivotY);
+        return entry.add(id, image, frames, pivotX, pivotY, null);
     }
 
     /**
@@ -193,6 +193,29 @@ public final class SheetGroup
     {
         checkUsable();
         return entry.add(id, image, grid, pivotX, pivotY, definition);
+    }
+
+    /**
+     * Adds a frame sheet read from a file, after a check of the image size, with the animations and templates of the
+     * file, for {@link AsepriteLoader}.
+     *
+     * @param id The id of the sheet.
+     * @param image The resource key of the image.
+     * @param frames The frames of the sheet.
+     * @param pivotX The horizontal pivot of the frames, in pixels.
+     * @param pivotY The vertical pivot of the frames, in pixels.
+     * @param definition The content of the file, whose check of the image may throw before the sheet is created.
+     * @return The sheet.
+     */
+    SpriteSheet add(ResourceKey id,
+                    ResourceKey image,
+                    SheetFrames frames,
+                    double pivotX,
+                    double pivotY,
+                    SheetContent definition)
+    {
+        checkUsable();
+        return entry.add(id, image, frames, pivotX, pivotY, definition);
     }
 
     /**
