@@ -22,5 +22,13 @@
             <artifactId>lionengine-core</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- Allocation measure of the tests (testing.md). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

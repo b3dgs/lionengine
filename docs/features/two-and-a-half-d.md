@@ -7,7 +7,7 @@
 - Affected modules: `camera` (the projection), `graphics` (the depth layer, the parallax layer by depth; a new dependency of `graphics` on `camera`), `traits` (the depth trait), `composition` (the feed of a depth layer from the objects of a world), `examples`; `render-awt` (a pixel loop for the entries that are not rotated); the tests of `render-awt`, `examples` and `android/verification`
 - Requirements: `REQ-DEPTH-001` to `REQ-DEPTH-005`; keeps `REQ-CAM-007`, `REQ-CAM-009`, `REQ-SPRITE-003`, `REQ-SPRITE-010`, `REQ-SPRITE-012`, `REQ-STD-001`, `REQ-RT-006` and `REQ-PERF-001`
 - Applicable ADRs: [`ADR-0250`](../decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md) (the decision of this page), [`ADR-0010`](../decisions/0010-camera-system-in-camera.md) (decision 6A: no `Camera` type is passed to rendering), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md) and [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) (world in meters, Y up; the conversion to pixels and the Y flip in the camera only; `double` for the world, `float` at the render boundary), [`ADR-0015`](../decisions/0015-single-version-and-package-dependency-rule.md) and [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (package rule, one root package per module), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md) (render commands: scale, then rotation, then translation about the pivot), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md) (decisions 2, 5, 6 and 7: the view transform, the shake, the zoom, parallax as a background-layer feature, rotation deferred), [`ADR-0079`](../decisions/0079-ecs-benchmark-harness-stand-in-scene-and-trend-job.md) (benchmarks and their trend job), [`ADR-0136`](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (parallax layers), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Android minimum), [`ADR-0194`](../decisions/0194-tweens-timers-and-easing-in-core.md) (tweens and easing), [`ADR-0218`](../decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) (declared files, reserved identifiers)
-- Open questions involved: none open; `OQ-238` (points 1 to 15) resolved on 2026-12-07, option A of each point
+- Open questions involved: `OQ-239` open (picking in depth while the 2D camera shakes, raised by batch 1; assumption: no new API, the behavior stated in the Javadoc); `OQ-238` (points 1 to 15) resolved on 2026-12-07, option A of each point
 - Reserved identifiers of the whole feature (dispatch check of 2026-12-07; ADR-0245 and `OQ-235` were then the highest numbers merged, the decision 0249 and the question 237 the highest reserved by a running batch, those of [`raster-effects.md`](raster-effects.md)): the decision numbers 0250 to 0254 (ADR-0250 is the decision of this page, 0251 to 0254 those of the batches 1 to 4) and the question numbers 238 and 239 (`OQ-238` is this proposal, 239 the gaps the batches find)
 
 ## Objective
@@ -157,7 +157,7 @@ In the package `depth` of `lionengine-examples`, each with its headless test, an
 
 The Java signatures are fixed by each batch in its decision record and reviewed in its pull request.
 
-- `camera`: `Projection` (batch 1).
+- `camera`: `Projection` (batch 1, available: [ADR-0251](../decisions/0251-two-and-a-half-d-batch-1-projection-signatures-and-details.md)).
 - `graphics`: `DepthLayer` (batch 2); `ParallaxLayer.setDepth`, `getDepth` and `render(CommandBuffer, Projection)` (batch 2). `graphics` gains a dependency on `camera` (point 1): the projection is the plain value object of the third dimension, as `ViewTransform` is for two; no `Camera` reaches `graphics` (ADR-0010 decision 6A, ADR-0029 decision 2), and the conversion from the world to pixels stays in `camera` (ADR-0013, ADR-0014).
 - `traits`: `Depth`, `DepthCaptureSystem` (batch 4).
 - `composition`: `DepthObjects` (batch 4).
@@ -215,7 +215,7 @@ Meters, pixels of the logical frame, `double` in the world and `float` at the re
 
 ## State
 
-Proposal written and decided on 2026-12-07 (`OQ-238`, [ADR-0250](../decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)). No batch done yet.
+Proposal written and decided on 2026-12-07 (`OQ-238`, [ADR-0250](../decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)). Batch 1 done on 2026-12-07 ([ADR-0251](../decisions/0251-two-and-a-half-d-batch-1-projection-signatures-and-details.md)): `Projection` in `camera` with `ProjectionTest`, `ProjectionAllocationTest` and the headless example `ProjectionExample`; the coverage of the class is given in its pull request. Batches 2 to 4 remain.
 
 ## Acceptance criteria
 
@@ -236,6 +236,6 @@ phase: 5–6
 modules: `camera`, `graphics`, `traits`, `composition`, `render-awt`, `examples`
 requirements: REQ-DEPTH-001 to REQ-DEPTH-005
 batches: 4
-done: none
-remaining: 1 to 4; next: batch 1 (projection)
+done: 1
+remaining: 2 to 4; next: batch 2 (depth layer and parallax by depth)
 -->
