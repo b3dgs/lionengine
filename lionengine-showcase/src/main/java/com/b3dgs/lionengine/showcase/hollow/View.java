@@ -151,7 +151,7 @@ final class View
         renderStanding(stage);
         renderShots(stage.getShots());
         renderEffects(stage.getEffects());
-        gore.render(commands, brush.getScale(), -x, Game.HEIGHT + y, factor);
+        gore.render(commands, brush.getScale(), -x, Game.HEIGHT + (double) y, factor);
     }
 
     /**
