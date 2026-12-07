@@ -107,26 +107,10 @@
         <sonar.issue.ignore.multicriteria.e3.ruleKey>java:S1312</sonar.issue.ignore.multicriteria.e3.ruleKey>
         <sonar.issue.ignore.multicriteria.e3.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e3.resourceKey>
     </properties>
-    <dependencies>
-        <!-- Inherited from b3dgs-parent in compile scope: no shared module may ship a logging library
-             (REQ-CORE-006, ADR-0031), so it is kept for tests only. -->
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>${slf4j.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <!-- Inherited from b3dgs-parent in compile scope: build configuration files only (checkstyle, formatter),
-             never shipped with the engine artifacts. -->
-        <dependency>
-            <groupId>com.b3dgs</groupId>
-            <artifactId>b3dgs-buildtools</artifactId>
-            <version>${b3dgs.version}</version>
-            <scope>provided</scope>
-        </dependency>
-    </dependencies>
     <!-- Needed to resolve the snapshot parent itself (ADR-0051); the parent declares the same repository for the
-         rest of the build. Removed when the parent is a release. -->
+         rest of the build. Removed when the parent is a release. Each build looks for a newer parent snapshot
+         (ADR-0234): with the daily default, a build kept the parent of its cache while this file followed a
+         newer one. -->
     <repositories>
         <repository>
             <id>snapshots</id>
@@ -136,6 +120,7 @@
             </releases>
             <snapshots>
                 <enabled>true</enabled>
+                <updatePolicy>always</updatePolicy>
             </snapshots>
         </repository>
     </repositories>
@@ -196,9 +181,6 @@
                         <goals>
                             <goal>test-jar</goal>
                         </goals>
-                        <configuration>
-                            <archive combine.self="override" />
-                        </configuration>
                     </execution>
                 </executions>
             </plugin>
