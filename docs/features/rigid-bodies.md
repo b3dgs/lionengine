@@ -16,7 +16,7 @@ Kinematic collision (ADR-0210) stops, carries and pushes objects, but nothing ha
 ## Out of scope
 
 - Soft bodies, cloth, fluids, particles driven by the solver (the particles of `graphics` stay visual only), 3D.
-- Concave shapes as one body (a game composes them from convex ones), shapes with several fixtures in one body (a later decision), tile slopes (ADR-0034 defers them; a slope can be a static polygon body).
+- Concave shapes as one body (a game composes them from convex ones), shapes with several fixtures in one body (a later decision), tile slopes (floor slopes of the kinematic collision only, [`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229; a slope can be a static polygon body).
 - Bit-exact results between the JVM and Android (`REQ-DET-002`), rollback network play (a codec of the state is given, not a lockstep).
 - Continuous collision between two dynamic bodies; only a fast dynamic body flagged as a bullet against static and kinematic bodies (batch 3).
 - An editor of bodies and joints; bodies are made in code or in definition files.
