@@ -50,6 +50,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-DEBUG-001 to REQ-DEBUG-004 |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-015, REQ-STD-018 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/` | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
+| 5–6 | [`game-ai.md`](game-ai.md) | `pathfinding`, `core`, `graphics`, `traits` | REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020 |
 
 <!-- generated:end feature-pages -->
 
@@ -111,6 +112,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | none | 1 to 7 (7, the showcase, optional); next: batch 1 (flipped and rotated tiles) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
+| 5–6 | [`game-ai.md`](game-ai.md) | 6 | none | 1 to 6 (6 optional); next: batch 1 (A* paths), batch 2 (state machine) in parallel |
 
 <!-- generated:end batch-status -->
 

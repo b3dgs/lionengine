@@ -1,0 +1,1 @@
+| REQ-FSM-001 | Should | VALIDATED | ADR-0230 | batch 2 of `features/game-ai.md` | — | no test yet |
