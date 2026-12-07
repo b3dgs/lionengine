@@ -28,8 +28,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  *
  * <p>
  * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a
- * {@link BroadPhase}; its pairs are kept when a dynamic body is in them and the layers and masks accept each other,
- * then sorted by body index (the ID order). The solid tiles of a {@link ShapeQuery} overlapping the grown box of a
+ * {@link BroadPhase}; its pairs are kept when a dynamic body is in them, the layers and masks accept each other and
+ * no joint keeps them from colliding ({@link Joint#isCollideConnected()}, ADR-0236), then sorted by body index (the ID
+ * order). The solid tiles of a {@link ShapeQuery} overlapping the grown box of a
  * dynamic body are static boxes of angle {@code 0}, met whatever the layer and mask of the body, sorted by their
  * center.
  * Each candidate gives a contact when its {@link ContactManifold} has a point, marked as a sensor contact when one of
@@ -85,9 +86,15 @@ final class NarrowPhase
      * @param query The solid tiles, {@code null} for none.
      * @param settings The settings.
      * @param previous The contacts of the previous step, in ascending key.
+     * @param joints The joints, bound to the bodies of the step: the pairs they keep from colliding are skipped.
      * @param out The contacts, cleared then filled.
      */
-    void find(Bodies bodies, ShapeQuery query, DynamicsSettings settings, ContactSet previous, ContactSet out)
+    void find(Bodies bodies,
+              ShapeQuery query,
+              DynamicsSettings settings,
+              ContactSet previous,
+              Joints joints,
+              ContactSet out)
     {
         out.count = 0;
         this.previous = previous;
@@ -99,7 +106,7 @@ final class NarrowPhase
             setBounds(bodies.traits[i], margin);
             broadPhase.add(bounds);
         }
-        final int pairCount = collectPairs(bodies);
+        final int pairCount = collectPairs(bodies, joints);
         int p = 0;
         for (int i = 0; i < bodies.count; i++)
         {
@@ -152,13 +159,14 @@ final class NarrowPhase
     }
 
     /**
-     * Keeps the pairs of the broad phase that a dynamic body is in and whose layers and masks accept each other, then
-     * sorts them.
+     * Keeps the pairs of the broad phase that a dynamic body is in, whose layers and masks accept each other and that
+     * no joint keeps from colliding, then sorts them.
      *
      * @param bodies The bodies.
+     * @param joints The joints, bound to the bodies of the step.
      * @return The number of kept pairs.
      */
-    private int collectPairs(Bodies bodies)
+    private int collectPairs(Bodies bodies, Joints joints)
     {
         final int found = broadPhase.findPairs();
         if (pairs.length < found)
@@ -170,7 +178,7 @@ final class NarrowPhase
         {
             final int first = broadPhase.getFirst(i);
             final int second = broadPhase.getSecond(i);
-            if (accepts(bodies.traits[first], bodies.traits[second]))
+            if (accepts(bodies.traits[first], bodies.traits[second]) && !joints.excludes(first, second))
             {
                 pairs[kept] = (long) first << SHIFT | second;
                 kept++;

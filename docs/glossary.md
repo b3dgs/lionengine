@@ -7,6 +7,7 @@
 | Action | A game-level input (for example "jump") bound to one or more physical inputs; game logic reads actions, not devices (ADR-0035). |
 | ADR | Architecture Decision Record: a documented architecture decision. |
 | Alpha (presentation factor) | `accumulator / step`, in `[0, 1)`: how far the presentation is between the last two simulation steps (ADR-0017). |
+| Anchor (joint) | A point of a body held by a joint of the `dynamics` module: given in world meters when the joint is created, then kept in the frame of its body, so that it moves and turns with it (ADR-0236). |
 | Animated sprite | A sprite whose frame follows an animator (`AnimatedSprite`), advanced by the update step; rendering only reads it (ADR-0058). |
 | Animator | Plays an animation (`Animator`): stopped, playing, paused or finished (`AnimatorState`), advanced by the update step with the time left over carried into the next frame (ADR-0058). |
 | Animation | Ordered frames with durations in seconds and a loop mode (`once`, `loop`, `ping-pong`; `Animation` and `AnimationLoop`), built in code or read from a sheet definition; advanced from the simulation update step only (ADR-0003, ADR-0026). |
@@ -37,6 +38,7 @@
 | Definition file | A JSON data file declaring `"format"` and `"version"` (sprite sheet, tileset, object definition), read by the strict reader of `core` (ADR-0028, ADR-0032). |
 | DEX | Dalvik Executable: the bytecode format run by Android. |
 | Display mode | A combination of width and height in pixels, refresh rate in Hz and color depth in bits supported by a display; `0` means unknown or multiple (ADR-0002, ADR-0022). |
+| Distance joint | A joint of the `dynamics` module (`DistanceJoint`) that keeps two anchors at a length, rigid or as a spring of a frequency in hertz and a damping ratio: a rope, a rod or a spring (ADR-0236). |
 | Draw call | One drawing order a render backend gives for the entries of a frame (`RenderBackend.getDrawCalls()`): one `glDrawElements` per batch of quads on OpenGL, one per entry on the CPU renderer, `-1` when the backend does not count (ADR-0215). |
 | ECS | Entity-Component-System: model that stores entities as sets of components processed by systems; the single object model of the engine (ADR-0021). |
 | Edge (input) | `pressed` or `released` transition of a digital action, seen by exactly one update step (ADR-0035). |
@@ -66,6 +68,7 @@
 | Island (rigid bodies) | A set of dynamic bodies of the `dynamics` module linked by their contacts (sensors, static and kinematic bodies and tiles never link two): it falls asleep and wakes as a whole (ADR-0233). |
 | Item | One entry of an inventory (`Item`): a definition, a count from 1 to its maximum stack, and the attribute values it overrides; in at most one place at a time (ADR-0170). |
 | Item definition | The immutable description shared by the items of one kind (`ItemDefinition`): id, name, category, size in cells, maximum stack, optional container grid, quality, attributes, description lines and icon (ADR-0170, ADR-0172). |
+| Joint (rigid bodies) | A link between two rigid bodies of the `dynamics` module (`Joint`): a distance, revolute or weld joint, created and removed by the `DynamicsSystem`, solved with the contacts at each step; its two bodies do not collide unless allowed, and it is removed with either of them (ADR-0221, ADR-0236). |
 | Jump buffer | The short time, default 0.1 s, during which `JumpSystem` keeps a jump pressed in the air, so that the object jumps at the first step it is seen grounded if that comes in time; counted down by the step in `Jumpable.getBufferRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
 | Lag cap | Maximum real time added to the accumulator in one iteration (default 0.25 s); the excess is dropped and reported (ADR-0017, ADR-0031). |
 | Layer and mask (collision) | Two objects collide only if each one's mask includes the other's layer (ADR-0030); both are `int` bit sets, one bit per layer, 32 layers (ADR-0082). |
@@ -89,6 +92,7 @@
 | Proxy | On a client, a replicated object whose state comes only from snapshots; carries `NetProxy` and is never simulated locally (ADR-0038). |
 | Query | Cached view of the objects having all of a set of trait types and none of an exclusion set (ADR-0011). |
 | Ray cast | The first contact of a segment, from an origin along a displacement, with a shape (`Ray`, into a `RayHit`: the fraction of the segment, the point, the normal out of the shape met), or with the nearest shape of a `ShapeQuery` (`RayCaster`); touching a shape along its edge is not a contact, as for the strict overlap (ADR-0210). |
+| Revolute joint | A joint of the `dynamics` module (`RevoluteJoint`) where two bodies share an anchor and turn about it, a hinge, with optional lower and upper angles in degrees and a motor of a speed in degrees per second and a maximum torque in N·m (ADR-0236). |
 | Rider (collision) | A mover whose box at its previous position stood on a moving solid or platform object at its previous position (its bottom at the top within `1e-6` m, overlapping it on X): the object carries it by its displacement, one carrier per step, the first in ascending ID (ADR-0210). |
 | Registry | Explicit instance mapping ids `namespace:name` to factories, used to create data-driven types without reflection (ADR-0020, ADR-0032). |
 | Reliable-ordered channel | Messages delivered once and in order over UDP by resending until acknowledged (ADR-0039). |
@@ -146,6 +150,7 @@
 | Viewport | Rectangle of the logical frame, in pixels, in which a view is presented; it clips and offsets render commands (ADR-0021, ADR-0031). |
 | Viewport culling | Drawing only the tiles that intersect the viewport rectangle (plus a margin). |
 | Warm starting | Starting the solver of a step from the impulses of the same contact points at the previous step, matched by feature key or by the nearest anchor, so that a stack comes to rest in few iterations (ADR-0221, ADR-0227). |
+| Weld joint | A joint of the `dynamics` module (`WeldJoint`) that keeps two bodies at their relative position and angle, as one piece (ADR-0236). |
 | Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0216). |
 | Worker task | `WorkerTask` of `core`: one unit of read-and-decode work run by the platform's `WorkerPool`; it reports back through the inbox (ADR-0019, ADR-0040). |
 | World | Container owning the objects, traits, queries, systems, flush and seeded random source; hosted by `ecs` (ADR-0021). |

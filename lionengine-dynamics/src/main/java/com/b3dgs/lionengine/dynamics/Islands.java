@@ -20,14 +20,15 @@ package com.b3dgs.lionengine.dynamics;
  * The islands of a step and their sleep (REQ-DYN-003, ADR-0221, ADR-0233).
  *
  * <p>
- * An island is a set of dynamic bodies linked by their contacts: the contacts without a sensor between two dynamic
- * bodies. Static and kinematic bodies, tiles and sensors never join two islands. {@link #link(Bodies, ContactSet,
- * DynamicsSettings)} builds them by union in ascending contact key, each island named by its body of lowest index,
- * wakes every island that has an awake body (a contact with an awake body wakes a sleeping one) and every dynamic body
- * touching a moving kinematic body, then marks the contacts the step solves: those without a sensor that have an awake
- * dynamic body. {@link #sleep(Bodies, ContactSet, DynamicsSettings, double)} counts the time each awake dynamic body
- * stays under the sleep speeds, and puts to sleep every island whose bodies all stayed still for the sleep time and
- * that touches no moving kinematic body. Allocates nothing.
+ * An island is a set of dynamic bodies linked by their contacts and their joints: the contacts without a sensor and
+ * the joints between two dynamic bodies. Static and kinematic bodies, tiles and sensors never join two islands.
+ * {@link #link(Bodies, ContactSet, Joints, DynamicsSettings)} builds them by union in ascending contact key, then in
+ * joint creation order, each island named by its body of lowest index, wakes every island that has an awake body (a
+ * contact or a joint with an awake body wakes a sleeping one) and every dynamic body touching or jointed to a moving
+ * kinematic body, then marks the contacts the step solves: those without a sensor that have an awake dynamic body.
+ * {@link #sleep(Bodies, ContactSet, Joints, DynamicsSettings, double)} counts the time each awake dynamic body stays
+ * under the sleep speeds, and puts to sleep every island whose bodies all stayed still for the sleep time and that
+ * touches no moving kinematic body, by a contact or a joint. Allocates nothing (ADR-0236).
  * </p>
  */
 final class Islands
@@ -37,9 +38,10 @@ final class Islands
      *
      * @param bodies The bodies, their awake flags set.
      * @param contacts The contacts of the step.
+     * @param joints The joints, bound to the bodies of the step.
      * @param settings The settings.
      */
-    static void link(Bodies bodies, ContactSet contacts, DynamicsSettings settings)
+    static void link(Bodies bodies, ContactSet contacts, Joints joints, DynamicsSettings settings)
     {
         final boolean enabled = settings.isSleepEnabled();
         for (int i = 0; i < bodies.count; i++)
@@ -56,6 +58,14 @@ final class Islands
             if (!contacts.isSensor(c) && contacts.indexB[c] != ContactSet.TILE)
             {
                 link(bodies, contacts.indexA[c], contacts.indexB[c]);
+            }
+        }
+        for (int j = 0; j < joints.getCount(); j++)
+        {
+            final Joint joint = joints.get(j);
+            if (joint.isBound())
+            {
+                link(bodies, joint.indexA, joint.indexB);
             }
         }
         wakeIslands(bodies);
@@ -110,11 +120,12 @@ final class Islands
      * {@code 0}, their traits asleep.
      *
      * @param bodies The bodies, their velocities solved.
-     * @param contacts The contacts of the step, linked by {@link #link(Bodies, ContactSet, DynamicsSettings)}.
+     * @param contacts The contacts of the step, linked by {@link #link(Bodies, ContactSet, Joints, DynamicsSettings)}.
+     * @param joints The joints, bound to the bodies of the step.
      * @param settings The settings.
      * @param step The step, in seconds.
      */
-    static void sleep(Bodies bodies, ContactSet contacts, DynamicsSettings settings, double step)
+    static void sleep(Bodies bodies, ContactSet contacts, Joints joints, DynamicsSettings settings, double step)
     {
         countStill(bodies, settings, step);
         for (int c = 0; c < contacts.count; c++)
@@ -122,6 +133,14 @@ final class Islands
             if (!contacts.isSensor(c) && contacts.indexB[c] != ContactSet.TILE)
             {
                 keepAwake(bodies, contacts.indexA[c], contacts.indexB[c]);
+            }
+        }
+        for (int j = 0; j < joints.getCount(); j++)
+        {
+            final Joint joint = joints.get(j);
+            if (joint.isBound())
+            {
+                keepAwake(bodies, joint.indexA, joint.indexB);
             }
         }
         for (int i = 0; i < bodies.count; i++)
@@ -184,8 +203,8 @@ final class Islands
     }
 
     /**
-     * Links the bodies of a contact: two dynamic bodies join their islands, a dynamic body touching a moving kinematic
-     * body wakes.
+     * Links the bodies of a contact or a joint: two dynamic bodies join their islands, a dynamic body touching a moving
+     * kinematic body wakes.
      *
      * @param bodies The bodies.
      * @param a The body index of {@code A}.
@@ -212,7 +231,7 @@ final class Islands
     }
 
     /**
-     * Keeps awake the island of a dynamic body touching a moving kinematic body.
+     * Keeps awake the island of a dynamic body touching, or jointed to, a moving kinematic body.
      *
      * @param bodies The bodies.
      * @param a The body index of {@code A}.

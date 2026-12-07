@@ -98,7 +98,7 @@ Never claim a test was run if it was not. Report each command run and its result
 | With the platform tests (they need a display: `xvfb-run -a` on Linux) | `mvn -B verify -Pplatform-tests` |
 | With the tests that need a sound device (a desktop only, never CI, ADR-0070) | `mvn -B verify -Paudio-device-tests` |
 | With the tests that need a physical gamepad (a desktop only, never CI, ADR-0121) | `mvn -B verify -Pgamepad-device-tests` |
-| Only the benchmarks, with their time budgets (the non-blocking trend job, ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
+| Only the benchmarks, with their time budgets (the non-blocking trend job, ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark` |
 | Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
 | Regenerate the generated regions of the shared documents from their sources (ADR-0218; `check-docs.py` fails while one is stale) | `python3 -I scripts/generate-docs.py` |
 | Merge `rewrite/v11` into a branch that is behind or conflicts, regenerate, re-run the structural checks (exit code 2: a real conflict) | `python3 -I scripts/update-branch.py` |

@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
- * Tests that two runs of the same scene give identical positions, angles and velocities, sleeping bodies included
- * (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0233).
+ * Tests that two runs of the same scene give identical positions, angles and velocities, sleeping bodies and joints
+ * included (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0233, ADR-0236).
  */
 final class DynamicsDeterminismTest
 {
@@ -64,6 +64,30 @@ final class DynamicsDeterminismTest
         }
         assertTrue(sleeping > 0, "No sleeping body");
         assertTrue(sleeping < first.length / VALUES, "No awake body");
+    }
+
+    /**
+     * Two runs of a bridge of revolute joints holding a box, a pendulum, a spring, two welded boxes and a limited
+     * motor give the same bits.
+     */
+    @Test
+    void testIdenticalRunsWithJoints()
+    {
+        assertIdentical(runJoints(), runJoints());
+    }
+
+    /**
+     * Runs the scene of every joint kind and returns its state.
+     *
+     * @return The position, the angle and the velocities of each body.
+     */
+    private static double[] runJoints()
+    {
+        final Scene scene = new Scene();
+        final long[] ids = JointRig.create(scene);
+        scene.body(ids[JointRig.PLANKS]).applyImpulse(1.0, -2.0);
+        scene.run(STEPS, 1.0 / 60.0);
+        return state(scene, ids);
     }
 
     /**
@@ -109,6 +133,18 @@ final class DynamicsDeterminismTest
             scene.run(after, 1.0 / 60.0);
         }
 
+        return state(scene, ids);
+    }
+
+    /**
+     * Returns the state of bodies.
+     *
+     * @param scene The scene.
+     * @param ids The body IDs.
+     * @return The position, the angle, the velocities and the sleep flag of each body.
+     */
+    private static double[] state(Scene scene, long[] ids)
+    {
         final double[] state = new double[ids.length * VALUES];
         for (int i = 0; i < ids.length; i++)
         {
