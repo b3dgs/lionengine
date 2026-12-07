@@ -127,10 +127,11 @@ final class RigidBodyTest
     void testShapeRefused()
     {
         final RigidBody body = new RigidBody();
+        final Circle point = new Circle(0.0, 0.0, 0.0);
 
         assertThrows(IllegalArgumentException.class, () -> body.setShape((Circle) null));
         assertThrows(IllegalArgumentException.class, () -> body.setShape((ConvexShape) null));
-        assertThrows(IllegalArgumentException.class, () -> body.setShape(new Circle(0.0, 0.0, 0.0)));
+        assertThrows(IllegalArgumentException.class, () -> body.setShape(point));
         assertFalse(body.hasShape());
         assertEquals(0.0, body.getMass());
     }

@@ -258,12 +258,12 @@ final class NarrowPhase
      */
     private boolean before(int t, int other)
     {
-        int order = Double.compare(tiles[t].getY(), tiles[other].getY());
-        if (order == 0)
+        int comparison = Double.compare(tiles[t].getY(), tiles[other].getY());
+        if (comparison == 0)
         {
-            order = Double.compare(tiles[t].getX(), tiles[other].getX());
+            comparison = Double.compare(tiles[t].getX(), tiles[other].getX());
         }
-        return order < 0;
+        return comparison < 0;
     }
 
     /**

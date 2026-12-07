@@ -97,7 +97,7 @@ public final class BoxStackExample
     /** The rigid bodies. */
     private final TraitStorage<RigidBody> bodies = world.register(RigidBody.TYPE);
     /** The boxes of the stack, the lowest first. */
-    private final long[] boxes = new long[BOXES];
+    private final long[] stack = new long[BOXES];
     /** The ball. */
     private final long ball;
     /** The crate. */
@@ -121,8 +121,8 @@ public final class BoxStackExample
         world.addSystem(dynamics, DynamicsSystem.SLOT);
         for (int i = 0; i < BOXES; i++)
         {
-            boxes[i] = create(STACK_X, HALF_SIDE + i);
-            bodies.add(boxes[i]).setShape(new OrientedBox(0.0, 0.0, HALF_SIDE, HALF_SIDE, 0.0));
+            stack[i] = create(STACK_X, HALF_SIDE + i);
+            bodies.add(stack[i]).setShape(new OrientedBox(0.0, 0.0, HALF_SIDE, HALF_SIDE, 0.0));
         }
         ball = create(BALL_X, BALL_HEIGHT + BALL_RADIUS);
         final RigidBody bouncing = bodies.add(ball);
@@ -163,7 +163,7 @@ public final class BoxStackExample
      */
     public Transformable getBox(int index)
     {
-        return transformables.get(boxes[index]);
+        return transformables.get(stack[index]);
     }
 
     /**

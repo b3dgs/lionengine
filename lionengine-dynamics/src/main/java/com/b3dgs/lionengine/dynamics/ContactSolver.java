@@ -73,7 +73,7 @@ final class ContactSolver
      * @param settings The settings.
      * @param step The step, in seconds.
      */
-    void prepare(Bodies bodies, ContactSet current, ContactSet previous, DynamicsSettings settings, double step)
+    static void prepare(Bodies bodies, ContactSet current, ContactSet previous, DynamicsSettings settings, double step)
     {
         int o = 0;
         for (int c = 0; c < current.count; c++)
@@ -86,11 +86,11 @@ final class ContactSolver
             {
                 keep(current, c, previous, o, settings.getSlop());
             }
-            if (current.points[c] == ContactSet.POINTS)
+            if (current.pointCount[c] == ContactSet.POINTS)
             {
                 prepareBlock(bodies, current, c);
             }
-            for (int k = 0; k < current.points[c]; k++)
+            for (int k = 0; k < current.pointCount[c]; k++)
             {
                 preparePoint(bodies, current, c, c * ContactSet.POINTS + k, settings.getRestitutionThreshold(), step);
             }
@@ -108,12 +108,12 @@ final class ContactSolver
         for (int c = 0; c < contacts.count; c++)
         {
             final int first = c * ContactSet.POINTS;
-            final int end = first + contacts.points[c];
+            final int end = first + contacts.pointCount[c];
             for (int p = first; p < end; p++)
             {
                 solveTangent(bodies, contacts, c, p);
             }
-            if (contacts.points[c] == ContactSet.POINTS)
+            if (contacts.pointCount[c] == ContactSet.POINTS)
             {
                 solveBlock(bodies, contacts, c, first);
             }
@@ -138,7 +138,7 @@ final class ContactSolver
         for (int c = 0; c < contacts.count; c++)
         {
             final int first = c * ContactSet.POINTS;
-            if (contacts.points[c] == ContactSet.POINTS)
+            if (contacts.pointCount[c] == ContactSet.POINTS)
             {
                 correctBlock(bodies, contacts, c, slop, factor);
             }
@@ -167,9 +167,9 @@ final class ContactSolver
         final int old = o * ContactSet.POINTS;
         int taken = 0;
         int kept = 0;
-        for (int k = 0; k < current.points[c]; k++)
+        for (int k = 0; k < current.pointCount[c]; k++)
         {
-            for (int j = 0; j < previous.points[o]; j++)
+            for (int j = 0; j < previous.pointCount[o]; j++)
             {
                 if (current.feature[first + k] == previous.feature[old + j])
                 {
@@ -179,7 +179,7 @@ final class ContactSolver
                 }
             }
         }
-        for (int k = 0; k < current.points[c]; k++)
+        for (int k = 0; k < current.pointCount[c]; k++)
         {
             if ((kept & (1 << k)) == 0)
             {
@@ -209,11 +209,11 @@ final class ContactSolver
     {
         int nearest = -1;
         double best = slop * slop;
-        for (int j = 0; j < previous.points[o]; j++)
+        for (int j = 0; j < previous.pointCount[o]; j++)
         {
             final int q = o * ContactSet.POINTS + j;
-            final double dx = current.surfaceAx[p] - previous.surfaceAx[q];
-            final double dy = current.surfaceAy[p] - previous.surfaceAy[q];
+            final double dx = current.surfaceA[2 * p] - previous.surfaceA[2 * q];
+            final double dy = current.surfaceA[2 * p + 1] - previous.surfaceA[2 * q + 1];
             final double distance = dx * dx + dy * dy;
             if ((taken & (1 << j)) == 0 && distance <= best)
             {
@@ -285,9 +285,9 @@ final class ContactSolver
         final double tx = contacts.normalY[c];
         final double ty = -contacts.normalX[c];
         final double speed = relativeSpeed(bodies, contacts, c, p, tx, ty);
-        final double limit = contacts.friction[c] * contacts.normalImpulse[p];
+        final double limit = Math.abs(contacts.friction[c] * contacts.normalImpulse[p]);
         final double old = contacts.tangentImpulse[p];
-        final double sum = Math.max(-limit, Math.min(limit, old - speed * contacts.tangentMass[p]));
+        final double sum = Math.clamp(old - speed * contacts.tangentMass[p], -limit, limit);
         contacts.tangentImpulse[p] = sum;
         final double lambda = sum - old;
         apply(bodies, contacts.indexA[c], contacts.indexB[c], contacts, p, lambda * tx, lambda * ty);
@@ -328,28 +328,28 @@ final class ContactSolver
         final int p = c * ContactSet.POINTS;
         final double nx = contacts.normalX[c];
         final double ny = contacts.normalY[c];
-        final double crossA1 = contacts.armAx[p] * ny - contacts.armAy[p] * nx;
-        final double crossA2 = contacts.armAx[p + 1] * ny - contacts.armAy[p + 1] * nx;
+        final double crossA1 = contacts.armA[2 * p] * ny - contacts.armA[2 * p + 1] * nx;
+        final double crossA2 = contacts.armA[2 * (p + 1)] * ny - contacts.armA[2 * (p + 1) + 1] * nx;
         double k11 = bodies.invMass[a] + bodies.invInertia[a] * crossA1 * crossA1;
         double k22 = bodies.invMass[a] + bodies.invInertia[a] * crossA2 * crossA2;
         double k12 = bodies.invMass[a] + bodies.invInertia[a] * crossA1 * crossA2;
         if (b != ContactSet.TILE)
         {
-            final double crossB1 = contacts.armBx[p] * ny - contacts.armBy[p] * nx;
-            final double crossB2 = contacts.armBx[p + 1] * ny - contacts.armBy[p + 1] * nx;
+            final double crossB1 = contacts.armB[2 * p] * ny - contacts.armB[2 * p + 1] * nx;
+            final double crossB2 = contacts.armB[2 * (p + 1)] * ny - contacts.armB[2 * (p + 1) + 1] * nx;
             k11 += bodies.invMass[b] + bodies.invInertia[b] * crossB1 * crossB1;
             k22 += bodies.invMass[b] + bodies.invInertia[b] * crossB2 * crossB2;
             k12 += bodies.invMass[b] + bodies.invInertia[b] * crossB1 * crossB2;
         }
         if (k11 * k11 < MAX_CONDITION * (k11 * k22 - k12 * k12))
         {
-            contacts.block11[c] = k11;
-            contacts.block12[c] = k12;
-            contacts.block22[c] = k22;
+            contacts.block[ContactSet.BLOCK * c] = k11;
+            contacts.block[ContactSet.BLOCK * c + 1] = k12;
+            contacts.block[ContactSet.BLOCK * c + 2] = k22;
         }
         else
         {
-            contacts.points[c] = 1;
+            contacts.pointCount[c] = 1;
         }
     }
 
@@ -370,18 +370,18 @@ final class ContactSolver
         final double ny = contacts.normalY[c];
         final double old1 = contacts.normalImpulse[p];
         final double old2 = contacts.normalImpulse[p + 1];
-        final double k12 = contacts.block12[c];
+        final double k12 = contacts.block[ContactSet.BLOCK * c + 1];
         final double b1 = relativeSpeed(bodies, contacts, c, p, nx, ny)
                           - contacts.target[p]
-                          - contacts.block11[c] * old1
+                          - contacts.block[ContactSet.BLOCK * c] * old1
                           - k12 * old2;
         final double b2 = relativeSpeed(bodies, contacts, c, p + 1, nx, ny)
                           - contacts.target[p + 1]
                           - k12 * old1
-                          - contacts.block22[c] * old2;
-        if (!solveBoth(contacts, c, b1, b2) && !solveOne(contacts.block11[c], k12, b1, b2))
+                          - contacts.block[ContactSet.BLOCK * c + 2] * old2;
+        if (!solveBoth(contacts, c, b1, b2) && !solveOne(contacts.block[ContactSet.BLOCK * c], k12, b1, b2))
         {
-            final boolean secondOnly = solveOne(contacts.block22[c], k12, b2, b1);
+            final boolean secondOnly = solveOne(contacts.block[ContactSet.BLOCK * c + 2], k12, b2, b1);
             final double second = solution1;
             solution1 = secondOnly ? solution2 : old1;
             solution2 = secondOnly ? second : old2;
@@ -410,9 +410,9 @@ final class ContactSolver
      */
     private boolean solveBoth(ContactSet contacts, int c, double b1, double b2)
     {
-        final double k11 = contacts.block11[c];
-        final double k12 = contacts.block12[c];
-        final double k22 = contacts.block22[c];
+        final double k11 = contacts.block[ContactSet.BLOCK * c];
+        final double k12 = contacts.block[ContactSet.BLOCK * c + 1];
+        final double k22 = contacts.block[ContactSet.BLOCK * c + 2];
         final double determinant = k11 * k22 - k12 * k12;
         solution1 = (k12 * b2 - k22 * b1) / determinant;
         solution2 = (k12 * b1 - k11 * b2) / determinant;
@@ -548,10 +548,10 @@ final class ContactSolver
      */
     private void measure(Bodies bodies, ContactSet contacts, int c, int p, double slop, double factor)
     {
-        surface(bodies, contacts.indexA[c], contacts.surfaceAx[p], contacts.surfaceAy[p]);
+        surface(bodies, contacts.indexA[c], contacts.surfaceA[2 * p], contacts.surfaceA[2 * p + 1]);
         final double ax = worldX;
         final double ay = worldY;
-        surface(bodies, contacts.indexB[c], contacts.surfaceBx[p], contacts.surfaceBy[p]);
+        surface(bodies, contacts.indexB[c], contacts.surfaceB[2 * p], contacts.surfaceB[2 * p + 1]);
         final double depth = (ax - worldX) * contacts.normalX[c] + (ay - worldY) * contacts.normalY[c];
         correction = Math.max(0.0, factor * (depth - slop));
         middleX = (ax + worldX) * HALF;
@@ -664,11 +664,11 @@ final class ContactSolver
     {
         final int a = contacts.indexA[c];
         final int b = contacts.indexB[c];
-        final double crossA = contacts.armAx[p] * dy - contacts.armAy[p] * dx;
+        final double crossA = contacts.armA[2 * p] * dy - contacts.armA[2 * p + 1] * dx;
         double inverse = bodies.invMass[a] + bodies.invInertia[a] * crossA * crossA;
         if (b != ContactSet.TILE)
         {
-            final double crossB = contacts.armBx[p] * dy - contacts.armBy[p] * dx;
+            final double crossB = contacts.armB[2 * p] * dy - contacts.armB[2 * p + 1] * dx;
             inverse += bodies.invMass[b] + bodies.invInertia[b] * crossB * crossB;
         }
         return inverse;
@@ -689,12 +689,12 @@ final class ContactSolver
     {
         final int a = contacts.indexA[c];
         final int b = contacts.indexB[c];
-        double vx = -(bodies.velocityX[a] - bodies.spin[a] * contacts.armAy[p]);
-        double vy = -(bodies.velocityY[a] + bodies.spin[a] * contacts.armAx[p]);
+        double vx = -(bodies.velocityX[a] - bodies.spin[a] * contacts.armA[2 * p + 1]);
+        double vy = -(bodies.velocityY[a] + bodies.spin[a] * contacts.armA[2 * p]);
         if (b != ContactSet.TILE)
         {
-            vx += bodies.velocityX[b] - bodies.spin[b] * contacts.armBy[p];
-            vy += bodies.velocityY[b] + bodies.spin[b] * contacts.armBx[p];
+            vx += bodies.velocityX[b] - bodies.spin[b] * contacts.armB[2 * p + 1];
+            vy += bodies.velocityY[b] + bodies.spin[b] * contacts.armB[2 * p];
         }
         return vx * dx + vy * dy;
     }
@@ -720,12 +720,14 @@ final class ContactSolver
     {
         bodies.velocityX[a] -= bodies.invMass[a] * impulseX;
         bodies.velocityY[a] -= bodies.invMass[a] * impulseY;
-        bodies.spin[a] -= bodies.invInertia[a] * (contacts.armAx[p] * impulseY - contacts.armAy[p] * impulseX);
+        final double momentA = contacts.armA[2 * p] * impulseY - contacts.armA[2 * p + 1] * impulseX;
+        bodies.spin[a] -= bodies.invInertia[a] * momentA;
         if (b != ContactSet.TILE)
         {
             bodies.velocityX[b] += bodies.invMass[b] * impulseX;
             bodies.velocityY[b] += bodies.invMass[b] * impulseY;
-            bodies.spin[b] += bodies.invInertia[b] * (contacts.armBx[p] * impulseY - contacts.armBy[p] * impulseX);
+            final double momentB = contacts.armB[2 * p] * impulseY - contacts.armB[2 * p + 1] * impulseX;
+            bodies.spin[b] += bodies.invInertia[b] * momentB;
         }
     }
 }

@@ -212,7 +212,7 @@ public final class DynamicsSystem implements GameSystem
         previous = contacts;
         contacts = swap;
         narrowPhase.find(state, tiles, settings, previous, contacts);
-        solver.prepare(state, contacts, previous, settings, stepSeconds);
+        ContactSolver.prepare(state, contacts, previous, settings, stepSeconds);
         for (int i = 0; i < settings.getVelocityIterations(); i++)
         {
             solver.solveVelocities(state, contacts);

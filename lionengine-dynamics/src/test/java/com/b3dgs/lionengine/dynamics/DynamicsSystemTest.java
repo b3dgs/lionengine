@@ -313,7 +313,7 @@ final class DynamicsSystemTest
 
         scene.run(1, STEP);
 
-        assertEquals(Math.toDegrees(1.0), scene.body(torque).getAngularVelocity(), EPSILON);
+        assertEquals(180.0 / Math.PI, scene.body(torque).getAngularVelocity(), EPSILON);
         assertEquals(Math.toDegrees(1.0 / inertia), scene.body(force).getAngularVelocity(), EPSILON);
         assertEquals(1.0, scene.body(force).getVelocityY(), EPSILON);
         assertEquals(Math.toDegrees(0.5 / inertia), scene.body(impulse).getAngularVelocity(), EPSILON);

@@ -39,6 +39,8 @@ final class ContactSet
     static final int POINTS = ContactManifold.MAX_POINTS;
     /** Body index of a tile. */
     static final int TILE = -1;
+    /** The values of the block matrix of a contact: its two diagonal terms and its off-diagonal term. */
+    static final int BLOCK = 3;
     /** Half of a value. */
     private static final double HALF = 0.5;
 
@@ -63,27 +65,22 @@ final class ContactSet
     /** Combined restitution. */
     double[] restitution;
     /** Point count. */
-    int[] points;
-    /** Block matrix of the normal impulses of two points, first diagonal term, per kilogram. */
-    double[] block11;
-    /** Block matrix of the normal impulses of two points, cross term, per kilogram. */
-    double[] block12;
-    /** Block matrix of the normal impulses of two points, second diagonal term, per kilogram. */
-    double[] block22;
+    int[] pointCount;
+    /**
+     * Block matrix of the normal impulses of two points, three terms per contact: the first diagonal term, the cross
+     * term, the second diagonal term, per kilogram.
+     */
+    double[] block;
     /** Feature key, per point. */
     int[] feature;
     /** Accumulated normal impulse, per point, in newton seconds. */
     double[] normalImpulse;
     /** Accumulated tangent impulse, per point, in newton seconds. */
     double[] tangentImpulse;
-    /** Arm from the center of {@code A}, horizontal, per point, in meters. */
-    double[] armAx;
-    /** Arm from the center of {@code A}, vertical, per point, in meters. */
-    double[] armAy;
-    /** Arm from the center of {@code B}, horizontal, per point, in meters. */
-    double[] armBx;
-    /** Arm from the center of {@code B}, vertical, per point, in meters. */
-    double[] armBy;
+    /** Arm from the center of {@code A}, horizontal then vertical, two values per point, in meters. */
+    double[] armA;
+    /** Arm from the center of {@code B}, horizontal then vertical, two values per point, in meters. */
+    double[] armB;
     /** Effective mass along the normal, per point, in kilograms. */
     double[] normalMass;
     /** Effective mass along the tangent, per point, in kilograms. */
@@ -92,14 +89,13 @@ final class ContactSet
     double[] depth;
     /** Target normal speed, per point, in meters per second: the restitution speed, or minus the gap per step. */
     double[] target;
-    /** Surface point of {@code A} in its frame, horizontal, per point, in meters. */
-    double[] surfaceAx;
-    /** Surface point of {@code A} in its frame, vertical, per point, in meters. */
-    double[] surfaceAy;
-    /** Surface point of {@code B} in its frame (the world for a tile), horizontal, per point, in meters. */
-    double[] surfaceBx;
-    /** Surface point of {@code B} in its frame (the world for a tile), vertical, per point, in meters. */
-    double[] surfaceBy;
+    /** Surface point of {@code A} in its frame, horizontal then vertical, two values per point, in meters. */
+    double[] surfaceA;
+    /**
+     * Surface point of {@code B} in its frame (the world for a tile), horizontal then vertical, two values per point,
+     * in meters.
+     */
+    double[] surfaceB;
     /** Number of contacts. */
     int count;
 
@@ -144,8 +140,8 @@ final class ContactSet
         tileY[c] = centerY;
         normalX[c] = manifold.getNormalX();
         normalY[c] = manifold.getNormalY();
-        points[c] = manifold.getCount();
-        for (int k = 0; k < points[c]; k++)
+        pointCount[c] = manifold.getCount();
+        for (int k = 0; k < pointCount[c]; k++)
         {
             addPoint(bodies, c, k, manifold, shift);
         }
@@ -175,12 +171,12 @@ final class ContactSet
         final double py = manifold.getPointY(k) + normalY[c] * shift * HALF;
         depth[p] = manifold.getDepth(k) - shift;
         final double half = depth[p] * HALF;
-        armAx[p] = px - bodies.x[a];
-        armAy[p] = py - bodies.y[a];
-        armBx[p] = px - (tile ? tileX[c] : bodies.x[b]);
-        armBy[p] = py - (tile ? tileY[c] : bodies.y[b]);
-        setSurface(bodies, a, p, px + normalX[c] * half, py + normalY[c] * half, surfaceAx, surfaceAy);
-        setSurface(bodies, b, p, px - normalX[c] * half, py - normalY[c] * half, surfaceBx, surfaceBy);
+        armA[2 * p] = px - bodies.x[a];
+        armA[2 * p + 1] = py - bodies.y[a];
+        armB[2 * p] = px - (tile ? tileX[c] : bodies.x[b]);
+        armB[2 * p + 1] = py - (tile ? tileY[c] : bodies.y[b]);
+        setSurface(bodies, a, p, px + normalX[c] * half, py + normalY[c] * half, surfaceA);
+        setSurface(bodies, b, p, px - normalX[c] * half, py - normalY[c] * half, surfaceB);
     }
 
     /**
@@ -191,16 +187,14 @@ final class ContactSet
      * @param p The point index.
      * @param worldX The surface point horizontal coordinate, in meters.
      * @param worldY The surface point vertical coordinate, in meters.
-     * @param outX The horizontal coordinates receiving the point.
-     * @param outY The vertical coordinates receiving the point.
+     * @param out The coordinates receiving the point, horizontal then vertical, two values per point.
      */
     private static void setSurface(Bodies bodies,
                                    int body,
                                    int p,
                                    double worldX,
                                    double worldY,
-                                   double[] outX,
-                                   double[] outY)
+                                   double[] out)
     {
         double localX = worldX;
         double localY = worldY;
@@ -213,8 +207,8 @@ final class ContactSet
             localX = cos * dx + sin * dy;
             localY = cos * dy - sin * dx;
         }
-        outX[p] = localX;
-        outY[p] = localY;
+        out[2 * p] = localX;
+        out[2 * p + 1] = localY;
     }
 
     /**
@@ -275,7 +269,7 @@ final class ContactSet
         normalY = larger.normalY;
         friction = larger.friction;
         restitution = larger.restitution;
-        points = larger.points;
+        pointCount = larger.pointCount;
         feature = larger.feature;
         normalImpulse = larger.normalImpulse;
         tangentImpulse = larger.tangentImpulse;
@@ -299,7 +293,7 @@ final class ContactSet
         System.arraycopy(normalY, 0, larger.normalY, 0, count);
         System.arraycopy(friction, 0, larger.friction, 0, count);
         System.arraycopy(restitution, 0, larger.restitution, 0, count);
-        System.arraycopy(points, 0, larger.points, 0, count);
+        System.arraycopy(pointCount, 0, larger.pointCount, 0, count);
         final int n = count * POINTS;
         System.arraycopy(feature, 0, larger.feature, 0, n);
         System.arraycopy(normalImpulse, 0, larger.normalImpulse, 0, n);
@@ -313,21 +307,15 @@ final class ContactSet
      */
     private void adopt(ContactSet larger)
     {
-        block11 = larger.block11;
-        block12 = larger.block12;
-        block22 = larger.block22;
-        armAx = larger.armAx;
-        armAy = larger.armAy;
-        armBx = larger.armBx;
-        armBy = larger.armBy;
+        block = larger.block;
+        armA = larger.armA;
+        armB = larger.armB;
         normalMass = larger.normalMass;
         tangentMass = larger.tangentMass;
         depth = larger.depth;
         target = larger.target;
-        surfaceAx = larger.surfaceAx;
-        surfaceAy = larger.surfaceAy;
-        surfaceBx = larger.surfaceBx;
-        surfaceBy = larger.surfaceBy;
+        surfaceA = larger.surfaceA;
+        surfaceB = larger.surfaceB;
     }
 
     /**
@@ -347,25 +335,19 @@ final class ContactSet
         normalY = new double[capacity];
         friction = new double[capacity];
         restitution = new double[capacity];
-        points = new int[capacity];
-        block11 = new double[capacity];
-        block12 = new double[capacity];
-        block22 = new double[capacity];
+        pointCount = new int[capacity];
+        block = new double[capacity * BLOCK];
         final int n = capacity * POINTS;
         feature = new int[n];
         normalImpulse = new double[n];
         tangentImpulse = new double[n];
-        armAx = new double[n];
-        armAy = new double[n];
-        armBx = new double[n];
-        armBy = new double[n];
+        armA = new double[n * 2];
+        armB = new double[n * 2];
         normalMass = new double[n];
         tangentMass = new double[n];
         depth = new double[n];
         target = new double[n];
-        surfaceAx = new double[n];
-        surfaceAy = new double[n];
-        surfaceBx = new double[n];
-        surfaceBy = new double[n];
+        surfaceA = new double[n * 2];
+        surfaceB = new double[n * 2];
     }
 }

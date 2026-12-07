@@ -128,7 +128,7 @@ public final class RigidBody
     /** Whether the shape is the circle. */
     private boolean round;
     /** Type. */
-    private BodyType type = BodyType.DYNAMIC;
+    private BodyType bodyType = BodyType.DYNAMIC;
     /** Density, in kilograms per square meter. */
     private double density = DEFAULT_DENSITY;
     /** Mass, in kilograms. */
@@ -177,7 +177,7 @@ public final class RigidBody
      */
     public BodyType getType()
     {
-        return type;
+        return bodyType;
     }
 
     /**
@@ -194,7 +194,7 @@ public final class RigidBody
             throw new IllegalArgumentException("Body type is null");
         }
         checkDynamic(type, density);
-        this.type = type;
+        bodyType = type;
     }
 
     /**
@@ -235,19 +235,19 @@ public final class RigidBody
      */
     public void setShape(ConvexShape shape)
     {
-        if (shape instanceof final OrientedBox other)
+        switch (shape)
         {
-            box.set(0.0, 0.0, other.getHalfWidth(), other.getHalfHeight(), 0.0);
-            convex = box;
-        }
-        else if (shape instanceof final ConvexPolygon other)
-        {
-            setPolygon(other);
-            convex = polygon;
-        }
-        else
-        {
-            throw new IllegalArgumentException("Convex shape is null");
+            case final OrientedBox other ->
+            {
+                box.set(0.0, 0.0, other.getHalfWidth(), other.getHalfHeight(), 0.0);
+                convex = box;
+            }
+            case final ConvexPolygon other ->
+            {
+                setPolygon(other);
+                convex = polygon;
+            }
+            case null, default -> throw new IllegalArgumentException("Convex shape is null");
         }
         round = false;
         computeMass();
@@ -323,7 +323,7 @@ public final class RigidBody
     public void setDensity(double density)
     {
         DynamicsSettings.checkPositive(density, "Density");
-        checkDynamic(type, density);
+        checkDynamic(bodyType, density);
         this.density = density;
         computeMass();
     }
@@ -768,7 +768,7 @@ public final class RigidBody
     {
         round = false;
         convex = null;
-        type = BodyType.DYNAMIC;
+        bodyType = BodyType.DYNAMIC;
         density = DEFAULT_DENSITY;
         mass = 0.0;
         inertia = 0.0;
