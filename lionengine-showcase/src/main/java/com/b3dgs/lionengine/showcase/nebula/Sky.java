@@ -40,7 +40,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The standard systems run in their slots (ADR-0034): capture, movement (3000), collision (4000), which only finds the
  * boxes that overlap, and lifetime (5000), which removes the bolts, the orbs and the sparks once their time is over;
  * the stage adds its game systems between them. Each object is in one collision layer and meets the layers of its
- * mask: the moth meets the foes, the orbs and the sparks, a bolt meets the foes. The random generator of the world,
+ * mask: the moth meets the foes, the orbs and the sparks, a bolt meets the foes. A bolt is swept (ADR-0210): it
+ * meets a foe it crosses between two steps, whatever the length of the step. The random generator of the world,
  * seeded at its creation, draws the waves, so a flight is the same for the same seed on every platform. Created
  * again for each flight.
  * </p>
@@ -139,7 +140,7 @@ final class Sky
     }
 
     /**
-     * Creates a bolt of the moth, at the next flush.
+     * Creates a bolt of the moth, at the next flush: a swept box, which meets the foes it crosses within a step.
      *
      * @param x The horizontal center, in meters.
      * @param y The vertical center, in meters.
@@ -149,7 +150,7 @@ final class Sky
     {
         final long id = place(x, y, Tuning.BOLT_WIDTH, Tuning.BOLT_HEIGHT);
         movables.add(id).setVelocity(Tuning.BOLT_SPEED, velocityY);
-        box(id, Tuning.BOLT_WIDTH, Tuning.BOLT_HEIGHT, BOLT_LAYER, FOE_LAYER);
+        box(id, Tuning.BOLT_WIDTH, Tuning.BOLT_HEIGHT, BOLT_LAYER, FOE_LAYER).setSwept(true);
         lifetimes.add(id).setDuration(Tuning.BOLT_LIFE);
     }
 
@@ -211,14 +212,16 @@ final class Sky
      * @param height The height, in meters.
      * @param layer The layer.
      * @param mask The layers it meets.
+     * @return The contact box, to set up further.
      */
-    private void box(long id, double width, double height, int layer, int mask)
+    private Collidable box(long id, double width, double height, int layer, int mask)
     {
         final Collidable collidable = collidables.add(id);
         collidable.setSize(width, height);
         collidable.setTrigger(true);
         collidable.setLayer(layer);
         collidable.setMask(mask);
+        return collidable;
     }
 
     /**
