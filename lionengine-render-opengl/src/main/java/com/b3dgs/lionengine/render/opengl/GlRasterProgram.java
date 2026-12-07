@@ -24,7 +24,8 @@ package com.b3dgs.lionengine.render.opengl;
  * <p>
  * It takes the vertices of the sprite program, so a batch of the sprite pass is drawn with either. It is linked at its
  * first use in a context: a frame without raster makes no call for it. The values of its uniforms stay in the program,
- * so a batch sets only those that differ from the batch drawn before it with this program. Runtime thread only.
+ * so a batch sets only those that differ from the batch drawn before it with this program. It keeps the raster the
+ * entries of the current batch of the sprite pass name, and whether it is the program in use. Runtime thread only.
  * </p>
  */
 final class GlRasterProgram
@@ -68,6 +69,12 @@ final class GlRasterProgram
     private int generation;
     /** Program name. */
     private int program;
+    /** Index map named by the entries of the batch, {@code 0} for none. */
+    private int indexMap;
+    /** Line palette named by the entries of the batch. */
+    private int linePalette;
+    /** Whether the program is the one in use. */
+    private boolean active;
 
     /**
      * Creates the program of a logical frame.
@@ -91,7 +98,7 @@ final class GlRasterProgram
      * @param gl The OpenGL functions.
      * @param current The context generation.
      */
-    void use(Gl gl, int current)
+    private void use(Gl gl, int current)
     {
         if (generation != current)
         {
@@ -118,29 +125,78 @@ final class GlRasterProgram
     }
 
     /**
-     * Sets the uniforms of a batch of entries of one texture and one raster, the program in use: those whose values
-     * differ from the ones it holds.
+     * Tells whether the entries of the batch name a raster.
+     *
+     * @param map The index map an entry names.
+     * @param palette The line palette an entry names.
+     * @return {@code true} if both are the ones of the batch.
+     */
+    boolean isBatch(int map, int palette)
+    {
+        return map == indexMap && palette == linePalette;
+    }
+
+    /**
+     * Forgets that the program is in use: at the start of a frame and after another pass used a program.
+     */
+    void reset()
+    {
+        active = false;
+    }
+
+    /**
+     * Starts a batch of entries of one texture and one raster: when the raster applies and its textures fit the
+     * device, binds them and makes the program the one in use, with the uniforms of the batch.
+     *
+     * @param gl The OpenGL functions.
+     * @param textures The textures.
+     * @param drawable Whether the texture of the batch can be drawn.
+     * @param texture The texture handle of the batch.
+     * @param map The index map the entries of the batch name.
+     * @param palette The line palette the entries of the batch name.
+     * @param current The context generation.
+     * @return {@code true} if the program was the one in use and is no longer wanted: the caller sets its own again.
+     */
+    boolean select(Gl gl, GlTextures textures, boolean drawable, int texture, int map, int palette, int current)
+    {
+        indexMap = map;
+        linePalette = palette;
+        final GlRasters rasters = textures.getRasters();
+        final boolean applies = drawable && rasters.applies(map, palette) && rasters.bind(gl, map, palette, current);
+        if (applies)
+        {
+            if (!active)
+            {
+                use(gl, current);
+            }
+            set(gl, rasters, textures.getWidth(texture), textures.getHeight(texture));
+        }
+        final boolean left = active && !applies;
+        active = applies;
+        return left;
+    }
+
+    /**
+     * Sets the uniforms of the batch, the program in use: those whose values differ from the ones it holds.
      *
      * @param gl The OpenGL functions.
      * @param rasters The raster resources, the textures of the raster bound in the current context.
-     * @param indexMap The index-map handle of the batch, alive.
-     * @param linePalette The line-palette handle of the batch, alive.
      * @param textureWidth The width of the texture of the batch.
      * @param textureHeight The height of the texture of the batch.
      */
-    void set(Gl gl, GlRasters rasters, int indexMap, int linePalette, int textureWidth, int textureHeight)
+    private void set(Gl gl, GlRasters rasters, int textureWidth, int textureHeight)
     {
-        final float mapTexelX = rasters.getScaleX(indexMap);
-        final float mapTexelY = rasters.getScaleY(indexMap);
-        final float offsetX = rasters.getOffsetX(indexMap);
-        final float offsetY = rasters.getOffsetY(indexMap);
-        set(gl, TEXTURE_SIZE, textureWidth, textureHeight);
+        final double mapWidth = rasters.getMapWidth(indexMap);
+        final double mapHeight = rasters.getMapHeight(indexMap);
+        final float offsetX = (float) (rasters.getMapShiftX(indexMap) / mapWidth);
+        final float offsetY = (float) (rasters.getMapShiftY(indexMap) / mapHeight);
+        set(gl, TEXTURE_SIZE, (float) textureWidth, (float) textureHeight);
         set(gl, TEXEL, (float) (1.0 / textureWidth), (float) (1.0 / textureHeight));
-        set(gl, MAP_SCALE, textureWidth * mapTexelX, textureHeight * mapTexelY);
+        set(gl, MAP_SCALE, (float) (textureWidth / mapWidth), (float) (textureHeight / mapHeight));
         set(gl, MAP_OFFSET, offsetX, offsetY);
-        set(gl, MAP_TEXEL, mapTexelX, mapTexelY);
+        set(gl, MAP_TEXEL, (float) (1.0 / mapWidth), (float) (1.0 / mapHeight));
         set(gl, MAP_ORIGIN, offsetX, offsetY);
-        set(gl, LINE, height, rasters.getLineScale(linePalette));
+        set(gl, LINE, (float) height, (float) (1.0 / rasters.getPaletteHeight(linePalette)));
     }
 
     /**

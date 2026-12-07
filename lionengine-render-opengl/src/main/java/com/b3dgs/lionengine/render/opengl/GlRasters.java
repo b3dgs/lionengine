@@ -392,60 +392,58 @@ final class GlRasters
     }
 
     /**
-     * Returns the horizontal scale from a texel of the texture of an entry to a coordinate of its index map.
+     * Returns the width of the texture of an index map.
      *
      * @param indexMap The index-map handle, alive and bound in the current context.
-     * @return One over the width of its texture.
+     * @return The width in texels, its borders included.
      */
-    float getScaleX(int indexMap)
+    int getMapWidth(int indexMap)
     {
-        return (float) (1.0 / span(originsX[indexMap], widths[indexMap]));
+        return span(originsX[indexMap], widths[indexMap]);
     }
 
     /**
-     * Returns the vertical scale from a texel of the texture of an entry to a coordinate of its index map.
+     * Returns the height of the texture of an index map.
      *
      * @param indexMap The index-map handle, alive and bound in the current context.
-     * @return One over the height of its texture.
+     * @return The height in texels, its borders included.
      */
-    float getScaleY(int indexMap)
+    int getMapHeight(int indexMap)
     {
-        return (float) (1.0 / span(originsY[indexMap], heights[indexMap]));
+        return span(originsY[indexMap], heights[indexMap]);
     }
 
     /**
-     * Returns the horizontal offset of a coordinate of an index map, added after the scale.
+     * Returns the column of the texture of an index map that holds the first column of the texture of an entry.
      *
-     * @param indexMap The index-map handle, alive and bound in the current context.
-     * @return The offset: the border, minus the left edge of the rectangle, over the width of its texture.
+     * @param indexMap The index-map handle, alive.
+     * @return The border, minus the left edge of the rectangle: {@code 0} or less.
      */
-    float getOffsetX(int indexMap)
+    int getMapShiftX(int indexMap)
     {
-        final int origin = originsX[indexMap];
-        return (float) ((before(origin) - (double) origin) / span(origin, widths[indexMap]));
+        return before(originsX[indexMap]) - originsX[indexMap];
     }
 
     /**
-     * Returns the vertical offset of a coordinate of an index map, added after the scale.
+     * Returns the row of the texture of an index map that holds the first row of the texture of an entry.
      *
-     * @param indexMap The index-map handle, alive and bound in the current context.
-     * @return The offset: the border, minus the top edge of the rectangle, over the height of its texture.
+     * @param indexMap The index-map handle, alive.
+     * @return The border, minus the top edge of the rectangle: {@code 0} or less.
      */
-    float getOffsetY(int indexMap)
+    int getMapShiftY(int indexMap)
     {
-        final int origin = originsY[indexMap];
-        return (float) ((before(origin) - (double) origin) / span(origin, heights[indexMap]));
+        return before(originsY[indexMap]) - originsY[indexMap];
     }
 
     /**
-     * Returns the scale from a frame line to the vertical coordinate of a line palette.
+     * Returns the height of the texture of a line palette.
      *
      * @param linePalette The line-palette handle, alive.
-     * @return One over the height of its texture, a power of two.
+     * @return The height in texels, a power of two.
      */
-    float getLineScale(int linePalette)
+    int getPaletteHeight(int linePalette)
     {
-        return (float) (1.0 / side(heights[linePalette]));
+        return side(heights[linePalette]);
     }
 
     /**

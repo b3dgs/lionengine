@@ -1195,13 +1195,13 @@ public final class FakeGl implements Gl
      */
     private byte[] unpack(ByteBuffer bytes, int rowBytes, int rows)
     {
-        final int stride = (rowBytes + unpackAlignment - 1) / unpackAlignment * unpackAlignment;
+        final int rowStride = (rowBytes + unpackAlignment - 1) / unpackAlignment * unpackAlignment;
         final byte[] image = new byte[rowBytes * rows];
         for (int row = 0; row < rows; row++)
         {
             for (int i = 0; i < rowBytes; i++)
             {
-                image[row * rowBytes + i] = bytes.get(bytes.position() + row * stride + i);
+                image[row * rowBytes + i] = bytes.get(bytes.position() + row * rowStride + i);
             }
         }
         return image;

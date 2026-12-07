@@ -175,12 +175,6 @@ final class GlSprites
     private int written;
     /** Texture handle of the batch, {@link #NO_TEXTURE} at the start of a frame. */
     private int texture;
-    /** Index map named by the entries of the batch, {@link CommandBuffer#NO_RASTER} for none. */
-    private int indexMap;
-    /** Line palette named by the entries of the batch, {@link CommandBuffer#NO_RASTER} for none. */
-    private int linePalette;
-    /** Whether the raster program is the one in use, the sprite program otherwise. */
-    private boolean rastered;
     /** Blend mode of the batch, {@link BlendMode#NORMAL} at the start of a frame. */
     private BlendMode blend = BlendMode.NORMAL;
     /** Whether the texture of the batch can be drawn. */
@@ -228,7 +222,7 @@ final class GlSprites
         prepare(gl, current);
         begin(gl);
         texture = NO_TEXTURE;
-        rastered = false;
+        raster.reset();
         textures.getRasters().forget();
         drawable = false;
         viewportWidth = -1;
@@ -244,6 +238,7 @@ final class GlSprites
                 if (stages.run(gl, commands, frame, command.getLayer(), rank))
                 {
                     restore(gl);
+                    raster.reset();
                     textures.getRasters().forget();
                 }
             }
@@ -271,7 +266,6 @@ final class GlSprites
         gl.glActiveTexture(GlValues.TEXTURE0);
         bindBuffers(gl);
         texture = NO_TEXTURE;
-        rastered = false;
         drawable = false;
         viewportWidth = -1;
     }
@@ -332,14 +326,15 @@ final class GlSprites
         final int handle = command.getTexture();
         final int map = command.getIndexMap();
         final int palette = command.getLinePalette();
-        if (handle != texture || map != indexMap || palette != linePalette)
+        if (handle != texture || !raster.isBatch(map, palette))
         {
             flush(gl);
             texture = handle;
-            indexMap = map;
-            linePalette = palette;
             drawable = textures.bind(gl, handle, current);
-            select(gl, textures, current);
+            if (raster.select(gl, textures, drawable, handle, map, palette, current))
+            {
+                gl.glUseProgram(program);
+            }
         }
         if (drawable)
         {
@@ -349,35 +344,6 @@ final class GlSprites
                 flush(gl);
             }
         }
-    }
-
-    /**
-     * Selects the program of the batch that starts: the raster program when the raster of its entries applies and its
-     * textures fit the device, the sprite program otherwise (ADR-0245, REQ-RASTER-001).
-     *
-     * @param gl The OpenGL functions.
-     * @param textures The textures.
-     * @param current The context generation.
-     */
-    private void select(Gl gl, GlTextures textures, int current)
-    {
-        final GlRasters rasters = textures.getRasters();
-        final boolean applies = drawable
-                                && rasters.applies(indexMap, linePalette)
-                                && rasters.bind(gl, indexMap, linePalette, current);
-        if (applies)
-        {
-            if (!rastered)
-            {
-                raster.use(gl, current);
-            }
-            raster.set(gl, rasters, indexMap, linePalette, textures.getWidth(texture), textures.getHeight(texture));
-        }
-        else if (rastered)
-        {
-            gl.glUseProgram(program);
-        }
-        rastered = applies;
     }
 
     /**
