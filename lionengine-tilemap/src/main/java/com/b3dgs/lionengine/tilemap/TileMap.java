@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
  * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, ADR-0009,
- * ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0235).
+ * ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0236).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -58,7 +58,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * Animated tiles (REQ-MAP-013, ADR-0229, ADR-0235): a tile with an animation in the tileset
+ * Animated tiles (REQ-MAP-013, ADR-0229, ADR-0236): a tile with an animation in the tileset
  * ({@link Tileset#setAnimation(int, com.b3dgs.lionengine.graphics.Animation)}) is drawn as the current frame of its
  * animation in every cell that holds it, with the orientation of the cell. {@link #update(double)}, called by the game
  * in the update phase with the step of its loop, advances the animations; rendering never does. The frame changes the
@@ -644,7 +644,7 @@ public final class TileMap implements ShapeQuery
      * the render phase. Each non-empty cell of the range adds one entry: the texture of the tileset image, the source
      * rectangle of its sheet cell, its normal map if any, the position of its top-left corner relative to the current
      * viewport of the buffer, Y down, and the layer {@link #getLayer()}; empty cells and cells outside the map add
-     * nothing. The source rectangle of an animated tile is the cell of its current frame (ADR-0235). The entries are
+     * nothing. The source rectangle of an animated tile is the cell of its current frame (ADR-0236). The entries are
      * added from the top row of the range down, each row from the left. Reads the map and never changes it; the cost
      * depends on the rectangle and the margin only; allocates nothing unless the buffer grows (ADR-0019).
      *
@@ -693,7 +693,7 @@ public final class TileMap implements ShapeQuery
 
     /**
      * Advances the animations of the tiles of the tileset by a step of game time, in the update phase (REQ-MAP-013,
-     * REQ-ANIM-003, ADR-0235): the step of the loop, scaled by its time scale, zero while the game is paused. Every
+     * REQ-ANIM-003, ADR-0236): the step of the loop, scaled by its time scale, zero while the game is paused. Every
      * cell of an animated tile shows the frame reached from the next rendering on; the cells, the collision and the
      * listener are unchanged. Allocates nothing.
      *

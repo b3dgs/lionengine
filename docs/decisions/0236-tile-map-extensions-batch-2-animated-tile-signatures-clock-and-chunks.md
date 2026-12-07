@@ -1,4 +1,4 @@
-# ADR-0235 — Tile map extensions batch 2: the animated tile signatures, the clock of a tileset, the chunks and the Tiled animations
+# ADR-0236 — Tile map extensions batch 2: the animated tile signatures, the clock of a tileset, the chunks and the Tiled animations
 
 - Status: ACCEPTED
 - Date: 2026-12-07

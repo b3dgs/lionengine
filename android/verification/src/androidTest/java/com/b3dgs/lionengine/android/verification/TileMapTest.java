@@ -73,7 +73,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132), and the objects of the object
  * layers (ADR-0136); a cell holds one of eight orientations, drawn turned about the center of its tile and read from
  * the flip flags of Tiled (ADR-0229, ADR-0231); an animated tile shows the frame its steps reached in every cell, the
- * chunks drawing it over their bake, and the Tiled loader reads the {@code animation} arrays (ADR-0235). Expected
+ * chunks drawing it over their bake, and the Tiled loader reads the {@code animation} arrays (ADR-0236). Expected
  * values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest,
  * TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest,
  * TileMapAnimationTest, TileMapAnimationRenderTest). The tileset image comes from a stand-in
@@ -500,7 +500,7 @@ public final class TileMapTest
      * its own orientation, while {@link TileMap#get(int, int)} and the listener see the placed tile; a step of zero
      * keeps the frame, a negative or not-a-number step and a frame outside the tileset are refused; the chunks draw the
      * animated cells over their bake and bake nothing at a frame change; the Tiled loader reads the {@code animation}
-     * arrays, durations in milliseconds, and refuses a duration that is not positive (REQ-MAP-013, ADR-0229, ADR-0235).
+     * arrays, durations in milliseconds, and refuses a duration that is not positive (REQ-MAP-013, ADR-0229, ADR-0236).
      *
      * @throws IOException If a resource cannot be written.
      */

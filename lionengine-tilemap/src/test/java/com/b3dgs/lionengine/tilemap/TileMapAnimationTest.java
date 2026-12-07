@@ -53,7 +53,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Tests of the animated tiles of a map: the animations of the tileset ({@link Tileset#setAnimation(int, Animation)}),
  * their clock ({@link TileMap#update(double)}, {@link TiledLayers#update(double)}), the frame drawn by every cell of a
  * tile with its own orientation, and the map left unchanged by a frame change (REQ-MAP-013, REQ-ANIM-003, ADR-0229,
- * ADR-0235).
+ * ADR-0236).
  */
 final class TileMapAnimationTest
 {

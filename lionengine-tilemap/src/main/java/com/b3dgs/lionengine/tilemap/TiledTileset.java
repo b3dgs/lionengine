@@ -277,7 +277,7 @@ final class TiledTileset
     /**
      * Reads the array {@code animation} of a tile entry: each frame an object of a {@code tileid} in
      * {@code [0, tileCount)} and a {@code duration}, a positive whole number of milliseconds read as
-     * {@code duration / 1000} seconds; the animation loops, Tiled's only mode (ADR-0229, ADR-0235).
+     * {@code duration / 1000} seconds; the animation loops, Tiled's only mode (ADR-0229, ADR-0236).
      *
      * @param tile The tile entry.
      * @param tileCount The number of tiles.

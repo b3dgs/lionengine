@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.Animator;
 
 /**
- * The animations of the tiles of a {@link Tileset} and their clock (REQ-MAP-013, REQ-ANIM-003, ADR-0229, ADR-0235).
+ * The animations of the tiles of a {@link Tileset} and their clock (REQ-MAP-013, REQ-ANIM-003, ADR-0229, ADR-0236).
  *
  * <p>
  * Each tile has at most one {@link Animation}, played by its own {@link Animator}: every cell of the map holding the

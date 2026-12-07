@@ -1079,7 +1079,7 @@ final class TiledMapLoaderTest
     /**
      * The array {@code animation} of a tile entry gives the frames of the tile, each {@code duration} in milliseconds
      * read as seconds, looping; the cells of the tile show the first frame until the map is updated; an empty array and
-     * a tile without entry give no animation (REQ-MAP-013, ADR-0229, ADR-0235).
+     * a tile without entry give no animation (REQ-MAP-013, ADR-0229, ADR-0236).
      */
     @Test
     void testAnimation()
@@ -1122,7 +1122,7 @@ final class TiledMapLoaderTest
     /**
      * An {@code animation} field that is not an array of objects, a frame whose {@code tileid} or {@code duration} is
      * missing or not an integer, a {@code tileid} outside {@code tilecount} and a {@code duration} that is not positive
-     * are refused at their place in the file, before the sheet enters the group (REQ-MAP-013, ADR-0235).
+     * are refused at their place in the file, before the sheet enters the group (REQ-MAP-013, ADR-0236).
      *
      * @param animation The {@code animation} field of the tile {@code 1}, the only entry of {@code tiles}.
      * @param message The start of the message.

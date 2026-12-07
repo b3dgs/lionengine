@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Tests of the drawing of animated tiles: the tiles and the chunks of {@link TileMapChunks} give, at every frame, the
  * picture of a map holding the current frames in the same orientations, and the same normals within one unit of the
  * encoding; a frame change bakes nothing, a set or removed animation bakes the chunks again; nothing is allocated
- * (REQ-MAP-013, REQ-MAP-005, REQ-SPRITE-017, ADR-0158, ADR-0223, ADR-0235).
+ * (REQ-MAP-013, REQ-MAP-005, REQ-SPRITE-017, ADR-0158, ADR-0223, ADR-0236).
  */
 final class TileMapAnimationRenderTest
 {

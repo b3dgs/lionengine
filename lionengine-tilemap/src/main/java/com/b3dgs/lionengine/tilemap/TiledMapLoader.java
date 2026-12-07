@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
  * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-DEF-001, ADR-0028, ADR-0032,
- * ADR-0088, ADR-0090, ADR-0229, ADR-0235).
+ * ADR-0088, ADR-0090, ADR-0229, ADR-0236).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one tileset; several tile layers through
@@ -61,7 +61,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * Animated tiles (REQ-MAP-013, ADR-0229, ADR-0235): the array {@code animation} of an entry of {@code tiles} gives the
+ * Animated tiles (REQ-MAP-013, ADR-0229, ADR-0236): the array {@code animation} of an entry of {@code tiles} gives the
  * frames of the tile, each an object of a {@code tileid}, a tile of the tileset, and a {@code duration}, a positive
  * whole number of milliseconds read as {@code duration / 1000} seconds. The animation loops
  * ({@link com.b3dgs.lionengine.graphics.AnimationLoop#LOOP}, Tiled's only mode) and is set on the tileset of the map

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 /**
  * Cached chunks of a {@link TileMap}: squares of tiles baked once into a texture each and drawn with one render
  * command per chunk instead of one per tile (REQ-MAP-005, REQ-SPRITE-007, REQ-MAP-012, REQ-MAP-013, ADR-0158, ADR-0231,
- * ADR-0235).
+ * ADR-0236).
  *
  * <p>
  * An opt-in for maps whose views show many tiles. The game creates it once for a map
@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
- * <b>Animated tiles</b> (REQ-MAP-013, ADR-0235). A chunk is baked without its cells whose tile has an animation in the
+ * <b>Animated tiles</b> (REQ-MAP-013, ADR-0236). A chunk is baked without its cells whose tile has an animation in the
  * tileset ({@link Tileset#setAnimation(int, com.b3dgs.lionengine.graphics.Animation)}): they are left transparent, in
  * the chunk and its normal chunk, and drawn each frame as entries over the chunk, as the map draws them (the current
  * frame, the orientation of the cell, the normal map of the map), at the layer of the map, right after the entry of the

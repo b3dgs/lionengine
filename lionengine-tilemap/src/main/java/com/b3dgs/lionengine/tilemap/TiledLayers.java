@@ -94,7 +94,7 @@ public record TiledLayers(List<String> names, List<TileMap> maps, List<TiledObje
 
     /**
      * Advances the animated tiles of every tile map by a step of game time, in the update phase
-     * ({@link TileMap#update(double)}, REQ-MAP-013, ADR-0235): each map has its own tileset and its own clock, so a
+     * ({@link TileMap#update(double)}, REQ-MAP-013, ADR-0236): each map has its own tileset and its own clock, so a
      * game that draws all the layers updates them all with the same step, by this call. Allocates nothing.
      *
      * @param stepSeconds The step, in seconds of game time (zero or positive and finite; zero changes nothing).

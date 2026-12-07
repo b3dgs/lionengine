@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
  * Animates a waterfall falling down a cliff: one tile of the tileset is given an animation, and every cell holding it
- * shows the same frame, advanced by the steps of the game (REQ-MAP-013, REQ-ANIM-003, ADR-0229, ADR-0235).
+ * shows the same frame, advanced by the steps of the game (REQ-MAP-013, REQ-ANIM-003, ADR-0229, ADR-0236).
  *
  * <p>
  * The map is 5 by 4 tiles of 16 by 16 pixels: rock everywhere ({@link #ROCK}) but the middle column, the waterfall

@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * The tileset of a {@link TileMap}: the sprite sheet whose cells are its tiles, and the map's own handle on the sheet
  * group that holds it, the auto-tiling rules, the collision property and the animation of its tiles (REQ-MAP-001,
  * REQ-MAP-006, REQ-MAP-008, REQ-MAP-013, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032, ADR-0086, ADR-0089, ADR-0090,
- * ADR-0229, ADR-0235).
+ * ADR-0229, ADR-0236).
  *
  * <p>
  * A tileset is created by its map and owned by it: the map acquires a handle on the {@link SheetGroup} of the sheet
@@ -61,7 +61,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * Animation (REQ-MAP-013, ADR-0229, ADR-0235): a tile has at most one {@link Animation}
+ * Animation (REQ-MAP-013, ADR-0229, ADR-0236): a tile has at most one {@link Animation}
  * ({@link #setAnimation(int, Animation)}), whose frames are tiles of this tileset. Every cell of the map holding the
  * tile draws the current frame of the animation, a tile drawn as its cell of the sheet (its own animation, if any, is
  * not applied), with the orientation of the cell and its normal cell when the map has a normal map. An animation starts
