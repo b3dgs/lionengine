@@ -15,6 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Examples of the {@code dynamics} module: a stack of boxes, a bouncing ball and a crate on a ramp.
+ * Examples of the {@code dynamics} module: a stack of boxes, a bouncing ball and a crate on a ramp; a rope bridge of
+ * joints holding a crate over a river that reports what falls in.
  */
 package com.b3dgs.lionengine.examples.dynamics;
