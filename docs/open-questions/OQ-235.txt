@@ -1,1 +1,0 @@
-open: | `OQ-235` | Raster effects: the palette per line of the entries, the tables rewritten every frame, the line program, the line scroll and the opt-in levels (14 points of the proposal `features/raster-effects.md`) | Open, asked to the owner on 2026-12-07 | Batch 1 of `features/raster-effects.md` |

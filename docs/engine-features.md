@@ -368,7 +368,7 @@ Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same da
 
 [`features/raster-effects.md`](features/raster-effects.md)
 
-Proposed on 2026-12-07 at the owner's request (`OQ-235` open): 4 batches, none done.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-235`, [ADR-0245](decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md)): 4 batches, none done.
 
 - The few colors of an image are replaced line by line of the screen, without one more image in memory: tiles take a vertical gradient by bands, and below a line that moves every frame, a water surface, tiles and characters take their underwater colors (specified).
 - Each object has its own palette: the gradient of the tiles leaves the hero alone, and the hero changes color only under the water line (specified).
