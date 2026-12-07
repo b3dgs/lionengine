@@ -36,7 +36,7 @@ JDK 25 and Maven 3.9 (the build refuses an older JDK). From the repository root:
 | With the platform tests (tag `platform`: real windows, need a display), as the Linux CI jobs run them | `mvn -B verify -Pplatform-tests`; on Linux without a display, `xvfb-run -a mvn -B verify -Pplatform-tests` |
 | With the tests that need a sound device too (tag `audio-device`, ADR-0070): a desktop with a display and a sound device, never CI | `mvn -B verify -Paudio-device-tests` |
 | With the tests that need a physical gamepad too (tag `gamepad-device`, ADR-0121): a desktop with a display and a gamepad plugged in, never CI | `mvn -B verify -Pgamepad-device-tests` |
-| The benchmarks only (tag `benchmark`) with their time budgets asserted, as the non-blocking trend job runs them (ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
+| The benchmarks only (tag `benchmark`) with their time budgets asserted, as the non-blocking trend job runs them (ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark` |
 | Tests of one module | `mvn -B -pl lionengine-<module> -am test` |
 | Checkstyle only (fast) | `mvn -B validate` |
 | Android/DEX: lint `NewApi` on the shared sources, JVM tests of the Android modules, D8 and R8 builds of the installed modules, the test APKs, the Android examples and the Android showcase (Android SDK needed, `ANDROID_HOME` set) | `mvn -B install`, then the Gradle tasks and the API index check of [`android-compatibility.md`](android-compatibility.md), "Android verification job", line "Commands" (the one place that lists them) |

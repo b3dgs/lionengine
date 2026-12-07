@@ -70,6 +70,10 @@ final class Bodies
     double[] islandTime;
     /** Whether each island, at its root, has an awake body. */
     boolean[] islandAwake;
+    /** The kinematic boxes of the solid and platform objects of a collision system, never written back. */
+    boolean[] proxy;
+    /** The one-way platforms among the proxies. */
+    boolean[] platform;
     /** Number of bodies of the step. */
     int count;
     /** Sorted IDs of the query. */
@@ -88,25 +92,36 @@ final class Bodies
     }
 
     /**
-     * Gathers the bodies having a shape, in ascending ID; clears the loads of the others.
+     * Gathers the bodies having a shape and the kinematic boxes of the solid and platform objects, in ascending ID;
+     * clears the loads of the bodies without shape.
      *
      * @param query The query of the bodies.
      * @param transformables The transformables.
      * @param bodies The rigid bodies.
+     * @param proxies The solid and platform objects of the step, {@code null} for none.
      */
-    void gather(Query query, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
+    void gather(Query query,
+                TraitStorage<Transformable> transformables,
+                TraitStorage<RigidBody> bodies,
+                SolidProxies proxies)
     {
         final int total = query.getCount();
+        final int solids = proxies == null ? 0 : proxies.getCount();
         if (sorted.length < total)
         {
             sorted = new long[Math.max(total, sorted.length * 2)];
-            allocate(sorted.length);
+        }
+        if (ids.length < total + solids)
+        {
+            allocate(Math.max(total + solids, ids.length * 2));
         }
         query.copySortedIds(sorted);
         count = 0;
+        int p = 0;
         for (int i = 0; i < total; i++)
         {
             final long id = sorted[i];
+            p = addProxies(proxies, p, solids, id);
             final RigidBody body = bodies.get(id);
             if (body.hasShape())
             {
@@ -117,6 +132,7 @@ final class Bodies
                 body.getLoads().clear();
             }
         }
+        addProxies(proxies, p, solids, Long.MAX_VALUE);
     }
 
     /**
@@ -236,13 +252,14 @@ final class Bodies
     }
 
     /**
-     * Writes the positions, normalized angles and velocities back to the traits, and places their shapes.
+     * Writes the positions, normalized angles and velocities back to the traits, and places their shapes; the proxies
+     * are left as they are.
      */
     void writeBack()
     {
         for (int i = 0; i < count; i++)
         {
-            if (awake[i] || !isDynamic(i))
+            if (!proxy[i] && (awake[i] || !isDynamic(i)))
             {
                 write(i);
             }
@@ -318,6 +335,56 @@ final class Bodies
         final boolean moving = Math.abs(velocityX[i]) + Math.abs(velocityY[i]) + Math.abs(spin[i]) > 0.0;
         awake[i] = dynamic ? !body.isSleeping() : moving;
         fraction[i] = 1.0;
+        proxy[i] = false;
+        platform[i] = false;
+        count++;
+    }
+
+    /**
+     * Adds the proxies of IDs lower than a bound.
+     *
+     * @param proxies The proxies, {@code null} for none.
+     * @param from The first proxy not added.
+     * @param solids The number of proxies.
+     * @param bound The bound, exclusive.
+     * @return The first proxy not added.
+     */
+    private int addProxies(SolidProxies proxies, int from, int solids, long bound)
+    {
+        int p = from;
+        while (p < solids && proxies.getId(p) < bound)
+        {
+            addProxy(proxies, p);
+            p++;
+        }
+        return p;
+    }
+
+    /**
+     * Adds a proxy: a kinematic box of angle {@code 0} at its start position, moving by its velocity.
+     *
+     * @param proxies The proxies.
+     * @param p The proxy index.
+     */
+    private void addProxy(SolidProxies proxies, int p)
+    {
+        final int i = count;
+        final RigidBody body = proxies.getProxy(p);
+        ids[i] = proxies.getId(p);
+        traits[i] = body;
+        transforms[i] = null;
+        x[i] = proxies.getStartX(p);
+        y[i] = proxies.getStartY(p);
+        angle[i] = 0.0;
+        velocityX[i] = body.getVelocityX();
+        velocityY[i] = body.getVelocityY();
+        spin[i] = 0.0;
+        invMass[i] = 0.0;
+        invInertia[i] = 0.0;
+        awake[i] = Math.abs(velocityX[i]) + Math.abs(velocityY[i]) > 0.0;
+        fraction[i] = 1.0;
+        proxy[i] = true;
+        platform[i] = proxies.isPlatform(p);
         count++;
     }
 
@@ -344,5 +411,7 @@ final class Bodies
         island = new int[capacity];
         islandTime = new double[capacity];
         islandAwake = new boolean[capacity];
+        proxy = new boolean[capacity];
+        platform = new boolean[capacity];
     }
 }

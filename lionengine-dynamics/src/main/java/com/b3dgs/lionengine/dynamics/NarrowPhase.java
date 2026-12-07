@@ -27,15 +27,16 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * ascending contact key (REQ-DYN-002, REQ-DYN-003, ADR-0082, ADR-0224, ADR-0227, ADR-0233).
  *
  * <p>
- * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a
- * {@link BroadPhase}; its pairs are kept when a dynamic body is in them, the layers and masks accept each other and
- * no joint keeps them from colliding ({@link Joint#isCollideConnected()}, ADR-0239), then sorted by body index (the ID
- * order). The solid tiles of a {@link ShapeQuery} overlapping the grown box of a
- * dynamic body are static boxes of angle {@code 0}, met whatever the layer and mask of the body, sorted by their
- * center.
- * Each candidate gives a contact when its {@link ContactManifold} has a point, marked as a sensor contact when one of
- * its bodies is a sensor. Sleeping bodies take part as the others, so that their contacts begin and end (ADR-0233).
- * Every buffer is reused; the pair and tile buffers double when a step needs more.
+ * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a {@link
+ * BroadPhase}; its pairs are kept when a dynamic body is in them, the layers and masks accept each other and no joint
+ * keeps them from colliding ({@link Joint#isCollideConnected()}, ADR-0239), then sorted by body index (the ID order). A
+ * contact with the kinematic box of a platform object of a collision system is one-way (ADR-0132, ADR-0257): it begins
+ * only for a body above it at the previous step, pushed up, and lasts while they touch. The solid tiles of a {@link
+ * ShapeQuery} overlapping the grown box of a dynamic body are static boxes of angle {@code 0}, met whatever the layer
+ * and mask of the body, sorted by their center. Each candidate gives a contact when its {@link ContactManifold} has a
+ * point, marked as a sensor contact when one of its bodies is a sensor. Sleeping bodies take part as the others, so
+ * that their contacts begin and end (ADR-0233). Every buffer is reused; the pair and tile buffers double when a step
+ * needs more.
  * </p>
  */
 final class NarrowPhase
@@ -88,13 +89,16 @@ final class NarrowPhase
      * @param previous The contacts of the previous step, in ascending key.
      * @param joints The joints, bound to the bodies of the step: the pairs they keep from colliding are skipped.
      * @param out The contacts, cleared then filled.
+     * @param step The step, in seconds.
      */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
     void find(Bodies bodies,
               ShapeQuery query,
               DynamicsSettings settings,
               ContactSet previous,
               Joints joints,
-              ContactSet out)
+              ContactSet out,
+              double step)
     {
         out.count = 0;
         this.previous = previous;
@@ -124,7 +128,7 @@ final class NarrowPhase
                 target.geometry.place(bodies.x[other] - shiftX * shift, bodies.y[other] - shiftY * shift, degrees);
                 final boolean meet = collide(body, target);
                 target.geometry.place(bodies.x[other], bodies.y[other], degrees);
-                if (meet)
+                if (meet && (shift > 0.0 || isKept(bodies, i, other, manifold.getNormalY(), margin, step)))
                 {
                     final int c = out.add(bodies, i, other, 0.0, 0.0, manifold, shift);
                     combine(out, c, body, target);
@@ -221,6 +225,57 @@ final class NarrowPhase
                 out.state[c] = body.isSensor() ? ContactSet.SENSOR : ContactSet.SOLVED;
             }
         }
+    }
+
+    /**
+     * Tells whether a new contact is kept by the one-way rule of a platform object (ADR-0132, ADR-0257): a contact
+     * with a platform begins only if its normal pushes the other body up and the other body was above the platform at
+     * the previous step: its bottom, at the start of the step, at or above the top of the platform less twice the slop
+     * and the distance it moves down toward the platform in a step at their relative speed; any other contact is kept,
+     * and so is a contact of the previous step.
+     *
+     * @param bodies The bodies, their shapes placed at the start of the step.
+     * @param a The index of {@code A}.
+     * @param b The index of {@code B}.
+     * @param normalY The vertical component of the normal from {@code A} toward {@code B}.
+     * @param slop The slop, in meters.
+     * @param step The step, in seconds.
+     * @return {@code true} if the contact is kept.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private static boolean isKept(Bodies bodies, int a, int b, double normalY, double slop, double step)
+    {
+        if (!bodies.platform[a] && !bodies.platform[b])
+        {
+            return true;
+        }
+        final boolean below = bodies.platform[a];
+        final int platform = below ? a : b;
+        final int other = below ? b : a;
+        final double up = below ? normalY : -normalY;
+        final double falling = Math.max(0.0, bodies.velocityY[platform] - bodies.velocityY[other]) * step;
+        final double top = bodies.traits[platform].getConvexShape().getMaxY();
+        return up > 0.0 && bottom(bodies.traits[other]) >= top - 2.0 * slop - falling;
+    }
+
+    /**
+     * Returns the bottom of a body, its shape placed.
+     *
+     * @param body The body.
+     * @return The lowest vertical coordinate of its shape, in meters.
+     */
+    private static double bottom(RigidBody body)
+    {
+        final double bottom;
+        if (body.isCircle())
+        {
+            bottom = body.getCircle().getY() - body.getCircle().getRadius();
+        }
+        else
+        {
+            bottom = body.getConvexShape().getMinY();
+        }
+        return bottom;
     }
 
     /**

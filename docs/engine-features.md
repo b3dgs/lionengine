@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 29 areas stand (the table below): 20 *Available*, 8 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 29 areas stand (the table below): 21 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -47,7 +47,7 @@ Where the 29 areas stand (the table below): 20 *Available*, 8 *In progress*, 1 *
 | [Depth (2.5D)](#depth-25d) | In progress | 5–6 |
 | [Perspective floor](#perspective-floor) | Specified | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
-| [Rigid bodies](#rigid-bodies) | In progress | after 5 |
+| [Rigid bodies](#rigid-bodies) | Available | after 5 |
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | In progress | 5–6 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
@@ -419,11 +419,11 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - No mass, rotation, friction, bounce or joints for these objects; the same result on every platform. Rigid bodies bring them in an optional module ([Rigid bodies](#rigid-bodies), below).
 
 ## Rigid bodies
-<!-- area-state: In progress | phase: after 5 -->
+<!-- area-state: Available | phase: after 5 -->
 
 [`features/rigid-bodies.md`](features/rigid-bodies.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first four done (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first five done the same day; a showcase level of bodies (batch 6) stays optional. An optional module, `dynamics`: a game that does not use it pays nothing.
 
 - Turned boxes and convex polygons of up to 8 corners, their mass, center of mass and moment of inertia, and the contact points of any two circles, boxes or polygons, without a world (available in `physics`: `OrientedBox`, `ConvexPolygon`, their common type `ConvexShape`, `MassData`, `ContactManifold`).
 
@@ -431,7 +431,7 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 - Bodies at rest sleep: a settled pile is no longer solved and wakes when something touches it, pushes it or takes its support away; a game can place a settled pile asleep; a pile of 1,000 bodies steps in about half the time once asleep (available in `dynamics`: `RigidBody.setSleeping`, the sleep settings of `DynamicsSettings`).
 - Fast bodies flagged as bullets do not cross thin walls, tiles or moving platforms, even at 500 m/s; sensors report what enters them without slowing it; the game hears when two bodies, or a body and a tile, start and stop touching, with the point, the direction and the strength of the contact, and no memory churn (available in `dynamics`: `RigidBody.setBullet`, `RigidBody.setSensor`, `RigidContactListener`).
 - Joints: ropes, rods and springs, hinges that turn with limits and a motor (a swinging lamp, a wheel, a rope bridge), welded bodies; a pendulum keeps its period within 2 % at 30, 60 or 120 updates per second, a bridge of planks holds a crate; two jointed bodies do not collide unless allowed, a joint wakes what it holds, and removing a body removes its joints and tells the game; no memory churn while it runs (available in `dynamics`: `DistanceJoint`, `RevoluteJoint`, `WeldJoint`, `JointListener`; example `RopeBridgeExample`, which also shows a sensor and the contact listener).
-- Beside the kinematic characters: they stand on the bodies and push them, and the bodies meet the solid tiles, walls and moving platforms (specified).
+- Beside the kinematic characters, in one world: they stand on the bodies, ride them and are stopped by them, a hero pushes a light crate at its walking speed and is stopped by one too heavy for its push, it stays on a pillar that topples under it; the bodies land on and ride the moving platforms of the level, and pass up through a one-way platform; an object is a body or a character, never both, and the game is told at once if it makes one both; the bodies travel over the network like the other standard traits and can be written in object definition files (available in `dynamics`: `DynamicsSystem.attach`, the push force of `DynamicsSettings`, `RigidBody.FACTORY`; `StandardCodecs.RIGID_BODY` in `multiplayer`; example `PushCratesExample`). A character sees a turned body as the box around it, and its weight does not press the bodies (`OQ-241`).
 - Not bit for bit the same between desktop and Android (specified).
 
 ## Game AI: paths, steering and state machines
