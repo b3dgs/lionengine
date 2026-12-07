@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Tests of {@link ContactManifold} against the brute-force reference of {@link ContactReference} on seeded random
- * circles, oriented boxes and convex polygons, for every ordered pair of kinds (REQ-PHYS-003, ADR-0222).
+ * circles, oriented boxes and convex polygons, for every ordered pair of kinds (REQ-PHYS-003, ADR-0224).
  */
 final class ContactManifoldReferenceTest
 {

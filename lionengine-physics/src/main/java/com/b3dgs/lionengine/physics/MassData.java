@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * The mass, the center of mass and the moment of inertia of a shape of uniform area density (REQ-PHYS-003, ADR-0221,
- * ADR-0222).
+ * ADR-0224).
  *
  * <p>
  * A plain mutable value, reused by its owner, written by {@link #compute(Circle, double)},

@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * The vertices and edge normals of a convex shape, in its own coordinates and placed in the world (REQ-PHYS-003,
- * ADR-0221, ADR-0222).
+ * ADR-0221, ADR-0224).
  *
  * <p>
  * Shared by {@link OrientedBox} and {@link ConvexPolygon} so that one separating-axis and clipping code serves every

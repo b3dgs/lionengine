@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A box turned by an angle in world coordinates: a center, a half width, a half height and an angle (REQ-PHYS-003,
- * ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0222).
+ * ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0224).
  *
  * <p>
  * A plain mutable value like {@link Box}, reused by its owner so that collision paths allocate nothing: the center

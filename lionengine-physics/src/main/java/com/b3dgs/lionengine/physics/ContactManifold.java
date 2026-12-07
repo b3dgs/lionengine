@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * The contact of two shapes: a unit normal and at most two points with their depths and feature keys (REQ-PHYS-003,
- * ADR-0221, ADR-0222).
+ * ADR-0221, ADR-0224).
  *
  * <p>
  * A plain mutable value, reused by its owner, filled by the {@code collide} methods for every pair of {@link Circle},

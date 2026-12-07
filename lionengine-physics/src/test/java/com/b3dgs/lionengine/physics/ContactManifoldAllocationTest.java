@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Allocation measure of the steady use of the shapes of rigid bodies: moving boxes and polygons, computing their mass
- * properties and filling the manifolds of every pair allocate nothing (REQ-PHYS-003, REQ-RT-006, ADR-0030, ADR-0222).
+ * properties and filling the manifolds of every pair allocate nothing (REQ-PHYS-003, REQ-RT-006, ADR-0030, ADR-0224).
  */
 final class ContactManifoldAllocationTest
 {

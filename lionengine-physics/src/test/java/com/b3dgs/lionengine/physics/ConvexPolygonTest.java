@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Tests of {@link ConvexPolygon}: vertices, pose, bounds, copy and the refusal of anything but a strictly convex
- * counter-clockwise polygon of 3 to 8 vertices (REQ-PHYS-003, ADR-0222).
+ * counter-clockwise polygon of 3 to 8 vertices (REQ-PHYS-003, ADR-0224).
  */
 final class ConvexPolygonTest
 {

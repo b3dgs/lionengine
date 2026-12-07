@@ -26,7 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Tests of {@link OrientedBox}: vertices, bounds, pose, copy and validation (REQ-PHYS-003, ADR-0222).
+ * Tests of {@link OrientedBox}: vertices, bounds, pose, copy and validation (REQ-PHYS-003, ADR-0224).
  */
 final class OrientedBoxTest
 {

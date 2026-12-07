@@ -1,4 +1,4 @@
-# ADR-0222 — Rigid bodies batch 1: oriented boxes, convex polygons, mass properties and contact manifolds
+# ADR-0224 — Rigid bodies batch 1: oriented boxes, convex polygons, mass properties and contact manifolds
 
 - Status: ACCEPTED
 - Date: 2026-12-07

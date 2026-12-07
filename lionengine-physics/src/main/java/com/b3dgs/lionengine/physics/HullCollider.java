@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * The narrow phase of {@link ContactManifold}: separating axes and clipping for two hulls, closest points for a circle
- * (REQ-PHYS-003, ADR-0221, ADR-0222).
+ * (REQ-PHYS-003, ADR-0221, ADR-0224).
  *
  * <p>
  * Two hulls: the edge of each hull whose vertices of the other hull are the least behind it gives the separation of

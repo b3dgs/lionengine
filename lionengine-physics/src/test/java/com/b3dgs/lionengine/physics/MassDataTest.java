@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Tests of {@link MassData}: circles, boxes and polygons against their closed forms, random polygons against a
- * brute-force integration on a grid, and validation (REQ-PHYS-003, ADR-0222).
+ * brute-force integration on a grid, and validation (REQ-PHYS-003, ADR-0224).
  */
 final class MassDataTest
 {

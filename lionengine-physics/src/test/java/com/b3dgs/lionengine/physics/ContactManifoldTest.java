@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Tests of {@link ContactManifold} on hand-computed contacts: circles, a circle on a face, a vertex or inside a box,
  * boxes resting on each other, a turned corner, feature keys kept while sliding, touching shapes and validation
- * (REQ-PHYS-003, ADR-0222).
+ * (REQ-PHYS-003, ADR-0224).
  */
 final class ContactManifoldTest
 {

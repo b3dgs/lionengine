@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.RandomSource;
 /**
  * A shape of a manifold test with its brute-force reference: support function, signed distance and penetration depth
  * computed from the public vertices and values only, independently of the separating axes and the clipping of
- * {@link ContactManifold} (REQ-PHYS-003, ADR-0222).
+ * {@link ContactManifold} (REQ-PHYS-003, ADR-0224).
  *
  * <p>
  * The penetration depth of two shapes is the length of the shortest translation of {@code B} that leaves them only
