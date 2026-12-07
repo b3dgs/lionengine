@@ -59,8 +59,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * A sheet read from a definition file keeps the {@code animations} of the file: named {@link Animation} values whose
- * frames are cells of the sheet ({@link #getAnimation(String)}). A sheet added in code has no animation: its
- * animations are built in code.
+ * frames are cells of the sheet ({@link #getAnimation(String)}); a frame sheet read from an Aseprite export
+ * ({@link AsepriteLoader}) keeps its tags the same way. A sheet added in code has no animation: its animations are
+ * built in code.
  * </p>
  *
  * <p>
@@ -316,6 +317,29 @@ public final class SpriteSheet
      */
     SpriteSheet(ResourceKey id, Image image, SheetFrames frames, double pivotX, double pivotY)
     {
+        this(id, image, frames, pivotX, pivotY, Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    /**
+     * Creates a frame sheet over an image with the animations and templates of its file, for {@link SheetGroup} only.
+     *
+     * @param id The id of the sheet.
+     * @param image The image, held by the group.
+     * @param frames The frames, each checked to lie in the image.
+     * @param pivotX The horizontal pivot in pixels from the left edge of a full frame.
+     * @param pivotY The vertical pivot in pixels from the top edge of a full frame.
+     * @param animations The animations by name, in the order of the file, unmodifiable, their frames inside the sheet.
+     * @param templates The templates by name, in the order of the file, unmodifiable.
+     * @throws IllegalArgumentException If a frame is outside the image.
+     */
+    SpriteSheet(ResourceKey id,
+                Image image,
+                SheetFrames frames,
+                double pivotX,
+                double pivotY,
+                Map<String, Animation> animations,
+                Map<String, ColorMapping> templates)
+    {
         super();
 
         this.id = id;
@@ -332,10 +356,10 @@ public final class SpriteSheet
         cellCount = frames.size();
         this.pivotX = pivotX;
         this.pivotY = pivotY;
-        animations = Collections.emptyMap();
-        animationNames = List.of();
-        templates = Collections.emptyMap();
-        templateNames = List.of();
+        this.animations = animations;
+        animationNames = List.copyOf(animations.keySet());
+        this.templates = templates;
+        templateNames = List.copyOf(templates.keySet());
     }
 
     /**

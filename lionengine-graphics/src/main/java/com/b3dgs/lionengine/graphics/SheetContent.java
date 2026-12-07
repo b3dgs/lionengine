@@ -21,7 +21,8 @@ import java.util.Map;
 /**
  * Content of a file a sheet is read from, for {@link SheetGroup}: the check of the image before the sheet is created,
  * and the animations and templates the sheet keeps (ADR-0033, ADR-0195). Implemented by {@link SheetDefinition} for
- * {@link SheetLoader} and by {@link FontDefinition} for {@link FontLoader}.
+ * {@link SheetLoader}, by {@link FontDefinition} for {@link FontLoader} and by {@link AsepriteDefinition} for
+ * {@link AsepriteLoader}.
  */
 interface SheetContent
 {

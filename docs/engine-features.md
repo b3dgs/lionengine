@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 28 areas stand (the table below): 19 *Available*, 7 *In progress*, 2 *Specified*, 0 *Planned*.
+Where the 28 areas stand (the table below): 20 *Available*, 6 *In progress*, 2 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -40,7 +40,7 @@ Where the 28 areas stand (the table below): 19 *Available*, 7 *In progress*, 2 *
 | [Text](#text) | Available | 5–6 |
 | [Interface widgets](#interface-widgets) | Available | 5–6 |
 | [Particles](#particles) | Available | 5–6 |
-| [Texture atlas](#texture-atlas) | In progress | 5–6 |
+| [Texture atlas](#texture-atlas) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Raster effects](#raster-effects) | Specified | 5–6 |
@@ -328,17 +328,17 @@ Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day
 - Works now: particles described in data files (`lionengine.particles`), every value optional with its default, changed without touching the code; a mistake in a file is reported with its file, line and field.
 
 ## Texture atlas
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/texture-atlas.md`](features/texture-atlas.md)
 
-Specified on 2026-12-07 from rank 8 of the gap analysis and decided the same day (owner answers to `OQ-225`, [ADR-0228](decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md)); in progress since batch 1 (2026-12-07): packing at load works now (example `AtlasExample`), and the frame sheets since batch 2 the same day ([ADR-0237](decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md), example `FrameSheetExample`); the Aseprite import (batch 3) is specified.
+Specified on 2026-12-07 from rank 8 of the gap analysis and decided the same day (owner answers to `OQ-225`, [ADR-0228](decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md)); in progress since batch 1 (2026-12-07): packing at load works now (example `AtlasExample`), and the frame sheets since batch 2 the same day ([ADR-0237](decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md), example `FrameSheetExample`), and the Aseprite import since batch 3 the same day ([ADR-0241](decisions/0241-texture-atlas-batch-3-aseprite-loader-signatures-and-details.md), example `AsepriteExample`); a showcase game packing its images (batch 4) stays optional.
 
 - Works now: a game lists the images of a scene once and the image cache packs them into a few shared textures, so that the OpenGL renderer draws a layer of sprites of several sheets in one call instead of one per texture change (eight texture changes become one in `AtlasExample`).
 - Works now: nothing else changes in the game: its sheets, sprites, animations, fonts, particles, parallax layers, tile maps, interface themes and inventory panels draw the packed images as before; a scaled or rotated sprite shows no seam (each image has a border repeating its edges).
 - Works now: the same images give the same pages on every platform; a missing image or a full cache fails the whole pack, caching nothing; the textures leave memory with the last image drawn from them.
 - Works now: sprite sheets made of frames anywhere in the image, trimmed to their visible pixels or not, each with its place in a frame size common to the sheet; sprites, animated sprites and particles draw a trimmed frame exactly as the full one, scaled, rotated or flipped, and an empty frame draws nothing; tile maps and grid fonts keep needing a grid.
-- Specified: the sheets and animations exported by Aseprite (batch 3).
+- Works now: the sprite sheets Aseprite exports, packed or trimmed, hash or array form, load with their tags as animations (each direction, a repeat count played then stopped, the frame durations of the file) and the pivot of a slice, with no hand-written definition; a mistake in the data names its file, line and field.
 
 ## Frame capture
 <!-- area-state: Available | phase: 5–6 -->
