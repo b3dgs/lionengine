@@ -28,8 +28,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, stages, growth and
- * allocation (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009, REQ-SPRITE-016).
+ * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, rasters, stages, growth
+ * and allocation (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009, REQ-SPRITE-016, REQ-RASTER-001).
  */
 final class CommandBufferTest
 {
@@ -96,6 +96,10 @@ final class CommandBufferTest
         assertEquals(0, buffer.getLayer(0));
         assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
         assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
+        final RenderCommand command = new RenderCommand();
+        buffer.read(0, command);
+        assertEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
+        assertEquals(CommandBuffer.NO_RASTER, command.getLinePalette());
         assertEquals(0, buffer.getViewportX(0));
         assertEquals(0, buffer.getViewportY(0));
         assertEquals(WIDTH, buffer.getViewportWidth(0));
@@ -119,7 +123,8 @@ final class CommandBufferTest
               .alpha(0.5F)
               .layer(3)
               .blend(BlendMode.MULTIPLY)
-              .normalMap(TEXTURE + 1);
+              .normalMap(TEXTURE + 1)
+              .raster(TEXTURE + 2, TEXTURE + 3);
 
         assertEquals(VALUE, buffer.getX(1));
         assertEquals(-VALUE, buffer.getY(1));
@@ -133,6 +138,10 @@ final class CommandBufferTest
         assertEquals(3, buffer.getLayer(1));
         assertEquals(BlendMode.MULTIPLY, buffer.getBlend(1));
         assertEquals(TEXTURE + 1, buffer.getNormalMap(1));
+        final RenderCommand command = new RenderCommand();
+        buffer.read(buffer.size() - 1, command);
+        assertEquals(TEXTURE + 2, command.getIndexMap());
+        assertEquals(TEXTURE + 3, command.getLinePalette());
         assertEquals(0.0F, buffer.getX(0));
         assertEquals(0, buffer.getLayer(0));
         assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
@@ -169,6 +178,53 @@ final class CommandBufferTest
         buffer.clear();
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
         assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
+    }
+
+    /**
+     * The raster is a chained setter of the last entry: a second call replaces the first,
+     * {@link CommandBuffer#NO_RASTER} removes it, each {@code add} starts without one, it survives the growth and a
+     * read gives it; its handles are kept as given, alive or not, negative or huge (ADR-0245, REQ-RASTER-001).
+     */
+    @Test
+    void testRaster()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        assertThrows(IllegalStateException.class, () -> buffer.raster(TEXTURE, TEXTURE + 1));
+        assertSame(buffer, buffer.add(TEXTURE, 0, 0, SIZE, SIZE).raster(TEXTURE + 1, TEXTURE + 2));
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).raster(TEXTURE + 1, TEXTURE + 2).raster(TEXTURE + 3, -TEXTURE).layer(-1);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE)
+              .raster(TEXTURE + 1, TEXTURE + 2)
+              .raster(CommandBuffer.NO_RASTER, CommandBuffer.NO_RASTER);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(1);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(2).raster(Integer.MIN_VALUE, Integer.MAX_VALUE);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(3).raster(-1, -1);
+
+        final RenderCommand command = new RenderCommand();
+        buffer.read(0, command);
+        assertEquals(TEXTURE + 3, command.getIndexMap());
+        assertEquals(-TEXTURE, command.getLinePalette());
+        buffer.read(1, command);
+        assertEquals(TEXTURE + 1, command.getIndexMap());
+        assertEquals(TEXTURE + 2, command.getLinePalette());
+        buffer.read(2, command);
+        assertEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
+        assertEquals(CommandBuffer.NO_RASTER, command.getLinePalette());
+        buffer.read(3, command);
+        assertEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
+        assertEquals(CommandBuffer.NO_RASTER, command.getLinePalette());
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, command.getNormalMap());
+        buffer.read(4, command);
+        assertEquals(Integer.MIN_VALUE, command.getIndexMap());
+        assertEquals(Integer.MAX_VALUE, command.getLinePalette());
+        buffer.read(5, command);
+        assertEquals(-1, command.getIndexMap());
+        assertEquals(-1, command.getLinePalette());
+
+        buffer.clear();
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        buffer.read(0, command);
+        assertEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
+        assertEquals(CommandBuffer.NO_RASTER, command.getLinePalette());
     }
 
     /**
@@ -323,7 +379,8 @@ final class CommandBufferTest
               .alpha(0.5F)
               .layer(-1)
               .blend(BlendMode.ADDITIVE)
-              .normalMap(TEXTURE + 2);
+              .normalMap(TEXTURE + 2)
+              .raster(TEXTURE + 3, TEXTURE + 4);
         final RenderCommand command = new RenderCommand();
 
         for (int rank = 0; rank < buffer.size(); rank++)
@@ -382,8 +439,8 @@ final class CommandBufferTest
     }
 
     /**
-     * The capacity doubles when full and is kept by a clear; entries survive the growth, their blend modes and normal
-     * maps included.
+     * The capacity doubles when full and is kept by a clear; entries survive the growth, their blend modes, normal maps
+     * and rasters included.
      */
     @Test
     void testGrowth()
@@ -391,9 +448,14 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 2);
         for (int i = 0; i < 5; i++)
         {
-            buffer.add(i, 0, 0, SIZE, SIZE).layer(-i).blend(MODES[i % MODES.length]).normalMap(i + 1);
+            buffer.add(i, 0, 0, SIZE, SIZE)
+                  .layer(-i)
+                  .blend(MODES[i % MODES.length])
+                  .normalMap(i + 1)
+                  .raster(i + 2, i + 3);
         }
 
+        final RenderCommand command = new RenderCommand();
         assertEquals(8, buffer.getCapacity());
         assertEquals(5, buffer.size());
         assertEquals(4, buffer.getEntry(0));
@@ -402,6 +464,10 @@ final class CommandBufferTest
         {
             assertEquals(MODES[i % MODES.length], buffer.getBlend(i));
             assertEquals(i + 1, buffer.getNormalMap(i));
+            buffer.read(i, command);
+            final int entry = buffer.getEntry(i);
+            assertEquals(entry + 2, command.getIndexMap());
+            assertEquals(entry + 3, command.getLinePalette());
         }
 
         buffer.clear();
@@ -773,7 +839,8 @@ final class CommandBufferTest
                       .position((float) i, (float) frame)
                       .layer(63 - i)
                       .blend(MODES[i % MODES.length])
-                      .normalMap(i);
+                      .normalMap(i)
+                      .raster(i + 1, i + 2);
                 if (i % 8 == 0)
                 {
                     buffer.effect(63 - i, EFFECT);
@@ -797,7 +864,7 @@ final class CommandBufferTest
                 checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry) + buffer.getBlend(entry).ordinal();
                 buffer.read(rank, command);
                 checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal()
-                            + command.getNormalMap();
+                            + command.getNormalMap() + command.getIndexMap() + command.getLinePalette();
             }
         }
         return checksum;

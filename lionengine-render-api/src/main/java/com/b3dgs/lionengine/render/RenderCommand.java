@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.render;
 /**
  * One entry read from a {@link CommandBuffer}, for a render backend: every value of the entry, copied by
  * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026, ADR-0196,
- * ADR-0209).
+ * ADR-0209, ADR-0245).
  *
  * <p>
  * A backend keeps one instance and reads each entry of the frame into it, in drawing order, instead of calling one
@@ -65,6 +65,10 @@ public final class RenderCommand
     BlendMode blend;
     /** The normal-map texture handle, {@link CommandBuffer#NO_NORMAL_MAP} for none. */
     int normalMap;
+    /** The index-map handle, {@link CommandBuffer#NO_RASTER} for none. */
+    int indexMap;
+    /** The line-palette handle, {@link CommandBuffer#NO_RASTER} for none. */
+    int linePalette;
     /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportX;
     /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
@@ -251,6 +255,26 @@ public final class RenderCommand
     public int getNormalMap()
     {
         return normalMap;
+    }
+
+    /**
+     * Returns the index map of the raster of the entry (ADR-0245, REQ-RASTER-001).
+     *
+     * @return The index-map handle, {@link CommandBuffer#NO_RASTER} for none.
+     */
+    public int getIndexMap()
+    {
+        return indexMap;
+    }
+
+    /**
+     * Returns the line palette of the raster of the entry (ADR-0245, REQ-RASTER-001).
+     *
+     * @return The line-palette handle, {@link CommandBuffer#NO_RASTER} for none.
+     */
+    public int getLinePalette()
+    {
+        return linePalette;
     }
 
     /**

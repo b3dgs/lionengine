@@ -23,16 +23,23 @@ import java.awt.image.Raster;
 import java.awt.image.WritableRaster;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.render.RasterResources;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Textures of the AWT renderer (ADR-0026, ADR-0047, REQ-SPRITE-010).
+ * Textures of the AWT renderer (ADR-0026, ADR-0047, ADR-0245, REQ-SPRITE-010, REQ-RASTER-001).
  *
  * <p>
  * Each texture keeps the shared pixel array until it is released; its image is created at its first use or at
  * {@link #prepare(int)}, on the runtime thread, which is the render thread. The image wraps the shared array without
  * copying it, so a texture is held once in memory (ADR-0047, decision 2). Handles count from {@code 1} and
  * are never reused, so a released handle never draws another texture. Runtime thread only.
+ * </p>
+ *
+ * <p>
+ * The index maps and the line palettes of the rasters (ADR-0245) share the handles of the textures: an index map
+ * keeps its shared slots, its rectangle and its number of colors; a line palette keeps the array of its owner, read at
+ * each frame that draws with it, so that an update costs nothing here. Neither is a texture: an entry cannot draw one.
  * </p>
  */
 final class AwtTextures implements TextureStore
@@ -53,6 +60,14 @@ final class AwtTextures implements TextureStore
     private int[] heights = new int[INITIAL_SLOTS];
     /** Images by handle, {@code null} until uploaded. */
     private BufferedImage[] images = new BufferedImage[INITIAL_SLOTS];
+    /** Slots of the index maps by handle, {@code null} for another resource. */
+    private byte[][] slots = new byte[INITIAL_SLOTS][];
+    /** Left edges of the rectangles of the index maps by handle, in texture pixels. */
+    private int[] originsX = new int[INITIAL_SLOTS];
+    /** Top edges of the rectangles of the index maps by handle, in texture pixels. */
+    private int[] originsY = new int[INITIAL_SLOTS];
+    /** Numbers of colors of the index maps and of the line palettes by handle, {@code 0} for a texture. */
+    private int[] colors = new int[INITIAL_SLOTS];
     /** Last handle given. */
     private int last;
 
@@ -124,11 +139,101 @@ final class AwtTextures implements TextureStore
      * Tells whether a texture is created and not released.
      *
      * @param texture The texture handle.
-     * @return {@code true} if the texture is alive.
+     * @return {@code true} if the handle is a living texture, not an index map nor a line palette.
      */
     boolean isAlive(int texture)
     {
-        return texture > 0 && texture <= last && pixels[texture] != null;
+        return texture > 0 && texture <= last && pixels[texture] != null && colors[texture] == 0;
+    }
+
+    /**
+     * Tells whether a handle is a living index map.
+     *
+     * @param handle The handle.
+     * @return {@code true} if it is.
+     */
+    boolean isIndexMap(int handle)
+    {
+        return handle > 0 && handle <= last && slots[handle] != null;
+    }
+
+    /**
+     * Tells whether a handle is a living line palette.
+     *
+     * @param handle The handle.
+     * @return {@code true} if it is.
+     */
+    boolean isLinePalette(int handle)
+    {
+        return handle > 0 && handle <= last && pixels[handle] != null && colors[handle] != 0;
+    }
+
+    /**
+     * Returns the slots of a living index map.
+     *
+     * @param indexMap The index-map handle, alive.
+     * @return The slots, row-major over its rectangle ({@link #getWidth(int)} by {@link #getHeight(int)}), shared
+     *         read-only.
+     */
+    byte[] getSlots(int indexMap)
+    {
+        return slots[indexMap];
+    }
+
+    /**
+     * Returns the left edge of the rectangle of a living index map.
+     *
+     * @param indexMap The index-map handle, alive.
+     * @return The left edge in texture pixels.
+     */
+    int getOriginX(int indexMap)
+    {
+        return originsX[indexMap];
+    }
+
+    /**
+     * Returns the top edge of the rectangle of a living index map.
+     *
+     * @param indexMap The index-map handle, alive.
+     * @return The top edge in texture pixels.
+     */
+    int getOriginY(int indexMap)
+    {
+        return originsY[indexMap];
+    }
+
+    /**
+     * Returns the number of colors of a living index map or line palette.
+     *
+     * @param handle The handle, alive.
+     * @return The number of colors, {@code 0} for a texture.
+     */
+    int getColors(int handle)
+    {
+        return colors[handle];
+    }
+
+    /**
+     * Takes the next handle, growing the arrays when full.
+     *
+     * @return The handle.
+     */
+    private int next()
+    {
+        last++;
+        if (last == pixels.length)
+        {
+            final int capacity = pixels.length * 2;
+            pixels = Arrays.copyOf(pixels, capacity);
+            widths = Arrays.copyOf(widths, capacity);
+            heights = Arrays.copyOf(heights, capacity);
+            images = Arrays.copyOf(images, capacity);
+            slots = Arrays.copyOf(slots, capacity);
+            originsX = Arrays.copyOf(originsX, capacity);
+            originsY = Arrays.copyOf(originsY, capacity);
+            colors = Arrays.copyOf(colors, capacity);
+        }
+        return last;
     }
 
     @Override
@@ -138,25 +243,67 @@ final class AwtTextures implements TextureStore
         {
             throw new IllegalArgumentException("Invalid texture: " + width + 'x' + height);
         }
-        last++;
-        if (last == pixels.length)
+        final int texture = next();
+        pixels[texture] = argb;
+        widths[texture] = width;
+        heights[texture] = height;
+        return texture;
+    }
+
+    @Override
+    public int createIndexMap(int x, int y, int width, int height, int colorCount, byte[] mapSlots)
+    {
+        RasterResources.checkIndexMap(x, y, width, height, colorCount, mapSlots);
+        final int indexMap = next();
+        slots[indexMap] = mapSlots;
+        originsX[indexMap] = x;
+        originsY[indexMap] = y;
+        widths[indexMap] = width;
+        heights[indexMap] = height;
+        colors[indexMap] = colorCount;
+        return indexMap;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A CPU backend: the array is read at each frame that draws with the palette, never copied.
+     * </p>
+     */
+    @Override
+    public int createLinePalette(int colorCount, int lines, int[] rgb)
+    {
+        RasterResources.checkLinePalette(colorCount, lines, rgb);
+        final int linePalette = next();
+        pixels[linePalette] = rgb;
+        widths[linePalette] = colorCount;
+        heights[linePalette] = lines;
+        colors[linePalette] = colorCount;
+        return linePalette;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A CPU backend: nothing to do, the array being read at each frame.
+     * </p>
+     */
+    @Override
+    public void update(int linePalette)
+    {
+        if (!isLinePalette(linePalette))
         {
-            final int slots = pixels.length * 2;
-            pixels = Arrays.copyOf(pixels, slots);
-            widths = Arrays.copyOf(widths, slots);
-            heights = Arrays.copyOf(heights, slots);
-            images = Arrays.copyOf(images, slots);
+            throw new IllegalArgumentException("Line palette not alive: " + linePalette);
         }
-        pixels[last] = argb;
-        widths[last] = width;
-        heights[last] = height;
-        return last;
     }
 
     @Override
     public void prepare(int texture)
     {
-        if (getImage(texture) == null)
+        final boolean raster = isIndexMap(texture) || isLinePalette(texture);
+        if (!raster && getImage(texture) == null)
         {
             throw new IllegalArgumentException("Texture not alive: " + texture);
         }
@@ -165,10 +312,12 @@ final class AwtTextures implements TextureStore
     @Override
     public void release(int texture)
     {
-        if (isAlive(texture))
+        if (texture > 0 && texture <= last)
         {
             pixels[texture] = null;
             images[texture] = null;
+            slots[texture] = null;
+            colors[texture] = 0;
         }
     }
 }
