@@ -23,13 +23,14 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
- * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, ADR-0009,
- * ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0236).
+ * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013,
+ * REQ-MAP-014, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0236, ADR-0240).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -123,7 +124,11 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * and {@link #destroy(int, int)} changes the collision at once, for the next query; the orientation of a cell does not
  * change its collision. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
  * tile has the property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
- * the same rules; {@code map::queryPlatforms} is the shape query of the platforms of the collision system.
+ * the same rules; {@code map::queryPlatforms} is the shape query of the platforms of the collision system. The floor
+ * slopes (REQ-MAP-014, ADR-0240), the cells whose tile has the property {@link TileCollision#SLOPE}, are found apart
+ * too, by {@link #querySlopes(Box, Slope[])}, each as its box with the surface heights of its tile, swapped by the
+ * horizontal flip of the cell; {@code map::querySlopes} is the {@link com.b3dgs.lionengine.physics.SlopeQuery} of the
+ * collision system. The solid and the platform queries never find a slope cell.
  * </p>
  *
  * <p>
@@ -168,8 +173,6 @@ public final class TileMap implements ShapeQuery
     private static final String TIMES = "x";
     /** End of the detail of a message. */
     private static final String END = ")";
-    /** Half of a size. */
-    private static final double HALF = 0.5;
     /** Horizontal offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
     private static final int[] NEIGHBOR_X =
     {
@@ -198,6 +201,8 @@ public final class TileMap implements ShapeQuery
     private final int[] cells;
     /** The tileset, holding the map's handle on the sheet group. */
     private final Tileset tileset;
+    /** The world placement of the map and its shape queries. */
+    private final TileQueries queries;
     /** Tiles drawn around the visible ones on each side, at least {@code 0}. */
     private int renderMargin = DEFAULT_RENDER_MARGIN;
     /** Layer of the render commands. */
@@ -212,12 +217,6 @@ public final class TileMap implements ShapeQuery
     private TileChangedListener listener;
     /** {@code true} while the listener is called. */
     private boolean dispatching;
-    /** Horizontal world coordinate of the left edge of the map, in meters. */
-    private double originX;
-    /** Vertical world coordinate of the bottom edge of the map, in meters. */
-    private double originY;
-    /** Side of a cell in the world, in meters, positive. */
-    private double tileSize = DEFAULT_TILE_SIZE;
 
     /**
      * Creates an empty map over a sheet of a group, and acquires a handle on the group for the map.
@@ -263,6 +262,7 @@ public final class TileMap implements ShapeQuery
         tileHeight = sheet.getCellHeight();
         tileCount = sheet.getCellCount();
         this.tileset = new Tileset(tileset, sheet, handle);
+        queries = new TileQueries(cells, width, height, this.tileset);
     }
 
     /**
@@ -731,26 +731,7 @@ public final class TileMap implements ShapeQuery
     public void setPlacement(double originX, double originY, double tileSize)
     {
         checkOpen();
-        if (!Double.isFinite(originX) || !Double.isFinite(originY))
-        {
-            throw new IllegalArgumentException("Origin is not finite: " + originX + SEPARATOR + originY);
-        }
-        if (!Double.isFinite(tileSize) || tileSize <= 0.0)
-        {
-            throw new IllegalArgumentException("Tile size is not positive and finite: " + tileSize);
-        }
-        if (!Double.isFinite(originX + width * tileSize) || !Double.isFinite(originY + height * tileSize))
-        {
-            throw new IllegalArgumentException("Map edge is not finite: origin "
-                                               + originX
-                                               + SEPARATOR
-                                               + originY
-                                               + ", tile size "
-                                               + tileSize);
-        }
-        this.originX = originX;
-        this.originY = originY;
-        this.tileSize = tileSize;
+        queries.setPlacement(originX, originY, tileSize);
     }
 
     /**
@@ -762,7 +743,7 @@ public final class TileMap implements ShapeQuery
     public double getOriginX()
     {
         checkOpen();
-        return originX;
+        return queries.getOriginX();
     }
 
     /**
@@ -774,7 +755,7 @@ public final class TileMap implements ShapeQuery
     public double getOriginY()
     {
         checkOpen();
-        return originY;
+        return queries.getOriginY();
     }
 
     /**
@@ -787,7 +768,7 @@ public final class TileMap implements ShapeQuery
     public double getTileSize()
     {
         checkOpen();
-        return tileSize;
+        return queries.getTileSize();
     }
 
     /**
@@ -814,7 +795,8 @@ public final class TileMap implements ShapeQuery
     @Override
     public int query(Box area, Box[] results)
     {
-        return query(area, results, TileCollision.SOLID);
+        checkOpen();
+        return queries.query(area, results, TileCollision.SOLID);
     }
 
     /**
@@ -834,41 +816,34 @@ public final class TileMap implements ShapeQuery
      */
     public int queryPlatforms(Box area, Box[] results)
     {
-        return query(area, results, TileCollision.ONE_WAY);
+        checkOpen();
+        return queries.query(area, results, TileCollision.ONE_WAY);
     }
 
     /**
-     * Finds the cells of a collision property overlapping an area.
+     * Finds the slope cells overlapping an area (REQ-MAP-014, ADR-0229, ADR-0240): the cells whose tile has the
+     * property {@link TileCollision#SLOPE}, each as a {@link Slope}: the full box of the cell in the world placement of
+     * the map, with the heights of its tile ({@link Tileset#setSlope(int, double, double)}), swapped when the cell has
+     * the horizontal flip ({@link TileOrientation#FLIP_HORIZONTAL}); the vertical and the diagonal bits do not change a
+     * slope, which stays a floor. The rules are those of {@link #query(Box, Box[])}: a cell is found when its box
+     * overlaps the area by the strict test, wherever its surface is; rows from the bottom up and each row from the
+     * left, one slope per cell, into the first {@code min(count, results.length)} slopes of {@code results}, the others
+     * left unchanged; the area clipped to the map; nothing allocated. A slope tile drawn by an animation keeps the
+     * slope of the tile placed in the cell. The method reference {@code map::querySlopes} is the
+     * {@link com.b3dgs.lionengine.physics.SlopeQuery} given to the collision system of the standard traits, which
+     * decides how a mover meets the surface.
      *
-     * @param area The queried area, in world meters.
-     * @param results The boxes receiving the found cells.
-     * @param collision The collision property of the found cells, not {@link TileCollision#EMPTY}.
-     * @return The number of cells found.
+     * @param area The queried area, in world meters, read only and not kept.
+     * @param results The slopes receiving the found cells, none {@code null} up to the written count, not kept.
+     * @return The number of slope cells overlapping the area, possibly greater than {@code results.length}.
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the map is closed (checked first).
+     * @since 11.0.0
      */
-    private int query(Box area, Box[] results, TileCollision collision)
+    public int querySlopes(Box area, Slope[] results)
     {
         checkOpen();
-        if (area == null || results == null)
-        {
-            throw new IllegalArgumentException("Area or results are null");
-        }
-        final int firstColumn = firstCell(area.getMinX(), originX, width);
-        final int lastColumn = lastCell(area.getMaxX(), originX, width);
-        final int firstRow = firstCell(area.getMinY(), originY, height);
-        final int lastRow = lastCell(area.getMaxY(), originY, height);
-        int count = 0;
-        for (int ty = firstRow; ty <= lastRow; ty++)
-        {
-            final double y = originY + (ty + HALF) * tileSize;
-            final double half = tileSize * HALF;
-            if (Box.overlaps(y - half, y + half, area.getMinY(), area.getMaxY()))
-            {
-                count = queryRow(area, results, count, ty, firstColumn, lastColumn, collision);
-            }
-        }
-        return count;
+        return queries.querySlopes(area, results);
     }
 
     /**
@@ -951,95 +926,6 @@ public final class TileMap implements ShapeQuery
             }
         }
         return mask;
-    }
-
-    /**
-     * Returns the first cell to visit on an axis for the lower bound of an area: one cell before the cell holding the
-     * bound, against the rounding of the division, clipped to the map.
-     *
-     * @param min The lower bound of the area on the axis, in meters (may be infinite).
-     * @param origin The origin of the map on the axis, in meters.
-     * @param count The number of cells on the axis.
-     * @return The first cell, in {@code [0, count]}; {@code count} when the area is beyond the map.
-     */
-    private int firstCell(double min, double origin, int count)
-    {
-        final double cell = Math.floor((min - origin) / tileSize) - 1.0;
-        if (cell <= 0.0)
-        {
-            return 0;
-        }
-        return (int) Math.min(cell, count);
-    }
-
-    /**
-     * Returns the last cell to visit on an axis for the upper bound of an area: one cell after the cell holding the
-     * bound, against the rounding of the division, clipped to the map.
-     *
-     * @param max The upper bound of the area on the axis, in meters (may be infinite).
-     * @param origin The origin of the map on the axis, in meters.
-     * @param count The number of cells on the axis.
-     * @return The last cell, in {@code [-1, count - 1]}; {@code -1} when the area is before the map.
-     */
-    private int lastCell(double max, double origin, int count)
-    {
-        final double cell = Math.floor((max - origin) / tileSize) + 1.0;
-        if (cell >= count - 1.0)
-        {
-            return count - 1;
-        }
-        return (int) Math.max(cell, -1.0);
-    }
-
-    /**
-     * Writes the cells of a collision property of a row overlapping an area, from the left.
-     *
-     * @param area The area.
-     * @param results The boxes receiving the found cells.
-     * @param found The number of cells found before this row.
-     * @param ty The row, inside the map, whose cells overlap the area vertically.
-     * @param firstColumn The first column to visit.
-     * @param lastColumn The last column to visit.
-     * @param collision The collision property of the found cells.
-     * @return The number of cells found up to this row included.
-     */
-    private int queryRow(Box area,
-                         Box[] results,
-                         int found,
-                         int ty,
-                         int firstColumn,
-                         int lastColumn,
-                         TileCollision collision)
-    {
-        final double half = tileSize * HALF;
-        final double y = originY + (ty + HALF) * tileSize;
-        final int row = ty * width;
-        int count = found;
-        for (int tx = firstColumn; tx <= lastColumn; tx++)
-        {
-            final double x = originX + (tx + HALF) * tileSize;
-            if (has(cells[row + tx], collision) && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
-            {
-                if (count < results.length)
-                {
-                    results[count].set(x, y, tileSize, tileSize);
-                }
-                count++;
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Tells whether the tile of a cell has a collision property, whatever its orientation.
-     *
-     * @param cell The value of the cell.
-     * @param collision The collision property.
-     * @return {@code true} if the cell is not empty and its tile has the property.
-     */
-    private boolean has(int cell, TileCollision collision)
-    {
-        return cell != EMPTY && tileset.getCollisionUnchecked(cell & TileCells.TILE_MASK) == collision;
     }
 
     /**
