@@ -374,13 +374,13 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 
 [`features/debug-overlay.md`](features/debug-overlay.md)
 
-Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same day (owner answers to `OQ-219`, [ADR-0215](decisions/0215-debug-overlay-module.md)); batch 1 done the same day, with the example `DebugOverlayExample`; batch 2, the overlay in a showcase game, is optional.
+Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same day (owner answers to `OQ-219`, [ADR-0215](decisions/0215-debug-overlay-module.md)); batch 1 done the same day, with the example `DebugOverlayExample`; batch 2 done on 2026-12-07: the overlay in the showcase game Fox Hop.
 
 - While a game runs, a developer sees its frame rate, its mean and longest frame time and a graph of the last frames against the frame budget (available).
 - The overlay tells the draw calls the renderer made for the last frame, the memory in use and, on the desktop, the memory allocated per frame (available).
 - The outlines of the collision boxes are drawn over the objects, solid and trigger boxes in two colors (available).
 - The last lines of the log are shown in a small console, errors and warnings in color (available).
-- The game shows and hides the overlay, for example on a key, in its development builds; the overlay itself allocates nothing per frame.
+- The game shows and hides the overlay, for example on a key, in its development builds; the overlay itself allocates nothing per frame. Fox Hop does it: launched with `--debug`, `F3` shows the overlay and the collision boxes over its play scene (available, desktop only).
 
 ## Hardening proposed by the review of 2026-12-01
 

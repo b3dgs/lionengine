@@ -34,7 +34,7 @@ Package `com.b3dgs.lionengine.debug`: `FrameStats`, `LogConsole`, `AllocationCou
 ## Batches (order)
 
 1. **The module, the draw calls and the example** (`REQ-DEBUG-001` to `REQ-DEBUG-004`). `getDrawCalls` and its contract test, counted by `render-awt` and `render-opengl`; the module `debug` with its five types and their tests; `DebugOverlayExample` with its desktop launcher (`F3`, `JdkAllocationCounter`) and its headless test. Acceptance: the tests of ADR-0215, "Validation"; no allocation per frame of the overlay, the console and the boxes.
-2. **The showcase** (optional). A showcase game shows the overlay on a key in its development builds.
+2. **The showcase** (done 2026-12-07). Fox Hop shows the overlay on `F3` in its development builds (`--debug`).
 
 ## Lifecycle and concurrency
 
@@ -60,7 +60,8 @@ Seconds for frame times (shown in milliseconds), logical pixels for positions, b
 Proposal written on 2026-12-06 and decided the same day (`OQ-219`, [ADR-0215](../decisions/0215-debug-overlay-module.md)).
 
 - Batch 1 (2026-12-06, ADR-0215): `RenderBackend.getDrawCalls()` (default `-1`; `render-awt` one per entry whose texture is alive, `render-opengl` one per `glDrawElements` batch, `0` without context; the recording backend keeps `-1`), checked by `RenderBackendContract.testDrawCalls`; the module `debug` with `FrameStats`, `LogConsole`, `AllocationCounter`, `CollisionBoxes` and `DebugOverlay`; the example `DebugOverlayExample` (`examples.debug`) with `DebugOverlayDesktop` (AWT, `F3`, `JdkAllocationCounter`) and `DebugOverlayExampleTest`.
-- Next: batch 2 (the showcase) stays optional.
+- Batch 2 (2026-12-07, ADR-0215; owner answers of the batch: Fox Hop only, `F3` hidden at start, enabled by the launch argument `--debug`, desktop only, the examples' font): `DesktopLauncher.DEBUG_ARGUMENT` and `isDebug` (every game accepts the argument, only Fox Hop acts on it); `FoxHop.create(..., debug)` gives the `Game` a `DebugProbe` (the overlay, the collision boxes of its actors rebound when the stage restarts, the log console, `JdkAllocationCounter`), drawn at the end of the play scene's render; the `Controls.DEBUG` action (`F3`) toggles it; `Game.release` restores the log's sink. The shared game sees only the package-private `Probe` interface: `DebugProbe` and `JdkAllocationCounter` are desktop sources (listed in `sharedShowcase` of `android/showcase/build.gradle.kts`), so the `debug` module stays out of `gameModules` and the Android build is unchanged. The game's own font is the file of the examples (`fonts/proportional.fnt`, the 95 ASCII characters, lower case included), so nothing was copied and the overlay lines draw as is. The showcase keeps its own `FrameTimes`; the two are not merged. Tests: `DebugTest` (off by default, `F3` toggle with the boxes and the last layer, the sink put back), `DesktopLauncherTest` (the argument).
+- Nothing remains.
 
 ## Acceptance criteria
 
@@ -78,6 +79,6 @@ phase: 5–6
 modules: `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`
 requirements: REQ-DEBUG-001 to REQ-DEBUG-004
 batches: 2
-done: 1 (2026-12-06, ADR-0215)
-remaining: 2 optional (the overlay in a showcase game)
+done: 2 (2026-12-07, ADR-0215)
+remaining: none
 -->

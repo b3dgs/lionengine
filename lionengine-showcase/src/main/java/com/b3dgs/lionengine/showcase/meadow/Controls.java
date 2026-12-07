@@ -78,6 +78,8 @@ final class Controls
     static final Action CLICK = new Action(Settings.KEY_COUNT + 7, "click", ActionKind.DIGITAL);
     /** Run with the left stick of a gamepad: {@code -1} left to {@code 1} right. */
     static final Action STICK = new Action(Settings.KEY_COUNT + 8, "stick", ActionKind.ANALOG);
+    /** Shows and hides the debug overlay of a development build (ADR-0215); bound whatever the build. */
+    static final Action DEBUG = new Action(Settings.KEY_COUNT + 9, "debug", ActionKind.DIGITAL);
 
     /** Side of a move or jump button, in pixels. */
     private static final int BUTTON = 64;
@@ -123,6 +125,7 @@ final class Controls
                       .bind(BACK, GamepadButton.B)
                       .bind(PAUSE, Key.P)
                       .bind(PAUSE, GamepadButton.START)
+                      .bind(DEBUG, Key.F3)
                       .bind(CLICK, PointerButton.LEFT)
                       .build();
     }
@@ -252,6 +255,16 @@ final class Controls
     boolean wasPause()
     {
         return input.wasPressed(PAUSE) || touch.wasPressed(touchPause);
+    }
+
+    /**
+     * Tells whether the debug key was pressed at this step: {@code F3}.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasDebug()
+    {
+        return input.wasPressed(DEBUG);
     }
 
     /**
