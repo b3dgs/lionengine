@@ -569,6 +569,9 @@ public final class TileMapChunks
         Arrays.fill(target, 0, stride * (lastTy - firstTy + 1) * tileHeight, 0);
         final int[] cells = map.getCells();
         final SpriteSheet sheet = map.getTileset().getSheet();
+        final Image tileset = sheet.getImage();
+        final int originX = tileset.getTextureX();
+        final int originY = tileset.getTextureY();
         for (int ty = firstTy; ty <= lastTy; ty++)
         {
             final int offsetY = (lastTy - ty) * tileHeight;
@@ -578,8 +581,8 @@ public final class TileMapChunks
                 if (tile != TileMap.EMPTY)
                 {
                     copy(image,
-                         sheet.getCellX(tile),
-                         sheet.getCellY(tile),
+                         sheet.getCellX(tile) - originX,
+                         sheet.getCellY(tile) - originY,
                          target,
                          stride,
                          offsetY * stride + (tx - firstTx) * tileWidth);

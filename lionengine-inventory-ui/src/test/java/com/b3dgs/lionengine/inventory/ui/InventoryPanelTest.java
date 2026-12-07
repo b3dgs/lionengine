@@ -23,8 +23,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ImageAtlas;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -611,5 +615,71 @@ final class InventoryPanelTest
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(result[0] > 0);
+    }
+
+    /**
+     * A panel over packed images draws the frame of the reference panel, each image from its page at its place: the
+     * same entries, each source moved by the place of its image (ADR-0228, REQ-ATLAS-002).
+     */
+    @Test
+    void testPacked()
+    {
+        final List<String> keys = new ArrayList<>(List.of(ReferencePanel.BACKGROUND,
+                                                          ReferencePanel.CELL,
+                                                          ReferencePanel.ATLAS));
+        for (final String id : List.of("short_sword", "round_shield", "leather_armor", "arrow", "scroll", "belt_pouch"))
+        {
+            keys.add(ReferencePanel.icon(id));
+        }
+        final Map<Integer, ResourceKey> plainKeys = new HashMap<>();
+        final List<ResourceKey> resources = new ArrayList<>();
+        for (final String key : keys)
+        {
+            plainKeys.put(Integer.valueOf(texture(key)), new ResourceKey(key));
+            resources.add(new ResourceKey(key));
+        }
+        final List<RecordedCommand> expected = frame();
+        final ImageCache packedCache = new ImageCache(new Resources(ReferencePanel.images()), backend);
+        final ImageAtlas atlas = packedCache.pack(resources);
+        final InventoryPanel packed = new InventoryPanel(ReferencePanel.layout(),
+                                                         style,
+                                                         ReferencePanel.DEFINITIONS,
+                                                         packedCache);
+        try
+        {
+            packed.setPosition(PANEL_X, PANEL_Y);
+            packed.bind(ReferencePanel.BACKPACK, backpack);
+            packed.bind(equipment);
+            commands.clear();
+            packed.render(commands, LAYER);
+            backend.present(commands);
+            final List<RecordedCommand> actual = backend.getLastFrame();
+
+            assertEquals(1, atlas.getPageCount());
+            assertEquals(expected.size(), actual.size());
+            for (int rank = 0; rank < expected.size(); rank++)
+            {
+                final RecordedCommand plain = expected.get(rank);
+                final RecordedCommand command = actual.get(rank);
+                final ResourceKey key = plainKeys.get(Integer.valueOf(plain.getTexture()));
+                final Image image = key == null ? null : atlas.get(key);
+                final int dx = image == null ? 0 : image.getTextureX();
+                final int dy = image == null ? 0 : image.getTextureY();
+                assertTrue(image == null || image.getTexture() == command.getTexture());
+                assertEquals(plain.getSourceX() + dx, command.getSourceX());
+                assertEquals(plain.getSourceY() + dy, command.getSourceY());
+                assertEquals(plain.getSourceWidth(), command.getSourceWidth());
+                assertEquals(plain.getSourceHeight(), command.getSourceHeight());
+                assertEquals(plain.getX(), command.getX());
+                assertEquals(plain.getY(), command.getY());
+                assertEquals(plain.getScaleX(), command.getScaleX());
+            }
+        }
+        finally
+        {
+            packed.close();
+            atlas.release();
+        }
+        assertEquals(0, packedCache.size());
     }
 }

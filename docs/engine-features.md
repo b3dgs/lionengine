@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 24 areas stand (the table below): 19 *Available*, 5 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 25 areas stand (the table below): 19 *Available*, 6 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -40,6 +40,7 @@ Where the 24 areas stand (the table below): 19 *Available*, 5 *In progress*, 0 *
 | [Text](#text) | Available | 5–6 |
 | [Interface widgets](#interface-widgets) | Available | 5–6 |
 | [Particles](#particles) | Available | 5–6 |
+| [Texture atlas](#texture-atlas) | In progress | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
@@ -316,6 +317,18 @@ Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day
 - Works now: squares of a color or the frames of a sprite sheet (one at random, or played over the life), glowing with the additive blend mode.
 - Works now: a fixed number of particles per emitter, with no garbage while the game plays; the extra particles are dropped and counted; the same seed gives the same particles on every platform.
 - Works now: particles described in data files (`lionengine.particles`), every value optional with its default, changed without touching the code; a mistake in a file is reported with its file, line and field.
+
+## Texture atlas
+<!-- area-state: In progress | phase: 5–6 -->
+
+[`features/texture-atlas.md`](features/texture-atlas.md)
+
+Specified on 2026-12-07 from rank 8 of the gap analysis and decided the same day (owner answers to `OQ-225`, [ADR-0228](decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md)); in progress since batch 1 (2026-12-07): packing at load works now (example `AtlasExample`); the frame sheets (batch 2) and the Aseprite import (batch 3) are specified.
+
+- Works now: a game lists the images of a scene once and the image cache packs them into a few shared textures, so that the OpenGL renderer draws a layer of sprites of several sheets in one call instead of one per texture change (eight texture changes become one in `AtlasExample`).
+- Works now: nothing else changes in the game: its sheets, sprites, animations, fonts, particles, parallax layers, tile maps, interface themes and inventory panels draw the packed images as before; a scaled or rotated sprite shows no seam (each image has a border repeating its edges).
+- Works now: the same images give the same pages on every platform; a missing image or a full cache fails the whole pack, caching nothing; the textures leave memory with the last image drawn from them.
+- Specified: sprite sheets made of frames anywhere in the image, trimmed or not (batch 2), and the sheets and animations exported by Aseprite (batch 3).
 
 ## Frame capture
 <!-- area-state: Available | phase: 5–6 -->

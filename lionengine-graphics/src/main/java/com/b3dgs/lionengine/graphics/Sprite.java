@@ -56,9 +56,10 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * </p>
  *
  * <p>
- * Rendering adds one entry to the command buffer and draws nothing directly: the texture of the image, the source
- * rectangle of the frame, the position, scale, rotation and pivot, the tint and alpha, the normal map and the layer.
- * Entries are presented by ascending layer, then submission order.
+ * Rendering adds one entry to the command buffer and draws nothing directly: the texture of the image (its page for
+ * an image packed in an atlas, ADR-0228), the source rectangle of the frame in that texture, the position, scale,
+ * rotation and pivot, the tint and alpha, the normal map and the layer. Entries are presented by ascending layer, then
+ * submission order.
  * </p>
  *
  * <p>
@@ -112,6 +113,29 @@ public final class Sprite
     }
 
     /**
+     * Checks that a normal map has the same place in its texture as the image it lights, so that the source rectangle
+     * of an entry reads both (ADR-0228 decision 2).
+     *
+     * @param normalMap The normal map.
+     * @param image The image.
+     * @throws IllegalArgumentException If their places differ, a packed image and a normal map with its own texture
+     *             for example.
+     * @throws IllegalStateException If an image is released.
+     */
+    static void checkSamePlace(Image normalMap, Image image)
+    {
+        if (normalMap.getTextureX() != image.getTextureX() || normalMap.getTextureY() != image.getTextureY())
+        {
+            throw new IllegalArgumentException("Normal map not at the place of the image in its texture "
+                                               + image.getKey()
+                                               + COLON
+                                               + normalMap.getTextureX()
+                                               + ERROR_SEPARATOR
+                                               + normalMap.getTextureY());
+        }
+    }
+
+    /**
      * Returns the image of a sheet, for the constructor drawing the sheet from its own image.
      *
      * @param sheet The sheet.
@@ -136,9 +160,13 @@ public final class Sprite
     private final int frameCount;
     /** Current frame. */
     private int frame;
-    /** Left edge of the current frame in the image. */
+    /** Horizontal shift from the texture of the sheet image to the texture of the image drawn, in pixels. */
+    private final int shiftX;
+    /** Vertical shift from the texture of the sheet image to the texture of the image drawn, in pixels. */
+    private final int shiftY;
+    /** Left edge of the current frame in the texture of the image. */
     private int sourceX;
-    /** Top edge of the current frame in the image. */
+    /** Top edge of the current frame in the texture of the image. */
     private int sourceY;
     /** Horizontal position of the pivot in logical-frame pixels. */
     private double x;
@@ -180,6 +208,10 @@ public final class Sprite
         width = image.getWidth();
         height = image.getHeight();
         frameCount = 1;
+        shiftX = 0;
+        shiftY = 0;
+        sourceX = image.getTextureX();
+        sourceY = image.getTextureY();
         pivotX = width / 2.0;
         pivotY = height / 2.0;
     }
@@ -232,8 +264,10 @@ public final class Sprite
         width = sheet.getCellWidth();
         height = sheet.getCellHeight();
         frameCount = sheet.getCellCount();
-        sourceX = sheet.getCellX(0);
-        sourceY = sheet.getCellY(0);
+        shiftX = image.getTextureX() - own.getTextureX();
+        shiftY = image.getTextureY() - own.getTextureY();
+        sourceX = sheet.getCellX(0) + shiftX;
+        sourceY = sheet.getCellY(0) + shiftY;
         pivotX = sheet.getPivotX();
         pivotY = sheet.getPivotY();
     }
@@ -307,8 +341,8 @@ public final class Sprite
         }
         if (sheet != null)
         {
-            sourceX = sheet.getCellX(frame);
-            sourceY = sheet.getCellY(frame);
+            sourceX = sheet.getCellX(frame) + shiftX;
+            sourceY = sheet.getCellY(frame) + shiftY;
         }
         this.frame = frame;
     }
@@ -524,7 +558,9 @@ public final class Sprite
      * The sprite releases nothing.
      *
      * @param normalMap The image of the normals, or {@code null} for none.
-     * @throws IllegalArgumentException If the image is not of the size of the image of the sprite; nothing is changed.
+     * @throws IllegalArgumentException If the image is not of the size of the image of the sprite, or not at its place
+     *             in its texture (a packed image takes a normal map packed at the same place, ADR-0228); nothing is
+     *             changed.
      * @throws IllegalStateException If the image is released; nothing is changed.
      */
     public void setNormalMap(Image normalMap)
@@ -542,6 +578,7 @@ public final class Sprite
                                                    + SIZE_SEPARATOR
                                                    + normalHeight);
             }
+            checkSamePlace(normalMap, image);
         }
         this.normalMap = normalMap;
     }

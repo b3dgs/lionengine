@@ -64,6 +64,10 @@ final class ThemeImages implements AutoCloseable
     private final SliceAxis columns = new SliceAxis();
     /** The vertical cut. */
     private final SliceAxis rows = new SliceAxis();
+    /** Left edge of the image being drawn in its texture: its place in an atlas page (ADR-0228), {@code 0} if none. */
+    private int originX;
+    /** Top edge of the image being drawn in its texture: its place in an atlas page (ADR-0228), {@code 0} if none. */
+    private int originY;
 
     /**
      * Acquires the images of a theme from a cache.
@@ -143,6 +147,8 @@ final class ThemeImages implements AutoCloseable
             columns.cut(widget.getX(), widget.getWidth(), slice.left(), slice.right(), image.getWidth(), scale);
             rows.cut(widget.getY(), widget.getHeight(), slice.top(), slice.bottom(), image.getHeight(), scale);
             final int texture = image.getTexture();
+            originX = image.getTextureX();
+            originY = image.getTextureY();
             for (int row = 0; row < SliceAxis.SPANS; row++)
             {
                 if (rows.isDrawn(row))
@@ -205,8 +211,8 @@ final class ThemeImages implements AutoCloseable
         final int x = columns.getStart(column);
         final int y = rows.getStart(row);
         commands.add(texture,
-                     columns.getSourceStart(column),
-                     rows.getSourceStart(row),
+                     originX + columns.getSourceStart(column),
+                     originY + rows.getSourceStart(row),
                      columns.getSourceSize(column),
                      rows.getSourceSize(row))
                 .position((float) x, (float) y)
