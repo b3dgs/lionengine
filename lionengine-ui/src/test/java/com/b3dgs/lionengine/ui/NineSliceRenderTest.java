@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ImageAtlas;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -569,6 +570,39 @@ final class NineSliceRenderTest
 
             assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
             assertTrue(result[0] > 0);
+        }
+    }
+
+    /**
+     * A packed image draws its nine parts from its page, each source moved by the place of the image in the page, the
+     * rest unchanged (ADR-0228, REQ-ATLAS-002).
+     */
+    @Test
+    void testPacked()
+    {
+        final ImageAtlas atlas = fixture.getCache().pack(List.of(PLAIN, FRAME));
+        final Image image = atlas.get(FRAME);
+        final UiTheme theme = new UiTheme(fixture.getFont()).withImage(WidgetState.NORMAL, FRAME_SLICE);
+        try (UiScreen screen = createScreen(theme))
+        {
+            open(screen, new Label("frame", ""), SIZE, SIZE);
+            final List<RecordedCommand> frame = draw(screen);
+
+            assertEquals(9, frame.size());
+            assertTrue(image.getTextureX() > 0);
+            for (int rank = 0; rank < frame.size(); rank++)
+            {
+                final RecordedCommand command = frame.get(rank);
+                assertEquals(image.getTexture(), command.getTexture());
+                assertEquals(SOURCE_X[rank % SliceAxis.SPANS] + image.getTextureX(), command.getSourceX());
+                assertEquals(SOURCE_Y[rank / SliceAxis.SPANS] + image.getTextureY(), command.getSourceY());
+                assertEquals(SOURCE_WIDTH[rank % SliceAxis.SPANS], command.getSourceWidth());
+                assertEquals(SOURCE_HEIGHT[rank / SliceAxis.SPANS], command.getSourceHeight());
+            }
+        }
+        finally
+        {
+            atlas.release();
         }
     }
 }

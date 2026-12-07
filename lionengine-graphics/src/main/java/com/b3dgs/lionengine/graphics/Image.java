@@ -38,6 +38,13 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * A packed image ({@link ImageCache#pack(java.util.List)}, ADR-0228) is a region of the texture of an atlas page: its
+ * size and pixels are its own, its texture is the one of the page and its source rectangle in a render command starts
+ * at {@link #getTextureX()} and {@link #getTextureY()}, which are {@code 0} for an image with its own texture. Code
+ * that draws an image directly adds them; the drawers of the engine do.
+ * </p>
+ *
+ * <p>
  * Threads: runtime thread only (ADR-0018); {@link #release()} and {@link #prepare()} throw an
  * {@link IllegalStateException} on another thread than the owner of the cache (ADR-0055).
  * </p>
@@ -139,16 +146,45 @@ public final class Image
     }
 
     /**
-     * Returns the texture of the image, to draw it with render commands.
+     * Returns the texture of the image, to draw it with render commands: its own texture, or the texture of its atlas
+     * page for a packed image, where the image starts at {@link #getTextureX()} and {@link #getTextureY()}.
      *
      * @return The texture handle of the render backend, shared by every handle of the image and released with the
-     *         image.
+     *         image (with the last image of its page for a packed image).
      * @throws IllegalStateException If the handle is released.
      */
     public int getTexture()
     {
         checkAlive();
         return entry.getTexture();
+    }
+
+    /**
+     * Returns the left edge of the image in its texture: the left edge of its source rectangle in a render command.
+     *
+     * @return The left edge in pixels of the texture, {@code 0} for an image with its own texture, the place of the
+     *         image in its page for an image packed by {@link ImageCache#pack(java.util.List)} (ADR-0228); it never
+     *         changes while the image is cached.
+     * @throws IllegalStateException If the handle is released.
+     */
+    public int getTextureX()
+    {
+        checkAlive();
+        return entry.getTextureX();
+    }
+
+    /**
+     * Returns the top edge of the image in its texture: the top edge of its source rectangle in a render command.
+     *
+     * @return The top edge in pixels of the texture, {@code 0} for an image with its own texture, the place of the
+     *         image in its page for an image packed by {@link ImageCache#pack(java.util.List)} (ADR-0228); it never
+     *         changes while the image is cached.
+     * @throws IllegalStateException If the handle is released.
+     */
+    public int getTextureY()
+    {
+        checkAlive();
+        return entry.getTextureY();
     }
 
     /**
@@ -198,6 +234,16 @@ public final class Image
     boolean belongsTo(ImageCache cache)
     {
         return entry.belongsTo(cache);
+    }
+
+    /**
+     * Tells whether the image is a region of an atlas page, for the package.
+     *
+     * @return {@code true} for a packed image, also after the release.
+     */
+    boolean isPacked()
+    {
+        return entry.isPacked();
     }
 
     /**
