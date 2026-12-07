@@ -170,6 +170,10 @@ Measured in a 4-processor cloud container (2026-11-28):
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).
 - After merging a newer `origin/rewrite/v11`, install the reactor again (`mvn -B -q -o -T 1C install -DskipTests`):
   a `-pl` build otherwise compiles a module against the stale JARs of the siblings another pull request changed.
+- A window test of a `ui` menu under `xvfb-run` (ui-widgets batch 5, 2026-12-07): the pointer of Xvfb rests in the middle
+  of the window and its hover focuses the button under it, so keys sent from there navigate from that button (to Quit,
+  stopping the loop); drive such a test by a mouse event sent to the canvas, its position mapped through the scaling of
+  the window, and take its capture with `RenderBackend.capture` right after a present.
 - After a Maven Central 429, `-o` may refuse a POM first downloaded as a plugin dependency ("present, but
   unavailable": its `_remote.repositories` names `central-plugins` only); append the line `<file>>central=` to that file
   (the same file of Maven Central) instead of waiting.
