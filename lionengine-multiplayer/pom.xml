@@ -31,7 +31,7 @@
             <artifactId>lionengine-traits</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0221, ADR-0256: the standard codec of the RigidBody of dynamics. -->
+        <!-- ADR-0221, ADR-0257: the standard codec of the RigidBody of dynamics. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-dynamics</artifactId>

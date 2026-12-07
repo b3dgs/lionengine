@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * A character of the kinematic collision among rigid bodies: it lands on a leaning pillar that topples under it, then
- * walks off and pushes a crate until the crate meets a heavy one (REQ-DYN-005, ADR-0221, ADR-0256).
+ * walks off and pushes a crate until the crate meets a heavy one (REQ-DYN-005, ADR-0221, ADR-0257).
  *
  * <p>
  * The game adds both systems to one world: {@link TransformCaptureSystem} first, {@link GravitySystem},

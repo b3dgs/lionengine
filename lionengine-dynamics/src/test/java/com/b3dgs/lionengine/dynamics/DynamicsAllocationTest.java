@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 /**
  * Tests that the steps of the dynamics system allocate nothing in steady state, with sleeping bodies, a bullet, a
  * sensor, contact listeners, joints and the kinematic collision too (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004,
- * REQ-DYN-005, ADR-0221, ADR-0233, ADR-0239, ADR-0256).
+ * REQ-DYN-005, ADR-0221, ADR-0233, ADR-0239, ADR-0257).
  */
 final class DynamicsAllocationTest
 {
@@ -147,7 +147,7 @@ final class DynamicsAllocationTest
     /**
      * Steps of the dynamics attached to the kinematic collision, a character pushing a crate back and forth, a solid
      * object carrying a crate, a box on a one-way platform object and a tall box, allocate nothing, measured in steady
-     * state by {@link AllocationMeasure} (REQ-DYN-005, ADR-0256).
+     * state by {@link AllocationMeasure} (REQ-DYN-005, ADR-0257).
      */
     @Test
     void testCoexistenceAllocatesNothing()

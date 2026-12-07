@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.traits.CollisionRole;
 
 /**
- * Tests of the coexistence of the rigid bodies with the kinematic collision (REQ-DYN-005, ADR-0221, ADR-0256): a
+ * Tests of the coexistence of the rigid bodies with the kinematic collision (REQ-DYN-005, ADR-0221, ADR-0257): a
  * character stands on a body, pushes a crate within the push force, is stopped by a heavy, static or kinematic body,
  * rides a solid object with a body on it and stays on a body that topples; bodies land on a one-way platform object.
  */

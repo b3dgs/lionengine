@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The solid and platform objects of an attached collision system, seen by the dynamics as kinematic boxes
- * (REQ-DYN-005, ADR-0132, ADR-0256).
+ * (REQ-DYN-005, ADR-0132, ADR-0257).
  *
  * <p>
  * At the start of each step, each object of the collision query whose {@link Collidable} is of role {@link

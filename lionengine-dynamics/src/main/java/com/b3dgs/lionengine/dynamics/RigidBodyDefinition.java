@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.traits.Collidable;
 /**
  * The values of the parameter object of {@code lionengine:rigid-body} in an object definition file, read once by
  * {@link RigidBody#FACTORY}, and the initializer of the bodies of the objects created from it (REQ-RT-007,
- * REQ-DEF-002, REQ-DYN-005, ADR-0137, ADR-0256). Every check reports its error with
+ * REQ-DEF-002, REQ-DYN-005, ADR-0137, ADR-0257). Every check reports its error with
  * {@link Configuration#createError(String, String)}; the shape is copied by each body it initializes.
  */
 final class RigidBodyDefinition implements TraitInitializer<RigidBody>

@@ -85,7 +85,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * removed by {@link #removeJoint(Joint)}, or at the flush that removes the {@link RigidBody} of one of their bodies,
  * reported to the {@link JointListener}s. Attached to a {@link CollisionSystem}
  * ({@link #attach(CollisionSystem, TraitStorage, TraitStorage)}), its solid and platform objects are kinematic boxes
- * for the bodies, and the bodies solid objects pushed by its movers (ADR-0256).
+ * for the bodies, and the bodies solid objects pushed by its movers (ADR-0257).
  * </p>
  *
  * <p>
@@ -241,7 +241,7 @@ public final class DynamicsSystem implements GameSystem
 
     /**
      * Attaches the system to a collision system, created with the tile storages, so that the rigid bodies and the
-     * kinematic collision coexist (REQ-DYN-005, ADR-0221, ADR-0256). From the next step:
+     * kinematic collision coexist (REQ-DYN-005, ADR-0221, ADR-0257). From the next step:
      * <ul>
      * <li>the objects of the collision query whose {@link Collidable} is of role
      * {@link com.b3dgs.lionengine.traits.CollisionRole#SOLID} or

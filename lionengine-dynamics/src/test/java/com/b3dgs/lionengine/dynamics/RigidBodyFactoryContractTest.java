@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * Binds the {@link TraitFactoryContract} to {@link RigidBody#FACTORY} (REQ-RT-007, REQ-DEF-002, ADR-0137, ADR-0256),
+ * Binds the {@link TraitFactoryContract} to {@link RigidBody#FACTORY} (REQ-RT-007, REQ-DEF-002, ADR-0137, ADR-0257),
  * and checks the circle, the polygon, the types and the sleep of a definition.
  */
 final class RigidBodyFactoryContractTest extends TraitFactoryContract<RigidBody>

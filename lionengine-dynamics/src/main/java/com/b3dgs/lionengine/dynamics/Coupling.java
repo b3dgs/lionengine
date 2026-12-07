@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The coupling of a {@link DynamicsSystem} with a {@link CollisionSystem} (REQ-DYN-005,
- * ADR-0221, ADR-0256): the rigid bodies as solid objects for the movers, their push by the movers, and the refusal of
+ * ADR-0221, ADR-0257): the rigid bodies as solid objects for the movers, their push by the movers, and the refusal of
  * an object that is both a rigid body and a mover.
  *
  * <p>

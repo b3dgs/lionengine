@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.SolidBodies;
 
 /**
- * Tests of the attachment of a dynamics system to a collision system (REQ-DYN-005, ADR-0256): its refusals, the
+ * Tests of the attachment of a dynamics system to a collision system (REQ-DYN-005, ADR-0257): its refusals, the
  * bodies given to the movers, the objects seen as kinematic boxes and the push of a body that does not give way.
  */
 final class DynamicsCouplingTest

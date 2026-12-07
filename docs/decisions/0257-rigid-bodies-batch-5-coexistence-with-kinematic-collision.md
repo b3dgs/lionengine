@@ -1,4 +1,4 @@
-# ADR-0256 — Rigid bodies batch 5: coexistence with kinematic collision, the codec and the definition-file factory
+# ADR-0257 — Rigid bodies batch 5: coexistence with kinematic collision, the codec and the definition-file factory
 
 - Status: ACCEPTED
 - Date: 2026-12-07

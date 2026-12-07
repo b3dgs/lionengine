@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * The standard codec of {@link RigidBody} of the optional module {@code dynamics} (REQ-MP-013, REQ-DYN-005,
- * ADR-0130, ADR-0221, ADR-0256).
+ * ADR-0130, ADR-0221, ADR-0257).
  *
  * <p>
  * Its fields, all {@code double} values exact:

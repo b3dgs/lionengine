@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * The gravity, the solver, the sleep and the push values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002,
- * REQ-DYN-003, REQ-DYN-005, ADR-0221, ADR-0227, ADR-0233, ADR-0256).
+ * REQ-DYN-003, REQ-DYN-005, ADR-0221, ADR-0227, ADR-0233, ADR-0257).
  *
  * <p>
  * A plain mutable value owned by its system ({@link DynamicsSystem#getSettings()}) and read at each step, so a change

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * Binds {@link TraitCodecContract} to the standard codec of {@link RigidBody} (REQ-MP-013, REQ-DYN-005, ADR-0130,
- * ADR-0256), and checks the polygon, the angle interpolated along the shorter arc and the sizes.
+ * ADR-0257), and checks the polygon, the angle interpolated along the shorter arc and the sizes.
  */
 final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
 {

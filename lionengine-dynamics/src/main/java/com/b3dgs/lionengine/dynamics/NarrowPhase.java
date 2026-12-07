@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a {@link
  * BroadPhase}; its pairs are kept when a dynamic body is in them, the layers and masks accept each other and no joint
  * keeps them from colliding ({@link Joint#isCollideConnected()}, ADR-0239), then sorted by body index (the ID order). A
- * contact with the kinematic box of a platform object of a collision system is one-way (ADR-0132, ADR-0256): it begins
+ * contact with the kinematic box of a platform object of a collision system is one-way (ADR-0132, ADR-0257): it begins
  * only for a body above it at the previous step, pushed up, and lasts while they touch. The solid tiles of a {@link
  * ShapeQuery} overlapping the grown box of a dynamic body are static boxes of angle {@code 0}, met whatever the layer
  * and mask of the body, sorted by their center. Each candidate gives a contact when its {@link ContactManifold} has a
@@ -228,7 +228,7 @@ final class NarrowPhase
     }
 
     /**
-     * Tells whether a new contact is kept by the one-way rule of a platform object (ADR-0132, ADR-0256): a contact
+     * Tells whether a new contact is kept by the one-way rule of a platform object (ADR-0132, ADR-0257): a contact
      * with a platform begins only if its normal pushes the other body up and the other body was above the platform at
      * the previous step: its bottom, at the start of the step, at or above the top of the platform less twice the slop
      * and the distance it moves down toward the platform in a step at their relative speed; any other contact is kept,

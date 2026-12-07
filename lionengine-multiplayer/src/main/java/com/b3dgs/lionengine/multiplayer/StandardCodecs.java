@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The replicated traits of the standard traits of {@code traits} and of the {@link RigidBody} of {@code dynamics},
- * each with its standard codec (REQ-MP-013, ADR-0038, ADR-0130, ADR-0256).
+ * each with its standard codec (REQ-MP-013, ADR-0038, ADR-0130, ADR-0257).
  *
  * <p>
  * A game adds the ones it replicates to its schema with {@link ReplicationSchemaBuilder#addTrait(ReplicatedTrait)}, in
@@ -136,7 +136,7 @@ public final class StandardCodecs
                                                                                    new LifetimeCodec());
     /**
      * The {@link RigidBody} of the optional module {@code dynamics}: type, shape, material, layer, mask, flags, angle
-     * and velocities, the angle interpolated (ADR-0256).
+     * and velocities, the angle interpolated (ADR-0257).
      */
     public static final ReplicatedTrait<RigidBody> RIGID_BODY = new ReplicatedTrait<>("lionengine:rigid-body",
                                                                                       RigidBody.TYPE,

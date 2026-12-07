@@ -118,7 +118,7 @@ public final class RigidBody
 
     /**
      * The factory of the registry id {@code lionengine:rigid-body} for object definition files (REQ-RT-007,
-     * REQ-DEF-002, ADR-0137, ADR-0256): register it with the storage of {@link #TYPE} in a
+     * REQ-DEF-002, ADR-0137, ADR-0257): register it with the storage of {@link #TYPE} in a
      * {@link com.b3dgs.lionengine.ecs.TraitFactoryRegistry}.
      *
      * <p>

@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link PushCratesExample}: the character standing on a pillar that topples, pushing a crate, stopped when
- * the crate meets a heavy one (REQ-DYN-005, REQ-DOC-001, ADR-0221, ADR-0256).
+ * the crate meets a heavy one (REQ-DYN-005, REQ-DOC-001, ADR-0221, ADR-0257).
  */
 final class PushCratesExampleTest
 {

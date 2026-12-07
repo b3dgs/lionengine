@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.physics.Box;
  * Each step the push-out collects, among the colliding objects, the non-trigger ones of role
  * {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM} and, among the objects of the push-out (those with a
  * {@link Movable}), the non-trigger ones of role {@link CollisionRole#PUSHABLE} with their query position, then the
- * bodies of the {@link SolidBodies} of the system, as solid objects (ADR-0256): their ID, layer, mask and role, their
+ * bodies of the {@link SolidBodies} of the system, as solid objects (ADR-0257): their ID, layer, mask and role, their
  * box at the previous position (captured at the step start by {@link TransformCaptureSystem}) and at the end position
  * (the bounding box of a circle; for a body, the boxes it gives), and their displacement of the step (for a body, the
  * displacement of the center of its box). The end box of a pushable follows it when the push-out moves it

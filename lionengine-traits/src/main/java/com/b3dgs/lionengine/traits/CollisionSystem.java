@@ -120,7 +120,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  *
  * <p>
- * Bodies of another system (REQ-DYN-005, ADR-0256): the bodies of the {@link SolidBodies} set by
+ * Bodies of another system (REQ-DYN-005, ADR-0257): the bodies of the {@link SolidBodies} set by
  * {@link #setSolidBodies(SolidBodies)} (none by default), such as the rigid bodies of the optional module
  * {@code dynamics}, are solid objects of the push-out at the boxes they give for the step. A mover of role
  * {@link CollisionRole#NONE}, not swept, that the X pass puts against one tells it its velocity before the stop; it
@@ -475,7 +475,7 @@ public final class CollisionSystem implements GameSystem
     /**
      * Sets the bodies of another system seen as solid objects by the movers from the next step, such as the rigid
      * bodies of a {@code DynamicsSystem} of the optional module {@code dynamics}, which sets itself here when attached
-     * (ADR-0256).
+     * (ADR-0257).
      *
      * @param bodies The bodies, kept; {@code null} for none.
      * @throws IllegalStateException If the system was created without the tile storages.

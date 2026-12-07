@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.physics.Box;
 
 /**
  * The bodies of another system that the push-out of a {@link CollisionSystem} sees as solid objects, such as the rigid
- * bodies of the optional module {@code dynamics} (REQ-DYN-005, ADR-0221, ADR-0256).
+ * bodies of the optional module {@code dynamics} (REQ-DYN-005, ADR-0221, ADR-0257).
  *
  * <p>
  * Set on a system created with the tile storages ({@link CollisionSystem#setSolidBodies(SolidBodies)}). At each step,

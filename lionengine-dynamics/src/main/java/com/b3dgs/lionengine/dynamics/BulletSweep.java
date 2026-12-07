@@ -325,7 +325,7 @@ final class BulletSweep
 
     /**
      * Tells whether a body may stop the bullet: static or kinematic, not a sensor, not the box of a platform object
-     * (whose one-way contact the next step solves, ADR-0256), its layers and masks accepting it, no joint keeping them
+     * (whose one-way contact the next step solves, ADR-0257), its layers and masks accepting it, no joint keeping them
      * from colliding.
      *
      * @param bodies The bodies.
