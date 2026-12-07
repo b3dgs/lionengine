@@ -113,6 +113,8 @@ final class SolidPass
     private int foundCount;
     /** {@code true} if the step has a solid or platform object. */
     private boolean active;
+    /** The bodies of the step seen as solid objects, {@code null} for none. */
+    private SolidBodies bodies;
     /** The listeners, in registration order, replaced on each change. */
     private SolidContactListener[] listeners = NO_LISTENERS;
 
@@ -138,6 +140,7 @@ final class SolidPass
      * @param pushed The movers and the other objects of the push-out.
      * @param pushedTransformables The transformables of the push-out query.
      * @param pushedCollidables The collidables of the push-out query.
+     * @param bodies The bodies seen as solid objects, {@code null} for none.
      * @return {@code true} if the step has a solid or platform object.
      * @throws IllegalArgumentException If the position of a solid or platform object is not finite.
      */
@@ -147,20 +150,23 @@ final class SolidPass
                     TraitReader<Collidable> collidables,
                     Query pushed,
                     TraitReader<Transformable> pushedTransformables,
-                    TraitReader<Collidable> pushedCollidables)
+                    TraitReader<Collidable> pushedCollidables,
+                    SolidBodies bodies)
     {
+        this.bodies = bodies;
         active = solids.collect(colliding,
                                 transformables,
                                 collidables,
                                 pushed,
                                 pushedTransformables,
-                                pushedCollidables);
+                                pushedCollidables,
+                                bodies);
         if (active)
         {
             addEntries();
             final int count = pushed.getCount();
             resetMovers(pushed, count);
-            sort(keys, order, count);
+            HeapSort.sort(keys, order, count);
             moverGrid.clear();
             for (int rank = 0; rank < count; rank++)
             {
@@ -582,7 +588,48 @@ final class SolidPass
         {
             return;
         }
-        final boolean vertical = side == TileSide.FLOOR || side == TileSide.CEILING;
+        final int nearest = nearest(side == TileSide.FLOOR || side == TileSide.CEILING, limit, center);
+        if (nearest != SolidObjects.NONE)
+        {
+            report(id, nearest, side);
+        }
+    }
+
+    /**
+     * Tells the body a mover of role {@link CollisionRole#NONE} was put against on X, if the found object at the
+     * limit is a body: the one whose side is the limit, the nearest to the center of the mover on Y, the lower ID on a
+     * tie. The contact point is on that side, in the middle of the overlap of the two boxes on Y.
+     *
+     * @param id The mover.
+     * @param velocityX The horizontal velocity of the mover before the stop, in meters per second.
+     * @param limit The bound the mover was put against, in meters.
+     * @param mover The box of the mover on Y.
+     * @return {@code true} if the object is a body that gives way, {@code false} otherwise.
+     */
+    boolean push(long id, double velocityX, double limit, Box mover)
+    {
+        final int nearest = nearest(false, limit, mover.getY());
+        if (nearest == SolidObjects.NONE || solids.getBodyIndex(nearest) == SolidObjects.NONE)
+        {
+            return false;
+        }
+        final Box shape = solids.getEnd(nearest);
+        final double bottom = Math.max(mover.getMinY(), shape.getMinY());
+        final double top = Math.min(mover.getMaxY(), shape.getMaxY());
+        return bodies.push(solids.getBodyIndex(nearest), id, velocityX, limit, (bottom + top) * HALF);
+    }
+
+    /**
+     * Returns the found object whose bound on an axis is a limit, the nearest to a center on the other axis, the
+     * lower ID on a tie.
+     *
+     * @param vertical {@code true} for a bound on Y, {@code false} on X.
+     * @param limit The bound, in meters.
+     * @param center The center on the other axis, in meters.
+     * @return The entry, {@link SolidObjects#NONE} if none.
+     */
+    private int nearest(boolean vertical, double limit, double center)
+    {
         int nearest = SolidObjects.NONE;
         double distance = Double.POSITIVE_INFINITY;
         for (int i = 0; i < foundCount; i++)
@@ -595,10 +642,7 @@ final class SolidPass
                 nearest = found[i];
             }
         }
-        if (nearest != SolidObjects.NONE)
-        {
-            report(id, nearest, side);
-        }
+        return nearest;
     }
 
     /**
@@ -1089,72 +1133,5 @@ final class SolidPass
         carriedY = new double[capacity];
         lifted = new boolean[capacity];
         resolved = new boolean[capacity];
-    }
-
-    /**
-     * Sorts the first values of an array in ascending order with their positions, in place, without allocating
-     * (heapsort).
-     *
-     * @param values The values.
-     * @param positions The positions, moved with their values.
-     * @param length The number of values sorted.
-     */
-    static void sort(long[] values, int[] positions, int length)
-    {
-        for (int start = length / 2 - 1; start >= 0; start--)
-        {
-            siftDown(values, positions, start, length);
-        }
-        for (int end = length - 1; end > 0; end--)
-        {
-            swap(values, positions, 0, end);
-            siftDown(values, positions, 0, end);
-        }
-    }
-
-    /**
-     * Moves a value down the heap.
-     *
-     * @param values The values.
-     * @param positions The positions.
-     * @param start The value moved.
-     * @param length The heap length.
-     */
-    private static void siftDown(long[] values, int[] positions, int start, int length)
-    {
-        int root = start;
-        int child = 2 * root + 1;
-        while (child < length)
-        {
-            if (child + 1 < length && values[child] < values[child + 1])
-            {
-                child++;
-            }
-            if (values[root] >= values[child])
-            {
-                return;
-            }
-            swap(values, positions, root, child);
-            root = child;
-            child = 2 * root + 1;
-        }
-    }
-
-    /**
-     * Swaps two values and their positions.
-     *
-     * @param values The values.
-     * @param positions The positions.
-     * @param a The first index.
-     * @param b The second index.
-     */
-    private static void swap(long[] values, int[] positions, int a, int b)
-    {
-        final long value = values[a];
-        values[a] = values[b];
-        values[b] = value;
-        final int position = positions[a];
-        positions[a] = positions[b];
-        positions[b] = position;
     }
 }

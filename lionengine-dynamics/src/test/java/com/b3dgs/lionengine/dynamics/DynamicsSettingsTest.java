@@ -54,6 +54,8 @@ final class DynamicsSettingsTest
         assertEquals(0.01, settings.getSleepSpeed());
         assertEquals(2.0, settings.getSleepSpin());
         assertTrue(settings.isSleepEnabled());
+        assertEquals(DynamicsSettings.DEFAULT_PUSH_FORCE, settings.getPushForce());
+        assertEquals(500.0, settings.getPushForce());
     }
 
     /**
@@ -73,6 +75,7 @@ final class DynamicsSettingsTest
         settings.setTileRestitution(0.4);
         settings.setSleep(0.0, 0.0, 0.0);
         settings.setSleepEnabled(false);
+        settings.setPushForce(0.0);
 
         assertEquals(1.0, settings.getGravityX());
         assertEquals(-2.0, settings.getGravityY());
@@ -87,6 +90,7 @@ final class DynamicsSettingsTest
         assertEquals(0.0, settings.getSleepSpeed());
         assertEquals(0.0, settings.getSleepSpin());
         assertFalse(settings.isSleepEnabled());
+        assertEquals(0.0, settings.getPushForce());
     }
 
     /**
@@ -111,6 +115,9 @@ final class DynamicsSettingsTest
         assertThrows(IllegalArgumentException.class, () -> settings.setSleep(-1.0, 0.0, 0.0));
         assertThrows(IllegalArgumentException.class, () -> settings.setSleep(0.0, Double.NaN, 0.0));
         assertThrows(IllegalArgumentException.class, () -> settings.setSleep(0.0, 0.0, -2.0));
+        assertThrows(IllegalArgumentException.class, () -> settings.setPushForce(-1.0));
+        assertThrows(IllegalArgumentException.class, () -> settings.setPushForce(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> settings.setPushForce(Double.POSITIVE_INFINITY));
 
         assertEquals(DynamicsSettings.DEFAULT_GRAVITY_Y, settings.getGravityY());
         assertEquals(DynamicsSettings.DEFAULT_VELOCITY_ITERATIONS, settings.getVelocityIterations());
@@ -119,5 +126,6 @@ final class DynamicsSettingsTest
         assertEquals(DynamicsSettings.DEFAULT_SLEEP_TIME, settings.getSleepTime());
         assertEquals(DynamicsSettings.DEFAULT_SLEEP_SPEED, settings.getSleepSpeed());
         assertEquals(DynamicsSettings.DEFAULT_SLEEP_SPIN, settings.getSleepSpin());
+        assertEquals(DynamicsSettings.DEFAULT_PUSH_FORCE, settings.getPushForce());
     }
 }

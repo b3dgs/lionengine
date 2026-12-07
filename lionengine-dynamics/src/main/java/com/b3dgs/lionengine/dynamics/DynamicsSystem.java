@@ -22,7 +22,9 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.BroadPhase;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
+import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -81,8 +83,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * ({@link #createDistanceJoint(long, long, double, double, double, double)},
  * {@link #createRevoluteJoint(long, long, double, double)}, {@link #createWeldJoint(long, long, double, double)}):
  * removed by {@link #removeJoint(Joint)}, or at the flush that removes the {@link RigidBody} of one of their bodies,
- * reported to the {@link JointListener}s. The coexistence with {@link CollisionSystem} comes with a later batch of the
- * feature.
+ * reported to the {@link JointListener}s. Attached to a {@link CollisionSystem}
+ * ({@link #attach(CollisionSystem, TraitStorage, TraitStorage)}), its solid and platform objects are kinematic boxes
+ * for the bodies, and the bodies solid objects pushed by its movers (ADR-0257).
  * </p>
  *
  * <p>
@@ -143,6 +146,10 @@ public final class DynamicsSystem implements GameSystem
     private ShapeQuery tiles;
     /** The contacts solved by the last step. */
     private int solved;
+    /** The world. */
+    private final World world;
+    /** The coupling with a collision system, {@code null} until attached. */
+    private Coupling coupling;
 
     /**
      * Creates the system, with the default cell size of the broad phase.
@@ -180,6 +187,7 @@ public final class DynamicsSystem implements GameSystem
             throw new IllegalArgumentException("World or storage is null");
         }
         stepped = world.createQuery(transformables, bodies);
+        this.world = world;
         this.transformables = transformables;
         this.bodies = bodies;
         final int capacity = Math.max(1, bodies.getCapacity());
@@ -229,6 +237,69 @@ public final class DynamicsSystem implements GameSystem
     public Query getQuery()
     {
         return stepped;
+    }
+
+    /**
+     * Attaches the system to a collision system, created with the tile storages, so that the rigid bodies and the
+     * kinematic collision coexist (REQ-DYN-005, ADR-0221, ADR-0257). From the next step:
+     * <ul>
+     * <li>the objects of the collision query whose {@link Collidable} is of role
+     * {@link com.b3dgs.lionengine.traits.CollisionRole#SOLID} or
+     * {@link com.b3dgs.lionengine.traits.CollisionRole#PLATFORM}, not a trigger, of positive size, and that have no
+     * {@link RigidBody} are kinematic boxes for the bodies: angle {@code 0}, the size of their collidable box, their
+     * layer and mask, the friction and restitution of the solid tiles, moving from their previous position to their
+     * current one over the step; a platform object is one-way, met only by a body above it at the start of the step
+     * (ADR-0132); their contacts go to the {@link RigidContactListener}s with the ID of the object;</li>
+     * <li>the bodies that are not sensors, whose object is not already a solid, platform or pushable object of the
+     * collision, are solid objects for its movers at their bounding boxes at the end of the step
+     * ({@link CollisionSystem#setSolidBodies(com.b3dgs.lionengine.traits.SolidBodies)}): the movers stand on them, are
+     * carried, pushed, stopped and crushed by them (ADR-0210);</li>
+     * <li>a mover of role {@link com.b3dgs.lionengine.traits.CollisionRole#NONE}, not swept, walking into a dynamic
+     * body applies to it, at the contact, the impulse that brings the speed of its point of contact along the push to
+     * the speed of the mover, at most the push force of the settings times the step ({@link
+     * DynamicsSettings#setPushForce(double)}), applied at the start of the next step; the mover keeps its velocity if
+     * the body gives way (its point of contact moving away from it along the push faster than the sleep speed of the
+     * settings, {@link DynamicsSettings#setSleep(double, double, double)}) and is stopped otherwise, as by a static or
+     * kinematic body;</li>
+     * <li>an object having a {@link RigidBody}, a {@link Collidable} and a {@link Movable} is refused at the flush with
+     * {@link IllegalStateException} (the world is undefined afterwards, ADR-0030), as is one already in the world when
+     * attaching.</li>
+     * </ul>
+     *
+     * <p>
+     * The collision system runs after this one ({@value CollisionSystem#SLOT}), so its movers see the bodies where this
+     * step put them; a game that does not attach the systems pays none of this.
+     * </p>
+     *
+     * @param collision The collision system of the world, created with the tile storages.
+     * @param collidables The storage of the collidables of the world.
+     * @param movables The storage of the movables of the world.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the system is already attached, if the collision system was created without
+     *             the tile storages, or if an object of the world has a {@link RigidBody}, a {@link Collidable} and a
+     *             {@link Movable}; nothing is attached.
+     * @since 11.0.0
+     */
+    public void attach(CollisionSystem collision, TraitStorage<Collidable> collidables, TraitStorage<Movable> movables)
+    {
+        if (collision == null || collidables == null || movables == null)
+        {
+            throw new IllegalArgumentException("Collision system or storage is null");
+        }
+        if (coupling != null)
+        {
+            throw new IllegalStateException("Dynamics system already attached");
+        }
+        final Coupling created = Coupling.create(collision,
+                                                 stepped,
+                                                 transformables,
+                                                 bodies,
+                                                 collidables,
+                                                 movables,
+                                                 settings);
+        collision.setSolidBodies(created);
+        world.addTraitListener(created);
+        coupling = created;
     }
 
     /**
@@ -376,14 +447,18 @@ public final class DynamicsSystem implements GameSystem
     @Override
     public void update(double stepSeconds)
     {
-        state.gather(stepped, transformables, bodies);
+        state.gather(stepped, transformables, bodies, prepareProxies(stepSeconds));
         joints.bind(state);
         state.integrateVelocities(settings, stepSeconds);
         state.place();
+        if (coupling != null)
+        {
+            coupling.begin(state);
+        }
         final ContactSet swap = previous;
         previous = contacts;
         contacts = swap;
-        narrowPhase.find(state, tiles, settings, previous, joints, contacts);
+        narrowPhase.find(state, tiles, settings, previous, joints, contacts, stepSeconds);
         events.wake(state, previous, contacts);
         Islands.link(state, contacts, joints, settings);
         solved = ContactSolver.prepare(state, contacts, previous, settings, stepSeconds);
@@ -402,7 +477,27 @@ public final class DynamicsSystem implements GameSystem
         }
         Islands.sleep(state, contacts, joints, settings, stepSeconds);
         state.writeBack();
+        if (coupling != null)
+        {
+            coupling.end();
+        }
         joints.store(state);
         events.dispatch(state, previous, contacts);
+    }
+
+    /**
+     * Collects the solid and platform objects of the attached collision system for the step.
+     *
+     * @param stepSeconds The step, in seconds.
+     * @return The kinematic boxes of the objects, {@code null} if the system is not attached.
+     */
+    private SolidProxies prepareProxies(double stepSeconds)
+    {
+        if (coupling == null)
+        {
+            return null;
+        }
+        coupling.prepare(stepSeconds);
+        return coupling.getProxies();
     }
 }

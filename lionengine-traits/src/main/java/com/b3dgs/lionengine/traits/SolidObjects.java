@@ -29,11 +29,13 @@ import com.b3dgs.lionengine.physics.Box;
  * <p>
  * Each step the push-out collects, among the colliding objects, the non-trigger ones of role
  * {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM} and, among the objects of the push-out (those with a
- * {@link Movable}), the non-trigger ones of role {@link CollisionRole#PUSHABLE} with their query position: their ID,
- * layer, mask and role, their box at the previous position (captured at the step start by
- * {@link TransformCaptureSystem}) and at the end position (the bounding box of a circle), and their displacement of the
- * step. The end box of a pushable follows it when the push-out moves it ({@link #update(int, Transformable,
- * Collidable)}). The entries are sorted by ID, so an entry index is the rank of its object and every loop over them
+ * {@link Movable}), the non-trigger ones of role {@link CollisionRole#PUSHABLE} with their query position, then the
+ * bodies of the {@link SolidBodies} of the system, as solid objects (ADR-0257): their ID, layer, mask and role, their
+ * box at the previous position (captured at the step start by {@link TransformCaptureSystem}) and at the end position
+ * (the bounding box of a circle; for a body, the boxes it gives), and their displacement of the step (for a body, the
+ * displacement of the center of its box). The end box of a pushable follows it when the push-out moves it
+ * ({@link #update(int, Transformable, Collidable)}). The entries are sorted by ID, so an entry index is the rank of its
+ * object and every loop over them
  * runs in ascending ID.
  * </p>
  *
@@ -63,6 +65,8 @@ final class SolidObjects
     private boolean[] pushables = new boolean[0];
     /** The query positions of the pushables in the push-out query, {@link #NONE} for the other entries. */
     private int[] positions = new int[0];
+    /** The indices of the bodies in their {@link SolidBodies}, {@link #NONE} for the other entries. */
+    private int[] bodyIndexes = new int[0];
     /** The horizontal displacements, in meters. */
     private double[] displacementsX = new double[0];
     /** The vertical displacements, in meters. */
@@ -83,8 +87,8 @@ final class SolidObjects
     }
 
     /**
-     * Collects the solid and platform objects of the colliding objects and the pushable objects of the push-out,
-     * sorted by ID.
+     * Collects the solid and platform objects of the colliding objects, the pushable objects of the push-out and the
+     * bodies, sorted by ID.
      *
      * @param colliding The colliding objects.
      * @param transformables The transformables of the colliding objects.
@@ -92,6 +96,7 @@ final class SolidObjects
      * @param pushed The objects of the push-out.
      * @param pushedTransformables The transformables of the push-out query.
      * @param pushedCollidables The collidables of the push-out query.
+     * @param bodies The bodies seen as solid objects, {@code null} for none.
      * @return {@code true} if there is at least one entry.
      * @throws IllegalArgumentException If the position of a collected object is not finite.
      */
@@ -101,7 +106,8 @@ final class SolidObjects
                     TraitReader<Collidable> collidables,
                     Query pushed,
                     TraitReader<Transformable> pushedTransformables,
-                    TraitReader<Collidable> pushedCollidables)
+                    TraitReader<Collidable> pushedCollidables,
+                    SolidBodies bodies)
     {
         count = 0;
         final int objects = colliding.getCount();
@@ -122,6 +128,10 @@ final class SolidObjects
             {
                 add(pushed.getId(i), pushedTransformables.get(i), collidable, i);
             }
+        }
+        if (bodies != null)
+        {
+            addBodies(bodies);
         }
         sort();
         return count > 0;
@@ -180,6 +190,17 @@ final class SolidObjects
     int getPosition(int entry)
     {
         return positions[entry];
+    }
+
+    /**
+     * Returns the index of a body entry in its {@link SolidBodies}.
+     *
+     * @param entry The entry.
+     * @return The body index, {@link #NONE} if the entry is not a body.
+     */
+    int getBodyIndex(int entry)
+    {
+        return bodyIndexes[entry];
     }
 
     /**
@@ -264,6 +285,7 @@ final class SolidObjects
         {
             grow(Math.max(1, count * 2));
         }
+        bodyIndexes[count] = NONE;
         ids[count] = id;
         layers[count] = collidable.getLayer();
         masks[count] = collidable.getMask();
@@ -278,6 +300,34 @@ final class SolidObjects
                             collidable.getHeight());
         collidable.toBox(transformable, end[count]);
         count++;
+    }
+
+    /**
+     * Adds the bodies as solid entries, growing the arrays when they are full.
+     *
+     * @param bodies The bodies.
+     */
+    private void addBodies(SolidBodies bodies)
+    {
+        final int total = bodies.getSolidCount();
+        for (int i = 0; i < total; i++)
+        {
+            if (count == ids.length)
+            {
+                grow(Math.max(1, count * 2));
+            }
+            ids[count] = bodies.getSolidId(i);
+            layers[count] = bodies.getSolidLayer(i);
+            masks[count] = bodies.getSolidMask(i);
+            platforms[count] = false;
+            pushables[count] = false;
+            positions[count] = NONE;
+            bodyIndexes[count] = i;
+            bodies.getSolidBoxes(i, previous[count], end[count]);
+            displacementsX[count] = end[count].getX() - previous[count].getX();
+            displacementsY[count] = end[count].getY() - previous[count].getY();
+            count++;
+        }
     }
 
     /**
@@ -317,9 +367,23 @@ final class SolidObjects
         final boolean pushable = pushables[a];
         pushables[a] = pushables[b];
         pushables[b] = pushable;
+        swapMotion(a, b);
+    }
+
+    /**
+     * Swaps the query positions, body indices, displacements and boxes of two entries.
+     *
+     * @param a The first entry.
+     * @param b The second entry.
+     */
+    private void swapMotion(int a, int b)
+    {
         final int position = positions[a];
         positions[a] = positions[b];
         positions[b] = position;
+        final int bodyIndex = bodyIndexes[a];
+        bodyIndexes[a] = bodyIndexes[b];
+        bodyIndexes[b] = bodyIndex;
         final double displacementX = displacementsX[a];
         displacementsX[a] = displacementsX[b];
         displacementsX[b] = displacementX;
@@ -347,6 +411,7 @@ final class SolidObjects
         platforms = Arrays.copyOf(platforms, capacity);
         pushables = Arrays.copyOf(pushables, capacity);
         positions = Arrays.copyOf(positions, capacity);
+        bodyIndexes = Arrays.copyOf(bodyIndexes, capacity);
         displacementsX = Arrays.copyOf(displacementsX, capacity);
         displacementsY = Arrays.copyOf(displacementsY, capacity);
         previous = grow(previous, capacity);

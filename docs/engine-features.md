@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 29 areas stand (the table below): 20 *Available*, 8 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 29 areas stand (the table below): 21 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -47,7 +47,7 @@ Where the 29 areas stand (the table below): 20 *Available*, 8 *In progress*, 1 *
 | [Depth (2.5D)](#depth-25d) | In progress | 5–6 |
 | [Perspective floor](#perspective-floor) | Specified | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
-| [Rigid bodies](#rigid-bodies) | In progress | after 5 |
+| [Rigid bodies](#rigid-bodies) | Available | after 5 |
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | In progress | 5–6 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
@@ -384,12 +384,13 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 
 [`features/two-and-a-half-d.md`](features/two-and-a-half-d.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, the first two done.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, three done; the batch of the renderers remains (the pixels of scaled sprites compared between the renderers, and their time budget).
 
 - A point of a world with a depth gets its place and its size on screen by one true perspective: twice as large at half the distance, every line going away from the viewer drawn towards one vanishing point, nothing behind the camera or too far, and a tap converted back to the world; alone, or following the 2D camera of the game with its shake and its zoom, so that a flat scene and a scene in depth line up; the same numbers on every platform and no memory churn (available in `camera`: `Projection`; example `ProjectionExample`).
-- A game places ordinary sprites in a world with a depth and moves a camera through it: the engine gives each sprite its place and its size on screen by one true perspective, draws the far ones first and leaves out those behind the camera, too far, too small or off screen, without any image being resized; a sprite stands on its point by its bottom center or by any anchor, animated sprites and sprites of sheets are drawn as they are, the scale can be rounded for pixel art and the far objects can fade toward a color; 2,000 objects are placed, sorted and written in well under half a millisecond, with no memory churn (available in `graphics`: `DepthLayer`; example `DepthSceneExample`, headless until batch 4 gives it its windows).
+- A game places ordinary sprites in a world with a depth and moves a camera through it: the engine gives each sprite its place and its size on screen by one true perspective, draws the far ones first and leaves out those behind the camera, too far, too small or off screen, without any image being resized; a sprite stands on its point by its bottom center or by any anchor, animated sprites and sprites of sheets are drawn as they are, the scale can be rounded for pixel art and the far objects can fade toward a color; 2,000 objects are placed, sorted and written in well under half a millisecond, with no memory churn (available in `graphics`: `DepthLayer`; example `DepthSceneExample`, walked with the keys in a window by `DepthSceneDesktop` and, drawn with OpenGL, `DepthSceneLwjgl`).
 - A background layer takes a distance, and its parallax comes from it: it moves with the sprites that are as far as it is, on both axes, and a far background does not get nearer when the camera moves forward (available in `graphics`: `ParallaxLayer.setDepth` and `render(commands, projection)`).
-- The objects of a world take a depth as they take a position, and are drawn in depth without the game sorting or scaling anything (specified).
+- The objects of a world take a depth as they take a position, and are drawn in depth without the game sorting or scaling anything: an object gets its picture where it is created and leaves the screen when the world removes it, and its movement in depth is shown smoothly between two steps of the simulation, with no memory churn (available in `traits`: `Depth`, `DepthCaptureSystem`; in `composition`: `DepthObjects`).
+- Two scenes show it, each in a window and in a window drawn with OpenGL: a corridor of pillars with a door at its end, walked by the camera on its own, whose width, camera height and field of view change with the keys while it runs (`DepthCorridorExample`, `DepthCorridorDesktop`, `DepthCorridorLwjgl`); and asteroids flying toward the player through a star field, dodged with the keys (`DepthFlightExample`, `DepthFlightDesktop`, `DepthFlightLwjgl`). Their images are drawn by a script, the same at each run.
 
 ## Perspective floor
 <!-- area-state: Specified | phase: 5–6 -->
@@ -419,11 +420,11 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - No mass, rotation, friction, bounce or joints for these objects; the same result on every platform. Rigid bodies bring them in an optional module ([Rigid bodies](#rigid-bodies), below).
 
 ## Rigid bodies
-<!-- area-state: In progress | phase: after 5 -->
+<!-- area-state: Available | phase: after 5 -->
 
 [`features/rigid-bodies.md`](features/rigid-bodies.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first four done (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first five done the same day; a showcase level of bodies (batch 6) stays optional. An optional module, `dynamics`: a game that does not use it pays nothing.
 
 - Turned boxes and convex polygons of up to 8 corners, their mass, center of mass and moment of inertia, and the contact points of any two circles, boxes or polygons, without a world (available in `physics`: `OrientedBox`, `ConvexPolygon`, their common type `ConvexShape`, `MassData`, `ContactManifold`).
 
@@ -431,7 +432,7 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 - Bodies at rest sleep: a settled pile is no longer solved and wakes when something touches it, pushes it or takes its support away; a game can place a settled pile asleep; a pile of 1,000 bodies steps in about half the time once asleep (available in `dynamics`: `RigidBody.setSleeping`, the sleep settings of `DynamicsSettings`).
 - Fast bodies flagged as bullets do not cross thin walls, tiles or moving platforms, even at 500 m/s; sensors report what enters them without slowing it; the game hears when two bodies, or a body and a tile, start and stop touching, with the point, the direction and the strength of the contact, and no memory churn (available in `dynamics`: `RigidBody.setBullet`, `RigidBody.setSensor`, `RigidContactListener`).
 - Joints: ropes, rods and springs, hinges that turn with limits and a motor (a swinging lamp, a wheel, a rope bridge), welded bodies; a pendulum keeps its period within 2 % at 30, 60 or 120 updates per second, a bridge of planks holds a crate; two jointed bodies do not collide unless allowed, a joint wakes what it holds, and removing a body removes its joints and tells the game; no memory churn while it runs (available in `dynamics`: `DistanceJoint`, `RevoluteJoint`, `WeldJoint`, `JointListener`; example `RopeBridgeExample`, which also shows a sensor and the contact listener).
-- Beside the kinematic characters: they stand on the bodies and push them, and the bodies meet the solid tiles, walls and moving platforms (specified).
+- Beside the kinematic characters, in one world: they stand on the bodies, ride them and are stopped by them, a hero pushes a light crate at its walking speed and is stopped by one too heavy for its push, it stays on a pillar that topples under it; the bodies land on and ride the moving platforms of the level, and pass up through a one-way platform; an object is a body or a character, never both, and the game is told at once if it makes one both; the bodies travel over the network like the other standard traits and can be written in object definition files (available in `dynamics`: `DynamicsSystem.attach`, the push force of `DynamicsSettings`, `RigidBody.FACTORY`; `StandardCodecs.RIGID_BODY` in `multiplayer`; example `PushCratesExample`). A character sees a turned body as the box around it, and its weight does not press the bodies (`OQ-241`).
 - Not bit for bit the same between desktop and Android (specified).
 
 ## Game AI: paths, steering and state machines
@@ -439,13 +440,13 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 
 [`features/game-ai.md`](features/game-ai.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional), the first four done. No new module: each part goes where its data lives.
+Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional), the first five done. No new module: each part goes where its data lives.
 
 - The cheapest way between two cells of a grid, with a cost per cell (a road, a forest, a swamp), moving in four or eight directions without cutting the corners of walls, with tunnels between opposite edges; the same way for the same request on every platform, without memory churn (available in `pathfinding`: `CostGrid`, `GridPathFinder`, `GridPath`; example `GridPathExample`, a map of roads, open ground, forest and water).
 - A state machine for the enemies, the characters and anything else: the states of an enum, what happens on entering, during and on leaving each one, the changes allowed between them, one definition shared by every object of a kind, the time spent in the current state; a change asked by another system takes effect at the next update (available in `core`: `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack`; example `StateMachineExample`, a guard that patrols, chases, attacks and gives up).
 - The animation of each state plays when the state is entered, and an attack or any one-shot animation can lead back to another state when it ends, with no animation code in the states (available in `graphics`: `AnimationStates`, `AnimationStatesBuilder`; example `AnimationStatesExample`, a hero that stands, runs, jumps and attacks, the attack back to idle).
 - Steering: objects seek, flee, arrive and stop smoothly, pursue or evade a moving target, wander, and follow a path found on the grid, with a limit on how hard they turn or brake, the same moves for the same seed (available in `traits`: `Steerer`, `Steering`, registry id `lionengine:steerer`; example `SteeringExample`, a walker that follows an A* path to rest at its end and a hunter that catches a runner).
-- Flocking and avoidance: objects keep apart from, align with and stay close to their neighbours in a flock, and turn away from walls and objects ahead (specified, `traits`).
+- Flocking and avoidance: objects keep apart from, align with and stay close to their neighbours in a flock, and turn away from the walls and the objects ahead, the same moves on every platform without memory churn; one ray ahead keeps the heading, not the whole body, off an obstacle, so a game grows the shapes of its obstacles and keeps its flock loose (available in `traits`: `Steering` `separate`, `align`, `cohere`, `avoid`; example `FlockExample`, twenty birds crossing a room with pillars).
 
 ## Debug overlay
 <!-- area-state: Available | phase: 5–6 -->
