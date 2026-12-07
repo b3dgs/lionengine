@@ -148,8 +148,8 @@ public final class Game extends ShowcaseGame
     private final Controls controls = new Controls();
     /** Images. */
     private final Assets assets;
-    /** Sparks of the hits. */
-    private final Sparks sparks;
+    /** Particles of the flight. */
+    private final Particles particles;
     /** Sounds. */
     private final GameSounds sounds;
     /** Background. */
@@ -170,7 +170,7 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
-        sparks = Sparks.create(resources, renderer.getTextureStore());
+        particles = Particles.create(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
@@ -222,7 +222,7 @@ public final class Game extends ShowcaseGame
     protected void release()
     {
         sounds.release();
-        sparks.release();
+        particles.release();
         assets.release();
     }
 
@@ -300,13 +300,13 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Returns the sparks of the hits.
+     * Returns the particles of the flight.
      *
-     * @return The sparks.
+     * @return The particles.
      */
-    Sparks getSparks()
+    Particles getParticles()
     {
-        return sparks;
+        return particles;
     }
 
     /**

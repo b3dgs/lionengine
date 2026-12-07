@@ -1,0 +1,14 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Fragments of a foe shot down: grey and brown shards thrown in every direction, spinning as they slow down.",
+  "direction": {"angle": 0, "spread": 360},
+  "speed": [1.5, 5],
+  "life": [0.4, 0.9],
+  "drag": 1.5,
+  "size": {"start": [0.1, 0.22], "end": 0.05},
+  "color": {"start": "#C8B8A8", "end": "#504038"},
+  "opacity": {"start": 1, "end": 0},
+  "easing": "QUAD_OUT",
+  "rotation": {"start": [0, 360], "spin": [-300, 300]}
+}

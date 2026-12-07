@@ -406,7 +406,7 @@ final class GameTest
     void testSparks()
     {
         final Stage stage = play();
-        final Sparks sparks = game.getSparks();
+        final Sparks sparks = game.getParticles().getSparks();
         assertEquals(0, sparks.getCount());
         stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
 
@@ -427,6 +427,60 @@ final class GameTest
         stage.getSky().addFoe(Kind.ROCK, 100.0, 5.0, 0.0, 0.0);
         frames(SECOND * 2);
         assertEquals(0, sparks.getCount());
+    }
+
+    /**
+     * The engine of the moth leaves additive motes behind it while it flies, drawn under the moth.
+     */
+    @Test
+    void testTrail()
+    {
+        play();
+        final Trail trail = game.getParticles().getTrail();
+        boolean drawn = false;
+        for (int i = 0; i < SECOND && !drawn; i++)
+        {
+            frames(1);
+            for (final RecordedCommand command : renderer.getLastFrame())
+            {
+                drawn |= command.getLayer() == Trail.LAYER && command.getBlend() == BlendMode.ADDITIVE;
+            }
+        }
+
+        assertTrue(drawn);
+        assertTrue(trail.getCount() > 0);
+        assertTrue(trail.getCount() <= Trail.CAPACITY);
+    }
+
+    /**
+     * A foe shot down bursts into shards thrown at its place, drawn with the explosions and gone a moment later.
+     */
+    @Test
+    void testDebris()
+    {
+        final Stage stage = play();
+        final Debris debris = game.getParticles().getDebris();
+        assertEquals(0, debris.getCount());
+        stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
+
+        game.getInput().press(Key.SPACE);
+        boolean drawn = false;
+        for (int i = 0; i < SECOND * 8 && !drawn; i++)
+        {
+            frames(1);
+            if (debris.getCount() > 0)
+            {
+                for (final RecordedCommand command : renderer.getLastFrame())
+                {
+                    drawn |= command.getLayer() == Debris.LAYER && command.getBlend() == BlendMode.NORMAL;
+                }
+            }
+        }
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(drawn);
+        frames(SECOND * 3);
+        assertEquals(0, debris.getCount());
     }
 
     /**

@@ -72,8 +72,8 @@ final class View
 
     /** Images. */
     private final Assets assets;
-    /** Sparks of the hits. */
-    private final Sparks sparks;
+    /** Particles of the flight. */
+    private final Particles particles;
     /** Render commands of the frame. */
     private final CommandBuffer commands;
     /** Wings of the moth. */
@@ -111,7 +111,7 @@ final class View
     View(Game game)
     {
         assets = game.getAssets();
-        sparks = game.getSparks();
+        particles = game.getParticles();
         commands = game.getCommands();
         wings.play(assets.getMoth().getAnimation(Assets.FLY));
         fins.play(assets.getFoes().getAnimation(Assets.DRONE));
@@ -133,7 +133,7 @@ final class View
         {
             burst.stop();
         }
-        sparks.reset();
+        particles.reset();
     }
 
     /**
@@ -160,7 +160,7 @@ final class View
             bursts[next].play(bursting);
             next = (next + 1) % POOL;
         }
-        sparks.update(stage, seconds);
+        particles.update(stage, seconds);
     }
 
     /**
@@ -189,7 +189,7 @@ final class View
                 .layer(MOTH_LAYER);
         }
         renderBursts();
-        sparks.render(commands, transform, alpha);
+        particles.render(commands, transform, alpha);
     }
 
     /**
