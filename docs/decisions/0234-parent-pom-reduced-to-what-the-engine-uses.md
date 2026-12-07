@@ -5,7 +5,7 @@
 - Decision makers: project owner (request of 2026-12-07: rewrite `b3dgs-parent` from what `rewrite/v11` needs, without the Tycho and Eclipse RCP parts and the other unnecessary dependencies, refresh `b3dgs-buildtools`, move the plugins to their latest versions, stay on 3.0.0-SNAPSHOT; answers of the same day: keep none of the unused parts, keep Checkstyle 14.1.0, publish the parent before the engine change); the list of what stays and what goes written by the agent from the build of the engine
 - Related requirements: `REQ-TECH-002`, `REQ-CORE-003`, `REQ-CORE-005`, `REQ-CORE-006`, `REQ-DOC-007`
 - Open questions resolved: none
-- Supersedes / superseded by: replaces the third point of decision 3 of [ADR-0051](0051-parent-pom-b3dgs-parent-3-snapshot.md) (the scopes given to the inherited `slf4j-api` and `b3dgs-buildtools`); the rest of ADR-0051 stands, its checkstyle version included. Completes [ADR-0042](0042-build-skeleton-closure-and-maven-central.md) (unchanged)
+- Supersedes / superseded by: replaces the third point of decision 3 of [ADR-0051](0051-parent-pom-b3dgs-parent-3-snapshot.md) (the scopes given to the inherited `slf4j-api` and `b3dgs-buildtools`); the rest of ADR-0051 stands, its checkstyle version included, and its decision 2 gains the update policy of decision 2 below. Completes [ADR-0042](0042-build-skeleton-closure-and-maven-central.md) (unchanged)
 
 ## Context
 
@@ -36,7 +36,7 @@ The parent fixes Checkstyle 14.1.0, the version of the latest Eclipse Checkstyle
    - the repositories, unchanged.
 
    Everything listed in the context is removed, with the profile `jdk25`, which no module used (a desktop-only module sets `jdk.version` itself, ADR-0044).
-2. **Aggregator.** `pom.xml` no longer declares `slf4j-api` and `b3dgs-buildtools`: nothing gives them to the modules any more. The test JAR execution loses the archive setting that undid the OSGi manifest of the parent. Nothing else changes: the JUnit pin of ADR-0050, the compiler and Javadoc settings, the profiles and the JDK rule stay.
+2. **Aggregator.** `pom.xml` no longer declares `slf4j-api` and `b3dgs-buildtools`: nothing gives them to the modules any more. The test JAR execution loses the archive setting that undid the OSGi manifest of the parent. The snapshot repository it declares to find the parent (ADR-0051, decision 2) takes the update policy `always`, which the parent already gives the same repository: each build asks the repository for a newer parent snapshot. With the default policy (once a day), a build kept the parent of its local repository or of its CI cache for the rest of the day, while the aggregator already followed the new one. Nothing else changes: the JUnit pin of ADR-0050, the compiler and Javadoc settings, the profiles and the JDK rule stay.
 3. **Manifests.** The engine JARs carry the plain manifest of `maven-jar-plugin`, without OSGi headers. The build no longer writes a `META-INF` folder in the modules; `.gitignore` keeps their entry, so that a clone built before this change does not show the old ones as new files.
 4. **Checkstyle stays at 14.1.0** (owner answer), the version of the Eclipse Checkstyle plugin: the build and the IDE run the same version on the same rules file. The engine has no violation with 14.5.0 and the unchanged rules either (checked on 2026-12-07), so the parent can follow the Eclipse plugin when it moves.
 5. **`b3dgs-buildtools`** stays at 3.0.0-SNAPSHOT: its checkstyle rules, header and suppressions are unchanged; its Eclipse lifecycle mapping loses the Tycho entries.
@@ -57,6 +57,8 @@ The parent fixes Checkstyle 14.1.0, the version of the latest Eclipse Checkstyle
 - Costs / constraints:
   - The engine JARs are no longer OSGi bundles; a user who needs one wraps the JAR.
   - A module that needs a JVM option for its tests sets it itself, as the LWJGL modules do.
+  - Each build sends one small request for the metadata of the parent snapshot; an offline build (`-o`) uses the parent it has.
+  - The Gradle build of the Android modules reads the parent from the same repository through its own cache, which keeps a snapshot for 24 hours by default: after a parent change, `./gradlew --refresh-dependencies` makes it read the repository again. Its behavior with a parent older than the aggregator was not tested.
   - A game or tool that inherits `b3dgs-parent` 3.0.0-SNAPSHOT and used SLF4J, a JUnit suite, Failsafe or the copied dependencies declares them itself.
   - The parent is still a snapshot (ADR-0051): the aggregator of a branch made before this change reads the property `slf4j.version`, which the parent no longer has, and must take this change to build.
 - Impact on modules and APIs: none; no source file changes.
@@ -67,4 +69,4 @@ The parent fixes Checkstyle 14.1.0, the version of the latest Eclipse Checkstyle
 
 ## Validation
 
-Requested by the project owner on 2026-12-07. With `b3dgs-buildtools` and `b3dgs-parent` installed from their rewritten sources, `mvn -B verify` passes on the whole reactor: checkstyle 14.1.0 without a violation, compile, the package rule, Javadoc and every test of the default build; a probe violation (a tab character in a source file) still fails the checkstyle step.
+Requested by the project owner on 2026-12-07. With `b3dgs-buildtools` and `b3dgs-parent` installed from their rewritten sources, `mvn -B verify` passes on the whole reactor: checkstyle 14.1.0 without a violation, compile, the package rule, Javadoc and every test of the default build; a probe violation (a tab character in a source file) still fails the checkstyle step. The first CI run of this change failed in every job with "Manifest file: META-INF/MANIFEST.MF does not exist": the Maven cache of the CI held the previous parent, read that day. The failure was reproduced with a local repository holding the previous parent as read on the same day; with the update policy `always` the same build downloads the new parent and passes, a second build downloads only the metadata, and an offline build passes.

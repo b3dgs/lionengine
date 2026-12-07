@@ -108,7 +108,9 @@
         <sonar.issue.ignore.multicriteria.e3.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e3.resourceKey>
     </properties>
     <!-- Needed to resolve the snapshot parent itself (ADR-0051); the parent declares the same repository for the
-         rest of the build. Removed when the parent is a release. -->
+         rest of the build. Removed when the parent is a release. Each build looks for a newer parent snapshot
+         (ADR-0234): with the daily default, a build kept the parent of its cache while this file followed a
+         newer one. -->
     <repositories>
         <repository>
             <id>snapshots</id>
@@ -118,6 +120,7 @@
             </releases>
             <snapshots>
                 <enabled>true</enabled>
+                <updatePolicy>always</updatePolicy>
             </snapshots>
         </repository>
     </repositories>
