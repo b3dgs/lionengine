@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.android.verification;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -32,10 +33,13 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.graphics.Animation;
+import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -45,6 +49,7 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileMapChunks;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledLevel;
@@ -67,9 +72,11 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * clear and destroy, the collision coming from the code or from the Tiled tile property {@code collision}
  * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132), and the objects of the object
  * layers (ADR-0136); a cell holds one of eight orientations, drawn turned about the center of its tile and read from
- * the flip flags of Tiled (ADR-0229, ADR-0231). Expected values are the ones of the JVM tests of
- * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
- * AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest). The tileset image comes from a stand-in
+ * the flip flags of Tiled (ADR-0229, ADR-0231); an animated tile shows the frame its steps reached in every cell, the
+ * chunks drawing it over their bake, and the Tiled loader reads the {@code animation} arrays (ADR-0236). Expected
+ * values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest,
+ * TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest,
+ * TileMapAnimationTest, TileMapAnimationRenderTest). The tileset image comes from a stand-in
  * decoder, so that the test needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -486,6 +493,107 @@ public final class TileMapTest
         {
             loaded.close();
         }
+    }
+
+    /**
+     * Every cell of an animated tile shows the frame reached by the steps of {@link TileMap#update(double)}, each with
+     * its own orientation, while {@link TileMap#get(int, int)} and the listener see the placed tile; a step of zero
+     * keeps the frame, a negative or not-a-number step and a frame outside the tileset are refused; the chunks draw the
+     * animated cells over their bake and bake nothing at a frame change; the Tiled loader reads the {@code animation}
+     * arrays, durations in milliseconds, and refuses a duration that is not positive (REQ-MAP-013, ADR-0229, ADR-0236).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testAnimatedTiles() throws IOException
+    {
+        final Textures textures = new Textures();
+        final SheetGroup group = new SheetGroup(createCache(textures));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, 3, 1);
+        final int[] changes = new int[1];
+        map.set(0, 0, 0);
+        map.set(1, 0, 0, TileOrientation.FLIP_HORIZONTAL);
+        map.set(2, 0, 0, TileOrientation.ROTATE_90);
+        map.setTileChangedListener((tx, ty, old, tile) -> changes[0]++);
+        final Tileset tileset = map.getTileset();
+        final SpriteSheet sheet = tileset.getSheet();
+        final Animation animation = new Animation(new int[]
+        {
+            3, 4, 5
+        }, 0.2, AnimationLoop.PING_PONG);
+        tileset.setAnimation(0, animation);
+        assertThrows(IllegalArgumentException.class, () -> tileset.setAnimation(1, new Animation(new int[]
+        {
+            TILE_COUNT
+        }, 0.2, AnimationLoop.LOOP)));
+        assertThrows(IllegalArgumentException.class, () -> map.update(-1.0));
+        assertThrows(IllegalArgumentException.class, () -> map.update(Double.NaN));
+
+        final CommandBuffer commands = new CommandBuffer(48, 16, 1);
+        map.setRenderMargin(0);
+        map.render(commands, 0, 0, 48, 16);
+        assertEquals(sheet.getCellX(3), commands.getSourceX(0));
+        // 0.5 s at 60 steps per second: frames 3, 4 and 5 of 0.2 s each, the third shown from 0.4 s to 0.6 s.
+        for (int step = 0; step < 30; step++)
+        {
+            map.update(1.0 / 60.0);
+        }
+        map.update(0.0);
+        commands.clear();
+        map.render(commands, 0, 0, 48, 16);
+        for (int tx = 0; tx < 3; tx++)
+        {
+            assertEquals(sheet.getCellX(5), commands.getSourceX(tx));
+            assertEquals(sheet.getCellY(5), commands.getSourceY(tx));
+            assertEquals(0, map.get(tx, 0));
+        }
+        assertEquals(-1.0F, commands.getScaleX(1), 0.0F);
+        assertEquals(90.0F, commands.getRotation(2), 0.0F);
+        assertEquals(0, changes[0]);
+        assertSame(animation, tileset.getAnimation(0));
+
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, 4, 1);
+        commands.clear();
+        chunks.render(commands, 0, 0, 48, 16);
+        final int baked = commands.getTexture(0);
+        assertEquals(4, commands.size());
+        map.update(0.2);
+        commands.clear();
+        chunks.render(commands, 0, 0, 48, 16);
+        assertEquals(baked, commands.getTexture(0));
+        // 0.7 s: back to the second frame, ping-pong.
+        assertEquals(sheet.getCellX(4), commands.getSourceX(1));
+        assertEquals(sheet.getCellY(4), commands.getSourceY(1));
+        map.close();
+        group.release();
+
+        final MemoryProvider memory = new MemoryProvider();
+        final String frames = "\"tilecount\": 6, \"tiles\": [{\"id\": 0, \"animation\": [{\"tileid\": 2, "
+                              + "\"duration\": 100}, {\"tileid\": 5, \"duration\": DURATION}]}]}";
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                   .replace("\"tilecount\": 6}", frames.replace("DURATION", "250")));
+        final SheetGroup loadedGroup = new SheetGroup(createCache(new Textures(), memory));
+        final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
+        final TileMap loaded = loader.load(loadedGroup, LEVEL);
+        final Animation read = loaded.getTileset().getAnimation(0);
+        assertEquals(2, read.getFrameCount());
+        assertEquals(5, read.getFrame(1));
+        assertEquals(0.25, read.getFrameDuration(1), 0.0);
+        assertEquals(AnimationLoop.LOOP, read.getLoop());
+        loaded.close();
+
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [1, 2, 0, 0, 3, 6]")
+                   .replace("\"tilecount\": 6}", frames.replace("DURATION", "0")));
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> loader.load(loadedGroup, LEVEL));
+        assertTrue(exception.getMessage(),
+                   exception.getMessage().startsWith("Animation frame duration not positive: 0"));
+        loadedGroup.release();
     }
 
     /**

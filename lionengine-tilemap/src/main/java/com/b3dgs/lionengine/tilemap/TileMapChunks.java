@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Cached chunks of a {@link TileMap}: squares of tiles baked once into a texture each and drawn with one render
- * command per chunk instead of one per tile (REQ-MAP-005, REQ-SPRITE-007, REQ-MAP-012, ADR-0158, ADR-0231).
+ * command per chunk instead of one per tile (REQ-MAP-005, REQ-SPRITE-007, REQ-MAP-012, REQ-MAP-013, ADR-0158, ADR-0231,
+ * ADR-0236).
  *
  * <p>
  * An opt-in for maps whose views show many tiles. The game creates it once for a map
@@ -51,6 +52,16 @@ import com.b3dgs.lionengine.render.TextureStore;
  * tiles within one unit of the encoding. The normal chunk is released with its chunk (a change, a drop,
  * {@link #close()}), and every baked chunk is baked again after the normal map of the map changes. It costs a third
  * array and texture of the chunk size per baked chunk, allocated at the first bake that needs it.
+ * </p>
+ *
+ * <p>
+ * <b>Animated tiles</b> (REQ-MAP-013, ADR-0236). A chunk is baked without its cells whose tile has an animation in the
+ * tileset ({@link Tileset#setAnimation(int, com.b3dgs.lionengine.graphics.Animation)}): they are left transparent, in
+ * the chunk and its normal chunk, and drawn each frame as entries over the chunk, as the map draws them (the current
+ * frame, the orientation of the cell, the normal map of the map), at the layer of the map, right after the entry of the
+ * chunk, from its top row down, each row from the left. A frame change bakes nothing; setting or removing an animation
+ * bakes every baked chunk again at the next frame that shows it. The animated cells of a chunk are found at its bake,
+ * in an array of the chunk size in cells allocated at the first bake of the slot that finds one.
  * </p>
  *
  * <p>
@@ -122,6 +133,12 @@ public final class TileMapChunks
     private final int[] normalHandles;
     /** Normal pixels per slot, allocated at the first bake of the slot with a normal map. */
     private final int[][] normalPixels;
+    /** Animated cells per slot, indices in the cells of the map, allocated at the first bake that finds one. */
+    private final int[][] animated;
+    /** Number of animated cells per slot. */
+    private final int[] animatedCounts;
+    /** Number of animations set or removed in the tileset when the chunks were last checked. */
+    private int animationChanges;
     /** Current frame, counted by the renders. */
     private long frame;
     /** Whether the cache is closed. */
@@ -154,6 +171,9 @@ public final class TileMapChunks
         pixels = new int[maxChunks][];
         normalHandles = new int[maxChunks];
         normalPixels = new int[maxChunks][];
+        animated = new int[maxChunks][];
+        animatedCounts = new int[maxChunks];
+        animationChanges = map.getTileset().getAnimationChanges();
     }
 
     /**
@@ -258,6 +278,12 @@ public final class TileMapChunks
         {
             throw new IllegalArgumentException("Commands null or size not positive: " + width + SEPARATOR + height);
         }
+        final int changes = map.getTileset().getAnimationChanges();
+        if (changes != animationChanges)
+        {
+            animationChanges = changes;
+            invalidateAll();
+        }
         final int tileWidth = map.getTileWidth();
         final int tileHeight = map.getTileHeight();
         final long firstColumn = TileCells.firstTile(x, tileWidth, 0) / chunkTiles;
@@ -340,6 +366,7 @@ public final class TileMapChunks
                 release(slot);
                 pixels[slot] = null;
                 normalPixels[slot] = null;
+                animated[slot] = null;
             }
             map.setChunks(null);
         }
@@ -411,6 +438,7 @@ public final class TileMapChunks
                     .position((float) screenX, (float) screenY)
                     .layer(map.getLayer())
                     .normalMap(normalHandles[slot]);
+            renderAnimated(commands, slot, x, top);
         }
         else if (slot == NONE)
         {
@@ -545,6 +573,79 @@ public final class TileMapChunks
         }
         chunks[slot] = NONE;
         dirty[slot] = false;
+        animatedCounts[slot] = 0;
+    }
+
+    /**
+     * Adds the entries of the animated cells of a baked chunk, over its entry, as the map draws them.
+     *
+     * @param commands The command buffer of the frame.
+     * @param slot The slot of the chunk.
+     * @param x The left edge of the visible rectangle, in map pixels.
+     * @param top The top edge of the visible rectangle, in map pixels from the bottom edge of the map.
+     */
+    private void renderAnimated(CommandBuffer commands, int slot, int x, long top)
+    {
+        final int count = animatedCounts[slot];
+        if (count > 0)
+        {
+            final int[] cells = animated[slot];
+            final int width = map.getWidth();
+            final int tileHeight = map.getTileHeight();
+            for (int i = 0; i < count; i++)
+            {
+                final int ty = cells[i] / width;
+                final int tx = cells[i] - ty * width;
+                map.renderRow(commands, ty, tx, tx, x, top - (ty + 1L) * tileHeight);
+            }
+        }
+    }
+
+    /**
+     * Finds the cells of a chunk whose tile has an animation, from its top row down, each row from the left.
+     *
+     * @param slot The slot of the chunk.
+     * @param firstTx The first column of the chunk.
+     * @param firstTy The first row of the chunk.
+     * @param lastTx The last column of the chunk.
+     * @param lastTy The last row of the chunk.
+     */
+    private void findAnimated(int slot, int firstTx, int firstTy, int lastTx, int lastTy)
+    {
+        final int[] cells = map.getCells();
+        final int width = map.getWidth();
+        final Tileset tiles = map.getTileset();
+        int count = 0;
+        for (int ty = lastTy; ty >= firstTy; ty--)
+        {
+            for (int tx = firstTx; tx <= lastTx; tx++)
+            {
+                final int index = ty * width + tx;
+                final int tile = TileCells.tileOf(cells[index]);
+                if (tile != TileMap.EMPTY && tiles.isAnimated(tile))
+                {
+                    addAnimated(slot, count, index);
+                    count++;
+                }
+            }
+        }
+        animatedCounts[slot] = count;
+    }
+
+    /**
+     * Adds an animated cell to the list of a slot, allocated at its first use.
+     *
+     * @param slot The slot of the chunk.
+     * @param count The number of animated cells of the slot already listed.
+     * @param index The index of the cell in the cells of the map.
+     */
+    private void addAnimated(int slot, int count, int index)
+    {
+        if (animated[slot] == null)
+        {
+            animated[slot] = new int[chunkTiles * chunkTiles];
+        }
+        animated[slot][count] = index;
     }
 
     /**
@@ -572,6 +673,7 @@ public final class TileMapChunks
         }
         final int stride = (lastTx - firstTx + 1) * map.getTileWidth();
         final int rows = (lastTy - firstTy + 1) * map.getTileHeight();
+        findAnimated(slot, firstTx, firstTy, lastTx, lastTy);
         paint(pixels[slot], map.getTileset().getSheet().getImage(), false, firstTx, firstTy, lastTx, lastTy);
         final Image normal = map.getNormalMap();
         if (normal == null)
@@ -613,7 +715,8 @@ public final class TileMapChunks
         final int stride = (lastTx - firstTx + 1) * tileWidth;
         Arrays.fill(target, 0, stride * (lastTy - firstTy + 1) * tileHeight, 0);
         final int[] cells = map.getCells();
-        final SpriteSheet sheet = map.getTileset().getSheet();
+        final Tileset tiles = map.getTileset();
+        final SpriteSheet sheet = tiles.getSheet();
         final Image tileset = sheet.getImage();
         final int originX = tileset.getTextureX();
         final int originY = tileset.getTextureY();
@@ -626,11 +729,13 @@ public final class TileMapChunks
                 final int tile = TileCells.tileOf(cell);
                 final int offset = offsetY * stride + (tx - firstTx) * tileWidth;
                 final int orientation = TileCells.orientationOf(cell);
-                if (orientation != TileOrientation.NONE)
+                // An empty cell and an animated one stay transparent: the animated cells are drawn over the chunk.
+                final boolean baked = tile != TileMap.EMPTY && !tiles.isAnimated(tile);
+                if (baked && orientation != TileOrientation.NONE)
                 {
                     copyOriented(image, tile, orientation, normals, target, stride, offset);
                 }
-                else if (tile != TileMap.EMPTY)
+                else if (baked)
                 {
                     copy(image, sheet.getCellX(tile) - originX, sheet.getCellY(tile) - originY, target, stride, offset);
                 }
