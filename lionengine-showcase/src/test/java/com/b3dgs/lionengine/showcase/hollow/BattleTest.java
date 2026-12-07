@@ -61,6 +61,8 @@ final class BattleTest
     private Bag bag;
     /** The effects. */
     private Effects effects;
+    /** The places struck. */
+    private Splashes splashes;
     /** The body of the soldier. */
     private Soldier soldier;
     /** What the player asks. */
@@ -109,6 +111,7 @@ final class BattleTest
         soldier = new Soldier();
         orders = new Orders();
         battle = new Battle(assets.getLevel(), realm, bag, effects, target);
+        splashes = battle.getSplashes();
         seen = 0;
     }
 
@@ -240,7 +243,7 @@ final class BattleTest
         orders.aim(true, position().getX() + 1.0, position().getY());
         steps(SECOND / 4);
 
-        assertEquals(Effects.BONES, effectTypes().get(1));
+        assertEquals(Splashes.BONES, splashTypes().get(0));
         assertEquals(Kind.SKELETON.getHealth() - 12, health(skeleton));
         assertEquals(Kind.GOBLIN.getHealth(), health(goblin));
         assertEquals(Mind.CHASE, realm.getMonster(skeleton).getMind());
@@ -256,7 +259,22 @@ final class BattleTest
         assertEquals(1, battle.getKills());
         assertEquals(20, battle.getTarget());
         assertFalse(battle.isCleansed());
-        assertTrue(effectTypes().contains(Effects.BLOOD));
+        assertTrue(splashTypes().contains(Splashes.BLOOD));
+    }
+
+    /**
+     * Lists the kinds of the splashes told, in order.
+     *
+     * @return The kinds.
+     */
+    private List<Integer> splashTypes()
+    {
+        final List<Integer> types = new ArrayList<>();
+        for (int i = 0; i < splashes.getCount(); i++)
+        {
+            types.add(splashes.getType(i));
+        }
+        return types;
     }
 
     /**
@@ -331,7 +349,7 @@ final class BattleTest
         assertEquals(Tuning.SAFE_TIME, fighter.getSafe(), STEP);
         assertEquals(Tuning.KNOCK_SPEED, fighter.getKnockX(), DELTA);
         assertEquals(0.0, fighter.getKnockY(), DELTA);
-        assertEquals(Effects.BLOOD, effects.getType(0));
+        assertEquals(Splashes.BLOOD, splashes.getType(0));
 
         realm.getMonster(second).think(Mind.STRIKE, 0.0);
         realm.getMonster(second).deal(true);
@@ -938,7 +956,7 @@ final class BattleTest
         assertTrue(field.isBroken(barrel));
         assertTrue(field.isFree((int) field.getX(barrel), (int) field.getY(barrel)));
         assertNotEquals(barrel, field.getBarrel(field.getX(barrel), field.getY(barrel), 0.5));
-        assertTrue(effectTypes().contains(Effects.WOOD));
+        assertTrue(splashTypes().contains(Splashes.WOOD));
     }
 
     /**

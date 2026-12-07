@@ -807,6 +807,31 @@ final class GameTest
     }
 
     /**
+     * A blow that lands throws the blood of the wound as particles, drawn on the layer of the effects.
+     */
+    @Test
+    void testBlood()
+    {
+        final Stage stage = play();
+        final Gore gore = game.getGore();
+        assertEquals(0, gore.getCount());
+        final Transformable place = soldier();
+        stage.getRealm().addMonster(Kind.GOBLIN, place.getX() + 1.0, place.getY(), 0.0);
+        game.getInput().press(Key.SPACE);
+        point(CENTER_X + 2.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
+
+        boolean shown = false;
+        for (int i = 0; i < SECOND && !shown; i++)
+        {
+            frames(1);
+            shown = gore.getCount() > 0 && drawn(View.EFFECT_LAYER) > 0;
+        }
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(shown);
+    }
+
+    /**
      * {@code P} pauses and resumes: a paused hunt does not move, whatever the keys ask, and is drawn where it stopped.
      */
     @Test
