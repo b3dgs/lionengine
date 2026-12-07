@@ -116,6 +116,8 @@ final class Assets
         return PackagedResources.create(Assets.class);
     }
 
+    /** Image cache of the game, owned by the thread that loaded it. */
+    private final ImageCache cache;
     /** Sheets of the game. */
     private final SheetGroup sheets;
     /** Background layers, from the farthest: nebula, far stars, near stars. */
@@ -145,7 +147,7 @@ final class Assets
      */
     Assets(Resources resources, TextureStore textures)
     {
-        final ImageCache cache = new ImageCache(resources, textures);
+        cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
         final SheetLoader loader = new SheetLoader(resources);
         mothSheet = loader.load(sheets, MOTH);
@@ -287,6 +289,16 @@ final class Assets
     ScreenFlash getFlash()
     {
         return flash;
+    }
+
+    /**
+     * Returns the image cache, for the screens of the menus created with the assets.
+     *
+     * @return The image cache.
+     */
+    ImageCache getCache()
+    {
+        return cache;
     }
 
     /**
