@@ -116,7 +116,6 @@ public final class SteeringExample
     public static Result run(GridPath path)
     {
         final double[] points = toPoints(path);
-        final int count = points.length / 2;
         final World world = new World();
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
@@ -127,7 +126,7 @@ public final class SteeringExample
         hunter.movable.setMaxSpeed(HUNTER_SPEED);
         final Steered runner = Steered.add(world, transformables, movables, steerers, RUNNER_X, CHASE_Y);
         runner.movable.setMaxSpeed(RUNNER_SPEED);
-        final Chase chase = new Chase(walker, hunter, runner, points, count);
+        final Chase chase = new Chase(walker, hunter, runner, points);
         world.addSystem(chase, SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
         world.flush();
@@ -251,8 +250,6 @@ public final class SteeringExample
         private final Steered runner;
         /** The points of the path of the walker. */
         private final double[] points;
-        /** The number of points. */
-        private final int count;
         /** {@code true} once the walker is within reach of its last point. */
         private boolean reached;
 
@@ -263,22 +260,20 @@ public final class SteeringExample
          * @param hunter The hunter.
          * @param runner The runner.
          * @param points The points of the path of the walker.
-         * @param count The number of points.
          */
-        Chase(Steered walker, Steered hunter, Steered runner, double[] points, int count)
+        Chase(Steered walker, Steered hunter, Steered runner, double[] points)
         {
             this.walker = walker;
             this.hunter = hunter;
             this.runner = runner;
             this.points = points;
-            this.count = count;
         }
 
         @Override
         public void update(double stepSeconds)
         {
             walker.start(steering, stepSeconds);
-            reached = steering.follow(points, count, REACH, SLOWING, 1.0);
+            reached = steering.follow(points, points.length / 2, REACH, SLOWING, 1.0);
             steering.apply();
 
             hunter.start(steering, stepSeconds);

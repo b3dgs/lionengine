@@ -325,7 +325,6 @@ public final class Steering
      */
     public void wander(double distance, double radius, double jitter, RandomSource random, double weight)
     {
-        final double speed = getSpeed();
         checkPositive(distance, "Distance");
         checkPositive(radius, NAME_RADIUS);
         checkPositive(jitter, "Jitter");
@@ -334,6 +333,7 @@ public final class Steering
             throw new IllegalArgumentException("Random source must not be null");
         }
         checkPositive(weight, NAME_WEIGHT);
+        final double speed = getSpeed();
 
         final double angle = normalize(steerer.getWanderAngle() + (2.0 * random.nextDouble() - 1.0) * jitter * step);
         steerer.setWanderAngle(angle);
@@ -374,7 +374,6 @@ public final class Steering
      */
     public boolean follow(double[] points, int count, double reachRadius, double slowingRadius, double weight)
     {
-        final double speed = getSpeed();
         if (points == null || count < 1 || count > points.length / 2)
         {
             throw new IllegalArgumentException("Path of " + count + " points out of its array");
@@ -382,22 +381,9 @@ public final class Steering
         checkPositive(reachRadius, NAME_RADIUS);
         checkPositive(slowingRadius, NAME_RADIUS);
         checkPositive(weight, NAME_WEIGHT);
+        final double speed = getSpeed();
         final int last = count - 1;
-        int index = steerer.getPathIndex();
-        if (index > last)
-        {
-            throw new IllegalStateException("Path index " + index + " beyond the path of " + count + " points");
-        }
-        for (int i = index; i <= last; i++)
-        {
-            checkFinite(points[i * 2], NAME_POINT);
-            checkFinite(points[i * 2 + 1], NAME_POINT);
-        }
-        while (index < last && getDistance(points[index * 2], points[index * 2 + 1]) <= reachRadius)
-        {
-            index++;
-        }
-        steerer.setPathIndex(index);
+        final int index = moveOn(points, last, reachRadius);
         final double x = points[index * 2];
         final double y = points[index * 2 + 1];
         final boolean reached;
@@ -528,6 +514,36 @@ public final class Steering
     }
 
     /**
+     * Moves the path index of the steerer on: while the next point is not the last and is within the reach radius.
+     *
+     * @param points The points, {@code x, y} pairs.
+     * @param last The index of the last point.
+     * @param reachRadius The radius within which a point is reached, in meters.
+     * @return The path index, written into the steerer.
+     * @throws IllegalArgumentException If a point from the path index on is not finite; nothing changes then.
+     * @throws IllegalStateException If the path index is beyond the last point.
+     */
+    private int moveOn(double[] points, int last, double reachRadius)
+    {
+        int index = steerer.getPathIndex();
+        if (index > last)
+        {
+            throw new IllegalStateException("Path index " + index + " beyond the path of " + (last + 1) + " points");
+        }
+        for (int i = index; i <= last; i++)
+        {
+            checkFinite(points[i * 2], NAME_POINT);
+            checkFinite(points[i * 2 + 1], NAME_POINT);
+        }
+        while (index < last && getDistance(points[index * 2], points[index * 2 + 1]) <= reachRadius)
+        {
+            index++;
+        }
+        steerer.setPathIndex(index);
+        return index;
+    }
+
+    /**
      * Sets the unit vector of an angle: the quarter turns are taken exactly, and {@link StrictMath} computes the rest
      * within an eighth of a turn, where it reduces nothing and so allocates nothing, with the same bits on every
      * platform.
@@ -550,29 +566,20 @@ public final class Steering
             cos = StrictMath.sin((QUARTER_TURN - rest) * RADIANS);
             sin = StrictMath.cos((QUARTER_TURN - rest) * RADIANS);
         }
-        switch (quarter)
+        directionX = switch (quarter)
         {
-            case 0 ->
-            {
-                directionX = cos;
-                directionY = sin;
-            }
-            case 1 ->
-            {
-                directionX = -sin;
-                directionY = cos;
-            }
-            case 2 ->
-            {
-                directionX = -cos;
-                directionY = -sin;
-            }
-            default ->
-            {
-                directionX = sin;
-                directionY = -cos;
-            }
-        }
+            case 0 -> cos;
+            case 1 -> -sin;
+            case 2 -> -cos;
+            default -> sin;
+        };
+        directionY = switch (quarter)
+        {
+            case 0 -> sin;
+            case 1 -> cos;
+            case 2 -> -sin;
+            default -> -cos;
+        };
     }
 
     /**

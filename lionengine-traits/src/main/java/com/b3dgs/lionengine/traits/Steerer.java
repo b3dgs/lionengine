@@ -90,7 +90,7 @@ public final class Steerer
     {
         final String name = "maxAcceleration";
         final double readMaxAcceleration = Parameters.limit(parameters, name);
-        if (readMaxAcceleration == 0.0)
+        if (readMaxAcceleration <= 0.0)
         {
             throw parameters.createError(name, "Not positive: " + readMaxAcceleration);
         }
