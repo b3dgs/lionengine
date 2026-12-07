@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -1065,9 +1066,9 @@ final class TiledMapLoaderTest
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"type\": \"file\", "
         + "\"value\": \"solid\"}]}]|Property collision not a string: file",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"one_way\"}]}]"
-        + "|Collision neither empty, solid nor one-way: one_way",
+        + "|Collision neither empty, solid, one-way nor slope: one_way",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"SOLID\"}]}]"
-        + "|Collision neither empty, solid nor one-way: SOLID",
+        + "|Collision neither empty, solid, one-way nor slope: SOLID",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": true}]}]|Expected",
         "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\"}]}]|Missing value"
     })
@@ -1154,5 +1155,93 @@ final class TiledMapLoaderTest
         final DefinitionException exception = assertRefused(withTiles(tiles), message);
 
         assertEquals("$.tilesets[0].tiles[0].animation" + path, exception.getPath());
+    }
+
+    /**
+     * The collision {@code slope} with the heights {@code slope-left} and {@code slope-right}, of type {@code float}
+     * or {@code int}, in any order, makes the tile a slope found by the slope query; on a tile that is not a slope the
+     * heights are ignored (REQ-MAP-014, ADR-0229, ADR-0240).
+     */
+    @Test
+    void testSlope()
+    {
+        final TileMap map = load(withTiles("\"tiles\": [{\"id\": 2, \"properties\": ["
+                                           + "{\"name\": \"collision\", \"value\": \"slope\"},"
+                                           + "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 0},"
+                                           + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0.5}]},"
+                                           + "{\"id\": 5, \"properties\": ["
+                                           + "{\"name\": \"slope-right\", \"type\": \"int\", \"value\": 0},"
+                                           + "{\"name\": \"collision\", \"type\": \"string\", \"value\": \"slope\"},"
+                                           + "{\"name\": \"slope-left\", \"type\": \"int\", \"value\": 1}]},"
+                                           + "{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"solid\"},"
+                                           + "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 0.5}]},"
+                                           + "{\"id\": 4, \"properties\": [{\"name\": \"slope-right\", \"value\": \"x\"}]}]"));
+        final Tileset tileset = map.getTileset();
+        final Slope[] results =
+        {
+            new Slope(), new Slope(), new Slope()
+        };
+
+        assertSame(TileCollision.SLOPE, tileset.getCollision(2));
+        assertEquals(0.0, tileset.getSlopeLeft(2));
+        assertEquals(0.5, tileset.getSlopeRight(2));
+        assertSame(TileCollision.SLOPE, tileset.getCollision(5));
+        assertEquals(1.0, tileset.getSlopeLeft(5));
+        assertEquals(0.0, tileset.getSlopeRight(5));
+        assertSame(TileCollision.SOLID, tileset.getCollision(1));
+        assertEquals(0.0, tileset.getSlopeLeft(1));
+        assertSame(TileCollision.EMPTY, tileset.getCollision(4));
+        assertEquals(0.0, tileset.getSlopeRight(4));
+        assertEquals(2, map.querySlopes(new Box(1.5, 1.0, 3.0, 2.0), results));
+        assertEquals(1.5, results[0].getX());
+        assertEquals(0.5, results[0].getY());
+        assertEquals(0.5, results[0].getRight());
+        assertEquals(2.5, results[1].getX());
+        assertEquals(1.0, results[1].getLeft());
+        assertEquals(1, map.query(new Box(1.5, 1.0, 3.0, 2.0), new Box[0]));
+        map.close();
+    }
+
+    /**
+     * A slope height missing, of another type than {@code float} or {@code int}, not a number or outside {@code [0, 1]}
+     * is refused at its place in the file, before the sheet enters the group (REQ-MAP-014, ADR-0240).
+     *
+     * @param heights The properties after the collision {@code slope} of the tile {@code 1}, the only entry of
+     *            {@code tiles}.
+     * @param message The start of the message.
+     * @param path The place of the error, after {@code $.tilesets[0].tiles[0].properties}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0.5}"
+        + "|Slope tile without its property slope-left|''",
+        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 0.5}"
+        + "|Slope tile without its property slope-right|''",
+        "{\"name\": \"slope-left\", \"value\": 0.5}, {\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}"
+        + "|Property slope-left neither a float nor an int: string|[1]",
+        "{\"name\": \"slope-left\", \"type\": \"bool\", \"value\": true},"
+        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}"
+        + "|Property slope-left neither a float nor an int: bool|[1].type",
+        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": \"0.5\"},"
+        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Expected|[1].value",
+        "{\"name\": \"slope-left\", \"type\": \"float\"}, {\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}"
+        + "|Missing value|[1]",
+        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": -0.5},"
+        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Slope height not in [0, 1]: -0.5|[1].value",
+        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 1.5},"
+        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Slope height not in [0, 1]: 1.5|[1].value",
+        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 0.5},"
+        + "{\"name\": \"slope-right\", \"type\": \"int\", \"value\": 2}|Slope height not in [0, 1]: 2.0|[2].value"
+    })
+    void testSlopeRefused(String heights, String message, String path)
+    {
+        final String tiles = "\"tiles\": [{\"id\": 1, \"properties\": [{\"name\": \"collision\", \"value\": \"slope\"}, "
+                             + heights
+                             + "]}]";
+
+        final DefinitionException exception = assertRefused(withTiles(tiles), message);
+
+        assertEquals("$.tilesets[0].tiles[0].properties" + path, exception.getPath());
     }
 }

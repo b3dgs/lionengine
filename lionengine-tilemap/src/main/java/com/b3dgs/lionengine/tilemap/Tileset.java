@@ -25,9 +25,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The tileset of a {@link TileMap}: the sprite sheet whose cells are its tiles, and the map's own handle on the sheet
- * group that holds it, the auto-tiling rules, the collision property and the animation of its tiles (REQ-MAP-001,
- * REQ-MAP-006, REQ-MAP-008, REQ-MAP-013, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032, ADR-0086, ADR-0089, ADR-0090,
- * ADR-0229, ADR-0236).
+ * group that holds it, the auto-tiling rules, the collision property, the slope heights and the animation of its tiles
+ * (REQ-MAP-001, REQ-MAP-006, REQ-MAP-008, REQ-MAP-013, REQ-MAP-014, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032,
+ * ADR-0086, ADR-0089, ADR-0090, ADR-0229, ADR-0236, ADR-0240).
  *
  * <p>
  * A tileset is created by its map and owned by it: the map acquires a handle on the {@link SheetGroup} of the sheet
@@ -61,6 +61,19 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * Slopes (REQ-MAP-014, ADR-0229, ADR-0240): a tile becomes a floor slope with {@link #setSlope(int, double, double)},
+ * which gives it the property {@link TileCollision#SLOPE} and the heights of its surface at its left and right edges,
+ * fractions of the side of a cell in {@code [0, 1]}: {@code 0} to {@code 1} rises 45 degrees to the right,
+ * {@code 0} to {@code 0.5} then {@code 0.5} to {@code 1} rises 22.5 degrees over two tiles, equal heights are a flat
+ * floor. The slope query of the map
+ * ({@link TileMap#querySlopes(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Slope[])}) finds the cells
+ * holding a slope tile, each with these heights, swapped in a cell with the horizontal flip. A slope always has its
+ * heights: {@link #setCollision(int, TileCollision)} refuses {@link TileCollision#SLOPE} and sets both heights of the
+ * tile back to {@code 0}. The Tiled loader sets them from the tile properties {@code slope-left} and
+ * {@code slope-right}.
+ * </p>
+ *
+ * <p>
  * Animation (REQ-MAP-013, ADR-0229, ADR-0236): a tile has at most one {@link Animation}
  * ({@link #setAnimation(int, Animation)}), whose frames are tiles of this tileset. Every cell of the map holding the
  * tile draws the current frame of the animation, a tile drawn as its cell of the sheet (its own animation, if any, is
@@ -84,6 +97,8 @@ public final class Tileset
 {
     /** Detail of the number of tiles in a message. */
     private static final String TILES = " (tiles: ";
+    /** Separator of two values in a message. */
+    private static final String SEPARATOR = ", ";
 
     /** The id of the sheet in its group. */
     private final ResourceKey id;
@@ -95,6 +110,10 @@ public final class Tileset
     private AutoTileRules autoTileRules = AutoTileRules.NONE;
     /** The collision property of each tile, indexed by tile. */
     private final TileCollision[] collisions;
+    /** The height of the surface at the left edge of each slope tile, indexed by tile, {@code 0} for other tiles. */
+    private final double[] slopeLefts;
+    /** The height of the surface at the right edge of each slope tile, indexed by tile, {@code 0} for other tiles. */
+    private final double[] slopeRights;
     /** The animations of the tiles and their clock. */
     private final TileAnimations animations;
 
@@ -114,6 +133,8 @@ public final class Tileset
         this.group = group;
         collisions = new TileCollision[sheet.getCellCount()];
         Arrays.fill(collisions, TileCollision.EMPTY);
+        slopeLefts = new double[collisions.length];
+        slopeRights = new double[collisions.length];
         animations = new TileAnimations(collisions.length);
     }
 
@@ -212,12 +233,13 @@ public final class Tileset
 
     /**
      * Sets the collision property of a tile, in the update phase: every cell of the map holding the tile is found by
-     * the next shape query as the property says. Nothing is notified. Allocates nothing.
+     * the next shape query as the property says. The slope heights of the tile go back to {@code 0}; a slope is set by
+     * {@link #setSlope(int, double, double)}. Nothing is notified. Allocates nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
-     * @param collision The collision property (never {@code null}).
-     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included) or
-     *             the property is {@code null}; nothing is changed.
+     * @param collision The collision property (never {@code null}, never {@link TileCollision#SLOPE}).
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included), the
+     *             property is {@code null} or is {@link TileCollision#SLOPE}; nothing is changed.
      * @throws IllegalStateException If the map is closed.
      */
     public void setCollision(int tile, TileCollision collision)
@@ -228,7 +250,71 @@ public final class Tileset
         {
             throw new IllegalArgumentException("Tile collision is null");
         }
+        if (collision == TileCollision.SLOPE)
+        {
+            throw new IllegalArgumentException("Slope tile set without its heights: " + tile);
+        }
         collisions[tile] = collision;
+        slopeLefts[tile] = 0.0;
+        slopeRights[tile] = 0.0;
+    }
+
+    /**
+     * Makes a tile a floor slope, in the update phase: sets its property {@link TileCollision#SLOPE} and the heights of
+     * its surface, so that the next slope query of the map finds every cell holding it with these heights (REQ-MAP-014,
+     * ADR-0240). Nothing is notified. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @param left The height of the surface at the left edge of the tile, a fraction of the side of a cell in
+     *            {@code [0, 1]}.
+     * @param right The height of the surface at the right edge of the tile, a fraction of the side of a cell in
+     *            {@code [0, 1]}.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included) or a
+     *             height is outside {@code [0, 1]} or not a number; nothing is changed.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void setSlope(int tile, double left, double right)
+    {
+        checkOpen();
+        checkTile(tile);
+        if (!isHeight(left) || !isHeight(right))
+        {
+            throw new IllegalArgumentException("Slope height not in [0, 1]: " + left + SEPARATOR + right);
+        }
+        collisions[tile] = TileCollision.SLOPE;
+        slopeLefts[tile] = left;
+        slopeRights[tile] = right;
+    }
+
+    /**
+     * Returns the height of the surface of a slope tile at its left edge. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The height, a fraction of the side of a cell in {@code [0, 1]}; {@code 0} for a tile that is not a slope.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public double getSlopeLeft(int tile)
+    {
+        checkOpen();
+        return slopeLefts[checkTile(tile)];
+    }
+
+    /**
+     * Returns the height of the surface of a slope tile at its right edge. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The height, a fraction of the side of a cell in {@code [0, 1]}; {@code 0} for a tile that is not a slope.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public double getSlopeRight(int tile)
+    {
+        checkOpen();
+        return slopeRights[checkTile(tile)];
     }
 
     /**
@@ -337,6 +423,28 @@ public final class Tileset
     }
 
     /**
+     * Returns the left height of a slope tile without the checks, for the slope query of the map.
+     *
+     * @param tile The tile, a tile of the tileset.
+     * @return The height, a fraction of the side of a cell.
+     */
+    double getSlopeLeftUnchecked(int tile)
+    {
+        return slopeLefts[tile];
+    }
+
+    /**
+     * Returns the right height of a slope tile without the checks, for the slope query of the map.
+     *
+     * @param tile The tile, a tile of the tileset.
+     * @return The height, a fraction of the side of a cell.
+     */
+    double getSlopeRightUnchecked(int tile)
+    {
+        return slopeRights[tile];
+    }
+
+    /**
      * Returns the auto-tiling rules without the check of an open map, for {@link TileMap#destroy(int, int)}.
      *
      * @return The rules.
@@ -375,6 +483,17 @@ public final class Tileset
                                                + ')');
         }
         return tile;
+    }
+
+    /**
+     * Tells whether a value is a valid slope height.
+     *
+     * @param height The height, a fraction of the side of a cell.
+     * @return {@code true} if in {@code [0, 1]} (not a number excluded).
+     */
+    private static boolean isHeight(double height)
+    {
+        return height >= 0.0 && height <= 1.0;
     }
 
     /**
