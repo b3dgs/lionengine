@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Draws a stage through the camera: the tiles of the level as a {@link TileMap}, the coins in view, the den, the
- * hearts, the monsters and the fox at the positions interpolated between the last two steps, then the effects.
+ * hearts, the props (planks, lifts and crates), the monsters and the fox at the positions interpolated between the
+ * last two steps, then the effects.
  *
  * <p>
  * The map is drawn from the pixel rectangle of the camera, so it scrolls and shakes with it. The sprites are one meter
@@ -119,6 +120,7 @@ final class View
         renderBump(stage, view);
         renderCoins(stage, view, camera.getViewRectangle(alpha));
         renderItems(stage, view, alpha);
+        renderProps(stage, view, alpha);
         renderMonsters(stage, view, alpha);
         renderHero(stage, view, alpha);
         renderEffects(stage, view);
@@ -204,6 +206,66 @@ final class View
                 drawCell(assets.getItems(), HEART_ROW * FRAMES + backdrop.getFrame(0), view, x, bottom);
                 commands.layer(ITEM_LAYER);
             }
+        }
+    }
+
+    /**
+     * Draws the props: a plank as the wood of the plank tile, a lift as slabs of stone, a crate as its tile.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     * @param alpha The presentation factor of the loop.
+     */
+    private void renderProps(Stage stage, ViewTransform view, double alpha)
+    {
+        final Actors actors = stage.getActors();
+        final Query query = actors.getPropQuery();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            final long id = query.getId(i);
+            final Transformable position = actors.getTransformables().get(id);
+            final double x = interpolate(position.getPreviousX(), position.getX(), alpha);
+            final double y = interpolate(position.getPreviousY(), position.getY(), alpha);
+            final double height = position.getHeight();
+            switch (actors.getProps().get(id).getKind())
+            {
+                case PLANK -> renderSlab(Tiles.PLANK, view, x, y, position.getWidth(), height);
+                case LIFT -> renderSlab(Tiles.STONE, view, x, y, position.getWidth(), height);
+                default ->
+                {
+                    drawCell(assets.getTiles(), Tiles.CRATE, view, x, y - height / 2.0);
+                    commands.layer(ITEM_LAYER);
+                }
+            }
+        }
+    }
+
+    /**
+     * Draws a slab: the top of a tile repeated along its width, as thick as the slab.
+     *
+     * @param tile The tile.
+     * @param view The view of the frame.
+     * @param x The horizontal center, in meters.
+     * @param y The vertical center, in meters.
+     * @param width The width, in meters.
+     * @param thickness The height, in meters.
+     */
+    private void renderSlab(int tile, ViewTransform view, double x, double y, double width, double thickness)
+    {
+        final SpriteSheet sheet = assets.getTiles();
+        final double top = view.toScreenY(y + thickness / 2.0);
+        final int pixels = (int) Math.round(thickness * sheet.getCellHeight());
+        final int count = (int) Math.ceil(width);
+        for (int i = 0; i < count; i++)
+        {
+            final double left = x - width / 2.0 + i;
+            commands.add(sheet.getImage().getTexture(),
+                         sheet.getCellX(tile),
+                         sheet.getCellY(tile),
+                         (int) Math.min(sheet.getCellWidth(), Math.round((width - i) * sheet.getCellWidth())),
+                         pixels)
+                    .position((float) view.toScreenX(left), (float) top)
+                    .layer(ITEM_LAYER);
         }
     }
 

@@ -18,6 +18,10 @@ Every step below is a checklist item: do it, do not restate it in the report.
 - [ ] The closest existing classes and their tests: copy their shape (constants, constructors, Javadoc layout).
 - [ ] Only when the batch touches them: [`pitfalls-android.md`](pitfalls-android.md) (anything under `android/`, device tests, `AudioTrack`),
   [`pitfalls-desktop.md`](pitfalls-desktop.md) (`render-opengl`, `platform-lwjgl`, `input-glfw`, `input-sdl`, AWT window tests, shaders, golden images).
+- Before the first edit, look for the batch already pushed by an earlier session whose pull request was never opened:
+  `git ls-remote origin` lists the branches, and an unknown one is read with `git log origin/rewrite/v11..<branch>`
+  (collision batch 6, 2026-12-07: the Fox Hop part waited on `claude/beautiful-johnson-7qd9l2`, its pull request refused
+  by the auto-mode check; merged, then fixed for an ADR merged meanwhile).
 - Not needed for a batch: the whole of `engine-features.md`, `requirements.md`, `traceability.md`, `open-questions.md` and `api-index.md`.
   Grep them for the identifiers of the batch, then edit the lines found in their sources, never in a generated region
   (`<!-- generated:begin ... -->`, ADR-0218): `docs/api-index/NNN-<part>.txt`, `docs/traceability/NNN-<AREA>.txt`, the

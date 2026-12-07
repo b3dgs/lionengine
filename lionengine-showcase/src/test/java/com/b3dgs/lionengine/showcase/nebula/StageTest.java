@@ -288,6 +288,25 @@ final class StageTest
     }
 
     /**
+     * A bolt is swept: in one long step it flies past a pebble, ending clear of it, and still bursts it.
+     */
+    @Test
+    void testBoltSwept()
+    {
+        fly();
+        final double ahead = 3.0;
+        pebble(ahead);
+        steps(1, 0.0, 0.0, true);
+        final double hitch = 0.25;
+
+        stage.update(0.0, 0.0, false, hitch);
+
+        assertTrue(Tuning.BOLT_SPEED * hitch - ahead > (Kind.PEBBLE.getSize() + Tuning.BOLT_WIDTH) / 2.0);
+        assertEquals(Kind.PEBBLE.getPoints(), stage.getScore());
+        assertNotEquals(0, stage.getEvents() & Stage.EVENT_BURST);
+    }
+
+    /**
      * A rock takes three bolts, showing white at each, then breaks into two pebbles going apart.
      */
     @Test

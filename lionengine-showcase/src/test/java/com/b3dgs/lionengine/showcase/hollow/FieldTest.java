@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.RayHit;
 
 /**
  * Tests of the field of the hunt: the cells a walker can enter, the boxes of the trunks and of the barrels, the stop of
@@ -42,6 +43,12 @@ final class FieldTest
     private static final double SMALL = 0.1;
     /** Drop of the box of a prop under its cell middle, in meters. */
     private static final double DROP = 0.1;
+    /** Side of the area around a point that the walls are queried in, in meters. */
+    private static final double POINT = 1.0e-6;
+    /** Half of the width of the box of a trunk that stops an arrow, in meters. */
+    private static final double TRUNK_WIDTH = 0.36;
+    /** Half of the height of the box of a trunk that stops an arrow, in meters. */
+    private static final double TRUNK_HEIGHT = 0.3;
 
     /** The assets, which hold the level. */
     private final Assets assets = LevelTest.load();
@@ -241,22 +248,91 @@ final class FieldTest
     @Test
     void testStops()
     {
-        assertTrue(field.stops(-0.5, 5.0));
-        assertTrue(field.stops(5.0, -0.5));
-        assertTrue(field.stops(level.getWidth() + 0.5, 5.0));
-        assertTrue(field.stops(5.0, level.getHeight() + 0.5));
-        assertTrue(field.stops(24.5, 40.5));
-        assertFalse(field.stops(23.5, 40.5));
-        assertFalse(field.stops(level.getStartX(), level.getStartY()));
+        assertTrue(stops(-0.5, 5.0));
+        assertTrue(stops(5.0, -0.5));
+        assertTrue(stops(level.getWidth() + 0.5, 5.0));
+        assertTrue(stops(5.0, level.getHeight() + 0.5));
+        assertTrue(stops(24.5, 40.5));
+        assertFalse(stops(23.5, 40.5));
+        assertFalse(stops(level.getStartX(), level.getStartY()));
 
         final Level.Prop tree = props.get(find(PropKind.TREE));
-        assertTrue(field.stops(tree.x(), tree.y() - DROP));
-        assertTrue(field.stops(tree.x() + 0.3, tree.y() - DROP));
-        assertEquals(tall(tree.x() + 0.4, tree.y() - DROP), field.stops(tree.x() + 0.4, tree.y() - DROP));
-        assertEquals(tall(tree.x(), tree.y() + 0.4), field.stops(tree.x(), tree.y() + 0.4));
+        assertTrue(stops(tree.x(), tree.y() - DROP));
+        assertTrue(stops(tree.x() + 0.3, tree.y() - DROP));
+        assertEquals(tall(tree.x() + 0.4, tree.y() - DROP), stops(tree.x() + 0.4, tree.y() - DROP));
+        assertEquals(tall(tree.x(), tree.y() + 0.4), stops(tree.x(), tree.y() + 0.4));
 
         final Level.Prop barrel = props.get(find(PropKind.BARREL));
-        assertEquals(tall(barrel.x(), barrel.y()), field.stops(barrel.x(), barrel.y()));
+        assertEquals(tall(barrel.x(), barrel.y()), stops(barrel.x(), barrel.y()));
+    }
+
+    /**
+     * Tells whether an arrow stops at a place: a wall of {@link Field#queryWalls(Box, Box[])} overlaps a tiny box
+     * around it.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     * @return {@code true} if a wall is there.
+     */
+    private boolean stops(double x, double y)
+    {
+        return field.queryWalls(new Box(x, y, POINT, POINT), boxes()) > 0;
+    }
+
+    /**
+     * The walls are whole cells outside the map and in the tall tiles, and the boxes of the trunks inside their
+     * cell; a wall that only touches the area is not found, and the count goes beyond the buffer.
+     */
+    @Test
+    void testQueryWalls()
+    {
+        final Box[] boxes = boxes();
+
+        assertEquals(1, field.queryWalls(new Box(-0.5, 5.5, SMALL, SMALL), boxes));
+        assertEquals(-0.5, boxes[0].getX(), DELTA);
+        assertEquals(5.5, boxes[0].getY(), DELTA);
+        assertEquals(1.0, boxes[0].getWidth(), DELTA);
+        assertEquals(1.0, boxes[0].getHeight(), DELTA);
+        assertEquals(4, field.queryWalls(new Box(-1.0, -1.0, 1.5, 1.5), new Box[]
+        {
+            new Box()
+        }));
+        final double startX = Math.floor(level.getStartX()) + 0.5;
+        final double startY = Math.floor(level.getStartY()) + 0.5;
+        assertTrue(field.isFree((int) startX, (int) startY));
+        assertEquals(0, field.queryWalls(new Box(startX, startY, 1.0, 1.0), boxes));
+
+        final Level.Prop tree = props.get(find(PropKind.TREE));
+        final int row = (int) Math.floor(tree.y());
+        final int count = field.queryWalls(new Box(tree.x(), tree.y() - DROP, SMALL, SMALL), boxes);
+        assertTrue(count >= 1);
+        final Box trunk = boxes[count - 1];
+        assertEquals(tree.x(), trunk.getX(), DELTA);
+        assertEquals(2.0 * TRUNK_WIDTH, trunk.getWidth(), DELTA);
+        assertEquals(Math.max(row, tree.y() - DROP - TRUNK_HEIGHT), trunk.getMinY(), DELTA);
+        assertEquals(Math.min(row + 1.0, tree.y() - DROP + TRUNK_HEIGHT), trunk.getMaxY(), DELTA);
+    }
+
+    /**
+     * A ray meets the first standing barrel on its way as a circle around its foot, the nearer of two, none that it
+     * passes beside, and no barrel once it is broken.
+     */
+    @Test
+    void testCastBarrel()
+    {
+        final int index = find(PropKind.BARREL);
+        final Level.Prop barrel = props.get(index);
+        final RayHit hit = new RayHit();
+
+        assertEquals(index, field.castBarrel(barrel.x() - 2.0, barrel.y(), 4.0, 0.0, ShotPath.BARREL_REACH, hit));
+        assertEquals((2.0 - ShotPath.BARREL_REACH) / 4.0, hit.getFraction(), DELTA);
+        assertEquals(-1.0, hit.getNormalX(), DELTA);
+        assertEquals(-1, field.castBarrel(barrel.x() - 2.0, barrel.y() + 0.5, 4.0, 0.0, 0.4, hit));
+        assertEquals(-1, field.castBarrel(barrel.x() - 2.0, barrel.y(), 1.0, 0.0, 0.4, hit));
+        assertEquals(-1, field.castBarrel(-3.0, -3.0, -1.0, 0.0, 0.4, hit));
+
+        assertTrue(field.strike(index, Tuning.BARREL_HEALTH));
+        assertEquals(-1, field.castBarrel(barrel.x() - 2.0, barrel.y(), 4.0, 0.0, ShotPath.BARREL_REACH, hit));
     }
 
     /**
@@ -291,12 +367,12 @@ final class FieldTest
                     if (Tiles.isWater(tile))
                     {
                         water++;
-                        assertFalse(field.stops(x + 0.5, y + 0.5));
+                        assertFalse(stops(x + 0.5, y + 0.5));
                     }
                     else if (Tiles.isTall(tile))
                     {
                         walls++;
-                        assertTrue(field.stops(x + 0.5, y + 0.5));
+                        assertTrue(stops(x + 0.5, y + 0.5));
                     }
                 }
             }
