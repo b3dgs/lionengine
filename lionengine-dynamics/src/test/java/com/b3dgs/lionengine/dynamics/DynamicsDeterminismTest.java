@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,12 +25,17 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
- * Tests that two runs of the same scene give identical positions, angles and velocities (REQ-DYN-002, ADR-0221).
+ * Tests that two runs of the same scene give identical positions, angles and velocities, sleeping bodies included
+ * (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0233).
  */
 final class DynamicsDeterminismTest
 {
     /** Steps of each run. */
     private static final int STEPS = 240;
+    /** Steps before the ball of the runs with sleeping bodies. */
+    private static final int SETTLE = 480;
+    /** Values of each body. */
+    private static final int VALUES = 6;
 
     /**
      * Two runs of a pile of boxes, circles and polygons falling on tiles give the same bits.
@@ -37,9 +43,37 @@ final class DynamicsDeterminismTest
     @Test
     void testIdenticalRuns()
     {
-        final double[] first = run();
-        final double[] second = run();
+        assertIdentical(run(STEPS, 0), run(STEPS, 0));
+    }
 
+    /**
+     * Two runs of the pile settled until it sleeps, then hit by a ball that wakes it while a box apart sleeps on, give
+     * the same bits and the same sleeping bodies.
+     */
+    @Test
+    void testIdenticalRunsWithSleep()
+    {
+        final double[] first = run(SETTLE, STEPS / 4);
+        final double[] second = run(SETTLE, STEPS / 4);
+
+        assertIdentical(first, second);
+        int sleeping = 0;
+        for (int i = VALUES - 1; i < first.length; i += VALUES)
+        {
+            sleeping += (int) first[i];
+        }
+        assertTrue(sleeping > 0, "No sleeping body");
+        assertTrue(sleeping < first.length / VALUES, "No awake body");
+    }
+
+    /**
+     * Checks that two states have the same bits.
+     *
+     * @param first The first state.
+     * @param second The second state.
+     */
+    private static void assertIdentical(double[] first, double[] second)
+    {
         for (int i = 0; i < first.length; i++)
         {
             assertEquals(Double.doubleToRawLongBits(first[i]), Double.doubleToRawLongBits(second[i]), "Value " + i);
@@ -49,29 +83,42 @@ final class DynamicsDeterminismTest
     /**
      * Runs the pile and returns its state.
      *
-     * @return The position, the angle and the velocities of each body.
+     * @param steps The steps before the ball.
+     * @param after The steps after the ball, {@code 0} for no ball.
+     * @return The position, the angle, the velocities and the sleep flag of each body.
      */
-    private static double[] run()
+    private static double[] run(int steps, int after)
     {
         final Scene scene = new Scene();
         scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, -0.5, 30.0, 1.0),
                                                     new Box(-6.0, 2.0, 1.0, 4.0),
                                                     new Box(6.0, 2.0, 1.0, 4.0)));
-        final long[] ids = Pile.create(scene);
+        final long[] pile = Pile.create(scene);
+        final long[] ids = new long[pile.length + 1];
+        System.arraycopy(pile, 0, ids, 0, pile.length);
+        ids[pile.length] = scene.addBox(BodyType.DYNAMIC, 10.0, 0.5, 0.5, 0.5);
         scene.world.flush();
         scene.body(ids[0]).applyImpulse(3.0, 0.0);
 
-        scene.run(STEPS, 1.0 / 60.0);
+        scene.run(steps, 1.0 / 60.0);
+        if (after > 0)
+        {
+            final long ball = scene.addCircle(BodyType.DYNAMIC, -3.5, 9.0, 0.3);
+            scene.world.flush();
+            scene.body(ball).setVelocity(0.0, -10.0);
+            scene.run(after, 1.0 / 60.0);
+        }
 
-        final double[] state = new double[ids.length * 5];
+        final double[] state = new double[ids.length * VALUES];
         for (int i = 0; i < ids.length; i++)
         {
             final RigidBody body = scene.body(ids[i]);
-            state[i * 5] = scene.at(ids[i]).getX();
-            state[i * 5 + 1] = scene.at(ids[i]).getY();
-            state[i * 5 + 2] = body.getAngle();
-            state[i * 5 + 3] = body.getVelocityX();
-            state[i * 5 + 4] = body.getAngularVelocity();
+            state[i * VALUES] = scene.at(ids[i]).getX();
+            state[i * VALUES + 1] = scene.at(ids[i]).getY();
+            state[i * VALUES + 2] = body.getAngle();
+            state[i * VALUES + 3] = body.getVelocityX();
+            state[i * VALUES + 4] = body.getAngularVelocity();
+            state[i * VALUES + 5] = body.isSleeping() ? 1.0 : 0.0;
         }
         return state;
     }

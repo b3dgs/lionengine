@@ -1,0 +1,403 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.dynamics;
+
+import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.ConvexShape;
+import com.b3dgs.lionengine.physics.OrientedBox;
+import com.b3dgs.lionengine.physics.ShapeQuery;
+
+/**
+ * The time of impact of the bullets against the static and kinematic bodies and the solid tiles, by conservative
+ * advancement (REQ-DYN-003, ADR-0221, ADR-0233).
+ *
+ * <p>
+ * Run after the velocity iterations, before the positions are integrated, for each awake dynamic bullet that is not a
+ * sensor: its move over the step (its velocity and spin times the step, poses interpolated linearly) is tested against
+ * each static or kinematic body that is not a sensor, whose layers and masks accept it, found by the broad phase in the
+ * box swept by the bullet (grown by the farthest move of a kinematic body), and against each tile of the
+ * {@link ShapeQuery} in that box. A shape the bullet already touches at the start of the step is skipped (the contacts
+ * of the step handle it). Otherwise, from {@code t = 0}, the bullet is advanced by the separation of the two shapes
+ * ({@link Separation}) plus {@value #TARGET} times the slop, divided by the fastest approach of any of their points
+ * along the separating axis (their relative move along it, plus each turn times the farthest vertex from the center);
+ * it stops when the separation is at most minus {@value #ACCEPT} times the slop (a hit), when the shapes stop
+ * approaching or the move ends (no hit), or after {@value #MAX_ADVANCES} advances (a hit at the last safe fraction).
+ * The bullet moves only to its earliest hit, its velocity kept, so that the next step finds the contact and solves it;
+ * the rest of the step is lost. The overlap aimed at, twice the slop, is deeper than a resting contact, so that a
+ * bullet rolling on a row of tiles does not stop at their seams. Allocates nothing once its buffer fits the busiest
+ * query.
+ * </p>
+ */
+final class BulletSweep
+{
+    /** Overlap aimed at by an advance, in slops. */
+    static final double TARGET = 2.0;
+    /** Least overlap of a hit, in slops. */
+    static final double ACCEPT = 1.5;
+    /** Largest number of advances against one shape. */
+    static final int MAX_ADVANCES = 20;
+    /** No hit. */
+    private static final double NONE = Double.POSITIVE_INFINITY;
+    /** Values of a pose and its move. */
+    private static final int POSE = 6;
+    /** Index of the horizontal coordinate in a pose, in meters. */
+    private static final int X = 0;
+    /** Index of the vertical coordinate in a pose, in meters. */
+    private static final int Y = 1;
+    /** Index of the angle in a pose, in radians. */
+    private static final int ANGLE = 2;
+    /** Index of the horizontal move in a pose, in meters. */
+    private static final int MOVE_X = 3;
+    /** Index of the vertical move in a pose, in meters. */
+    private static final int MOVE_Y = 4;
+    /** Index of the turn in a pose, in radians. */
+    private static final int TURN = 5;
+
+    /** The separation of the shapes. */
+    private final Separation separation = new Separation();
+    /** The tile being tested. */
+    private final OrientedBox tile = new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0);
+    /** The box swept by the bullet. */
+    private final Box swept = new Box();
+    /** The tiles found in the swept box. */
+    private final TileBuffer tiles = new TileBuffer();
+    /** The body indices found in the swept box. */
+    private int[] found;
+    /** The bullet. */
+    private RigidBody bullet;
+    /** The other body, {@code null} for the tile. */
+    private RigidBody other;
+    /** Start pose and move of the bullet, by the indices {@link #X} to {@link #TURN}. */
+    private final double[] bulletPose = new double[POSE];
+    /** Start pose and move of the other body, as {@link #bulletPose}. */
+    private final double[] otherPose = new double[POSE];
+    /** Farthest point of the bullet from its center that a turn moves, in meters. */
+    private double bulletReach;
+    /** Farthest point of the other body from its center that a turn moves, in meters. */
+    private double otherReach;
+
+    /**
+     * Creates the sweep.
+     *
+     * @param capacity The initial capacity of bodies found, positive.
+     */
+    BulletSweep(int capacity)
+    {
+        super();
+        found = new int[capacity];
+    }
+
+    /**
+     * Computes the fraction of the step each bullet moves.
+     *
+     * @param bodies The bodies, their velocities solved, at the poses of the start of the step, their fractions
+     *            {@code 1}.
+     * @param broadPhase The broad phase of the step, holding the grown box of each body at its index.
+     * @param query The solid tiles, {@code null} for none.
+     * @param settings The settings.
+     * @param step The step, in seconds.
+     */
+    void sweep(Bodies bodies, BroadPhase broadPhase, ShapeQuery query, DynamicsSettings settings, double step)
+    {
+        double reach = -1.0;
+        for (int i = 0; i < bodies.count; i++)
+        {
+            final RigidBody body = bodies.traits[i];
+            if (bodies.awake[i] && bodies.isDynamic(i) && body.isBullet() && !body.isSensor())
+            {
+                if (reach < 0.0)
+                {
+                    reach = kinematicReach(bodies, step);
+                }
+                bodies.fraction[i] = Math.min(1.0, advance(bodies, i, broadPhase, query, settings, step, reach));
+            }
+        }
+    }
+
+    /**
+     * Returns the earliest hit of a bullet.
+     *
+     * @param bodies The bodies.
+     * @param i The bullet index.
+     * @param broadPhase The broad phase of the step.
+     * @param query The solid tiles, {@code null} for none.
+     * @param settings The settings.
+     * @param step The step, in seconds.
+     * @param reach The farthest move of a kinematic body over the step, in meters.
+     * @return The fraction of the step to the earliest hit, {@link #NONE} if none.
+     */
+    private double advance(Bodies bodies,
+                           int i,
+                           BroadPhase broadPhase,
+                           ShapeQuery query,
+                           DynamicsSettings settings,
+                           double step,
+                           double reach)
+    {
+        bullet = bodies.traits[i];
+        bulletReach = setPose(bodies, i, step, bulletPose);
+        final double radius = bullet.isCircle() ? bullet.getCircle().getRadius() : bulletReach;
+        final double margin = radius + reach + TARGET * settings.getSlop();
+        final double endX = bulletPose[X] + bulletPose[MOVE_X];
+        final double endY = bulletPose[Y] + bulletPose[MOVE_Y];
+        swept.set((bulletPose[X] + endX) / 2.0,
+                  (bulletPose[Y] + endY) / 2.0,
+                  Math.abs(bulletPose[MOVE_X]) + margin * 2.0,
+                  Math.abs(bulletPose[MOVE_Y]) + margin * 2.0);
+        double best = NONE;
+        final int count = queryBodies(broadPhase);
+        for (int k = 0; k < count; k++)
+        {
+            final int j = found[k];
+            if (isObstacle(bodies, j))
+            {
+                other = bodies.traits[j];
+                otherReach = setPose(bodies, j, step, otherPose);
+                best = Math.min(best, toi(settings.getSlop()));
+            }
+        }
+        if (query != null)
+        {
+            best = Math.min(best, sweepTiles(query, settings.getSlop()));
+        }
+        return best;
+    }
+
+    /**
+     * Returns the earliest hit of the bullet against the tiles of the swept box.
+     *
+     * @param query The solid tiles.
+     * @param slop The slop, in meters.
+     * @return The fraction of the step to the earliest hit, {@link #NONE} if none.
+     */
+    private double sweepTiles(ShapeQuery query, double slop)
+    {
+        other = null;
+        otherReach = 0.0;
+        for (int k = 0; k < POSE; k++)
+        {
+            otherPose[k] = 0.0;
+        }
+        final int count = tiles.query(query, swept);
+        double best = NONE;
+        for (int t = 0; t < count; t++)
+        {
+            final Box box = tiles.get(t);
+            tile.set(box.getX(), box.getY(), box.getWidth() / 2.0, box.getHeight() / 2.0, 0.0);
+            best = Math.min(best, toi(slop));
+        }
+        return best;
+    }
+
+    /**
+     * Returns the time of impact of the bullet against the other shape, by conservative advancement.
+     *
+     * @param slop The slop, in meters.
+     * @return The fraction of the step of the hit, {@link #NONE} if none.
+     */
+    private double toi(double slop)
+    {
+        double result = NONE;
+        double t = 0.0;
+        double gap = separateAt(t);
+        if (gap > 0.0)
+        {
+            int advances = 0;
+            while (advances < MAX_ADVANCES && t < 1.0 && gap > -ACCEPT * slop)
+            {
+                t = next(t, gap, TARGET * slop);
+                gap = t < 1.0 ? separateAt(t) : gap;
+                advances++;
+            }
+            result = t < 1.0 ? t : NONE;
+        }
+        return result;
+    }
+
+    /**
+     * Returns the fraction of the next advance: the separation plus the overlap aimed at, over the fastest approach
+     * along the separating axis.
+     *
+     * @param t The current fraction.
+     * @param gap The separation at the current fraction, in meters.
+     * @param target The overlap aimed at, in meters.
+     * @return The next fraction, {@link #NONE} if the shapes do not approach.
+     */
+    private double next(double t, double gap, double target)
+    {
+        final double moveX = bulletPose[MOVE_X] - otherPose[MOVE_X];
+        final double moveY = bulletPose[MOVE_Y] - otherPose[MOVE_Y];
+        final double turns = Math.abs(bulletPose[TURN]) * bulletReach + Math.abs(otherPose[TURN]) * otherReach;
+        final double approach = moveX * separation.axisX + moveY * separation.axisY + turns;
+        return approach > 0.0 ? t + (gap + target) / approach : NONE;
+    }
+
+    /**
+     * Places the bullet and the other body at a fraction of the step and returns their separation.
+     *
+     * @param t The fraction.
+     * @return The separation, in meters, its axis in {@link #separation}.
+     */
+    private double separateAt(double t)
+    {
+        place(bullet, bulletPose, t);
+        final double gap;
+        if (other == null)
+        {
+            gap = bullet.isCircle() ? separation.circleShape(bullet.getCircle(), tile)
+                                    : separation.shapes(bullet.getConvexShape(), tile);
+        }
+        else
+        {
+            place(other, otherPose, t);
+            gap = separate(bullet, other);
+        }
+        return gap;
+    }
+
+    /**
+     * Returns the separation of two bodies, their shapes placed.
+     *
+     * @param a The body {@code A}.
+     * @param b The body {@code B}.
+     * @return The separation, in meters.
+     */
+    private double separate(RigidBody a, RigidBody b)
+    {
+        final double gap;
+        if (a.isCircle())
+        {
+            gap = b.isCircle() ? separation.circles(a.getCircle(), b.getCircle())
+                               : separation.circleShape(a.getCircle(), b.getConvexShape());
+        }
+        else
+        {
+            gap = b.isCircle() ? separation.shapeCircle(a.getConvexShape(), b.getCircle())
+                               : separation.shapes(a.getConvexShape(), b.getConvexShape());
+        }
+        return gap;
+    }
+
+    /**
+     * Finds the bodies whose grown box overlaps the swept box, growing the buffer when they do not fit.
+     *
+     * @param broadPhase The broad phase.
+     * @return The number of bodies found.
+     */
+    private int queryBodies(BroadPhase broadPhase)
+    {
+        int count = broadPhase.query(swept, found);
+        if (count > found.length)
+        {
+            found = new int[Math.max(count, found.length * 2)];
+            count = broadPhase.query(swept, found);
+        }
+        return count;
+    }
+
+    /**
+     * Tells whether a body may stop the bullet: static or kinematic, not a sensor, its layers and masks accepting it.
+     *
+     * @param bodies The bodies.
+     * @param j The body index.
+     * @return {@code true} for an obstacle.
+     */
+    private boolean isObstacle(Bodies bodies, int j)
+    {
+        final RigidBody body = bodies.traits[j];
+        return !bodies.isDynamic(j) && !body.isSensor() && NarrowPhase.accepts(bullet, body);
+    }
+
+    /**
+     * Writes the start pose and the move of a body over the step, and returns the farthest point that a turn moves.
+     *
+     * @param bodies The bodies.
+     * @param i The body index.
+     * @param step The step, in seconds.
+     * @param pose The pose receiving x, y, angle, move x, move y and turn.
+     * @return The farthest vertex from the center for a box or a polygon, {@code 0} for a circle, in meters.
+     */
+    private static double setPose(Bodies bodies, int i, double step, double[] pose)
+    {
+        pose[X] = bodies.x[i];
+        pose[Y] = bodies.y[i];
+        pose[ANGLE] = bodies.angle[i];
+        pose[MOVE_X] = bodies.velocityX[i] * step;
+        pose[MOVE_Y] = bodies.velocityY[i] * step;
+        pose[TURN] = bodies.spin[i] * step;
+        return reach(bodies.traits[i]);
+    }
+
+    /**
+     * Places a body at a fraction of its move.
+     *
+     * @param body The body.
+     * @param pose Its start pose and move.
+     * @param t The fraction.
+     */
+    private static void place(RigidBody body, double[] pose, double t)
+    {
+        final double angle = pose[ANGLE] + pose[TURN] * t;
+        body.geometry.place(pose[X] + pose[MOVE_X] * t, pose[Y] + pose[MOVE_Y] * t, Math.toDegrees(angle));
+    }
+
+    /**
+     * Returns the farthest move of a kinematic body over the step: its move plus its turn times its farthest vertex.
+     *
+     * @param bodies The bodies.
+     * @param step The step, in seconds.
+     * @return The farthest move, in meters.
+     */
+    private static double kinematicReach(Bodies bodies, double step)
+    {
+        double reach = 0.0;
+        for (int i = 0; i < bodies.count; i++)
+        {
+            if (!bodies.isDynamic(i) && bodies.awake[i])
+            {
+                final double speed = Math.sqrt(bodies.velocityX[i] * bodies.velocityX[i]
+                                               + bodies.velocityY[i] * bodies.velocityY[i]);
+                final double turn = Math.abs(bodies.spin[i]) * reach(bodies.traits[i]);
+                reach = Math.max(reach, (speed + turn) * step);
+            }
+        }
+        return reach;
+    }
+
+    /**
+     * Returns the farthest vertex of a body from its center of mass, the center of its placed shape.
+     *
+     * @param body The body.
+     * @return The distance, in meters, {@code 0} for a circle (a turn does not move its outline).
+     */
+    private static double reach(RigidBody body)
+    {
+        double reach = 0.0;
+        if (!body.isCircle())
+        {
+            final ConvexShape shape = body.getConvexShape();
+            for (int k = 0; k < shape.getVertexCount(); k++)
+            {
+                final double dx = shape.getVertexX(k) - shape.getX();
+                final double dy = shape.getVertexY(k) - shape.getY();
+                reach = Math.max(reach, dx * dx + dy * dy);
+            }
+        }
+        return Math.sqrt(reach);
+    }
+}

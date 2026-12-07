@@ -57,7 +57,8 @@ final class DynamicsSolverTest
     /**
      * Ten boxes stacked on a static ground stay at rest: after 10 s, each box is within 0.01 m horizontally of its
      * start, and within its contacts below it times the slop plus 0.01 m vertically (each contact rests at the slop);
-     * and no box moves by more than 0.01 m between 1 s and 10 s (no drift, no topple).
+     * and no box moves by more than 0.01 m between 1 s and 10 s (no drift, no topple). Sleeping is disabled: this is the
+     * test of the solver at rest; with sleeping, the stack freezes once still (ADR-0233, {@link DynamicsSleepTest}).
      *
      * @param rate The steps per second.
      */
@@ -69,6 +70,7 @@ final class DynamicsSolverTest
     void testStackAtRest(int rate)
     {
         final Scene scene = new Scene();
+        scene.system.getSettings().setSleepEnabled(false);
         scene.addBox(BodyType.STATIC, 0.0, -0.5, 10.0, 0.5);
         final long[] ids = new long[STACK];
         for (int i = 0; i < STACK; i++)

@@ -284,11 +284,11 @@ jobs:
         uses: ./.github/actions/setup-build
 
       - name: Benchmarks with their time budgets
-        run: mvn -B -ntp -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark
+        run: mvn -B -ntp -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark
 
       - name: Report in the job summary
         if: always()
-        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md lionengine-dynamics/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Upload the benchmark reports
         if: always()
@@ -298,6 +298,7 @@ jobs:
           path: |
             lionengine-traits/target/benchmark-reports/
             lionengine-tilemap/target/benchmark-reports/
+            lionengine-dynamics/target/benchmark-reports/
           if-no-files-found: ignore
 
   merge:

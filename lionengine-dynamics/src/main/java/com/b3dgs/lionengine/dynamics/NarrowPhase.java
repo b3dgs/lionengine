@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The broad and narrow phases of a step: finds the contacts of the bodies with each other and with the solid tiles, in
- * ascending contact key (REQ-DYN-002, ADR-0082, ADR-0224, ADR-0227).
+ * ascending contact key (REQ-DYN-002, REQ-DYN-003, ADR-0082, ADR-0224, ADR-0227, ADR-0233).
  *
  * <p>
  * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a
@@ -32,8 +32,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * then sorted by body index (the ID order). The solid tiles of a {@link ShapeQuery} overlapping the grown box of a
  * dynamic body are static boxes of angle {@code 0}, met whatever the layer and mask of the body, sorted by their
  * center.
- * Each candidate gives a contact when its {@link ContactManifold} has a point. Every buffer is reused; the pair and
- * tile buffers double when a step needs more.
+ * Each candidate gives a contact when its {@link ContactManifold} has a point, marked as a sensor contact when one of
+ * its bodies is a sensor. Sleeping bodies take part as the others, so that their contacts begin and end (ADR-0233).
+ * Every buffer is reused; the pair and tile buffers double when a step needs more.
  * </p>
  */
 final class NarrowPhase
@@ -42,8 +43,6 @@ final class NarrowPhase
     private static final int SHIFT = 32;
     /** Mask of the second index in a packed pair. */
     private static final long LOW = 0xFFFF_FFFFL;
-    /** No box. */
-    private static final Box[] NO_BOXES = new Box[0];
 
     /** The manifold of the pair being tested. */
     private final ContactManifold manifold = new ContactManifold();
@@ -56,9 +55,7 @@ final class NarrowPhase
     /** The kept pairs, packed first index then second, sorted. */
     private long[] pairs;
     /** The tiles found for a body. */
-    private Box[] tiles = NO_BOXES;
-    /** The order of the tiles found, by center. */
-    private int[] order = new int[0];
+    private final TileBuffer tiles = new TileBuffer();
     /** The contacts of the previous step. */
     private ContactSet previous;
     /** The first contact of the previous step not yet passed by the keys of the step. */
@@ -117,13 +114,13 @@ final class NarrowPhase
                 final double shift = find(bodies.ids[i], bodies.ids[other], 0.0, 0.0, margin);
                 final RigidBody target = bodies.traits[other];
                 final double degrees = Math.toDegrees(bodies.angle[other]);
-                target.place(bodies.x[other] - shiftX * shift, bodies.y[other] - shiftY * shift, degrees);
+                target.geometry.place(bodies.x[other] - shiftX * shift, bodies.y[other] - shiftY * shift, degrees);
                 final boolean meet = collide(body, target);
-                target.place(bodies.x[other], bodies.y[other], degrees);
+                target.geometry.place(bodies.x[other], bodies.y[other], degrees);
                 if (meet)
                 {
                     final int c = out.add(bodies, i, other, 0.0, 0.0, manifold, shift);
-                    combine(out, c, body, bodies.traits[other].getFriction(), bodies.traits[other].getRestitution());
+                    combine(out, c, body, target);
                 }
                 p++;
             }
@@ -196,10 +193,10 @@ final class NarrowPhase
     {
         final RigidBody body = bodies.traits[i];
         setBounds(body, settings.getSlop());
-        final int count = queryTiles(query);
+        final int count = tiles.query(query, bounds);
         for (int t = 0; t < count; t++)
         {
-            final Box found = tiles[order[t]];
+            final Box found = tiles.get(t);
             final double shift = find(bodies.ids[i], 0L, found.getX(), found.getY(), settings.getSlop());
             tile.set(found.getX() - shiftX * shift,
                      found.getY() - shiftY * shift,
@@ -211,59 +208,11 @@ final class NarrowPhase
             if (meet)
             {
                 final int c = out.add(bodies, i, ContactSet.TILE, found.getX(), found.getY(), manifold, shift);
-                combine(out, c, body, settings.getTileFriction(), settings.getTileRestitution());
+                out.friction[c] = Math.sqrt(body.getFriction() * settings.getTileFriction());
+                out.restitution[c] = Math.max(body.getRestitution(), settings.getTileRestitution());
+                out.state[c] = body.isSensor() ? ContactSet.SENSOR : ContactSet.SOLVED;
             }
         }
-    }
-
-    /**
-     * Queries the tiles overlapping the bounds, growing the buffer when they do not fit, and sorts them by center.
-     *
-     * @param query The solid tiles.
-     * @return The number of tiles found.
-     */
-    private int queryTiles(ShapeQuery query)
-    {
-        int count = query.query(bounds, tiles);
-        if (count > tiles.length)
-        {
-            final Box[] larger = new Box[Math.max(count, tiles.length * 2)];
-            for (int i = 0; i < larger.length; i++)
-            {
-                larger[i] = new Box();
-            }
-            tiles = larger;
-            order = new int[larger.length];
-            count = query.query(bounds, tiles);
-        }
-        for (int t = 0; t < count; t++)
-        {
-            int j = t;
-            while (j > 0 && before(t, order[j - 1]))
-            {
-                order[j] = order[j - 1];
-                j--;
-            }
-            order[j] = t;
-        }
-        return count;
-    }
-
-    /**
-     * Tells whether a tile comes before another one: lower center, then left center.
-     *
-     * @param t The tile index.
-     * @param other The other tile index.
-     * @return {@code true} if the tile comes first.
-     */
-    private boolean before(int t, int other)
-    {
-        int comparison = Double.compare(tiles[t].getY(), tiles[other].getY());
-        if (comparison == 0)
-        {
-            comparison = Double.compare(tiles[t].getX(), tiles[other].getX());
-        }
-        return comparison < 0;
     }
 
     /**
@@ -320,18 +269,29 @@ final class NarrowPhase
     }
 
     /**
-     * Writes the combined friction and restitution of a contact.
+     * Writes the combined friction and restitution of a contact of two bodies, and whether a sensor is in it.
      *
      * @param out The contacts.
      * @param c The contact index.
      * @param a The body {@code A}.
-     * @param friction The friction of {@code B}.
-     * @param restitution The restitution of {@code B}.
+     * @param b The body {@code B}.
      */
-    private static void combine(ContactSet out, int c, RigidBody a, double friction, double restitution)
+    private static void combine(ContactSet out, int c, RigidBody a, RigidBody b)
     {
-        out.friction[c] = Math.sqrt(a.getFriction() * friction);
-        out.restitution[c] = Math.max(a.getRestitution(), restitution);
+        out.friction[c] = Math.sqrt(a.getFriction() * b.getFriction());
+        out.restitution[c] = Math.max(a.getRestitution(), b.getRestitution());
+        final boolean sensor = a.isSensor() || b.isSensor();
+        out.state[c] = sensor ? ContactSet.SENSOR : ContactSet.SOLVED;
+    }
+
+    /**
+     * Returns the broad phase, holding the grown bounding box of each body of the step at its index.
+     *
+     * @return The broad phase.
+     */
+    BroadPhase getBroadPhase()
+    {
+        return broadPhase;
     }
 
     /**
@@ -341,7 +301,7 @@ final class NarrowPhase
      * @param b The second body.
      * @return {@code true} if the pair is kept.
      */
-    private static boolean accepts(RigidBody a, RigidBody b)
+    static boolean accepts(RigidBody a, RigidBody b)
     {
         final boolean moving = a.getType() == BodyType.DYNAMIC || b.getType() == BodyType.DYNAMIC;
         final boolean seen = (a.getMask() & b.getLayer()) != 0;

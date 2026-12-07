@@ -28,39 +28,53 @@ import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * System {@code Dynamics}: steps the rigid bodies with gravity, forces, impulses and contacts (REQ-DYN-001,
- * REQ-DYN-002, REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224, ADR-0227).
+ * System {@code Dynamics}: steps the rigid bodies with gravity, forces, impulses and contacts, puts the still islands
+ * to sleep, stops the bullets at their time of impact and reports the contacts (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003,
+ * REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224, ADR-0227, ADR-0233).
  *
  * <p>
  * At each step, over the objects having a {@link Transformable} (the center of mass) and a {@link RigidBody} with a
  * shape, in ascending object ID, with the gravity and the values of its {@link DynamicsSettings}:
  * </p>
  * <ol>
- * <li>integrates the velocities of the dynamic bodies: gravity times their gravity scale, forces, torques and impulses
- * applied since the previous step (then cleared), damping;</li>
+ * <li>integrates the velocities of the awake dynamic bodies: gravity times their gravity scale, forces, torques and
+ * impulses applied since the previous step (then cleared), damping;</li>
  * <li>broad phase on the bounding boxes, grown by the slop, with a {@link BroadPhase}; the pairs with a dynamic body
  * whose layers and masks accept each other (each mask includes the other one's layer); the solid tiles of the
  * {@link ShapeQuery} ({@link #setShapeQuery(ShapeQuery)}) overlapping the grown box of a dynamic body, as static boxes
  * met whatever the layer and mask of the body;</li>
  * <li>narrow phase: the contact manifold of each candidate pair ({@link com.b3dgs.lionengine.physics.ContactManifold}),
  * at most two points, kept as a contact when it has a point; the contacts are in ascending key: the lower ID, its tiles
- * (by center) before its bodies (by ID);</li>
+ * (by center) before its bodies (by ID); a contact is a sensor contact when one of its bodies is a sensor; sleeping
+ * bodies take part as the others;</li>
+ * <li>waking ({@link RigidBody#isSleeping()}): the dynamic bodies of a contact without a sensor that ended, or that
+ * began between bodies already stepped, wake; the islands (dynamic bodies linked by contacts without a sensor) that
+ * have an awake body wake whole, and so does a dynamic body touching a moving kinematic body; the step solves the
+ * contacts without a sensor that have an awake dynamic body, the others cost no iteration;</li>
  * <li>velocity iterations: sequential impulses on the normal (the sum clamped at zero) and the friction (clamped by the
  * combined friction times the normal impulse), warm started from the impulses of the point of the same feature key in
  * the contact of the same key at the previous step; the restitution applies only above the restitution threshold of
  * relative normal speed;</li>
+ * <li>for each awake dynamic bullet ({@link RigidBody#isBullet()}), the time of impact of its move against the static
+ * and kinematic bodies and the solid tiles, by conservative advancement: it moves only to its earliest hit
+ * (ADR-0233);</li>
  * <li>integrates the positions and the angles of the dynamic and kinematic bodies;</li>
  * <li>position iterations: split position correction of the depth beyond the slop, by the correction factor, never
  * changing the velocities;</li>
+ * <li>sleeping: each awake dynamic body under the sleep speeds of the settings counts the time it stays so; an island
+ * whose bodies all stayed so for the sleep time, touching no moving kinematic body, falls asleep, its velocities set to
+ * {@code 0};</li>
  * <li>writes the positions to the {@link Transformable}s and the angles, normalized to {@code [0, 360)} (ADR-0016),
- * and the velocities to the {@link RigidBody}s, and places their shapes.</li>
+ * and the velocities to the {@link RigidBody}s, and places their shapes; a body that slept the whole step is left
+ * as it was;</li>
+ * <li>reports the end, then the begin, of the contacts to the {@link RigidContactListener}s.</li>
  * </ol>
  *
  * <p>
  * A static body never moves and keeps its velocities as set; a kinematic body moves by its velocities and pushes the
  * dynamic bodies without being pushed; a body without shape is not stepped (its loads are cleared). The solid tiles
- * have the friction and the restitution of the settings. Sleeping, sensors, bullets, the contact listener, joints and
- * the coexistence with {@link CollisionSystem} come with the later batches of the feature.
+ * have the friction and the restitution of the settings. Joints and the coexistence with {@link CollisionSystem} come
+ * with the later batches of the feature.
  * </p>
  *
  * <p>
@@ -81,7 +95,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
  * {@link #SLOT}; the positions are finite. It creates one query at construction. Its arrays start at the trait
  * capacity of the world and double when a step has more bodies, pairs, contacts or tiles, a warm-up cost; a step
- * allocates nothing once they fit the busiest step (REQ-RT-006). Runtime thread only.
+ * allocates nothing once they fit the busiest step, its events included (REQ-RT-006). Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -105,12 +119,18 @@ public final class DynamicsSystem implements GameSystem
     private final NarrowPhase narrowPhase;
     /** The solver. */
     private final ContactSolver solver = new ContactSolver();
+    /** The contact events and their listeners. */
+    private final ContactEvents events = new ContactEvents();
+    /** The time of impact of the bullets. */
+    private final BulletSweep bullets;
     /** The contacts of the step. */
     private ContactSet contacts;
     /** The contacts of the previous step. */
     private ContactSet previous;
     /** The solid tiles, {@code null} for none. */
     private ShapeQuery tiles;
+    /** The contacts solved by the last step. */
+    private int solved;
 
     /**
      * Creates the system, with the default cell size of the broad phase.
@@ -152,6 +172,7 @@ public final class DynamicsSystem implements GameSystem
         this.bodies = bodies;
         final int capacity = Math.max(1, bodies.getCapacity());
         narrowPhase = new NarrowPhase(cellSize, capacity);
+        bullets = new BulletSweep(capacity);
         state = new Bodies(capacity);
         contacts = new ContactSet(capacity);
         previous = new ContactSet(capacity);
@@ -198,6 +219,38 @@ public final class DynamicsSystem implements GameSystem
     }
 
     /**
+     * Adds a contact listener at the end of the list; it receives the events from the next one.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
+     */
+    public void addContactListener(RigidContactListener listener)
+    {
+        events.add(listener);
+    }
+
+    /**
+     * Removes a contact listener; it receives no event from the next one.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     */
+    public void removeContactListener(RigidContactListener listener)
+    {
+        events.remove(listener);
+    }
+
+    /**
+     * Returns the number of contacts the last step solved.
+     *
+     * @return The contacts solved, those without a sensor and with an awake dynamic body.
+     */
+    int getSolvedCount()
+    {
+        return solved;
+    }
+
+    /**
      * Steps the rigid bodies.
      *
      * @param stepSeconds The constant step, in seconds, positive and finite (ADR-0017).
@@ -212,16 +265,21 @@ public final class DynamicsSystem implements GameSystem
         previous = contacts;
         contacts = swap;
         narrowPhase.find(state, tiles, settings, previous, contacts);
-        ContactSolver.prepare(state, contacts, previous, settings, stepSeconds);
+        events.wake(state, previous, contacts);
+        Islands.link(state, contacts, settings);
+        solved = ContactSolver.prepare(state, contacts, previous, settings, stepSeconds);
         for (int i = 0; i < settings.getVelocityIterations(); i++)
         {
             solver.solveVelocities(state, contacts);
         }
+        bullets.sweep(state, narrowPhase.getBroadPhase(), tiles, settings, stepSeconds);
         state.integratePositions(stepSeconds);
         for (int i = 0; i < settings.getPositionIterations(); i++)
         {
             solver.solvePositions(state, contacts, settings);
         }
+        Islands.sleep(state, contacts, settings, stepSeconds);
         state.writeBack();
+        events.dispatch(state, previous, contacts);
     }
 }
