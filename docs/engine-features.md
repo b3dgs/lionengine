@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 24 areas stand (the table below): 16 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 24 areas stand (the table below): 17 *Available*, 6 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -39,7 +39,7 @@ Where the 24 areas stand (the table below): 16 *Available*, 7 *In progress*, 1 *
 | [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
 | [Text](#text) | Available | 5–6 |
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
-| [Particles](#particles) | In progress | 5–6 |
+| [Particles](#particles) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
@@ -305,11 +305,11 @@ Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day
 
 Works now: menus of labels and buttons played with the keys, a gamepad, the mouse or a finger (example `MenuExample`): the focus moves through a page in order, wrapping at its ends or stopping there, or along links for a grid or a dialog, and skips disabled and hidden entries; a held direction moves again after 0.4 s and every 0.1 s, at any frame rate; a button opens another page, and *back* closes it and puts the focus back on that button, or tells the game on the first page; a button shows a value at its right, such as a key name; a press on a button draws it pressed and the release over it activates it, sliding off cancels, the mouse moves the focus as it passes over the buttons and a finger leaves no highlight behind, and the game is told when the pointer is over the menu so that it ignores that press for its world; on/off settings, choices that wrap and sliders with a step, changed with left and right (a held direction runs through a choice or a slider), `confirm`, a click or a tap, a slider following the mouse or the finger while it is held, the game told once per change to apply the setting, such as a volume (example `ValueWidgetsExample`); scrolling lists of save slots, resolutions or levels whose rows the game gives without copying them, up and down moving the selection and the view following it, a press of a direction at the first or last row leaving the list, `confirm`, a click or a tap on a row choosing it, a finger or the mouse dragging the rows by whole rows (example `ListExample`); the font, the scale, the padding, the text and fill colors of each state, the slider colors, the `<` and `>` around a chosen value and the color of the selected row of a list come from a theme, and nothing is allocated per frame; frames drawn from small images whose corners stay sharp while their edges and center stretch to any button, list or dialog, one per state (a gold frame for the focused button, a dimmed one for a disabled entry), loaded when the menu is created and released when it is closed; a desktop window plays a title menu, an options page with every kind of entry, a list of save slots and a pause dialog over the game with the keys, a gamepad or the mouse, *back* also bound to the Android back key (example `MenuDesktop`, recipe "menus" of the [game development guide](game-development-guide.md)). Not yet: the showcase games moved onto it.
 ## Particles
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/particles.md`](features/particles.md)
 
-Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`), and so do the definition files (batch 2, 2026-12-06, [ADR-0214](decisions/0214-particle-definition-files.md), example `ParticleLoaderExample`); a showcase game using particles (batch 3) is not done.
+Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day (owner answers to `OQ-217`, [ADR-0211](decisions/0211-particle-emitters-in-graphics.md)); in progress since batch 1 (2026-12-06): the emitter and its definition built in code work now (example `ParticleExample`), and so do the definition files (batch 2, 2026-12-06, [ADR-0214](decisions/0214-particle-definition-files.md), example `ParticleLoaderExample`); Star Moth draws the additive sparks of a hit with them (batch 3, 2026-12-07, `particles/hit.json`).
 
 - Works now: sparks, smoke, dust, rain or fire drawn as many small images that appear by bursts or at a rate, in a point, a rectangle or a circle, leave in a direction within a spread, fall, slow down, turn, grow or shrink, change color and fade over their life along an easing curve, and die.
 - Works now: particles live in the world, in meters, follow the scroll and the zoom of the camera, move with the simulation (a pause stops them, a slow motion slows them) and are drawn smoothly between updates.

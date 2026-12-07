@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -396,6 +397,36 @@ final class GameTest
         assertTrue(moth(stage).getY() > y + 3.0);
         assertTrue(stage.getSky().getShotQuery().getCount() > 0);
         assertTrue(audio.getPlayed().size() > played);
+    }
+
+    /**
+     * A bolt hitting a foe throws additive sparks at its place, drawn on their layer and gone a moment later.
+     */
+    @Test
+    void testSparks()
+    {
+        final Stage stage = play();
+        final Sparks sparks = game.getSparks();
+        assertEquals(0, sparks.getCount());
+        stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
+
+        game.getInput().press(Key.SPACE);
+        boolean drawn = false;
+        for (int i = 0; i < SECOND && !drawn; i++)
+        {
+            frames(1);
+            for (final RecordedCommand command : renderer.getLastFrame())
+            {
+                drawn |= command.getLayer() == Sparks.LAYER && command.getBlend() == BlendMode.ADDITIVE;
+            }
+        }
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(drawn);
+        assertTrue(sparks.getCount() > 0);
+        stage.getSky().addFoe(Kind.ROCK, 100.0, 5.0, 0.0, 0.0);
+        frames(SECOND * 2);
+        assertEquals(0, sparks.getCount());
     }
 
     /**

@@ -64,8 +64,6 @@ Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, wit
 
 - [`lights-and-layer-effects.md`](lights-and-layer-effects.md): 4; next: batch 4 (helpers and the example)
 
-- [`particles.md`](particles.md): 3 (a showcase game); next: batch 3
-
 <!-- generated:end next-batch -->
 
 Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to start. Waiting, not next: the device measures run by the owner ([`review-follow-ups.md`](review-follow-ups.md) batch 2, the Android benchmark of [`ecs.md`](ecs.md)), and the runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`, postponed by the owner on 2026-12-03). The batches before 2026-12-07 are in [`../batch-history.md`](../batch-history.md).
@@ -109,7 +107,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223) | 4; next: batch 4 (helpers and the example) |
 | 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210) | 6 optional (the showcase) |
 | after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | none | 1 to 6 (6, the showcase, optional) |
-| 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214) | 3 (a showcase game); next: batch 3 |
+| 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215) | 2 optional (the overlay in a showcase game) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
