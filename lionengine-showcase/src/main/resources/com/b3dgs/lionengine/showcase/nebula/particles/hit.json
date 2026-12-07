@@ -1,0 +1,14 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Sparks of a bolt hitting a foe: a short additive burst in every direction.",
+  "direction": {"angle": 0, "spread": 360},
+  "speed": [2, 6],
+  "life": [0.15, 0.4],
+  "drag": 2,
+  "size": {"start": [0.12, 0.25], "end": 0.04},
+  "color": {"start": "#FFF0A0", "end": "#FF5010"},
+  "opacity": {"start": 1, "end": 0},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

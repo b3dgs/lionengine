@@ -73,6 +73,12 @@ final class Stage
     private final double[] burstSize = new double[BURSTS];
     /** Bursts of the last step. */
     private int burstCount;
+    /** Horizontal place of each bolt that hit a foe in the last step, in meters. */
+    private final double[] hitX = new double[BURSTS];
+    /** Vertical place of each bolt that hit a foe in the last step, in meters. */
+    private final double[] hitY = new double[BURSTS];
+    /** Hits of the last step. */
+    private int hitCount;
     /** The objects of the current flight, once one started. */
     private Sky sky;
     /** The waves of the current flight, once one started. */
@@ -136,6 +142,7 @@ final class Stage
         kills = 0;
         time = 0.0;
         burstCount = 0;
+        hitCount = 0;
         phase = Phase.READY;
         clock = Tuning.READY_TIME;
         pending = EVENT_START;
@@ -155,6 +162,7 @@ final class Stage
         events = pending;
         pending = 0;
         burstCount = 0;
+        hitCount = 0;
         clock = Math.max(0.0, clock - seconds);
         safe.update(seconds);
         reload.update(seconds);
@@ -326,6 +334,13 @@ final class Stage
         final Foe foe = sky.getFoe(id);
         if (!foe.isDestroyed())
         {
+            if (hitCount < BURSTS)
+            {
+                final Transformable place = sky.getPosition(bolt);
+                hitX[hitCount] = place.getX();
+                hitY[hitCount] = place.getY();
+                hitCount++;
+            }
             sky.remove(bolt);
             foe.hit();
             events |= EVENT_HIT;
@@ -503,6 +518,38 @@ final class Stage
     int getScore()
     {
         return score;
+    }
+
+    /**
+     * Returns the number of bolts that hit a foe in the last step.
+     *
+     * @return The hits, at most {@value #BURSTS}.
+     */
+    int getHitCount()
+    {
+        return hitCount;
+    }
+
+    /**
+     * Returns the horizontal place of a hit of the last step.
+     *
+     * @param index The hit.
+     * @return The place of the bolt when it hit, in meters.
+     */
+    double getHitX(int index)
+    {
+        return hitX[index];
+    }
+
+    /**
+     * Returns the vertical place of a hit of the last step.
+     *
+     * @param index The hit.
+     * @return The place of the bolt when it hit, in meters.
+     */
+    double getHitY(int index)
+    {
+        return hitY[index];
     }
 
     /**
