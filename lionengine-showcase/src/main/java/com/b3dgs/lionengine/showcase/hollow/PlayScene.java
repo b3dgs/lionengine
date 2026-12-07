@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The hunt: turns the keys and the pointer into the orders of the soldier and the actions of its bag, runs the rules,
@@ -110,6 +111,7 @@ final class PlayScene implements Scene
         hunts++;
         final Level level = settings.isRandom() ? assets.createWilds(seed + hunts) : assets.getLevel();
         stage.start(level, settings.getFoes(), settings.getLoot());
+        game.getParticles().reset();
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
         weather.reset(seed + hunts, settings.isWeather());
         ambience = 0;
@@ -168,7 +170,12 @@ final class PlayScene implements Scene
         orders.move(controls.getMoveX(), controls.getMoveY(), controls.isRun());
         orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
         stage.update(stepSeconds);
+        game.getParticles().getGore().update(stage.getSplashes(), stepSeconds);
+        final Transformable soldier = stage.getRealm().getPosition(stage.getRealm().getSoldier());
+        game.getParticles().getDust().update(soldier, stepSeconds);
+        game.getParticles().getFumes().update(stage.getRealm().getField(), soldier.getX(), soldier.getY(), stepSeconds);
         ambience |= weather.update(stepSeconds);
+        game.getParticles().getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
     }
 
     /**

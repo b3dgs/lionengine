@@ -1,0 +1,256 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render;
+
+/**
+ * One stage read from a {@link CommandBuffer}, for a render backend: a step run between the entries of two layers,
+ * copied by {@link CommandBuffer#readStage(int, RenderStage)} (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016,
+ * REQ-SPRITE-017).
+ *
+ * <p>
+ * A backend keeps one instance and reads each stage of the frame into it, in the order the stages run: by ascending
+ * layer, then in the order added. A stage runs after every entry of a layer up to its own and before every entry of a
+ * higher layer. An {@link StageKind#EFFECT} runs its filter on the logical frame drawn so far, at the logical size,
+ * and its output replaces the frame inside the viewport of the stage. A {@link StageKind#LIGHTING} multiplies the frame
+ * inside its viewport by its light map: per channel {@code c}, {@code L_c = min(255, A_c + sum of T_k,c)}, with
+ * {@code A} its ambient color and {@code T_k,c = round(C_k,c * I_k * f(d_k / r_k) * D_k)} for each light {@code k}
+ * of color {@code C}, intensity {@code I} and radius {@code r} at the distance {@code d} of the pixel center
+ * {@code p} ({@code i + 0.5}, {@code j + 0.5} from the top-left corner of the viewport),
+ * {@code f(t) = (1 - t) * (1 - t)} below {@code 1} and {@code 0} beyond, and the diffuse factor
+ * {@code D_k = max(0, n . normalize(x_k - p_x, p_y - y_k, h_k))} at a pixel where an entry drawn before the stage
+ * wrote a normal {@code n} from its normal map, {@code h} the height of the light, {@code 1} elsewhere
+ * (REQ-SPRITE-017); each channel of the frame becomes {@code d * L_c / 255}, rounded half up on the CPU, within 2
+ * units on a GPU, and stays opaque. The lights are read from the buffer, not copied: they are valid until the buffer
+ * changes. The values are meaningless before the first read. Not thread-safe: owned by the backend that
+ * reads the frame.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class RenderStage
+{
+    /** The layer after which the stage runs. */
+    int layer;
+    /** The kind, {@code null} before the first read. */
+    StageKind kind;
+    /** The filter of an effect, {@code null} for a lighting and before the first read. */
+    OutputFilter filter;
+    /** The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect. */
+    int ambient;
+    /** The lights of the buffer, {@code null} before the first read. */
+    CommandLights lights;
+    /** The index of the first light of the stage in {@link #lights}. */
+    int firstLight;
+    /** The number of lights of the stage, {@code 0} for an effect. */
+    int lightCount;
+    /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
+    int viewportX;
+    /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
+    int viewportY;
+    /** The width of the viewport in pixels, the logical frame width for the whole frame. */
+    int viewportWidth;
+    /** The height of the viewport in pixels, the logical frame height for the whole frame. */
+    int viewportHeight;
+
+    /**
+     * Creates a stage holder, to be filled by {@link CommandBuffer#readStage(int, RenderStage)}.
+     */
+    public RenderStage()
+    {
+        super();
+    }
+
+    /**
+     * Returns the layer after which the stage runs.
+     *
+     * @return The layer.
+     */
+    public int getLayer()
+    {
+        return layer;
+    }
+
+    /**
+     * Returns the kind of the stage.
+     *
+     * @return The kind.
+     */
+    public StageKind getKind()
+    {
+        return kind;
+    }
+
+    /**
+     * Returns the filter of an effect: a custom post filter, run on the logical frame drawn so far.
+     *
+     * @return The filter, {@code null} for a lighting.
+     */
+    public OutputFilter getFilter()
+    {
+        return filter;
+    }
+
+    /**
+     * Returns the ambient color of a lighting: the light map where no light reaches.
+     *
+     * @return The color, {@code 0xRRGGBB}, {@code 0} for an effect.
+     */
+    public int getAmbient()
+    {
+        return ambient;
+    }
+
+    /**
+     * Returns the number of lights of a lighting.
+     *
+     * @return The number of lights, {@code 0} for an effect.
+     */
+    public int getLightCount()
+    {
+        return lightCount;
+    }
+
+    /**
+     * Returns the horizontal position of a light.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The position in logical-frame pixels, relative to the viewport of the stage.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public float getLightX(int light)
+    {
+        return lights.getX(index(light));
+    }
+
+    /**
+     * Returns the vertical position of a light.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The position in logical-frame pixels, relative to the viewport of the stage.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public float getLightY(int light)
+    {
+        return lights.getY(index(light));
+    }
+
+    /**
+     * Returns the radius of a light.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The radius in pixels, finite and positive.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public float getLightRadius(int light)
+    {
+        return lights.getRadius(index(light));
+    }
+
+    /**
+     * Returns the color of a light.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The color, {@code 0xRRGGBB}.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public int getLightColor(int light)
+    {
+        return lights.getColor(index(light));
+    }
+
+    /**
+     * Returns the intensity of a light.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The intensity, finite and not negative.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public float getLightIntensity(int light)
+    {
+        return lights.getIntensity(index(light));
+    }
+
+    /**
+     * Returns the height of a light of a lighting stage (ADR-0209, REQ-SPRITE-017): the {@code z} of the light above
+     * the frame plane in the diffuse factor of the normal maps.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The height in pixels, finite and not negative: half the radius unless set by
+     *         {@link CommandBuffer#lightHeight(float)}.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public float getLightHeight(int light)
+    {
+        return lights.getHeight(index(light));
+    }
+
+    /**
+     * Returns the left edge of the viewport the stage writes into.
+     *
+     * @return The left edge in logical-frame pixels, {@code 0} for the whole frame.
+     */
+    public int getViewportX()
+    {
+        return viewportX;
+    }
+
+    /**
+     * Returns the top edge of the viewport the stage writes into.
+     *
+     * @return The top edge in logical-frame pixels, {@code 0} for the whole frame.
+     */
+    public int getViewportY()
+    {
+        return viewportY;
+    }
+
+    /**
+     * Returns the width of the viewport the stage writes into.
+     *
+     * @return The width in pixels, the logical frame width for the whole frame.
+     */
+    public int getViewportWidth()
+    {
+        return viewportWidth;
+    }
+
+    /**
+     * Returns the height of the viewport the stage writes into.
+     *
+     * @return The height in pixels, the logical frame height for the whole frame.
+     */
+    public int getViewportHeight()
+    {
+        return viewportHeight;
+    }
+
+    /**
+     * Returns the index of a light of the stage in the lights of the buffer.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The index.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    private int index(int light)
+    {
+        if (light < 0 || light >= lightCount)
+        {
+            throw new IndexOutOfBoundsException("Light " + light + " outside [0, " + lightCount + ')');
+        }
+        return firstLight + light;
+    }
+}

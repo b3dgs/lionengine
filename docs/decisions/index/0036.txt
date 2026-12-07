@@ -1,0 +1,1 @@
+index: - [`ADR-0036`](0036-scene-flow-ids-triggers-conditions-transitions.md) — Scene flow: scene ids and factories, named triggers, conditions, `SWITCH`/`PUSH`/`POP`/`EXIT` transitions applied at the frame boundary (accepted 2026-11-23, owner need, agent design).

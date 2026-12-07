@@ -1,0 +1,1 @@
+index: - [`ADR-0010`](0010-camera-system-in-camera.md) — Camera system in `camera`: world-unit view rectangle, zoom, follow through a lookup contract, smoothing, seeded shake (accepted 2026-11-22, issue #868).

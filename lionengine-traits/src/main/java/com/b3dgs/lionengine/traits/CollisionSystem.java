@@ -24,13 +24,14 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
- * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose boxes
- * overlap and reports the pairs that start and stop overlapping (REQ-STD-005, REQ-STD-008, REQ-STD-010, REQ-STD-011,
- * REQ-MAP-008, REQ-MAP-009, REQ-STD-012, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083,
- * ADR-0132, ADR-0136).
+ * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose shapes
+ * overlap and reports the pairs that start and stop overlapping, and casts rays against them (REQ-STD-005,
+ * REQ-STD-008, REQ-STD-010, REQ-STD-011, REQ-MAP-008, REQ-MAP-009, REQ-STD-012, REQ-STD-014, REQ-STD-015, ADR-0011,
+ * ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132, ADR-0136, ADR-0210).
  *
  * <p>
  * Tiles (ADR-0083): a system created with the storages of {@link Movable} and {@link Jumpable} pushes objects out of
@@ -69,9 +70,19 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * resting object is grounded at each step only while something moves it down into the floor, such as a {@link Gravity};
  * an object resting without displacement is not grounded. The X pass at the previous Y keeps an object walking on a
  * floor of several tiles from catching on their seams, and a falling object reaching the corner of a wall lands on it.
- * The tile contacts go to the {@link TileContactListener}s (ADR-0136). No swept detection: the displacement per step
- * must stay under half of the smallest box, the object's and the tile's (for a tile of 1 m, 0.5 m per step, 30 m/s at
- * a step of 1/60 s), or the object can pass through a tile or be pushed out on the wrong side.
+ * The tile contacts go to the {@link TileContactListener}s (ADR-0136). The displacement per step of an object that is
+ * not swept must stay under half of the smallest box, the object's and the tile's (for a tile of 1 m, 0.5 m per step,
+ * 30 m/s at a step of 1/60 s), or the object can pass through a tile or be pushed out on the wrong side.
+ * </p>
+ *
+ * <p>
+ * Swept objects ({@link Collidable#setSwept(boolean)}, ADR-0210): a swept object whose box at its previous position
+ * overlaps no solid shape is not resolved by the two passes but moved along its path: its box is swept from its
+ * previous position along its displacement against the solid shapes and, moving down, the platforms met from above; at
+ * the first contact it is put touching the shape, its velocity component into it is set to {@code 0}, the contact is
+ * reported like a pass (a contact below grounds it; at a corner, the contact below or above), and the rest of its
+ * displacement on the other axis is swept again, so it slides along a floor or a wall; at most two contacts per step.
+ * A swept object overlapping a solid shape at its previous position is resolved by the two passes.
  * </p>
  *
  * <p>
@@ -80,10 +91,12 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  * <ol>
  * <li>builds the box of each object, centered on {@code (x + offsetX, y + offsetY)} with the size of its
- * {@link Collidable}, and finds the overlapping boxes with a uniform-grid {@link BroadPhase} of the cell size of the
- * system (one per world, {@link BroadPhase#DEFAULT_CELL_SIZE} by default); boxes that only touch by an edge or a corner
- * do not overlap ({@link Box#overlaps(Box)});</li>
- * <li>keeps the pairs whose layers and masks accept each other: each mask includes the other's layer;</li>
+ * {@link Collidable} (the bounding box of a circle), and finds the overlapping boxes with a uniform-grid
+ * {@link BroadPhase} of the cell size of the system (one per world, {@link BroadPhase#DEFAULT_CELL_SIZE} by default);
+ * boxes that only touch by an edge or a corner do not overlap ({@link Box#overlaps(Box)});</li>
+ * <li>keeps the pairs whose layers and masks accept each other: each mask includes the other's layer; and whose
+ * shapes overlap exactly, a pair with a circle by the strict test of {@link com.b3dgs.lionengine.physics.Circle}
+ * (circles that only touch do not overlap; ADR-0210);</li>
  * <li>sorts them by {@code (objectA, objectB)}, {@code objectA < objectB}: the pairs of the step, read by
  * {@link #getPairCount()}, {@link #getObjectA(int)} and {@link #getObjectB(int)};</li>
  * <li>compares them with the pairs of its previous step and reports to its {@link CollisionListener}s every pair that
@@ -94,18 +107,56 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </ol>
  *
  * <p>
- * Object versus object is detection only (ADR-0030): no object is moved or stopped by another, trigger or not, and
- * every accepted pair is reported, triggers included; the game reacts in its listeners or in systems between 4000 and
- * 5000.
- * No swept detection: an object moving more than half of the smallest box per step can pass through another one
- * unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision 6).
+ * Solid and platform objects ({@link Collidable#setRole(CollisionRole)}, REQ-STD-016, ADR-0210): in a system created
+ * with the tile storages, the non-trigger objects of role {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM}
+ * block the movers (the non-trigger objects of role {@link CollisionRole#NONE} of the push-out query) whose layers and
+ * masks accept them, and are never moved by the collision. First in the push-out, each moving one, in ascending ID,
+ * carries its riders (the movers that stood on it at the previous positions) and pushes the movers in its way; then
+ * each mover, in ascending ID, is resolved by the passes above against the solid tiles and the solid objects at their
+ * end positions, and lands on the platform objects by the one-way rule; a mover pushed or carried during the step that
+ * still overlaps a solid tile or a solid object is crushed. The contacts with the objects and the crushes go to the
+ * {@link SolidContactListener}s ({@link #addSolidContactListener(SolidContactListener)}). A carried or pushed mover
+ * keeps its velocity.
  * </p>
  *
  * <p>
- * Units: meters. Determinism: the pushed positions depend only on each object and the shapes (each object is pushed
- * alone), the pairs and the events only on the boxes, layers, masks and IDs, never on the iteration order of the
- * query, rendering or a frontend; they are the same on every platform (exact {@code double} comparisons, sort by
- * ID).
+ * Pushable objects (REQ-STD-017, ADR-0210): the non-trigger objects of role {@link CollisionRole#PUSHABLE} of the
+ * push-out query are movers too (carried, pushed and crushed by the solid and platform objects), resolved before the
+ * other movers, in ascending ID, against the solid tiles, the solid objects, the platforms and the other pushables;
+ * then they block the other movers like solid objects at their current positions. A mover of role {@link
+ * CollisionRole#NONE} walking into one on X (beyond its side at the previous position) first pushes it against its box,
+ * the pushable stopped by the solid tiles, the solid objects, the other pushables and the other non-trigger movers of
+ * role {@link CollisionRole#NONE} its box would overlap (ADR-0220; no chain), and keeps its velocity unless the
+ * pushable stops it; it stands on it and bumps under it on Y. The velocity of a pushed pushable is left as is; a swept
+ * mover is stopped by a pushable without pushing it.
+ * </p>
+ *
+ * <p>
+ * Otherwise object versus object is detection only (ADR-0030): no object is moved or stopped by another, trigger or
+ * not, and every accepted pair is reported, triggers and solid objects included; the game reacts in its listeners or in
+ * systems between 4000 and 5000. An object that is not swept and moves more than half of the smallest box per step can
+ * pass through another one unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision
+ * 6). A swept object gives the broad phase its path box, the union of its bounding boxes at the previous and the end
+ * positions (and, in a step with a swept object, every object does, so that the objects crossing by their relative
+ * motion are found), and a pair with it is kept if the shapes overlap at the end of the step or if the swept shape
+ * entered the other one during the step: the sweep of its shape from its previous position along its displacement minus
+ * the other's displacement meets the other's shape at its previous position, the two not overlapping there (ADR-0210).
+ * A shot crossing a target in one step thus reports an enter, then an exit at the next step.
+ * </p>
+ *
+ * <p>
+ * Ray cast (ADR-0210): {@link #castRay(double, double, double, double, int, RayHit)} returns the nearest object a ray
+ * meets among the objects of the last step, by their shapes at the end of that step (after the push-out), never a
+ * trigger, only those whose layer is in the mask of the ray; on a tie, the lower ID. It walks the cells of the broad
+ * phase along the ray, nearest first, so its cost grows with the cells crossed, not with the number of objects. A
+ * circle is pushed out of the tiles as its bounding box.
+ * </p>
+ *
+ * <p>
+ * Units: meters. Determinism: the pushed positions depend only on each object, the shapes and the solid, platform and
+ * pushable objects (each mover is resolved alone, after the solids carried and pushed it in ascending ID, the pushables
+ * first), the pairs and the events only on the boxes, layers, masks, roles and IDs, never on the iteration order of the
+ * query, rendering or a frontend; they are the same on every platform (exact {@code double} comparisons, sort by ID).
  * </p>
  *
  * <p>
@@ -130,6 +181,9 @@ public final class CollisionSystem implements GameSystem
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 4000;
 
+    /** No object met by a ray. */
+    public static final long NO_OBJECT = ObjectRayCaster.NO_OBJECT;
+
     /** No listener. */
     private static final CollisionListener[] NO_LISTENERS = new CollisionListener[0];
 
@@ -143,8 +197,10 @@ public final class CollisionSystem implements GameSystem
     private final BroadPhase broadPhase;
     /** The box of the object being added. */
     private final Box box = new Box();
-    /** The object ID, per broad-phase index. */
-    private long[] ids;
+    /** The shapes of the objects of the last step, per broad-phase index, owned by the caster. */
+    private final ObjectShapes shapes;
+    /** The ray cast of the objects. */
+    private final ObjectRayCaster caster;
     /** The pairs of the last step, sorted. */
     private PairList pairs;
     /** The pairs being found. */
@@ -310,12 +366,13 @@ public final class CollisionSystem implements GameSystem
         }, excluded);
         this.transformables = transformables.createReader(colliding);
         this.collidables = collidables.createReader(colliding);
-        ids = new long[capacity];
+        caster = new ObjectRayCaster(broadPhase, capacity);
+        shapes = caster.getShapes();
         pairs = new PairList(capacity);
         found = new PairList(capacity);
         if (withTiles)
         {
-            pushOut = new TilePushOut(world, transformables, collidables, movables, jumpables, excluded);
+            pushOut = new TilePushOut(world, transformables, collidables, movables, jumpables, excluded, cellSize);
         }
         else
         {
@@ -424,6 +481,33 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
+     * Adds a solid contact listener at the end of the list, told of each contact of a mover with a solid or platform
+     * object and of each mover crushed (REQ-STD-016, ADR-0210); it receives them from the next step.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void addSolidContactListener(SolidContactListener listener)
+    {
+        checkTiles().addSolidListener(listener);
+    }
+
+    /**
+     * Removes a solid contact listener; it receives nothing from the next step.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void removeSolidContactListener(SolidContactListener listener)
+    {
+        checkTiles().removeSolidListener(listener);
+    }
+
+    /**
      * Returns the cell size of the broad phase.
      *
      * @return The cell size, in meters.
@@ -508,6 +592,36 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
+     * Casts a ray against the objects of the last step of the system and finds the nearest one it meets (REQ-STD-015,
+     * ADR-0210).
+     *
+     * <p>
+     * The ray covers the points {@code (x + t * dx, y + t * dy)} for {@code t} in [0, 1]. The objects tested are those
+     * of the last step, with their shapes at its end (after the push-out): an object moved, removed or changed since
+     * is met as it was, so a game casts from a system after slot {@value #SLOT} or between steps. Triggers are never
+     * met, and an object only if its layer is in the mask. The hit is that of {@link com.b3dgs.lionengine.physics.Ray}:
+     * the fraction of the ray, the contact point and the normal out of the shape; an object strictly containing the
+     * origin is met at {@code 0} with a normal of {@code (0, 0)}, and a ray that only grazes a shape does not meet it.
+     * On a tie, the lower ID. Allocates nothing once its buffer fits the busiest cast (a warm-up cost). Runtime thread
+     * only.
+     * </p>
+     *
+     * @param x The origin horizontal coordinate, in meters, finite.
+     * @param y The origin vertical coordinate, in meters, finite.
+     * @param dx The displacement horizontal component, in meters, finite.
+     * @param dy The displacement vertical component, in meters, finite.
+     * @param mask The layers the ray meets, {@link Collidable#ALL_LAYERS} for every layer.
+     * @param hit The hit receiving the nearest contact, unchanged if none.
+     * @return The ID of the nearest object met, {@link #NO_OBJECT} if none, before the first step included.
+     * @throws IllegalArgumentException If a value is not finite or the hit is {@code null}.
+     * @since 11.0.0
+     */
+    public long castRay(double x, double y, double dx, double dy, int mask, RayHit hit)
+    {
+        return caster.cast(x, y, dx, dy, mask, hit);
+    }
+
+    /**
      * Pushes the objects out of the solid shapes, if any, then finds the overlapping pairs and reports the exits, then
      * the enters, to the listeners.
      *
@@ -520,7 +634,7 @@ public final class CollisionSystem implements GameSystem
     {
         if (pushOut != null)
         {
-            pushOut.update();
+            pushOut.update(colliding, transformables, collidables);
         }
         addBoxes();
         final int candidates = broadPhase.findPairs();
@@ -529,10 +643,10 @@ public final class CollisionSystem implements GameSystem
         {
             final int first = broadPhase.getFirst(i);
             final int second = broadPhase.getSecond(i);
-            if (collidables.get(first).accepts(collidables.get(second)))
+            if (collidables.get(first).accepts(collidables.get(second)) && shapes.overlaps(first, second))
             {
-                final long a = ids[first];
-                final long b = ids[second];
+                final long a = shapes.getId(first);
+                final long b = shapes.getId(second);
                 found.add(Math.min(a, b), Math.max(a, b));
             }
         }
@@ -545,21 +659,21 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
-     * Adds the box of every colliding object to the broad phase, the object of index {@code i} at position {@code i}
-     * of the query.
+     * Adds the shape of every colliding object, then its box to the broad phase (its bounding box, or its path box in a
+     * step with a swept object), the object of index {@code i} at position {@code i} of the query.
      */
     private void addBoxes()
     {
         broadPhase.clear();
+        shapes.clear();
         final int count = colliding.getCount();
-        if (ids.length < count)
+        for (int i = 0; i < count; i++)
         {
-            ids = new long[Math.max(count, ids.length * 2)];
+            shapes.add(colliding.getId(i), transformables.get(i), collidables.get(i));
         }
         for (int i = 0; i < count; i++)
         {
-            ids[i] = colliding.getId(i);
-            collidables.get(i).toBox(transformables.get(i), box);
+            shapes.getBounds(i, box);
             broadPhase.add(box);
         }
     }

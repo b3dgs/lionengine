@@ -671,6 +671,7 @@ final class GameTest
         point(CENTER_X, FIRST_Y + ROW / 2.0);
         assertEquals(PLAY, menu().getChosen());
         tap(PointerButton.LEFT);
+        frames(1);
 
         assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, stage().getTarget());
     }
@@ -804,6 +805,31 @@ final class GameTest
         assertEquals(Facing.LEFT, fighter().getFacing());
         assertTrue(stage().getSoldier().getAimX() < -0.99);
         game.getInput().release(Key.SPACE);
+    }
+
+    /**
+     * A blow that lands throws the blood of the wound as particles, drawn on the layer of the effects.
+     */
+    @Test
+    void testBlood()
+    {
+        final Stage stage = play();
+        final Gore gore = game.getParticles().getGore();
+        assertEquals(0, gore.getCount());
+        final Transformable place = soldier();
+        stage.getRealm().addMonster(Kind.GOBLIN, place.getX() + 1.0, place.getY(), 0.0);
+        game.getInput().press(Key.SPACE);
+        point(CENTER_X + 2.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
+
+        boolean shown = false;
+        for (int i = 0; i < SECOND && !shown; i++)
+        {
+            frames(1);
+            shown = gore.getCount() > 0 && drawn(View.EFFECT_LAYER) > 0;
+        }
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(shown);
     }
 
     /**
@@ -1631,13 +1657,14 @@ final class GameTest
         game.getSettings().toggleWeather();
         final Stage stage = play();
         frames(2);
+        final int arrows = game.getAssets().getEffects().getImage().getTexture();
         final int sword = drawn(Assets.TEXT_LAYER);
         stage.use(give("short_bow", 1));
         give(Bag.ARROW, 5);
         frames(2);
         final int idle = drawn(Assets.TEXT_LAYER);
         assertTrue(idle > sword);
-        assertEquals(0, drawn(View.EFFECT_LAYER));
+        assertEquals(0, drawn(View.EFFECT_LAYER, arrows));
 
         final int sounds = played();
         point(CENTER_X - 3.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
@@ -1648,7 +1675,7 @@ final class GameTest
         assertEquals(4, stage.getBag().getAmmoCount());
         assertTrue(stage.getShots().isActive(0));
         assertTrue(stage.getShots().getX(0) < soldier().getX() - 0.5);
-        assertTrue(drawn(View.EFFECT_LAYER) >= 1);
+        assertTrue(drawn(View.EFFECT_LAYER, arrows) >= 1);
         assertTrue(played() > sounds);
         frames(SECOND / 5);
         assertTrue(stage.getSoldier().getLoading() < 1.0);
@@ -1656,7 +1683,7 @@ final class GameTest
         frames(SECOND * 2);
         assertEquals(1.0, stage.getSoldier().getLoading(), 1.0e-9);
         assertFalse(stage.getShots().isActive(0));
-        assertEquals(0, drawn(View.EFFECT_LAYER));
+        assertEquals(0, drawn(View.EFFECT_LAYER, arrows));
     }
 
     /**
@@ -1702,6 +1729,81 @@ final class GameTest
 
         assertEquals(standing - 1, drawn(View.ACTOR_LAYER, texture));
         assertEquals(ground + 1, drawn(View.THING_LAYER, texture));
+    }
+
+    /**
+     * A fire near the soldier smokes and throws embers, drawn on the layer of the effects, until the fumes are reset.
+     */
+    @Test
+    void testFumes()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int fire = prop(PropKind.FIRE);
+        final Fumes fumes = game.getParticles().getFumes();
+        fumes.reset();
+        teleport(field.getX(fire) + 2.5, field.getY(fire) + 2.5);
+        frames(SECOND);
+
+        assertTrue(fumes.getSmokeCount() > 0);
+        assertTrue(fumes.getEmberCount() > 0);
+        assertTrue(drawn(View.EFFECT_LAYER) > 0);
+
+        fumes.reset();
+        assertEquals(0, fumes.getSmokeCount());
+        assertEquals(0, fumes.getEmberCount());
+    }
+
+    /**
+     * The rain splashes on the ground in view: no splash without rain, droplets alive and drawn under a heavy rain, and
+     * none left once they are reset.
+     */
+    @Test
+    void testRainSplashes()
+    {
+        game.getSettings().toggleWeather();
+        play();
+        final Drizzle drizzle = game.getParticles().getDrizzle();
+        drizzle.reset();
+        final double x = soldier().getX();
+        final double y = soldier().getY();
+        drizzle.update(0.0, x, y, 1.0);
+        assertEquals(0, drizzle.getCount());
+
+        drizzle.update(1.0, x, y, 0.1);
+        assertTrue(drizzle.getCount() > 0);
+        frames(1);
+        assertTrue(drawn(View.EFFECT_LAYER) > 0);
+
+        drizzle.reset();
+        assertEquals(0, drizzle.getCount());
+    }
+
+    /**
+     * A soldier that walks kicks up dust at its feet, drawn on the layer of the things, and one that stands kicks up
+     * none.
+     */
+    @Test
+    void testDust()
+    {
+        game.getSettings().toggleWeather();
+        play();
+        final Dust dust = game.getParticles().getDust();
+        dust.reset();
+        frames(SECOND / 2);
+        assertEquals(0, dust.getCount());
+
+        game.getInput().press(Key.D);
+        boolean raised = false;
+        for (int i = 0; i < SECOND && !raised; i++)
+        {
+            frames(1);
+            raised = dust.getCount() > 0;
+        }
+        game.getInput().release(Key.D);
+
+        assertTrue(raised);
     }
 
     /**

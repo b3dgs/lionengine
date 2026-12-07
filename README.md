@@ -67,7 +67,7 @@ Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze cha
 mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.FoxHop
 ```
 
-The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff`, `com.b3dgs.lionengine.showcase.nebula.StarMoth` and `com.b3dgs.lionengine.showcase.hollow.GrimHollow` (keyboard and mouse; virtual buttons and taps on Android). Each one opens in an AWT window; add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified on macOS, as are physical gamepads there). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the five games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
+The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff`, `com.b3dgs.lionengine.showcase.nebula.StarMoth` and `com.b3dgs.lionengine.showcase.hollow.GrimHollow` (keyboard and mouse; virtual buttons and taps on Android). Each one opens in an AWT window; add `--debug` to the arguments for the development build of Fox Hop, whose `F3` key shows the debug overlay (frame times, draw calls, memory, collision boxes, log console) over the play scene (the other games ignore it; desktop only); add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified on macOS, as are physical gamepads there). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the five games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
 
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
@@ -84,19 +84,20 @@ Next steps: the path from nothing to a small game in [`docs/game-development-gui
 
 ## Modules
 
-Thirty-eight Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
+Thirty-nine Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
 
 | Group | Modules | Role |
 |---|---|---|
 | Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
 | Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; libretro shader files |
-| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned) | Objects and behaviors, collision, tile maps, camera, path finding |
+| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned), `dynamics` (planned, optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
-| Resource providers | `resources-file`, `resources-memory`, `resources-archive` (planned) | Folders, memory, ZIP archives |
+| Resource providers | `resources-file`, `resources-memory`, `resources-archive` | Folders, memory, ZIP archives |
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
+| Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
 | Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; five small games |
 
 Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.

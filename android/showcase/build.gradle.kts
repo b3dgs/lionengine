@@ -104,6 +104,9 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/DesktopLauncher.java",
             "com/b3dgs/lionengine/showcase/AwtDesktop.java",
             "com/b3dgs/lionengine/showcase/LwjglDesktop.java",
+            // ADR-0215: the debug overlay of the Fox Hop development build, with its allocation counter of the JDK.
+            "com/b3dgs/lionengine/showcase/JdkAllocationCounter.java",
+            "com/b3dgs/lionengine/showcase/meadow/DebugProbe.java",
             "com/b3dgs/lionengine/showcase/rally/NeonRally.java",
             "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
@@ -194,6 +197,7 @@ dependencies {
         "camera",
         "inventory",
         "inventory-ui",
+        "ui",
         "audio-codec-ogg",
         "composition",
     )

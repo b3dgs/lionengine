@@ -119,7 +119,7 @@ public final class Game extends ShowcaseGame
                               Log log)
     {
         final Game game = new Game(platform, renderer, resources, clock, log);
-        final Runnable input = game.controls::advance;
+        final Runnable input = game::advance;
         game.open(input, new MenuScene(game), new PlayScene(game));
         return game;
     }
@@ -128,6 +128,8 @@ public final class Game extends ShowcaseGame
     private final Settings settings = new Settings();
     /** Input. */
     private final Controls controls = new Controls(settings);
+    /** Debug tools of a development build, {@code null} otherwise. */
+    private Probe probe;
     /** Level and images. */
     private final Assets assets;
     /** Sounds. */
@@ -213,8 +215,50 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
+        if (probe != null)
+        {
+            probe.close();
+        }
         sounds.release();
         assets.release();
+    }
+
+    /**
+     * Advances the input and, in a development build, counts the step and toggles the debug tools on their key. Called
+     * by the loop before each step.
+     */
+    private void advance()
+    {
+        controls.advance();
+        if (probe != null)
+        {
+            probe.step();
+            if (controls.wasDebug())
+            {
+                probe.toggle();
+            }
+        }
+    }
+
+    /**
+     * Gives the game its debug tools: a development build, enabled by the launch argument (ADR-0215). The game closes
+     * them with itself.
+     *
+     * @param tools The tools, {@code null} for none.
+     */
+    void setProbe(Probe tools)
+    {
+        probe = tools;
+    }
+
+    /**
+     * Returns the debug tools.
+     *
+     * @return The tools, {@code null} when the game is not a development build.
+     */
+    Probe getProbe()
+    {
+        return probe;
     }
 
     /**

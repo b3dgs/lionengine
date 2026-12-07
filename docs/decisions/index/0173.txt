@@ -1,0 +1,2 @@
+index: - [`ADR-0173`](0173-inventory-reference-content-names-icons-descriptions.md) — Inventory reference content: the display names, the icon keys `inventory/<id>.png`, one description line per item written by batch 2, and the quality `common` of the belt pouch; resolves `OQ-204` (owner answer, option A).
+resolution: | [ADR-0173](decisions/0173-inventory-reference-content-names-icons-descriptions.md) inventory reference content: names, icons, description lines, quality of the belt pouch | OQ-204 | — | owner answer of 2026-12-04 |

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.render;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,8 +28,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, growth and allocation
- * (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014).
+ * Test {@link CommandBuffer}: entries, defaults, presentation order, viewports, blend modes, stages, growth and
+ * allocation (REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009, REQ-SPRITE-016).
  */
 final class CommandBufferTest
 {
@@ -46,6 +47,10 @@ final class CommandBufferTest
     private static final float VALUE = 1.5F;
     /** Blend modes, kept to read them without allocation. */
     private static final BlendMode[] MODES = BlendMode.values();
+    /** Custom post filter of the effect stages. */
+    private static final OutputFilter EFFECT = new OutputFilter("game:effect", FilterKind.POST);
+    /** Another custom post filter. */
+    private static final OutputFilter OTHER = new OutputFilter("game:other", FilterKind.POST);
 
     /**
      * Returns the entries in presentation order.
@@ -90,6 +95,7 @@ final class CommandBufferTest
         assertEquals(1.0F, buffer.getAlpha(0));
         assertEquals(0, buffer.getLayer(0));
         assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
         assertEquals(0, buffer.getViewportX(0));
         assertEquals(0, buffer.getViewportY(0));
         assertEquals(WIDTH, buffer.getViewportWidth(0));
@@ -112,7 +118,8 @@ final class CommandBufferTest
               .tint(0x80FF0000)
               .alpha(0.5F)
               .layer(3)
-              .blend(BlendMode.MULTIPLY);
+              .blend(BlendMode.MULTIPLY)
+              .normalMap(TEXTURE + 1);
 
         assertEquals(VALUE, buffer.getX(1));
         assertEquals(-VALUE, buffer.getY(1));
@@ -125,9 +132,43 @@ final class CommandBufferTest
         assertEquals(0.5F, buffer.getAlpha(1));
         assertEquals(3, buffer.getLayer(1));
         assertEquals(BlendMode.MULTIPLY, buffer.getBlend(1));
+        assertEquals(TEXTURE + 1, buffer.getNormalMap(1));
         assertEquals(0.0F, buffer.getX(0));
         assertEquals(0, buffer.getLayer(0));
         assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
+    }
+
+    /**
+     * The normal map is a chained setter of the last entry: a second call replaces the first,
+     * {@link CommandBuffer#NO_NORMAL_MAP} removes it, each {@code add} starts without one, it survives the growth and
+     * a read gives it (ADR-0209, REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMap()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        assertThrows(IllegalStateException.class, () -> buffer.normalMap(TEXTURE));
+        assertSame(buffer, buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 1));
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 1).normalMap(TEXTURE + 2).layer(-1);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 3).normalMap(CommandBuffer.NO_NORMAL_MAP);
+
+        assertEquals(TEXTURE + 1, buffer.getNormalMap(0));
+        assertEquals(TEXTURE + 2, buffer.getNormalMap(1));
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(2));
+        final RenderCommand command = new RenderCommand();
+        buffer.read(0, command);
+        assertEquals(TEXTURE + 2, command.getNormalMap());
+        buffer.read(1, command);
+        assertEquals(TEXTURE + 1, command.getNormalMap());
+        buffer.read(2, command);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, command.getNormalMap());
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getNormalMap(3));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getNormalMap(-1));
+
+        buffer.clear();
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
     }
 
     /**
@@ -281,7 +322,8 @@ final class CommandBufferTest
               .tint(0x80112233)
               .alpha(0.5F)
               .layer(-1)
-              .blend(BlendMode.ADDITIVE);
+              .blend(BlendMode.ADDITIVE)
+              .normalMap(TEXTURE + 2);
         final RenderCommand command = new RenderCommand();
 
         for (int rank = 0; rank < buffer.size(); rank++)
@@ -332,6 +374,7 @@ final class CommandBufferTest
         assertEquals(buffer.getAlpha(entry), command.getAlpha());
         assertEquals(buffer.getLayer(entry), command.getLayer());
         assertEquals(buffer.getBlend(entry), command.getBlend());
+        assertEquals(buffer.getNormalMap(entry), command.getNormalMap());
         assertEquals(buffer.getViewportX(entry), command.getViewportX());
         assertEquals(buffer.getViewportY(entry), command.getViewportY());
         assertEquals(buffer.getViewportWidth(entry), command.getViewportWidth());
@@ -339,7 +382,8 @@ final class CommandBufferTest
     }
 
     /**
-     * The capacity doubles when full and is kept by a clear; entries survive the growth, their blend modes included.
+     * The capacity doubles when full and is kept by a clear; entries survive the growth, their blend modes and normal
+     * maps included.
      */
     @Test
     void testGrowth()
@@ -347,7 +391,7 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 2);
         for (int i = 0; i < 5; i++)
         {
-            buffer.add(i, 0, 0, SIZE, SIZE).layer(-i).blend(MODES[i % MODES.length]);
+            buffer.add(i, 0, 0, SIZE, SIZE).layer(-i).blend(MODES[i % MODES.length]).normalMap(i + 1);
         }
 
         assertEquals(8, buffer.getCapacity());
@@ -357,6 +401,7 @@ final class CommandBufferTest
         for (int i = 0; i < 5; i++)
         {
             assertEquals(MODES[i % MODES.length], buffer.getBlend(i));
+            assertEquals(i + 1, buffer.getNormalMap(i));
         }
 
         buffer.clear();
@@ -391,8 +436,300 @@ final class CommandBufferTest
     }
 
     /**
-     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes and reads included (ADR-0019,
-     * ADR-0196), measured in steady state by {@link AllocationMeasure}.
+     * Effect stages run by ascending layer, then in the order added, each with the viewport current when it was added;
+     * they are not entries, and {@link CommandBuffer#clear()} removes them (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffects()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        assertEquals(0, buffer.getStageCount());
+
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(1);
+        buffer.effect(2, EFFECT);
+        buffer.setViewport(new Viewport(10, 20, 30, 40));
+        buffer.effect(-1, OTHER);
+        buffer.effect(2, OTHER);
+        buffer.resetViewport();
+        buffer.effect(0, EFFECT);
+        buffer.alpha(0.5F);
+
+        assertEquals(1, buffer.size());
+        assertEquals(0.5F, buffer.getAlpha(0));
+        assertEquals(4, buffer.getStageCount());
+        assertStage(buffer, stage, 0, -1, OTHER, new Viewport(10, 20, 30, 40));
+        assertStage(buffer, stage, 1, 0, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertStage(buffer, stage, 2, 2, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertStage(buffer, stage, 3, 2, OTHER, new Viewport(10, 20, 30, 40));
+
+        buffer.clear();
+
+        assertEquals(0, buffer.getStageCount());
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readStage(0, stage));
+    }
+
+    /**
+     * An effect refuses a {@code null}, standard or scaling filter, and the read of a stage a {@code null} holder or a
+     * rank outside the stages; nothing is added then (ADR-0209).
+     */
+    @Test
+    void testEffectsInvalid()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final OutputFilter scaling = new OutputFilter("game:scaling", FilterKind.SCALING);
+        final RenderStage stage = new RenderStage();
+
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, null));
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, OutputFilter.CRT));
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, OutputFilter.NONE));
+        assertThrows(IllegalArgumentException.class, () -> buffer.effect(0, scaling));
+        assertEquals(0, buffer.getStageCount());
+
+        buffer.effect(0, EFFECT);
+
+        assertThrows(IllegalArgumentException.class, () -> buffer.readStage(0, null));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readStage(-1, stage));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readStage(1, stage));
+    }
+
+    /**
+     * The stages grow past their first capacity, keeping their values and their order.
+     */
+    @Test
+    void testEffectsGrowth()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        for (int i = 0; i < 20; i++)
+        {
+            buffer.effect(20 - i, i % 2 == 0 ? EFFECT : OTHER);
+        }
+
+        assertEquals(20, buffer.getStageCount());
+        for (int rank = 0; rank < 20; rank++)
+        {
+            buffer.readStage(rank, stage);
+            assertEquals(rank + 1, stage.getLayer());
+            assertSame(rank % 2 == 0 ? OTHER : EFFECT, stage.getFilter());
+        }
+    }
+
+    /**
+     * Lighting stages run with the effects by ascending layer, then in the order added, each with the viewport current
+     * when it was added, its ambient color and the lights added after it until the next lighting, the alpha bytes
+     * dropped, each light with its height, half its radius unless set; {@link CommandBuffer#clear()} removes them with
+     * their lights (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
+     */
+    @Test
+    void testLightings()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        buffer.setViewport(new Viewport(10, 20, 30, 40));
+        buffer.lighting(2, 0xFF102030);
+        buffer.light(1.5F, -2.5F, 8.0F, 0x80FFC080, 0.0F);
+        buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F).lightHeight(12.5F);
+        buffer.resetViewport();
+        buffer.effect(2, EFFECT);
+        buffer.lighting(1, 0xFFFFFF);
+        buffer.lighting(2, 0x000000);
+        buffer.light(5.0F, 6.0F, 7.0F, 0x0000FF, 1.0F);
+
+        assertEquals(0, buffer.size());
+        assertEquals(4, buffer.getStageCount());
+        assertStage(buffer, stage, 0, 1, null, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertEquals(StageKind.LIGHTING, stage.getKind());
+        assertEquals(0xFFFFFF, stage.getAmbient());
+        assertEquals(0, stage.getLightCount());
+        assertStage(buffer, stage, 1, 2, null, new Viewport(10, 20, 30, 40));
+        assertEquals(StageKind.LIGHTING, stage.getKind());
+        assertEquals(0x102030, stage.getAmbient());
+        assertEquals(2, stage.getLightCount());
+        assertLight(stage, 0, new float[]
+        {
+            1.5F, -2.5F, 8.0F, 0.0F
+        }, 0xFFC080);
+        assertLight(stage, 1, new float[]
+        {
+            3.0F, 4.0F, 0.25F, 2.5F
+        }, 0x00FF00);
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightX(2));
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightY(-1));
+        assertStage(buffer, stage, 2, 2, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertEquals(StageKind.EFFECT, stage.getKind());
+        assertEquals(0, stage.getAmbient());
+        assertEquals(0, stage.getLightCount());
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightRadius(0));
+        assertStage(buffer, stage, 3, 2, null, new Viewport(0, 0, WIDTH, HEIGHT));
+        assertEquals(0, stage.getAmbient());
+        assertLight(stage, 0, new float[]
+        {
+            5.0F, 6.0F, 7.0F, 1.0F
+        }, 0x0000FF);
+
+        buffer.clear();
+
+        assertEquals(0, buffer.getStageCount());
+        assertThrows(IllegalStateException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, 1.0F));
+    }
+
+    /**
+     * Each light is half its radius high until {@link CommandBuffer#lightHeight(float)} sets the height of the last
+     * light, chained after {@link CommandBuffer#light(float, float, float, int, float)}, the last call winning; a height
+     * without a light since the last clear is refused (ADR-0223, REQ-SPRITE-017).
+     */
+    @Test
+    void testLightHeights()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        buffer.lighting(0, 0);
+        buffer.light(1.5F, -2.5F, 8.0F, 0xFFC080, 1.0F);
+        assertSame(buffer, buffer.light(3.0F, 4.0F, 0.25F, 0x00FF00, 2.5F).lightHeight(1.0F).lightHeight(12.5F));
+        buffer.lighting(1, 0);
+        buffer.light(5.0F, 6.0F, 7.0F, 0x0000FF, 1.0F);
+
+        buffer.readStage(0, stage);
+        assertEquals(4.0F, stage.getLightHeight(0));
+        assertEquals(12.5F, stage.getLightHeight(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> stage.getLightHeight(2));
+        buffer.readStage(1, stage);
+        assertEquals(3.5F, stage.getLightHeight(0));
+
+        buffer.clear();
+
+        assertThrows(IllegalStateException.class, () -> buffer.lightHeight(1.0F));
+    }
+
+    /**
+     * A light refuses a radius that is not finite and positive and an intensity that is not finite and not negative,
+     * and a light without a lighting stage since the last clear; nothing is added then. A height that is not finite
+     * and not negative, or without a light, is refused and leaves the light unchanged (ADR-0209, REQ-SPRITE-016,
+     * REQ-SPRITE-017).
+     */
+    @Test
+    void testLightsInvalid()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        buffer.effect(0, EFFECT);
+
+        assertThrows(IllegalStateException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, 1.0F));
+
+        buffer.lighting(0, 0);
+        for (final float radius : new float[]
+        {
+            0.0F, -1.0F, Float.NaN, Float.POSITIVE_INFINITY
+        })
+        {
+            assertThrows(IllegalArgumentException.class, () -> buffer.light(0.0F, 0.0F, radius, 0, 1.0F));
+        }
+        for (final float intensity : new float[]
+        {
+            -0.5F, Float.NaN, Float.POSITIVE_INFINITY
+        })
+        {
+            assertThrows(IllegalArgumentException.class, () -> buffer.light(0.0F, 0.0F, 1.0F, 0, intensity));
+        }
+        assertThrows(IllegalStateException.class, () -> buffer.lightHeight(1.0F));
+        buffer.readStage(1, stage);
+        assertEquals(StageKind.LIGHTING, stage.getKind());
+        assertNull(stage.getFilter());
+        assertEquals(0, stage.getLightCount());
+
+        buffer.light(0.0F, 0.0F, 3.0F, 0, 1.0F).lightHeight(0.0F);
+        for (final float height : new float[]
+        {
+            -0.5F, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY
+        })
+        {
+            assertThrows(IllegalArgumentException.class, () -> buffer.lightHeight(height));
+        }
+        buffer.readStage(1, stage);
+        assertEquals(0.0F, stage.getLightHeight(0));
+    }
+
+    /**
+     * The lights grow past their first capacity, keeping their values and their stages.
+     */
+    @Test
+    void testLightsGrowth()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        for (int i = 0; i < 6; i++)
+        {
+            buffer.lighting(i, i);
+            for (int light = 0; light <= i; light++)
+            {
+                buffer.light((float) i, (float) light, 1.0F + light, i << 8 | light, 0.5F).lightHeight(light * 3.0F);
+            }
+        }
+
+        for (int rank = 0; rank < 6; rank++)
+        {
+            buffer.readStage(rank, stage);
+            assertEquals(rank, stage.getAmbient());
+            assertEquals(rank + 1, stage.getLightCount());
+            for (int light = 0; light <= rank; light++)
+            {
+                assertLight(stage, light, new float[]
+                {
+                    rank, light, 1.0F + light, 0.5F
+                }, rank << 8 | light);
+                assertEquals(light * 3.0F, stage.getLightHeight(light));
+            }
+        }
+    }
+
+    /**
+     * Checks a light of the stage read.
+     *
+     * @param stage The stage.
+     * @param light The light.
+     * @param values The expected position, radius and intensity.
+     * @param color The expected color.
+     */
+    private static void assertLight(RenderStage stage, int light, float[] values, int color)
+    {
+        assertArrayEquals(values, new float[]
+        {
+            stage.getLightX(light), stage.getLightY(light), stage.getLightRadius(light), stage.getLightIntensity(light)
+        });
+        assertEquals(color, stage.getLightColor(light));
+    }
+
+    /**
+     * Checks a stage.
+     *
+     * @param buffer The buffer.
+     * @param stage The holder.
+     * @param rank The rank of the stage in running order.
+     * @param layer The expected layer.
+     * @param filter The expected filter.
+     * @param viewport The expected viewport.
+     */
+    private static void assertStage(CommandBuffer buffer,
+                                    RenderStage stage,
+                                    int rank,
+                                    int layer,
+                                    OutputFilter filter,
+                                    Viewport viewport)
+    {
+        buffer.readStage(rank, stage);
+        assertEquals(layer, stage.getLayer());
+        assertSame(filter, stage.getFilter());
+        assertEquals(viewport,
+                     new Viewport(stage.getViewportX(),
+                                  stage.getViewportY(),
+                                  stage.getViewportWidth(),
+                                  stage.getViewportHeight()));
+    }
+
+    /**
+     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes, stages, lights and reads
+     * included (ADR-0019, ADR-0196, ADR-0209), measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
@@ -400,10 +737,11 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
         final Viewport viewport = new Viewport(0, 0, 160, 120);
         final RenderCommand command = new RenderCommand();
+        final RenderStage stage = new RenderStage();
         final long[] checksum = new long[1];
-        frames(buffer, viewport, command);
+        frames(buffer, viewport, command, stage);
 
-        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(buffer, viewport, command),
+        final long allocated = AllocationMeasure.steadyState(() -> checksum[0] = frames(buffer, viewport, command, stage),
                                                              ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
@@ -416,9 +754,10 @@ final class CommandBufferTest
      * @param buffer The buffer.
      * @param viewport The viewport set in the middle of each frame.
      * @param command The holder each entry is read into.
+     * @param stage The holder each stage is read into.
      * @return A checksum of what was read.
      */
-    private static long frames(CommandBuffer buffer, Viewport viewport, RenderCommand command)
+    private static long frames(CommandBuffer buffer, Viewport viewport, RenderCommand command, RenderStage stage)
     {
         long checksum = 0L;
         for (int frame = 0; frame < 1000; frame++)
@@ -433,14 +772,32 @@ final class CommandBufferTest
                 buffer.add(i, 0, 0, SIZE, SIZE)
                       .position((float) i, (float) frame)
                       .layer(63 - i)
-                      .blend(MODES[i % MODES.length]);
+                      .blend(MODES[i % MODES.length])
+                      .normalMap(i);
+                if (i % 8 == 0)
+                {
+                    buffer.effect(63 - i, EFFECT);
+                    buffer.lighting(63 - i, i);
+                    buffer.light((float) i, 1.0F, 2.0F, i, 1.0F).lightHeight(3.0F);
+                }
+            }
+            for (int rank = 0; rank < buffer.getStageCount(); rank++)
+            {
+                buffer.readStage(rank, stage);
+                checksum += stage.getLayer() + stage.getViewportWidth() + stage.getLightCount();
+                for (int light = 0; light < stage.getLightCount(); light++)
+                {
+                    checksum += stage.getLightColor(light) + (long) stage.getLightRadius(light)
+                                + (long) stage.getLightHeight(light);
+                }
             }
             for (int rank = 0; rank < buffer.size(); rank++)
             {
                 final int entry = buffer.getEntry(rank);
                 checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry) + buffer.getBlend(entry).ordinal();
                 buffer.read(rank, command);
-                checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal();
+                checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal()
+                            + command.getNormalMap();
             }
         }
         return checksum;

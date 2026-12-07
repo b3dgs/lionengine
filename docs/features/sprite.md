@@ -115,3 +115,13 @@ Pixels for images, positions and pivots; degrees for rotation; `float` only insi
 - [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002).
 - [x] No forbidden coupling (REQ-CORE-005).
 - [x] Android/DEX compatibility verified.
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 90
+phase: 2
+modules: `graphics`
+requirements: REQ-SPRITE-*
+batches: 7
+done: 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111), 6 (2026-12-01, ADR-0136), 7 (2026-12-01, ADR-0142)
+remaining: none; `REQ-SPRITE-004` parity on OpenGL and Android done with [`android-frontend.md`](android-frontend.md) batch 5 (ADR-0144)
+-->

@@ -67,12 +67,12 @@ final class EffectsTest
     {
         assertEquals(0, active());
         effects.add(Effects.SLASH, 1.5, 2.5, ANGLE);
-        effects.add(Effects.BLOOD, 3.0, 4.0, 0.0);
+        effects.add(Effects.BURN, 3.0, 4.0, 0.0);
 
         assertTrue(effects.isActive(0));
         assertTrue(effects.isActive(1));
         assertEquals(Effects.SLASH, effects.getType(0));
-        assertEquals(Effects.BLOOD, effects.getType(1));
+        assertEquals(Effects.BURN, effects.getType(1));
         assertEquals(1.5, effects.getX(0), DELTA);
         assertEquals(2.5, effects.getY(0), DELTA);
         assertEquals(ANGLE, effects.getAngle(0), DELTA);
@@ -89,12 +89,12 @@ final class EffectsTest
     }
 
     /**
-     * A bone effect lasts as long as a blood one, and the age of an effect that ended no longer moves.
+     * A burn effect lasts as long as its animation, and the age of an effect that ended no longer moves.
      */
     @Test
     void testDurations()
     {
-        effects.add(Effects.BONES, 0.0, 0.0, 0.0);
+        effects.add(Effects.BURN, 0.0, 0.0, 0.0);
         effects.update(0.25);
         assertTrue(effects.isActive(0));
         effects.update(0.05);
@@ -112,15 +112,15 @@ final class EffectsTest
     {
         for (int i = 0; i < Effects.COUNT; i++)
         {
-            effects.add(Effects.BLOOD, i, 0.0, 0.0);
+            effects.add(Effects.BURN, i, 0.0, 0.0);
         }
         assertEquals(Effects.COUNT, active());
 
-        effects.add(Effects.BONES, -1.0, 0.0, 0.0);
+        effects.add(Effects.SLASH, -1.0, 0.0, 0.0);
 
         assertEquals(Effects.COUNT, active());
         assertEquals(-1.0, effects.getX(0), DELTA);
-        assertEquals(Effects.BONES, effects.getType(0));
+        assertEquals(Effects.SLASH, effects.getType(0));
         assertEquals(1.0, effects.getX(1), DELTA);
     }
 
@@ -135,7 +135,7 @@ final class EffectsTest
         effects.clear();
         assertEquals(0, active());
 
-        effects.add(Effects.BLOOD, 5.0, 5.0, 0.0);
+        effects.add(Effects.BURN, 5.0, 5.0, 0.0);
 
         assertTrue(effects.isActive(0));
         assertEquals(5.0, effects.getX(0), DELTA);

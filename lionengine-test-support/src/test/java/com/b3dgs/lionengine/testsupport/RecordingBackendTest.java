@@ -30,10 +30,12 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
@@ -64,6 +66,15 @@ final class RecordingBackendTest extends RenderBackendContract
     }
 
     /**
+     * The recording backend draws nothing: it keeps the default draw calls, {@code -1} (ADR-0215).
+     */
+    @Override
+    protected boolean isCounted()
+    {
+        return false;
+    }
+
+    /**
      * Each presentation records a frame with the commands in presentation order and every value.
      */
     @Test
@@ -82,7 +93,8 @@ final class RecordingBackendTest extends RenderBackendContract
                 .pivot(1.5F, 2.5F)
                 .tint(0x80FF00FF)
                 .alpha(0.5F)
-                .blend(BlendMode.ADDITIVE);
+                .blend(BlendMode.ADDITIVE)
+                .normalMap(3);
         backend.present(commands);
         commands.clear();
         backend.present(commands);
@@ -93,14 +105,16 @@ final class RecordingBackendTest extends RenderBackendContract
         assertEquals(2, frame.size());
         assertEquals(1, frame.get(1).getTexture());
         assertEquals(BlendMode.NORMAL, frame.get(1).getBlend());
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, frame.get(1).getNormalMap());
         assertEquals(new Viewport(0, 0, WIDTH, HEIGHT), frame.get(1).getViewport());
 
         final RecordedCommand command = frame.get(0);
         assertEquals(2, command.getTexture());
-        assertEquals(1, command.getSourceX());
-        assertEquals(2, command.getSourceY());
-        assertEquals(3, command.getSourceWidth());
-        assertEquals(4, command.getSourceHeight());
+        assertEquals(List.of(1, 2, 3, 4),
+                     List.of(command.getSourceX(),
+                             command.getSourceY(),
+                             command.getSourceWidth(),
+                             command.getSourceHeight()));
         assertEquals(5.0F, command.getX());
         assertEquals(6.0F, command.getY());
         assertEquals(-1.0F, command.getScaleX());
@@ -112,6 +126,7 @@ final class RecordingBackendTest extends RenderBackendContract
         assertEquals(0.5F, command.getAlpha());
         assertEquals(0, command.getLayer());
         assertEquals(BlendMode.ADDITIVE, command.getBlend());
+        assertEquals(3, command.getNormalMap());
         assertEquals(new Viewport(10, 20, 30, 40), command.getViewport());
         assertThrows(UnsupportedOperationException.class, () -> frame.add(command));
     }
@@ -175,6 +190,71 @@ final class RecordingBackendTest extends RenderBackendContract
         }, backend.getPixels(shapes.getTexture()));
         shapes.close();
         assertFalse(backend.isAlive(shapes.getTexture()));
+    }
+
+    /**
+     * Each frame records its stages in running order, with their layers, filters and viewports; a frame without
+     * stage records none (ADR-0209).
+     */
+    @Test
+    void testStages()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final OutputFilter blur = new OutputFilter("game:blur", FilterKind.POST);
+        final OutputFilter wave = new OutputFilter("game:wave", FilterKind.POST);
+        commands.effect(2, blur);
+        commands.setViewport(new Viewport(1, 2, 3, 4));
+        commands.effect(-1, wave);
+
+        backend.present(commands);
+        commands.clear();
+        backend.present(commands);
+
+        assertEquals(List.of(new RecordedStage(-1, StageKind.EFFECT, wave, new Viewport(1, 2, 3, 4), 0, List.of()),
+                             new RecordedStage(2,
+                                               StageKind.EFFECT,
+                                               blur,
+                                               new Viewport(0, 0, WIDTH, HEIGHT),
+                                               0,
+                                               List.of())),
+                     backend.getStages(0));
+        assertEquals(List.of(), backend.getStages(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getStages(2));
+    }
+
+    /**
+     * Each lighting stage records its ambient color, its viewport and its lights in the order added, mixed with the
+     * effects of its layer in the order added, with their heights, half their radius by default; the alpha bytes of the
+     * colors are dropped (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
+     */
+    @Test
+    void testLightings()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final OutputFilter blur = new OutputFilter("game:blur", FilterKind.POST);
+        commands.setViewport(new Viewport(1, 2, 3, 4));
+        commands.lighting(1, 0xFF203040);
+        commands.light(1.5F, 2.5F, 8.0F, 0x80FFC080, 1.5F);
+        commands.light(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F).lightHeight(5.0F);
+        commands.resetViewport();
+        commands.effect(1, blur);
+        commands.lighting(0, 0xFFFFFF);
+
+        backend.present(commands);
+
+        final Viewport frame = new Viewport(0, 0, WIDTH, HEIGHT);
+        assertEquals(List.of(new RecordedStage(0, StageKind.LIGHTING, null, frame, 0xFFFFFF, List.of()),
+                             new RecordedStage(1,
+                                               StageKind.LIGHTING,
+                                               null,
+                                               new Viewport(1, 2, 3, 4),
+                                               0x203040,
+                                               List.of(new RecordedLight(1.5F, 2.5F, 8.0F, 0xFFC080, 1.5F, 4.0F),
+                                                       new RecordedLight(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F, 5.0F))),
+                             new RecordedStage(1, StageKind.EFFECT, blur, frame, 0, List.of())),
+                     backend.getStages(0));
     }
 
     /**

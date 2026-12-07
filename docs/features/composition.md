@@ -118,3 +118,13 @@ Batch 5 (2026-12-02, [ADR-0153](../decisions/0153-showcase-on-the-game-wiring-an
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [x] No forbidden coupling.
 - [x] Android/DEX compatibility verified (the android CI job: lint `NewApi`, the showcase APKs and `ShowcaseActivityTest` on API 21).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 180
+phase: 3
+modules: `composition`; `platform-api` and the platforms for the lifecycle listener
+requirements: REQ-PLATFORM-002, REQ-SCENE-001, REQ-CAM-004, REQ-MP-001, REQ-MAP-005, REQ-MAP-008
+batches: 5
+done: 1 (2026-12-02, ADR-0147), 2 (2026-12-02, ADR-0149), 3 (2026-12-02, ADR-0150), 4 (2026-12-02, ADR-0151), 5 (2026-12-02, ADR-0153)
+remaining: none
+-->

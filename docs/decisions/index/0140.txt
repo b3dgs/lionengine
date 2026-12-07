@@ -1,0 +1,2 @@
+index: - [`ADR-0140`](0140-class-path-resource-provider.md) — `ClassPathProvider` in `resources`: a read-only provider over a class loader and a root folder, so a packaged desktop game lists no file (`OQ-181`, desktop part).
+resolution: | [ADR-0140](decisions/0140-class-path-resource-provider.md) class-path resource provider | OQ-181 (desktop part) | — | owner answer of 2026-12-01 |

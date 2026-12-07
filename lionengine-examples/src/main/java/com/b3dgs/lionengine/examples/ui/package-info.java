@@ -15,7 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Examples of the {@code ui} module: a title menu with an options page, played by a script of directions,
- * {@code confirm} and {@code back}, as a game fills the input of the interface from its keys or a gamepad.
+ * Examples of the {@code ui} module: a title menu with an options page, an options page of value widgets and a load
+ * page of save slots in a list, played by a script of directions, {@code confirm}, {@code back} and the pointer, as a
+ * game fills the input of the interface from its keys, a gamepad, a mouse or a finger.
  */
 package com.b3dgs.lionengine.examples.ui;

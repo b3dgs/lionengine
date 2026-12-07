@@ -1,0 +1,12 @@
+| REQ-LOOP-001 | Must | VALIDATED | ADR-0017 | — | `LoopDriverContract` (core test JAR), bound by `GameLoopContractTest` and `ManualLoopDriverTest` | verified by tests |
+| REQ-LOOP-002 | Must | VALIDATED | ADR-0017, ADR-0018 | — | `LoopDriverContract` run on two implementations (`GameLoop`, `ManualLoopDriver`) | verified by tests |
+| REQ-LOOP-003 | Should | VALIDATED | ADR-0017 | — | `GameLoopTest` (call order: inbox, updates, render) | verified by tests |
+| REQ-LOOP-004 | Must | VALIDATED | ADR-0001, ADR-0017 | — | `GameLoopTest.testIndependentOfCadence` | verified by tests |
+| REQ-LOOP-005 | Must | VALIDATED | ADR-0001, ADR-0017 | — | `GameLoopTest` (several updates, one render; `alpha` given to the render) | partial: extrapolation itself is presentation code of the traits batch |
+| REQ-LOOP-006 | Must | VALIDATED | ADR-0001, ADR-0017 | — | by design: the render receives `alpha` only and never feeds the simulation | partial: the state-level test comes with `Transformable` |
+| REQ-LOOP-007 | Must | VALIDATED | ADR-0017 | — | `GameLoopTest` (exact update counts, `alpha` bounds, cadence independence), `GameLoopExampleTest` | verified by tests |
+| REQ-LOOP-008 | Must | VALIDATED | ADR-0017, ADR-0031 | — | `GameLoopTest.testLagCap`, `LoopConfigTest` | verified by tests |
+| REQ-LOOP-009 | Must | VALIDATED | ADR-0017 | — | `GameLoopTest.testPauseResume`, `testTimeScale` | verified by tests |
+| REQ-LOOP-010 | Must | VALIDATED | ADR-0017, ADR-0018, ADR-0077 | — | `GameLoopTest` (update, render and listener failures, stop during an iteration), `GameLoopInboxTest.testEventFailure`, `LoopDriverContract`; ECS: `WorldSystemTest.testSystemExceptionPropagates`, `WorldEventTest.testListenerExceptionFailsWorld` (the exception propagates out of `world.update` and `flush`, the world refuses later changes) | verified by tests |
+| REQ-LOOP-011 | Must | VALIDATED | ADR-0031 | — | `GameLoopTest.testNoDrift` (10^6 steps), `testRemainderCarried`, `LoopConfigTest` (ranges), lag counters and listener | verified by tests |
+| REQ-LOOP-012 | Should | VALIDATED | ADR-0031 | — | `GameLoopTest.testSnapping`, `testSnappingDisabled`, unscaled delta during pause and at time scale 0.25 | verified by tests |

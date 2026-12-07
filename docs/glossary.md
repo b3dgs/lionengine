@@ -18,6 +18,7 @@
 | Blend mode | How a render command entry is combined with the frame under it (`BlendMode`): `NORMAL` draws it over the frame, `ADDITIVE` adds its light, `MULTIPLY` darkens the frame by its color; `NORMAL` by default, the drawing order unchanged (ADR-0196). |
 | Camera | Headless view onto the world: view rectangle in world units, zoom, translation, follow, smoothing and shake (ADR-0010). |
 | Capability | A feature a platform may or may not provide (gamepad, shaders, audio...), found by a typed optional lookup rather than assumed (ADR-0020). |
+| Collision role | What an object does to the movers in the push-out of `CollisionSystem` (`CollisionRole`): `NONE`, detection only, the default; `SOLID`, it blocks them from every side, carries its riders and pushes the movers in its way; `PLATFORM`, a one-way solid that blocks only from above; `PUSHABLE`, a mover that the movers of role `NONE` push on X and stand on, like a crate (ADR-0210). A mover is a non-trigger object of role `NONE` or `PUSHABLE` with a `Movable`. |
 | Color matrix | 4 by 5 matrix over red, green, blue and alpha plus offsets (`ColorMatrix`), as Android `ColorMatrix`: the grading part of a color transform, baked on the CPU (ADR-0056). |
 | Color transform | Backend-independent description of a sprite's colors (`ColorTransform`): color mapping, grading, mask (silhouette fill), tint and alpha, in that order; tint and alpha per frame when the backend supports them, the rest baked once and cached (ADR-0003, ADR-0056, ADR-0057). |
 | Command (network) | A game-defined reliable message from a client expressing an order (for example an RTS move order), validated and applied by the server (ADR-0038). |
@@ -30,9 +31,11 @@
 | Coyote time | The short time, default 0.1 s, during which `JumpSystem` still accepts a jump after the last step an object was seen grounded, for example just after walking off a ledge; counted down by the step in `Jumpable.getCoyoteRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
 | Custom filter | An output filter supplied by a game: `CustomFilter` of `render-api`, with its `OutputFilter` id and `FilterKind` (scaling or post), a fragment shader `ResourceKey`, with an optional vertex shader, and/or a `CpuFilter`, and its parameters (`FilterParameter`), or passes (`FilterPass`), registered explicitly on the render backend (ADR-0033, ADR-0047, ADR-0131, ADR-0135). |
 | D8 / R8 | Android tools that convert Java bytecode to DEX (D8) and shrink/optimize it (R8). |
+| Debug overlay | The panel of the `debug` module drawn last on the logical frame of a game in development (`DebugOverlay`): frame rate and times, a graph of the last frames against the frame budget, entries and draw calls, heap and allocation per frame, the last log lines; shown and hidden by the game (ADR-0215). |
 | Definition file | A JSON data file declaring `"format"` and `"version"` (sprite sheet, tileset, object definition), read by the strict reader of `core` (ADR-0028, ADR-0032). |
 | DEX | Dalvik Executable: the bytecode format run by Android. |
 | Display mode | A combination of width and height in pixels, refresh rate in Hz and color depth in bits supported by a display; `0` means unknown or multiple (ADR-0002, ADR-0022). |
+| Draw call | One drawing order a render backend gives for the entries of a frame (`RenderBackend.getDrawCalls()`): one `glDrawElements` per batch of quads on OpenGL, one per entry on the CPU renderer, `-1` when the backend does not count (ADR-0215). |
 | ECS | Entity-Component-System: model that stores entities as sets of components processed by systems; the single object model of the engine (ADR-0021). |
 | Edge (input) | `pressed` or `released` transition of a digital action, seen by exactly one update step (ADR-0035). |
 | Effective result | Immutable value reporting, per field, the requested and the actually applied value of a display or filter request, with a `degraded` flag and a reason (ADR-0006). |
@@ -64,6 +67,7 @@
 | Lag cap | Maximum real time added to the accumulator in one iteration (default 0.25 s); the excess is dropped and reported (ADR-0017, ADR-0031). |
 | Layer and mask (collision) | Two objects collide only if each one's mask includes the other's layer (ADR-0030); both are `int` bit sets, one bit per layer, 32 layers (ADR-0082). |
 | Libretro shader, preset | A shader file of the libretro GLSL format, both stages in one file under `VERTEX` and `FRAGMENT`, with `#pragma parameter` lines, and a `.glslp` preset listing its passes; loaded as a custom filter by `LibretroShaders` of `render-libretro`. The engine ships none; a game records the license of each it uses (ADR-0023, ADR-0135). |
+| Log console | A log sink of the `debug` module (`LogConsole`) placed in front of the sink of a log: it keeps the last lines for the debug overlay and gives every message to the next sink (ADR-0215). |
 | Logical resolution | Resolution in pixels of the frame the game renders, independent of the output display mode. |
 | Long sound | Music or ambient sound, streamed by default, released when no longer needed (ADR-0004, ADR-0027). |
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |
@@ -81,6 +85,8 @@
 | Provider | A resource source implementation (filesystem, archive, memory, Android assets, class path, stream), searched in a configured order (ADR-0032). |
 | Proxy | On a client, a replicated object whose state comes only from snapshots; carries `NetProxy` and is never simulated locally (ADR-0038). |
 | Query | Cached view of the objects having all of a set of trait types and none of an exclusion set (ADR-0011). |
+| Ray cast | The first contact of a segment, from an origin along a displacement, with a shape (`Ray`, into a `RayHit`: the fraction of the segment, the point, the normal out of the shape met), or with the nearest shape of a `ShapeQuery` (`RayCaster`); touching a shape along its edge is not a contact, as for the strict overlap (ADR-0210). |
+| Rider (collision) | A mover whose box at its previous position stood on a moving solid or platform object at its previous position (its bottom at the top within `1e-6` m, overlapping it on X): the object carries it by its displacement, one carrier per step, the first in ascending ID (ADR-0210). |
 | Registry | Explicit instance mapping ids `namespace:name` to factories, used to create data-driven types without reflection (ADR-0020, ADR-0032). |
 | Reliable-ordered channel | Messages delivered once and in order over UDP by resending until acknowledged (ADR-0039). |
 | Repeat (held direction) | The moves of a direction held on an interface screen: one on the step it is first held, then one at the repeat delay (0.4 s) and one at each repeat interval (0.1 s) after it, counted in the seconds given to the updates; the last direction pressed wins (ADR-0198, ADR-0201). |
@@ -98,6 +104,7 @@
 | Seam (cross-module contract) | A contract defined in one module and implemented or used by another; listed per module in `architecture/interfaces.md` (ADR-0049). |
 | Session | A network server or client connection set with its players, chat and messages (module `network`, ADR-0039). |
 | Shapes | `Shapes` of `render-api`: draws lines, rectangles and circles, outlined or filled, as render command entries of one white pixel it owns, tinted with its color; a shape covers the pixels whose center is inside it (ADR-0197). |
+| Sound emitter | `SoundEmitter` of `audio-api`: the pan, the pitch and the optional position in meters of a game object that makes sounds; the voices played through it follow its changes, and a positional one takes its pan and a distance factor of its gain from the listener of the `Audio` (ADR-0213). |
 | Short sound | Low-latency sound effect of at most 10 s, cached for heavy reuse; played individually and stopped (ADR-0004, ADR-0033). |
 | Simulation step | Fixed duration, in seconds, by which the simulation advances in one update (default 1/60 s, ADR-0017). |
 | Slot (system) | `int` giving a system's place in the update order, lower first (ADR-0030, ADR-0034). |
@@ -110,6 +117,7 @@
 | Sheet group | Sprite sheets held under ids unique in the group (`SheetGroup`), acquired and released together; reference-counted through its handles, the last release frees every image (ADR-0026, REQ-SHEET-002). |
 | Stack (item) | An item whose definition has a maximum stack above 1, holding a count of identical items; two items stack when they share the same definition object (ADR-0170, ADR-0172). |
 | Standard pipeline | The standard systems in their fixed slot order within one step, `Jump` (1000), `Gravity` (2000), `Movement` (3000), `Collision` (4000), `Lifetime` (5000), after the previous-position capture, with game systems in the ranges between them and the flush at the end (REQ-STD-008, ADR-0034, ADR-0085). |
+| Sweep (collision) | The first contact of a box or a circle moved along a displacement with another box or circle (`Ray.sweepBox`, `Ray.sweepCircle`): the fraction of the move and the center of the moving shape at the contact, so that a fast object cannot cross a thin shape between two steps (ADR-0210). A swept object (`Collidable.setSwept`) is moved by the tile push-out along its sweep and keeps the pairs it crossed during the step. |
 | System | In ECS, logic that processes the objects of a query during the update phase, in slot order. |
 | Template color mapping | Static transform mapping exact key colors to target colors (`ColorMapping`), producing a cached color variant of one sprite (e.g. team colors); the first part of a color transform, read from the `templates` of a sheet definition (ADR-0026, ADR-0057). |
 | Test JAR | The published test sources of a module (Maven classifier `tests`): the fakes and abstract contract suites of its contracts, used in test scope by the modules that depend on it (ADR-0045). |
@@ -130,6 +138,6 @@
 | View transform | Per-frame immutable value (`scale`, `offsetX`, `offsetY`) converting world meters to logical-frame pixels (ADR-0029, ADR-0034). |
 | Viewport | Rectangle of the logical frame, in pixels, in which a view is presented; it clips and offsets render commands (ADR-0021, ADR-0031). |
 | Viewport culling | Drawing only the tiles that intersect the viewport rectangle (plus a margin). |
-| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, lists later (ADR-0198, ADR-0201, ADR-0207). |
+| Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0216). |
 | Worker task | `WorkerTask` of `core`: one unit of read-and-decode work run by the platform's `WorkerPool`; it reports back through the inbox (ADR-0019, ADR-0040). |
 | World | Container owning the objects, traits, queries, systems, flush and seeded random source; hosted by `ecs` (ADR-0021). |

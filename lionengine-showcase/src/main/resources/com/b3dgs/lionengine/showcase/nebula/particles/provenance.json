@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "written by hand",
+  "model": "none: a definition file of numbers, no generative image or audio model, no third-party material; the file was written with an AI coding agent",
+  "date": "2026-12-07",
+  "comment": "Particle definition of the additive sparks of a bolt hit in the Star Moth showcase game (ADR-0211, ADR-0214)."
+}

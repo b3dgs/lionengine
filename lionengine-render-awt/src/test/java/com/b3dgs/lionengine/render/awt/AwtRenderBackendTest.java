@@ -219,6 +219,25 @@ final class AwtRenderBackendTest
     }
 
     /**
+     * A CPU backend counts one draw call per entry whose texture is alive (ADR-0215).
+     */
+    @Test
+    void testDrawCalls()
+    {
+        final int texture = textures.create(2, 2, fill(2, 2, GREEN));
+        commands.add(texture, 0, 0, 2, 2);
+        commands.add(texture, 0, 0, 2, 2).position(4.0F, 0.0F);
+        commands.add(textures.create(2, 2, fill(2, 2, RED)), 0, 0, 2, 2).layer(1);
+        final int released = textures.create(1, 1, fill(1, 1, RED));
+        textures.release(released);
+        commands.add(released, 0, 0, 1, 1);
+
+        backend.present(commands);
+
+        assertEquals(3, backend.getDrawCalls());
+    }
+
+    /**
      * An entry is offset by its viewport and clipped to it.
      */
     @Test

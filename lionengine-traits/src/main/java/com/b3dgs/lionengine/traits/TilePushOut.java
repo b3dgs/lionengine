@@ -21,12 +21,14 @@ import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The tile push-out of {@link CollisionSystem}: moves the objects out of the solid shapes of a {@link ShapeQuery}, one
  * axis after the other, lands the falling objects on the one-way platforms of another one, and writes their grounded
- * flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0132).
+ * flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, REQ-STD-015, REQ-STD-016, ADR-0028, ADR-0030, decisions 6 and 7,
+ * ADR-0083, ADR-0132, ADR-0210).
  *
  * <p>
  * For each non-trigger object of its query (a {@link Transformable}, a {@link Collidable} and a {@link Movable}, none
@@ -55,6 +57,41 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * in the next X pass. The shapes are found by the strict overlap of {@link Box#overlaps(Box)}: a box resting on a floor
  * touches it and does not overlap it, so a grounded object is the one gravity moved down into the floor during the
  * step.
+ * </p>
+ *
+ * <p>
+ * A swept object ({@link Collidable#isSwept()}) whose box at its previous position overlaps no solid shape is moved
+ * along its path instead of the two passes (ADR-0210): its box is swept from its previous position along its
+ * displacement by a {@link TileSweep}; at the first contact it is put touching the shape on the axis of the normal
+ * (never overlapping it, as above), its velocity component into the shape is set to {@code 0}, the contact is reported
+ * with the side of the normal (a contact below grounds it), and the rest of its displacement on the other axis is swept
+ * again from there, so it slides along the shape; at most two contacts, one per axis. With no contact its position is
+ * left as is. A swept object overlapping a solid shape at its previous position is resolved by the two passes.
+ * </p>
+ *
+ * <p>
+ * Solid and platform objects (ADR-0210): the objects of role {@link CollisionRole#SOLID} or {@link
+ * CollisionRole#PLATFORM} are not pushed; first, {@link SolidPass} carries and pushes the movers (the non-trigger
+ * objects of role {@link CollisionRole#NONE}) by the moving ones. Then each mover, in ascending ID, is resolved as
+ * above, the solid objects that block it counting as solid shapes (on X, its carrier excepted) and the platform objects
+ * as platforms (its carrier, or those whose top at the previous position is at or under its previous bottom). The
+ * vertical displacement of a carried mover is measured from its previous Y plus the vertical displacement of its
+ * carrier, so it lands on it; its horizontal one from its previous X, so a wall stops it. A mover pushed or carried
+ * during the step meets in its vertical pass only the shapes on the side it moves toward from that reference, and is
+ * reported crushed if it still overlaps a solid tile or a solid object other than its carrier. A mover lifted by an
+ * object is grounded. Without solid, platform and pushable objects, the movers are resolved in the order of the query.
+ * </p>
+ *
+ * <p>
+ * Pushable objects (REQ-STD-017, ADR-0210): the objects of role {@link CollisionRole#PUSHABLE} are movers resolved
+ * first, in ascending ID, the other pushables counting as solid objects; then they block the other movers as solid
+ * objects at their current positions. In the X pass of a mover of role {@link CollisionRole#NONE}, each pushable its
+ * box overlaps and that was beyond the side of its box at its previous position that it moves toward (within {@value
+ * SolidPass#TOLERANCE} m) is first put against its box, then pushed back out of the solid shapes, the solid objects,
+ * the other pushables and the other movers of role {@link CollisionRole#NONE} it overlaps there (ADR-0220: a mover
+ * resolved at its current position, another one at its current X and its vertical reference), never behind its
+ * position; the mover is then resolved against what still blocks it, and reported touching the first pushable put
+ * against it if nothing does.
  * </p>
  *
  * <p>
@@ -94,8 +131,16 @@ final class TilePushOut
     private ShapeQuery platforms;
     /** The platforms found by the last query. */
     private int platformCount;
+    /** The solid shapes found by the last {@link #findX(int, long, double, double, double, Collidable)}. */
+    private int tileCount;
     /** The shape reported to the listeners. */
     private final Box contact = new Box();
+    /** The box of a mover that may stop a pushable. */
+    private final Box blocker = new Box();
+    /** The sweep of the swept objects. */
+    private final TileSweep sweep = new TileSweep();
+    /** The solid and platform objects. */
+    private final SolidPass solidPass;
     /** The tile contact listeners, in registration order, replaced on each change. */
     private TileContactListener[] listeners = NO_LISTENERS;
 
@@ -108,16 +153,19 @@ final class TilePushOut
      * @param movables The storage of {@link Movable#TYPE} in the world.
      * @param jumpables The storage of {@link Jumpable#TYPE} in the world.
      * @param excluded The storages of the excluded trait types in the world, not kept.
+     * @param cellSize The cell size of the grids of the solid and platform objects, in meters, positive and finite.
      * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null} or an
-     *             included storage, or a storage belongs to another world.
+     *             included storage, a storage belongs to another world, or the cell size is not positive and finite.
      */
     TilePushOut(World world,
                 TraitStorage<Transformable> transformables,
                 TraitStorage<Collidable> collidables,
                 TraitStorage<Movable> movables,
                 TraitStorage<Jumpable> jumpables,
-                TraitStorage<?>[] excluded)
+                TraitStorage<?>[] excluded,
+                double cellSize)
     {
+        solidPass = new SolidPass(cellSize);
         MovementSystem.check(world, movables, "Movable");
         MovementSystem.check(world, jumpables, "Jumpable");
         this.jumpables = jumpables;
@@ -182,92 +230,515 @@ final class TilePushOut
     }
 
     /**
-     * Pushes every non-trigger object out of the solid shapes, lands it on the platforms and writes its grounded flag;
-     * does nothing without shapes and platforms.
+     * Carries and pushes the movers by the moving solid and platform objects, then pushes every mover out of the solid
+     * shapes and objects, lands it on the platforms, writes its grounded flag and reports it if crushed; does nothing
+     * without shapes, platforms and solid or platform objects.
      *
-     * @throws IllegalArgumentException If the position of a pushed object is not finite.
+     * @param colliding The colliding objects, among which the solid and platform objects are.
+     * @param collidingTransformables The transformables of the colliding objects.
+     * @param collidingCollidables The collidables of the colliding objects.
+     * @throws IllegalArgumentException If the position of a pushed object or of a solid object is not finite.
      */
-    void update()
+    void update(Query colliding,
+                TraitReader<Transformable> collidingTransformables,
+                TraitReader<Collidable> collidingCollidables)
     {
-        if (tiles == null && platforms == null)
+        final boolean objects = solidPass.prepare(colliding,
+                                                  collidingTransformables,
+                                                  collidingCollidables,
+                                                  pushed,
+                                                  transformables,
+                                                  collidables);
+        if (tiles == null && platforms == null && !objects)
         {
             return;
         }
+        solidPass.move(pushed, transformables, collidables);
         final int count = pushed.getCount();
-        for (int i = 0; i < count; i++)
+        for (int rank = 0; rank < count; rank++)
         {
-            final Collidable collidable = collidables.get(i);
-            if (!collidable.isTrigger())
+            final int position = solidPass.getPosition(rank);
+            final Collidable collidable = collidables.get(position);
+            if (SolidPass.isMover(collidable))
             {
-                final long id = pushed.getId(i);
-                final Transformable transformable = transformables.get(i);
-                final Movable movable = movables.get(i);
-                pushX(id, transformable, collidable, movable);
-                final boolean grounded = pushY(id, transformable, collidable, movable);
-                if (jumpables.has(id))
-                {
-                    jumpables.get(id).setGrounded(grounded);
-                }
+                resolve(position, collidable);
             }
         }
     }
 
     /**
-     * Pushes an object out of the shapes on X, its box at its previous Y.
+     * Pushes a mover out of the solid shapes and objects, lands it on the platforms, writes its grounded flag and
+     * reports it if crushed.
      *
+     * @param position The query position of the mover.
+     * @param collidable The shape of the mover.
+     */
+    private void resolve(int position, Collidable collidable)
+    {
+        final long id = pushed.getId(position);
+        final Transformable transformable = transformables.get(position);
+        final Movable movable = movables.get(position);
+        final boolean grounded;
+        if (collidable.isSwept() && !solidPass.isCarried(position) && isClear(position, transformable, collidable))
+        {
+            grounded = sweep(position, id, transformable, collidable, movable);
+        }
+        else
+        {
+            pushX(position, id, transformable, collidable, movable);
+            grounded = pushY(position, id, transformable, collidable, movable);
+        }
+        solidPass.update(position, transformable, collidable);
+        if (jumpables.has(id))
+        {
+            jumpables.get(id).setGrounded(grounded || solidPass.isLifted(position));
+        }
+        if (solidPass.isPushed(position))
+        {
+            collidable.toBox(transformable, box);
+            final boolean tile = tiles != null && find(tiles, false) > 0;
+            if (tile || solidPass.findSolids(box, collidable, position, true) > 0)
+            {
+                solidPass.crushed(id, position);
+            }
+        }
+    }
+
+    /**
+     * Tells whether the box of an object at its previous position overlaps no solid shape nor solid object.
+     *
+     * @param position The query position of the object.
+     * @param transformable The position.
+     * @param collidable The box.
+     * @return {@code true} if nothing solid overlaps it.
+     */
+    private boolean isClear(int position, Transformable transformable, Collidable collidable)
+    {
+        box.set(transformable.getPreviousX() + collidable.getOffsetX(),
+                transformable.getPreviousY() + collidable.getOffsetY(),
+                collidable.getWidth(),
+                collidable.getHeight());
+        final boolean tile = tiles != null && find(tiles, false) > 0;
+        return !tile && solidPass.findSolids(box, collidable, position, false) == 0;
+    }
+
+    /**
+     * Moves a swept object along its path from its previous position, stopping it at the first shapes it meets, at most
+     * one contact per axis, and sliding it on the other axis.
+     *
+     * @param position The query position of the object.
+     * @param id The object.
+     * @param transformable The position.
+     * @param collidable The box.
+     * @param movable The velocity.
+     * @return {@code true} if a contact below stopped it.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private boolean sweep(int position, long id, Transformable transformable, Collidable collidable, Movable movable)
+    {
+        double x = transformable.getPreviousX();
+        double y = transformable.getPreviousY();
+        double targetX = transformable.getX();
+        double targetY = transformable.getY();
+        boolean grounded = false;
+        boolean stopped = false;
+        for (int i = 0; i < 2 && isMoving(x, y, targetX, targetY); i++)
+        {
+            box.set(x + collidable.getOffsetX(),
+                    y + collidable.getOffsetY(),
+                    collidable.getWidth(),
+                    collidable.getHeight());
+            final double dx = targetX - x;
+            final double dy = targetY - y;
+            sweep.start(box, dx, dy);
+            sweep.test(tiles, platforms);
+            solidPass.sweep(sweep, collidable, position);
+            if (!sweep.isMet())
+            {
+                break;
+            }
+            final RayHit hit = sweep.getHit();
+            final TileSide side = getSide(hit);
+            stop(movable, side);
+            reportSweep(id, side);
+            stopped = true;
+            if (side == TileSide.FLOOR || side == TileSide.CEILING)
+            {
+                grounded |= side == TileSide.FLOOR;
+                targetY = place(sweep.getShape(), side, collidable.getOffsetY(), collidable.getHeight() * HALF);
+                y = targetY;
+                x += hit.getFraction() * dx;
+            }
+            else
+            {
+                targetX = place(sweep.getShape(), side, collidable.getOffsetX(), collidable.getWidth() * HALF);
+                x = targetX;
+                y += hit.getFraction() * dy;
+            }
+        }
+        if (stopped)
+        {
+            transformable.setPosition(targetX, targetY);
+        }
+        return grounded;
+    }
+
+    /**
+     * Reports the contact of the last sweep to the tile or the solid contact listeners.
+     *
+     * @param id The object.
+     * @param side The side of the object stopped.
+     */
+    private void reportSweep(long id, TileSide side)
+    {
+        if (sweep.getObject() == SolidObjects.NONE)
+        {
+            report(id, side, sweep.getShape());
+        }
+        else
+        {
+            solidPass.report(id, sweep.getObject(), side);
+        }
+    }
+
+    /**
+     * Tells whether a position is not its target.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param targetX The horizontal target.
+     * @param targetY The vertical target.
+     * @return {@code true} if the position differs from the target on an axis.
+     */
+    private static boolean isMoving(double x, double y, double targetX, double targetY)
+    {
+        return Double.compare(x, targetX) != 0 || Double.compare(y, targetY) != 0;
+    }
+
+    /**
+     * Returns the side of an object stopped by a shape, from the normal of the shape.
+     *
+     * @param hit The contact, its normal not {@code (0, 0)}.
+     * @return {@link TileSide#FLOOR} for a normal up, {@link TileSide#CEILING} down, {@link TileSide#RIGHT} left,
+     *         {@link TileSide#LEFT} right.
+     */
+    private static TileSide getSide(RayHit hit)
+    {
+        final TileSide side;
+        if (hit.getNormalY() > 0.0)
+        {
+            side = TileSide.FLOOR;
+        }
+        else if (hit.getNormalY() < 0.0)
+        {
+            side = TileSide.CEILING;
+        }
+        else if (hit.getNormalX() < 0.0)
+        {
+            side = TileSide.RIGHT;
+        }
+        else
+        {
+            side = TileSide.LEFT;
+        }
+        return side;
+    }
+
+    /**
+     * Sets the velocity component of an object into the shape that stopped it to {@code 0}.
+     *
+     * @param movable The velocity.
+     * @param side The side of the object stopped.
+     */
+    private static void stop(Movable movable, TileSide side)
+    {
+        final double vx = movable.getVelocityX();
+        final double vy = movable.getVelocityY();
+        final double stoppedX = switch (side)
+        {
+            case RIGHT -> Math.min(vx, 0.0);
+            case LEFT -> Math.max(vx, 0.0);
+            case FLOOR, CEILING -> vx;
+        };
+        final double stoppedY = switch (side)
+        {
+            case FLOOR -> Math.max(vy, 0.0);
+            case CEILING -> Math.min(vy, 0.0);
+            case LEFT, RIGHT -> vy;
+        };
+        movable.setVelocity(stoppedX, stoppedY);
+    }
+
+    /**
+     * Returns the position on the axis of a side putting the box against the shape.
+     *
+     * @param shape The shape.
+     * @param side The side of the object stopped by the shape.
+     * @param offset The offset of the box center from the position on that axis, in meters.
+     * @param half The half size of the box on that axis, in meters.
+     * @return The position, the box touching the shape without overlapping it.
+     */
+    private static double place(Box shape, TileSide side, double offset, double half)
+    {
+        return switch (side)
+        {
+            case FLOOR -> above(shape.getMaxY(), offset, half);
+            case CEILING -> below(shape.getMinY(), offset, half);
+            case RIGHT -> below(shape.getMinX(), offset, half);
+            case LEFT -> above(shape.getMaxX(), offset, half);
+        };
+    }
+
+    /**
+     * Pushes an object out of the shapes and the solid objects on X, its box at its vertical reference.
+     *
+     * @param position The query position of the object.
      * @param id The object.
      * @param transformable The position.
      * @param collidable The box.
      * @param movable The velocity.
      */
-    private void pushX(long id, Transformable transformable, Collidable collidable, Movable movable)
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private void pushX(int position, long id, Transformable transformable, Collidable collidable, Movable movable)
     {
         final double x = transformable.getX();
         final double previousX = transformable.getPreviousX();
-        if (tiles == null || Double.compare(x, previousX) == 0)
+        if (Double.compare(x, previousX) == 0)
         {
             return;
         }
-        box.set(x + collidable.getOffsetX(),
-                transformable.getPreviousY() + collidable.getOffsetY(),
-                collidable.getWidth(),
-                collidable.getHeight());
-        final int count = find(tiles, false);
-        if (count > 0)
+        final double y = transformable.getPreviousY() + solidPass.getCarriedY(position) + collidable.getOffsetY();
+        if (findX(position, id, x, previousX, y, collidable) > 0)
         {
+            final int count = tileCount;
             final double offsetX = collidable.getOffsetX();
             final double half = collidable.getWidth() * HALF;
             final double center = box.getY();
+            final TileSide side;
+            final double limit;
             if (x > previousX)
             {
-                final double limit = lowest(count, false);
+                side = TileSide.RIGHT;
+                limit = Math.min(lowest(count, false, Double.NEGATIVE_INFINITY),
+                                 solidPass.lowest(false, Double.NEGATIVE_INFINITY));
                 transformable.setPosition(below(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.min(movable.getVelocityX(), 0.0), movable.getVelocityY());
-                report(id, TileSide.RIGHT, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
             }
             else
             {
-                final double limit = highest(count, false);
+                side = TileSide.LEFT;
+                limit = Math.max(highest(count, false, Double.POSITIVE_INFINITY),
+                                 solidPass.highest(false, Double.POSITIVE_INFINITY));
                 transformable.setPosition(above(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.max(movable.getVelocityX(), 0.0), movable.getVelocityY());
-                report(id, TileSide.LEFT, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
             }
+            report(id, side, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
+            solidPass.report(id, side, limit, center);
         }
     }
 
     /**
-     * Pushes an object out of the shapes on Y, its box at its resolved X, and lands it on the platforms it falls onto.
+     * Finds the solid shapes and objects that block a mover on X, its box at its end X and its vertical reference; a
+     * mover of role {@link CollisionRole#NONE} first pushes the pushables it walks into ({@link #shove(double,
+     * Collidable, boolean)}), and a pushable it ends touching with nothing else blocking it is reported as its contact.
      *
+     * @param position The query position of the mover.
+     * @param id The mover.
+     * @param x The horizontal position of the mover, in meters.
+     * @param previousX The previous horizontal position of the mover, in meters.
+     * @param y The center of the mover box on Y, in meters.
+     * @param collidable The shape of the mover.
+     * @return The number of shapes and objects found, the shapes in {@link #solids} ({@link #tileCount}), the objects
+     *         in the solid pass.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private int findX(int position, long id, double x, double previousX, double y, Collidable collidable)
+    {
+        box.set(x + collidable.getOffsetX(), y, collidable.getWidth(), collidable.getHeight());
+        int objects = solidPass.findSolids(box, collidable, position, true);
+        int pushable = SolidObjects.NONE;
+        if (objects > 0 && collidable.getRole() == CollisionRole.NONE)
+        {
+            pushable = shove(position, previousX, collidable, x > previousX);
+            box.set(x + collidable.getOffsetX(), y, collidable.getWidth(), collidable.getHeight());
+            objects = solidPass.findSolids(box, collidable, position, true);
+        }
+        tileCount = tiles == null ? 0 : find(tiles, false);
+        if (tileCount + objects == 0 && pushable != SolidObjects.NONE)
+        {
+            solidPass.report(id, pushable, x > previousX ? TileSide.RIGHT : TileSide.LEFT);
+        }
+        return tileCount + objects;
+    }
+
+    /**
+     * Pushes on X the pushables a mover of role {@link CollisionRole#NONE} walks into, its box at its end X in
+     * {@link #box}: each one, in ascending ID, is put against the side of that box, then pushed back out of the solid
+     * shapes, the solid objects, the other pushables and the other movers it then overlaps on X, never behind its
+     * position (no chain). Its velocity is left as is; its contacts with the shapes and objects are reported.
+     *
+     * @param pusher The query position of the mover.
+     * @param previousX The previous horizontal position of the mover, in meters.
+     * @param collidable The shape of the mover.
+     * @param right {@code true} for a mover moving right, {@code false} left.
+     * @return The first pushable put against the mover box, {@link SolidObjects#NONE} if none.
+     */
+    private int shove(int pusher, double previousX, Collidable collidable, boolean right)
+    {
+        final double edge = right ? box.getMaxX() : box.getMinX();
+        final double start = previousX + collidable.getOffsetX();
+        final double half = collidable.getWidth() * HALF;
+        final int count = solidPass.findShoved(start - half, start + half, right);
+        int touching = SolidObjects.NONE;
+        for (int i = 0; i < count; i++)
+        {
+            final int entry = solidPass.getShoved(i);
+            if (shove(entry, edge, right, pusher) && touching == SolidObjects.NONE)
+            {
+                touching = entry;
+            }
+        }
+        return touching;
+    }
+
+    /**
+     * Pushes a pushable on X against an edge, then back out of what it overlaps.
+     *
+     * @param entry The pushable.
+     * @param edge The side of the mover box it is put against, in meters.
+     * @param right {@code true} for a push right, {@code false} left.
+     * @param pusher The query position of the mover pushing it.
+     * @return {@code true} if it ended against the edge.
+     */
+    private boolean shove(int entry, double edge, boolean right, int pusher)
+    {
+        final int position = solidPass.getPushablePosition(entry);
+        final Transformable transformable = transformables.get(position);
+        final Collidable collidable = collidables.get(position);
+        final double offset = collidable.getOffsetX();
+        final double half = collidable.getWidth() * HALF;
+        final double current = transformable.getX();
+        final double target = right ? above(edge, offset, half) : below(edge, offset, half);
+        box.set(target + offset,
+                transformable.getY() + collidable.getOffsetY(),
+                collidable.getWidth(),
+                collidable.getHeight());
+        final int count = tiles == null ? 0 : find(tiles, false);
+        final int objects = solidPass.findSolids(box, collidable, position, true);
+        final double movers = findBlockers(pusher, collidable, right);
+        double placed = target;
+        if (count + objects > 0 || Double.isFinite(movers))
+        {
+            final long id = solidPass.getId(entry);
+            final double center = box.getY();
+            final TileSide side = right ? TileSide.RIGHT : TileSide.LEFT;
+            final double limit;
+            if (right)
+            {
+                limit = Math.min(Math.min(lowest(count, false, Double.NEGATIVE_INFINITY),
+                                          solidPass.lowest(false, Double.NEGATIVE_INFINITY)),
+                                 movers);
+                placed = Math.clamp(below(limit, offset, half), current, Math.max(current, target));
+            }
+            else
+            {
+                limit = Math.max(Math.max(highest(count, false, Double.POSITIVE_INFINITY),
+                                          solidPass.highest(false, Double.POSITIVE_INFINITY)),
+                                 movers);
+                placed = Math.clamp(above(limit, offset, half), Math.min(current, target), current);
+            }
+            report(id, side, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
+            solidPass.report(id, side, limit, center);
+        }
+        transformable.setPosition(placed, transformable.getY());
+        solidPass.update(position, transformable, collidable);
+        return Double.compare(placed, target) == 0;
+    }
+
+    /**
+     * Returns the bound of the movers that stop a pushable pushed by a mover, its box at its target in {@link #box}:
+     * the non-trigger movers of role {@link CollisionRole#NONE} but the pusher, blocking it by the layers and masks,
+     * whose box overlaps it (at its current position once resolved, else at its current X and its vertical reference).
+     *
+     * @param pusher The query position of the mover pushing it.
+     * @param pushable The shape of the pushable.
+     * @param right {@code true} for a push right, {@code false} left.
+     * @return The lowest left side of these movers for a push right, the highest right side for a push left, an
+     *         infinity of the direction of the push if none.
+     */
+    private double findBlockers(int pusher, Collidable pushable, boolean right)
+    {
+        double limit = right ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
+        final MappedGrid movers = solidPass.getMoverGrid();
+        final int count = movers.query(box);
+        for (int i = 0; i < count; i++)
+        {
+            final int position = movers.get(i);
+            final Collidable other = collidables.get(position);
+            if (position != pusher && isBlocker(pushable, other) && overlapsBlocker(position, other))
+            {
+                limit = right ? Math.min(limit, blocker.getMinX()) : Math.max(limit, blocker.getMaxX());
+            }
+        }
+        return limit;
+    }
+
+    /**
+     * Tells whether a mover stops a pushable.
+     *
+     * @param pushable The shape of the pushable.
+     * @param other The shape of the mover.
+     * @return {@code true} for a non-trigger mover of role {@link CollisionRole#NONE} whose layers and masks block the
+     *         pushable, as for a solid object.
+     */
+    private static boolean isBlocker(Collidable pushable, Collidable other)
+    {
+        final boolean blocked = (pushable.getMask() & other.getLayer()) != 0;
+        final boolean blocks = (other.getMask() & pushable.getLayer()) != 0;
+        return blocked && blocks && !other.isTrigger() && other.getRole() == CollisionRole.NONE;
+    }
+
+    /**
+     * Sets {@link #blocker} to the box of a mover and tells whether it overlaps {@link #box}.
+     *
+     * @param position The query position of the mover.
+     * @param collidable The shape of the mover.
+     * @return {@code true} if its box at its current position once resolved, else at its current X and its vertical
+     *         reference, overlaps the box.
+     */
+    private boolean overlapsBlocker(int position, Collidable collidable)
+    {
+        final Transformable transformable = transformables.get(position);
+        if (solidPass.isResolved(position))
+        {
+            collidable.toBox(transformable, blocker);
+        }
+        else
+        {
+            blocker.set(transformable.getX() + collidable.getOffsetX(),
+                        transformable.getPreviousY() + solidPass.getCarriedY(position) + collidable.getOffsetY(),
+                        collidable.getWidth(),
+                        collidable.getHeight());
+        }
+        return blocker.overlaps(box);
+    }
+
+    /**
+     * Pushes an object out of the shapes and the solid objects on Y, its box at its resolved X, and lands it on the
+     * platforms it falls onto; its displacement measured from its vertical reference.
+     *
+     * @param position The query position of the object.
      * @param id The object.
      * @param transformable The position.
      * @param collidable The box.
      * @param movable The velocity.
      * @return {@code true} if the object was pushed up (a contact below).
      */
-    private boolean pushY(long id, Transformable transformable, Collidable collidable, Movable movable)
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private boolean pushY(int position, long id, Transformable transformable, Collidable collidable, Movable movable)
     {
         final double y = transformable.getY();
-        final double previousY = transformable.getPreviousY();
+        final double previousY = transformable.getPreviousY() + solidPass.getCarriedY(position);
         if (Double.compare(y, previousY) == 0)
         {
             return false;
@@ -279,31 +750,58 @@ final class TilePushOut
                 collidable.getWidth(),
                 collidable.getHeight());
         final int count = tiles == null ? 0 : find(tiles, false);
+        solidPass.findSolids(box, collidable, position, false);
+        final boolean moved = solidPass.isPushed(position);
         boolean grounded = false;
         final double center = box.getX();
         if (y < previousY)
         {
             final double bottom = previousY + offsetY - half;
-            final double solid = count > 0 ? highest(count, true) : Double.NEGATIVE_INFINITY;
+            final double under = moved ? bottom + SolidPass.TOLERANCE : Double.POSITIVE_INFINITY;
+            solidPass.addPlatforms(box, collidable, position, bottom);
+            final double solid = Math.max(highest(count, true, under), solidPass.highest(true, under));
             final double top = Math.max(solid, highestPlatform(bottom));
             if (top > Double.NEGATIVE_INFINITY)
             {
                 transformable.setPosition(transformable.getX(), above(top, offsetY, half));
                 movable.setVelocity(movable.getVelocityX(), Math.max(movable.getVelocityY(), 0.0));
                 grounded = true;
-                final Box floor = nearest(solids, count, true, top, center, Double.POSITIVE_INFINITY);
-                final Box platform = nearest(platformBoxes, platformCount, true, top, center, bottom);
-                report(id, TileSide.FLOOR, closer(floor, platform, center));
+                reportFloor(id, count, top, center, under, bottom);
             }
         }
-        else if (count > 0)
+        else
         {
-            final double limit = lowest(count, true);
-            transformable.setPosition(transformable.getX(), below(limit, offsetY, half));
-            movable.setVelocity(movable.getVelocityX(), Math.min(movable.getVelocityY(), 0.0));
-            report(id, TileSide.CEILING, nearest(solids, count, true, limit, center, Double.POSITIVE_INFINITY));
+            final double over = moved ? previousY + offsetY + half - SolidPass.TOLERANCE : Double.NEGATIVE_INFINITY;
+            final double limit = Math.min(lowest(count, true, over), solidPass.lowest(true, over));
+            if (limit < Double.POSITIVE_INFINITY)
+            {
+                transformable.setPosition(transformable.getX(), below(limit, offsetY, half));
+                movable.setVelocity(movable.getVelocityX(), Math.min(movable.getVelocityY(), 0.0));
+                report(id, TileSide.CEILING, nearest(solids, count, true, limit, center, Double.POSITIVE_INFINITY));
+                solidPass.report(id, TileSide.CEILING, limit, center);
+            }
         }
         return grounded;
+    }
+
+    /**
+     * Reports a contact below to the tile and the solid contact listeners: the floor or platform tile and the object at
+     * the top the object was put on.
+     *
+     * @param id The object.
+     * @param count The solid shapes found.
+     * @param top The top the object was put on, in meters.
+     * @param center The center of the object on X, in meters.
+     * @param under The highest top of a solid shape accepted, in meters.
+     * @param bottom The bottom of the object at its vertical reference, in meters.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private void reportFloor(long id, int count, double top, double center, double under, double bottom)
+    {
+        final Box floor = nearest(solids, count, true, top, center, under);
+        final Box platform = nearest(platformBoxes, platformCount, true, top, center, bottom);
+        report(id, TileSide.FLOOR, closer(floor, platform, center));
+        solidPass.report(id, TileSide.FLOOR, top, center);
     }
 
     /**
@@ -334,35 +832,47 @@ final class TilePushOut
     }
 
     /**
-     * Returns the lowest lower bound of the found shapes on an axis.
+     * Returns the lowest lower bound of the found shapes on an axis, among those whose lower bound is at or over a
+     * value.
      *
-     * @param count The found shapes, at least one.
+     * @param count The found shapes, possibly none.
      * @param vertical {@code true} for Y, {@code false} for X.
-     * @return The lowest lower bound, in meters.
+     * @param over The lowest lower bound accepted, {@link Double#NEGATIVE_INFINITY} for every shape.
+     * @return The lowest lower bound, in meters, {@link Double#POSITIVE_INFINITY} if none.
      */
-    private double lowest(int count, boolean vertical)
+    private double lowest(int count, boolean vertical, double over)
     {
         double limit = Double.POSITIVE_INFINITY;
         for (int i = 0; i < count; i++)
         {
-            limit = Math.min(limit, vertical ? solids[i].getMinY() : solids[i].getMinX());
+            final double bound = vertical ? solids[i].getMinY() : solids[i].getMinX();
+            if (bound >= over)
+            {
+                limit = Math.min(limit, bound);
+            }
         }
         return limit;
     }
 
     /**
-     * Returns the highest upper bound of the found shapes on an axis.
+     * Returns the highest upper bound of the found shapes on an axis, among those whose upper bound is at or under a
+     * value.
      *
-     * @param count The found shapes, at least one.
+     * @param count The found shapes, possibly none.
      * @param vertical {@code true} for Y, {@code false} for X.
-     * @return The highest upper bound, in meters.
+     * @param under The highest upper bound accepted, {@link Double#POSITIVE_INFINITY} for every shape.
+     * @return The highest upper bound, in meters, {@link Double#NEGATIVE_INFINITY} if none.
      */
-    private double highest(int count, boolean vertical)
+    private double highest(int count, boolean vertical, double under)
     {
         double limit = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < count; i++)
         {
-            limit = Math.max(limit, vertical ? solids[i].getMaxY() : solids[i].getMaxX());
+            final double bound = vertical ? solids[i].getMaxY() : solids[i].getMaxX();
+            if (bound <= under)
+            {
+                limit = Math.max(limit, bound);
+            }
         }
         return limit;
     }
@@ -402,6 +912,28 @@ final class TilePushOut
         System.arraycopy(listeners, 0, shrunk, 0, index);
         System.arraycopy(listeners, index + 1, shrunk, index, shrunk.length - index);
         listeners = shrunk;
+    }
+
+    /**
+     * Adds a solid contact listener at the end of the list; it receives the contacts from the next step.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
+     */
+    void addSolidListener(SolidContactListener listener)
+    {
+        solidPass.addListener(listener);
+    }
+
+    /**
+     * Removes a solid contact listener; it receives no contact from the next one.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     */
+    void removeSolidListener(SolidContactListener listener)
+    {
+        solidPass.removeListener(listener);
     }
 
     /**
@@ -555,7 +1087,7 @@ final class TilePushOut
      * @param half The half size of the box, in meters.
      * @return The position, whose box bound {@code (position + offset) + half} is not greater than the limit.
      */
-    private static double below(double limit, double offset, double half)
+    static double below(double limit, double offset, double half)
     {
         double position = limit - half - offset;
         while (position + offset + half > limit)
@@ -574,7 +1106,7 @@ final class TilePushOut
      * @param half The half size of the box, in meters.
      * @return The position, whose box bound {@code (position + offset) - half} is not lower than the limit.
      */
-    private static double above(double limit, double offset, double half)
+    static double above(double limit, double offset, double half)
     {
         double position = limit + half - offset;
         while (position + offset - half < limit)

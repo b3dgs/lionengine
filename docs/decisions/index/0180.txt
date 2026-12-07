@@ -1,0 +1,2 @@
+index: - [`ADR-0180`](0180-inventory-filter-query-and-refused-exchange.md) — `Inventory.accepts(ItemDefinition)`, the query of the filter of an inventory, and the exchange the screen refuses beforehand, in the refuse color (resolves `OQ-205`)
+resolution: | [ADR-0180](decisions/0180-inventory-filter-query-and-refused-exchange.md) a query of the filter of an inventory, the exchange refused beforehand | OQ-205 | — | owner answer of 2026-12-04 |

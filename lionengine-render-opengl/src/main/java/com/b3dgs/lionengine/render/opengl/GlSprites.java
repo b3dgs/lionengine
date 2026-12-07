@@ -34,12 +34,15 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * <p>
  * The entries are drawn by ascending layer, then submission order, as quads of {@link GlQuads}, in batches of at most
  * {@link #BATCH_QUADS} quads that share a texture, a viewport and a blend mode; each viewport clips its entries with
- * the scissor test. The fragment shader gives the source color premultiplied by its opacity, and each blend mode is
- * one blend function, set when the mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)},
- * {@link BlendMode#ADDITIVE} {@code (ONE, ONE)}, {@link BlendMode#MULTIPLY}
- * {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry whose texture is not alive, or
- * whose source rectangle has no part inside its texture, draws nothing. The program, the buffers and the target are
- * made at the first frame of each context. A frame allocates nothing. Thread: the thread of the context.
+ * the scissor test. The effect and lighting stages of the buffer run between the entries of two layers
+ * ({@link GlStages}, ADR-0209): the batch is drawn first, and the state of the sprite program is set again after a
+ * stage that ran. The fragment
+ * shader gives the source color premultiplied by its opacity, and each blend mode is one blend function, set when the
+ * mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)}, {@link BlendMode#ADDITIVE} {@code (ONE,
+ * ONE)}, {@link BlendMode#MULTIPLY} {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry
+ * whose texture is not alive, or whose source rectangle has no part inside its texture, draws nothing. The program, the
+ * buffers and the target are made at the first frame of each context. A frame allocates nothing. Thread: the thread of
+ * the context.
  * </p>
  *
  * <p>
@@ -84,6 +87,12 @@ final class GlSprites
     };
     /** No texture handle. */
     private static final int NO_TEXTURE = 0;
+    /** Number of buffers of the pass. */
+    private static final int BUFFER_COUNT = 2;
+    /** Index of the vertex buffer name. */
+    private static final int VERTEX_BUFFER = 0;
+    /** Index of the index buffer name. */
+    private static final int INDEX_BUFFER = 1;
 
     /**
      * Sets the blend function of a mode: the source premultiplied by the shader, the frame alpha kept opaque.
@@ -141,8 +150,8 @@ final class GlSprites
     private final Buffer verticesView = vertices;
     /** Indices of the quads. */
     private final ShortBuffer indices = createIndices();
-    /** Scratch array of names. */
-    private final int[] names = new int[1];
+    /** Names of the vertex buffer, at {@link #VERTEX_BUFFER}, and of the index buffer, at {@link #INDEX_BUFFER}. */
+    private final int[] buffers = new int[BUFFER_COUNT];
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
@@ -159,10 +168,6 @@ final class GlSprites
     private int frameLocation;
     /** Location of the texture uniform. */
     private int textureLocation;
-    /** Vertex buffer. */
-    private int vertexBuffer;
-    /** Index buffer. */
-    private int indexBuffer;
     /** Quads written in the vertex buffer since it was last orphaned. */
     private int written;
     /** Texture handle of the batch, {@link #NO_TEXTURE} at the start of a frame. */
@@ -171,6 +176,8 @@ final class GlSprites
     private BlendMode blend = BlendMode.NORMAL;
     /** Whether the texture of the batch can be drawn. */
     private boolean drawable;
+    /** Draw calls of the last frame. */
+    private int drawCalls;
     /** Left edge of the viewport of the batch. */
     private int viewportX;
     /** Top edge of the viewport of the batch. */
@@ -197,29 +204,62 @@ final class GlSprites
     }
 
     /**
-     * Draws the entries of a buffer on the cleared logical frame.
+     * Draws the entries of a buffer on the cleared logical frame, and runs its stages between the entries of two
+     * layers.
      *
      * @param gl The binding.
      * @param commands The render commands.
      * @param textures The textures.
      * @param current The generation of the current context (positive).
+     * @param stages The stages of the buffer, their chain begun.
      */
-    void draw(Gl gl, CommandBuffer commands, GlTextures textures, int current)
+    void draw(Gl gl, CommandBuffer commands, GlTextures textures, int current, GlStages stages)
     {
         prepare(gl, current);
         begin(gl);
         texture = NO_TEXTURE;
         drawable = false;
         viewportWidth = -1;
+        drawCalls = 0;
+        stages.begin(commands, textures, current);
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
         {
             commands.read(rank, command);
+            if (stages.isDue(command.getLayer()))
+            {
+                flush(gl);
+                if (stages.run(gl, commands, frame, command.getLayer(), rank))
+                {
+                    restore(gl);
+                }
+            }
             add(gl, textures, current);
         }
         flush(gl);
+        stages.run(gl, commands, frame, GlStages.LAST, size);
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glDisable(GlValues.BLEND);
+    }
+
+    /**
+     * Sets the state of the sprite program again after a stage: the frame, blending with the function of the batch,
+     * the program, the buffers and the texture unit; the next entry binds its texture and its viewport again.
+     *
+     * @param gl The binding.
+     */
+    private void restore(Gl gl)
+    {
+        frame.bind(gl);
+        gl.glDisable(GlValues.SCISSOR_TEST);
+        gl.glEnable(GlValues.BLEND);
+        blendFunction(gl, blend);
+        gl.glUseProgram(program);
+        gl.glActiveTexture(GlValues.TEXTURE0);
+        bindBuffers(gl);
+        texture = NO_TEXTURE;
+        drawable = false;
+        viewportWidth = -1;
     }
 
     /**
@@ -344,6 +384,7 @@ final class GlSprites
                               GlValues.UNSIGNED_SHORT,
                               written * QUAD_INDEX_BYTES);
             written += size;
+            drawCalls++;
             quads.clear();
         }
     }
@@ -355,8 +396,8 @@ final class GlSprites
      */
     private void bindBuffers(Gl gl)
     {
-        gl.glBindBuffer(GlValues.ARRAY_BUFFER, vertexBuffer);
-        gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, indexBuffer);
+        gl.glBindBuffer(GlValues.ARRAY_BUFFER, buffers[VERTEX_BUFFER]);
+        gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, buffers[INDEX_BUFFER]);
         gl.glEnableVertexAttribArray(0);
         gl.glVertexAttribPointer(0, PAIR, GlValues.FLOAT, false, GlQuads.VERTEX_BYTES, 0);
         gl.glEnableVertexAttribArray(1);
@@ -386,16 +427,23 @@ final class GlSprites
             generation = current;
             frameLocation = gl.glGetUniformLocation(program, GlShaders.FRAME);
             textureLocation = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
-            gl.glGenBuffers(1, names, 0);
-            vertexBuffer = names[0];
-            gl.glGenBuffers(1, names, 0);
-            indexBuffer = names[0];
-            gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, indexBuffer);
+            gl.glGenBuffers(BUFFER_COUNT, buffers, 0);
+            gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, buffers[INDEX_BUFFER]);
             gl.glBufferData(GlValues.ELEMENT_ARRAY_BUFFER,
                             indices.capacity() * SHORT_BYTES,
                             indices,
                             GlValues.STATIC_DRAW);
         }
+    }
+
+    /**
+     * Returns the draw calls of the last {@link #draw(Gl, CommandBuffer, GlTextures, int)}: one per batch drawn.
+     *
+     * @return The draw calls, {@code 0} before the first frame.
+     */
+    int getDrawCalls()
+    {
+        return drawCalls;
     }
 
     /**

@@ -84,6 +84,12 @@
             <artifactId>lionengine-camera</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0215: the debug overlay of the Fox Hop development build (desktop only, not in the Android build). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-debug</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-inventory</artifactId>
@@ -92,6 +98,11 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-inventory-ui</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-ui</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

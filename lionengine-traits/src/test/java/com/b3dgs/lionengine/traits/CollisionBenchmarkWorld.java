@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.RayHit;
 
 /**
  * The collision benchmark scene (REQ-STD-005, REQ-ECS-009, ADR-0079, ADR-0082): a world of moving objects carrying
@@ -116,9 +117,19 @@ final class CollisionBenchmarkWorld
     }
 
     /**
-     * Creates the population and flushes.
+     * Creates the population, none swept, and flushes.
      */
     void populate()
+    {
+        populate(false);
+    }
+
+    /**
+     * Creates the population and flushes.
+     *
+     * @param swept {@code true} to make every fourth object swept.
+     */
+    void populate(boolean swept)
     {
         final RandomSource random = new RandomSource(SEED);
         for (int i = 0; i < population; i++)
@@ -126,7 +137,16 @@ final class CollisionBenchmarkWorld
             final long id = world.create();
             transformables.add(id).setPosition(random.nextDouble() * side, random.nextDouble() * side);
             movables.add(id).setVelocity(speed(random), speed(random));
-            collidables.add(id).setSize(SIZE, SIZE);
+            final Collidable collidable = collidables.add(id);
+            if (i % 2 == 0)
+            {
+                collidable.setSize(SIZE, SIZE);
+            }
+            else
+            {
+                collidable.setRadius(SIZE / 2.0);
+            }
+            collidable.setSwept(swept && i % 4 < 2);
         }
         world.flush();
     }
@@ -159,6 +179,25 @@ final class CollisionBenchmarkWorld
     long getEvents()
     {
         return events;
+    }
+
+    /**
+     * Casts rays across the area, one per meter of its side, against every layer.
+     *
+     * @param hit The hit receiving the contacts.
+     * @return The number of rays that met an object.
+     */
+    int castRays(RayHit hit)
+    {
+        int met = 0;
+        for (int row = 0; row < side; row++)
+        {
+            if (collision.castRay(0.0, row + 0.5, side, 0.0, Collidable.ALL_LAYERS, hit) != CollisionSystem.NO_OBJECT)
+            {
+                met++;
+            }
+        }
+        return met;
     }
 
     /**

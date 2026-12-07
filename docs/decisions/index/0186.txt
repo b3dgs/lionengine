@@ -1,0 +1,1 @@
+index: - [`ADR-0186`](0186-grim-hollow-split-of-a-stack-by-touch.md) — Grim Hollow: a `SPLIT` button under `INFO` switching the split of a stack by touch (a tap then takes half of it, rounded up), ended by closing the backpack; completes decision 5 of ADR-0184

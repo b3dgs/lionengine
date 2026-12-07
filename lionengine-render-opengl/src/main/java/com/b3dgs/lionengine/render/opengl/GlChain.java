@@ -22,10 +22,12 @@ import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.RenderStage;
 
 /**
  * Presentation of the logical frame on the surface with the effective filter chain (ADR-0006, ADR-0043, ADR-0062,
- * ADR-0064, ADR-0114, ADR-0135, ADR-0169, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-007, REQ-DISPLAY-007).
+ * ADR-0064, ADR-0114, ADR-0135, ADR-0169, ADR-0209, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-007, REQ-FILTER-009,
+ * REQ-DISPLAY-007), and the effect and lighting stages of the render commands on the logical frame (REQ-SPRITE-016).
  *
  * <p>
  * The surface is cleared to opaque black, then the logical frame is drawn into the presentation geometry, in device
@@ -117,6 +119,10 @@ final class GlChain
     private final GlTarget first = new GlTarget();
     /** Second target of the geometry size. */
     private final GlTarget second = new GlTarget();
+    /** Output of the effect stages, of the logical frame size. */
+    private final GlTarget effect = new GlTarget();
+    /** Lighting stages. */
+    private final GlLights lights;
     /** Filters of the backend. */
     private final GlFilters filters;
     /** Values of the passes: the clock of the frame and the sizes of each pass. */
@@ -139,11 +145,87 @@ final class GlChain
     {
         this.filters = filters;
         presenter = new GlPresenter(version);
+        lights = new GlLights(version);
+    }
+
+    /**
+     * Starts a frame: sets the presentation time and the frame count the passes of its effect stages and of its chain
+     * read, and the generation of the current context.
+     *
+     * @param current The generation of the current context.
+     */
+    void begin(int current)
+    {
+        final long now = System.nanoTime();
+        if (!started)
+        {
+            start = now;
+            started = true;
+        }
+        values.time = (float) ((now - start) / NANOS_PER_SECOND);
+        values.frames = frames;
+        values.current = current;
+    }
+
+    /**
+     * Runs an effect stage on the logical frame (ADR-0209, REQ-FILTER-009): the passes of its filter read the frame
+     * and draw into the effect target of the logical size, with the values of the frame given by
+     * {@link #begin(int)}; the result is then copied into the frame inside the viewport of the stage, clipped to the
+     * frame, with the scissor test and without blending. A filter that is not supported, or a viewport outside the
+     * frame, changes nothing. The frame stays bound, with the scissor test on and blending off when the effect ran.
+     *
+     * @param gl The binding.
+     * @param frame The logical frame, drawn up to the stage.
+     * @param stage The stage.
+     * @return {@code true} if the effect ran and changed the state of the binding.
+     */
+    boolean effect(Gl gl, GlTarget frame, RenderStage stage)
+    {
+        final int width = frame.getWidth();
+        final int height = frame.getHeight();
+        final int left = Math.max(stage.getViewportX(), 0);
+        final int top = Math.max(stage.getViewportY(), 0);
+        final int right = Math.min(stage.getViewportX() + stage.getViewportWidth(), width);
+        final int bottom = Math.min(stage.getViewportY() + stage.getViewportHeight(), height);
+        final boolean visible = right > left && bottom > top;
+        final boolean run = visible && filters.isSupported(stage.getFilter());
+        if (run)
+        {
+            presenter.prepare(gl, values.current);
+            effect.ensure(gl, width, height, values.current);
+            gl.glDisable(GlValues.SCISSOR_TEST);
+            gl.glDisable(GlValues.BLEND);
+            filters.getFilter(stage.getFilter()).run(gl, presenter, frame, effect, values);
+            frame.bind(gl);
+            gl.glEnable(GlValues.SCISSOR_TEST);
+            gl.glScissor(left, height - bottom, right - left, bottom - top);
+            presenter.draw(gl, effect.getTexture(), GlValues.NEAREST);
+        }
+        return run;
+    }
+
+    /**
+     * Runs a lighting stage on the logical frame (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017): the frame inside the
+     * viewport of the stage, clipped to the frame, multiplied by its light map ({@link GlLights}), each light by the
+     * diffuse factor of the normals when the frame has a normal image. A viewport outside the frame changes
+     * nothing. The frame stays bound, with the scissor test and blending on when the lighting ran.
+     *
+     * @param gl The binding.
+     * @param frame The logical frame, drawn up to the stage.
+     * @param stage The stage.
+     * @param normals The texture name of the normal image drawn up to the stage ({@link GlNormals}),
+     *            {@link GlNormals#NONE} for none.
+     * @return {@code true} if the lighting ran and changed the state of the binding.
+     */
+    boolean lighting(Gl gl, GlTarget frame, RenderStage stage, int normals)
+    {
+        presenter.prepare(gl, values.current);
+        return lights.run(gl, presenter, frame, stage, values.current, normals);
     }
 
     /**
      * Clears the surface and draws the logical frame into the geometry with the chain; only clears for an empty
-     * geometry.
+     * geometry. The values of the frame are those of the last {@link #begin(int)}.
      *
      * @param gl The binding.
      * @param frame The logical frame.
@@ -161,15 +243,6 @@ final class GlChain
                  int surfaceHeight,
                  int current)
     {
-        final long now = System.nanoTime();
-        if (!started)
-        {
-            start = now;
-            started = true;
-        }
-        values.time = (float) ((now - start) / NANOS_PER_SECOND);
-        values.frames = frames;
-        values.current = current;
         gl.glBindFramebuffer(GlValues.FRAMEBUFFER, 0);
         gl.glViewport(0, 0, surfaceWidth, surfaceHeight);
         gl.glDisable(GlValues.SCISSOR_TEST);

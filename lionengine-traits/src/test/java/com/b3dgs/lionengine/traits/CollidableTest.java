@@ -22,21 +22,25 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.physics.Box;
 
 /**
- * Tests of {@link Collidable}: reset state, accessors, validation, the layer and mask rule and the world box
- * (REQ-STD-005, REQ-STD-010, ADR-0030, ADR-0034, ADR-0082).
+ * Tests of {@link Collidable}: reset state, accessors, validation, the circle shape, the layer and mask rule and the
+ * world box (REQ-STD-005, REQ-STD-010, REQ-STD-014, ADR-0030, ADR-0034, ADR-0082, ADR-0210).
  */
 final class CollidableTest
 {
     /**
-     * A new or reset collidable has a box of size zero on the position, the default layer, every mask layer, and is
-     * not a trigger.
+     * A new or reset collidable has a box of size zero on the position, the default layer, every mask layer, is
+     * neither a trigger nor swept, and has no role.
      */
     @Test
     void testResetState()
@@ -48,7 +52,13 @@ final class CollidableTest
         collidable.setLayer(4);
         collidable.setMask(2);
         collidable.setTrigger(true);
+        collidable.setSwept(true);
+        collidable.setRole(CollisionRole.SOLID);
+        collidable.setRadius(0.75);
+        collidable.setSize(1.0, 2.0);
 
+        assertFalse(collidable.isCircle());
+        assertEquals(0.0, collidable.getRadius());
         assertEquals(1.0, collidable.getWidth());
         assertEquals(2.0, collidable.getHeight());
         assertEquals(0.5, collidable.getOffsetX());
@@ -56,11 +66,97 @@ final class CollidableTest
         assertEquals(4, collidable.getLayer());
         assertEquals(2, collidable.getMask());
         assertTrue(collidable.isTrigger());
+        assertTrue(collidable.isSwept());
+        assertEquals(CollisionRole.SOLID, collidable.getRole());
 
         Collidable.TYPE.reset(collidable);
 
         assertReset(collidable);
         assertReset(new Collidable());
+
+        collidable.setRadius(0.5);
+        Collidable.TYPE.reset(collidable);
+
+        assertReset(collidable);
+    }
+
+    /**
+     * A radius makes a circle whose width and height are twice the radius; a size makes a box again; the offset and
+     * the other fields are kept.
+     */
+    @Test
+    void testCircle()
+    {
+        final Collidable collidable = new Collidable();
+        collidable.setOffset(0.5, -0.25);
+        collidable.setLayer(4);
+
+        collidable.setRadius(0.75);
+
+        assertTrue(collidable.isCircle());
+        assertEquals(0.75, collidable.getRadius());
+        assertEquals(1.5, collidable.getWidth());
+        assertEquals(1.5, collidable.getHeight());
+        assertEquals(0.5, collidable.getOffsetX());
+        assertEquals(4, collidable.getLayer());
+
+        collidable.setRadius(0.0);
+
+        assertTrue(collidable.isCircle());
+        assertEquals(0.0, collidable.getWidth());
+
+        collidable.setSize(1.0, 2.0);
+
+        assertFalse(collidable.isCircle());
+        assertEquals(0.0, collidable.getRadius());
+        assertEquals(1.0, collidable.getWidth());
+        assertEquals(2.0, collidable.getHeight());
+    }
+
+    /**
+     * A radius negative or not finite, or whose double is not finite, is refused and leaves the shape unchanged.
+     *
+     * @param radius The radius.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "-1", "-0.001", "NaN", "Infinity", "1.7976931348623157E308"
+    })
+    void testInvalidRadius(double radius)
+    {
+        final Collidable collidable = new Collidable();
+        collidable.setSize(3.0, 4.0);
+
+        assertThrows(IllegalArgumentException.class, () -> collidable.setRadius(radius));
+        assertFalse(collidable.isCircle());
+        assertEquals(3.0, collidable.getWidth());
+        assertEquals(4.0, collidable.getHeight());
+
+        collidable.setRadius(1.0);
+
+        assertThrows(IllegalArgumentException.class, () -> collidable.setRadius(radius));
+        assertTrue(collidable.isCircle());
+        assertEquals(1.0, collidable.getRadius());
+        assertEquals(2.0, collidable.getWidth());
+    }
+
+    /**
+     * The factory reads a radius instead of a width and a height, and makes a circle.
+     */
+    @Test
+    void testFactoryCircle()
+    {
+        final String text = "{\"radius\": 0.5, \"offsetY\": 0.25}";
+        final Configuration parameters = new Configuration(new JsonReader().read(text, "test").asObject());
+        final Collidable collidable = new Collidable();
+
+        Collidable.FACTORY.read(parameters).initialize(collidable);
+
+        assertTrue(collidable.isCircle());
+        assertEquals(0.5, collidable.getRadius());
+        assertEquals(1.0, collidable.getWidth());
+        assertEquals(0.25, collidable.getOffsetY());
     }
 
     /**
@@ -135,7 +231,8 @@ final class CollidableTest
     }
 
     /**
-     * The world box is centered on the position plus the offset, with the collidable size.
+     * The world box is centered on the position plus the offset, with the collidable size; the bounding box for a
+     * circle.
      */
     @Test
     void testToBox()
@@ -155,6 +252,14 @@ final class CollidableTest
         assertEquals(0.5, box.getWidth());
         assertEquals(1.5, box.getHeight());
 
+        collidable.setRadius(0.5);
+        collidable.toBox(transformable, box);
+
+        assertEquals(0.25, box.getMinX());
+        assertEquals(1.25, box.getMaxX());
+        assertEquals(2.25, box.getMinY());
+        assertEquals(3.25, box.getMaxY());
+
         transformable.setPosition(Double.NaN, 0.0);
         assertThrows(IllegalArgumentException.class, () -> collidable.toBox(transformable, box));
         assertFalse(Double.isNaN(box.getX()));
@@ -167,6 +272,8 @@ final class CollidableTest
      */
     private static void assertReset(Collidable collidable)
     {
+        assertFalse(collidable.isCircle());
+        assertEquals(0.0, collidable.getRadius());
         assertEquals(0.0, collidable.getWidth());
         assertEquals(0.0, collidable.getHeight());
         assertEquals(0.0, collidable.getOffsetX());
@@ -175,5 +282,30 @@ final class CollidableTest
         assertEquals(1, collidable.getLayer());
         assertEquals(Collidable.ALL_LAYERS, collidable.getMask());
         assertFalse(collidable.isTrigger());
+        assertFalse(collidable.isSwept());
+        assertEquals(CollisionRole.NONE, collidable.getRole());
+    }
+
+    /**
+     * A {@code null} role is refused and leaves the role unchanged; the factory reads the role names in lower case.
+     */
+    @Test
+    void testRole()
+    {
+        final Collidable collidable = new Collidable();
+        collidable.setRole(CollisionRole.PLATFORM);
+
+        assertThrows(IllegalArgumentException.class, () -> collidable.setRole(null));
+        assertEquals(CollisionRole.PLATFORM, collidable.getRole());
+
+        for (final CollisionRole role : CollisionRole.values())
+        {
+            final String name = role.name().toLowerCase(Locale.ROOT);
+            final String text = "{\"width\": 1, \"height\": 1, \"role\": \"" + name + "\"}";
+            final Configuration parameters = new Configuration(new JsonReader().read(text, "test").asObject());
+            Collidable.FACTORY.read(parameters).initialize(collidable);
+
+            assertEquals(role, collidable.getRole());
+        }
     }
 }

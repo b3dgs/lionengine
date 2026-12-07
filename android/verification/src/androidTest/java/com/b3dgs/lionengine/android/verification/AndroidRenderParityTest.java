@@ -21,6 +21,10 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,11 +39,18 @@ import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * GPU parity of {@code render-opengl} on the OpenGL ES 2.0 context of a device (ADR-0144, ADR-0169): {@code HQ2X} and
@@ -47,7 +58,11 @@ import com.b3dgs.lionengine.render.TextureStore;
  * {@link Hqx} of {@code render-api} (REQ-FILTER-004); the tint and the alpha applied per frame give the colors of the CPU
  * bake of {@code graphics} (REQ-SPRITE-004, ADR-0056); the additive and multiply blend modes give the colors of their
  * formulas (REQ-SPRITE-014, ADR-0196); the drawn primitives of {@link Shapes} cover the pixels of their pixel-center
- * rule (REQ-SPRITE-015, ADR-0197). The surface is read back on the GL thread right after a present.
+ * rule (REQ-SPRITE-015, ADR-0197); an effect after a layer inverts the frame drawn so far inside its viewport and
+ * leaves the next layer untouched (REQ-FILTER-009, ADR-0209); a lighting after a layer multiplies the frame inside its
+ * viewport by the light map of its formula, an ambient color and two point lights, and leaves the next layer unlit
+ * (REQ-SPRITE-016, ADR-0209); an entry with a normal map is lit by the direction of its texels (REQ-SPRITE-017).
+ * The surface is read back on the GL thread right after a present.
  * The same checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written, and run in every Linux build in
  * {@code DesktopRendererParityTest} and {@code LwjglRenderWindowTest}.
  */
@@ -123,6 +138,67 @@ public final class AndroidRenderParityTest
         {
             36.5F, 22.0F, 36.5F, 46.0F, 3.0F
         }
+    };
+    /** Effect of the effect test, inverting the colors of the frame drawn so far (ADR-0209). */
+    private static final OutputFilter INVERT = new OutputFilter("test:invert", FilterKind.POST);
+    /** Fragment shader of {@link #INVERT}. */
+    private static final ResourceKey INVERT_SHADER = new ResourceKey("shaders/invert.frag");
+    /** Source of {@link #INVERT_SHADER}. */
+    private static final String INVERT_SOURCE = """
+                                                uniform sampler2D u_source;
+                                                varying vec2 v_texCoord;
+                                                void main()
+                                                {
+                                                    vec3 color = texture2D(u_source, v_texCoord).rgb;
+                                                    gl_FragColor = vec4(vec3(1.0) - color, 1.0);
+                                                }
+                                                """;
+    /** Viewport of the effect: left, top, width, height. */
+    private static final int[] EFFECT_VIEWPORT =
+    {
+        16, 8, 32, 24
+    };
+    /** Color of the square drawn after the effect, inside its viewport. */
+    private static final int OVER = 0xFFFFC020;
+    /** Viewport of the lighting: left, top, width, height. */
+    private static final int[] LIGHT_VIEWPORT =
+    {
+        8, 8, 48, 32
+    };
+    /** Ambient color of the lighting. */
+    private static final int AMBIENT = 0x404040;
+    /**
+     * Lights of the lighting, relative to its viewport: x, y, radius, color, intensity; the second one of intensity 2.
+     */
+    private static final float[][] LIGHTS =
+    {
+        {
+            12.5F, 12.5F, 10.0F, 0xFF8040, 1.0F
+        },
+        {
+            36.5F, 20.5F, 8.0F, 0x604020, 2.0F
+        }
+    };
+    /**
+     * Normal map of the normal-map test, one texel per half of its entry: the left one facing right, the right one
+     * facing left, both encoded {@code round((n + 1) * 127.5)} (ADR-0209).
+     */
+    private static final int[] NORMALS =
+    {
+        0xFFFF8080, 0xFF008080
+    };
+    /** Area of the entry of the normal-map test: left, top, width, height. */
+    private static final int[] MAPPED_AREA =
+    {
+        16, 16, 32, 16
+    };
+    /**
+     * Light of the normal-map test: x, y, radius, color, intensity, at the default height of half its radius, between
+     * the left edge of the entry and its middle.
+     */
+    private static final float[] NORMAL_LIGHT =
+    {
+        24.5F, 24.5F, 20.0F, 0xC0A080, 1.0F
     };
     /** Color of each shape of the shape test: the filled rectangle, the outline, the disc, the ring, the lines. */
     private static final int[] SHAPE_COLORS =
@@ -377,6 +453,199 @@ public final class AndroidRenderParityTest
             final float[] line = LINES[i];
             shapes.color(SHAPE_COLORS[4 + i]).width(line[4]).line(commands, line[0], line[1], line[2], line[3]);
         }
+    }
+
+    /**
+     * Fills the frame of the effect test: the destination over the whole frame at layer 0, the effect after layer 0
+     * in its viewport, then a square of {@link #OVER} at layer 1 in the middle of the viewport.
+     *
+     * @param textures The texture store.
+     * @param commands The commands.
+     */
+    static void fillEffect(TextureStore textures, CommandBuffer commands)
+    {
+        final int background = textures.create(1, 1, new int[]
+        {
+            DESTINATION
+        });
+        final int over = textures.create(1, 1, new int[]
+        {
+            OVER
+        });
+        commands.add(background, 0, 0, 1, 1).scale((float) WIDTH, (float) HEIGHT);
+        commands.add(over, 0, 0, 1, 1).position(28.0F, 16.0F).scale(8.0F, 8.0F).layer(1);
+        commands.setViewport(new Viewport(EFFECT_VIEWPORT[0], EFFECT_VIEWPORT[1], EFFECT_VIEWPORT[2],
+                                          EFFECT_VIEWPORT[3]));
+        commands.effect(0, INVERT);
+        commands.resetViewport();
+    }
+
+    /**
+     * Fills the frame of the lighting test: the destination over the whole frame at layer 0, the lighting after layer 0
+     * in its viewport with its lights, then a square of {@link #OVER} at layer 1 inside the viewport.
+     *
+     * @param textures The texture store.
+     * @param commands The commands.
+     */
+    static void fillLighting(TextureStore textures, CommandBuffer commands)
+    {
+        final int background = textures.create(1, 1, new int[]
+        {
+            DESTINATION
+        });
+        final int over = textures.create(1, 1, new int[]
+        {
+            OVER
+        });
+        commands.add(background, 0, 0, 1, 1).scale((float) WIDTH, (float) HEIGHT);
+        commands.add(over, 0, 0, 1, 1).position(28.0F, 16.0F).scale(8.0F, 8.0F).layer(1);
+        commands.setViewport(new Viewport(LIGHT_VIEWPORT[0], LIGHT_VIEWPORT[1], LIGHT_VIEWPORT[2],
+                                          LIGHT_VIEWPORT[3]));
+        commands.lighting(0, AMBIENT);
+        for (final float[] light : LIGHTS)
+        {
+            commands.light(light[0], light[1], light[2], (int) light[3], light[4]);
+        }
+        commands.resetViewport();
+    }
+
+    /**
+     * Returns the color of a pixel of the frame of the lighting test by the formula of ADR-0209: the light map is the
+     * ambient color plus each light {@code round(C * I * (1 - t) * (1 - t))} below a distance of one radius {@code t},
+     * clamped to {@code 255}, and multiplies the destination, rounded half up; outside the viewport the destination is
+     * unchanged.
+     *
+     * @param x The horizontal pixel of the frame.
+     * @param y The vertical pixel of the frame.
+     * @return The color, opaque.
+     */
+    static int lit(int x, int y)
+    {
+        final int i = x - LIGHT_VIEWPORT[0];
+        final int j = y - LIGHT_VIEWPORT[1];
+        if (i < 0 || j < 0 || i >= LIGHT_VIEWPORT[2] || j >= LIGHT_VIEWPORT[3])
+        {
+            return DESTINATION;
+        }
+        int color = 0xFF000000;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            int light = AMBIENT >> shift & 0xFF;
+            for (final float[] source : LIGHTS)
+            {
+                final double t = Math.hypot(i + 0.5 - source[0], j + 0.5 - source[1]) / source[2];
+                if (t < 1.0)
+                {
+                    final double channel = ((int) source[3] >> shift & 0xFF) * (double) source[4];
+                    light += (int) Math.floor(channel * (1.0 - t) * (1.0 - t) + 0.5);
+                }
+            }
+            color |= ((DESTINATION >> shift & 0xFF) * Math.min(light, 255) + 127) / 255 << shift;
+        }
+        return color;
+    }
+
+    /**
+     * Fills the frame of the normal-map test: the destination over the whole frame at layer 0, an entry of the
+     * destination color with the normal map {@link #NORMALS} over {@link #MAPPED_AREA} at layer 0, then the lighting
+     * after layer 0 over the whole frame with {@link #NORMAL_LIGHT}.
+     *
+     * @param textures The texture store.
+     * @param commands The commands.
+     */
+    static void fillNormals(TextureStore textures, CommandBuffer commands)
+    {
+        final int background = textures.create(1, 1, new int[]
+        {
+            DESTINATION
+        });
+        final int mapped = textures.create(2, 1, new int[]
+        {
+            DESTINATION, DESTINATION
+        });
+        commands.add(background, 0, 0, 1, 1).scale((float) WIDTH, (float) HEIGHT);
+        commands.add(mapped, 0, 0, 2, 1)
+                .position((float) MAPPED_AREA[0], (float) MAPPED_AREA[1])
+                .scale(MAPPED_AREA[2] / 2.0F, (float) MAPPED_AREA[3])
+                .normalMap(textures.create(2, 1, NORMALS));
+        commands.lighting(0, AMBIENT);
+        commands.light(NORMAL_LIGHT[0], NORMAL_LIGHT[1], NORMAL_LIGHT[2], (int) NORMAL_LIGHT[3], NORMAL_LIGHT[4]);
+    }
+
+    /**
+     * Returns the color of a pixel of the frame of the normal-map test by the formula of ADR-0209: the light adds
+     * {@code round(C * I * (1 - t) * (1 - t) * D)}, where {@code D} is {@code 1} outside the entry and, inside it,
+     * {@code max(0, n . l / |l|)} for the normal {@code n} of its texel, decoded {@code 2c / 255 - 1} and normalized,
+     * and the vector {@code l} from the pixel center to the light, the vertical axis pointing up, at the height of half
+     * the radius.
+     *
+     * @param x The horizontal pixel of the frame.
+     * @param y The vertical pixel of the frame.
+     * @return The color, opaque.
+     */
+    static int litNormal(int x, int y)
+    {
+        double diffuse = 1.0;
+        if (x >= MAPPED_AREA[0] && y >= MAPPED_AREA[1] && x < MAPPED_AREA[0] + MAPPED_AREA[2]
+            && y < MAPPED_AREA[1] + MAPPED_AREA[3])
+        {
+            final int texel = NORMALS[(x - MAPPED_AREA[0]) * 2 / MAPPED_AREA[2]];
+            final double nx = 2.0 * (texel >> 16 & 0xFF) / 255.0 - 1.0;
+            final double ny = 2.0 * (texel >> 8 & 0xFF) / 255.0 - 1.0;
+            final double nz = 2.0 * (texel & 0xFF) / 255.0 - 1.0;
+            final double dx = NORMAL_LIGHT[0] - (x + 0.5);
+            final double dy = y + 0.5 - NORMAL_LIGHT[1];
+            final double dz = NORMAL_LIGHT[2] * 0.5;
+            final double dot = nx * dx + ny * dy + nz * dz;
+            final double length = Math.sqrt(nx * nx + ny * ny + nz * nz) * Math.sqrt(dx * dx + dy * dy + dz * dz);
+            diffuse = Math.max(0.0, dot / length);
+        }
+        final double t = Math.hypot(x + 0.5 - NORMAL_LIGHT[0], y + 0.5 - NORMAL_LIGHT[1]) / NORMAL_LIGHT[2];
+        final double falloff = t < 1.0 ? (1.0 - t) * (1.0 - t) * NORMAL_LIGHT[4] * diffuse : 0.0;
+        int color = 0xFF000000;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            final int channel = (int) NORMAL_LIGHT[3] >> shift & 0xFF;
+            final int light = (AMBIENT >> shift & 0xFF) + (int) Math.floor(channel * falloff + 0.5);
+            color |= ((DESTINATION >> shift & 0xFF) * Math.min(light, 255) + 127) / 255 << shift;
+        }
+        return color;
+    }
+
+    /**
+     * Creates the resources holding the shader of {@link #INVERT}.
+     *
+     * @return The resources.
+     */
+    private static Resources resources()
+    {
+        final MemoryProvider provider = new MemoryProvider();
+        try (OutputStream output = provider.openWrite(INVERT_SHADER))
+        {
+            output.write(INVERT_SOURCE.getBytes(StandardCharsets.UTF_8));
+        }
+        catch (final IOException exception)
+        {
+            throw new UncheckedIOException(exception);
+        }
+        return new Resources(provider);
+    }
+
+    /**
+     * Reads the color of the surface at the center of a pixel of the logical frame.
+     *
+     * @param surface The surface.
+     * @param width The surface width.
+     * @param geometry The presentation geometry.
+     * @param x The horizontal pixel of the frame.
+     * @param y The vertical pixel of the frame.
+     * @return The color.
+     */
+    private static int read(int[] surface, int width, PresentationGeometry geometry, int x, int y)
+    {
+        final int px = geometry.x() + (int) ((x + 0.5) * geometry.scaleX());
+        final int py = geometry.y() + (int) ((y + 0.5) * geometry.scaleY());
+        return surface[py * width + px];
     }
 
     /**
@@ -694,6 +963,164 @@ public final class AndroidRenderParityTest
     }
 
     /**
+     * The effect after layer 0 inverts the destination inside its viewport, keeps it outside, and the square of layer
+     * 1 drawn after it keeps its color (REQ-FILTER-009).
+     */
+    @Test
+    public void testEffectParity()
+    {
+        final SurfaceGame game = new SurfaceGame(WIDTH, HEIGHT, request(List.of()), AndroidRenderParityTest::fillEffect);
+        final Resources resources = resources();
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(activity -> game.start(activity, resources, backend -> backend.register(new Invert())));
+            assertTrue(SurfaceGame.waitFor(() -> game.frames.get() >= SETTLE && game.surfaceWidth > 0));
+            final int[] surface = game.capture();
+            assertNotNull(surface);
+
+            final PresentationGeometry geometry = game.geometry;
+            final int width = game.surfaceWidth;
+            final int inverted = 0xFF000000 | ~DESTINATION & 0xFFFFFF;
+            final int[][] expected =
+            {
+                {
+                    EFFECT_VIEWPORT[0] + 2, EFFECT_VIEWPORT[1] + 2, inverted
+                },
+                {
+                    EFFECT_VIEWPORT[0] + EFFECT_VIEWPORT[2] - 1, EFFECT_VIEWPORT[1] + EFFECT_VIEWPORT[3] - 1, inverted
+                },
+                {
+                    EFFECT_VIEWPORT[0] - 1, EFFECT_VIEWPORT[1] + 2, DESTINATION
+                },
+                {
+                    EFFECT_VIEWPORT[0] + 2, EFFECT_VIEWPORT[1] + EFFECT_VIEWPORT[3], DESTINATION
+                },
+                {
+                    32, 20, OVER
+                }
+            };
+            for (final int[] point : expected)
+            {
+                final int actual = read(surface, width, geometry, point[0], point[1]);
+                assertTrue(point[0] + "," + point[1] + ": " + Integer.toHexString(actual) + " not "
+                           + Integer.toHexString(point[2]), isColor(point[2], actual));
+            }
+        }
+    }
+
+    /**
+     * The lighting after layer 0 multiplies the destination inside its viewport by its light map within the tolerance:
+     * at the center of each light, at half the radius of the first one, beyond it where only the ambient color lights;
+     * it keeps the destination outside the viewport, and the square of layer 1 drawn after it keeps its color
+     * (REQ-SPRITE-016).
+     */
+    @Test
+    public void testLightingParity()
+    {
+        final SurfaceGame game = new SurfaceGame(WIDTH,
+                                                 HEIGHT,
+                                                 request(List.of()),
+                                                 AndroidRenderParityTest::fillLighting);
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(SurfaceGame.waitFor(() -> game.frames.get() >= SETTLE && game.surfaceWidth > 0));
+            final int[] surface = game.capture();
+            assertNotNull(surface);
+
+            final PresentationGeometry geometry = game.geometry;
+            final int width = game.surfaceWidth;
+            final int[][] points =
+            {
+                {
+                    20, 20
+                },
+                {
+                    25, 20
+                },
+                {
+                    20, 32
+                },
+                {
+                    44, 28
+                },
+                {
+                    4, 20
+                },
+                {
+                    20, 42
+                }
+            };
+            for (final int[] point : points)
+            {
+                final int expected = lit(point[0], point[1]);
+                final int actual = read(surface, width, geometry, point[0], point[1]);
+                assertTrue(point[0] + "," + point[1] + ": " + Integer.toHexString(actual) + " not "
+                           + Integer.toHexString(expected), isColor(expected, actual));
+            }
+            assertNotEquals(DESTINATION, lit(20, 20));
+            assertNotEquals(DESTINATION, lit(20, 32));
+            final int over = read(surface, width, geometry, 32, 20);
+            assertTrue(Integer.toHexString(over), isColor(OVER, over));
+        }
+    }
+
+    /**
+     * The lighting after layer 0 lights the entry with a normal map by the direction of its texels within the
+     * tolerance: the left half, facing right, lit left of the light and unlit right of it but for the ambient color;
+     * the right half, facing left, lit; the destination around the entry, without normal map, lit as without normal
+     * maps (REQ-SPRITE-017).
+     */
+    @Test
+    public void testNormalMapParity()
+    {
+        final SurfaceGame game = new SurfaceGame(WIDTH,
+                                                 HEIGHT,
+                                                 request(List.of()),
+                                                 AndroidRenderParityTest::fillNormals);
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(SurfaceGame.waitFor(() -> game.frames.get() >= SETTLE && game.surfaceWidth > 0));
+            final int[] surface = game.capture();
+            assertNotNull(surface);
+
+            final PresentationGeometry geometry = game.geometry;
+            final int width = game.surfaceWidth;
+            final int[][] points =
+            {
+                {
+                    20, 24
+                },
+                {
+                    28, 24
+                },
+                {
+                    36, 24
+                },
+                {
+                    30, 18
+                },
+                {
+                    10, 24
+                },
+                {
+                    24, 36
+                }
+            };
+            for (final int[] point : points)
+            {
+                final int expected = litNormal(point[0], point[1]);
+                final int actual = read(surface, width, geometry, point[0], point[1]);
+                assertTrue(point[0] + "," + point[1] + ": " + Integer.toHexString(actual) + " not "
+                           + Integer.toHexString(expected), isColor(expected, actual));
+            }
+            assertNotEquals(litNormal(20, 24), litNormal(28, 24));
+            assertNotEquals(litNormal(28, 24), litNormal(36, 24));
+        }
+    }
+
+    /**
      * Each drawn primitive covers the pixels of the pixel-center rule of {@link Shapes} with its color, and the other
      * pixels stay black, a pixel on an edge of the diagonal line excepted (REQ-SPRITE-015).
      */
@@ -709,6 +1136,38 @@ public final class AndroidRenderParityTest
             assertNotNull(surface);
 
             assertEquals(List.of(), compareShapes(surface, game.surfaceWidth, game.geometry));
+        }
+    }
+
+    /**
+     * The effect of the effect test, with its fragment shader, without CPU version.
+     */
+    private static final class Invert implements CustomFilter
+    {
+        /**
+         * Creates the filter.
+         */
+        Invert()
+        {
+            super();
+        }
+
+        @Override
+        public OutputFilter getFilter()
+        {
+            return INVERT;
+        }
+
+        @Override
+        public ResourceKey getFragmentShader()
+        {
+            return INVERT_SHADER;
+        }
+
+        @Override
+        public CpuFilter getCpuFilter()
+        {
+            return null;
         }
     }
 }

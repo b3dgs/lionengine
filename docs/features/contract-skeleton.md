@@ -123,3 +123,13 @@ No new dependency; module rows as in [`../architecture/modules.md`](../architect
 - [x] Every type of this page declared with complete Javadoc in its module's root package.
 - [x] Value-type unit tests pass; doclint, package rule, module-dependency check and Android job green (the Android job was added on 2026-11-25 after this batch, [`build-skeleton.md`](build-skeleton.md), "State").
 - [x] Chosen names recorded in `interfaces.md` and `glossary.md`; no example or API-index entry added (ADR-0049).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 20
+phase: 0
+modules: `core`, `runtime`, `resources`, `render-api`, `platform-api` (cross-module contracts of [`../architecture/interfaces.md`](../architecture/interfaces.md))
+requirements: REQ-CORE-003, REQ-CORE-004, REQ-CORE-005, REQ-TECH-006, REQ-TECH-008
+batches: 3
+done: 1 to 3 (2026-11-24)
+remaining: none
+-->

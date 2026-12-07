@@ -35,11 +35,13 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.Circle;
 
 /**
  * Tests of {@link CollisionSystem}: pairs, layers and masks, enter and exit events and their order, removals, triggers,
- * excluded types, listeners, moving objects at several step durations and a random scene against a brute-force
- * reference (REQ-STD-005, REQ-STD-008, REQ-STD-010, REQ-STD-011, ADR-0030, ADR-0034, ADR-0082).
+ * excluded types, listeners, moving objects at several step durations, circles, and a random scene of boxes and
+ * circles against a brute-force reference (REQ-STD-005, REQ-STD-008, REQ-STD-010, REQ-STD-011, REQ-STD-014,
+ * ADR-0030, ADR-0034, ADR-0082, ADR-0210).
  */
 final class CollisionSystemTest
 {
@@ -199,6 +201,36 @@ final class CollisionSystemTest
 
         assertEquals(List.of(ENTER + a + " " + c), listener.take());
         assertFalse(listener.take().contains(ENTER + a + " " + b));
+    }
+
+    /**
+     * A pair with a circle is kept only if the exact shapes overlap: bounding boxes overlapping at a corner are not
+     * enough, circles that only touch are not a pair.
+     */
+    @Test
+    void testCircles()
+    {
+        final CollisionSystem collision = addCollision(BroadPhase.DEFAULT_CELL_SIZE);
+        final long ball = create(0.0, 0.0, 1.0);
+        collidables.get(ball).setRadius(0.5);
+        final long box = create(0.9, 0.9, 1.0);
+        final long other = create(-0.9, 0.9, 1.0);
+        collidables.get(other).setRadius(0.5);
+        final long touching = create(0.0, -1.0, 1.0);
+        collidables.get(touching).setRadius(0.5);
+
+        world.update(STEP);
+
+        assertEquals(0, collision.getPairCount());
+        assertEquals(List.of(), listener.take());
+
+        transformables.get(box).setPosition(0.8, 0.8);
+        transformables.get(other).setPosition(-0.7, 0.7);
+        transformables.get(touching).setPosition(0.0, -0.999);
+        world.update(STEP);
+
+        assertEquals(List.of(ENTER + ball + " " + box, ENTER + ball + " " + other, ENTER + ball + " " + touching),
+                     listener.take());
     }
 
     /**
@@ -365,6 +397,10 @@ final class CollisionSystemTest
             collidables.get(ids[i]).setLayer(1 << random.nextInt(3));
             collidables.get(ids[i]).setMask(random.nextInt(8));
             collidables.get(ids[i]).setOffset(random.nextDouble() - 0.5, 0.0);
+            if (i % 3 == 0)
+            {
+                collidables.get(ids[i]).setRadius(0.125 + random.nextDouble() * 0.5);
+            }
         }
         world.flush();
         List<String> previous = new ArrayList<>();
@@ -525,7 +561,41 @@ final class CollisionSystemTest
     }
 
     /**
-     * Compares every pair of objects, by their boxes and their layers and masks.
+     * Tells whether the shapes of two objects overlap exactly.
+     *
+     * @param a The first object.
+     * @param boxA The box of the first object.
+     * @param b The second object.
+     * @param boxB The box of the second object.
+     * @return {@code true} if the boxes overlap and, with a circle, the circle test too.
+     */
+    private boolean overlaps(long a, Box boxA, long b, Box boxB)
+    {
+        final Collidable first = collidables.get(a);
+        final Collidable second = collidables.get(b);
+        final boolean overlaps;
+        if (first.isCircle() && second.isCircle())
+        {
+            final Circle circleB = new Circle(boxB.getX(), boxB.getY(), second.getRadius());
+            overlaps = new Circle(boxA.getX(), boxA.getY(), first.getRadius()).overlaps(circleB);
+        }
+        else if (first.isCircle())
+        {
+            overlaps = new Circle(boxA.getX(), boxA.getY(), first.getRadius()).overlaps(boxB);
+        }
+        else if (second.isCircle())
+        {
+            overlaps = new Circle(boxB.getX(), boxB.getY(), second.getRadius()).overlaps(boxA);
+        }
+        else
+        {
+            overlaps = boxA.overlaps(boxB);
+        }
+        return overlaps;
+    }
+
+    /**
+     * Compares every pair of objects, by their shapes and their layers and masks.
      *
      * @param ids The objects.
      * @return The accepted overlapping pairs, {@code "a b"} with {@code a < b}, sorted by {@code a} then {@code b}.
@@ -541,7 +611,8 @@ final class CollisionSystemTest
             for (int j = i + 1; j < ids.length; j++)
             {
                 collidables.get(ids[j]).toBox(transformables.get(ids[j]), second);
-                if (first.overlaps(second) && collidables.get(ids[i]).accepts(collidables.get(ids[j])))
+                final boolean accepts = collidables.get(ids[i]).accepts(collidables.get(ids[j]));
+                if (accepts && overlaps(ids[i], first, ids[j], second))
                 {
                     pairs.add(new long[]
                     {

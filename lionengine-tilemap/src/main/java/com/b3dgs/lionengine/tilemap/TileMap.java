@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
@@ -75,6 +76,13 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * the margin, never on the size of the map, and it allocates nothing once the command buffer fits the frame
  * (ADR-0019). A map whose views show many tiles can be drawn by cached chunks instead, one command per chunk:
  * {@link TileMapChunks} (ADR-0158).
+ * </p>
+ *
+ * <p>
+ * Normal map (REQ-SPRITE-017, ADR-0209, ADR-0223): {@link #setNormalMap(Image)} gives the map the normals of its
+ * tileset, an image of the size of the tileset image, so that a lighting stage lights the tiles by their direction;
+ * every tile entry then carries it, and {@link TileMapChunks} bakes a normal chunk beside each chunk. The map never
+ * releases it: it stays owned by its acquirer, which keeps it alive while the map is drawn.
  * </p>
  *
  * <p>
@@ -166,6 +174,8 @@ public final class TileMap implements ShapeQuery
     private boolean closed;
     /** Cached chunks of the map, {@code null} without them. */
     private TileMapChunks chunks;
+    /** The normal map of the tileset, {@code null} for none. */
+    private Image normalMap;
     /** The tile-changed listener, {@code null} if none. */
     private TileChangedListener listener;
     /** {@code true} while the listener is called. */
@@ -526,12 +536,60 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
+     * Returns the normal map of the tileset.
+     *
+     * @return The image of the normals, owned by its acquirer, or {@code null} for none, the default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public Image getNormalMap()
+    {
+        checkOpen();
+        return normalMap;
+    }
+
+    /**
+     * Sets the normal map of the tileset, written on every tile entry: tangent-space normals as the file convention
+     * of the lights (red to the right, green up, blue toward the viewer), of the size of the tileset image, so that a
+     * tile is read at the cell of its colors. The map releases nothing. The chunks of the map, if any, are baked again
+     * at the next frame that shows them.
+     *
+     * @param normalMap The image of the normals, or {@code null} for none.
+     * @throws IllegalArgumentException If the image is not of the size of the tileset image; nothing is changed.
+     * @throws IllegalStateException If the map is closed or the image is released; nothing is changed.
+     */
+    public void setNormalMap(Image normalMap)
+    {
+        checkOpen();
+        if (normalMap != null)
+        {
+            final Image own = tileset.getSheet().getImage();
+            final int normalWidth = normalMap.getWidth();
+            final int normalHeight = normalMap.getHeight();
+            if (normalWidth != own.getWidth() || normalHeight != own.getHeight())
+            {
+                throw new IllegalArgumentException("Normal map not of the size of the tileset "
+                                                   + tileset.getId()
+                                                   + ": "
+                                                   + normalWidth
+                                                   + TIMES
+                                                   + normalHeight);
+            }
+        }
+        this.normalMap = normalMap;
+        if (chunks != null)
+        {
+            chunks.invalidateAll();
+        }
+    }
+
+    /**
      * Adds the render commands of the tiles that intersect a visible rectangle of the map, plus the render margin, in
      * the render phase. Each non-empty cell of the range adds one entry: the texture of the tileset image, the source
-     * rectangle of its sheet cell, the position of its top-left corner relative to the current viewport of the buffer,
-     * Y down, and the layer {@link #getLayer()}; empty cells and cells outside the map add nothing. The entries are
-     * added from the top row of the range down, each row from the left. Reads the map and never changes it; the cost
-     * depends on the rectangle and the margin only; allocates nothing unless the buffer grows (ADR-0019).
+     * rectangle of its sheet cell, its normal map if any, the position of its top-left corner relative to the current
+     * viewport of the buffer, Y down, and the layer {@link #getLayer()}; empty cells and cells outside the map add
+     * nothing. The entries are added from the top row of the range down, each row from the left. Reads the map and
+     * never changes it; the cost depends on the rectangle and the margin only; allocates nothing unless the buffer
+     * grows (ADR-0019).
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param x The left edge of the visible rectangle, in map pixels from the left edge of the map (any value).
@@ -984,6 +1042,7 @@ public final class TileMap implements ShapeQuery
     {
         final SpriteSheet sheet = tileset.getSheet();
         final int texture = sheet.getImage().getTexture();
+        final int normal = normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
         final int base = ty * width;
         for (int tx = firstColumn; tx <= lastColumn; tx++)
         {
@@ -993,7 +1052,8 @@ public final class TileMap implements ShapeQuery
                 final long screenX = (long) tx * tileWidth - x;
                 commands.add(texture, sheet.getCellX(tile), sheet.getCellY(tile), tileWidth, tileHeight)
                         .position((float) screenX, (float) screenY)
-                        .layer(layer);
+                        .layer(layer)
+                        .normalMap(normal);
             }
         }
     }

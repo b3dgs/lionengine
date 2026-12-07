@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -399,6 +400,36 @@ final class GameTest
     }
 
     /**
+     * A bolt hitting a foe throws additive sparks at its place, drawn on their layer and gone a moment later.
+     */
+    @Test
+    void testSparks()
+    {
+        final Stage stage = play();
+        final Sparks sparks = game.getSparks();
+        assertEquals(0, sparks.getCount());
+        stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
+
+        game.getInput().press(Key.SPACE);
+        boolean drawn = false;
+        for (int i = 0; i < SECOND && !drawn; i++)
+        {
+            frames(1);
+            for (final RecordedCommand command : renderer.getLastFrame())
+            {
+                drawn |= command.getLayer() == Sparks.LAYER && command.getBlend() == BlendMode.ADDITIVE;
+            }
+        }
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(drawn);
+        assertTrue(sparks.getCount() > 0);
+        stage.getSky().addFoe(Kind.ROCK, 100.0, 5.0, 0.0, 0.0);
+        frames(SECOND * 2);
+        assertEquals(0, sparks.getCount());
+    }
+
+    /**
      * While the button of the pointer is held, the moth follows the moves of the pointer and fires.
      */
     @Test
@@ -657,17 +688,24 @@ final class GameTest
     }
 
     /**
-     * The game runs on another thread than the one that loaded it, as the desktop loop does: a flight with its waves,
-     * the moth weaving and firing.
+     * The game runs on another thread than the one that loaded it, as the desktop loop does: it is created here, then
+     * started and run by the other thread, which owns the screen of its menu; a flight with its waves, the moth weaving
+     * and firing.
      *
      * @throws InterruptedException If interrupted.
      */
     @Test
     void testRuntimeThread() throws InterruptedException
     {
+        game.close();
+        renderer = new RecordingBackend(OutputFilter.CRT);
+        platform = platform(renderer);
+        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
         final AtomicReference<Throwable> failure = new AtomicReference<>();
         final Thread runtime = new Thread(() ->
         {
+            game.start();
+            frames(2);
             tap(Key.ENTER);
             game.getInput().press(Key.SPACE);
             for (int i = 0; i < 12; i++)

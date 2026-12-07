@@ -1,0 +1,2 @@
+index: - [`ADR-0022`](0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md) — Optional multiplayer, audio backend split, desktop AWT reference frontend, `render-awt` on `platform-awt`, unknown display values as 0 (accepted 2026-11-23, issue #879).
+resolution: | [ADR-0022](decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md) optional multiplayer, audio backends, reference frontend, surface hand-off, unknown display values | OQ-052, OQ-053, OQ-055, OQ-123, OQ-124 | OQ-156 | #879 |

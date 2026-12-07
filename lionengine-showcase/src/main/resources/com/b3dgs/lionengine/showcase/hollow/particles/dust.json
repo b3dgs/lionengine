@@ -1,0 +1,16 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Dust kicked up under the feet of a walker: small tan puffs that swell and fade.",
+  "area": {"shape": "RECTANGLE", "width": 0.3, "height": 0.1},
+  "direction": {"angle": 90, "spread": 120},
+  "speed": [0.2, 0.7],
+  "life": [0.3, 0.6],
+  "gravity": [0, 0.3],
+  "drag": 3,
+  "size": {"start": [0.1, 0.18], "end": [0.28, 0.4]},
+  "color": {"start": "#C0AE92", "end": "#8A7A60"},
+  "opacity": {"start": 0.5, "end": 0},
+  "easing": "QUAD_OUT",
+  "rotation": {"start": [0, 360], "spin": [-60, 60]}
+}

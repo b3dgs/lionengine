@@ -148,6 +148,8 @@ public final class Game extends ShowcaseGame
     private final Controls controls = new Controls();
     /** Images. */
     private final Assets assets;
+    /** Sparks of the hits. */
+    private final Sparks sparks;
     /** Sounds. */
     private final GameSounds sounds;
     /** Background. */
@@ -168,6 +170,7 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
+        sparks = Sparks.create(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
@@ -219,6 +222,7 @@ public final class Game extends ShowcaseGame
     protected void release()
     {
         sounds.release();
+        sparks.release();
         assets.release();
     }
 
@@ -293,6 +297,16 @@ public final class Game extends ShowcaseGame
     Controls getControls()
     {
         return controls;
+    }
+
+    /**
+     * Returns the sparks of the hits.
+     *
+     * @return The sparks.
+     */
+    Sparks getSparks()
+    {
+        return sparks;
     }
 
     /**

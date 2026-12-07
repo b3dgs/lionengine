@@ -36,17 +36,17 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Contract suite of {@link RenderBackend} and its {@link TextureStore} (ADR-0026, ADR-0045, ADR-0047, ADR-0064,
- * ADR-0131, ADR-0135, ADR-0196, ADR-0197, ADR-0199, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015, REQ-FILTER-002,
- * REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007, REQ-FE-004).
+ * ADR-0131, ADR-0135, ADR-0196, ADR-0197, ADR-0199, ADR-0209, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
+ * REQ-SPRITE-016, REQ-SPRITE-017, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007, REQ-FILTER-009, REQ-FE-004).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend binds it by extending this class and creating a backend
  * ready to present frames of {@link #WIDTH} by {@link #HEIGHT} pixels on a surface of the same size. What a backend
  * draws is checked by its own tests; this suite checks what every backend shares, the rules of the frame capture
- * (ADR-0199), and the pixels of the blend modes and of the drawn primitives of {@link Shapes} read through the capture
- * when the backend draws pixels ({@link #isCaptured()}, {@link #isDrawn()}). A GPU backend reads the shaders of the
- * suite, {@link #FRAGMENT_SHADER}, {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is
- * created with.
+ * (ADR-0199), and the pixels of the blend modes, of the drawn primitives of {@link Shapes} and of the effect and
+ * lighting stages and of the normal maps (ADR-0209) read through the capture when the backend draws pixels ({@link #isCaptured()}, {@link #isDrawn()}). A GPU
+ * backend reads the shaders of the suite, {@link #FRAGMENT_SHADER} (an opaque white), {@link #INVERT_SHADER},
+ * {@link #VERTEX_SHADER} and {@link #LIBRETRO_SHADER}, from the resources it is created with.
  * </p>
  *
  * @since 11.0.0
@@ -63,6 +63,11 @@ public abstract class RenderBackendContract
     protected static final ResourceKey VERTEX_SHADER = new ResourceKey("shaders/test.vert");
     /** Libretro GLSL file of the passes of the suite, holding both stages. */
     protected static final ResourceKey LIBRETRO_SHADER = new ResourceKey("shaders/test.glsl");
+    /**
+     * Fragment shader of the effect checks: the colors of {@code u_source} at {@code v_texCoord} inverted, opaque,
+     * {@code gl_FragColor = vec4(vec3(1.0) - texture2D(u_source, v_texCoord).rgb, 1.0)}.
+     */
+    protected static final ResourceKey INVERT_SHADER = new ResourceKey("shaders/invert.frag");
     /** Parameter of the custom filters of the suite. */
     private static final FilterParameter STRENGTH = new FilterParameter("strength", 0.5F, 0.0F, 1.0F);
     /** Second parameter of the custom filters of the suite. */
@@ -85,6 +90,10 @@ public abstract class RenderBackendContract
     private static final int SKY = 0xFF0080FF;
     /** Opaque black, the color of a cleared frame. */
     private static final int BLACK = 0xFF000000;
+    /** {@link #DESTINATION} inverted. */
+    private static final int INVERTED = 0xBF9F7F;
+    /** Opaque white, the output of {@link #FRAGMENT_SHADER}. */
+    private static final int WHITE = 0xFFFFFF;
     /** Value a capture must not write. */
     private static final int SENTINEL = 0x12345678;
     /** Modes of the blend checks, one per row. */
@@ -116,6 +125,68 @@ public abstract class RenderBackendContract
         },
         {
             0x406080, 0x203040, 0x404840, 0x304860
+        }
+    };
+
+    /** Largest difference per channel of a lit pixel on a GPU backend (ADR-0209, the tolerance of ADR-0196). */
+    private static final int GPU_LIGHT_TOLERANCE = 2;
+    /** Ambient color of the lighting checks. */
+    private static final int AMBIENT = 0x404040;
+    /**
+     * Lights of the formula check, in logical-frame pixels: x, y, radius, color, intensity. A white light, a light of
+     * intensity 2, and two lights at the same place whose sum is clamped in red and green, not in blue.
+     */
+    private static final double[][] LIGHTS =
+    {
+        {
+            40.5, 40.5, 16.0, 0xFF8040, 1.0
+        },
+        {
+            120.5, 40.5, 16.0, 0x604020, 2.0
+        },
+        {
+            200.5, 40.5, 16.0, 0xC0C020, 1.0
+        },
+        {
+            200.5, 40.5, 16.0, 0x80FF30, 1.0
+        }
+    };
+    /** Flat normal: toward the viewer. */
+    private static final int NORMAL_FLAT = 0xFF8080FF;
+    /** Normal facing the right of the image. */
+    private static final int NORMAL_RIGHT = 0xFFFF8080;
+    /** Side of the normal-mapped entries, in pixels. */
+    private static final int MAPPED = 64;
+    /** Radius of the lights of the normal-map checks. */
+    private static final float NORMAL_RADIUS = 24.0F;
+    /** Height of the lights of the normal-map checks: half their radius, the default. */
+    private static final double NORMAL_HEIGHT = 12.0;
+    /** Pixels of the formula check: centers of the lights, at half a radius, beyond a radius, far from every light. */
+    private static final int[][] LIT_PIXELS =
+    {
+        {
+            40, 40
+        },
+        {
+            48, 40
+        },
+        {
+            40, 44
+        },
+        {
+            40, 60
+        },
+        {
+            120, 40
+        },
+        {
+            200, 40
+        },
+        {
+            205, 37
+        },
+        {
+            300, 200
         }
     };
 
@@ -184,6 +255,18 @@ public abstract class RenderBackendContract
      * @return {@code true} by default.
      */
     protected boolean isCaptured()
+    {
+        return true;
+    }
+
+    /**
+     * Tells whether the backend counts its draw calls ({@link RenderBackend#getDrawCalls()}, ADR-0215). A backend that
+     * draws nothing keeps the default method, which returns {@code -1}: its binding returns {@code false}, and the
+     * suite checks that value.
+     *
+     * @return {@code true} by default.
+     */
+    protected boolean isCounted()
     {
         return true;
     }
@@ -302,7 +385,8 @@ public abstract class RenderBackendContract
     }
 
     /**
-     * Created textures have distinct handles; they can be prepared, and released once or more.
+     * Created textures have distinct positive handles, never {@link CommandBuffer#NO_NORMAL_MAP}; they can be prepared,
+     * and released once or more.
      */
     @Test
     void testTextures()
@@ -313,6 +397,7 @@ public abstract class RenderBackendContract
         final int first = store.create(2, 3, pixels(2, 3));
         final int second = store.create(1, 1, pixels(1, 1));
         assertNotEquals(first, second);
+        assertTrue(first > 0 && second > 0, () -> first + ", " + second);
 
         store.prepare(first);
         store.release(first);
@@ -687,6 +772,43 @@ public abstract class RenderBackendContract
     }
 
     /**
+     * The draw calls of the last present: {@code 0} before the first present and for an empty frame, between one and
+     * the number of entries for a frame of one texture, {@code 0} for entries whose texture is released; {@code -1}
+     * at any time for a backend that does not count them (ADR-0215, REQ-DEBUG-002).
+     */
+    @Test
+    void testDrawCalls()
+    {
+        final RenderBackend backend = createBackend();
+        final int none = isCounted() ? 0 : -1;
+        assertEquals(none, backend.getDrawCalls());
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+
+        backend.present(commands);
+        assertEquals(none, backend.getDrawCalls());
+
+        final TextureStore store = backend.getTextureStore();
+        final int texture = texture(store, DESTINATION);
+        commands.add(texture, 0, 0, 1, 1).position(1.0F, 1.0F);
+        commands.add(texture, 0, 0, 1, 1).position(3.0F, 1.0F);
+        commands.add(texture, 0, 0, 1, 1).position(5.0F, 1.0F);
+        backend.present(commands);
+        final int calls = backend.getDrawCalls();
+        if (isCounted())
+        {
+            assertTrue(calls >= 1 && calls <= commands.size(), "Draw calls: " + calls);
+        }
+        else
+        {
+            assertEquals(-1, calls);
+        }
+
+        store.release(texture);
+        backend.present(commands);
+        assertEquals(none, backend.getDrawCalls());
+    }
+
+    /**
      * Every blend mode gives the pixels its formula gives, rounded half up, for a white, a mid-grey, a half-transparent
      * and a faded source over a known color; the frame stays opaque (ADR-0196, REQ-SPRITE-014).
      */
@@ -896,6 +1018,623 @@ public abstract class RenderBackendContract
     }
 
     /**
+     * Registers the filters of the effect checks: one inverting the colors, one writing white.
+     *
+     * @param backend The backend.
+     * @param invert The identifier of the inverting filter.
+     * @param white The identifier of the white filter.
+     */
+    private static void registerEffects(RenderBackend backend, OutputFilter invert, OutputFilter white)
+    {
+        backend.register(new TestFilter(invert, INVERT_SHADER, null, TestFilter::invert, List.of()));
+        backend.register(new TestFilter(white, FRAGMENT_SHADER, null, TestFilter::white, List.of()));
+    }
+
+    /**
+     * An effect runs after the entries of its layer and below, on the frame drawn so far, and the entries of the higher
+     * layers are drawn over its result unchanged; an effect at a layer above every entry runs after the last one
+     * (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectAfterLayer()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter invert = new OutputFilter("game:invert", FilterKind.POST);
+        registerEffects(backend, invert, new OutputFilter("game:white", FilterKind.POST));
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        square(commands, texture(store, GREY), 0, 0);
+        commands.effect(0, invert);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(GREY & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(INVERTED, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+
+        commands.effect(5, invert);
+        final int[] next = presentAndRead(backend, commands);
+
+        assertEquals(~GREY & RGB, pixel(next, 0, 0), () -> hex(pixel(next, 0, 0)));
+        assertEquals(DESTINATION & RGB, pixel(next, 1, 0), () -> hex(pixel(next, 1, 0)));
+    }
+
+    /**
+     * An effect writes inside the viewport current when it was added, clipped to the frame, and leaves the other pixels
+     * unchanged (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectViewport()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter invert = new OutputFilter("game:invert", FilterKind.POST);
+        registerEffects(backend, invert, new OutputFilter("game:white", FilterKind.POST));
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.setViewport(new Viewport(CELL, 0, CELL, CELL));
+        commands.effect(0, invert);
+        commands.setViewport(new Viewport(-CELL, CELL, 2 * CELL, CELL));
+        commands.effect(0, invert);
+        commands.resetViewport();
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0));
+        assertEquals(INVERTED, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+        assertEquals(DESTINATION & RGB, pixel(frame, 2, 0));
+        assertEquals(INVERTED, pixel(frame, 0, 1), () -> hex(pixel(frame, 0, 1)));
+        assertEquals(DESTINATION & RGB, pixel(frame, 1, 1));
+        assertEquals(INVERTED, frame[CELL * WIDTH + CELL - 1] & RGB);
+        assertEquals(DESTINATION & RGB, frame[CELL * WIDTH + CELL] & RGB);
+    }
+
+    /**
+     * The effects of one layer run in the order they were added, and an effect of a layer below the first entries runs
+     * before them (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectOrder()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter invert = new OutputFilter("game:invert", FilterKind.POST);
+        final OutputFilter white = new OutputFilter("game:white", FilterKind.POST);
+        registerEffects(backend, invert, white);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final Viewport first = new Viewport(0, 0, CELL, CELL);
+        final Viewport second = new Viewport(CELL, 0, CELL, CELL);
+        commands.setViewport(first);
+        commands.effect(0, white);
+        commands.setViewport(second);
+        commands.effect(0, invert);
+        commands.setViewport(first);
+        commands.effect(0, invert);
+        commands.setViewport(second);
+        commands.effect(0, white);
+        commands.resetViewport();
+        commands.effect(-1, white);
+        background(backend.getTextureStore(), commands);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(0, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(WHITE, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+        assertEquals(DESTINATION & RGB, pixel(frame, 2, 0), () -> hex(pixel(frame, 2, 0)));
+    }
+
+    /**
+     * An effect whose filter is not registered, or has no implementation the backend runs, is skipped at the present
+     * without an exception (ADR-0209, REQ-FILTER-009).
+     */
+    @Test
+    void testEffectSkipped()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter other = new OutputFilter("game:other", FilterKind.POST);
+        backend.register(new TestFilter(other, !isGpu(), isGpu()));
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.effect(0, new OutputFilter("game:unknown", FilterKind.POST));
+        commands.effect(0, other);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(2, commands.getStageCount());
+    }
+
+    /**
+     * Returns the color of a pixel of the frame lit by the formula of ADR-0209: the light map is the ambient color plus
+     * each light {@code round(C * I * (1 - t) * (1 - t))} below a distance of one radius {@code t}, clamped to
+     * {@code 255}, and multiplies the color under it, rounded half up.
+     *
+     * @param destination The color under the lighting, {@code 0xRRGGBB}.
+     * @param ambient The ambient color.
+     * @param lights The lights: x, y, radius, color, intensity, in logical-frame pixels.
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     * @return The lit color, {@code 0xRRGGBB}.
+     */
+    private static int lit(int destination, int ambient, double[][] lights, int i, int j)
+    {
+        int color = 0;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            int light = ambient >> shift & 0xFF;
+            for (final double[] source : lights)
+            {
+                final double t = Math.hypot(i + 0.5 - source[0], j + 0.5 - source[1]) / source[2];
+                if (t < 1.0)
+                {
+                    final double channel = ((int) source[3] >> shift & 0xFF) * source[4];
+                    light += (int) Math.floor(channel * (1.0 - t) * (1.0 - t) + 0.5);
+                }
+            }
+            final int channel = destination >> shift & 0xFF;
+            color |= (channel * Math.min(light, 255) + 127) / 255 << shift;
+        }
+        return color;
+    }
+
+    /**
+     * Checks a lit pixel: exactly on a CPU backend, within {@value #GPU_LIGHT_TOLERANCE} per channel on a GPU backend.
+     *
+     * @param expected The expected color, {@code 0xRRGGBB}.
+     * @param frame The frame.
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     */
+    private void assertLit(int expected, int[] frame, int i, int j)
+    {
+        final int actual = frame[j * WIDTH + i] & RGB;
+        int largest = 0;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            largest = Math.max(largest, Math.abs((expected >> shift & 0xFF) - (actual >> shift & 0xFF)));
+        }
+        final int tolerance = isGpu() ? GPU_LIGHT_TOLERANCE : 0;
+        assertTrue(largest <= tolerance, () -> i + "," + j + ": " + hex(actual) + " not " + hex(expected));
+    }
+
+    /**
+     * A lighting multiplies the frame drawn so far by its light map: the ambient color alone far from the lights and
+     * beyond their radius, the color of a light at its center, a quarter of it at half its radius, twice it at an
+     * intensity of 2, the sum of two lights clamped to 255 in a channel and not in another (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingFormula()
+    {
+        final RenderBackend backend = createBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.lighting(0, 0xFF000000 | AMBIENT);
+        for (final double[] light : LIGHTS)
+        {
+            commands.light((float) light[0], (float) light[1], (float) light[2], (int) light[3], (float) light[4]);
+        }
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        for (final int[] pixel : LIT_PIXELS)
+        {
+            assertLit(lit(DESTINATION, AMBIENT, LIGHTS, pixel[0], pixel[1]), frame, pixel[0], pixel[1]);
+        }
+        assertEquals(0x404840, lit(DESTINATION, AMBIENT, LIGHTS, 40, 40));
+        assertEquals(0x202428, lit(DESTINATION, AMBIENT, LIGHTS, 48, 40));
+        assertEquals(0x404840, lit(DESTINATION, AMBIENT, LIGHTS, 120, 40));
+        assertEquals(0x406048, lit(DESTINATION, AMBIENT, LIGHTS, 200, 40));
+        assertEquals(0x101820, lit(DESTINATION, AMBIENT, LIGHTS, 300, 200));
+    }
+
+    /**
+     * The entries of a layer above a lighting are drawn unlit over its result, and a lighting at a layer above every
+     * entry runs after the last one (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingAfterLayer()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        square(commands, texture(store, GREY), 0, 0);
+        commands.lighting(0, 0x000000);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(GREY & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(0, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+
+        commands.clear();
+        background(store, commands);
+        square(commands, texture(store, GREY), 0, 0);
+        commands.lighting(5, 0x808080);
+        final int[] next = presentAndRead(backend, commands);
+
+        assertLit(0x404040, next, CELL / 2, CELL / 2);
+        assertLit(0x203040, next, CELL + CELL / 2, CELL / 2);
+    }
+
+    /**
+     * A lighting multiplies the frame inside the viewport current when it was added, clipped to the frame, its lights
+     * placed relative to the viewport, and leaves the other pixels unchanged, a light near an edge included (ADR-0209,
+     * REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingViewport()
+    {
+        final RenderBackend backend = createBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.setViewport(new Viewport(CELL, 0, CELL, CELL));
+        commands.lighting(0, 0x000000);
+        commands.light(8.5F, 8.5F, 4.0F, 0xFFFFFF, 1.0F);
+        commands.setViewport(new Viewport(-CELL, CELL, 2 * CELL, CELL));
+        commands.lighting(0, 0x000000);
+        commands.light(2.0F * CELL, CELL / 2.0F, 8.0F, 0xFFFFFF, 1.0F);
+        commands.resetViewport();
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0));
+        assertEquals(DESTINATION & RGB, frame[CELL / 2 * WIDTH + CELL - 1] & RGB);
+        assertEquals(0, frame[CELL / 2 * WIDTH + CELL] & RGB);
+        assertEquals(DESTINATION & RGB, frame[CELL / 2 * WIDTH + CELL + 8] & RGB);
+        assertEquals(0, frame[CELL / 2 * WIDTH + CELL + 13] & RGB);
+        assertEquals(DESTINATION & RGB, frame[CELL / 2 * WIDTH + 2 * CELL] & RGB);
+        final double[][] edge =
+        {
+            {
+                CELL, CELL + CELL / 2.0, 8.0, 0xFFFFFF, 1.0
+            }
+        };
+        assertLit(lit(DESTINATION, 0, edge, CELL - 1, CELL + CELL / 2), frame, CELL - 1, CELL + CELL / 2);
+        assertEquals(0, frame[(CELL + CELL / 2) * WIDTH] & RGB);
+        assertEquals(DESTINATION & RGB, frame[(CELL + CELL / 2) * WIDTH + CELL] & RGB);
+        assertEquals(DESTINATION & RGB, frame[(2 * CELL) * WIDTH + CELL / 2] & RGB);
+    }
+
+    /**
+     * Each lighting has its own lights and its own light map: a light added after a second lighting does not light the
+     * first one (ADR-0209, REQ-SPRITE-016).
+     */
+    @Test
+    void testLightingStages()
+    {
+        final RenderBackend backend = createBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        commands.lighting(0, 0x808080);
+        commands.light(CELL / 2.0F, CELL / 2.0F, 4.0F, 0xFFFFFF, 1.0F);
+        commands.lighting(0, 0xFFFFFF);
+        commands.light(CELL + CELL / 2.0F, CELL / 2.0F, 4.0F, 0xFFFFFF, 1.0F);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertLit(DESTINATION & RGB, frame, CELL / 2, CELL / 2);
+        assertLit(0x203040, frame, CELL + CELL / 2, CELL / 2);
+        assertLit(0x203040, frame, 3 * CELL, 3 * CELL);
+        assertEquals(2, commands.getStageCount());
+    }
+
+    /**
+     * Returns a normal as the backends keep it: a texel of a normal map decoded, rotated and flipped with its entry,
+     * then stored with 8 bits per component and decoded again (ADR-0209, REQ-SPRITE-017).
+     *
+     * @param texel The texel of the normal map, {@code 0xAARRGGBB}.
+     * @param degrees The rotation of the entry, counter-clockwise on screen.
+     * @param flipX {@code true} for a negative horizontal scale.
+     * @param flipY {@code true} for a negative vertical scale.
+     * @return The normal, normalized, {@code y} up.
+     */
+    private static double[] normal(int texel, double degrees, boolean flipX, boolean flipY)
+    {
+        final double[] decoded = decode(texel >> 16 & 0xFF, texel >> 8 & 0xFF, texel & 0xFF);
+        final double x = flipX ? -decoded[0] : decoded[0];
+        final double y = flipY ? -decoded[1] : decoded[1];
+        final double cos = Math.cos(Math.toRadians(degrees));
+        final double sin = Math.sin(Math.toRadians(degrees));
+        final double[] turned =
+        {
+            x * cos - y * sin, x * sin + y * cos, decoded[2]
+        };
+        final int[] stored = new int[3];
+        for (int c = 0; c < 3; c++)
+        {
+            stored[c] = (int) Math.floor((turned[c] + 1.0) * 127.5 + 0.5);
+        }
+        return decode(stored[0], stored[1], stored[2]);
+    }
+
+    /**
+     * Decodes a normal of the file convention: {@code normalize(2 * c / 255 - 1)}.
+     *
+     * @param red The red component.
+     * @param green The green component.
+     * @param blue The blue component.
+     * @return The normal, normalized.
+     */
+    private static double[] decode(int red, int green, int blue)
+    {
+        final double x = 2.0 * red / 255.0 - 1.0;
+        final double y = 2.0 * green / 255.0 - 1.0;
+        final double z = 2.0 * blue / 255.0 - 1.0;
+        final double length = Math.sqrt(x * x + y * y + z * z);
+        return new double[]
+        {
+            x / length, y / length, z / length
+        };
+    }
+
+    /**
+     * Returns the expected color of a pixel lit at a normal, by the formula of the feature: the light map of
+     * {@link #lit(int, int, double[][], int, int)} with each light multiplied by its diffuse factor
+     * {@code max(0, n . normalize(x - p_x, p_y - y, h))} (ADR-0209, REQ-SPRITE-017).
+     *
+     * @param destination The color of the frame before the lighting.
+     * @param ambient The ambient color.
+     * @param lights The lights: x, y, radius, color, intensity, height, in logical-frame pixels.
+     * @param n The normal at the pixel, {@code null} for none.
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     * @return The lit color, {@code 0xRRGGBB}.
+     */
+    private static int litNormal(int destination, int ambient, double[][] lights, double[] n, int i, int j)
+    {
+        int color = 0;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            int light = ambient >> shift & 0xFF;
+            for (final double[] source : lights)
+            {
+                final double dx = source[0] - (i + 0.5);
+                final double dy = j + 0.5 - source[1];
+                final double t = Math.hypot(dx, dy) / source[2];
+                if (t < 1.0)
+                {
+                    double diffuse = 1.0;
+                    if (n != null)
+                    {
+                        final double length = Math.sqrt(dx * dx + dy * dy + source[5] * source[5]);
+                        diffuse = Math.max(0.0, (n[0] * dx + n[1] * dy + n[2] * source[5]) / length);
+                    }
+                    final double channel = ((int) source[3] >> shift & 0xFF) * source[4];
+                    light += (int) Math.floor(channel * (1.0 - t) * (1.0 - t) * diffuse + 0.5);
+                }
+            }
+            final int channel = destination >> shift & 0xFF;
+            color |= (channel * Math.min(light, 255) + 127) / 255 << shift;
+        }
+        return color;
+    }
+
+    /**
+     * Adds a normal-mapped entry of {@link #MAPPED} pixels square centered on a point, at layer {@code 1}: a grey
+     * texture of one pixel and a normal map of one texel, scaled about their center.
+     *
+     * @param store The texture store.
+     * @param commands The commands.
+     * @param normal The texel of the normal map, {@code 0} for no normal map.
+     * @param x The horizontal center.
+     * @param y The vertical center.
+     * @return The commands, to set the other fields of the entry.
+     */
+    private static CommandBuffer mapped(TextureStore store, CommandBuffer commands, int normal, int x, int y)
+    {
+        commands.add(texture(store, GREY), 0, 0, 1, 1)
+                .position((float) x, (float) y)
+                .pivot(0.5F, 0.5F)
+                .scale(MAPPED, MAPPED)
+                .layer(1);
+        if (normal != 0)
+        {
+            commands.normalMap(texture(store, normal));
+        }
+        return commands;
+    }
+
+    /**
+     * Returns a light of the normal-map checks, white, of intensity 1 and of the default height.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @return The light: x, y, radius, color, intensity, height.
+     */
+    private static double[] whiteLight(double x, double y)
+    {
+        return new double[]
+        {
+            x, y, NORMAL_RADIUS, WHITE, 1.0, NORMAL_HEIGHT
+        };
+    }
+
+    /**
+     * Adds a lighting at layer {@code 1} with the ambient color of the checks and lights.
+     *
+     * @param commands The commands.
+     * @param lights The lights: x, y, radius, color, intensity; their heights are the default.
+     */
+    private static void lighting(CommandBuffer commands, double[]... lights)
+    {
+        commands.lighting(1, AMBIENT);
+        for (final double[] light : lights)
+        {
+            commands.light((float) light[0], (float) light[1], (float) light[2], (int) light[3], (float) light[4]);
+        }
+    }
+
+    /**
+     * A flat normal map, toward the viewer, lights its entry by the height of the light: fully under it, less away
+     * from it; the background without normal is lit as without normal maps (ADR-0209, REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMapFlat()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        mapped(store, commands, NORMAL_FLAT, 64, 64);
+        final double[][] lights =
+        {
+            whiteLight(64.5, 64.5), whiteLight(192.5, 64.5)
+        };
+        lighting(commands, lights);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        final double[] flat = normal(NORMAL_FLAT, 0.0, false, false);
+        for (final int[] pixel : new int[][]
+        {
+            {
+                64, 64
+            },
+            {
+                72, 64
+            },
+            {
+                64, 48
+            },
+            {
+                50, 70
+            }
+        })
+        {
+            assertLit(litNormal(GREY, AMBIENT, lights, flat, pixel[0], pixel[1]), frame, pixel[0], pixel[1]);
+        }
+        assertLit(litNormal(DESTINATION, AMBIENT, lights, null, 200, 64), frame, 200, 64);
+        assertLit(lit(DESTINATION, AMBIENT, lights, 200, 64), frame, 200, 64);
+        assertNotEquals(litNormal(GREY, AMBIENT, lights, null, 72, 64), litNormal(GREY, AMBIENT, lights, flat, 72, 64));
+    }
+
+    /**
+     * A normal facing the light lights its pixels by the angle, and a normal facing away from it leaves them in the
+     * ambient color; the height set on a light changes the angle (ADR-0209, REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMapFacing()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        mapped(store, commands, NORMAL_RIGHT, 64, 64);
+        mapped(store, commands, NORMAL_RIGHT, 192, 64);
+        commands.lighting(1, AMBIENT);
+        commands.light(64.5F, 64.5F, NORMAL_RADIUS, WHITE, 1.0F);
+        commands.light(192.5F, 64.5F, NORMAL_RADIUS, WHITE, 1.0F).lightHeight(2.0F);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        final double[] right = normal(NORMAL_RIGHT, 0.0, false, false);
+        final double[][] first =
+        {
+            whiteLight(64.5, 64.5)
+        };
+        final double[][] second =
+        {
+            {
+                192.5, 64.5, NORMAL_RADIUS, WHITE, 1.0, 2.0
+            }
+        };
+        final int unlit = litNormal(GREY, AMBIENT, new double[0][], null, 0, 0);
+        final int facing = litNormal(GREY, AMBIENT, first, right, 56, 64);
+        assertLit(facing, frame, 56, 64);
+        assertNotEquals(unlit, facing);
+        assertNotEquals(litNormal(GREY, AMBIENT, first, null, 56, 64), facing);
+        assertEquals(unlit, litNormal(GREY, AMBIENT, first, right, 72, 64));
+        assertLit(unlit, frame, 72, 64);
+        final int grazing = litNormal(GREY, AMBIENT, second, right, 184, 64);
+        assertLit(grazing, frame, 184, 64);
+        assertNotEquals(facing, grazing);
+    }
+
+    /**
+     * The normals follow their entry: rotated with it, counter-clockwise on screen, and negated on an axis of negative
+     * scale (ADR-0209, REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMapRotatedAndFlipped()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        mapped(store, commands, NORMAL_RIGHT, 64, 64).rotation(90.0F);
+        mapped(store, commands, NORMAL_RIGHT, 192, 64).scale(-MAPPED, MAPPED);
+        mapped(store, commands, NORMAL_RIGHT, 64, 160).rotation(30.0F).scale(MAPPED, -MAPPED);
+        final double[][] lights =
+        {
+            whiteLight(64.5, 64.5), whiteLight(192.5, 64.5), whiteLight(64.5, 160.5)
+        };
+        lighting(commands, lights);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        final double[] up = normal(NORMAL_RIGHT, 90.0, false, false);
+        final double[] left = normal(NORMAL_RIGHT, 0.0, true, false);
+        final double[] turned = normal(NORMAL_RIGHT, 30.0, false, true);
+        final int unlit = litNormal(GREY, AMBIENT, new double[0][], null, 0, 0);
+        assertLit(litNormal(GREY, AMBIENT, lights, up, 64, 72), frame, 64, 72);
+        assertLit(unlit, frame, 64, 56);
+        assertLit(litNormal(GREY, AMBIENT, lights, left, 200, 64), frame, 200, 64);
+        assertLit(unlit, frame, 184, 64);
+        for (final int[] pixel : new int[][]
+        {
+            {
+                56, 166
+            },
+            {
+                72, 152
+            },
+            {
+                66, 150
+            }
+        })
+        {
+            assertLit(litNormal(GREY, AMBIENT, lights, turned, pixel[0], pixel[1]), frame, pixel[0], pixel[1]);
+        }
+    }
+
+    /**
+     * An entry without normal map over a normal-mapped one writes no normal, its pixels lit as without normal maps;
+     * an {@code ADDITIVE} entry writes no normal, the normal under it kept (ADR-0209, REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMapOverlap()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(store, commands);
+        mapped(store, commands, NORMAL_RIGHT, 64, 64);
+        mapped(store, commands, NORMAL_RIGHT, 192, 64);
+        mapped(store, commands, 0, 192, 64).layer(2);
+        commands.add(texture(store, BLACK), 0, 0, 1, 1)
+                .position(32.0F, 32.0F)
+                .scale(MAPPED, MAPPED)
+                .layer(2)
+                .blend(BlendMode.ADDITIVE);
+        final double[][] lights =
+        {
+            whiteLight(40.5, 64.5), whiteLight(184.5, 64.5)
+        };
+        commands.lighting(2, AMBIENT);
+        for (final double[] light : lights)
+        {
+            commands.light((float) light[0], (float) light[1], (float) light[2], (int) light[3], (float) light[4]);
+        }
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        final int unlit = litNormal(GREY, AMBIENT, new double[0][], null, 0, 0);
+        assertEquals(unlit, litNormal(GREY, AMBIENT, lights, normal(NORMAL_RIGHT, 0.0, false, false), 48, 64));
+        assertLit(unlit, frame, 48, 64);
+        final int flat = litNormal(GREY, AMBIENT, lights, null, 192, 64);
+        assertNotEquals(unlit, flat);
+        assertLit(flat, frame, 192, 64);
+    }
+
+    /**
      * Each shape covers the pixels of the pixel-center rule, exactly, with its color; the other pixels keep the color
      * under them; a pixel whose center lies on an edge of a diagonal line may go either way (ADR-0197, REQ-SPRITE-015).
      */
@@ -1058,6 +1797,44 @@ public abstract class RenderBackendContract
         static void copy(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
         {
             System.arraycopy(source, 0, target, 0, targetWidth * targetHeight);
+        }
+
+        /**
+         * Writes the source inverted into the target, of the same size, opaque.
+         *
+         * @param source The source.
+         * @param sourceWidth The source width.
+         * @param sourceHeight The source height.
+         * @param target The target.
+         * @param targetWidth The target width.
+         * @param targetHeight The target height.
+         */
+        static void invert(int[] source,
+                           int sourceWidth,
+                           int sourceHeight,
+                           int[] target,
+                           int targetWidth,
+                           int targetHeight)
+        {
+            for (int i = 0; i < targetWidth * targetHeight; i++)
+            {
+                target[i] = BLACK | (~source[i] & RGB);
+            }
+        }
+
+        /**
+         * Writes opaque white into the target.
+         *
+         * @param source The source.
+         * @param sourceWidth The source width.
+         * @param sourceHeight The source height.
+         * @param target The target.
+         * @param targetWidth The target width.
+         * @param targetHeight The target height.
+         */
+        static void white(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
+        {
+            Arrays.fill(target, 0, targetWidth * targetHeight, BLACK | WHITE);
         }
 
         /** Identifier, {@code null} to test the refusal. */

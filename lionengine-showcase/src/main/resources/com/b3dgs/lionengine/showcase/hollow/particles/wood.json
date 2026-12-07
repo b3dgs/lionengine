@@ -1,0 +1,14 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Splinters of a broken barrel: brown chips that spin as they fall.",
+  "direction": {"angle": 90, "spread": 200},
+  "speed": [2, 4.5],
+  "life": [0.4, 0.8],
+  "gravity": [0, -12],
+  "drag": 0.5,
+  "size": {"start": [0.1, 0.2], "end": 0.1},
+  "color": {"start": "#A8743C", "end": "#5C3818"},
+  "opacity": {"start": 1, "end": 0},
+  "rotation": {"start": [0, 360], "spin": [-540, 540]}
+}

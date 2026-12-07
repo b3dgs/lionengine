@@ -1,0 +1,2 @@
+index: - [`ADR-0018`](0018-runtime-thread-events-and-cache-thread-safety.md) — One runtime thread, platform event inbox, cache thread confinement (accepted 2026-11-22, issue #877).
+resolution: | [ADR-0018](decisions/0018-runtime-thread-events-and-cache-thread-safety.md) runtime thread, events, cache thread safety | OQ-030, OQ-121, OQ-122 | OQ-153 | #877 |

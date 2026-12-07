@@ -1,0 +1,2 @@
+index: - [`ADR-0194`](0194-tweens-timers-and-easing-in-core.md) — Tweens, timers and easing in `core`: `Easing` (11 curves), `Tween` and `Timer` as plain objects without callbacks, `ZoomCurve` replaced by `Easing`, timer catch-up (`OQ-208`).
+resolution: | [ADR-0194](decisions/0194-tweens-timers-and-easing-in-core.md) tweens, timers and easing in `core`: `Easing`, `Tween`, `Timer`, `ZoomCurve` replaced | OQ-208 | — | owner answers of 2026-12-05 |

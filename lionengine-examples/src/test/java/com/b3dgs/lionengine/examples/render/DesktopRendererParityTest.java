@@ -70,8 +70,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
  * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
- * REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007, ADR-0114, ADR-0124,
- * ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196, ADR-0197).
+ * REQ-SPRITE-016, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007,
+ * REQ-FILTER-009, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196, ADR-0197, ADR-0209).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
@@ -87,7 +87,10 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * custom post filter of two passes on the OpenGL renderer, the odd rows darkened then averaged with the original frame,
  * and its CPU version on the AWT renderer (ADR-0135); then with {@code HQ2X} and {@code HQ3X}, drawn by the hqx scaler
  * on the CPU by the AWT renderer and by its shaders on the OpenGL one, at the scales 2, 3 and 4 (the window resized to
- * each, ADR-0169).
+ * each, ADR-0169). In every frame, an effect after layer 0 inverts the colors of the entries drawn so far inside a
+ * viewport, and a lighting after layer 0 multiplies the frame inside another viewport by a light map of an ambient
+ * color and two point lights, one saturated by its intensity, under the shapes of layer 1 (ADR-0209), one entry lit by
+ * its normal map, rotated and flipped (REQ-SPRITE-017).
  * </p>
  *
  * <p>
@@ -157,6 +160,20 @@ final class DesktopRendererParityTest
                                                      gl_FragColor = vec4(floor(sum * 127.5 + 0.01) / 255.0, 1.0);
                                                  }
                                                  """;
+    /** Effect after layer 0 inverting the colors of the frame drawn so far (ADR-0209). */
+    private static final OutputFilter INVERT = new OutputFilter("test:invert", FilterKind.POST);
+    /** Fragment shader of {@link #INVERT}. */
+    private static final ResourceKey INVERT_SHADER = new ResourceKey("shaders/invert.frag");
+    /** Source of {@link #INVERT_SHADER}, exact as the CPU version. */
+    private static final String INVERT_SOURCE = """
+                                                uniform sampler2D u_source;
+                                                varying vec2 v_texCoord;
+                                                void main()
+                                                {
+                                                    vec3 color = texture2D(u_source, v_texCoord).rgb;
+                                                    gl_FragColor = vec4(vec3(1.0) - color, 1.0);
+                                                }
+                                                """;
     /** Source of {@link #ROWS_SHADER}, in the subset of GLSL ES 1.00 and GLSL 1.20. */
     private static final String ROWS_SOURCE = """
                                               uniform sampler2D u_source;
@@ -321,6 +338,58 @@ final class DesktopRendererParityTest
     }
 
     /**
+     * Creates the effect inverting the colors, with its CPU version and its fragment shader.
+     *
+     * @return The filter.
+     */
+    private static CustomFilter invert()
+    {
+        return new CustomFilter()
+        {
+            @Override
+            public OutputFilter getFilter()
+            {
+                return INVERT;
+            }
+
+            @Override
+            public ResourceKey getFragmentShader()
+            {
+                return INVERT_SHADER;
+            }
+
+            @Override
+            public CpuFilter getCpuFilter()
+            {
+                return DesktopRendererParityTest::invert;
+            }
+        };
+    }
+
+    /**
+     * CPU version of {@link #INVERT}: each channel of the frame drawn so far inverted, opaque.
+     *
+     * @param source The frame drawn so far.
+     * @param sourceWidth The source width, the target one.
+     * @param sourceHeight The source height, the target one.
+     * @param target The inverted frame.
+     * @param targetWidth The target width.
+     * @param targetHeight The target height.
+     */
+    private static void invert(int[] source,
+                               int sourceWidth,
+                               int sourceHeight,
+                               int[] target,
+                               int targetWidth,
+                               int targetHeight)
+    {
+        for (int i = 0; i < targetWidth * targetHeight; i++)
+        {
+            target[i] = 0xFF000000 | ~source[i] & 0xFFFFFF;
+        }
+    }
+
+    /**
      * Creates the filter of two passes, with its CPU version and its passes.
      *
      * @return The filter.
@@ -415,6 +484,10 @@ final class DesktopRendererParityTest
         {
             output.write(AVERAGE_SOURCE.getBytes(StandardCharsets.UTF_8));
         }
+        try (OutputStream output = provider.openWrite(INVERT_SHADER))
+        {
+            output.write(INVERT_SOURCE.getBytes(StandardCharsets.UTF_8));
+        }
         return new Resources(provider);
     }
 
@@ -450,6 +523,17 @@ final class DesktopRendererParityTest
         commands.add(quad, 0, 0, 1, 1).position(72.0F, 4.0F).scale(8.0F, 8.0F);
         commands.add(white, 0, 0, 1, 1).position(76.0F, 8.0F).scale(8.0F, 8.0F).tint(0xFF00FF00).alpha(0.5F);
         commands.add(grid, 1, 1, 6, 6).position(8.0F, 40.0F).scale(2.0F, 2.0F);
+        final int[] normals = new int[16];
+        for (int i = 0; i < normals.length; i++)
+        {
+            normals[i] = 0xFF0000E0 | 64 + i % 4 * 40 << 16 | 64 + i / 4 * 40 << 8;
+        }
+        commands.add(grid, 0, 0, 4, 4)
+                .position(30.0F, 48.0F)
+                .pivot(2.0F, 2.0F)
+                .rotation(90.0F)
+                .scale(-3.0F, 3.0F)
+                .normalMap(textures.create(4, 4, normals));
         commands.setViewport(new Viewport(30, 30, 20, 20));
         commands.add(white, 0, 0, 1, 1).position(15.0F, 15.0F).scale(10.0F, 10.0F).tint(0xFF8080FF);
         commands.resetViewport();
@@ -461,6 +545,13 @@ final class DesktopRendererParityTest
                 .alpha(0.75F)
                 .blend(BlendMode.ADDITIVE);
         commands.add(quad, 0, 0, 2, 2).position(76.0F, 40.0F).scale(6.0F, 6.0F).alpha(0.6F).blend(BlendMode.MULTIPLY);
+        commands.setViewport(new Viewport(40, 0, 24, 30));
+        commands.effect(0, INVERT);
+        commands.setViewport(new Viewport(0, 32, 40, 32));
+        commands.lighting(0, 0x606060);
+        commands.light(14.0F, 12.0F, 14.0F, 0xFFD080, 1.25F);
+        commands.light(32.5F, 24.5F, 6.0F, 0x80C0FF, 1.0F);
+        commands.resetViewport();
         shapes.layer(1).color(0xC0FF00FF).fillRectangle(commands, 22.0F, 54.0F, 6.0F, 5.0F);
         shapes.color(0xFF00FFFF).width(1.5F).rectangle(commands, 30.25F, 53.4F, 9.5F, 9.2F);
         shapes.color(0xFFFFFF00).fillCircle(commands, 46.0F, 58.3F, 4.6F);
@@ -517,6 +608,7 @@ final class DesktopRendererParityTest
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request(List.of()), new Log().getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         backend.register(rows());
+        backend.register(invert());
         backend.register(passes());
         platform.attach(backend);
         return run(platform, backend, diagnosis);
@@ -542,6 +634,7 @@ final class DesktopRendererParityTest
         }
         final GlRenderBackend backend = new GlRenderBackend(platform, resources());
         backend.register(rows());
+        backend.register(invert());
         backend.register(passes());
         platform.attach(backend);
         return run(platform, backend, diagnosis);

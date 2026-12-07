@@ -52,8 +52,14 @@ import java.util.Arrays;
  * pairs as boxes without growing; each table doubles when an addition or a pair needs more, a documented warm-up cost,
  * and never shrinks. Once the capacities fit the busiest step, {@link #clear()}, {@link #add(Box)} and
  * {@link #findPairs()} allocate nothing. Memory per box of capacity: 32 bytes of bounds, four cell entries of 16 bytes,
- * at most eight hash buckets of 8 bytes (one or two buckets per entry) and one pair of 8 bytes, at most 168 bytes; at
- * most {@link #MAX_ENTRIES} cell entries.
+ * at most eight hash buckets of 8 bytes (one or two buckets per entry), one pair of 8 bytes and one query mark of 4
+ * bytes, at most 172 bytes; at most {@link #MAX_ENTRIES} cell entries.
+ * </p>
+ *
+ * <p>
+ * <b>Area query.</b> {@link #query(Box, int[])} finds the boxes overlapping an area by the cells the area covers, so
+ * that a ray cast walks the grid along the ray instead of testing every box (ADR-0210): its cost grows with the cells
+ * of the area and the boxes entered in them, not with the number of boxes. It allocates nothing.
  * </p>
  *
  * <p>
@@ -119,6 +125,10 @@ public final class BroadPhase
     private int[] second;
     /** Number of pairs. */
     private int pairCount;
+    /** The query that last found each box, per box. */
+    private int[] marks;
+    /** The current query, never {@code 0} once a query ran. */
+    private int query;
 
     /**
      * Creates an empty broad phase.
@@ -146,6 +156,7 @@ public final class BroadPhase
         maxY = new double[capacity];
         first = new int[capacity];
         second = new int[capacity];
+        marks = new int[capacity];
         allocateEntries(capacity * ENTRIES_PER_BOX);
     }
 
@@ -281,6 +292,43 @@ public final class BroadPhase
     }
 
     /**
+     * Finds the boxes overlapping an area, among the boxes added since the last {@link #clear()}: writes the index of
+     * each one once into the results, as far as they hold, and returns how many there are.
+     *
+     * <p>
+     * The overlap is strict, as {@link Box#overlaps(Box)}: a box that only touches the area is not found. The order of
+     * the indices depends only on the boxes and the area, the same on every platform; it is not sorted. Only the cells
+     * the area covers are visited, so a large area costs as many cells. Allocates nothing.
+     * </p>
+     *
+     * @param area The area, read only and not kept.
+     * @param results The array receiving the box indices, possibly shorter than the count; not kept.
+     * @return The number of boxes overlapping the area, possibly above the length of the results.
+     * @throws IllegalArgumentException If the area or the results are {@code null}.
+     */
+    public int query(Box area, int[] results)
+    {
+        if (area == null || results == null)
+        {
+            throw new IllegalArgumentException("Area or results are null");
+        }
+        nextQuery();
+        final int column0 = cell(area.getMinX());
+        final int row0 = cell(area.getMinY());
+        final long columns = (long) cell(area.getMaxX()) - column0 + 1L;
+        final long rows = (long) cell(area.getMaxY()) - row0 + 1L;
+        int count = 0;
+        for (long c = 0L; c < columns; c++)
+        {
+            for (long r = 0L; r < rows; r++)
+            {
+                count = queryCell(area, (int) (column0 + c), (int) (row0 + r), results, count);
+            }
+        }
+        return count;
+    }
+
+    /**
      * Returns the cell coordinate of a value.
      *
      * @param value The value, in meters, finite.
@@ -388,6 +436,61 @@ public final class BroadPhase
     }
 
     /**
+     * Starts a new area query: a new mark, the marks cleared when the counter wraps.
+     */
+    private void nextQuery()
+    {
+        query++;
+        if (query == 0)
+        {
+            Arrays.fill(marks, 0);
+            query = 1;
+        }
+    }
+
+    /**
+     * Finds the boxes of a cell overlapping an area that the current query has not found yet.
+     *
+     * @param area The area.
+     * @param column The cell column.
+     * @param row The cell row.
+     * @param results The array receiving the box indices, as far as it holds.
+     * @param count The boxes found before.
+     * @return The boxes found, this cell included.
+     */
+    private int queryCell(Box area, int column, int row, int[] results, int count)
+    {
+        int found = count;
+        for (int e = heads[bucket(column, row)]; e != NONE; e = entryNext[e])
+        {
+            final int box = entryBox[e];
+            if (entryColumn[e] == column && entryRow[e] == row && marks[box] != query && overlaps(area, box))
+            {
+                marks[box] = query;
+                if (found < results.length)
+                {
+                    results[found] = box;
+                }
+                found++;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Tells whether a box overlaps an area.
+     *
+     * @param area The area.
+     * @param box The box index.
+     * @return {@code true} if they overlap, touching excluded.
+     */
+    private boolean overlaps(Box area, int box)
+    {
+        return Box.overlaps(area.getMinX(), area.getMaxX(), minX[box], maxX[box])
+               && Box.overlaps(area.getMinY(), area.getMaxY(), minY[box], maxY[box]);
+    }
+
+    /**
      * Checks a pair position.
      *
      * @param pair The pair.
@@ -437,6 +540,7 @@ public final class BroadPhase
         minY = Arrays.copyOf(minY, capacity);
         maxX = Arrays.copyOf(maxX, capacity);
         maxY = Arrays.copyOf(maxY, capacity);
+        marks = Arrays.copyOf(marks, capacity);
     }
 
     /**

@@ -1,0 +1,2 @@
+index: - [`ADR-0052`](0052-background-frame-rate-and-disposal-after-a-failed-scene-call.md) — Background frame rate of the desktop platform (10 Hz) and disposal of a scene whose `exit` or `enter` threw
+resolution: | [ADR-0052](decisions/0052-background-frame-rate-and-disposal-after-a-failed-scene-call.md) background frame rate, disposal after a failed scene call | OQ-168, OQ-169 | — | — |

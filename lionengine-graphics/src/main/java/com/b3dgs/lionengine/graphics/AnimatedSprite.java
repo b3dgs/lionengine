@@ -189,11 +189,34 @@ public final class AnimatedSprite
     }
 
     /**
+     * Returns the normal map of the sprite.
+     *
+     * @return The image of the normals, or {@code null} for none, the default.
+     */
+    public Image getNormalMap()
+    {
+        return sprite.getNormalMap();
+    }
+
+    /**
+     * Sets the normal map of the sprite, written on every entry of every frame: an image of the size of the sheet, the
+     * cells of the normals being those of the colors (see {@link Sprite#setNormalMap(Image)}).
+     *
+     * @param normalMap The image of the normals, owned by its acquirer, or {@code null} for none.
+     * @throws IllegalArgumentException If the image is not of the size of the image of the sprite; nothing is changed.
+     * @throws IllegalStateException If the image is released; nothing is changed.
+     */
+    public void setNormalMap(Image normalMap)
+    {
+        sprite.setNormalMap(normalMap);
+    }
+
+    /**
      * Adds the render command of the current frame at the position of the sprite; reads only.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @throws IllegalArgumentException If the buffer is {@code null}.
-     * @throws IllegalStateException If the image of the sprite is released.
+     * @throws IllegalStateException If the image or the normal map of the sprite is released.
      */
     public void render(CommandBuffer commands)
     {
@@ -208,7 +231,7 @@ public final class AnimatedSprite
      * @param x The horizontal position of the pivot in pixels of the logical frame (finite).
      * @param y The vertical position of the pivot in pixels of the logical frame (finite).
      * @throws IllegalArgumentException If the buffer is {@code null} or a position is not finite.
-     * @throws IllegalStateException If the image of the sprite is released.
+     * @throws IllegalStateException If the image or the normal map of the sprite is released.
      */
     public void render(CommandBuffer commands, double x, double y)
     {

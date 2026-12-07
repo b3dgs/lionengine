@@ -1,0 +1,2 @@
+| REQ-OBJ-001 | Must | VALIDATED | ADR-0011, ADR-0021 | — | — | no test yet |
+| REQ-OBJ-002 | Should | VALIDATED | ADR-0021 | — | — | no test yet |

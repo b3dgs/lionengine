@@ -67,6 +67,8 @@ public final class DesktopLauncher
     public static final String AWT_ARGUMENT = "--awt";
     /** Launch argument of the LWJGL platform. */
     public static final String LWJGL_ARGUMENT = "--lwjgl";
+    /** Launch argument of the development builds: a game that has a debug overlay enables it (ADR-0215). */
+    public static final String DEBUG_ARGUMENT = "--debug";
 
     /** Game id of the showcase, the name of its folder of per-user data. */
     public static final String GAME_ID = "lionengine-showcase";
@@ -76,19 +78,19 @@ public final class DesktopLauncher
     /** Message logged without a sound device. */
     private static final String NO_SOUND = "No sound device, the game plays silently:";
     /** Error start: unknown launch argument. */
-    private static final String ERROR_ARGUMENT = "Unknown launch argument, expected --awt or --lwjgl: ";
+    private static final String ERROR_ARGUMENT = "Unknown launch argument, expected --awt, --lwjgl or --debug: ";
 
     /**
      * Opens the window and runs a game on the platform the arguments choose.
      *
      * @param arguments The launch arguments: {@value #AWT_ARGUMENT} (the default, also without any argument) or
-     *            {@value #LWJGL_ARGUMENT}.
+     *            {@value #LWJGL_ARGUMENT}, and {@value #DEBUG_ARGUMENT} for a development build.
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
      * @param title The title of the window, the name of the game.
      * @param icon The icon of the window, {@link GameIcon#load(Class)}.
      * @param factory The creation of the game.
-     * @throws IllegalArgumentException If an argument is not one of the two.
+     * @throws IllegalArgumentException If an argument is none of the three.
      * @throws IllegalStateException If the environment has no display, or on LWJGL no OpenGL or GLFW.
      */
     public static void launch(String[] arguments, int width, int height, String title, WindowIcon icon, Factory factory)
@@ -101,14 +103,14 @@ public final class DesktopLauncher
      * instead of the per-user data folder.
      *
      * @param arguments The launch arguments: {@value #AWT_ARGUMENT} (the default, also without any argument) or
-     *            {@value #LWJGL_ARGUMENT}.
+     *            {@value #LWJGL_ARGUMENT}, and {@value #DEBUG_ARGUMENT} for a development build.
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
      * @param title The title of the window, the name of the game.
      * @param icon The icon of the window, {@link GameIcon#load(Class)}.
      * @param store The store of the saves the settings of the game are kept in, {@code null} to keep none.
      * @param factory The creation of the game.
-     * @throws IllegalArgumentException If an argument is not one of the two.
+     * @throws IllegalArgumentException If an argument is none of the three.
      * @throws IllegalStateException If the environment has no display, or on LWJGL no OpenGL or GLFW.
      */
     public static void launch(String[] arguments,
@@ -153,7 +155,7 @@ public final class DesktopLauncher
      *
      * @param arguments The launch arguments.
      * @return {@code true} for the LWJGL platform, {@code false} for the AWT one.
-     * @throws IllegalArgumentException If an argument is not one of the two.
+     * @throws IllegalArgumentException If an argument is none of the three.
      */
     static boolean isLwjgl(String... arguments)
     {
@@ -164,7 +166,7 @@ public final class DesktopLauncher
             {
                 lwjgl = true;
             }
-            else if (!AWT_ARGUMENT.equals(argument))
+            else if (!AWT_ARGUMENT.equals(argument) && !DEBUG_ARGUMENT.equals(argument))
             {
                 throw new IllegalArgumentException(ERROR_ARGUMENT + argument);
             }
@@ -241,6 +243,25 @@ public final class DesktopLauncher
             log.log(LogLevel.WARNING, NO_SOUND, exception);
         }
         return audio;
+    }
+
+    /**
+     * Tells whether the launch arguments ask for the development build of a game: the debug overlay, for a game that
+     * has one (Fox Hop). Every game accepts the argument; the others ignore it.
+     *
+     * @param arguments The launch arguments, as given to {@link #launch}.
+     * @return {@code true} if {@value #DEBUG_ARGUMENT} is among them.
+     */
+    public static boolean isDebug(String... arguments)
+    {
+        for (final String argument : arguments)
+        {
+            if (DEBUG_ARGUMENT.equals(argument))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
