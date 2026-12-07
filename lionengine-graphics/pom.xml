@@ -31,6 +31,12 @@
             <artifactId>lionengine-render-api</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0250: the projection of a world with depth, a value holder of camera; never a Camera. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-camera</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045: the cache convention suite and the fake provider of the resources test JAR, and the recording
              render backend of test-support as texture store. -->
         <dependency>

@@ -16,7 +16,8 @@
  */
 /**
  * Examples of depth (2.5D): ordinary 2D sprites and layers placed in a world with a third coordinate and drawn in
- * perspective by one shared projection, starting with the projection alone, the place and the scale it gives to the
- * points of a row of pillars.
+ * perspective by one shared projection: the projection alone, the place and the scale it gives to the points of a row
+ * of pillars, then a scene of pillars drawn by a depth layer before mountains whose parallax comes from their
+ * distance.
  */
 package com.b3dgs.lionengine.examples.depth;
