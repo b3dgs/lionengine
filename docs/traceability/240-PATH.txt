@@ -1,1 +1,2 @@
 | REQ-PATH-001 | Should | VALIDATED | ADR-0141 | `PathExample`, the Pearl Puff `Maze`, the Grim Hollow `MonsterSystem` | `GridDistancesTest`, `PathExampleTest`, the Pearl Puff `MazeTest`, the Grim Hollow `StageTest` | verified by tests |
+| REQ-PATH-002 | Should | VALIDATED | ADR-0228 | batch 1 of `features/game-ai.md` | — | no test yet |
