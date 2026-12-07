@@ -129,6 +129,8 @@ final class TilePushOut
     private ShapeQuery tiles;
     /** The one-way platforms, {@code null} for none. */
     private ShapeQuery platforms;
+    /** The bodies seen as solid objects, {@code null} for none. */
+    private SolidBodies bodies;
     /** The platforms found by the last query. */
     private int platformCount;
     /** The solid shapes found by the last {@link #findX(int, long, double, double, double, Collidable)}. */
@@ -230,6 +232,26 @@ final class TilePushOut
     }
 
     /**
+     * Returns the bodies seen as solid objects.
+     *
+     * @return The bodies, {@code null} for none.
+     */
+    SolidBodies getSolidBodies()
+    {
+        return bodies;
+    }
+
+    /**
+     * Sets the bodies seen as solid objects.
+     *
+     * @param bodies The bodies, {@code null} for none.
+     */
+    void setSolidBodies(SolidBodies bodies)
+    {
+        this.bodies = bodies;
+    }
+
+    /**
      * Carries and pushes the movers by the moving solid and platform objects, then pushes every mover out of the solid
      * shapes and objects, lands it on the platforms, writes its grounded flag and reports it if crushed; does nothing
      * without shapes, platforms and solid or platform objects.
@@ -248,7 +270,8 @@ final class TilePushOut
                                                   collidingCollidables,
                                                   pushed,
                                                   transformables,
-                                                  collidables);
+                                                  collidables,
+                                                  bodies);
         if (tiles == null && platforms == null && !objects)
         {
             return;
@@ -510,6 +533,7 @@ final class TilePushOut
         final double y = transformable.getPreviousY() + solidPass.getCarriedY(position) + collidable.getOffsetY();
         if (findX(position, id, x, previousX, y, collidable) > 0)
         {
+            final double velocityX = movable.getVelocityX();
             final int count = tileCount;
             final double offsetX = collidable.getOffsetX();
             final double half = collidable.getWidth() * HALF;
@@ -534,6 +558,10 @@ final class TilePushOut
             }
             report(id, side, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
             solidPass.report(id, side, limit, center);
+            if (collidable.getRole() == CollisionRole.NONE && solidPass.push(id, velocityX, limit, box))
+            {
+                movable.setVelocity(velocityX, movable.getVelocityY());
+            }
         }
     }
 

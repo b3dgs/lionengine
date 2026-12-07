@@ -324,8 +324,9 @@ final class BulletSweep
     }
 
     /**
-     * Tells whether a body may stop the bullet: static or kinematic, not a sensor, its layers and masks accepting it,
-     * no joint keeping them from colliding.
+     * Tells whether a body may stop the bullet: static or kinematic, not a sensor, not the box of a platform object
+     * (whose one-way contact the next step solves, ADR-0256), its layers and masks accepting it, no joint keeping them
+     * from colliding.
      *
      * @param bodies The bodies.
      * @param j The body index.
@@ -335,7 +336,7 @@ final class BulletSweep
     {
         final RigidBody body = bodies.traits[j];
         final boolean meets = NarrowPhase.accepts(bullet, body) && !joints.excludes(bulletIndex, j);
-        return !bodies.isDynamic(j) && !body.isSensor() && meets;
+        return !bodies.isDynamic(j) && !body.isSensor() && !bodies.platform[j] && meets;
     }
 
     /**

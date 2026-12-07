@@ -120,6 +120,14 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  *
  * <p>
+ * Bodies of another system (REQ-DYN-005, ADR-0256): the bodies of the {@link SolidBodies} set by
+ * {@link #setSolidBodies(SolidBodies)} (none by default), such as the rigid bodies of the optional module
+ * {@code dynamics}, are solid objects of the push-out at the boxes they give for the step. A mover of role
+ * {@link CollisionRole#NONE}, not swept, that the X pass puts against one tells it its velocity before the stop; it
+ * keeps that velocity if the body gives way, and loses its component into the body otherwise.
+ * </p>
+ *
+ * <p>
  * Pushable objects (REQ-STD-017, ADR-0210): the non-trigger objects of role {@link CollisionRole#PUSHABLE} of the
  * push-out query are movers too (carried, pushed and crushed by the solid and platform objects), resolved before the
  * other movers, in ascending ID, against the solid tiles, the solid objects, the platforms and the other pushables;
@@ -451,6 +459,30 @@ public final class CollisionSystem implements GameSystem
     public void setPlatformQuery(ShapeQuery platforms)
     {
         checkTiles().setPlatformQuery(platforms);
+    }
+
+    /**
+     * Returns the bodies of another system seen as solid objects.
+     *
+     * @return The bodies, {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     */
+    public SolidBodies getSolidBodies()
+    {
+        return checkTiles().getSolidBodies();
+    }
+
+    /**
+     * Sets the bodies of another system seen as solid objects by the movers from the next step, such as the rigid
+     * bodies of a {@code DynamicsSystem} of the optional module {@code dynamics}, which sets itself here when attached
+     * (ADR-0256).
+     *
+     * @param bodies The bodies, kept; {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     */
+    public void setSolidBodies(SolidBodies bodies)
+    {
+        checkTiles().setSolidBodies(bodies);
     }
 
     /**

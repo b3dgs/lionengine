@@ -109,7 +109,7 @@ Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/archi
 | Build, checkstyle, tests, Javadoc | `mvn -B verify` |
 | One module and what it needs | `mvn -B -pl lionengine-<module> -am verify` |
 | With the tests that open windows | `mvn -B verify -Pplatform-tests` (Linux without a display: `xvfb-run -a mvn -B verify -Pplatform-tests`) |
-| Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark` |
+| Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark` |
 | Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py` (after the build), `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
 | Android/DEX verification | [`docs/android-compatibility.md`](docs/android-compatibility.md), section "Android verification job" |
 

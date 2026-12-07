@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.ConvexShape;
@@ -114,6 +115,29 @@ public final class RigidBody
             trait.reset();
         }
     };
+
+    /**
+     * The factory of the registry id {@code lionengine:rigid-body} for object definition files (REQ-RT-007,
+     * REQ-DEF-002, ADR-0137, ADR-0256): register it with the storage of {@link #TYPE} in a
+     * {@link com.b3dgs.lionengine.ecs.TraitFactoryRegistry}.
+     *
+     * <p>
+     * Parameters, each optional: {@code type} ({@code "static"}, {@code "kinematic"} or {@code "dynamic"}, the
+     * default); one shape at most: {@code radius} (m, positive) for a circle, {@code halfWidth} and {@code halfHeight}
+     * (m, positive, both required) for an oriented box, or {@code vertices} (an array of the coordinates {@code x0,
+     * y0, x1, y1, ...} in meters of 3 to 8 vertices in counter-clockwise order, convex) for a polygon, none leaving
+     * the body without shape; {@code density} (kg/m², positive or zero, {@value #DEFAULT_DENSITY} by default,
+     * positive for a dynamic body); {@code friction} ({@value #DEFAULT_FRICTION}) and {@code restitution}
+     * ({@value #DEFAULT_RESTITUTION}), positive or zero; {@code linearDamping} and {@code angularDamping} (1/s,
+     * positive or zero, {@code 0}); {@code gravityScale} ({@value #DEFAULT_GRAVITY_SCALE}); {@code fixedRotation},
+     * {@code sensor}, {@code bullet} and {@code sleeping} (booleans, {@code false}); {@code layer} and {@code mask}
+     * ({@code int} bit sets, those of {@link Collidable} by default); {@code angle} (degrees), {@code velocityX} and
+     * {@code velocityY} (m/s) and {@code angularVelocity} (degrees/s), {@code 0} by default.
+     * </p>
+     *
+     * @since 11.0.0
+     */
+    public static final TraitFactory<RigidBody> FACTORY = RigidBodyDefinition::new;
 
     /** Name of a horizontal force. */
     private static final String FORCE_X = "Force X";

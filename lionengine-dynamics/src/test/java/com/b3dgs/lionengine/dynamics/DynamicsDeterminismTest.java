@@ -25,8 +25,9 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
- * Tests that two runs of the same scene give identical positions, angles and velocities, sleeping bodies and joints
- * included (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0233, ADR-0239).
+ * Tests that two runs of the same scene give identical positions, angles and velocities, sleeping bodies, joints and
+ * the kinematic collision included (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, REQ-DYN-005, ADR-0221, ADR-0233, ADR-0239,
+ * ADR-0256).
  */
 final class DynamicsDeterminismTest
 {
@@ -74,6 +75,54 @@ final class DynamicsDeterminismTest
     void testIdenticalRunsWithJoints()
     {
         assertIdentical(runJoints(), runJoints());
+    }
+
+    /**
+     * Two runs of the dynamics attached to the kinematic collision, a character pushing a crate back and forth, a
+     * solid object carrying a crate, a box on a one-way platform object and a tall box, give the same bits for the
+     * bodies and the movers.
+     */
+    @Test
+    void testIdenticalRunsWithCollision()
+    {
+        assertIdentical(runYard(), runYard());
+    }
+
+    /**
+     * Runs the scene of the coexistence and returns its state.
+     *
+     * @return The position, the angle and the velocities of each body, then the position and the velocity of each
+     *         mover.
+     */
+    private static double[] runYard()
+    {
+        final Arena arena = new Arena();
+        final long[] ids = arena.yard();
+        for (int s = 0; s < STEPS * 2; s++)
+        {
+            arena.drive(ids, s);
+        }
+        final double[] state = new double[ids.length * VALUES];
+        for (int i = 0; i < ids.length; i++)
+        {
+            final int at = i * VALUES;
+            state[at] = arena.at(ids[i]).getX();
+            state[at + 1] = arena.at(ids[i]).getY();
+            if (i < Arena.YARD_BODIES_FIRST)
+            {
+                state[at + 2] = arena.movable(ids[i]).getVelocityX();
+                state[at + 3] = arena.movable(ids[i]).getVelocityY();
+            }
+            else
+            {
+                final RigidBody body = arena.body(ids[i]);
+                state[at + 2] = body.getAngle();
+                state[at + 3] = body.getVelocityX();
+                state[at + 4] = body.getVelocityY();
+                state[at + 5] = body.getAngularVelocity();
+            }
+        }
+        return state;
     }
 
     /**

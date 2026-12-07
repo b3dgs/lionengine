@@ -16,6 +16,7 @@
  */
 /**
  * Examples of the {@code dynamics} module: a stack of boxes, a bouncing ball and a crate on a ramp; a rope bridge of
- * joints holding a crate over a river that reports what falls in.
+ * joints holding a crate over a river that reports what falls in; a character of the kinematic collision standing on a
+ * pillar that topples and pushing crates.
  */
 package com.b3dgs.lionengine.examples.dynamics;

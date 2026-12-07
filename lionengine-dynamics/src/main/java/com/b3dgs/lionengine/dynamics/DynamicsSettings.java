@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.dynamics;
 
 /**
- * The gravity, the solver and the sleep values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003,
- * ADR-0221, ADR-0227, ADR-0233).
+ * The gravity, the solver, the sleep and the push values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002,
+ * REQ-DYN-003, REQ-DYN-005, ADR-0221, ADR-0227, ADR-0233, ADR-0256).
  *
  * <p>
  * A plain mutable value owned by its system ({@link DynamicsSystem#getSettings()}) and read at each step, so a change
@@ -29,7 +29,9 @@ package com.b3dgs.lionengine.dynamics;
  * time of {@value #DEFAULT_SLEEP_TIME} s under a linear speed of {@value #DEFAULT_SLEEP_SPEED} m/s and an angular speed
  * of {@value #DEFAULT_SLEEP_SPIN} degrees/s; by ADR-0227, a friction of {@value #DEFAULT_TILE_FRICTION} and a
  * restitution of {@value #DEFAULT_TILE_RESTITUTION} for the solid tiles, the defaults of a {@link RigidBody}; by
- * ADR-0233, sleeping enabled.
+ * ADR-0233, sleeping enabled; a push force of {@value #DEFAULT_PUSH_FORCE} N for the movers of a collision system
+ * walking into a dynamic body ({@link DynamicsSystem#attach(com.b3dgs.lionengine.traits.CollisionSystem,
+ * com.b3dgs.lionengine.ecs.TraitStorage, com.b3dgs.lionengine.ecs.TraitStorage)}).
  * </p>
  *
  * <p>
@@ -64,6 +66,8 @@ public final class DynamicsSettings
     public static final double DEFAULT_SLEEP_SPEED = 0.01;
     /** Default angular speed under which a body may sleep, in degrees per second. */
     public static final double DEFAULT_SLEEP_SPIN = 2.0;
+    /** Default force bounding the push of a mover walking into a dynamic body, in newtons. */
+    public static final double DEFAULT_PUSH_FORCE = 500.0;
 
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
@@ -94,6 +98,8 @@ public final class DynamicsSettings
     private double sleepSpin = DEFAULT_SLEEP_SPIN;
     /** Whether bodies may sleep. */
     private boolean sleepEnabled = true;
+    /** Push force, in newtons. */
+    private double pushForce = DEFAULT_PUSH_FORCE;
 
     /**
      * Creates the default settings.
@@ -351,5 +357,27 @@ public final class DynamicsSettings
     public boolean isSleepEnabled()
     {
         return sleepEnabled;
+    }
+
+    /**
+     * Sets the push force: the impulse a mover of an attached collision system gives in a step to a dynamic body it
+     * walks into is at most this force times the step.
+     *
+     * @param force The force, in newtons, positive or zero (zero: the movers push nothing), finite.
+     * @throws IllegalArgumentException If the force is negative or not finite; the force is left unchanged.
+     */
+    public void setPushForce(double force)
+    {
+        pushForce = Checks.positive(force, "Push force");
+    }
+
+    /**
+     * Returns the push force.
+     *
+     * @return The force bounding the push of a mover, in newtons.
+     */
+    public double getPushForce()
+    {
+        return pushForce;
     }
 }

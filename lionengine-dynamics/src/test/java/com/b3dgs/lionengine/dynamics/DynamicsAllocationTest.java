@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
  * Tests that the steps of the dynamics system allocate nothing in steady state, with sleeping bodies, a bullet, a
- * sensor, contact listeners and joints too (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0233, ADR-0239).
+ * sensor, contact listeners, joints and the kinematic collision too (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004,
+ * REQ-DYN-005, ADR-0221, ADR-0233, ADR-0239, ADR-0256).
  */
 final class DynamicsAllocationTest
 {
@@ -141,5 +142,33 @@ final class DynamicsAllocationTest
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(scene.at(ids[JointRig.PLANKS]).getY() > 1.5);
+    }
+
+    /**
+     * Steps of the dynamics attached to the kinematic collision, a character pushing a crate back and forth, a solid
+     * object carrying a crate, a box on a one-way platform object and a tall box, allocate nothing, measured in steady
+     * state by {@link AllocationMeasure} (REQ-DYN-005, ADR-0256).
+     */
+    @Test
+    void testCoexistenceAllocatesNothing()
+    {
+        final Arena arena = new Arena();
+        final long[] ids = arena.yard();
+        final int[] step = new int[1];
+        for (; step[0] < 2 * SHOT * 9; step[0]++)
+        {
+            arena.drive(ids, step[0]);
+        }
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int s = 0; s < STEPS; s++)
+            {
+                arena.drive(ids, step[0]++);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(arena.collision.getSolidBodies().getSolidCount() >= Arena.YARD_BODIES);
     }
 }

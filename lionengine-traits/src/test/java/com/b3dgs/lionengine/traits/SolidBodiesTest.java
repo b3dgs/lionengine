@@ -1,0 +1,345 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.traits;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.ecs.TraitStorage;
+import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.Box;
+
+/**
+ * Tests of the bodies of another system seen as solid objects by the push-out of {@link CollisionSystem}
+ * ({@link SolidBodies}, REQ-DYN-005, ADR-0256): movers standing on a body, carried by it, stopped by it or let through
+ * when it gives way, filtered by layers and masks, the contacts reported with its ID, and the refusal of a system
+ * without the tile storages.
+ */
+final class SolidBodiesTest
+{
+    /** The step, in seconds. */
+    private static final double STEP = 1.0 / 60.0;
+    /** Gravity, in meters per second squared. */
+    private static final double GRAVITY = -9.81;
+    /** Size of the movers, in meters. */
+    private static final double SIZE = 0.5;
+    /** Tolerance of the positions, in meters. */
+    private static final double TOLERANCE = 1e-9;
+
+    /** The world. */
+    private final World world = new World();
+    /** The transformables. */
+    private final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+    /** The movables. */
+    private final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+    /** The gravities. */
+    private final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+    /** The collidables. */
+    private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+    /** The jumpables. */
+    private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+    /** The collision system. */
+    private final CollisionSystem collision = new CollisionSystem(world,
+                                                                  transformables,
+                                                                  collidables,
+                                                                  movables,
+                                                                  jumpables,
+                                                                  null);
+    /** The body. */
+    private final FakeBody body = new FakeBody(world.create());
+
+    /**
+     * Creates the test: capture, gravity, movement and collision, the body set.
+     */
+    SolidBodiesTest()
+    {
+        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(collision, CollisionSystem.SLOT);
+        collision.setSolidBodies(body);
+    }
+
+    /**
+     * The bodies are set on a system created with the tile storages only, none by default.
+     */
+    @Test
+    void testSetRefusedWithoutTiles()
+    {
+        final CollisionSystem bare = new CollisionSystem(world, transformables, collidables);
+
+        assertThrows(IllegalStateException.class, bare::getSolidBodies);
+        assertThrows(IllegalStateException.class, () -> bare.setSolidBodies(body));
+        assertSame(body, collision.getSolidBodies());
+        collision.setSolidBodies(null);
+        assertNull(collision.getSolidBodies());
+    }
+
+    /**
+     * A mover falls on a still body and stands on it, grounded, the contact reported with the ID of the body; once the
+     * bodies are removed it falls again.
+     */
+    @Test
+    void testStandOnBody()
+    {
+        body.set(0.0, 0.0, 2.0, 1.0);
+        final List<String> contacts = new ArrayList<>();
+        collision.addSolidContactListener(new SolidContactListener()
+        {
+            @Override
+            public void onSolidContact(long object, long solid, TileSide side)
+            {
+                contacts.add(object + " " + solid + " " + side);
+            }
+
+            @Override
+            public void onCrushed(long object, long solid)
+            {
+                contacts.add(object + " " + solid);
+            }
+        });
+        final long mover = mover(0.0, 2.0, CollisionRole.NONE, true);
+
+        run(60);
+
+        assertEquals(0.5 + SIZE / 2.0, transformables.get(mover).getY(), TOLERANCE);
+        assertTrue(jumpables.get(mover).isGrounded());
+        assertTrue(contacts.contains(mover + " " + body.id + " " + TileSide.FLOOR), contacts::toString);
+
+        collision.setSolidBodies(null);
+        run(30);
+        assertTrue(transformables.get(mover).getY() < 0.5, () -> "At " + transformables.get(mover).getY());
+    }
+
+    /**
+     * A body moving by 1 m/s carries the mover standing on it.
+     */
+    @Test
+    void testCarried()
+    {
+        body.set(0.0, 0.0, 2.0, 1.0);
+        final long mover = mover(0.0, 0.5 + SIZE / 2.0, CollisionRole.NONE, true);
+        run(1);
+
+        for (int i = 0; i < 30; i++)
+        {
+            body.move(STEP, 0.0);
+            run(1);
+        }
+
+        assertEquals(0.5, transformables.get(mover).getX(), 1e-6);
+        assertEquals(0.5 + SIZE / 2.0, transformables.get(mover).getY(), TOLERANCE);
+    }
+
+    /**
+     * A mover walking into a body tells it once per step with its velocity and the point of contact; a body that does
+     * not give way stops it, one that gives way lets it keep its velocity.
+     */
+    @Test
+    void testPush()
+    {
+        body.set(2.0, 0.5, 1.0, 1.0);
+        final long mover = mover(0.0, 0.5, CollisionRole.NONE, false);
+        movables.get(mover).setVelocity(3.0, 0.0);
+
+        run(30);
+
+        assertEquals(1.5 - SIZE / 2.0, transformables.get(mover).getX(), TOLERANCE);
+        assertEquals(0.0, movables.get(mover).getVelocityX());
+        assertEquals(1, body.pushes.size());
+        assertEquals("0 " + mover + " 3.0 1.5 0.5", body.pushes.get(0));
+
+        body.yields = true;
+        movables.get(mover).setVelocity(3.0, 0.0);
+        run(1);
+        assertEquals(3.0, movables.get(mover).getVelocityX());
+        assertEquals(2, body.pushes.size());
+    }
+
+    /**
+     * A solid or pushable mover, a swept mover and a mover whose mask excludes the body push nothing: the pushable and
+     * the swept movers are stopped by the body, the solid mover passes through it as through any solid object, and the
+     * mover whose mask excludes it passes through it.
+     */
+    @Test
+    void testNoPush()
+    {
+        body.set(2.0, 0.5, 1.0, 1.0);
+        final long solid = mover(0.0, 0.5, CollisionRole.SOLID, false);
+        final long pushable = mover(0.0, 3.5, CollisionRole.PUSHABLE, false);
+        final long swept = mover(0.0, 6.5, CollisionRole.NONE, false);
+        final long ghost = mover(0.0, 9.5, CollisionRole.NONE, false);
+        collidables.get(swept).setSwept(true);
+        collidables.get(ghost).setMask(2);
+        body.set(2.0, 5.0, 1.0, 10.0);
+        for (final long id : new long[]
+        {
+            solid, pushable, swept, ghost
+        })
+        {
+            movables.get(id).setVelocity(3.0, 0.0);
+        }
+
+        run(60);
+
+        assertTrue(body.pushes.isEmpty(), body.pushes::toString);
+        assertEquals(3.0, transformables.get(solid).getX(), TOLERANCE);
+        assertEquals(1.5 - SIZE / 2.0, transformables.get(pushable).getX(), TOLERANCE);
+        assertEquals(1.5 - SIZE / 2.0, transformables.get(swept).getX(), TOLERANCE);
+        assertEquals(3.0, transformables.get(ghost).getX(), TOLERANCE);
+    }
+
+    /**
+     * Creates a mover of {@link #SIZE}, flushed.
+     *
+     * @param x The center X, in meters.
+     * @param y The center Y, in meters.
+     * @param role The role.
+     * @param gravity {@code true} to pull it down.
+     * @return The object.
+     */
+    private long mover(double x, double y, CollisionRole role, boolean gravity)
+    {
+        final long id = world.create();
+        final Transformable transformable = transformables.add(id);
+        transformable.setPosition(x, y);
+        transformable.setPreviousPosition(x, y);
+        movables.add(id);
+        final Collidable collidable = collidables.add(id);
+        collidable.setSize(SIZE, SIZE);
+        collidable.setRole(role);
+        jumpables.add(id);
+        if (gravity)
+        {
+            gravities.add(id).setAcceleration(GRAVITY);
+        }
+        world.flush();
+        return id;
+    }
+
+    /**
+     * Runs steps of {@link #STEP}.
+     *
+     * @param count The steps.
+     */
+    private void run(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            world.update(STEP);
+        }
+    }
+
+    /**
+     * One body of another system, moved by the test, recording the pushes.
+     */
+    private static final class FakeBody implements SolidBodies
+    {
+        /** The object of the body. */
+        private final long id;
+        /** The box at the start of the step. */
+        private final Box previous = new Box(0.0, 0.0, 1.0, 1.0);
+        /** The box at the end of the step. */
+        private final Box current = new Box(0.0, 0.0, 1.0, 1.0);
+        /** The pushes, as {@code "index mover velocityX pointX pointY"}. */
+        private final List<String> pushes = new ArrayList<>();
+        /** {@code true} if the body gives way. */
+        private boolean yields;
+
+        /**
+         * Creates the body.
+         *
+         * @param id The object of the body.
+         */
+        private FakeBody(long id)
+        {
+            this.id = id;
+        }
+
+        /**
+         * Places the body, still.
+         *
+         * @param x The center X, in meters.
+         * @param y The center Y, in meters.
+         * @param width The width, in meters.
+         * @param height The height, in meters.
+         */
+        private void set(double x, double y, double width, double height)
+        {
+            previous.set(x, y, width, height);
+            current.set(x, y, width, height);
+        }
+
+        /**
+         * Moves the body for the next step.
+         *
+         * @param dx The horizontal move, in meters.
+         * @param dy The vertical move, in meters.
+         */
+        private void move(double dx, double dy)
+        {
+            previous.set(current.getX(), current.getY(), current.getWidth(), current.getHeight());
+            current.set(current.getX() + dx, current.getY() + dy, current.getWidth(), current.getHeight());
+        }
+
+        @Override
+        public int getSolidCount()
+        {
+            return 1;
+        }
+
+        @Override
+        public long getSolidId(int index)
+        {
+            return id;
+        }
+
+        @Override
+        public int getSolidLayer(int index)
+        {
+            return Collidable.DEFAULT_LAYER;
+        }
+
+        @Override
+        public int getSolidMask(int index)
+        {
+            return Collidable.ALL_LAYERS;
+        }
+
+        @Override
+        public void getSolidBoxes(int index, Box start, Box end)
+        {
+            start.set(previous.getX(), previous.getY(), previous.getWidth(), previous.getHeight());
+            end.set(current.getX(), current.getY(), current.getWidth(), current.getHeight());
+        }
+
+        @Override
+        public boolean push(int index, long mover, double velocityX, double pointX, double pointY)
+        {
+            pushes.add(index + " " + mover + " " + velocityX + " " + pointX + " " + pointY);
+            return yields;
+        }
+    }
+}
