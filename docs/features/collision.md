@@ -15,7 +15,7 @@ Today collision is detection plus tile push-out: boxes only, every object tested
 
 ## Out of scope
 
-Rigid bodies: mass, inertia, rotation, friction, restitution, impulses, joints, sleeping (point 1); slopes and shapes other than boxes and circles (`REQ-STD-009`, ADR-0034); a circle pushed out of tiles as a circle (it is pushed as its bounding box, point 2); chains of pushed objects (one level, point 4); momentum given by a moving platform to an object that leaves it (a carried object keeps its own velocity; the game adds the platform's velocity if it wants); swept tests for every object (opt-in, point 3); shape queries other than rays (an area query of objects stays the pair list and the listeners).
+Rigid bodies: mass, inertia, rotation, friction, restitution, impulses, joints, sleeping (point 1); slopes (specified by [`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229) and shapes other than boxes and circles (`REQ-STD-009`, ADR-0034); a circle pushed out of tiles as a circle (it is pushed as its bounding box, point 2); chains of pushed objects (one level, point 4); momentum given by a moving platform to an object that leaves it (a carried object keeps its own velocity; the game adds the platform's velocity if it wants); swept tests for every object (opt-in, point 3); shape queries other than rays (an area query of objects stays the pair list and the listeners).
 
 ## Expected behavior
 
