@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
- * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-DEF-001, ADR-0028, ADR-0032,
- * ADR-0088, ADR-0090, ADR-0229, ADR-0236).
+ * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-MAP-014, REQ-DEF-001, ADR-0028,
+ * ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one tileset; several tile layers through
@@ -47,17 +47,21 @@ import com.b3dgs.lionengine.resources.Resources;
  * flip flag on a map whose tiles are not square, a flip flag on an empty cell, {@code zstd} and any other compression
  * or encoding, a global tile id outside the tileset, a number of cells other than {@code width * height}, invalid
  * base64 or compressed data. Ignored: object, image and group layers, with the layers inside a group, the properties of
- * the map, the properties of the tileset but {@code autotile}, the properties of the tiles but {@code collision}, and
- * every field this list does not name, so that files of newer Tiled versions still load.
+ * the map, the properties of the tileset but {@code autotile}, the properties of the tiles but {@code collision} and
+ * the slope heights of a slope tile, and every field this list does not name, so that files of newer Tiled versions
+ * still load.
  * </p>
  *
  * <p>
  * Collision (ADR-0032, ADR-0090): the entries of the tileset array {@code tiles} give the tile property
- * {@code collision}, of type {@code string}, {@code "empty"}, {@code "solid"} or {@code "one-way"} (ADR-0132), set on
- * the tileset of the map ({@link Tileset#setCollision(int, TileCollision)}); a tile without it is
- * {@link TileCollision#EMPTY}. Refused with a {@link DefinitionException}, before the sheet enters the group: an entry
- * that is not an object, an {@code id} missing, outside {@code tilecount} or given twice, another type or value of the
- * property.
+ * {@code collision}, of type {@code string}, {@code "empty"}, {@code "solid"}, {@code "one-way"} (ADR-0132) or
+ * {@code "slope"}, set on the tileset of the map ({@link Tileset#setCollision(int, TileCollision)}); a tile without it
+ * is {@link TileCollision#EMPTY}. A slope tile (REQ-MAP-014, ADR-0229, ADR-0240) also has the properties
+ * {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of its surface at its
+ * left and right edges in {@code [0, 1]}, set with it ({@link Tileset#setSlope(int, double, double)}); on a tile that
+ * is not a slope they are ignored. Refused with a {@link DefinitionException}, before the sheet enters the group: an
+ * entry that is not an object, an {@code id} missing, outside {@code tilecount} or given twice, another type or value
+ * of the property {@code collision}, a slope height missing, of another type, not a number or outside {@code [0, 1]}.
  * </p>
  *
  * <p>
