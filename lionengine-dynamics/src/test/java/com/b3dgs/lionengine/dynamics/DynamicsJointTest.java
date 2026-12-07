@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * Tests of the joints in the solver: a pendulum's period, a revolute motor and limits, welds, a spring and the
- * collision of jointed bodies (REQ-DYN-004, ADR-0221, ADR-0236).
+ * collision of jointed bodies (REQ-DYN-004, ADR-0221, ADR-0239).
  */
 final class DynamicsJointTest
 {

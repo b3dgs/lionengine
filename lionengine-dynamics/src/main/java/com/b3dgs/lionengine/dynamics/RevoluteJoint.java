@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * A revolute joint: two bodies share an anchor point and turn about it, with optional lower and upper angles and a
- * motor (REQ-DYN-004, ADR-0016, ADR-0221, ADR-0236).
+ * motor (REQ-DYN-004, ADR-0016, ADR-0221, ADR-0239).
  *
  * <p>
  * Created by {@link DynamicsSystem#createRevoluteJoint(long, long, double, double)} at a world point, without limits

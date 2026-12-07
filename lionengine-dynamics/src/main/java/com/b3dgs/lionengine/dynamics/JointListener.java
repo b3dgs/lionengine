@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * Receives the joints of a {@link DynamicsSystem} removed with one of their bodies (REQ-DYN-004, ADR-0018, ADR-0221,
- * ADR-0236).
+ * ADR-0239).
  *
  * <p>
  * Registered with {@link DynamicsSystem#addJointListener(JointListener)}, called synchronously on the runtime thread

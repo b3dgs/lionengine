@@ -18,14 +18,16 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The tileset of a {@link TileMap}: the sprite sheet whose cells are its tiles, and the map's own handle on the sheet
- * group that holds it, the auto-tiling rules and the collision property of its tiles (REQ-MAP-001, REQ-MAP-006,
- * REQ-MAP-008, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032, ADR-0086, ADR-0089, ADR-0090).
+ * group that holds it, the auto-tiling rules, the collision property and the animation of its tiles (REQ-MAP-001,
+ * REQ-MAP-006, REQ-MAP-008, REQ-MAP-013, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032, ADR-0086, ADR-0089, ADR-0090,
+ * ADR-0229, ADR-0236).
  *
  * <p>
  * A tileset is created by its map and owned by it: the map acquires a handle on the {@link SheetGroup} of the sheet
@@ -59,6 +61,19 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * Animation (REQ-MAP-013, ADR-0229, ADR-0236): a tile has at most one {@link Animation}
+ * ({@link #setAnimation(int, Animation)}), whose frames are tiles of this tileset. Every cell of the map holding the
+ * tile draws the current frame of the animation, a tile drawn as its cell of the sheet (its own animation, if any, is
+ * not applied), with the orientation of the cell and its normal cell when the map has a normal map. An animation starts
+ * at its first frame when it is set, and only {@link TileMap#update(double)} advances it, by the step of game time the
+ * game gives: {@link com.b3dgs.lionengine.graphics.AnimationLoop#ONCE} stays on its last frame, the other loop modes go
+ * on, as an {@link com.b3dgs.lionengine.graphics.Animator} plays them. The animation changes the drawing only:
+ * {@link TileMap#get(int, int)}, the collision, the auto-tiling and the tile-changed listener see the tile placed in
+ * the cell, and a frame change is not a change of the map. The Tiled loader sets the animations of the
+ * {@code animation} arrays of the tileset.
+ * </p>
+ *
+ * <p>
  * Once the map is closed, every call throws an {@link IllegalStateException}. Runtime thread only, like its map
  * (ADR-0018); the rule is documented, not checked (ADR-0055).
  * </p>
@@ -80,6 +95,8 @@ public final class Tileset
     private AutoTileRules autoTileRules = AutoTileRules.NONE;
     /** The collision property of each tile, indexed by tile. */
     private final TileCollision[] collisions;
+    /** The animations of the tiles and their clock. */
+    private final TileAnimations animations;
 
     /**
      * Creates the tileset of a map.
@@ -97,6 +114,7 @@ public final class Tileset
         this.group = group;
         collisions = new TileCollision[sheet.getCellCount()];
         Arrays.fill(collisions, TileCollision.EMPTY);
+        animations = new TileAnimations(collisions.length);
     }
 
     /**
@@ -211,6 +229,100 @@ public final class Tileset
             throw new IllegalArgumentException("Tile collision is null");
         }
         collisions[tile] = collision;
+    }
+
+    /**
+     * Returns the animation of a tile. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The animation, {@code null} if the tile has none.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public Animation getAnimation(int tile)
+    {
+        checkOpen();
+        return animations.get(checkTile(tile));
+    }
+
+    /**
+     * Sets or removes the animation of a tile, in the update phase. A set animation starts at its first frame, shown by
+     * every cell of the map holding the tile from the next rendering on; setting the animation of a tile again restarts
+     * it. A removed animation shows the tile itself again. The {@link TileMapChunks} of the map bake their chunks again
+     * at their next rendering after an animation is set or removed. Nothing is notified.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @param animation The animation, each frame a tile of this tileset, or {@code null} to remove the animation of the
+     *            tile (nothing happens if it has none).
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included) or a
+     *             frame of the animation is outside the tileset; nothing is changed.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void setAnimation(int tile, Animation animation)
+    {
+        checkOpen();
+        checkTile(tile);
+        if (animation != null)
+        {
+            final int frames = animation.getFrameCount();
+            for (int i = 0; i < frames; i++)
+            {
+                final int frame = animation.getFrame(i);
+                if (frame >= collisions.length)
+                {
+                    throw new IllegalArgumentException("Animation frame outside the tileset: "
+                                                       + frame
+                                                       + TILES
+                                                       + collisions.length
+                                                       + ')');
+                }
+            }
+        }
+        animations.set(tile, animation);
+    }
+
+    /**
+     * Advances the animations of the tiles by a step of game time, for {@link TileMap#update(double)}.
+     *
+     * @param stepSeconds The step, in seconds.
+     * @throws IllegalArgumentException If the step is negative, infinite or not a number; nothing is changed.
+     */
+    void update(double stepSeconds)
+    {
+        animations.update(stepSeconds);
+    }
+
+    /**
+     * Returns the tile shown by each tile, for the rendering: its current frame, or the tile itself without animation.
+     *
+     * @return The frames, indexed by tile, shared and never changed by the caller.
+     */
+    int[] getFrames()
+    {
+        return animations.getFrames();
+    }
+
+    /**
+     * Tells whether a tile has an animation, without the checks, for the chunks of the map.
+     *
+     * @param tile The tile, a tile of the tileset.
+     * @return {@code true} if the tile has an animation.
+     */
+    boolean isAnimated(int tile)
+    {
+        return animations.isAnimated(tile);
+    }
+
+    /**
+     * Returns the number of animations set or removed so far, for the chunks of the map.
+     *
+     * @return The number of changes.
+     */
+    int getAnimationChanges()
+    {
+        return animations.getChanges();
     }
 
     /**

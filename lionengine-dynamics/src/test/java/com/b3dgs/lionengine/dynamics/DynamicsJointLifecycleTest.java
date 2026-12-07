@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.physics.Circle;
 
 /**
  * Tests of the life of the joints: the islands they link and wake, their removal with a body and its report, their
- * removal by the game, and the bodies they skip (REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0233, ADR-0236).
+ * removal by the game, and the bodies they skip (REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0233, ADR-0239).
  */
 final class DynamicsJointLifecycleTest
 {

@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <p>
  * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a
  * {@link BroadPhase}; its pairs are kept when a dynamic body is in them, the layers and masks accept each other and
- * no joint keeps them from colliding ({@link Joint#isCollideConnected()}, ADR-0236), then sorted by body index (the ID
+ * no joint keeps them from colliding ({@link Joint#isCollideConnected()}, ADR-0239), then sorted by body index (the ID
  * order). The solid tiles of a {@link ShapeQuery} overlapping the grown box of a
  * dynamic body are static boxes of angle {@code 0}, met whatever the layer and mask of the body, sorted by their
  * center.

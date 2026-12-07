@@ -28,7 +28,7 @@ package com.b3dgs.lionengine.dynamics;
  * kinematic body, then marks the contacts the step solves: those without a sensor that have an awake dynamic body.
  * {@link #sleep(Bodies, ContactSet, Joints, DynamicsSettings, double)} counts the time each awake dynamic body stays
  * under the sleep speeds, and puts to sleep every island whose bodies all stayed still for the sleep time and that
- * touches no moving kinematic body, by a contact or a joint. Allocates nothing (ADR-0236).
+ * touches no moving kinematic body, by a contact or a joint. Allocates nothing (ADR-0239).
  * </p>
  */
 final class Islands

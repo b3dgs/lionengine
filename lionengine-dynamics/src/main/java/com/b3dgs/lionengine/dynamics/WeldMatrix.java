@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * The symmetric matrix of three unknowns of a weld joint, the point and the angle together, and its solution by
- * Cramer's rule (REQ-DYN-004, ADR-0236).
+ * Cramer's rule (REQ-DYN-004, ADR-0239).
  *
  * <p>
  * {@link #solve(double[], double, double, double)} writes into {@link #x}, {@link #y} and {@link #angle} the impulse

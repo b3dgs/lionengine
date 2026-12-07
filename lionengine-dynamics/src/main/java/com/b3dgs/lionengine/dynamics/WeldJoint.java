@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 /**
- * A weld joint: two bodies keep their relative position and angle, as one (REQ-DYN-004, ADR-0221, ADR-0236).
+ * A weld joint: two bodies keep their relative position and angle, as one (REQ-DYN-004, ADR-0221, ADR-0239).
  *
  * <p>
  * Created by {@link DynamicsSystem#createWeldJoint(long, long, double, double)} at a world point, usually between the

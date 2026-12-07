@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * A distance joint: its two anchors keep a length, rigid, or as a spring of a frequency and a damping ratio
- * (REQ-DYN-004, ADR-0221, ADR-0236).
+ * (REQ-DYN-004, ADR-0221, ADR-0239).
  *
  * <p>
  * Created by {@link DynamicsSystem#createDistanceJoint(long, long, double, double, double, double)} with the length

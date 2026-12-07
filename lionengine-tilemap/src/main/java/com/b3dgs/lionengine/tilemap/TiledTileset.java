@@ -23,6 +23,8 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.graphics.Animation;
+import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -93,6 +95,16 @@ final class TiledTileset
     private static final String COLLISION_SOLID = "solid";
     /** Value of a one-way platform tile. */
     private static final String COLLISION_ONE_WAY = "one-way";
+    /** The array of the frames of an animated tile. */
+    private static final String ANIMATION = "animation";
+    /** The tile of a frame. */
+    private static final String FRAME_TILE = "tileid";
+    /** The duration of a frame, in milliseconds. */
+    private static final String FRAME_DURATION = "duration";
+    /** Detail of the number of tiles in a message. */
+    private static final String TILES_DETAIL = " (tiles: ";
+    /** Milliseconds in a second. */
+    private static final double MILLISECONDS = 1000.0;
 
     /** The id of the sheet. */
     private final ResourceKey id;
@@ -108,6 +120,8 @@ final class TiledTileset
     private final ResourceKey rulesKey;
     /** The collision of each tile, indexed by tile. */
     private final TileCollision[] collisions;
+    /** The animation of each tile, indexed by tile, {@code null} for a tile without animation. */
+    private final Animation[] animations;
 
     /**
      * Reads a tileset.
@@ -135,7 +149,9 @@ final class TiledTileset
                              readNotNegative(configuration, MARGIN),
                              readNotNegative(configuration, SPACING));
         rulesKey = readAutoTile(id, configuration);
-        collisions = readCollisions(configuration, tileCount);
+        collisions = new TileCollision[tileCount];
+        animations = new Animation[tileCount];
+        readTiles(configuration, collisions, animations);
     }
 
     /**
@@ -233,30 +249,74 @@ final class TiledTileset
     }
 
     /**
-     * Reads the collision of the tiles from the optional array {@code tiles}.
+     * Reads the collision and the animation of the tiles from the optional array {@code tiles}.
      *
      * @param configuration The tileset object.
-     * @param tileCount The number of tiles.
-     * @return The collision of each tile, indexed by tile.
+     * @param collisions The collision of each tile, indexed by tile, filled.
+     * @param animations The animation of each tile, indexed by tile, filled; {@code null} for a tile without one.
      * @throws DefinitionException If the array or an entry is not valid.
      */
-    private static TileCollision[] readCollisions(Configuration configuration, int tileCount)
+    private static void readTiles(Configuration configuration, TileCollision[] collisions, Animation[] animations)
     {
-        final TileCollision[] read = new TileCollision[tileCount];
-        Arrays.fill(read, TileCollision.EMPTY);
+        Arrays.fill(collisions, TileCollision.EMPTY);
         final JsonArray tiles = configuration.getArray(TILES, null);
         if (tiles != null)
         {
-            final boolean[] seen = new boolean[tileCount];
+            final boolean[] seen = new boolean[collisions.length];
             final int count = tiles.size();
             for (int i = 0; i < count; i++)
             {
                 final Configuration tile = new Configuration(tiles.get(i).asObject());
                 final int id = readTileId(tile, seen);
-                read[id] = readCollision(tile);
+                collisions[id] = readCollision(tile);
+                animations[id] = readAnimation(tile, collisions.length);
             }
         }
-        return read;
+    }
+
+    /**
+     * Reads the array {@code animation} of a tile entry: each frame an object of a {@code tileid} in
+     * {@code [0, tileCount)} and a {@code duration}, a positive whole number of milliseconds read as
+     * {@code duration / 1000} seconds; the animation loops, Tiled's only mode (ADR-0229, ADR-0236).
+     *
+     * @param tile The tile entry.
+     * @param tileCount The number of tiles.
+     * @return The animation, {@code null} without array or for an empty array.
+     * @throws DefinitionException If the field is not an array of objects, or a frame has a tile id or a duration
+     *             missing, not an integer, outside the tileset or not positive.
+     */
+    private static Animation readAnimation(Configuration tile, int tileCount)
+    {
+        final JsonArray frames = tile.getArray(ANIMATION, null);
+        Animation animation = null;
+        if (frames != null && frames.size() > 0)
+        {
+            final int count = frames.size();
+            final int[] tiles = new int[count];
+            final double[] durations = new double[count];
+            for (int i = 0; i < count; i++)
+            {
+                final Configuration frame = new Configuration(frames.get(i).asObject());
+                tiles[i] = frame.getInt(FRAME_TILE);
+                if (tiles[i] < 0 || tiles[i] >= tileCount)
+                {
+                    throw frame.createError(FRAME_TILE,
+                                            "Animation frame outside the tileset: "
+                                                        + tiles[i]
+                                                        + TILES_DETAIL
+                                                        + tileCount
+                                                        + ')');
+                }
+                final int duration = frame.getInt(FRAME_DURATION);
+                if (duration <= 0)
+                {
+                    throw frame.createError(FRAME_DURATION, "Animation frame duration not positive: " + duration);
+                }
+                durations[i] = duration / MILLISECONDS;
+            }
+            animation = new Animation(tiles, durations, AnimationLoop.LOOP);
+        }
+        return animation;
     }
 
     /**
@@ -272,7 +332,7 @@ final class TiledTileset
         final int id = tile.getInt(TILE_ID);
         if (id < 0 || id >= seen.length)
         {
-            throw tile.createError(TILE_ID, "Tile id outside the tileset: " + id + " (tiles: " + seen.length + ')');
+            throw tile.createError(TILE_ID, "Tile id outside the tileset: " + id + TILES_DETAIL + seen.length + ')');
         }
         if (seen[id])
         {
@@ -440,6 +500,22 @@ final class TiledTileset
             if (collisions[tile] != TileCollision.EMPTY)
             {
                 target.setCollision(tile, collisions[tile]);
+            }
+        }
+    }
+
+    /**
+     * Sets the animations of the tiles on the tileset of the loaded map, each starting at its first frame.
+     *
+     * @param target The tileset of the map, at least as many tiles as this tileset.
+     */
+    void setAnimations(Tileset target)
+    {
+        for (int tile = 0; tile < animations.length; tile++)
+        {
+            if (animations[tile] != null)
+            {
+                target.setAnimation(tile, animations[tile]);
             }
         }
     }

@@ -1,4 +1,4 @@
-# ADR-0236 — Rigid bodies batch 4: distance, revolute and weld joints
+# ADR-0239 — Rigid bodies batch 4: distance, revolute and weld joints
 
 - Status: ACCEPTED
 - Date: 2026-12-07
@@ -6,7 +6,7 @@
 - Related requirements: `REQ-DYN-004`; keeps `REQ-DYN-001`, `REQ-DYN-002`, `REQ-DYN-003`, `REQ-DET-001`, `REQ-RT-006`
 - Open questions resolved: none; opened: none (the number reserved for the batch was not needed)
 - Supersedes / superseded by: none; details the joints of [ADR-0221](0221-rigid-body-dynamics-module.md) decision 4 and of the feature page, and adds the joints to the order of the step of [ADR-0233](0233-rigid-bodies-batch-3-sleeping-sensors-bullets-and-contact-events.md) decision 8
-- Number: the prompt of the batch reserved `ADR-0234`, which the parent POM change took meanwhile ([ADR-0234](0234-parent-pom-reduced-to-what-the-engine-uses.md)), and the next number by the open pull request of game-AI batch 2: this record takes the next free number
+- Number: the prompt of the batch reserved `ADR-0234`, which the parent POM change took meanwhile ([ADR-0234](0234-parent-pom-reduced-to-what-the-engine-uses.md)); the numbers that followed were taken by batches merged while this one was in review ([ADR-0235](0235-game-ai-batch-2-state-machine-signatures-and-details.md), [ADR-0236](0236-tile-map-extensions-batch-2-animated-tile-signatures-clock-and-chunks.md), [ADR-0237](0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md), [ADR-0238](0238-game-ai-batch-3-animation-states-signatures-and-details.md)): this record takes the next free number
 
 ## Context
 

@@ -93,6 +93,26 @@ public record TiledLayers(List<String> names, List<TileMap> maps, List<TiledObje
     }
 
     /**
+     * Advances the animated tiles of every tile map by a step of game time, in the update phase
+     * ({@link TileMap#update(double)}, REQ-MAP-013, ADR-0236): each map has its own tileset and its own clock, so a
+     * game that draws all the layers updates them all with the same step, by this call. Allocates nothing.
+     *
+     * @param stepSeconds The step, in seconds of game time (zero or positive and finite; zero changes nothing).
+     * @throws IllegalArgumentException If the step is negative, infinite or not a number; nothing is changed.
+     * @throws IllegalStateException If a map is closed; the maps before it are advanced.
+     * @since 11.0.0
+     */
+    public void update(double stepSeconds)
+    {
+        TileAnimations.checkStep(stepSeconds);
+        final int count = maps.size();
+        for (int i = 0; i < count; i++)
+        {
+            maps.get(i).update(stepSeconds);
+        }
+    }
+
+    /**
      * Closes every tile map, in order ({@link TileMap#close()}); the last one closed releases the handle of the maps
      * on the sheet group. Idempotent, like the close of a map.
      *

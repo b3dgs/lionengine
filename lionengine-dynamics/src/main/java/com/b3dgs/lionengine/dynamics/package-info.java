@@ -17,7 +17,7 @@
 
 /**
  * Rigid-body dynamics, optional (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0224, ADR-0227,
- * ADR-0233, ADR-0236).
+ * ADR-0233, ADR-0239).
  *
  * <p>
  * The trait {@link com.b3dgs.lionengine.dynamics.RigidBody}, beside a

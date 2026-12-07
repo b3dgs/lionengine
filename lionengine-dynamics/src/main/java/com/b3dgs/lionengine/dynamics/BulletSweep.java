@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * Run after the velocity iterations, before the positions are integrated, for each awake dynamic bullet that is not a
  * sensor: its move over the step (its velocity and spin times the step, poses interpolated linearly) is tested against
  * each static or kinematic body that is not a sensor, whose layers and masks accept it and that no joint keeps from
- * colliding with it (ADR-0236), found by the broad phase in the
+ * colliding with it (ADR-0239), found by the broad phase in the
  * box swept by the bullet (grown by the farthest move of a kinematic body), and against each tile of the
  * {@link ShapeQuery} in that box. A shape the bullet already touches at the start of the step is skipped (the contacts
  * of the step handle it). Otherwise, from {@code t = 0}, the bullet is advanced by the separation of the two shapes

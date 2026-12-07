@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * Tests of the values of the joints: their defaults, anchors and refusals, the signed angle difference, and the
- * revolute and weld joints of bodies that do not turn (REQ-DYN-004, ADR-0016, ADR-0236).
+ * revolute and weld joints of bodies that do not turn (REQ-DYN-004, ADR-0016, ADR-0239).
  */
 final class JointTest
 {

@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * A joint between two rigid bodies of a {@link DynamicsSystem}: a {@link DistanceJoint}, a {@link RevoluteJoint} or a
- * {@link WeldJoint} (REQ-DYN-004, ADR-0013, ADR-0016, ADR-0221, ADR-0236).
+ * {@link WeldJoint} (REQ-DYN-004, ADR-0013, ADR-0016, ADR-0221, ADR-0239).
  *
  * <p>
  * Created by the system ({@link DynamicsSystem#createDistanceJoint(long, long, double, double, double, double)},

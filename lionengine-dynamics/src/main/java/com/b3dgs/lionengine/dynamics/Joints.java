@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The joints of a {@link DynamicsSystem}, in creation order: their creation, removal and listeners, the pairs of bodies
- * they keep from colliding, and their part in each step (REQ-DYN-004, ADR-0221, ADR-0236).
+ * they keep from colliding, and their part in each step (REQ-DYN-004, ADR-0221, ADR-0239).
  *
  * <p>
  * Created with {@link #create(World, TraitStorage, TraitStorage)}, which registers it as a {@link TraitListener} of the

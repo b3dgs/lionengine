@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * A rope bridge of planks on revolute joints between two cliffs, a crate dropped on it and a river under it that only
  * reports what falls in: joints, a sensor and the contact and joint listeners of {@code dynamics} (REQ-DYN-003,
- * REQ-DYN-004, ADR-0221, ADR-0233, ADR-0236).
+ * REQ-DYN-004, ADR-0221, ADR-0233, ADR-0239).
  *
  * <p>
  * The game registers {@link Transformable} and {@link RigidBody}, adds {@link TransformCaptureSystem} and the

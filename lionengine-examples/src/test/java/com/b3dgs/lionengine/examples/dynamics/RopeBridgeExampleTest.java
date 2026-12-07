@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests of {@link RopeBridgeExample}: the bridge holds the crate, the river reports without stopping, a broken plank
- * drops the crate in the river (REQ-DYN-003, REQ-DYN-004, REQ-DOC-001, ADR-0221, ADR-0233, ADR-0236).
+ * drops the crate in the river (REQ-DYN-003, REQ-DYN-004, REQ-DOC-001, ADR-0221, ADR-0233, ADR-0239).
  */
 final class RopeBridgeExampleTest
 {

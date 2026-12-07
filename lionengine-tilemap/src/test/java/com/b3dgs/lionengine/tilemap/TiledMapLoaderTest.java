@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.tilemap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,12 +32,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.graphics.Animation;
+import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -1070,5 +1074,85 @@ final class TiledMapLoaderTest
     void testCollisionRefused(String tiles, String message)
     {
         assertRefused(withTiles(tiles), message);
+    }
+
+    /**
+     * The array {@code animation} of a tile entry gives the frames of the tile, each {@code duration} in milliseconds
+     * read as seconds, looping; the cells of the tile show the first frame until the map is updated; an empty array and
+     * a tile without entry give no animation (REQ-MAP-013, ADR-0229, ADR-0236).
+     */
+    @Test
+    void testAnimation()
+    {
+        final TileMap map = load(withTiles("\"tiles\": [{\"id\": 2, \"animation\": [{\"tileid\": 3, \"duration\": 100},"
+                                           + "{\"tileid\": 5, \"duration\": 250}, {\"tileid\": 2, \"duration\": 1}]},"
+                                           + "{\"id\": 4, \"type\": \"water\", \"animation\": []}]"));
+        final Tileset tileset = map.getTileset();
+        final Animation animation = tileset.getAnimation(2);
+
+        assertEquals(3, animation.getFrameCount());
+        assertEquals(3, animation.getFrame(0));
+        assertEquals(5, animation.getFrame(1));
+        assertEquals(2, animation.getFrame(2));
+        assertEquals(0.1, animation.getFrameDuration(0));
+        assertEquals(0.25, animation.getFrameDuration(1));
+        assertEquals(0.001, animation.getFrameDuration(2));
+        assertSame(AnimationLoop.LOOP, animation.getLoop());
+        for (int tile = 0; tile < tileset.getTileCount(); tile++)
+        {
+            if (tile != 2)
+            {
+                assertNull(tileset.getAnimation(tile), "Tile " + tile);
+            }
+        }
+        final SpriteSheet sheet = tileset.getSheet();
+        final CommandBuffer commands = new CommandBuffer(TILE, TILE, 1);
+        map.setRenderMargin(0);
+        map.render(commands, TILE, 0, TILE, TILE);
+        assertEquals(sheet.getCellX(3), commands.getSourceX(0));
+        map.update(0.1);
+        commands.clear();
+        map.render(commands, TILE, 0, TILE, TILE);
+        assertEquals(sheet.getCellX(5), commands.getSourceX(0));
+        assertEquals(sheet.getCellY(5), commands.getSourceY(0));
+        assertEquals(2, map.get(1, 0));
+        map.close();
+    }
+
+    /**
+     * An {@code animation} field that is not an array of objects, a frame whose {@code tileid} or {@code duration} is
+     * missing or not an integer, a {@code tileid} outside {@code tilecount} and a {@code duration} that is not positive
+     * are refused at their place in the file, before the sheet enters the group (REQ-MAP-013, ADR-0236).
+     *
+     * @param animation The {@code animation} field of the tile {@code 1}, the only entry of {@code tiles}.
+     * @param message The start of the message.
+     * @param path The place of the error, after {@code $.tilesets[0].tiles[0].animation}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "3|Expected|''",
+        "[3]|Expected|[0]",
+        "[{\"duration\": 100}]|Missing value|[0]",
+        "[{\"tileid\": 1}]|Missing value|[0]",
+        "[{\"tileid\": \"1\", \"duration\": 100}]|Expected|[0].tileid",
+        "[{\"tileid\": 0.5, \"duration\": 100}]|Expected|[0].tileid",
+        "[{\"tileid\": 1, \"duration\": 100}, {\"tileid\": 6, \"duration\": 100}]"
+        + "|Animation frame outside the tileset: 6 (tiles: 6)|[1].tileid",
+        "[{\"tileid\": -1, \"duration\": 100}]|Animation frame outside the tileset: -1 (tiles: 6)|[0].tileid",
+        "[{\"tileid\": 1, \"duration\": 100}, {\"tileid\": 2, \"duration\": 0}]"
+        + "|Animation frame duration not positive: 0|[1].duration",
+        "[{\"tileid\": 1, \"duration\": -20}]|Animation frame duration not positive: -20|[0].duration",
+        "[{\"tileid\": 1, \"duration\": 100.5}]|Expected|[0].duration",
+        "[{\"tileid\": 1, \"duration\": \"100\"}]|Expected|[0].duration",
+        "[{\"tileid\": 1, \"duration\": 3000000000}]|Integer outside the int range|[0].duration"
+    })
+    void testAnimationRefused(String animation, String message, String path)
+    {
+        final String tiles = "\"tiles\": [{\"id\": 1, \"animation\": " + animation + "}]";
+
+        final DefinitionException exception = assertRefused(withTiles(tiles), message);
+
+        assertEquals("$.tilesets[0].tiles[0].animation" + path, exception.getPath());
     }
 }

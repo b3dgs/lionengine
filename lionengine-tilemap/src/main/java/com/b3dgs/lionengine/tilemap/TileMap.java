@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
- * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, ADR-0009, ADR-0028,
- * ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231).
+ * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, ADR-0009,
+ * ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0236).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -55,6 +55,15 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * The orientation changes the drawing of the cell only: {@link #get(int, int)} returns the tile, and the collision and
  * the auto-tiling rules see the tile as placed. An orientation with {@link TileOrientation#FLIP_DIAGONAL} needs square
  * tiles. A tileset has at most {@link #MAX_TILES} tiles, the orientation being stored above the tile in its cell.
+ * </p>
+ *
+ * <p>
+ * Animated tiles (REQ-MAP-013, ADR-0229, ADR-0236): a tile with an animation in the tileset
+ * ({@link Tileset#setAnimation(int, com.b3dgs.lionengine.graphics.Animation)}) is drawn as the current frame of its
+ * animation in every cell that holds it, with the orientation of the cell. {@link #update(double)}, called by the game
+ * in the update phase with the step of its loop, advances the animations; rendering never does. The frame changes the
+ * drawing only: {@link #get(int, int)}, the collision, the auto-tiling and the listener see the tile placed in the
+ * cell, and a frame change is not reported.
  * </p>
  *
  * <p>
@@ -642,9 +651,9 @@ public final class TileMap implements ShapeQuery
      * the render phase. Each non-empty cell of the range adds one entry: the texture of the tileset image, the source
      * rectangle of its sheet cell, its normal map if any, the position of its top-left corner relative to the current
      * viewport of the buffer, Y down, and the layer {@link #getLayer()}; empty cells and cells outside the map add
-     * nothing. The entries are added from the top row of the range down, each row from the left. Reads the map and
-     * never changes it; the cost depends on the rectangle and the margin only; allocates nothing unless the buffer
-     * grows (ADR-0019).
+     * nothing. The source rectangle of an animated tile is the cell of its current frame (ADR-0236). The entries are
+     * added from the top row of the range down, each row from the left. Reads the map and never changes it; the cost
+     * depends on the rectangle and the margin only; allocates nothing unless the buffer grows (ADR-0019).
      *
      * <p>
      * An upright cell keeps the default pivot, scale and rotation of the buffer. An oriented cell (REQ-MAP-012,
@@ -687,6 +696,23 @@ public final class TileMap implements ShapeQuery
                 renderRow(commands, ty, firstColumn, (int) lastColumn, x, rowTop);
             }
         }
+    }
+
+    /**
+     * Advances the animations of the tiles of the tileset by a step of game time, in the update phase (REQ-MAP-013,
+     * REQ-ANIM-003, ADR-0236): the step of the loop, scaled by its time scale, zero while the game is paused. Every
+     * cell of an animated tile shows the frame reached from the next rendering on; the cells, the collision and the
+     * listener are unchanged. Allocates nothing.
+     *
+     * @param stepSeconds The step, in seconds of game time (zero or positive and finite; zero changes nothing).
+     * @throws IllegalArgumentException If the step is negative, infinite or not a number; nothing is changed.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void update(double stepSeconds)
+    {
+        checkOpen();
+        tileset.update(stepSeconds);
     }
 
     /**
@@ -1096,7 +1122,7 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Adds the render commands of the non-empty cells of a part of a row.
+     * Adds the render commands of the non-empty cells of a part of a row, an animated tile drawn as its current frame.
      *
      * @param commands The command buffer of the frame.
      * @param ty The row.
@@ -1110,13 +1136,14 @@ public final class TileMap implements ShapeQuery
         final SpriteSheet sheet = tileset.getSheet();
         final int texture = sheet.getImage().getTexture();
         final int normal = normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
+        final int[] frames = tileset.getFrames();
         final int base = ty * width;
         for (int tx = firstColumn; tx <= lastColumn; tx++)
         {
             final int cell = cells[base + tx];
             if (cell != EMPTY)
             {
-                final int tile = cell & TileCells.TILE_MASK;
+                final int tile = frames[cell & TileCells.TILE_MASK];
                 final long screenX = (long) tx * tileWidth - x;
                 commands.add(texture, sheet.getCellX(tile), sheet.getCellY(tile), tileWidth, tileHeight)
                         .position((float) screenX, (float) screenY)
