@@ -17,7 +17,7 @@
 
 /**
  * Engine core: common types, logging facade, strict JSON reader, definition errors, registry and typed configuration,
- * seeded random source, and the thread hand-off contracts (inbox, asynchronous handles, worker pool, loop control)
- * through which other threads reach the runtime thread.
+ * seeded random source, tweens, timers and state machines, and the thread hand-off contracts (inbox, asynchronous
+ * handles, worker pool, loop control) through which other threads reach the runtime thread.
  */
 package com.b3dgs.lionengine;
