@@ -66,6 +66,8 @@ enum Page
 
     /** Key of the text of the heading shown under the title. */
     private final String heading;
+    /** The pages, by ordinal. */
+    private static final Page[] VALUES = values();
     /** Options, in their order on screen. */
     private final Option[] options;
 
@@ -90,6 +92,32 @@ enum Page
     String getHeading(Game game)
     {
         return game.getStrings().get(heading);
+    }
+
+    /**
+     * Returns the options of every page, in their order on screen, the platform offering them or not.
+     *
+     * @return The options of each page, by the ordinal of the page.
+     */
+    static Option[][] getRows()
+    {
+        final Option[][] rows = new Option[VALUES.length][];
+        for (int i = 0; i < rows.length; i++)
+        {
+            rows[i] = VALUES[i].getAll();
+        }
+        return rows;
+    }
+
+    /**
+     * Returns a page from its ordinal.
+     *
+     * @param index The ordinal of the page.
+     * @return The page, {@code null} for none.
+     */
+    static Page of(int index)
+    {
+        return index >= 0 && index < VALUES.length ? VALUES[index] : null;
     }
 
     /**
