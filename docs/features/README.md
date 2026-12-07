@@ -117,7 +117,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | 3 | 4 to 7 (7, the showcase, optional); next: batch 4 (the collision on slopes) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
-| 5–6 | [`game-ai.md`](game-ai.md) | 6 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255) | 5 to 6 (6 optional); next: batch 5 (flocking and obstacle avoidance) |
+| 5–6 | [`game-ai.md`](game-ai.md) | 6 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255), 5 (2026-12-07, ADR-0262) | 6 (optional); next: batch 6 (the showcase) |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247) | 3 and 4; next: batch 3 (the raster of an entry in `render-opengl`, desktop and Android); the line scroll with the batches 1 to 3 of the perspective floor |
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1, 2, 4 | 3 (renderers), once the batches 2 and 3 of raster effects are merged |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | 4 | none | 1 to 4; next: batch 1 (the line table, the model and the layer), after the batches 2 and 3 of raster effects |
