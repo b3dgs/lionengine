@@ -1,0 +1,3 @@
+| REQ-FLOOR-001 | Should | VALIDATED | ADR-0256 | — | — | batch 1 of `features/perspective-floor.md` |
+| REQ-FLOOR-002 | Should | VALIDATED | ADR-0256 | — | — | batches 1 to 3 of `features/perspective-floor.md` |
+| REQ-FLOOR-003 | Should | VALIDATED | ADR-0256 | — | — | batches 2 and 3 of `features/perspective-floor.md` |
