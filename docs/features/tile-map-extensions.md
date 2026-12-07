@@ -97,7 +97,7 @@ Orientations are bits; animation durations are seconds of simulation time (Tiled
 
 Specified and decided on 2026-12-07 (owner answers to `OQ-226`, ADR-0229). Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
-- Batch 1 done on 2026-12-07 (`REQ-MAP-012`): `TileOrientation` and the orientation of a cell in `TileMap` (`set(tx, ty, tile, orientation)`, `getOrientation`, stored in bits 28 to 30 of the cell, a tileset of at most `TileMap.MAX_TILES`, `2^28`, tiles), the render table of the eight orientations, the chunks and their normals baked turned, the flip flags read by the Tiled loader; example `TileOrientationExample`; details in [ADR-0230](../decisions/0230-tile-map-extensions-batch-1-orientation-signatures-and-details.md). Gap found and decided by the batch: a flip flag on a global tile id of `0` (an empty cell), which this page did not mention, is refused (ADR-0230 decision 6). Batch 2 (animated tiles) comes next.
+- Batch 1 done on 2026-12-07 (`REQ-MAP-012`): `TileOrientation` and the orientation of a cell in `TileMap` (`set(tx, ty, tile, orientation)`, `getOrientation`, stored in bits 28 to 30 of the cell, a tileset of at most `TileMap.MAX_TILES`, `2^28`, tiles), the render table of the eight orientations, the chunks and their normals baked turned, the flip flags read by the Tiled loader; example `TileOrientationExample`; details in [ADR-0231](../decisions/0231-tile-map-extensions-batch-1-orientation-signatures-and-details.md). Gap found and decided by the batch: a flip flag on a global tile id of `0` (an empty cell), which this page did not mention, is refused (ADR-0231 decision 6). Batch 2 (animated tiles) comes next.
 
 ## Acceptance criteria
 

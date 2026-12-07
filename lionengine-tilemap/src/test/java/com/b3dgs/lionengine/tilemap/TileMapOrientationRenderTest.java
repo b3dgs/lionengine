@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * give the picture of Tiled's flips, the chunks of {@link TileMapChunks} give the picture of the tiles, and their
  * normals within one unit of the encoding, for the eight orientations; a change of the orientation alone bakes its
  * chunk again; nothing is allocated (REQ-MAP-012, REQ-MAP-005, REQ-SPRITE-017, ADR-0158, ADR-0223, ADR-0229,
- * ADR-0230).
+ * ADR-0231).
  *
  * <p>
  * The pictures are drawn as the AWT backend draws (ADR-0223, decision 8): each pixel center of the view is taken back

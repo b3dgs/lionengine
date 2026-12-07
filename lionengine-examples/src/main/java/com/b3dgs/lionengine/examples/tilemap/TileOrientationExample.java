@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
  * Draws the frame of a room from two tiles, a corner and an edge, each placed in the orientation its side needs: the
- * tileset is drawn once and turned (REQ-MAP-012, ADR-0229, ADR-0230).
+ * tileset is drawn once and turned (REQ-MAP-012, ADR-0229, ADR-0231).
  *
  * <p>
  * The map is 6 by 4 tiles of 16 by 16 pixels. The tileset holds the top-left corner of the frame ({@link #CORNER}) and

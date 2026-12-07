@@ -1,4 +1,4 @@
-# ADR-0230 — Tile map extensions batch 1: the orientation signatures, the cell encoding, the render table and the Tiled flags
+# ADR-0231 — Tile map extensions batch 1: the orientation signatures, the cell encoding, the render table and the Tiled flags
 
 - Status: ACCEPTED
 - Date: 2026-12-07

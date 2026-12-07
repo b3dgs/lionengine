@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * The arithmetic of the cells of a {@link TileMap}, shared by the map, its {@link TileMapChunks} and the Tiled loader:
- * the value of a cell (a tile and its orientation in one {@code int}, ADR-0230), the checks of a tile and an
+ * the value of a cell (a tile and its orientation in one {@code int}, ADR-0231), the checks of a tile and an
  * orientation, the range of cells in view (ADR-0087) and the render transform of an oriented cell.
  *
  * <p>
@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 final class TileCells
 {
-    /** First bit of the orientation in a cell, above the 28 bits of the tile (ADR-0230). */
+    /** First bit of the orientation in a cell, above the 28 bits of the tile (ADR-0231). */
     static final int ORIENTATION_SHIFT = Integer.numberOfTrailingZeros(TileMap.MAX_TILES);
     /** Bits of the tile in a non-empty cell; a larger cell is an oriented one. */
     static final int TILE_MASK = TileMap.MAX_TILES - 1;
@@ -48,19 +48,19 @@ final class TileCells
     /** Mirror on an axis. */
     private static final float MIRROR = -1.0F;
     /**
-     * Horizontal scale of the render entry by orientation, applied before the rotation (ADR-0230): with
+     * Horizontal scale of the render entry by orientation, applied before the rotation (ADR-0231): with
      * {@link #ROTATION}, the eight orientations of {@link TileOrientation} about the center of the tile.
      */
     private static final float[] SCALE_X =
     {
         KEEP, MIRROR, KEEP, MIRROR, MIRROR, KEEP, KEEP, MIRROR
     };
-    /** Vertical scale of the render entry by orientation, applied before the rotation (ADR-0230). */
+    /** Vertical scale of the render entry by orientation, applied before the rotation (ADR-0231). */
     private static final float[] SCALE_Y =
     {
         KEEP, KEEP, MIRROR, MIRROR, KEEP, KEEP, KEEP, KEEP
     };
-    /** Rotation of the render entry by orientation, in degrees counter-clockwise on screen (ADR-0230). */
+    /** Rotation of the render entry by orientation, in degrees counter-clockwise on screen (ADR-0231). */
     private static final float[] ROTATION =
     {
         0.0F, 0.0F, 0.0F, 0.0F, QUARTER_TURN, THREE_QUARTER_TURNS, QUARTER_TURN, THREE_QUARTER_TURNS
@@ -217,7 +217,7 @@ final class TileCells
 
     /**
      * Turns the entry just added for an oriented cell about the center of its tile: pivot and position at the center,
-     * scale and rotation of the orientation (ADR-0230).
+     * scale and rotation of the orientation (ADR-0231).
      *
      * @param commands The command buffer, its last entry the cell at its upright place.
      * @param orientation The orientation of the cell, not {@link TileOrientation#NONE}.

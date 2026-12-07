@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of the orientation of the cells of a {@link TileMap} and of {@link TileOrientation}: the constants, reading
  * and setting, the refusals, the notifications, the neighbors of a destroy, the collision kept, the render entry of
- * each orientation, the cell encoding and the largest tileset (REQ-MAP-012, ADR-0229, ADR-0230).
+ * each orientation, the cell encoding and the largest tileset (REQ-MAP-012, ADR-0229, ADR-0231).
  */
 final class TileMapOrientationTest
 {

@@ -50,6 +50,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-DEBUG-001 to REQ-DEBUG-004 |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-015, REQ-STD-018 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/` | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
+| 5–6 | [`game-ai.md`](game-ai.md) | `pathfinding`, `core`, `graphics`, `traits` | REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020 |
 
 <!-- generated:end feature-pages -->
 
@@ -104,13 +105,14 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |
-| 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210) | 6 optional (the showcase) |
+| 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210), 6 (2026-12-07, ADR-0210) | none |
 | after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | 2 | 3 to 6 (6, the showcase, optional) |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | 1 | 2 to 7 (7, the showcase, optional); next: batch 2 (animated tiles) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
+| 5–6 | [`game-ai.md`](game-ai.md) | 6 | none | 1 to 6 (6 optional); next: batch 1 (A* paths), batch 2 (state machine) in parallel |
 
 <!-- generated:end batch-status -->
 

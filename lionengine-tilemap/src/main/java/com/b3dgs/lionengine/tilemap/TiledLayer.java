@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * The cells of the tile layer of a Tiled map, decoded into the cells of a {@link TileMap} (ADR-0028, ADR-0032,
- * ADR-0088, ADR-0229, ADR-0230).
+ * ADR-0088, ADR-0229, ADR-0231).
  *
  * <p>
  * Fields read: {@code width} and {@code height} (those of the map when present), {@code encoding} ({@code csv}, the

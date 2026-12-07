@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Cached chunks of a {@link TileMap}: squares of tiles baked once into a texture each and drawn with one render
- * command per chunk instead of one per tile (REQ-MAP-005, REQ-SPRITE-007, REQ-MAP-012, ADR-0158, ADR-0230).
+ * command per chunk instead of one per tile (REQ-MAP-005, REQ-SPRITE-007, REQ-MAP-012, ADR-0158, ADR-0231).
  *
  * <p>
  * An opt-in for maps whose views show many tiles. The game creates it once for a map
@@ -47,7 +47,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * has no coverage. The normals of an oriented cell are turned with its pixels, in the order of the bits of its
  * orientation: the diagonal flip swaps the red and green components and negates both (red becomes {@code 255 - green},
  * green {@code 255 - red}), then the horizontal flip negates the red one ({@code c} becomes {@code 255 - c}), then the
- * vertical flip the green one; the alpha and the blue component are kept (ADR-0230). The chunks give the normals of the
+ * vertical flip the green one; the alpha and the blue component are kept (ADR-0231). The chunks give the normals of the
  * tiles within one unit of the encoding. The normal chunk is released with its chunk (a change, a drop,
  * {@link #close()}), and every baked chunk is baked again after the normal map of the map changes. It costs a third
  * array and texture of the chunk size per baked chunk, allocated at the first bake that needs it.
@@ -193,7 +193,7 @@ public final class TileMapChunks
     }
 
     /**
-     * Turns a normal of the normal map for an orientation (ADR-0230): the diagonal flip first, which swaps the red and
+     * Turns a normal of the normal map for an orientation (ADR-0231): the diagonal flip first, which swaps the red and
      * green components and negates both, then the horizontal flip, which negates the red one, then the vertical flip,
      * which negates the green one; a component {@code c} is negated as {@code 255 - c}.
      *
@@ -661,7 +661,7 @@ public final class TileMapChunks
 
     /**
      * Copies the pixels of an oriented tile into a chunk, turned: the target pixel {@code (px, py)} of the tile reads
-     * the source pixel found by undoing the flips in the reverse order of the bits, the vertical one first (ADR-0230).
+     * the source pixel found by undoing the flips in the reverse order of the bits, the vertical one first (ADR-0231).
      *
      * @param image The tileset image, or its normal map.
      * @param tile The tile of the cell.

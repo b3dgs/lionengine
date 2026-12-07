@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
  * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, ADR-0009, ADR-0028,
- * ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0230).
+ * ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -43,13 +43,13 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * The cells are stored in one flat {@code int[]}, row by row from the bottom row: the cell {@code (tx, ty)} is at
  * index {@code ty * width + tx}, 4 bytes per cell holding its tile and its orientation (about 4 MB for 1000 &times;
- * 1000 cells, ADR-0028, ADR-0230). {@link #get(int, int)}, {@link #getOrientation(int, int)},
+ * 1000 cells, ADR-0028, ADR-0231). {@link #get(int, int)}, {@link #getOrientation(int, int)},
  * {@link #set(int, int, int)}, {@link #set(int, int, int, int)} and {@link #clear(int, int)} check the coordinates,
  * throw an {@link IndexOutOfBoundsException} outside the map and allocate nothing otherwise.
  * </p>
  *
  * <p>
- * Orientation (REQ-MAP-012, ADR-0229, ADR-0230): each non-empty cell draws its tile in one of the eight orientations of
+ * Orientation (REQ-MAP-012, ADR-0229, ADR-0231): each non-empty cell draws its tile in one of the eight orientations of
  * {@link TileOrientation}, upright ({@link TileOrientation#NONE}) by default; an empty cell has none.
  * {@link #set(int, int, int, int)} places a tile with an orientation, {@link #set(int, int, int)} places it upright.
  * The orientation changes the drawing of the cell only: {@link #get(int, int)} returns the tile, and the collision and
@@ -145,7 +145,7 @@ public final class TileMap implements ShapeQuery
     public static final double DEFAULT_TILE_SIZE = 1.0;
     /**
      * Largest number of tiles of a tileset: {@code 2^28}, the tiles fitting the low bits of a cell under its
-     * orientation (ADR-0230).
+     * orientation (ADR-0231).
      */
     public static final int MAX_TILES = 0x1000_0000;
 
@@ -635,7 +635,7 @@ public final class TileMap implements ShapeQuery
      *
      * <p>
      * An upright cell keeps the default pivot, scale and rotation of the buffer. An oriented cell (REQ-MAP-012,
-     * ADR-0230) is turned about the center of its tile: its pivot is the center of the source rectangle, its position
+     * ADR-0231) is turned about the center of its tile: its pivot is the center of the source rectangle, its position
      * the center of the cell on screen, and its scale and rotation, scaled first, then rotated counter-clockwise on
      * screen, are by orientation: {@link TileOrientation#FLIP_HORIZONTAL} {@code (-1, 1)}, {@code 0} degrees;
      * {@link TileOrientation#FLIP_VERTICAL} {@code (1, -1)}, {@code 0}; {@link TileOrientation#ROTATE_180}

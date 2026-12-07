@@ -67,7 +67,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * clear and destroy, the collision coming from the code or from the Tiled tile property {@code collision}
  * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132), and the objects of the object
  * layers (ADR-0136); a cell holds one of eight orientations, drawn turned about the center of its tile and read from
- * the flip flags of Tiled (ADR-0229, ADR-0230). Expected values are the ones of the JVM tests of
+ * the flip flags of Tiled (ADR-0229, ADR-0231). Expected values are the ones of the JVM tests of
  * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
  * AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest). The tileset image comes from a stand-in
  * decoder, so that the test needs no image encoder.
@@ -380,7 +380,7 @@ public final class TileMapTest
 
     /**
      * Corrupt and truncated zlib and gzip data, the hexagonal rotation flag and a flip flag on an empty cell are refused
-     * with a definition exception (ADR-0032, ADR-0088, ADR-0230).
+     * with a definition exception (ADR-0032, ADR-0088, ADR-0231).
      */
     @Test
     public void testRefusedTiled()
@@ -409,7 +409,7 @@ public final class TileMapTest
      * with an empty cell is refused, nothing changed; a change of the orientation alone is reported with the same old
      * and new tile; an upright cell is drawn at its top-left corner as before, an oriented one turned about the center
      * of its tile by the scale and rotation of its orientation; the Tiled loader reads the flip flags, bit 31
-     * horizontal, bit 30 vertical, bit 29 diagonal (REQ-MAP-012, ADR-0229, ADR-0230).
+     * horizontal, bit 30 vertical, bit 29 diagonal (REQ-MAP-012, ADR-0229, ADR-0231).
      *
      * @throws IOException If a resource cannot be written.
      */
