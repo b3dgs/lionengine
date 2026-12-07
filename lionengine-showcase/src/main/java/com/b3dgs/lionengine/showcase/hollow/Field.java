@@ -415,19 +415,36 @@ final class Field implements PathGrid, ShapeQuery
             for (int column = firstX; column <= lastX; column++)
             {
                 final int index = cells[row * width + column];
-                if (index != NONE && kinds[index] == PropKind.BARREL)
+                final boolean met = meetsBarrel(index, x, y, dx, dy, reach);
+                if (met && (nearest == NONE || barrelHit.getFraction() < hit.getFraction()))
                 {
-                    barrelShape.set(xs[index], ys[index], reach);
-                    final boolean met = Ray.circle(x, y, dx, dy, barrelShape, barrelHit);
-                    if (met && (nearest == NONE || barrelHit.getFraction() < hit.getFraction()))
-                    {
-                        hit.set(barrelHit);
-                        nearest = index;
-                    }
+                    hit.set(barrelHit);
+                    nearest = index;
                 }
             }
         }
         return nearest;
+    }
+
+    /**
+     * Tells whether a ray meets a standing barrel, its contact being written into the barrel hit.
+     *
+     * @param index The prop standing in the cell tested, {@link #NONE} if none.
+     * @param x The horizontal coordinate of the origin, in meters.
+     * @param y The vertical coordinate of the origin, in meters.
+     * @param dx The horizontal part of the displacement, in meters.
+     * @param dy The vertical part of the displacement, in meters.
+     * @param reach The radius of the circle of a barrel, in meters.
+     * @return {@code true} if the prop is a barrel and the ray meets it.
+     */
+    private boolean meetsBarrel(int index, double x, double y, double dx, double dy, double reach)
+    {
+        if (index == NONE || kinds[index] != PropKind.BARREL)
+        {
+            return false;
+        }
+        barrelShape.set(xs[index], ys[index], reach);
+        return Ray.circle(x, y, dx, dy, barrelShape, barrelHit);
     }
 
     /**

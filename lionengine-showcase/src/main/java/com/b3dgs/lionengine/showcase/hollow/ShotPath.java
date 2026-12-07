@@ -58,8 +58,8 @@ final class ShotPath
     private final RayHit hit = new RayHit();
     /** The contact of the shape tested. */
     private final RayHit test = new RayHit();
-    /** The wall met. */
-    private final Box wall = new Box();
+    /** The box of the wall met. */
+    private final Box wallBox = new Box();
     /** The circle of the monster tested. */
     private final Circle body = new Circle();
     /** The objects. */
@@ -68,10 +68,10 @@ final class ShotPath
     private final Field field;
     /** The walls of the ground, as a shape query. */
     private final ShapeQuery walls;
-    /** The barrel met. */
-    private int barrel;
+    /** The barrel met, as a prop. */
+    private int barrelMet;
     /** The monster met. */
-    private long monster;
+    private long monsterMet;
 
     /**
      * Creates the path finder of the arrows of a hunt.
@@ -98,7 +98,7 @@ final class ShotPath
     {
         hit.set(1.0, x + dx, y + dy, 0.0, 0.0);
         int met = NOTHING;
-        if (caster.cast(walls, x, y, dx, dy, hit, wall))
+        if (caster.cast(walls, x, y, dx, dy, hit, wallBox))
         {
             met = WALL;
         }
@@ -106,7 +106,7 @@ final class ShotPath
         if (nearest >= 0 && test.getFraction() < hit.getFraction())
         {
             hit.set(test);
-            barrel = nearest;
+            barrelMet = nearest;
             met = BARREL;
         }
         if (pierce(x, y, dx, dy))
@@ -140,7 +140,7 @@ final class ShotPath
                 if (Ray.circle(x, y, dx, dy, body, test) && test.getFraction() < hit.getFraction())
                 {
                     hit.set(test);
-                    monster = id;
+                    monsterMet = id;
                     struck = true;
                 }
             }
@@ -165,7 +165,7 @@ final class ShotPath
      */
     int getBarrel()
     {
-        return barrel;
+        return barrelMet;
     }
 
     /**
@@ -175,6 +175,6 @@ final class ShotPath
      */
     long getMonster()
     {
-        return monster;
+        return monsterMet;
     }
 }
