@@ -87,8 +87,8 @@ final class View
 
     /** The assets. */
     private final Assets assets;
-    /** The blood, the bone shards and the splinters. */
-    private final Gore gore;
+    /** The blood, the smoke, the rain splashes and the dust. */
+    private final Particles particles;
     /** The command buffer. */
     private final CommandBuffer commands;
     /** The brush. */
@@ -114,7 +114,7 @@ final class View
     View(Game game)
     {
         assets = game.getAssets();
-        gore = game.getGore();
+        particles = game.getParticles();
         commands = game.getCommands();
         brush = new Brush(commands);
         scenery = new Scenery(assets, brush);
@@ -151,7 +151,7 @@ final class View
         renderStanding(stage);
         renderShots(stage.getShots());
         renderEffects(stage.getEffects());
-        gore.render(commands, brush.getScale(), -x, Game.HEIGHT + y, factor);
+        particles.render(commands, brush.getScale(), -x, Game.HEIGHT + (double) y, factor);
     }
 
     /**

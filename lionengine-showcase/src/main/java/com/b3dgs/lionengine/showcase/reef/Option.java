@@ -225,6 +225,26 @@ enum Option
     }
 
     /**
+     * Tells whether the option has a value that changes with the left and right keys.
+     *
+     * @return {@code true} for a value option, {@code false} for an action or a key.
+     */
+    boolean hasValue()
+    {
+        return change != null;
+    }
+
+    /**
+     * Tells whether activating the option acts, even if it has a value: the CRT opens its page.
+     *
+     * @return {@code true} for an action option or a value option that also acts.
+     */
+    boolean hasAction()
+    {
+        return action != null;
+    }
+
+    /**
      * Returns the key slot of a key option.
      *
      * @return The slot, negative if the option is not a key.

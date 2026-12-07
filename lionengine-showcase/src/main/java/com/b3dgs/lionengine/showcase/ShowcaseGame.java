@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
@@ -220,6 +221,16 @@ public abstract class ShowcaseGame implements Showcase
     public final CommandBuffer getCommands()
     {
         return wiring.getCommands();
+    }
+
+    /**
+     * Returns the texture store of the render backend, for the fills of the menus ({@code ui} screens).
+     *
+     * @return The store.
+     */
+    public final TextureStore getTextures()
+    {
+        return renderer.getTextureStore();
     }
 
     /**

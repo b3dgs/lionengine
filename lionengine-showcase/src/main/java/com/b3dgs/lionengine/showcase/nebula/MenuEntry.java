@@ -45,29 +45,11 @@ enum MenuEntry
     /** Quits the game. */
     QUIT;
 
-    /** The options with the CRT. */
-    private static final MenuEntry[] ALL = values();
-    /** The options of a platform without CRT. */
-    private static final MenuEntry[] PLAIN =
-    {
-        PLAY, SHIELDS, DISPLAY, RESOLUTION, MUSIC, EFFECTS, RUMBLE, LANGUAGE, QUIT
-    };
     /** Start of the key of the text of a label. */
     private static final String KEY_START = "option.";
 
     /** Key of the text of the label shown. */
     private final String key = KEY_START + name().toLowerCase(Locale.ROOT);
-
-    /**
-     * Returns the options of the menu.
-     *
-     * @param crt {@code true} if the platform offers the CRT.
-     * @return The options, from top to bottom; shared, not to be changed.
-     */
-    static MenuEntry[] list(boolean crt)
-    {
-        return crt ? ALL : PLAIN;
-    }
 
     /**
      * Returns the key of the text of the label.

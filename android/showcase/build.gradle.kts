@@ -197,6 +197,7 @@ dependencies {
         "camera",
         "inventory",
         "inventory-ui",
+        "ui",
         "audio-codec-ogg",
         "composition",
     )

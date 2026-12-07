@@ -109,6 +109,36 @@ final class Settings implements SettingsContent
     }
 
     /**
+     * Sets the shields of the moth, as the player chose them.
+     *
+     * @param value The shields, from {@code 1} to {@link Tuning#MAX_SHIELDS}.
+     */
+    void setShields(int value)
+    {
+        shields = value;
+    }
+
+    /**
+     * Sets the music volume, as the player chose it.
+     *
+     * @param value The volume, from {@code 0} to {@link #MAX_VOLUME}.
+     */
+    void setMusic(int value)
+    {
+        music = value;
+    }
+
+    /**
+     * Sets the effects volume, as the player chose it.
+     *
+     * @param value The volume, from {@code 0} to {@link #MAX_VOLUME}.
+     */
+    void setEffects(int value)
+    {
+        effects = value;
+    }
+
+    /**
      * Changes the music volume, wrapping around.
      *
      * @param step {@code 1} for louder, {@code -1} for quieter.

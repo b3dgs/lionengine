@@ -188,8 +188,8 @@ public final class Game extends ShowcaseGame
     private final Controls controls = new Controls(settings);
     /** The images, the level and the panels. */
     private final Assets assets;
-    /** The blood, the bone shards and the splinters. */
-    private final Gore gore;
+    /** The blood, the smoke, the rain splashes and the dust. */
+    private final Particles particles;
     /** The sounds. */
     private final GameSounds sounds;
     /** The names and descriptions of the items, in the language of the player. */
@@ -208,7 +208,7 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
-        gore = Gore.create(resources, renderer.getTextureStore());
+        particles = Particles.create(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
         setFont(assets.getFont());
@@ -245,7 +245,7 @@ public final class Game extends ShowcaseGame
     protected void release()
     {
         sounds.release();
-        gore.release();
+        particles.release();
         assets.release();
     }
 
@@ -278,13 +278,13 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Returns the blood, the bone shards and the splinters.
+     * Returns the particles: the blood, the smoke, the rain splashes and the dust.
      *
-     * @return The gore.
+     * @return The particles.
      */
-    Gore getGore()
+    Particles getParticles()
     {
-        return gore;
+        return particles;
     }
 
     /**

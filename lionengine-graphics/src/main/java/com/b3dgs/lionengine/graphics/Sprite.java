@@ -57,8 +57,16 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * Rendering adds one entry to the command buffer and draws nothing directly: the texture of the image, the source
- * rectangle of the frame, the position, scale, rotation and pivot, the tint and alpha, and the layer. Entries are
- * presented by ascending layer, then submission order.
+ * rectangle of the frame, the position, scale, rotation and pivot, the tint and alpha, the normal map and the layer.
+ * Entries are presented by ascending layer, then submission order.
+ * </p>
+ *
+ * <p>
+ * Normal map (REQ-SPRITE-017, ADR-0209, ADR-0223): {@link #setNormalMap(Image)} gives the sprite the image of its
+ * normals, of the size of the image the frames are drawn from, so that the same source rectangle, transform and
+ * sampling read it; every entry the sprite adds then carries its texture, and a lighting stage lights the sprite by its
+ * direction. No normal map by default. Like the image, the normal map stays owned by its acquirer: once it is released
+ * the sprite can no longer be drawn.
  * </p>
  *
  * <p>
@@ -84,6 +92,8 @@ public final class Sprite
     private static final String NAME_SHEET = "Sheet";
     /** Name of the image, for the messages. */
     private static final String NAME_IMAGE = "Image";
+    /** Separator of the width and the height of a size, for the messages. */
+    private static final String SIZE_SEPARATOR = "x";
 
     /**
      * Checks that two values are finite.
@@ -150,6 +160,8 @@ public final class Sprite
     private double alpha = 1.0;
     /** Layer of the render command. */
     private int layer;
+    /** The normal map, {@code null} for none. */
+    private Image normalMap;
 
     /**
      * Creates a sprite showing a whole image, with its pivot at the center of the image.
@@ -212,7 +224,7 @@ public final class Sprite
                                                + sheet.getId()
                                                + COLON
                                                + image.getWidth()
-                                               + "x"
+                                               + SIZE_SEPARATOR
                                                + image.getHeight());
         }
         this.image = image;
@@ -497,6 +509,44 @@ public final class Sprite
     }
 
     /**
+     * Returns the normal map.
+     *
+     * @return The image of the normals, owned by its acquirer, or {@code null} for none, the default.
+     */
+    public Image getNormalMap()
+    {
+        return normalMap;
+    }
+
+    /**
+     * Sets the normal map written on every entry of the sprite: tangent-space normals as the file convention of the
+     * lights (red to the right, green up, blue toward the viewer), of the size of the image the frames are drawn from.
+     * The sprite releases nothing.
+     *
+     * @param normalMap The image of the normals, or {@code null} for none.
+     * @throws IllegalArgumentException If the image is not of the size of the image of the sprite; nothing is changed.
+     * @throws IllegalStateException If the image is released; nothing is changed.
+     */
+    public void setNormalMap(Image normalMap)
+    {
+        if (normalMap != null)
+        {
+            final int normalWidth = normalMap.getWidth();
+            final int normalHeight = normalMap.getHeight();
+            if (normalWidth != image.getWidth() || normalHeight != image.getHeight())
+            {
+                throw new IllegalArgumentException("Normal map not of the size of the image "
+                                                   + image.getKey()
+                                                   + COLON
+                                                   + normalWidth
+                                                   + SIZE_SEPARATOR
+                                                   + normalHeight);
+            }
+        }
+        this.normalMap = normalMap;
+    }
+
+    /**
      * Adds the render command of the sprite at its position ({@link #setPosition(double, double)}).
      *
      * @param commands The command buffer of the frame (never {@code null}).
@@ -516,12 +566,13 @@ public final class Sprite
      * @param x The horizontal position of the pivot in logical-frame pixels, relative to the viewport (finite).
      * @param y The vertical position of the pivot in logical-frame pixels, relative to the viewport, Y down (finite).
      * @throws IllegalArgumentException If the buffer is {@code null} or a position is not finite.
-     * @throws IllegalStateException If the image is released; nothing is added then.
+     * @throws IllegalStateException If the image or the normal map is released; nothing is added then.
      */
     public void render(CommandBuffer commands, double x, double y)
     {
         ImageCache.checkNotNull(commands, "Commands");
         checkFinite(NAME_POSITION, x, y);
+        final int normal = normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
         commands.add(image.getTexture(), sourceX, sourceY, width, height)
                 .position((float) x, (float) y)
                 .scale((float) scaleX, (float) scaleY)
@@ -529,6 +580,7 @@ public final class Sprite
                 .pivot((float) pivotX, (float) pivotY)
                 .tint(tint)
                 .alpha((float) alpha)
-                .layer(layer);
+                .layer(layer)
+                .normalMap(normal);
     }
 }

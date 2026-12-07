@@ -40,17 +40,27 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
+ * <b>Normal map</b> (REQ-SPRITE-017, ADR-0223). While the map has a normal map ({@link TileMap#setNormalMap(Image)}),
+ * a normal chunk is baked beside each chunk, in the same step and from the same cells of the normal image, into a
+ * second texture of the same size, and the command of the chunk carries it; an empty cell is left transparent, as it
+ * has no coverage. The normal chunk is released with its chunk (a change, a drop, {@link #close()}), and every baked
+ * chunk is baked again after the normal map of the map changes. It costs a third array and texture of the chunk size
+ * per baked chunk, allocated at the first bake that needs it.
+ * </p>
+ *
+ * <p>
  * <b>Changes.</b> A cell changed by {@link TileMap#set(int, int, int)}, {@link TileMap#clear(int, int)} or
  * {@link TileMap#destroy(int, int)} marks its chunk: the chunk is baked again at the next frame that shows it.
  * </p>
  *
  * <p>
  * <b>Memory.</b> A baked chunk holds its pixels twice, 8 bytes per pixel: the texture of the backend, and the array
- * shared with it ({@link TextureStore#create(int, int, int[])}). At most {@link #getMaxChunks()} chunks are kept; when
- * all are taken, the chunk drawn longest ago and not shown by the current frame is dropped for the new one. When the
- * frame itself shows more chunks than the limit, the chunks beyond it are drawn tile by tile, as the map does, so the
- * picture stays complete. The arrays are allocated at the first bakes and reused afterwards: once the limit is
- * reached, baking allocates nothing; drawing chunks already baked never allocates.
+ * shared with it ({@link TextureStore#create(int, int, int[])}), and twice more for its normal chunk. At most
+ * {@link #getMaxChunks()} chunks are kept; when all are taken, the chunk drawn longest ago and not shown by the
+ * current frame is dropped for the new one. When the frame itself shows more chunks than the limit, the chunks beyond
+ * it are drawn tile by tile, as the map does, so the picture stays complete. The arrays are allocated at the first
+ * bakes and reused afterwards: once the limit is reached, baking allocates nothing; drawing chunks already baked never
+ * allocates.
  * </p>
  *
  * <p>
@@ -94,6 +104,10 @@ public final class TileMapChunks
     private final long[] used;
     /** Pixels per slot, allocated at the first bake of the slot. */
     private final int[][] pixels;
+    /** Normal texture handle per slot, {@link #NO_TEXTURE} without one. */
+    private final int[] normalHandles;
+    /** Normal pixels per slot, allocated at the first bake of the slot with a normal map. */
+    private final int[][] normalPixels;
     /** Current frame, counted by the renders. */
     private long frame;
     /** Whether the cache is closed. */
@@ -124,6 +138,8 @@ public final class TileMapChunks
         dirty = new boolean[maxChunks];
         used = new long[maxChunks];
         pixels = new int[maxChunks][];
+        normalHandles = new int[maxChunks];
+        normalPixels = new int[maxChunks][];
     }
 
     /**
@@ -279,8 +295,24 @@ public final class TileMapChunks
             {
                 release(slot);
                 pixels[slot] = null;
+                normalPixels[slot] = null;
             }
             map.setChunks(null);
+        }
+    }
+
+    /**
+     * Marks every baked chunk, called by the map when its normal map changes: each is baked again at the next frame
+     * that shows it.
+     */
+    void invalidateAll()
+    {
+        for (int slot = 0; slot < chunks.length; slot++)
+        {
+            if (chunks[slot] != NONE)
+            {
+                dirty[slot] = true;
+            }
         }
     }
 
@@ -333,7 +365,8 @@ public final class TileMapChunks
                          (lastTx - firstTx + 1) * map.getTileWidth(),
                          (lastTy - firstTy + 1) * tileHeight)
                     .position((float) screenX, (float) screenY)
-                    .layer(map.getLayer());
+                    .layer(map.getLayer())
+                    .normalMap(normalHandles[slot]);
         }
         else if (slot == NONE)
         {
@@ -461,38 +494,81 @@ public final class TileMapChunks
             created[slot] = false;
             handles[slot] = NO_TEXTURE;
         }
+        if (normalHandles[slot] != NO_TEXTURE)
+        {
+            textures.release(normalHandles[slot]);
+            normalHandles[slot] = NO_TEXTURE;
+        }
         chunks[slot] = NONE;
         dirty[slot] = false;
     }
 
     /**
-     * Bakes a chunk into the texture of its slot: copies the pixels of its tiles, rows from the top, an empty cell
-     * transparent. The previous texture of the slot is released first, so that its array can be written again.
+     * Bakes a chunk into the texture of its slot, and its normal chunk beside it when the map has a normal map:
+     * copies the pixels of its tiles, rows from the top, an empty cell transparent. The previous textures of the slot
+     * are released first, so that their arrays can be written again. A normal map that is released throws before any
+     * texture is created.
      *
      * @param slot The slot.
      * @param firstTx The first column of the chunk, in tiles.
      * @param firstTy The first row of the chunk, in tiles.
      * @param lastTx The last column of the chunk, in tiles.
      * @param lastTy The last row of the chunk, in tiles.
+     * @throws IllegalStateException If the normal map of the map is released.
      */
     private void bake(int slot, int firstTx, int firstTy, int lastTx, int lastTy)
     {
         final int chunk = chunks[slot];
         release(slot);
         chunks[slot] = chunk;
-        final int tileWidth = map.getTileWidth();
-        final int tileHeight = map.getTileHeight();
+        final int size = chunkTiles * map.getTileWidth() * chunkTiles * map.getTileHeight();
         if (pixels[slot] == null)
         {
-            pixels[slot] = new int[chunkTiles * tileWidth * chunkTiles * tileHeight];
+            pixels[slot] = new int[size];
         }
-        final int[] target = pixels[slot];
+        final int stride = (lastTx - firstTx + 1) * map.getTileWidth();
+        final int rows = (lastTy - firstTy + 1) * map.getTileHeight();
+        paint(pixels[slot], map.getTileset().getSheet().getImage(), firstTx, firstTy, lastTx, lastTy);
+        final Image normal = map.getNormalMap();
+        if (normal == null)
+        {
+            normalPixels[slot] = null;
+        }
+        else
+        {
+            if (normalPixels[slot] == null)
+            {
+                normalPixels[slot] = new int[size];
+            }
+            paint(normalPixels[slot], normal, firstTx, firstTy, lastTx, lastTy);
+        }
+        handles[slot] = textures.create(stride, rows, pixels[slot]);
+        created[slot] = true;
+        if (normal != null)
+        {
+            normalHandles[slot] = textures.create(stride, rows, normalPixels[slot]);
+        }
+    }
+
+    /**
+     * Paints the cells of a chunk from an image of the size of the tileset image, rows from the top, an empty cell
+     * transparent.
+     *
+     * @param target The pixels of the chunk, at least as long as the chunk.
+     * @param image The tileset image, or its normal map.
+     * @param firstTx The first column of the chunk, in tiles.
+     * @param firstTy The first row of the chunk, in tiles.
+     * @param lastTx The last column of the chunk, in tiles.
+     * @param lastTy The last row of the chunk, in tiles.
+     */
+    private void paint(int[] target, Image image, int firstTx, int firstTy, int lastTx, int lastTy)
+    {
+        final int tileWidth = map.getTileWidth();
+        final int tileHeight = map.getTileHeight();
         final int stride = (lastTx - firstTx + 1) * tileWidth;
-        final int rows = (lastTy - firstTy + 1) * tileHeight;
-        Arrays.fill(target, 0, stride * rows, 0);
+        Arrays.fill(target, 0, stride * (lastTy - firstTy + 1) * tileHeight, 0);
         final int[] cells = map.getCells();
         final SpriteSheet sheet = map.getTileset().getSheet();
-        final Image image = sheet.getImage();
         for (int ty = firstTy; ty <= lastTy; ty++)
         {
             final int offsetY = (lastTy - ty) * tileHeight;
@@ -510,8 +586,6 @@ public final class TileMapChunks
                 }
             }
         }
-        handles[slot] = textures.create(stride, rows, target);
-        created[slot] = true;
     }
 
     /**
