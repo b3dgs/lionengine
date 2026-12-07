@@ -234,17 +234,22 @@ public final class BitmapFont
     private int layer;
 
     /**
-     * Creates a monospaced font over the cells of a sheet.
+     * Creates a monospaced font over the cells of a grid sheet.
      *
-     * @param sheet The sheet of the glyphs (never {@code null}), one glyph per cell.
+     * @param sheet The sheet of the glyphs (never {@code null}, a grid sheet: {@link SpriteSheet#isGrid()}), one glyph
+     *            per cell.
      * @param characters The character of each cell, in cell order (never {@code null}, not empty, each character once,
      *            at most one per cell of the sheet).
      * @param advance The horizontal advance of a character at scale {@code 1}, in pixels (positive).
-     * @throws IllegalArgumentException If an argument is invalid.
+     * @throws IllegalArgumentException If an argument is invalid, or the sheet is a frame sheet (ADR-0237).
      */
     public BitmapFont(SpriteSheet sheet, String characters, int advance)
     {
         ImageCache.checkNotNull(sheet, SHEET_NAME);
+        if (!sheet.isGrid())
+        {
+            throw new IllegalArgumentException("Frame sheet not a font grid: " + sheet.getId());
+        }
         checkCharacters(characters);
         if (characters.length() > sheet.getCellCount())
         {
