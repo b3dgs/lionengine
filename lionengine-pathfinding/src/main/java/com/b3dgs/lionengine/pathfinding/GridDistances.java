@@ -32,7 +32,8 @@ import java.util.Arrays;
  * </p>
  *
  * <p>
- * Runtime thread only; the grid must not change during a call. Diagonal moves, costs and A* are not offered (ADR-0141).
+ * Runtime thread only; the grid must not change during a call. Diagonal moves and costs are those of the cheapest path
+ * of {@link GridPathFinder} (ADR-0230).
  * </p>
  *
  * @since 11.0.0

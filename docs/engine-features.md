@@ -393,13 +393,13 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 - Not bit for bit the same between desktop and Android (specified).
 
 ## Game AI: paths, steering and state machines
-<!-- area-state: Specified | phase: 5–6 -->
+<!-- area-state: In progress | phase: 5–6 -->
 
 [`features/game-ai.md`](features/game-ai.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional). No new module: each part goes where its data lives.
+Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional), the first one done. No new module: each part goes where its data lives.
 
-- The cheapest way between two cells of a grid, with a cost per cell (a road, a forest, a swamp), moving in four or eight directions without cutting the corners of walls, with tunnels between opposite edges; the same way for the same request on every platform, without memory churn (specified, `pathfinding`).
+- The cheapest way between two cells of a grid, with a cost per cell (a road, a forest, a swamp), moving in four or eight directions without cutting the corners of walls, with tunnels between opposite edges; the same way for the same request on every platform, without memory churn (available in `pathfinding`: `CostGrid`, `GridPathFinder`, `GridPath`; example `GridPathExample`, a map of roads, open ground, forest and water).
 - A state machine for the enemies, the characters and anything else: the states of an enum, what happens on entering, during and on leaving each one, the changes allowed between them, one definition shared by every object of a kind, the time spent in the current state; a change asked by another system takes effect at the next update (specified, `core`).
 - The animation of each state plays when the state is entered, and an attack or any one-shot animation can lead back to another state when it ends (specified, `graphics`).
 - Steering: objects seek, flee, arrive and stop smoothly, pursue or evade a moving target, wander, follow a path found on the grid, keep apart from, align with and stay close to their neighbours in a flock, and turn away from walls and objects ahead, with a limit on how hard they turn or brake (specified, `traits`).
