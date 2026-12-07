@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.showcase.hollow;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -52,13 +52,13 @@ final class Dust
      * Loads the definition and creates the emitter.
      *
      * @param resources The resources of the game.
-     * @param textures The textures of the render backend.
+     * @param speck The sheet of one white pixel the particles are drawn with, packed with the images of the game.
      * @return The dust.
      */
-    static Dust create(Resources resources, TextureStore textures)
+    static Dust create(Resources resources, SpriteSheet speck)
     {
         final ParticleEmitter made =
-                new ParticleEmitter(ParticleLoader.load(resources, FILE), CAPACITY, new RandomSource(SEED), textures);
+                new ParticleEmitter(ParticleLoader.load(resources, FILE), CAPACITY, new RandomSource(SEED), speck);
         made.setLayer(View.THING_LAYER);
         return new Dust(made);
     }

@@ -16,8 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import com.b3dgs.lionengine.graphics.SheetGrid;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
@@ -26,24 +27,29 @@ import com.b3dgs.lionengine.resources.Resources;
  * of the soldier ({@link Dust}) (REQ-PART-001 to REQ-PART-004, ADR-0211).
  *
  * <p>
- * Each is advanced by the scene with the update steps, and drawn here in one call. Runtime thread only.
+ * Each is advanced by the scene with the update steps, and drawn here in one call. Every emitter draws the white
+ * pixel of {@link Assets#getSpeck()}, packed with the other images of the game, so the particles draw from the
+ * same texture as the sprites (ADR-0228). Runtime thread only.
  * </p>
  */
 final class Particles
 {
+    /** The cell every particle draws: the top left pixel of the white image, the sheet of {@link Assets#getSpeck()}. */
+    static final SheetGrid SPECK = new SheetGrid(1, 1, 1, 1, 0, 0);
+
     /**
      * Loads the definitions and creates the emitters.
      *
      * @param resources The resources of the game.
-     * @param textures The textures of the render backend.
+     * @param speck The sheet of one white pixel the particles are drawn with, packed with the images of the game.
      * @return The particles.
      */
-    static Particles create(Resources resources, TextureStore textures)
+    static Particles create(Resources resources, SpriteSheet speck)
     {
-        return new Particles(Gore.create(resources, textures),
-                             Fumes.create(resources, textures),
-                             Drizzle.create(resources, textures),
-                             Dust.create(resources, textures));
+        return new Particles(Gore.create(resources, speck),
+                             Fumes.create(resources, speck),
+                             Drizzle.create(resources, speck),
+                             Dust.create(resources, speck));
     }
 
     /** The blood, the bone shards and the splinters. */
@@ -140,7 +146,7 @@ final class Particles
     }
 
     /**
-     * Releases every emitter and its texture.
+     * Releases every emitter; the white pixel belongs to the sheets of the game.
      */
     void release()
     {

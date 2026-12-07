@@ -415,7 +415,11 @@ final class TouchPad
     {
         final float scaleX = (float) ((double) INFO_WIDTH / white.getWidth());
         final float scaleY = (float) ((double) INFO_HEIGHT / white.getHeight());
-        commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+        commands.add(white.getTexture(),
+                     white.getTextureX(),
+                     white.getTextureY(),
+                     white.getWidth(),
+                     white.getHeight())
                 .position((float) left, (float) top)
                 .scale(scaleX, scaleY)
                 .alpha(MARK)

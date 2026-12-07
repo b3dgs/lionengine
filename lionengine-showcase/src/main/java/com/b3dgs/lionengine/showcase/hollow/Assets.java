@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ImageAtlas;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -45,6 +47,14 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * name, so that four kinds of monsters come out of two drawings. The panels of the inventory screen are created with
  * the images ({@link Wares}), on the thread that owns the cache; the inventory screen binds the bag of each hunt to
  * them.
+ * </p>
+ *
+ * <p>
+ * Every image the game loads is packed into shared pages first (ADR-0228, REQ-ATLAS-001), so that the sheets, the
+ * font, the tiles, the pictures and the panels acquired next share them, and a layer of mixed sprites is drawn from
+ * one texture: the knight and the brute, baked from packed images, keep a texture of their own. The particles draw
+ * the white pixel of the pages ({@link #getSpeck()}). The game draws a picture from its place in its page
+ * ({@link Image#getTextureX()}, {@link Image#getTextureY()}).
  * </p>
  */
 final class Assets
@@ -138,6 +148,25 @@ final class Assets
     private static final ResourceKey GAUGE = new ResourceKey("images/gauge.png");
     /** White pixel. */
     private static final ResourceKey WHITE = new ResourceKey("images/white.png");
+    /** Id of the sheet of one white pixel, the particle of every emitter. */
+    private static final ResourceKey SPECK_ID = new ResourceKey("images/speck");
+    /**
+     * The images loaded by the sheets, the font, the level and the panels, packed before them; the pictures and the
+     * images of the things worn follow ({@link #listPacked()}).
+     */
+    private static final String[] PACKED =
+    {
+        "images/soldier.png", "images/skeleton.png", "images/goblin.png", "images/troll.png", "images/trees.png",
+        "images/props.png", "images/fire.png", "images/shadows.png", "images/ripples.png", "images/effects.png",
+        "images/loot.png", "images/icons.png", "images/tiles.png", "fonts/proportional.png",
+        "inventory/backpack_panel.png", "inventory/bag_panel.png", "inventory/belt_panel.png", "inventory/cell.png",
+        "inventory/arrow.png", "inventory/bolt.png", "inventory/bone.png", "inventory/gold.png",
+        "inventory/health_potion.png", "inventory/stamina_draught.png", "inventory/rusty_sword.png",
+        "inventory/iron_sword.png", "inventory/hatchet.png", "inventory/battle_axe.png", "inventory/great_axe.png",
+        "inventory/short_bow.png", "inventory/crossbow.png", "inventory/wooden_shield.png",
+        "inventory/iron_shield.png", "inventory/leather_armor.png", "inventory/chain_mail.png",
+        "inventory/iron_helm.png"
+    };
     /** Color template of the knight, in the skeleton sheet. */
     private static final String KNIGHT = "knight";
     /** Color template of the brute, in the goblin sheet. */
@@ -163,6 +192,37 @@ final class Assets
     static Resources createResources()
     {
         return PackagedResources.create(Assets.class);
+    }
+
+    /**
+     * Lists the images of the game, in the order they are packed: every image it loads.
+     *
+     * @return The keys of the images.
+     */
+    static List<ResourceKey> listPacked()
+    {
+        final List<ResourceKey> keys = new ArrayList<>();
+        for (final String path : PACKED)
+        {
+            keys.add(new ResourceKey(path));
+        }
+        for (final String id : WEARABLE)
+        {
+            keys.add(worn(id));
+        }
+        keys.addAll(List.of(TITLE, BACKDROP, GAUGE, WHITE));
+        return keys;
+    }
+
+    /**
+     * Returns the key of the image of a thing worn.
+     *
+     * @param id The id of the item, or the bare fist.
+     * @return The key of its image.
+     */
+    private static ResourceKey worn(String id)
+    {
+        return new ResourceKey(WORN_PATH + id + PNG);
     }
 
     /** The sheets. */
@@ -201,9 +261,13 @@ final class Assets
     private final ScreenFlash flash;
     /** Image cache of the game, owned by the thread that loaded it. */
     private final ImageCache cache;
+    /** The pages every image of the game is packed in, holding one handle on each. */
+    private final ImageAtlas atlas;
+    /** The sheet of one white pixel the particles are drawn with. */
+    private final SpriteSheet speck;
 
     /**
-     * Loads everything.
+     * Packs the images of the game, then loads everything: the loads share the packed images.
      *
      * @param resources The resources.
      * @param textures The texture store of the renderer.
@@ -211,6 +275,7 @@ final class Assets
     Assets(Resources resources, TextureStore textures)
     {
         cache = new ImageCache(resources, textures);
+        atlas = cache.pack(listPacked());
         sheets = new SheetGroup(cache);
         final SheetLoader loader = new SheetLoader(resources);
         soldierSheet = loader.load(sheets, SOLDIER);
@@ -224,7 +289,7 @@ final class Assets
                           loader.load(sheets, RIPPLES));
         for (final String id : WEARABLE)
         {
-            worn.put(id, cache.load(new ResourceKey(WORN_PATH + id + PNG)));
+            worn.put(id, cache.load(worn(id)));
         }
         effectSheet = loader.load(sheets, EFFECTS);
         lootSheet = loader.load(sheets, LOOT);
@@ -234,6 +299,7 @@ final class Assets
             cache.bake(skeletonSheet.getImage(), ColorTransform.NONE.withMapping(skeletonSheet.getTemplate(KNIGHT))),
             cache.bake(goblinSheet.getImage(), ColorTransform.NONE.withMapping(goblinSheet.getTemplate(BRUTE)))
         };
+        speck = sheets.add(SPECK_ID, WHITE, Particles.SPECK);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         images = new Image[]
@@ -271,6 +337,27 @@ final class Assets
             image.release();
         }
         flash.close();
+        atlas.release();
+    }
+
+    /**
+     * Returns the sheet of one white pixel the particles are drawn with, packed with the other images.
+     *
+     * @return The speck.
+     */
+    SpriteSheet getSpeck()
+    {
+        return speck;
+    }
+
+    /**
+     * Returns the pages every image of the game is packed in.
+     *
+     * @return The atlas.
+     */
+    ImageAtlas getAtlas()
+    {
+        return atlas;
     }
 
     /**

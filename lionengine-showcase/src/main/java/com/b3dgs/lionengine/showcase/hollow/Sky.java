@@ -93,7 +93,11 @@ final class Sky
         final float lean = (float) (weather.getWind() * LEAN);
         for (int i = 0; i < weather.getDropCount(); i++)
         {
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+            commands.add(white.getTexture(),
+                         white.getTextureX(),
+                         white.getTextureY(),
+                         white.getWidth(),
+                         white.getHeight())
                     .position(wrap(weather.getDropX(i) * Game.WIDTH - pixelX, Game.WIDTH),
                               wrap(weather.getDropY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
                     .scale((float) (1.0 / white.getWidth()), (float) (DROP_LENGTH / white.getHeight()))
@@ -133,7 +137,11 @@ final class Sky
     private void cover(int color, float opacity)
     {
         final Image white = assets.getWhite();
-        commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+        commands.add(white.getTexture(),
+                     white.getTextureX(),
+                     white.getTextureY(),
+                     white.getWidth(),
+                     white.getHeight())
                 .position(0.0F, 0.0F)
                 .scale((float) ((double) Game.WIDTH / white.getWidth()),
                        (float) ((double) Game.HEIGHT / white.getHeight()))

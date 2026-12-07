@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
@@ -1471,35 +1472,52 @@ final class GameTest
     }
 
     /**
-     * Counts the commands of the last frame on a layer that draw a texture.
+     * Tells whether a command draws from an image: from its texture, inside its place in the texture, the images of the
+     * game sharing one packed page (ADR-0228).
+     *
+     * @param command The command.
+     * @param image The image.
+     * @return {@code true} if the command reads the image.
+     */
+    private static boolean reads(RecordedCommand command, Image image)
+    {
+        final int left = command.getSourceX() - image.getTextureX();
+        final int top = command.getSourceY() - image.getTextureY();
+        final boolean across = left >= 0 && left + command.getSourceWidth() <= image.getWidth();
+        final boolean down = top >= 0 && top + command.getSourceHeight() <= image.getHeight();
+        return command.getTexture() == image.getTexture() && across && down;
+    }
+
+    /**
+     * Counts the commands of the last frame on a layer that draw from an image.
      *
      * @param layer The layer.
-     * @param texture The texture.
+     * @param image The image.
      * @return The count.
      */
-    private int drawn(int layer, int texture)
+    private int drawn(int layer, Image image)
     {
         int count = 0;
         for (final RecordedCommand command : renderer.getLastFrame())
         {
-            count += command.getLayer() == layer && command.getTexture() == texture ? 1 : 0;
+            count += command.getLayer() == layer && reads(command, image) ? 1 : 0;
         }
         return count;
     }
 
     /**
-     * Counts the commands of the last frame on a layer that are drawn clear: with half of their opacity.
+     * Counts the commands of the last frame on a layer that draw from an image clear: with half of their opacity.
      *
      * @param layer The layer.
-     * @param texture The texture.
+     * @param image The image.
      * @return The count.
      */
-    private int drawnClear(int layer, int texture)
+    private int drawnClear(int layer, Image image)
     {
         int count = 0;
         for (final RecordedCommand command : renderer.getLastFrame())
         {
-            count += command.getLayer() == layer && command.getTexture() == texture
+            count += command.getLayer() == layer && reads(command, image)
                      && Math.abs(command.getAlpha() - 0.5F) < 1.0e-3F ? 1 : 0;
         }
         return count;
@@ -1657,7 +1675,7 @@ final class GameTest
         game.getSettings().toggleWeather();
         final Stage stage = play();
         frames(2);
-        final int arrows = game.getAssets().getEffects().getImage().getTexture();
+        final Image arrows = game.getAssets().getEffects().getImage();
         final int sword = drawn(Assets.TEXT_LAYER);
         stage.use(give("short_bow", 1));
         give(Bag.ARROW, 5);
@@ -1719,16 +1737,16 @@ final class GameTest
         final Field field = stage.getRealm().getField();
         final int barrel = prop(PropKind.BARREL);
         teleport(field.getX(barrel) - 1.5, field.getY(barrel) + 1.0);
-        final int texture = game.getAssets().getProps().getImage().getTexture();
-        final int standing = drawn(View.ACTOR_LAYER, texture);
-        final int ground = drawn(View.THING_LAYER, texture);
+        final Image props = game.getAssets().getProps().getImage();
+        final int standing = drawn(View.ACTOR_LAYER, props);
+        final int ground = drawn(View.THING_LAYER, props);
         assertTrue(standing >= 1);
 
         assertTrue(field.strike(barrel, Tuning.BARREL_HEALTH));
         frames(2);
 
-        assertEquals(standing - 1, drawn(View.ACTOR_LAYER, texture));
-        assertEquals(ground + 1, drawn(View.THING_LAYER, texture));
+        assertEquals(standing - 1, drawn(View.ACTOR_LAYER, props));
+        assertEquals(ground + 1, drawn(View.THING_LAYER, props));
     }
 
     /**
@@ -1816,9 +1834,9 @@ final class GameTest
         final Stage stage = play();
         final Field field = stage.getRealm().getField();
         final int fire = prop(PropKind.FIRE);
-        final int texture = game.getAssets().getFire().getImage().getTexture();
+        final Image flames = game.getAssets().getFire().getImage();
         teleport(field.getX(fire) + 2.5, field.getY(fire) + 2.5);
-        assertTrue(drawn(View.ACTOR_LAYER, texture) >= 1);
+        assertTrue(drawn(View.ACTOR_LAYER, flames) >= 1);
 
         final Level level = stage.getLevel();
         double farX = -1.0;
@@ -1844,7 +1862,7 @@ final class GameTest
 
         teleport(farX, farY);
 
-        assertEquals(0, drawn(View.ACTOR_LAYER, texture));
+        assertEquals(0, drawn(View.ACTOR_LAYER, flames));
     }
 
     /**
@@ -1856,7 +1874,7 @@ final class GameTest
         game.getSettings().toggleWeather();
         final Stage stage = play();
         final Field field = stage.getRealm().getField();
-        final int texture = game.getAssets().getTrees().getImage().getTexture();
+        final Image trees = game.getAssets().getTrees().getImage();
         int alone = -1;
         for (int i = 0; i < field.getCount() && alone < 0; i++)
         {
@@ -1871,11 +1889,11 @@ final class GameTest
         assertTrue(alone >= 0);
 
         teleport(field.getX(alone), field.getY(alone) - 1.0);
-        final int before = drawnClear(View.ACTOR_LAYER, texture);
+        final int before = drawnClear(View.ACTOR_LAYER, trees);
         teleport(field.getX(alone), field.getY(alone) + 1.0);
-        final int behind = drawnClear(View.ACTOR_LAYER, texture);
+        final int behind = drawnClear(View.ACTOR_LAYER, trees);
         teleport(field.getX(alone) + 3.0, field.getY(alone) + 1.0);
-        final int aside = drawnClear(View.ACTOR_LAYER, texture);
+        final int aside = drawnClear(View.ACTOR_LAYER, trees);
 
         assertEquals(0, before);
         assertEquals(1, behind);
