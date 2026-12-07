@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.testsupport;
 
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
@@ -67,6 +68,10 @@ public final class RecordedCommand
     private final BlendMode blend;
     /** Normal-map texture handle. */
     private final int normalMap;
+    /** Index-map handle. */
+    private final int indexMap;
+    /** Line-palette handle. */
+    private final int linePalette;
     /** Viewport. */
     private final Viewport viewport;
 
@@ -75,8 +80,9 @@ public final class RecordedCommand
      *
      * @param commands The buffer.
      * @param entry The entry index.
+     * @param read The entry as a backend reads it, for the values the buffer has no getter for: its raster.
      */
-    RecordedCommand(CommandBuffer commands, int entry)
+    RecordedCommand(CommandBuffer commands, int entry, RenderCommand read)
     {
         texture = commands.getTexture(entry);
         sourceX = commands.getSourceX(entry);
@@ -95,6 +101,8 @@ public final class RecordedCommand
         layer = commands.getLayer(entry);
         blend = commands.getBlend(entry);
         normalMap = commands.getNormalMap(entry);
+        indexMap = read.getIndexMap();
+        linePalette = read.getLinePalette();
         viewport = new Viewport(commands.getViewportX(entry),
                                 commands.getViewportY(entry),
                                 commands.getViewportWidth(entry),
@@ -269,6 +277,26 @@ public final class RecordedCommand
     public int getNormalMap()
     {
         return normalMap;
+    }
+
+    /**
+     * Returns the index map of the raster of the entry (ADR-0245).
+     *
+     * @return The index-map handle, {@link CommandBuffer#NO_RASTER} by default.
+     */
+    public int getIndexMap()
+    {
+        return indexMap;
+    }
+
+    /**
+     * Returns the line palette of the raster of the entry (ADR-0245).
+     *
+     * @return The line-palette handle, {@link CommandBuffer#NO_RASTER} by default.
+     */
+    public int getLinePalette()
+    {
+        return linePalette;
     }
 
     /**

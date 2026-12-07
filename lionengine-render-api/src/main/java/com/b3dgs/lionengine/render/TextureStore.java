@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.render;
 
 /**
- * Textures of a render backend, created from primitive pixel data (ADR-0026, ADR-0033, ADR-0047, REQ-SPRITE-010).
+ * Textures of a render backend, created from primitive pixel data (ADR-0026, ADR-0033, ADR-0047, ADR-0245,
+ * REQ-SPRITE-010, REQ-RASTER-001).
  *
  * <p>
  * Pixel data is an {@code int[]} of packed {@code 0xAARRGGBB} values, row-major, origin at the top-left, stride equal
@@ -25,6 +26,15 @@ package com.b3dgs.lionengine.render;
  * read-only: neither the caller nor the backend modifies it after {@link #create(int, int, int[])}, and the backend may
  * keep it as its copy for recovering a lost context until {@link #release(int)}. The {@code graphics} cache hands the
  * array of its immutable cached source and releases the texture when it releases the source.
+ * </p>
+ *
+ * <p>
+ * Raster resources (ADR-0245): the store also holds the index maps and the line palettes that the raster of an entry
+ * names ({@link CommandBuffer#raster(int, int)}), in the handle space of its textures, so that {@link #prepare(int)}
+ * and {@link #release(int)} apply to them. An index map gives each texel of a rectangle of a texture a slot in one
+ * byte, a quarter of the memory of its pixels; a line palette gives the colors of each line of the logical frame, and
+ * is the one resource whose array stays the caller's: it rewrites it, then calls {@link #update(int)}. The backends of
+ * the engine implement them; a store that holds none keeps the default methods, which refuse.
  * </p>
  *
  * <p>
@@ -50,17 +60,82 @@ public interface TextureStore
     int create(int width, int height, int[] argb);
 
     /**
-     * Uploads the texture ahead of its first use, to avoid a hitch at first render.
+     * Creates an index map (ADR-0245, REQ-RASTER-001): the slot of each texel of a rectangle of a texture, for the
+     * raster of the entries drawn from that texture ({@link CommandBuffer#raster(int, int)}). A slot is {@code 0} for
+     * a texel left as drawn, or {@code 1} to {@code colors} for a texel that takes the color {@code slot - 1} of a line
+     * palette of {@code colors} colors. The rectangle is the place of an image in its texture: {@code (0, 0)} and its
+     * size for an image with its own texture, its offset for an image packed in a page; a texel of the texture outside
+     * the rectangle has the slot {@code 0}. No GPU work happens here.
      *
-     * @param texture The texture handle.
+     * @param x The left edge of the rectangle in texture pixels (zero or positive).
+     * @param y The top edge of the rectangle in texture pixels (zero or positive).
+     * @param width The width of the rectangle in pixels (positive).
+     * @param height The height of the rectangle in pixels (positive).
+     * @param colors The number of colors of the line palettes it is drawn with, in
+     *            {@code [1, RasterResources.MAX_COLORS]}.
+     * @param slots The slots, at least {@code width * height} values read as unsigned bytes, row-major from the
+     *            top-left corner of the rectangle, each at most {@code colors}; shared read-only from now on (never
+     *            {@code null}).
+     * @return The index-map handle, positive and different from every texture handle, valid until
+     *         {@link #release(int)}.
+     * @throws IllegalArgumentException If a value is out of range, {@code slots} is {@code null} or too short, or a
+     *             slot is above {@code colors}; nothing is created.
+     * @throws UnsupportedOperationException If the store holds no raster resource (this default).
+     */
+    default int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
+    {
+        throw new UnsupportedOperationException(RasterResources.ERROR_UNSUPPORTED + this);
+    }
+
+    /**
+     * Creates a line palette (ADR-0245, REQ-RASTER-001): {@code colors} colors for each line of the logical frame,
+     * line {@code 0} at its top, for the raster of the entries ({@link CommandBuffer#raster(int, int)}). The color
+     * {@code c} of the line {@code y} is {@code rgb[y * colors + c]}, {@code 0xRRGGBB}, its highest byte ignored; a
+     * frame line at or beyond {@code lines} reads the last line. The array stays the caller's: it rewrites it at any
+     * time on the runtime thread, then calls {@link #update(int)}; the backend keeps it to read it at each present, or
+     * to upload it when it was updated and after a lost context. No GPU work happens here.
+     *
+     * @param colors The number of colors per line, in {@code [1, RasterResources.MAX_COLORS]}.
+     * @param lines The number of lines (positive): the height of the logical frame.
+     * @param rgb The colors, at least {@code colors * lines} values, line by line (never {@code null}).
+     * @return The line-palette handle, positive and different from every texture handle, valid until
+     *         {@link #release(int)}.
+     * @throws IllegalArgumentException If a count is out of range or {@code rgb} is {@code null} or too short; nothing
+     *             is created.
+     * @throws UnsupportedOperationException If the store holds no raster resource (this default).
+     */
+    default int createLinePalette(int colors, int lines, int[] rgb)
+    {
+        throw new UnsupportedOperationException(RasterResources.ERROR_UNSUPPORTED + this);
+    }
+
+    /**
+     * Tells the store that the caller changed the colors of a line palette: the backend draws the new colors from the
+     * next present. A change of the array without this call may or may not be drawn. Costs nothing by itself; a GPU
+     * backend uploads the palette once, at the next frame that draws with it.
+     *
+     * @param linePalette The line-palette handle.
+     * @throws IllegalArgumentException If the handle is not a living line palette.
+     * @throws UnsupportedOperationException If the store holds no raster resource (this default).
+     */
+    default void update(int linePalette)
+    {
+        throw new UnsupportedOperationException(RasterResources.ERROR_UNSUPPORTED + this);
+    }
+
+    /**
+     * Uploads the texture, the index map or the line palette ahead of its first use, to avoid a hitch at first render.
+     *
+     * @param texture The handle.
      * @throws IllegalArgumentException If the handle is unknown or released.
      */
     void prepare(int texture);
 
     /**
-     * Releases the texture and its GPU memory. Idempotent: releasing a released handle has no effect.
+     * Releases the texture, the index map or the line palette and its GPU memory. Idempotent: releasing a released
+     * handle has no effect.
      *
-     * @param texture The texture handle.
+     * @param texture The handle.
      */
     void release(int texture);
 }

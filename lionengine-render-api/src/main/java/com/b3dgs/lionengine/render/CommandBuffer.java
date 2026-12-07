@@ -20,7 +20,8 @@ import java.util.Arrays;
 
 /**
  * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
- * ADR-0209, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-SPRITE-017, REQ-FILTER-009).
+ * ADR-0209, ADR-0245, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-SPRITE-017, REQ-FILTER-009,
+ * REQ-RASTER-001).
  *
  * <p>
  * Each frame, the render code clears the buffer, then adds one entry per draw with
@@ -29,7 +30,8 @@ import java.util.Arrays;
  * added and nothing else: the setters can be called in any order, a second call to the same setter replaces the first
  * value, and no setter applies to the entries added later. Unset fields keep their defaults: position
  * {@code (0, 0)}, scale {@code 1}, rotation {@code 0}, pivot {@code (0, 0)}, no tint ({@link #NO_TINT}), alpha
- * {@code 1}, layer {@code 0}, blend mode {@link BlendMode#NORMAL}, no normal map ({@link #NO_NORMAL_MAP}).
+ * {@code 1}, layer {@code 0}, blend mode {@link BlendMode#NORMAL}, no normal map ({@link #NO_NORMAL_MAP}), no raster
+ * ({@link #NO_RASTER}).
  * Positions are logical-frame pixels relative to the viewport, and give where the pivot is drawn; the pivot is in
  * pixels from the top-left of the source rectangle; rotations are degrees, counter-clockwise on screen. An entry is
  * scaled, then rotated, then translated to its position, all about its pivot (ADR-0026). The render backend then
@@ -56,6 +58,12 @@ import java.util.Arrays;
  * one layer run in the order added. The stages and lights grow like the entries and are removed by {@link #clear()}.
  * </p>
  *
+ * <p>
+ * Raster effects (ADR-0245): an entry given a raster by {@link #raster(int, int)} takes, line by line of the logical
+ * frame, the colors of a line palette in place of the few colors of its texture (REQ-RASTER-001). A line is a row of
+ * pixels of the logical frame, {@code 0} at the top, whatever the viewport.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class CommandBuffer
@@ -67,6 +75,13 @@ public final class CommandBuffer
      * ({@link TextureStore#create(int, int, int[])}).
      */
     public static final int NO_NORMAL_MAP = 0;
+    /**
+     * No index map or no line palette: the entry is drawn without raster (ADR-0245, REQ-RASTER-001); the handles of a
+     * {@link TextureStore} are positive.
+     */
+    public static final int NO_RASTER = 0;
+    /** Mask of a handle in the low half of a raster. */
+    private static final long HANDLE_MASK = 0xFFFFFFFFL;
 
     /** Capacity growth factor. */
     private static final int GROWTH = 2;
@@ -138,6 +153,8 @@ public final class CommandBuffer
     private byte[] blends;
     /** Normal-map texture handles, {@link #NO_NORMAL_MAP} for none. */
     private int[] normalMaps;
+    /** Rasters: the index-map handle in the high half, the line-palette handle in the low half, {@code 0} for none. */
+    private long[] rasters;
     /** Viewport index of each entry, {@link #FRAME} for the whole frame. */
     private int[] entryViewports;
     /** Number of entries. */
@@ -254,6 +271,7 @@ public final class CommandBuffer
         layers[entry] = 0;
         blends[entry] = (byte) BlendMode.NORMAL.ordinal();
         normalMaps[entry] = NO_NORMAL_MAP;
+        rasters[entry] = NO_RASTER;
         entryViewports[entry] = viewport;
         size++;
         order.invalidate();
@@ -405,6 +423,34 @@ public final class CommandBuffer
     public CommandBuffer normalMap(int texture)
     {
         normalMaps[last()] = texture;
+        return this;
+    }
+
+    /**
+     * Sets the raster of the last entry (ADR-0245, REQ-RASTER-001): an index map and a line palette of the backend's
+     * {@link TextureStore}, created by {@link TextureStore#createIndexMap(int, int, int, int, int, byte[])} and
+     * {@link TextureStore#createLinePalette(int, int, int[])}. The index map gives each texel of its rectangle of the
+     * texture of the entry a slot, {@code 0} or {@code 1} to the number of colors; the line palette gives that many
+     * colors for each line of the logical frame. At a pixel of the frame line {@code y} drawn from a texel of slot
+     * {@code s} of at least {@code 1}, the red, green and blue of the texel become the color {@code s - 1} of the line
+     * {@code min(y, lines - 1)} of the palette, its alpha kept; then the tint, the alpha and the blend mode of the
+     * entry apply as for every entry. A texel of slot {@code 0}, or outside the rectangle of the index map, is drawn
+     * unchanged. The line is the one of the pixel on the logical frame, {@code 0} at the top, whatever the viewport,
+     * the scale and the rotation of the entry. An entry whose index map or line palette is not alive, or whose two
+     * resources do not have the same number of colors, is drawn without raster. The normal map of the entry is
+     * unchanged by its raster. A backend reads the raster of an entry with {@link RenderCommand#getIndexMap()} and
+     * {@link RenderCommand#getLinePalette()} after {@link #read(int, RenderCommand)}; the buffer has no checked getter
+     * for it.
+     *
+     * @param indexMap The index-map handle, {@link #NO_RASTER} (the default of each entry) for none.
+     * @param linePalette The line-palette handle, {@link #NO_RASTER} (the default of each entry) for none.
+     * @return This buffer.
+     * @throws IllegalStateException If no entry was added since the last clear.
+     */
+    public CommandBuffer raster(int indexMap, int linePalette)
+    {
+        final int entry = last();
+        rasters[entry] = ((long) indexMap << Integer.SIZE) | (linePalette & HANDLE_MASK);
         return this;
     }
 
@@ -802,7 +848,8 @@ public final class CommandBuffer
      */
     public int getViewportX(int entry)
     {
-        return viewportValue(entry, FIELD_X);
+        checkEntry(entry);
+        return viewports[entryViewports[entry] * VIEWPORT_FIELDS + FIELD_X];
     }
 
     /**
@@ -814,7 +861,8 @@ public final class CommandBuffer
      */
     public int getViewportY(int entry)
     {
-        return viewportValue(entry, FIELD_Y);
+        checkEntry(entry);
+        return viewports[entryViewports[entry] * VIEWPORT_FIELDS + FIELD_Y];
     }
 
     /**
@@ -826,7 +874,8 @@ public final class CommandBuffer
      */
     public int getViewportWidth(int entry)
     {
-        return viewportValue(entry, FIELD_WIDTH);
+        checkEntry(entry);
+        return viewports[entryViewports[entry] * VIEWPORT_FIELDS + FIELD_WIDTH];
     }
 
     /**
@@ -838,7 +887,8 @@ public final class CommandBuffer
      */
     public int getViewportHeight(int entry)
     {
-        return viewportValue(entry, FIELD_HEIGHT);
+        checkEntry(entry);
+        return viewports[entryViewports[entry] * VIEWPORT_FIELDS + FIELD_HEIGHT];
     }
 
     /**
@@ -875,25 +925,13 @@ public final class CommandBuffer
         target.layer = layers[entry];
         target.blend = BlendMode.of(blends[entry]);
         target.normalMap = normalMaps[entry];
+        target.indexMap = (int) (rasters[entry] >>> Integer.SIZE);
+        target.linePalette = (int) rasters[entry];
         final int offset = entryViewports[entry] * VIEWPORT_FIELDS;
         target.viewportX = viewports[offset + FIELD_X];
         target.viewportY = viewports[offset + FIELD_Y];
         target.viewportWidth = viewports[offset + FIELD_WIDTH];
         target.viewportHeight = viewports[offset + FIELD_HEIGHT];
-    }
-
-    /**
-     * Returns one value of the viewport of an entry.
-     *
-     * @param entry The entry index.
-     * @param field The offset of the value in a viewport.
-     * @return The value.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    private int viewportValue(int entry, int field)
-    {
-        checkEntry(entry);
-        return viewports[entryViewports[entry] * VIEWPORT_FIELDS + field];
     }
 
     /**
@@ -949,6 +987,7 @@ public final class CommandBuffer
         layers = ArrayGrowth.grow(layers, capacity);
         blends = ArrayGrowth.grow(blends, capacity);
         normalMaps = ArrayGrowth.grow(normalMaps, capacity);
+        rasters = ArrayGrowth.grow(rasters, capacity);
         entryViewports = ArrayGrowth.grow(entryViewports, capacity);
         order.allocate(capacity);
     }
