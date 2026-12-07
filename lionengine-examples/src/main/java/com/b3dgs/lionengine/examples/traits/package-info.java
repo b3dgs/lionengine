@@ -17,6 +17,7 @@
 
 /**
  * Examples of the {@code traits} module: the standard traits and systems, starting with the position, the previous
- * position for interpolation, the velocity, the speed clamp and the movement.
+ * position for interpolation, the velocity, the speed clamp and the movement, and the steering of objects by a game
+ * system.
  */
 package com.b3dgs.lionengine.examples.traits;

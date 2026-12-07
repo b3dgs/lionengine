@@ -398,12 +398,13 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 
 [`features/game-ai.md`](features/game-ai.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional), the first three done. No new module: each part goes where its data lives.
+Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional), the first four done. No new module: each part goes where its data lives.
 
 - The cheapest way between two cells of a grid, with a cost per cell (a road, a forest, a swamp), moving in four or eight directions without cutting the corners of walls, with tunnels between opposite edges; the same way for the same request on every platform, without memory churn (available in `pathfinding`: `CostGrid`, `GridPathFinder`, `GridPath`; example `GridPathExample`, a map of roads, open ground, forest and water).
 - A state machine for the enemies, the characters and anything else: the states of an enum, what happens on entering, during and on leaving each one, the changes allowed between them, one definition shared by every object of a kind, the time spent in the current state; a change asked by another system takes effect at the next update (available in `core`: `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack`; example `StateMachineExample`, a guard that patrols, chases, attacks and gives up).
 - The animation of each state plays when the state is entered, and an attack or any one-shot animation can lead back to another state when it ends, with no animation code in the states (available in `graphics`: `AnimationStates`, `AnimationStatesBuilder`; example `AnimationStatesExample`, a hero that stands, runs, jumps and attacks, the attack back to idle).
-- Steering: objects seek, flee, arrive and stop smoothly, pursue or evade a moving target, wander, follow a path found on the grid, keep apart from, align with and stay close to their neighbours in a flock, and turn away from walls and objects ahead, with a limit on how hard they turn or brake (specified, `traits`).
+- Steering: objects seek, flee, arrive and stop smoothly, pursue or evade a moving target, wander, and follow a path found on the grid, with a limit on how hard they turn or brake, the same moves for the same seed (available in `traits`: `Steerer`, `Steering`, registry id `lionengine:steerer`; example `SteeringExample`, a walker that follows an A* path to rest at its end and a hunter that catches a runner).
+- Flocking and avoidance: objects keep apart from, align with and stay close to their neighbours in a flock, and turn away from walls and objects ahead (specified, `traits`).
 
 ## Debug overlay
 <!-- area-state: Available | phase: 5–6 -->
