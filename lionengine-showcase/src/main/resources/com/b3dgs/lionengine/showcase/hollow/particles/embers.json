@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Embers of a fire: small glowing sparks that drift up and die out.",
+  "area": {"shape": "RECTANGLE", "width": 0.4, "height": 0.1},
+  "direction": {"angle": 90, "spread": 60},
+  "speed": [0.8, 2.0],
+  "life": [0.6, 1.4],
+  "gravity": [0, 0.5],
+  "drag": 0.3,
+  "size": {"start": [0.04, 0.08], "end": 0.02},
+  "color": {"start": "#FFD060", "end": "#FF3010"},
+  "opacity": {"start": 1, "end": 0},
+  "blend": "ADDITIVE"
+}

@@ -1,0 +1,16 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Smoke of a fire: grey puffs that rise, swell and fade.",
+  "area": {"shape": "RECTANGLE", "width": 0.3, "height": 0.1},
+  "direction": {"angle": 90, "spread": 30},
+  "speed": [0.4, 0.9],
+  "life": [1.2, 2.0],
+  "gravity": [0, 0.6],
+  "drag": 0.5,
+  "size": {"start": 0.25, "end": [0.7, 1.0]},
+  "color": {"start": "#707070", "end": "#282828"},
+  "opacity": {"start": 0.45, "end": 0},
+  "easing": "QUAD_OUT",
+  "rotation": {"start": [0, 360], "spin": [-30, 30]}
+}

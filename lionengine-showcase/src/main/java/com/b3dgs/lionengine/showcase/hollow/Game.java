@@ -190,6 +190,8 @@ public final class Game extends ShowcaseGame
     private final Assets assets;
     /** The blood, the bone shards and the splinters. */
     private final Gore gore;
+    /** The smoke and the embers of the fires. */
+    private final Fumes fumes;
     /** The sounds. */
     private final GameSounds sounds;
     /** The names and descriptions of the items, in the language of the player. */
@@ -209,6 +211,7 @@ public final class Game extends ShowcaseGame
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
         gore = Gore.create(resources, renderer.getTextureStore());
+        fumes = Fumes.create(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
         setFont(assets.getFont());
@@ -246,6 +249,7 @@ public final class Game extends ShowcaseGame
     {
         sounds.release();
         gore.release();
+        fumes.release();
         assets.release();
     }
 
@@ -275,6 +279,16 @@ public final class Game extends ShowcaseGame
     Controls getControls()
     {
         return controls;
+    }
+
+    /**
+     * Returns the smoke and the embers of the fires.
+     *
+     * @return The fumes.
+     */
+    Fumes getFumes()
+    {
+        return fumes;
     }
 
     /**
