@@ -29,6 +29,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -46,6 +47,8 @@ final class BattleTest
     private static final long SEED = 3L;
     /** Tolerance of the positions, in meters. */
     private static final double DELTA = 1.0e-6;
+    /** Side of the area around a point that the walls are queried in, in meters. */
+    private static final double POINT = 1.0e-6;
     /** Id of the iron shield. */
     private static final String IRON_SHIELD = "iron_shield";
     /** Id of the chain mail. */
@@ -775,6 +778,35 @@ final class BattleTest
     }
 
     /**
+     * An arrow flies its way of a step as a ray: in one long step it passes a monster, ending far beyond it, and
+     * still wounds it, the monster behind it untouched.
+     */
+    @Test
+    void testArrowLongStep()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final long first = add(Kind.KNIGHT, position().getX() - 3.0, position().getY());
+        final long second = add(Kind.KNIGHT, position().getX() - 5.0, position().getY());
+        orders.aim(true, position().getX() - 5.0, position().getY());
+        for (int i = 0; i < SECOND && flying() == 0; i++)
+        {
+            steps(1);
+        }
+        orders.aim(false, 0.0, 0.0);
+        assertEquals(1, flying());
+        final double hitch = 0.5;
+        assertTrue(Tuning.SHOT_SPEED * hitch > 3.0 + Tuning.SHOT_RADIUS * 2.0);
+
+        seen |= battle.update(soldier, hitch);
+
+        assertEquals(Kind.KNIGHT.getHealth() - 13, health(first));
+        assertEquals(Kind.KNIGHT.getHealth(), health(second));
+        assertEquals(0, flying());
+        assertEquals(realm.getPosition(first).getX() + Tuning.SHOT_RADIUS, battle.getShots().getX(0), DELTA);
+    }
+
+    /**
      * An arrow slays a frail monster, which is counted.
      */
     @Test
@@ -794,7 +826,7 @@ final class BattleTest
     }
 
     /**
-     * An arrow stops at a wall, short of its range.
+     * An arrow stops at the side of a wall, short of its range.
      */
     @Test
     void testArrowWall()
@@ -808,8 +840,7 @@ final class BattleTest
         steps(SECOND);
 
         assertFalse(battle.getShots().isActive(0));
-        assertTrue(battle.getShots().getX(0) >= 24.0);
-        assertTrue(battle.getShots().getX(0) < 24.5);
+        assertEquals(24.0, battle.getShots().getX(0), DELTA);
     }
 
     /**
@@ -892,7 +923,8 @@ final class BattleTest
         for (double x = from + 0.5; x <= to + 0.5; x += 0.1)
         {
             final int column = (int) Math.floor(x);
-            clear &= !field.stops(x, row + 0.5) && field.getBarrel(x, row + 0.5, 0.5) < 0;
+            clear &= field.queryWalls(new Box(x, row + 0.5, POINT, POINT), new Box[0]) == 0
+                     && field.getBarrel(x, row + 0.5, 0.5) < 0;
             water |= !assets.getLevel().getThings().isEmpty(column, row)
                      && Tiles.isWater(assets.getLevel().getThings().get(column, row));
         }

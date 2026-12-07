@@ -170,6 +170,17 @@ final class Shots
     }
 
     /**
+     * Returns the distance a shot can still fly.
+     *
+     * @param index The shot.
+     * @return The distance, in meters.
+     */
+    double getRange(int index)
+    {
+        return ranges[index];
+    }
+
+    /**
      * Returns the damage of a shot.
      *
      * @param index The shot.

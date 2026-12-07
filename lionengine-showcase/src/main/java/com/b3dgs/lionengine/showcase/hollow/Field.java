@@ -21,6 +21,9 @@ import java.util.List;
 
 import com.b3dgs.lionengine.pathfinding.PathGrid;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.Ray;
+import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -30,8 +33,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * It is the grid of the paths of the monsters, where the cell of a tree or of a standing barrel is closed, and the
  * shape query of the collision, where the solid tiles are whole cells and a prop is a small box at its foot: the
- * soldier walks behind the top of a tree and is stopped by its trunk only. The props keep the order of the level,
- * from the farthest to the nearest, which is the order they are drawn in.
+ * soldier walks behind the top of a tree and is stopped by its trunk only. It also gives what stops an arrow, to the
+ * ray casts of {@link ShotPath}: the walls of {@link #queryWalls(Box, Box[])} and the barrels of
+ * {@link #castBarrel(double, double, double, double, double, RayHit)}. The props keep the order of the level, from the
+ * farthest to the nearest, which is the order they are drawn in.
  * </p>
  */
 final class Field implements PathGrid, ShapeQuery
@@ -73,6 +78,10 @@ final class Field implements PathGrid, ShapeQuery
     private final int[] healths;
     /** The fires, as indices of props. */
     private final int[] fires;
+    /** The circle of the barrel a ray is tested against, reused. */
+    private final Circle barrelShape = new Circle();
+    /** The contact of a ray with a barrel, reused. */
+    private final RayHit barrelHit = new RayHit();
 
     /**
      * Creates the ground of a hunt: every barrel stands.
@@ -261,28 +270,164 @@ final class Field implements PathGrid, ShapeQuery
     }
 
     /**
-     * Tells whether an arrow stops at a place: outside the map, in a tall tile, or in a trunk. It flies over the
-     * water and the low things.
+     * Finds the shapes that stop an arrow overlapping an area, a {@link ShapeQuery} for a
+     * {@link com.b3dgs.lionengine.physics.RayCaster}: the cells
+     * outside the map and the tall tiles, whole, and the trunk of each tree (a box {@code 2 x}
+     * {@value #TRUNK_WIDTH} m wide and {@code 2 x} {@value #TRUNK_HEIGHT} m high around the middle of its box, inside
+     * its cell). An arrow flies over the water, the low things and the barrels, which it strikes as circles
+     * ({@link #castBarrel(double, double, double, double, double, RayHit)}).
      *
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters.
-     * @return {@code true} if the arrow stops there.
+     * @param area The area, in meters.
+     * @param results The boxes receiving the shapes, row by row from the bottom.
+     * @return The number of shapes overlapping the area, possibly greater than {@code results.length}.
      */
-    boolean stops(double x, double y)
+    int queryWalls(Box area, Box[] results)
     {
-        final int column = (int) Math.floor(x);
-        final int row = (int) Math.floor(y);
-        final boolean inside = column >= 0 && column < width && row >= 0 && row < height;
-        boolean stopped = !inside;
-        if (inside)
+        final int firstX = (int) Math.floor(area.getMinX());
+        final int lastX = (int) Math.floor(area.getMaxX());
+        final int firstY = (int) Math.floor(area.getMinY());
+        final int lastY = (int) Math.floor(area.getMaxY());
+        int found = 0;
+        for (int row = firstY; row <= lastY; row++)
         {
-            final int index = cells[row * width + column];
-            final boolean trunk = index != NONE && kinds[index] != PropKind.BARREL
-                                  && Math.abs(x - xs[index]) < TRUNK_WIDTH
-                                  && Math.abs(y - ys[index] + DROP) < TRUNK_HEIGHT;
-            stopped = trunk || !things.isEmpty(column, row) && Tiles.isTall(things.get(column, row));
+            for (int column = firstX; column <= lastX; column++)
+            {
+                if (isWall(column, row) && overlaps(column, column + 1.0, row, row + 1.0, area))
+                {
+                    writeBox(results, found, column, column + 1.0, row, row + 1.0);
+                    found++;
+                }
+                found = writeTrunk(column, row, area, results, found);
+            }
         }
-        return stopped;
+        return found;
+    }
+
+    /**
+     * Writes the box of the trunk standing in a cell in the results, if it overlaps an area.
+     *
+     * @param column The column, any value.
+     * @param row The row, any value.
+     * @param area The area.
+     * @param results The boxes.
+     * @param found The shapes found so far.
+     * @return The shapes found, the trunk included.
+     */
+    private int writeTrunk(int column, int row, Box area, Box[] results, int found)
+    {
+        final int index = isInside(column, row) ? cells[row * width + column] : NONE;
+        int count = found;
+        if (index != NONE && kinds[index] != PropKind.BARREL)
+        {
+            final double middle = ys[index] - DROP;
+            final double bottom = Math.max(row, middle - TRUNK_HEIGHT);
+            final double top = Math.min(row + 1.0, middle + TRUNK_HEIGHT);
+            final double left = xs[index] - TRUNK_WIDTH;
+            final double right = xs[index] + TRUNK_WIDTH;
+            if (overlaps(left, right, bottom, top, area))
+            {
+                writeBox(results, count, left, right, bottom, top);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Tells whether a cell stops an arrow whole: outside the map, or a tall tile.
+     *
+     * @param column The column, any value.
+     * @param row The row, any value.
+     * @return {@code true} if the cell stops an arrow.
+     */
+    private boolean isWall(int column, int row)
+    {
+        return !isInside(column, row) || !things.isEmpty(column, row) && Tiles.isTall(things.get(column, row));
+    }
+
+    /**
+     * Tells whether a cell is in the map.
+     *
+     * @param column The column, any value.
+     * @param row The row, any value.
+     * @return {@code true} if the cell is in the map.
+     */
+    private boolean isInside(int column, int row)
+    {
+        return column >= 0 && column < width && row >= 0 && row < height;
+    }
+
+    /**
+     * Tells whether a box overlaps an area, by the strict test of {@link Box#overlaps(Box)}.
+     *
+     * @param minX The left side of the box, in meters.
+     * @param maxX The right side of the box, in meters.
+     * @param minY The bottom of the box, in meters.
+     * @param maxY The top of the box, in meters.
+     * @param area The area.
+     * @return {@code true} if they overlap.
+     */
+    private static boolean overlaps(double minX, double maxX, double minY, double maxY, Box area)
+    {
+        return Box.overlaps(minX, maxX, area.getMinX(), area.getMaxX())
+               && Box.overlaps(minY, maxY, area.getMinY(), area.getMaxY());
+    }
+
+    /**
+     * Writes a box given by its sides in the results, if there is room for it.
+     *
+     * @param results The boxes.
+     * @param at The place of the box in the results.
+     * @param minX The left side, in meters.
+     * @param maxX The right side, in meters.
+     * @param minY The bottom, in meters.
+     * @param maxY The top, in meters.
+     */
+    private static void writeBox(Box[] results, int at, double minX, double maxX, double minY, double maxY)
+    {
+        if (at < results.length)
+        {
+            results[at].set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        }
+    }
+
+    /**
+     * Finds the first standing barrel a ray meets, each barrel being a circle around its foot.
+     *
+     * @param x The horizontal coordinate of the origin, in meters.
+     * @param y The vertical coordinate of the origin, in meters.
+     * @param dx The horizontal part of the displacement, in meters.
+     * @param dy The vertical part of the displacement, in meters.
+     * @param reach The radius of the circle of a barrel, in meters.
+     * @param hit The hit receiving the first contact, unchanged if none.
+     * @return The barrel, as a prop, the first one met (on a tie, the first one row by row from the bottom); a negative
+     *         value if the ray meets none.
+     */
+    int castBarrel(double x, double y, double dx, double dy, double reach, RayHit hit)
+    {
+        final int firstX = Math.max(0, (int) Math.floor(Math.min(x, x + dx) - reach));
+        final int lastX = Math.min(width - 1, (int) Math.floor(Math.max(x, x + dx) + reach));
+        final int firstY = Math.max(0, (int) Math.floor(Math.min(y, y + dy) - reach));
+        final int lastY = Math.min(height - 1, (int) Math.floor(Math.max(y, y + dy) + reach));
+        int nearest = NONE;
+        for (int row = firstY; row <= lastY; row++)
+        {
+            for (int column = firstX; column <= lastX; column++)
+            {
+                final int index = cells[row * width + column];
+                if (index != NONE && kinds[index] == PropKind.BARREL)
+                {
+                    barrelShape.set(xs[index], ys[index], reach);
+                    final boolean met = Ray.circle(x, y, dx, dy, barrelShape, barrelHit);
+                    if (met && (nearest == NONE || barrelHit.getFraction() < hit.getFraction()))
+                    {
+                        hit.set(barrelHit);
+                        nearest = index;
+                    }
+                }
+            }
+        }
+        return nearest;
     }
 
     /**
