@@ -295,7 +295,11 @@ final class Hud
     private void gauge(int y, double part, int color)
     {
         final Image frame = assets.getGauge();
-        commands.add(frame.getTexture(), 0, 0, frame.getWidth(), frame.getHeight())
+        commands.add(frame.getTexture(),
+                     frame.getTextureX(),
+                     frame.getTextureY(),
+                     frame.getWidth(),
+                     frame.getHeight())
                 .position(GAUGE_X, (float) y)
                 .layer(LAYER);
         bar(INSIDE_X, y + BORDER, GAUGE_WIDTH * Math.clamp(part, 0.0, 1.0), GAUGE_HEIGHT, color);
@@ -313,7 +317,11 @@ final class Hud
     private void bar(double x, int y, double width, int height, int color)
     {
         final Image white = assets.getWhite();
-        commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+        commands.add(white.getTexture(),
+                     white.getTextureX(),
+                     white.getTextureY(),
+                     white.getWidth(),
+                     white.getHeight())
                 .position((float) x, (float) y)
                 .scale((float) (width / white.getWidth()), (float) ((double) height / white.getHeight()))
                 .tint(color)

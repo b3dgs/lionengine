@@ -21,8 +21,8 @@ import java.util.Arrays;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -66,16 +66,16 @@ final class Fumes
      * Loads the definitions and creates the emitters.
      *
      * @param resources The resources of the game.
-     * @param textures The textures of the render backend.
+     * @param speck The sheet of one white pixel the particles are drawn with, packed with the images of the game.
      * @return The fumes.
      */
-    static Fumes create(Resources resources, TextureStore textures)
+    static Fumes create(Resources resources, SpriteSheet speck)
     {
         final RandomSource random = new RandomSource(SEED);
         final ParticleEmitter smoke =
-                new ParticleEmitter(ParticleLoader.load(resources, SMOKE_FILE), SMOKE_CAPACITY, random, textures);
+                new ParticleEmitter(ParticleLoader.load(resources, SMOKE_FILE), SMOKE_CAPACITY, random, speck);
         final ParticleEmitter embers =
-                new ParticleEmitter(ParticleLoader.load(resources, EMBERS_FILE), EMBERS_CAPACITY, random, textures);
+                new ParticleEmitter(ParticleLoader.load(resources, EMBERS_FILE), EMBERS_CAPACITY, random, speck);
         smoke.setLayer(View.EFFECT_LAYER);
         embers.setLayer(View.EFFECT_LAYER);
         return new Fumes(smoke, embers);
@@ -193,7 +193,7 @@ final class Fumes
     }
 
     /**
-     * Releases the emitters and their textures.
+     * Releases the emitters.
      */
     void release()
     {

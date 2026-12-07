@@ -85,6 +85,12 @@ final class Brush
     /**
      * Draws a cell of a sheet with the pivot of the sheet at a place of the world.
      *
+     * <p>
+     * The image drawn may be another one than the image of the sheet, packed elsewhere or with a texture of its own (a
+     * thing worn, a baked monster): the cell is read at the same place in the image, so from the place of the image in
+     * its texture rather than from the place of the image of the sheet (ADR-0228).
+     * </p>
+     *
      * @param sheet The sheet.
      * @param image The image drawn, laid out as the sheet.
      * @param cell The cell.
@@ -94,9 +100,10 @@ final class Brush
      */
     CommandBuffer draw(SpriteSheet sheet, Image image, int cell, double x, double y)
     {
+        final Image laid = sheet.getImage();
         return commands.add(image.getTexture(),
-                            sheet.getCellX(cell),
-                            sheet.getCellY(cell),
+                            sheet.getCellX(cell) - laid.getTextureX() + image.getTextureX(),
+                            sheet.getCellY(cell) - laid.getTextureY() + image.getTextureY(),
                             sheet.getCellWidth(),
                             sheet.getCellHeight())
                        .position(screenX(x), screenY(y))
