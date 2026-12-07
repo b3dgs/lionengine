@@ -270,7 +270,7 @@
         </profile>
         <!-- Runs only the benchmarks (tag "benchmark", docs/testing.md, ADR-0079) and asserts their time budgets: the
              non-blocking trend job of the CI, or a desktop
-             (mvn -B -pl lionengine-traits,lionengine-tilemap -am verify -Pbenchmark). -->
+             (mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark). -->
         <profile>
             <id>benchmark</id>
             <properties>
