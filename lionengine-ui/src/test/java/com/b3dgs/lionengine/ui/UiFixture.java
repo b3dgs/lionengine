@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
@@ -43,6 +45,8 @@ final class UiFixture implements AutoCloseable
     /** Id of the font sheet. */
     private static final ResourceKey FONT = new ResourceKey("sheets/text");
 
+    /** The provider of the resources, to which a test adds its images. */
+    private final FakeResourceProvider provider = new FakeResourceProvider(false);
     /** The recording backend. */
     private final RecordingBackend backend = new RecordingBackend();
     /** The image cache. */
@@ -57,7 +61,6 @@ final class UiFixture implements AutoCloseable
      */
     UiFixture()
     {
-        final FakeResourceProvider provider = new FakeResourceProvider(false);
         final int width = GLYPH * CHARACTERS.length();
         provider.put(FONT_IMAGE, PngWriter.rgba(width, GLYPH, new int[width * GLYPH]).write());
         cache = new ImageCache(new Resources(provider), backend);
@@ -83,6 +86,20 @@ final class UiFixture implements AutoCloseable
     ImageCache getCache()
     {
         return cache;
+    }
+
+    /**
+     * Adds an opaque white image to the resources, for the nine-slice images of a theme.
+     *
+     * @param key The key of the image.
+     * @param width The width of the image.
+     * @param height The height of the image.
+     */
+    void addImage(ResourceKey key, int width, int height)
+    {
+        final int[] pixels = new int[width * height];
+        Arrays.fill(pixels, 0xFFFFFFFF);
+        provider.put(key, PngWriter.rgba(width, height, pixels).write());
     }
 
     /**

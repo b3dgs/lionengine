@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-menu-assets.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-07",
+  "comment": "Images of the example MenuDesktop (ADR-0222): the nine-slice frames of the widgets in the normal, focused and pressed states (16 by 16, borders of 4), the frame of the pause dialog (24 by 24, borders of 8) and the backdrop of the menus (320 by 180), served under the keys menu/<name>.png."
+}

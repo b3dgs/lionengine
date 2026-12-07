@@ -24,16 +24,18 @@ import java.util.Set;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
  * the listener, the values of the value widgets and the selection and scroll of the lists (REQ-UI-001 to REQ-UI-006,
- * ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216).
+ * ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -109,27 +111,30 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * Drawing ({@link #render(CommandBuffer, int)}): each visible widget of the top page, in order: its fill over its
  * rectangle on the layer given, in the fill color of its {@link WidgetState} in the {@link UiTheme} (none for
- * {@link UiTheme#NO_FILL}); then, on the layer above, its label, its left edge at the padding from the left edge of the
- * rectangle, and its value text, its right edge at the padding from the right edge, both in the text color of the
- * state, at the scale of the theme, their top at {@code y + floorDiv(height - lineHeight * scale, 2)}, so that the line
- * of the font is centered in the rectangle. A fill is a filled rectangle of the {@link Shapes} of the screen, one
- * command of its texture of one white pixel tinted with the fill color, whose alpha is the opacity (ADR-0197). The
- * state is {@link WidgetState#DISABLED} for a disabled widget, {@link WidgetState#PRESSED} for the captured widget
- * while the pointer is over it, {@link WidgetState#FOCUSED} for the focus of the page while it is shown,
- * {@link WidgetState#NORMAL} otherwise. A slider draws its track then its knob on the layer of the fills, after its
- * fill ({@link Slider}). When the theme has value markers ({@link UiTheme#hasMarkers()}), a value widget drawn focused
- * or pressed has a {@code <} whose right edge is {@code 5 * scale} pixels left of its value text and a {@code >} whose
- * left edge is {@code 5 * scale} pixels right of it, in the marker color, on the layer of the texts. A list draws its
- * visible rows in place of its label and value text, its selected row filled in the selection color of the theme
- * ({@link ListBox}). Updating and drawing allocate nothing (ADR-0019).
+ * {@link UiTheme#NO_FILL}), or the {@link NineSlice} image of its state in place of the fill, or the image of
+ * {@link WidgetState#NORMAL} with the fill drawn over it for a state without image of its own; then, on the layer
+ * above, its label, its left edge at the padding from the left edge of the rectangle, and its value text, its right
+ * edge at the padding from the right edge, both in the text color of the state, at the scale of the theme, their top at
+ * {@code y + floorDiv(height - lineHeight * scale, 2)}, so that the line of the font is centered in the rectangle. A
+ * fill is a filled rectangle of the {@link Shapes} of the screen, one command of its texture of one white pixel tinted
+ * with the fill color, whose alpha is the opacity (ADR-0197). The state is {@link WidgetState#DISABLED} for a disabled
+ * widget, {@link WidgetState#PRESSED} for the captured widget while the pointer is over it, {@link WidgetState#FOCUSED}
+ * for the focus of the page while it is shown, {@link WidgetState#NORMAL} otherwise. A slider draws its track then its
+ * knob on the layer of the fills, after its fill ({@link Slider}). When the theme has value markers
+ * ({@link UiTheme#hasMarkers()}), a value widget drawn focused or pressed has a {@code <} whose right edge is
+ * {@code 5 * scale} pixels left of its value text and a {@code >} whose left edge is {@code 5 * scale} pixels right of
+ * it, in the marker color, on the layer of the texts. A list draws its visible rows in place of its label and value
+ * text, its selected row filled in the selection color of the theme ({@link ListBox}). Updating and drawing allocate
+ * nothing (ADR-0019).
  * </p>
  *
  * <p>
  * Resources: the screen creates its {@link Shapes} in the {@link TextureStore} given at its creation, the store of the
- * render backend, and closes them, releasing their texture, at {@link #close()}, called by the scene that created the
- * screen (twice is harmless). Pages and widgets own nothing; the font of the theme and the {@link ImageCache} stay
- * owned by the game. Runtime thread only ({@link ThreadConfinement}, ADR-0018): an update or a frame on another thread
- * throws.
+ * render backend, and acquires the images of its theme from the {@link ImageCache} given (one handle per state that has
+ * an image); it closes the shapes, releasing their texture, and releases the images at {@link #close()}, called by the
+ * scene that created the screen (twice is harmless). Pages and widgets own nothing; the font of the theme and the cache
+ * stay owned by the game. Runtime thread only ({@link ThreadConfinement}, ADR-0018): an update or a frame on another
+ * thread throws.
  * </p>
  *
  * @since 11.0.0
@@ -178,6 +183,8 @@ public final class UiScreen implements AutoCloseable
     private final UiTheme theme;
     /** The shapes of the fills, closed at the close. */
     private final Shapes shapes;
+    /** The images of the theme, released at the close. */
+    private final ThemeImages images;
     /** The pages of the stack, the top last. */
     private final List<Page> stack = new ArrayList<>();
     /** The widget that opened each page of the stack, {@code null} for a page the game opened. */
@@ -204,15 +211,21 @@ public final class UiScreen implements AutoCloseable
     private boolean closed;
 
     /**
-     * Creates a screen without page, without listener, with the default repeat times, and creates its shapes.
+     * Creates a screen without page, without listener, with the default repeat times, creates its shapes and acquires
+     * the images of its theme. On the runtime thread, the owner of the cache.
      *
      * @param theme The theme (never {@code null}).
-     * @param cache The image cache of the game (never {@code null}), the one that loaded the font of the theme; the
-     *            screen acquires no image from it, and the nine-slice images of a theme will come from it (ADR-0198
-     *            decision 9).
+     * @param cache The image cache of the game (never {@code null}), the one that loaded the font of the theme, from
+     *            which the screen acquires the {@link NineSlice} images of the theme (ADR-0198 decision 9, ADR-0222).
      * @param textures The texture store of the render backend (never {@code null}), in which the shapes of the fills
      *            create their texture: the store of the cache.
-     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalArgumentException If an argument is {@code null}, or if the borders of an image of the theme
+     *             leave no center pixel.
+     * @throws ResourceException If an image of the theme is missing or cannot be read.
+     * @throws ImageDecodingException If an image of the theme cannot be decoded.
+     * @throws IllegalStateException If an image would exceed the limit of the cache, or if called on another thread
+     *             than the owner of the cache. On any of these failures, the shapes are closed and the images already
+     *             acquired are released.
      */
     public UiScreen(UiTheme theme, ImageCache cache, TextureStore textures)
     {
@@ -223,6 +236,18 @@ public final class UiScreen implements AutoCloseable
         Widget.checkNotNull(textures, "Textures");
         this.theme = theme;
         shapes = new Shapes(textures);
+        try
+        {
+            images = new ThemeImages(theme, cache);
+        }
+        catch (final IllegalArgumentException
+                     | IllegalStateException
+                     | ResourceException
+                     | ImageDecodingException exception)
+        {
+            shapes.close();
+            throw exception;
+        }
     }
 
     /**
@@ -424,8 +449,9 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Closes the shapes, releasing their texture. Idempotent; the screen cannot be updated, drawn or changed
-     * afterwards. The pages stay as they are.
+     * Closes the shapes, releasing their texture, and releases the images of the theme. Idempotent; the screen cannot
+     * be updated, drawn or changed afterwards. The pages stay as they are. On the runtime thread, the owner of the
+     * cache, or once it has ended (ADR-0119).
      */
     @Override
     public void close()
@@ -433,6 +459,7 @@ public final class UiScreen implements AutoCloseable
         if (!closed)
         {
             shapes.close();
+            images.close();
             closed = true;
             captured = null;
             capturedOver = false;
@@ -956,7 +983,7 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Adds the fill of a widget, then the rows of a list or the texts of another widget.
+     * Adds the image or the fill of a widget, then the rows of a list or the texts of another widget.
      *
      * @param commands The command buffer.
      * @param widget The widget.
@@ -964,7 +991,11 @@ public final class UiScreen implements AutoCloseable
      */
     private void renderWidget(CommandBuffer commands, Widget widget, WidgetState state)
     {
-        fill(commands, widget, widget.getY(), widget.getHeight(), theme.getFillColor(state));
+        final boolean imaged = images.draw(commands, state, widget, shapes.getLayer());
+        if (!imaged || !images.hasOwn(state))
+        {
+            fill(commands, widget, widget.getY(), widget.getHeight(), theme.getFillColor(state));
+        }
         if (widget instanceof final ListBox list)
         {
             renderList(commands, list, state);

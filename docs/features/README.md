@@ -44,6 +44,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`localization.md`](localization.md) | `core`, `resources`, `examples` | REQ-L10N-001 to REQ-L10N-003 |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | `render-api`, `render-awt`, `render-opengl`, `test-support`, `graphics`, `tilemap`, `examples` | REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017 |
 | 5–6 | [`collision.md`](collision.md) | `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-002, REQ-STD-014 to REQ-STD-017 |
+| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-003, REQ-DYN-* |
 | 5–6 | [`particles.md`](particles.md) | `graphics`, `examples`, `showcase` | REQ-PART-001 to REQ-PART-004 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `examples` | REQ-AUDIO-014 to REQ-AUDIO-016 |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-DEBUG-001 to REQ-DEBUG-004 |
@@ -59,7 +60,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`ui-widgets.md`](ui-widgets.md): 5 and 6; next: batch 5 (images and the demonstrator); batch 6 optional
+- [`ui-widgets.md`](ui-widgets.md): 6 (optional); next: batch 6 (the showcase games on ui)
 
 - [`lights-and-layer-effects.md`](lights-and-layer-effects.md): 3 and 4; next: batch 3 (normal maps)
 
@@ -100,11 +101,12 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`save-data.md`](save-data.md) | 4 | all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193) | none |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | 4 | 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194) | none; batch 4 moved the one-shot countdowns of five showcase games, the signed and overshoot-carrying ones stay |
 | 5–6 | [`text.md`](text.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0195) | none; the page is done |
-| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216) | 5 and 6; next: batch 5 (images and the demonstrator); batch 6 optional |
+| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 6 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222) | 6 (optional); next: batch 6 (the showcase games on ui) |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209) | 3 and 4; next: batch 3 (normal maps) |
 | 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210) | 6 optional (the showcase) |
+| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | none | 1 to 6 (6, the showcase, optional) |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215) | 2 optional (the overlay in a showcase game) |

@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 23 areas stand (the table below): 17 *Available*, 6 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 24 areas stand (the table below): 17 *Available*, 6 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -43,6 +43,7 @@ Where the 23 areas stand (the table below): 17 *Available*, 6 *In progress*, 0 *
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
+| [Rigid bodies](#rigid-bodies) | Specified | after 5 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 <!-- generated:end area-states -->
@@ -294,7 +295,7 @@ Specified on 2026-12-06 from rank 4 of the gap analysis and decided the same day
 
 [`features/ui-widgets.md`](features/ui-widgets.md)
 
-Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); in progress since [`features/ui-widgets.md`](features/ui-widgets.md) batch 1 (2026-12-06, [ADR-0201](decisions/0201-ui-widgets-batch-1-api-focus-repeat-and-drawing-details.md)); batch 2 (the mouse and touch), batch 3 (on/off settings, choices and sliders) and batch 4 (scrolling lists of save slots or resolutions) done the same day ([ADR-0203](decisions/0203-ui-widgets-batch-2-pointer-capture-hover-and-shapes.md), [ADR-0207](decisions/0207-ui-widgets-batch-3-value-widgets.md), [ADR-0216](decisions/0216-ui-widgets-batch-4-list.md)). The showcase games still write their own menus.
+Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day (owner answers to `OQ-211`, [ADR-0198](decisions/0198-interface-widgets-in-a-ui-module.md)); in progress since [`features/ui-widgets.md`](features/ui-widgets.md) batch 1 (2026-12-06, [ADR-0201](decisions/0201-ui-widgets-batch-1-api-focus-repeat-and-drawing-details.md)); batch 2 (the mouse and touch), batch 3 (on/off settings, choices and sliders) and batch 4 (scrolling lists of save slots or resolutions) done the same day ([ADR-0203](decisions/0203-ui-widgets-batch-2-pointer-capture-hover-and-shapes.md), [ADR-0207](decisions/0207-ui-widgets-batch-3-value-widgets.md), [ADR-0216](decisions/0216-ui-widgets-batch-4-list.md)); batch 5 (framed menus with images that stretch, and a desktop window to play them) done on 2026-12-07 ([ADR-0222](decisions/0222-ui-widgets-batch-5-nine-slice-images-and-menu-demonstrator.md)). The showcase games still write their own menus (optional batch 6).
 
 - Menus built from buttons, labels, on/off settings, choices, sliders and scrolling lists, with pages opened from a button and closed by *back*.
 - The same menu played with the keys, a gamepad, the mouse or a finger, on the desktop and on Android; a held direction repeats.
@@ -302,7 +303,7 @@ Specified on 2026-12-06 from rank 6 of the gap analysis and decided the same day
 - A theme sets the font, the colors of each state and images that stretch to any size; nothing is allocated per frame.
 - The game is told when the focus moves, a button is activated, a value changes or *back* leaves the menu, to play its sounds and apply its settings.
 
-Works now: menus of labels and buttons played with the keys, a gamepad, the mouse or a finger (example `MenuExample`): the focus moves through a page in order, wrapping at its ends or stopping there, or along links for a grid or a dialog, and skips disabled and hidden entries; a held direction moves again after 0.4 s and every 0.1 s, at any frame rate; a button opens another page, and *back* closes it and puts the focus back on that button, or tells the game on the first page; a button shows a value at its right, such as a key name; a press on a button draws it pressed and the release over it activates it, sliding off cancels, the mouse moves the focus as it passes over the buttons and a finger leaves no highlight behind, and the game is told when the pointer is over the menu so that it ignores that press for its world; on/off settings, choices that wrap and sliders with a step, changed with left and right (a held direction runs through a choice or a slider), `confirm`, a click or a tap, a slider following the mouse or the finger while it is held, the game told once per change to apply the setting, such as a volume (example `ValueWidgetsExample`); scrolling lists of save slots, resolutions or levels whose rows the game gives without copying them, up and down moving the selection and the view following it, a press of a direction at the first or last row leaving the list, `confirm`, a click or a tap on a row choosing it, a finger or the mouse dragging the rows by whole rows (example `ListExample`); the font, the scale, the padding, the text and fill colors of each state, the slider colors, the `<` and `>` around a chosen value and the color of the selected row of a list come from a theme, and nothing is allocated per frame. Not yet: images that stretch, and the showcase games moved onto it.
+Works now: menus of labels and buttons played with the keys, a gamepad, the mouse or a finger (example `MenuExample`): the focus moves through a page in order, wrapping at its ends or stopping there, or along links for a grid or a dialog, and skips disabled and hidden entries; a held direction moves again after 0.4 s and every 0.1 s, at any frame rate; a button opens another page, and *back* closes it and puts the focus back on that button, or tells the game on the first page; a button shows a value at its right, such as a key name; a press on a button draws it pressed and the release over it activates it, sliding off cancels, the mouse moves the focus as it passes over the buttons and a finger leaves no highlight behind, and the game is told when the pointer is over the menu so that it ignores that press for its world; on/off settings, choices that wrap and sliders with a step, changed with left and right (a held direction runs through a choice or a slider), `confirm`, a click or a tap, a slider following the mouse or the finger while it is held, the game told once per change to apply the setting, such as a volume (example `ValueWidgetsExample`); scrolling lists of save slots, resolutions or levels whose rows the game gives without copying them, up and down moving the selection and the view following it, a press of a direction at the first or last row leaving the list, `confirm`, a click or a tap on a row choosing it, a finger or the mouse dragging the rows by whole rows (example `ListExample`); the font, the scale, the padding, the text and fill colors of each state, the slider colors, the `<` and `>` around a chosen value and the color of the selected row of a list come from a theme, and nothing is allocated per frame; frames drawn from small images whose corners stay sharp while their edges and center stretch to any button, list or dialog, one per state (a gold frame for the focused button, a dimmed one for a disabled entry), loaded when the menu is created and released when it is closed; a desktop window plays a title menu, an options page with every kind of entry, a list of save slots and a pause dialog over the game with the keys, a gamepad or the mouse, *back* also bound to the Android back key (example `MenuDesktop`, recipe "menus" of the [game development guide](game-development-guide.md)). Not yet: the showcase games moved onto it.
 ## Particles
 <!-- area-state: Available | phase: 5–6 -->
 
@@ -351,8 +352,21 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met (available: `RayCaster` for the tiles, `CollisionSystem.castRay` for the objects).
 - Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed (available: `Collidable.setSwept`, `BulletExample`).
 - Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; a character crushed between a moving solid and a wall is reported (available: `Collidable.setRole`, `SolidContactListener`, `MovingPlatformExample`).
-- Crates: a character walking into a crate pushes it until a wall, a solid object or another crate stops it (one crate at a time, no chain), stands on it and bumps under it; a crate falls, rides lifts and planks and is crushed like a character (available: `CollisionRole.PUSHABLE`, `CrateExample`).
-- Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform.
+- Crates: a character walking into a crate pushes it until a wall, a solid object, another crate or another character stops it (one crate at a time, no chain), stands on it and bumps under it; a crate falls, rides lifts and planks and is crushed like a character (available: `CollisionRole.PUSHABLE`, `CrateExample`).
+- No mass, rotation, friction, bounce or joints for these objects; the same result on every platform. Rigid bodies bring them in an optional module ([Rigid bodies](#rigid-bodies), below).
+
+## Rigid bodies
+<!-- area-state: Specified | phase: after 5 -->
+
+[`features/rigid-bodies.md`](features/rigid-bodies.md)
+
+Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, none done yet (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+
+- Bodies with a mass that turn, fall, slide with friction and bounce: circles, boxes and convex shapes, static, moved by the game or moved by the forces, impulses and contacts (specified).
+- Stacks that come to rest or topple, balls that roll down a slope, crates that slide on ice and stop on sand; bodies at rest sleep and cost nothing (specified).
+- Joints: ropes and springs, hinges with limits and motors (a swinging lamp, a wheel, a rope bridge), welded bodies (specified).
+- Beside the kinematic characters: they stand on the bodies and push them, and the bodies meet the solid tiles, walls and moving platforms (specified).
+- Fast bodies flagged as bullets do not cross walls; sensors report what enters them; the same result for the same inputs on one machine, not bit for bit between desktop and Android (specified).
 
 ## Debug overlay
 <!-- area-state: Available | phase: 5–6 -->
@@ -375,7 +389,7 @@ No new capability: ten proposed batches that remove per-frame costs inside one m
 
 ## Not provided
 
-A game editor (maps come from Tiled), a scripting language, a full physics engine (rigid bodies, mass, rotation, friction, bounce, joints; collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md)), online services (matchmaking, server lists, relays), 3D.
+A game editor (maps come from Tiled), a scripting language, a full physics engine in the core modules (collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md); rigid bodies are the optional module `dynamics`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md); no soft bodies, cloth or fluids), online services (matchmaking, server lists, relays), 3D.
 
 ## Keeping this page current
 
