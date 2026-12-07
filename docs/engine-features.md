@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 26 areas stand (the table below): 19 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 27 areas stand (the table below): 19 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -43,6 +43,7 @@ Where the 26 areas stand (the table below): 19 *Available*, 7 *In progress*, 0 *
 | [Texture atlas](#texture-atlas) | In progress | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
+| [Raster effects](#raster-effects) | Specified | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | In progress | after 5 |
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | In progress | 5–6 |
