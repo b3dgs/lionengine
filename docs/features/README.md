@@ -44,6 +44,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`localization.md`](localization.md) | `core`, `resources`, `examples` | REQ-L10N-001 to REQ-L10N-003 |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | `render-api`, `render-awt`, `render-opengl`, `test-support`, `graphics`, `tilemap`, `examples` | REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017 |
 | 5–6 | [`collision.md`](collision.md) | `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-002, REQ-STD-014 to REQ-STD-017 |
+| after 5 (proposed) | [`rigid-bodies.md`](rigid-bodies.md) | `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase` | none yet (proposed, created when ADR-0221 is accepted) |
 | 5–6 | [`particles.md`](particles.md) | `graphics`, `examples`, `showcase` | REQ-PART-001 to REQ-PART-004 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `examples` | REQ-AUDIO-014 to REQ-AUDIO-016 |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-DEBUG-001 to REQ-DEBUG-004 |
@@ -107,6 +108,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209) | 3 and 4; next: batch 3 (normal maps) |
 | 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210) | 6 optional (the showcase) |
+| after 5 (proposed) | [`rigid-bodies.md`](rigid-bodies.md) | 6 | none | 1 to 6, once the owner answers OQ-222 and ADR-0221 is accepted |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214) | 3 (a showcase game); next: batch 3 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215) | 2 optional (the overlay in a showcase game) |

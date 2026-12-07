@@ -274,6 +274,44 @@ final class PushableCollisionTest
     }
 
     /**
+     * A crate pushed into another mover is stopped by it, as by another crate: the mover stays where it is, on the
+     * floor, and the pusher is stopped against the crate; a crate pushed from both sides does not move; a mover
+     * standing on a crate does not stop it (regression: the crate overlapped the mover, which then popped on top).
+     */
+    @Test
+    void testStoppedByMover()
+    {
+        pipeline(new TileGrid(24, 4).fill(0, 0, 24, 1));
+        final long crate = crate(4.0, 1.5);
+        final long walker = mover(2.0, 1.0 + HALF, 2.0);
+        final long bystander = mover(5.5, 1.0 + HALF, 0.0);
+        final long middle = crate(12.0, 1.5);
+        final long left = mover(10.0, 1.0 + HALF, 2.0);
+        final long right = mover(14.0, 1.0 + HALF, -2.0);
+        final long carried = crate(20.0, 1.5);
+        final long rider = mover(20.0, 2.0 + HALF, 0.0);
+        final long carrier = mover(18.0, 1.0 + HALF, 2.0);
+
+        run(120);
+
+        assertEquals(5.5, x(bystander), 0.0);
+        assertEquals(1.0 + HALF, y(bystander), TOLERANCE);
+        assertEquals(5.25 - 0.5, x(crate), TOLERANCE);
+        assertEquals(4.25 - HALF, x(walker), TOLERANCE);
+        assertEquals(0.0, movables.get(walker).getVelocityX());
+        assertEquals(12.0, x(middle), TOLERANCE);
+        assertEquals(11.5 - HALF, x(left), TOLERANCE);
+        assertEquals(12.5 + HALF, x(right), TOLERANCE);
+        assertEquals(1.0 + HALF, y(left), TOLERANCE);
+        assertEquals(1.0 + HALF, y(right), TOLERANCE);
+        assertTrue(x(carried) > 20.0 + 1.0, () -> String.valueOf(x(carried)));
+        assertEquals(20.0, x(rider), 0.0);
+        assertEquals(1.0 + HALF, y(carrier), TOLERANCE);
+        assertTrue(events.stream().anyMatch(e -> e.endsWith(" " + walker + " " + crate + " RIGHT")), events::toString);
+        assertTrue(events.stream().noneMatch(e -> e.contains(" " + bystander + " ")), events::toString);
+    }
+
+    /**
      * A mover falling onto a crate stands on it, grounded, without moving it; a mover jumping under a floating crate
      * bumps under it without lifting it.
      */
