@@ -1755,6 +1755,31 @@ final class GameTest
     }
 
     /**
+     * The rain splashes on the ground in view: no splash without rain, droplets alive and drawn under a heavy rain, and
+     * none left once they are reset.
+     */
+    @Test
+    void testRainSplashes()
+    {
+        game.getSettings().toggleWeather();
+        play();
+        final Drizzle drizzle = game.getDrizzle();
+        drizzle.reset();
+        final double x = soldier().getX();
+        final double y = soldier().getY();
+        drizzle.update(0.0, x, y, 1.0);
+        assertEquals(0, drizzle.getCount());
+
+        drizzle.update(1.0, x, y, 0.1);
+        assertTrue(drizzle.getCount() > 0);
+        frames(1);
+        assertTrue(drawn(View.EFFECT_LAYER) > 0);
+
+        drizzle.reset();
+        assertEquals(0, drizzle.getCount());
+    }
+
+    /**
      * A fire is drawn when it is near the frame and not when it is far from it.
      */
     @Test
