@@ -169,6 +169,7 @@ final class Stage
      */
     void update(double seconds)
     {
+        battle.getSplashes().clear();
         phaseTime += seconds;
         clock += seconds;
         noticeTime = Math.max(0.0, noticeTime - seconds);
@@ -532,6 +533,16 @@ final class Stage
     Soldier getSoldier()
     {
         return soldier;
+    }
+
+    /**
+     * Returns the places struck in the last step.
+     *
+     * @return The splashes.
+     */
+    Splashes getSplashes()
+    {
+        return battle.getSplashes();
     }
 
     /**
