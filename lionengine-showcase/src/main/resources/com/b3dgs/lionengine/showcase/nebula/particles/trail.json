@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Glow of the engine of the moth: soft additive motes left behind, drifting back and fading.",
+  "area": {"shape": "RECTANGLE", "width": 0.1, "height": 0.25},
+  "direction": {"angle": 180, "spread": 30},
+  "speed": [1.5, 3.5],
+  "life": [0.25, 0.5],
+  "drag": 1,
+  "size": {"start": [0.14, 0.22], "end": 0.02},
+  "color": {"start": "#9FE8FF", "end": "#3050FF"},
+  "opacity": {"start": 0.8, "end": 0},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

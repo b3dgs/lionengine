@@ -7,5 +7,5 @@
   "tool": "written by hand",
   "model": "none: a definition file of numbers, no generative image or audio model, no third-party material; the file was written with an AI coding agent",
   "date": "2026-12-07",
-  "comment": "Particle definition of the additive sparks of a bolt hit in the Star Moth showcase game (ADR-0211, ADR-0214)."
+  "comment": "Particle definitions of the Star Moth showcase game (ADR-0211, ADR-0214): the additive sparks of a bolt hit, the glow of the engine of the moth and the fragments of a foe shot down."
 }
