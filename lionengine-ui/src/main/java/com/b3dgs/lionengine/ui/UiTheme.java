@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 
 /**
  * The look of a {@link UiScreen}: the font and its scale, the text and fill colors of each {@link WidgetState}, the
- * padding, the value markers, the colors of a slider and the selection color of a list (REQ-UI-006, ADR-0198
- * decisions 9 and 12, ADR-0201, ADR-0207, ADR-0216).
+ * padding, the value markers, the colors of a slider, the selection color of a list and the nine-slice images of each
+ * state (REQ-UI-006, ADR-0198 decisions 9 and 12, ADR-0201, ADR-0207, ADR-0216, ADR-0222).
  *
  * <p>
  * Immutable: {@link #UiTheme(BitmapFont)} gives the defaults, and each {@code with} method returns a new theme with one
@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * focused, {@code #60FFFFFF} pressed, none disabled; a padding of {@value #DEFAULT_PADDING} pixels; a scale of
  * {@value #DEFAULT_SCALE}; the value markers off, in {@code #FFFFFFFF} when on; a slider track in {@code #FF808080} and
  * a knob in {@code #FFFFFFFF}, {@value #DEFAULT_KNOB_WIDTH} pixels times the scale wide; the selected row of a list
- * filled in {@code #40FFFFFF}.
+ * filled in {@code #40FFFFFF}; no image.
  * </p>
  *
  * <p>
@@ -46,6 +46,16 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * as tall as the line of the font times the scale, in the knob color ({@link Slider}). A {@link ListBox} fills its
  * selected row in the selection color, over the fill of its state, {@link #NO_FILL} drawing none. The font stays
  * owned by the game, which keeps the sheet of its glyphs until the screens that use the theme are closed.
+ * </p>
+ *
+ * <p>
+ * Images ({@link #withImage(WidgetState, NineSlice)}): a state may have a {@link NineSlice} image, drawn over the
+ * rectangle of a widget in that state in place of its fill. A state without image of its own takes the image of
+ * {@link WidgetState#NORMAL}, if any, and its fill is drawn over it, so that a theme with one frame image still shows
+ * the focus; with no image either, the fill alone is drawn. The borders of an image are drawn times the scale of the
+ * theme. The theme holds only the keys: a {@link UiScreen} acquires the images from its
+ * {@link com.b3dgs.lionengine.graphics.ImageCache} when it is created and releases them at its close. The selected row
+ * of a list keeps the selection color.
  * </p>
  *
  * @since 11.0.0
@@ -103,6 +113,8 @@ public final class UiTheme
     private final int[] textColors;
     /** The fill color of each state, by ordinal. */
     private final int[] fillColors;
+    /** The image of each state, by ordinal, {@code null} for none. */
+    private final NineSlice[] images;
     /** The scale of the font, a whole factor; set only while a theme is created. */
     private int scale = DEFAULT_SCALE;
     /** The padding, in pixels; set only while a theme is created. */
@@ -143,6 +155,7 @@ public final class UiTheme
         {
             NO_FILL, DEFAULT_FILL_FOCUSED, DEFAULT_FILL_PRESSED, NO_FILL
         };
+        images = new NineSlice[textColors.length];
     }
 
     /**
@@ -157,6 +170,7 @@ public final class UiTheme
         font = other.font;
         textColors = Arrays.copyOf(other.textColors, other.textColors.length);
         fillColors = Arrays.copyOf(other.fillColors, other.fillColors.length);
+        images = Arrays.copyOf(other.images, other.images.length);
         scale = other.scale;
         padding = other.padding;
         markers = other.markers;
@@ -408,6 +422,51 @@ public final class UiTheme
     {
         final UiTheme theme = new UiTheme(this);
         theme.selectionColor = argb;
+        return theme;
+    }
+
+    /**
+     * Returns the image of a state, without the fallback to the image of {@link WidgetState#NORMAL}.
+     *
+     * @param state The state (never {@code null}).
+     * @return The image, {@code null} for none (the default).
+     * @throws IllegalArgumentException If the state is {@code null}.
+     */
+    public NineSlice getImage(WidgetState state)
+    {
+        return images[indexOf(state)];
+    }
+
+    /**
+     * Returns a theme with an image for a state, drawn in place of its fill, every other value kept.
+     *
+     * @param state The state (never {@code null}).
+     * @param image The image, acquired by each screen created with the theme (never {@code null}).
+     * @return The new theme.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public UiTheme withImage(WidgetState state, NineSlice image)
+    {
+        final int index = indexOf(state);
+        Widget.checkNotNull(image, "Image");
+        final UiTheme theme = new UiTheme(this);
+        theme.images[index] = image;
+        return theme;
+    }
+
+    /**
+     * Returns a theme without image for a state, every other value kept: the state takes the image of
+     * {@link WidgetState#NORMAL} under its fill, or its fill alone.
+     *
+     * @param state The state (never {@code null}).
+     * @return The new theme.
+     * @throws IllegalArgumentException If the state is {@code null}.
+     */
+    public UiTheme withoutImage(WidgetState state)
+    {
+        final int index = indexOf(state);
+        final UiTheme theme = new UiTheme(this);
+        theme.images[index] = null;
         return theme;
     }
 }

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Tests of {@link UiTheme}: the defaults of ADR-0198 decision 12, each {@code with} method returning a new theme with
@@ -83,6 +86,10 @@ final class UiThemeTest
         assertEquals(0xFFFFFFFF, theme.getKnobColor());
         assertEquals(3, theme.getKnobWidth());
         assertEquals(0x40FFFFFF, theme.getSelectionColor());
+        for (final WidgetState state : WidgetState.values())
+        {
+            assertNull(theme.getImage(state));
+        }
     }
 
     /**
@@ -141,5 +148,55 @@ final class UiThemeTest
         assertThrows(IllegalArgumentException.class, () -> theme.withTextColor(null, COLOR));
         assertThrows(IllegalArgumentException.class, () -> theme.withFillColor(null, COLOR));
         assertThrows(IllegalArgumentException.class, () -> theme.withKnobWidth(0));
+    }
+
+    /**
+     * {@code withImage} gives a state its image, kept by the next {@code with} methods, and {@code withoutImage} takes
+     * it away; the theme they are called on does not change; the image of a state has no fallback in the theme.
+     */
+    @Test
+    void testImages()
+    {
+        final NineSlice frame = new NineSlice(new ResourceKey("ui/frame.png"), 1, 2, 3, 4);
+        final NineSlice focused = new NineSlice(new ResourceKey("ui/focused.png"), 0, 0, 0, 0);
+
+        final UiTheme changed = theme.withImage(WidgetState.NORMAL, frame)
+                                     .withImage(WidgetState.FOCUSED, focused)
+                                     .withScale(2);
+
+        assertSame(frame, changed.getImage(WidgetState.NORMAL));
+        assertSame(focused, changed.getImage(WidgetState.FOCUSED));
+        assertNull(changed.getImage(WidgetState.PRESSED));
+        assertNull(changed.getImage(WidgetState.DISABLED));
+        assertNull(theme.getImage(WidgetState.NORMAL));
+        final UiTheme without = changed.withoutImage(WidgetState.FOCUSED);
+        assertNull(without.getImage(WidgetState.FOCUSED));
+        assertSame(frame, without.getImage(WidgetState.NORMAL));
+        assertSame(focused, changed.getImage(WidgetState.FOCUSED));
+        assertEquals(1, frame.left());
+        assertEquals(2, frame.top());
+        assertEquals(3, frame.right());
+        assertEquals(4, frame.bottom());
+        assertEquals(new ResourceKey("ui/frame.png"), frame.key());
+    }
+
+    /**
+     * A {@code null} state or image, a nine-slice without key and a negative border are refused.
+     */
+    @Test
+    void testImagesRefused()
+    {
+        final ResourceKey key = new ResourceKey("ui/frame.png");
+        final NineSlice frame = new NineSlice(key, 1, 1, 1, 1);
+
+        assertThrows(IllegalArgumentException.class, () -> theme.withImage(null, frame));
+        assertThrows(IllegalArgumentException.class, () -> theme.withImage(WidgetState.NORMAL, null));
+        assertThrows(IllegalArgumentException.class, () -> theme.withoutImage(null));
+        assertThrows(IllegalArgumentException.class, () -> theme.getImage(null));
+        assertThrows(IllegalArgumentException.class, () -> new NineSlice(null, 0, 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, -1, 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, 0, -1, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, 0, 0, -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, 0, 0, 0, -1));
     }
 }
