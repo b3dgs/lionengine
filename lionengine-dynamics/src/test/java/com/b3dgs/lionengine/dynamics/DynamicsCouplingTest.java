@@ -151,7 +151,8 @@ final class DynamicsCouplingTest
 
     /**
      * A push on a body that is not dynamic, or whose rigid body was removed, does nothing and does not give way; a
-     * body already moving away faster than the mover gives way without impulse.
+     * body already moving away faster than the mover gives way without impulse; a body moving away slower than the
+     * sleep speed does not give way.
      */
     @Test
     void testPushOfBodies()
@@ -168,6 +169,9 @@ final class DynamicsCouplingTest
         arena.body(crate).setVelocity(-5.0, 0.0);
         assertTrue(seen.push(0, hero, -2.0, 0.5, 0.5));
         assertEquals(-5.0, arena.body(crate).getVelocityX());
+        arena.body(crate).setVelocity(arena.dynamics.getSettings().getSleepSpeed() * 0.5, 0.0);
+        arena.body(crate).setAngularVelocity(0.0);
+        assertFalse(seen.push(0, hero, 2.0, -0.5, 0.5));
         arena.body(crate).setVelocity(0.0, 0.0);
         arena.body(crate).setAngularVelocity(0.0);
         assertFalse(seen.push(0, hero, 2.0, -0.5, 0.5));

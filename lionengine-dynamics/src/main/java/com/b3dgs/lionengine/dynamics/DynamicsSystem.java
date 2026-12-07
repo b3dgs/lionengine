@@ -258,8 +258,9 @@ public final class DynamicsSystem implements GameSystem
      * body applies to it, at the contact, the impulse that brings the speed of its point of contact along the push to
      * the speed of the mover, at most the push force of the settings times the step ({@link
      * DynamicsSettings#setPushForce(double)}), applied at the start of the next step; the mover keeps its velocity if
-     * the body gives way (its point of contact moving away from it along the push) and is stopped otherwise, as by a
-     * static or kinematic body;</li>
+     * the body gives way (its point of contact moving away from it along the push faster than the sleep speed of the
+     * settings, {@link DynamicsSettings#setSleep(double, double, double)}) and is stopped otherwise, as by a static or
+     * kinematic body;</li>
      * <li>an object having a {@link RigidBody}, a {@link Collidable} and a {@link Movable} is refused at the flush with
      * {@link IllegalStateException} (the world is undefined afterwards, ADR-0030), as is one already in the world when
      * attaching.</li>

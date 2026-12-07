@@ -66,7 +66,7 @@ final class PushCratesExampleTest
 
     /**
      * Walking right, the character pushes the crate at its own speed until the crate meets the heavy crate, which does
-     * not move: both crates stop, and so does the character, against the first one.
+     * not move: both crates stop, and so does the character, against the first one, its velocity zero at each step.
      */
     @Test
     void testPushUntilHeavyCrate()
@@ -78,15 +78,21 @@ final class PushCratesExampleTest
         }
         example.setWalkSpeed(WALK);
         boolean pushed = false;
+        int moving = 0;
 
         for (int s = 0; s < 8 * RATE; s++)
         {
             final double before = example.getCrate().getX();
             example.step();
             pushed |= example.getCrate().getX() > before + 0.02 && example.getHeroVelocityX() == WALK;
+            if (s >= 6 * RATE && Double.compare(example.getHeroVelocityX(), 0.0) != 0)
+            {
+                moving++;
+            }
         }
 
         assertTrue(pushed, "Never pushed the crate at walking speed");
+        assertEquals(0, moving, "Steps where the character moved against the held crate");
         assertEquals(PushCratesExample.HEAVY_X - 1.0, example.getCrate().getX(), REST);
         assertEquals(PushCratesExample.HEAVY_X, example.getHeavyCrate().getX(), REST);
         assertEquals(0.0, example.getHeroVelocityX());

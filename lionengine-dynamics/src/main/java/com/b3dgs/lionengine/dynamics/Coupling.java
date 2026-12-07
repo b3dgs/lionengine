@@ -42,8 +42,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * contact, the impulse that brings the speed of the body at that point, along the push, to the speed of the mover,
  * bounded by the push force of the settings times the step, applied at the start of the next step ({@link
  * RigidBody#applyImpulseAt(double, double, double, double)}); the body gives way when its point of contact moves away
- * from the mover, along the push, at the end of the step. Static and kinematic bodies are not pushed and stop the
- * mover.
+ * from the mover, along the push, faster than the sleep speed of the settings at the end of the step (the residual
+ * speed of a body held against another one, of either sign, does not make the mover start and stop at alternate
+ * steps). Static and kinematic bodies are not pushed and stop the mover.
  * </p>
  *
  * <p>
@@ -296,7 +297,7 @@ final class Coupling implements SolidBodies, TraitListener
                 body.applyImpulseAt(impulse * direction, 0.0, pointX, pointY);
             }
         }
-        return away > 0.0;
+        return away > settings.getSleepSpeed();
     }
 
     /**

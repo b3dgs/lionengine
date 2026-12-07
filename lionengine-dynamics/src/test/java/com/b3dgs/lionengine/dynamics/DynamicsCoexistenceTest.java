@@ -78,7 +78,7 @@ final class DynamicsCoexistenceTest
 
     /**
      * A crate too heavy for the push force does not give way: the character is stopped at its side, its velocity set
-     * to zero, and the crate barely moves.
+     * to zero at each step once there, and the crate barely moves.
      */
     @Test
     void testHeavyBodyStopsMover()
@@ -90,9 +90,15 @@ final class DynamicsCoexistenceTest
         final long hero = arena.character(0.0, 0.0);
 
         arena.walk(60, hero, WALK);
+        int moving = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            arena.walk(1, hero, WALK);
+            moving += Double.compare(arena.movable(hero).getVelocityX(), 0.0) == 0 ? 0 : 1;
+        }
 
+        assertEquals(0, moving, "Steps where the character moved against the crate");
         assertEquals(1.5 - CHARACTER_HALF, arena.at(hero).getX(), 1e-3);
-        assertEquals(0.0, arena.movable(hero).getVelocityX());
         assertEquals(2.0, arena.at(crate).getX(), 1e-3);
     }
 
