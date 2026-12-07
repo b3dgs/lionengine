@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 28 areas stand (the table below): 20 *Available*, 6 *In progress*, 2 *Specified*, 0 *Planned*.
+Where the 28 areas stand (the table below): 20 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -43,7 +43,7 @@ Where the 28 areas stand (the table below): 20 *Available*, 6 *In progress*, 2 *
 | [Texture atlas](#texture-atlas) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
-| [Raster effects](#raster-effects) | Specified | 5–6 |
+| [Raster effects](#raster-effects) | In progress | 5–6 |
 | [Depth (2.5D)](#depth-25d) | Specified | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | In progress | after 5 |
@@ -365,15 +365,15 @@ Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same da
 - The same pixels on every renderer, desktop and Android (available for the effects, the lights and the normal maps).
 
 ## Raster effects
-<!-- area-state: Specified | phase: 5–6 -->
+<!-- area-state: In progress | phase: 5–6 -->
 
 [`features/raster-effects.md`](features/raster-effects.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-235`, [ADR-0245](decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md)): 4 batches, none done.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-235`, [ADR-0245](decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md)): 4 batches; in progress since batch 1 (2026-12-07, [ADR-0246](decisions/0246-raster-effects-batch-1-palette-program-and-table-signatures.md)): a game reads its palettes and writes its line programs and line-scroll tables now; drawing with them comes with the next batches.
 
 - The few colors of an image are replaced line by line of the screen, without one more image in memory: tiles take a vertical gradient by bands, and below a line that moves every frame, a water surface, tiles and characters take their underwater colors (specified).
 - Each object has its own palette: the gradient of the tiles leaves the hero alone, and the hero changes color only under the water line (specified).
-- The game writes which set of colors each line uses as a few segments (bands, a split, nothing), every frame, from its camera and its water level, and reads its palettes from small image files (specified).
+- Works now: the game writes which set of colors each line uses as a few segments (bands, a split, nothing), every frame, from its camera and its water level, and reads its palettes from small image files; it fills the shifts of the lines as a wave or as steps travelling down the lines, and the lines of a reflection, with the same values on every platform and nothing allocated per frame.
 - After a chosen layer, the lines of the picture are shifted by a few pixels each, as a wave or as steps travelling down the lines, or show another line for a reflection: the world moves, the heads-up display drawn after it does not (specified).
 - The same pixels on every renderer, desktop and Android, in a split screen too (specified).
 
