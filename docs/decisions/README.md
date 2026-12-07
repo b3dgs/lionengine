@@ -240,6 +240,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0218`](0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) — Generated shared documents: the batch status, the decision index, the open-questions tables, the API index and the traceability matrix generated from one source per entry or per module and checked fresh by `check-docs.py`; identifier ranges reserved per batch in its prompt; parallel batches only with disjoint declared file sets; a merge driver and `scripts/update-branch.py` for the generated regions.
 - [`ADR-0219`](0219-ci-branch-update-of-agent-pull-requests-without-a-stored-token.md) — CI branch update of agent pull requests without a stored token: `update-agent-branches.yml` merges `rewrite/v11` into each conflicting agent pull request with `scripts/update-branch.py` in a read-only job, pushes the merge commit with the workflow token from a job that runs no code of the pull request, and starts `build.yml` with the input `pull_request`, whose `merge` job reads the pull request by number; a real conflict is reported in one comment. Amends ADR-0218 decision 6, step 2.
 - [`ADR-0220`](0220-a-pushed-pushable-is-stopped-by-the-other-movers.md) — A pushed pushable is stopped by the other movers: a pushable that a mover of role `NONE` pushes on X stops against the other non-trigger movers of role `NONE` (their current box once resolved, else at their vertical reference), as against another pushable, and its pusher stops against it; still one level, no chain. Amends ADR-0210 decision 4.
+- [`ADR-0221`](0221-rigid-body-dynamics-module.md) — Rigid-body dynamics in an optional module (owner answers to `OQ-222`): a headless module `dynamics` with a trait `RigidBody` (static, kinematic and dynamic bodies; circles, oriented boxes and convex polygons; mass, rotation, friction, restitution), a sequential-impulse solver with warm starting and sleeping, distance, revolute and weld joints, and rigid bodies beside the kinematic movers. Amends ADR-0210 decision 1.
 
 <!-- generated:end accepted-decisions -->
 
@@ -249,7 +250,7 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 <!-- generated:begin proposed-decisions (do not edit: the sources are docs/decisions/index/NNNN.txt and the Status line of each ADR; run python3 -I scripts/generate-docs.py) -->
 
-- [`ADR-0221`](0221-rigid-body-dynamics-module.md) — Rigid-body dynamics in an optional module (PROPOSED, `OQ-222`): a headless module `dynamics` with a trait `RigidBody` (static, kinematic and dynamic bodies; circles, oriented boxes and convex polygons; mass, rotation, friction, restitution), a sequential-impulse solver with warm starting and sleeping, distance, revolute and weld joints, and rigid bodies beside the kinematic movers. Would amend ADR-0210 decision 1.
+None at the moment.
 
 <!-- generated:end proposed-decisions -->
 
@@ -313,6 +314,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0213`](0213-audio-pan-pitch-positional-sounds-and-low-pass.md) | [`ADR-0027`](0027-audio-policies-formats-latency-and-first-scope.md) decision 8, [`ADR-0033`](0033-media-defaults-module-names-filters-graphics-data-audio.md) (spatial audio line), [`ADR-0070`](0070-audio-javasound-desktop-backend.md) (mono "no pan"), all in part | spatial audio deferred: now pan, pitch, emitters with the listener and a linear range, and a low-pass filter per group |
 | [`ADR-0219`](0219-ci-branch-update-of-agent-pull-requests-without-a-stored-token.md) | [`ADR-0218`](0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) decision 6, step 2 | the token of the CI branch update: the workflow token and a dispatched build instead of a GitHub App token |
 | [`ADR-0220`](0220-a-pushed-pushable-is-stopped-by-the-other-movers.md) | [`ADR-0210`](0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) decision 4 | what stops a pushable pushed by a mover: the other movers of role `NONE` too |
+| [`ADR-0221`](0221-rigid-body-dynamics-module.md) | [`ADR-0210`](0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) decision 1 | the non-goal of a full physics engine: rigid bodies are the optional module `dynamics`, the kinematic collision stays the default |
 
 <!-- generated:end supersession-map -->
 

@@ -91,7 +91,7 @@ Thirty-nine Maven modules (`lionengine-<name>`), plus the Android library module
 | Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
 | Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; libretro shader files |
-| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned) | Objects and behaviors, collision, tile maps, camera, path finding |
+| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned), `dynamics` (planned, optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
 | Resource providers | `resources-file`, `resources-memory`, `resources-archive` | Folders, memory, ZIP archives |
