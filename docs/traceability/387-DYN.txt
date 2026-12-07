@@ -1,5 +1,8 @@
-| REQ-DYN-001 | Should | VALIDATED | ADR-0221 | — | — | no test yet |
-| REQ-DYN-002 | Should | VALIDATED | ADR-0221 | — | — | no test yet |
+| REQ-DYN-001 | Should | VALIDATED | ADR-0221, ADR-0225 | the factory `lionengine:rigid-body` for definition files (`OQ-224`) | `RigidBodyTest` (defaults, circle, box and recentered polygon with their mass and inertia, density and type rules, validation, reset), `DynamicsSettingsTest`, `DynamicsSystemTest` (free fall by semi-implicit Euler, gravity scale, kinematic and static bodies, a body without a shape, the angle normalized to `[0, 360)`, forces, impulses and moments at a point, loads ignored by kinematic and fixed-rotation bodies, damping, layers and masks, tiles, every shape pair, buffers grown by a pile), `DynamicsDeterminismTest`, `DynamicsAllocationTest`, `BoxStackExampleTest` | batch 2 done (2026-12-07) |
+| REQ-DYN-002 | Should | VALIDATED | ADR-0221, ADR-0225 | — | `DynamicsSolverTest` (ten boxes at rest after 10 s at 30, 60 and 120 steps per second, by the reading of ADR-0225; a ball of restitution 0.5 on tiles rebounding to a quarter of its height within 5 % at the three rates; a box on a 30-degree ramp sliding as the closed form below `tan 30°` and holding above), `DynamicsSystemTest`, `BoxStackExampleTest` | batch 2 done (2026-12-07) |
 | REQ-DYN-003 | Should | VALIDATED | ADR-0221 | — | — | no test yet |
 | REQ-DYN-004 | Should | VALIDATED | ADR-0221 | — | — | no test yet |
 | REQ-DYN-005 | Should | VALIDATED | ADR-0221 | — | — | no test yet |
++ REQ-DOC-001 | Tests | `BoxStackExampleTest` (the stack, the bounce and the ramp of `BoxStackExample`, rigid-bodies batch 2, ADR-0225)
++ REQ-RT-006 | Tests | `DynamicsAllocationTest` (a pile of 48 bodies on tiles, under 1 KiB over 200 steps, rigid-bodies batch 2)
++ REQ-DET-001 | Tests | `DynamicsDeterminismTest` (two runs of a pile of boxes, circles and polygons on tiles give the same bits, rigid-bodies batch 2)

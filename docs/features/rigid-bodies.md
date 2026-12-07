@@ -6,8 +6,8 @@
 - Roadmap phase: after Phase 5, optional (a physics puzzle, a stack that topples, a rope bridge, a vehicle; [`../roadmap.md`](../roadmap.md))
 - Affected modules: `physics` (oriented shapes, contact manifolds, mass properties), new optional module `dynamics`, `traits` (a dynamic body seen as a solid object by the kinematic movers), `multiplayer` (the codec of `RigidBody`, late batch), `examples`, `android/` (device test); optional: `showcase`
 - Requirements: `REQ-PHYS-003` (R1), `REQ-DYN-001` (R2), `REQ-DYN-002` (R3), `REQ-DYN-003` (R4), `REQ-DYN-004` (R5), `REQ-DYN-005` (R6); kept: `REQ-PHYS-001`, `REQ-PHYS-002`, `REQ-DET-001`, `REQ-DET-002`, `REQ-RT-006`, `REQ-PERF-001`
-- Applicable ADRs: [`ADR-0001`](../decisions/0001-technical-baseline-and-conventions.md) and [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Java and Android baseline), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees, counter-clockwise from `+X`), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md) (`physics` on `core` only), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (dependencies), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (box, broad phase, layers and masks), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (kinematic collision, its non-goal amended by ADR-0221); [`ADR-0221`](../decisions/0221-rigid-body-dynamics-module.md) (this feature, ACCEPTED), [`ADR-0224`](../decisions/0224-rigid-bodies-batch-1-shapes-mass-and-manifolds.md) (batch 1: shapes, mass properties and manifolds)
-- Open questions involved: `OQ-222` (resolved by ADR-0221), `OQ-223` (the angle range of `RigidBody`, open for batch 2)
+- Applicable ADRs: [`ADR-0001`](../decisions/0001-technical-baseline-and-conventions.md) and [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Java and Android baseline), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees, counter-clockwise from `+X`), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md) (`physics` on `core` only), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (dependencies), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (box, broad phase, layers and masks), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (kinematic collision, its non-goal amended by ADR-0221); [`ADR-0221`](../decisions/0221-rigid-body-dynamics-module.md) (this feature, ACCEPTED), [`ADR-0224`](../decisions/0224-rigid-bodies-batch-1-shapes-mass-and-manifolds.md) (batch 1: shapes, mass properties and manifolds), [`ADR-0225`](../decisions/0225-rigid-bodies-batch-2-dynamic-bodies-and-solver-details.md) (batch 2: the shared convex shape type, the angle range, the details of the bodies and the solver)
+- Open questions involved: `OQ-222` (resolved by ADR-0221), `OQ-223` (the angle range of `RigidBody`, resolved by ADR-0225: `[0, 360)`), `OQ-224` (the batch of the factory `lionengine:rigid-body`, open for batch 5)
 
 ## Objective
 
@@ -32,7 +32,7 @@ All values below are decided by ADR-0221 (the recommended options of `OQ-222`, p
   - type: `STATIC` (never moves, infinite mass), `KINEMATIC` (moved by its velocity set by the game, infinite mass, pushes dynamic bodies), `DYNAMIC` (moved by forces, impulses and contacts); default `DYNAMIC`;
   - shape: a circle (radius), an oriented box (half extents) or a convex polygon of 3 to 8 vertices in counter-clockwise order (refused otherwise), in body coordinates around the center of mass; the shapes are value types of `physics`;
   - density: kg/m² (an area density of a 2D world), default `1.0`; mass and moment of inertia computed from the shape; a dynamic body of zero density is refused;
-  - angle: degrees, counter-clockwise from `+X` (ADR-0013, ADR-0014), normalized to `(-180, 180]` (ADR-0016) at each step; radians only inside the module;
+  - angle: degrees, counter-clockwise from `+X` (ADR-0013, ADR-0014), normalized to `[0, 360)` (ADR-0016) at each step (owner answer to `OQ-223`, [ADR-0225](../decisions/0225-rigid-bodies-batch-2-dynamic-bodies-and-solver-details.md)); radians only inside the module;
   - linear velocity (m/s), angular velocity (degrees/s), linear and angular damping (1/s, default `0`), gravity scale (default `1`), a flag to keep the rotation fixed (a character-like body);
   - friction, default `0.6`, combined as the square root of the product of the two; restitution, default `0`, combined as the maximum of the two;
   - layer and mask with the rule of `Collidable` (each one's mask includes the other one's layer, ADR-0082); a sensor flag (contacts reported, no response);
@@ -114,7 +114,8 @@ Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, deg
 ## State
 
 - Decided on 2026-12-07: the owner's answers to `OQ-222` (the recommended option of each point), ADR-0221 ACCEPTED, `REQ-PHYS-003` and `REQ-DYN-001` to `REQ-DYN-005` created.
-- Batch 1 done on 2026-12-07 (`REQ-PHYS-003`): `OrientedBox`, `ConvexPolygon`, `MassData` and `ContactManifold` in `physics`, their details in [ADR-0224](../decisions/0224-rigid-bodies-batch-1-shapes-mass-and-manifolds.md); no example yet (`BoxStackExample` comes with batch 2). Open for batch 2: `OQ-223`, the angle range of `RigidBody` (`[0, 360)` by ADR-0016 or `(-180, 180]` as written above). Batch 2 comes next.
+- Batch 1 done on 2026-12-07 (`REQ-PHYS-003`): `OrientedBox`, `ConvexPolygon`, `MassData` and `ContactManifold` in `physics`, their details in [ADR-0224](../decisions/0224-rigid-bodies-batch-1-shapes-mass-and-manifolds.md); no example yet (`BoxStackExample` comes with batch 2). Open for batch 2 then: `OQ-223`, the angle range of `RigidBody`.
+- Batch 2 done on 2026-12-07 (`REQ-DYN-001`, `REQ-DYN-002`): module `dynamics` with `RigidBody`, `BodyType`, `DynamicsSystem` (slot `3500`) and `DynamicsSettings`, the step and its solver, the solid tiles as static boxes, and `ConvexShape`, the common type of the boxes and polygons of `physics`; example `BoxStackExample`; details in [ADR-0225](../decisions/0225-rigid-bodies-batch-2-dynamic-bodies-and-solver-details.md), which resolves `OQ-223` (`[0, 360)`, the owner's answer) and records the reading of the stack test (a sink of the slop per contact) with the measured values. Opened: `OQ-224`, the batch of the factory `lionengine:rigid-body` (assumed batch 5). Batches 3 and 4 come next.
 
 ## Acceptance criteria
 
@@ -133,6 +134,6 @@ phase: after 5
 modules: `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase`
 requirements: REQ-PHYS-003, REQ-DYN-*
 batches: 6
-done: 1
-remaining: 2 to 6 (6, the showcase, optional)
+done: 2
+remaining: 3 to 6 (6, the showcase, optional)
 -->

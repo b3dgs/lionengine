@@ -1,0 +1,64 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.dynamics;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.BoxListQuery;
+
+/**
+ * Tests that the steps of the dynamics system allocate nothing in steady state (REQ-DYN-002, ADR-0221).
+ */
+final class DynamicsAllocationTest
+{
+    /** Measured steps. */
+    private static final int STEPS = 200;
+    /** Allocation tolerance, in bytes, over every measured step. */
+    private static final long ALLOCATION_TOLERANCE = 1024L;
+
+    /**
+     * Steps of a pile of boxes, circles and polygons on tiles, its buffers grown by a warm-up second, allocate
+     * nothing, measured in steady state by {@link AllocationMeasure}.
+     */
+    @Test
+    void testSteadyStateAllocatesNothing()
+    {
+        final Scene scene = new Scene();
+        scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, -0.5, 30.0, 1.0),
+                                                    new Box(-6.0, 2.0, 1.0, 4.0),
+                                                    new Box(6.0, 2.0, 1.0, 4.0)));
+        final long[] ids = Pile.create(scene);
+        scene.world.flush();
+        scene.run(60, 1.0 / 60.0);
+        final RigidBody pushed = scene.body(ids[0]);
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int s = 0; s < STEPS; s++)
+            {
+                pushed.applyForce(1.0, 0.0);
+                scene.run(1, 1.0 / 60.0);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+}

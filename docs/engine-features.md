@@ -361,15 +361,15 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 
 [`features/rigid-bodies.md`](features/rigid-bodies.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first done (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, the first two done (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
 
-- Turned boxes and convex polygons of up to 8 corners, their mass, center of mass and moment of inertia, and the contact points of any two circles, boxes or polygons, without a world (available in `physics`: `OrientedBox`, `ConvexPolygon`, `MassData`, `ContactManifold`; the bodies that use them come next).
+- Turned boxes and convex polygons of up to 8 corners, their mass, center of mass and moment of inertia, and the contact points of any two circles, boxes or polygons, without a world (available in `physics`: `OrientedBox`, `ConvexPolygon`, their common type `ConvexShape`, `MassData`, `ContactManifold`).
 
-- Bodies with a mass that turn, fall, slide with friction and bounce: circles, boxes and convex shapes, static, moved by the game or moved by the forces, impulses and contacts (specified).
-- Stacks that come to rest or topple, balls that roll down a slope, crates that slide on ice and stop on sand; bodies at rest sleep and cost nothing (specified).
+- Bodies with a mass that turn, fall, slide with friction and bounce: circles, boxes and convex shapes, static, moved by the game or moved by the forces, impulses and contacts, standing on the solid tiles of the level; a stack of ten boxes comes to rest at 30, 60 or 120 updates per second, a ball bounces back to the height its bounciness gives, a crate slides down a slope only when the friction is low enough; the same result for the same inputs on one machine, and no memory churn while it runs (available in `dynamics`: `RigidBody`, `DynamicsSystem`; example `BoxStackExample`).
+- Bodies at rest sleep and cost nothing (specified).
 - Joints: ropes and springs, hinges with limits and motors (a swinging lamp, a wheel, a rope bridge), welded bodies (specified).
 - Beside the kinematic characters: they stand on the bodies and push them, and the bodies meet the solid tiles, walls and moving platforms (specified).
-- Fast bodies flagged as bullets do not cross walls; sensors report what enters them; the same result for the same inputs on one machine, not bit for bit between desktop and Android (specified).
+- Fast bodies flagged as bullets do not cross walls; sensors report what enters them; not bit for bit the same between desktop and Android (specified).
 
 ## Debug overlay
 <!-- area-state: Available | phase: 5–6 -->
