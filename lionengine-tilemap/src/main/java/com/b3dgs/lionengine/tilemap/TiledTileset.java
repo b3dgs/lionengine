@@ -42,9 +42,11 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * tileset, of type {@code string} or {@code file}, names its auto-tiling rules file, relative to the file of the
  * tileset like the image (ADR-0032, ADR-0089). The optional array {@code tiles} gives per-tile data: each entry an
  * object with its {@code id}, required, below {@code tilecount} and given once, and its custom properties; the
- * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"} or
- * {@code "one-way"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). Other fields and properties are
- * ignored; for a property given twice, the first one is read.
+ * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"},
+ * {@code "one-way"} or {@code "slope"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). A slope tile
+ * has the properties {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of
+ * its surface at its left and right edges in {@code [0, 1]} (REQ-MAP-014, ADR-0229, ADR-0240); on another tile they
+ * are ignored. Other fields and properties are ignored; for a property given twice, the first one is read.
  * </p>
  */
 final class TiledTileset
@@ -95,6 +97,16 @@ final class TiledTileset
     private static final String COLLISION_SOLID = "solid";
     /** Value of a one-way platform tile. */
     private static final String COLLISION_ONE_WAY = "one-way";
+    /** Value of a slope tile. */
+    private static final String COLLISION_SLOPE = "slope";
+    /** Property of the height of a slope at the left edge of its tile. */
+    private static final String SLOPE_LEFT = "slope-left";
+    /** Property of the height of a slope at the right edge of its tile. */
+    private static final String SLOPE_RIGHT = "slope-right";
+    /** Property type of a decimal number. */
+    private static final String TYPE_FLOAT = "float";
+    /** Property type of an integer. */
+    private static final String TYPE_INT = "int";
     /** The array of the frames of an animated tile. */
     private static final String ANIMATION = "animation";
     /** The tile of a frame. */
@@ -120,6 +132,8 @@ final class TiledTileset
     private final ResourceKey rulesKey;
     /** The collision of each tile, indexed by tile. */
     private final TileCollision[] collisions;
+    /** The left then the right height of each slope tile, at {@code 2 * tile} and {@code 2 * tile + 1}. */
+    private final double[] slopes;
     /** The animation of each tile, indexed by tile, {@code null} for a tile without animation. */
     private final Animation[] animations;
 
@@ -150,8 +164,9 @@ final class TiledTileset
                              readNotNegative(configuration, SPACING));
         rulesKey = readAutoTile(id, configuration);
         collisions = new TileCollision[tileCount];
+        slopes = new double[2 * tileCount];
         animations = new Animation[tileCount];
-        readTiles(configuration, collisions, animations);
+        readTiles(configuration, collisions, slopes, animations);
     }
 
     /**
@@ -249,14 +264,19 @@ final class TiledTileset
     }
 
     /**
-     * Reads the collision and the animation of the tiles from the optional array {@code tiles}.
+     * Reads the collision, the slope heights and the animation of the tiles from the optional array {@code tiles}.
      *
      * @param configuration The tileset object.
      * @param collisions The collision of each tile, indexed by tile, filled.
+     * @param slopes The left then the right height of each slope tile, at {@code 2 * tile} and {@code 2 * tile + 1},
+     *            filled for the slope tiles.
      * @param animations The animation of each tile, indexed by tile, filled; {@code null} for a tile without one.
      * @throws DefinitionException If the array or an entry is not valid.
      */
-    private static void readTiles(Configuration configuration, TileCollision[] collisions, Animation[] animations)
+    private static void readTiles(Configuration configuration,
+                                  TileCollision[] collisions,
+                                  double[] slopes,
+                                  Animation[] animations)
     {
         Arrays.fill(collisions, TileCollision.EMPTY);
         final JsonArray tiles = configuration.getArray(TILES, null);
@@ -269,6 +289,11 @@ final class TiledTileset
                 final Configuration tile = new Configuration(tiles.get(i).asObject());
                 final int id = readTileId(tile, seen);
                 collisions[id] = readCollision(tile);
+                if (collisions[id] == TileCollision.SLOPE)
+                {
+                    slopes[2 * id] = readSlopeHeight(tile, SLOPE_LEFT);
+                    slopes[2 * id + 1] = readSlopeHeight(tile, SLOPE_RIGHT);
+                }
                 animations[id] = readAnimation(tile, collisions.length);
             }
         }
@@ -348,7 +373,7 @@ final class TiledTileset
      * @param tile The tile entry.
      * @return The collision, {@link TileCollision#EMPTY} without {@code collision} property.
      * @throws DefinitionException If the properties are not an array of objects, or the property is not a string
-     *             {@code "empty"}, {@code "solid"} or {@code "one-way"}.
+     *             {@code "empty"}, {@code "solid"}, {@code "one-way"} or {@code "slope"}.
      */
     private static TileCollision readCollision(Configuration tile)
     {
@@ -372,15 +397,48 @@ final class TiledTileset
         {
             collision = TileCollision.ONE_WAY;
         }
+        else if (COLLISION_SLOPE.equals(value))
+        {
+            collision = TileCollision.SLOPE;
+        }
         else if (COLLISION_EMPTY.equals(value))
         {
             collision = TileCollision.EMPTY;
         }
         else
         {
-            throw property.createError(PROPERTY_VALUE, "Collision neither empty, solid nor one-way: " + value);
+            throw property.createError(PROPERTY_VALUE, "Collision neither empty, solid, one-way nor slope: " + value);
         }
         return collision;
+    }
+
+    /**
+     * Reads a height of a slope tile: a required property of type {@code float} or {@code int} in {@code [0, 1]}.
+     *
+     * @param tile The tile entry, whose property {@code collision} is {@code "slope"}.
+     * @param name The name of the property, {@code slope-left} or {@code slope-right}.
+     * @return The height, a fraction of the side of a cell.
+     * @throws DefinitionException If the property is missing, of another type, not a number or outside
+     *             {@code [0, 1]}.
+     */
+    private static double readSlopeHeight(Configuration tile, String name)
+    {
+        final Configuration property = findProperty(tile.getArray(PROPERTIES, null), name);
+        if (property == null)
+        {
+            throw tile.createError(PROPERTIES, "Slope tile without its property " + name);
+        }
+        final String type = property.getString(PROPERTY_TYPE, TYPE_STRING);
+        if (!TYPE_FLOAT.equals(type) && !TYPE_INT.equals(type))
+        {
+            throw property.createError(PROPERTY_TYPE, "Property " + name + " neither a float nor an int: " + type);
+        }
+        final double height = property.getDouble(PROPERTY_VALUE);
+        if (height < 0.0 || height > 1.0)
+        {
+            throw property.createError(PROPERTY_VALUE, "Slope height not in [0, 1]: " + height);
+        }
+        return height;
     }
 
     /**
@@ -488,8 +546,8 @@ final class TiledTileset
     }
 
     /**
-     * Sets the collision of the solid and one-way tiles on the tileset of the loaded map; the other tiles stay
-     * {@link TileCollision#EMPTY}.
+     * Sets the collision of the solid, one-way and slope tiles on the tileset of the loaded map, a slope with its
+     * heights; the other tiles stay {@link TileCollision#EMPTY}.
      *
      * @param target The tileset of the map, at least as many tiles as this tileset.
      */
@@ -497,7 +555,11 @@ final class TiledTileset
     {
         for (int tile = 0; tile < collisions.length; tile++)
         {
-            if (collisions[tile] != TileCollision.EMPTY)
+            if (collisions[tile] == TileCollision.SLOPE)
+            {
+                target.setSlope(tile, slopes[2 * tile], slopes[2 * tile + 1]);
+            }
+            else if (collisions[tile] != TileCollision.EMPTY)
             {
                 target.setCollision(tile, collisions[tile]);
             }
