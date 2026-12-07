@@ -54,8 +54,8 @@ final class TileMapLoadExampleTest
         {"type": "tileset", "image": "../images/ground.png", "imagewidth": 32, "imageheight": 16,
          "tilewidth": 16, "tileheight": 16, "columns": 2, "tilecount": 2}
         """;
-    /** A map whose first tile is flipped horizontally (bit 31). */
-    private static final String FLIPPED = LEVEL.replace("1, 1, 1, 1, 0", "2147483649, 1, 1, 1, 0");
+    /** A map whose first tile has the hexagonal rotation flag (bit 28), outside the subset. */
+    private static final String HEXAGONAL = LEVEL.replace("1, 1, 1, 1, 0", "268435457, 1, 1, 1, 0");
 
     /**
      * Creates the test.
@@ -83,7 +83,7 @@ final class TileMapLoadExampleTest
 
     /**
      * The level is read with its rows flipped, its tileset from the {@code .tsj} file, and renders its 13 tiles; the
-     * flipped map is reported with its file, line, column and path.
+     * hexagonal map is reported with its file, line, column and path.
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -94,7 +94,7 @@ final class TileMapLoadExampleTest
         write(memory, TileMapLoadExample.TILESET_IMAGE, PngWriter.rgba(32, 16, new int[32 * 16]).write());
         write(memory, TileMapLoadExample.TILESET, TILESET.getBytes(StandardCharsets.UTF_8));
         write(memory, TileMapLoadExample.LEVEL, LEVEL.getBytes(StandardCharsets.UTF_8));
-        write(memory, TileMapLoadExample.FLIPPED, FLIPPED.getBytes(StandardCharsets.UTF_8));
+        write(memory, TileMapLoadExample.HEXAGONAL, HEXAGONAL.getBytes(StandardCharsets.UTF_8));
 
         final TileMapLoadExample.Result result = TileMapLoadExample.run(new Resources(memory), new RecordingBackend());
 
@@ -105,7 +105,7 @@ final class TileMapLoadExampleTest
         assertEquals(TileMap.EMPTY, result.hole());
         assertEquals(1, result.platform());
         assertEquals(9 + 4, result.commands());
-        assertEquals("Flip and rotation flags are not supported: gid 2147483649 at cell 30 (maps/flipped.tmj:8:24, "
+        assertEquals("Hexagonal rotation flag is not supported: gid 268435457 at cell 30 (maps/hexagonal.tmj:8:24, "
                      + "$.layers[0].data[30], data)",
                      result.error().getMessage());
     }

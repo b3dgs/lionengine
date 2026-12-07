@@ -61,7 +61,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`tile-map-extensions.md`](tile-map-extensions.md): 1 to 7 (7, the showcase, optional); next: batch 1 (flipped and rotated tiles)
+- [`tile-map-extensions.md`](tile-map-extensions.md): 2 to 7 (7, the showcase, optional); next: batch 2 (animated tiles)
 
 <!-- generated:end next-batch -->
 
@@ -109,7 +109,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 2 (2026-12-07, ADR-0215) | none |
-| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | none | 1 to 7 (7, the showcase, optional); next: batch 1 (flipped and rotated tiles) |
+| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | 1 | 2 to 7 (7, the showcase, optional); next: batch 2 (animated tiles) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
 
 <!-- generated:end batch-status -->

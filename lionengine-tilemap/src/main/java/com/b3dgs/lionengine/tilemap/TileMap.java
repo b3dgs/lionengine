@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
- * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, ADR-0009, ADR-0028, ADR-0086, ADR-0087,
- * ADR-0089, ADR-0090).
+ * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, ADR-0009, ADR-0028,
+ * ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0230).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -42,17 +42,29 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * The cells are stored in one flat {@code int[]}, row by row from the bottom row: the cell {@code (tx, ty)} is at
- * index {@code ty * width + tx}, 4 bytes per cell (about 4 MB for 1000 &times; 1000 cells, ADR-0028).
- * {@link #get(int, int)}, {@link #set(int, int, int)} and {@link #clear(int, int)} check the coordinates, throw an
- * {@link IndexOutOfBoundsException} outside the map and allocate nothing otherwise.
+ * index {@code ty * width + tx}, 4 bytes per cell holding its tile and its orientation (about 4 MB for 1000 &times;
+ * 1000 cells, ADR-0028, ADR-0230). {@link #get(int, int)}, {@link #getOrientation(int, int)},
+ * {@link #set(int, int, int)}, {@link #set(int, int, int, int)} and {@link #clear(int, int)} check the coordinates,
+ * throw an {@link IndexOutOfBoundsException} outside the map and allocate nothing otherwise.
+ * </p>
+ *
+ * <p>
+ * Orientation (REQ-MAP-012, ADR-0229, ADR-0230): each non-empty cell draws its tile in one of the eight orientations of
+ * {@link TileOrientation}, upright ({@link TileOrientation#NONE}) by default; an empty cell has none.
+ * {@link #set(int, int, int, int)} places a tile with an orientation, {@link #set(int, int, int)} places it upright.
+ * The orientation changes the drawing of the cell only: {@link #get(int, int)} returns the tile, and the collision and
+ * the auto-tiling rules see the tile as placed. An orientation with {@link TileOrientation#FLIP_DIAGONAL} needs square
+ * tiles. A tileset has at most {@link #MAX_TILES} tiles, the orientation being stored above the tile in its cell.
  * </p>
  *
  * <p>
  * Static and dynamic content (REQ-MAP-002): the cells as built or loaded are the static content of the map; the
- * changes made at runtime by {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)} are
- * its dynamic content, written into the same cells. Every change is seen by the next rendering and reported at once to
- * the {@link TileChangedListener} of the map, if any ({@link #setTileChangedListener(TileChangedListener)}), with the
- * cell, the old and the new tile; a call that leaves a tile as it was reports nothing.
+ * changes made at runtime by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)}
+ * and {@link #destroy(int, int)} are its dynamic content, written into the same cells. Every change is seen by the next
+ * rendering and reported at once to the {@link TileChangedListener} of the map, if any
+ * ({@link #setTileChangedListener(TileChangedListener)}), with the cell, the old and the new tile; a change of the
+ * orientation alone is reported with the same old and new tile, and a call that leaves the tile and the orientation as
+ * they were reports nothing.
  * </p>
  *
  * <p>
@@ -60,29 +72,31 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * neighbors among the 8 with the {@link AutoTileRules} of the tileset ({@link Tileset#getAutoTileRules()}), in a fixed
  * order: north, then clockwise. The neighbors of a cell are a mask, bit {@code 0} north then clockwise, a bit set for
  * each neighbor that is not empty or is outside the map; the first rule that matches gives the new tile of the cell,
- * otherwise it is unchanged. The re-evaluation stops at the 8 neighbors: a neighbor update never empties a cell, so it
- * changes no other mask.
+ * otherwise it is unchanged. A neighbor takes the tile of its rule upright, since the rules describe upright tiles. The
+ * re-evaluation stops at the 8 neighbors: a neighbor update never empties a cell, so it changes no other mask.
  * </p>
  *
  * <p>
  * Rendering ({@link #render(CommandBuffer, int, int, int, int)}, ADR-0087) adds one command per non-empty tile that
- * intersects a visible rectangle of the map, plus {@link #getRenderMargin()} tiles on each side (one by default),
- * at the layer {@link #getLayer()} ({@code 0} by default). The rectangle is given in map pixels: pixels of the logical
- * frame from the bottom-left corner of the map, Y up, {@code (0, 0)} the bottom-left corner of the cell
- * {@code (0, 0)}. Its bottom-left corner is drawn at the bottom-left of the current viewport of the command buffer, so
- * the cell {@code (tx, ty)} is drawn with its top-left corner at {@code (tx * tileWidth - x,
- * y + height - (ty + 1) * tileHeight)} relative to the viewport, Y down (ADR-0029: the Y flip). Rendering reads the
- * cells and never changes the map; it visits only the cells of the range, so its cost depends on the rectangle and
- * the margin, never on the size of the map, and it allocates nothing once the command buffer fits the frame
- * (ADR-0019). A map whose views show many tiles can be drawn by cached chunks instead, one command per chunk:
- * {@link TileMapChunks} (ADR-0158).
+ * intersects a visible rectangle of the map, plus {@link #getRenderMargin()} tiles on each side (one by default), at
+ * the layer {@link #getLayer()} ({@code 0} by default). The rectangle is given in map pixels: pixels of the logical
+ * frame from the bottom-left corner of the map, Y up, {@code (0, 0)} the bottom-left corner of the cell {@code (0, 0)}.
+ * Its bottom-left corner is drawn at the bottom-left of the current viewport of the command buffer, so the cell
+ * {@code (tx, ty)} is drawn with its top-left corner at
+ * {@code (tx * tileWidth - x, y + height - (ty + 1) * tileHeight)} relative to the viewport, Y down (ADR-0029: the Y
+ * flip); an oriented cell is drawn turned about the center of that rectangle, at the same place. Rendering reads the
+ * cells and never changes the map; it visits only the cells of the range, so its cost depends on the rectangle and the
+ * margin, never on the size of the map, and it allocates nothing once the command buffer fits the frame (ADR-0019). A
+ * map whose views show many tiles can be drawn by cached chunks instead, one command per chunk: {@link TileMapChunks}
+ * (ADR-0158).
  * </p>
  *
  * <p>
  * Normal map (REQ-SPRITE-017, ADR-0209, ADR-0223): {@link #setNormalMap(Image)} gives the map the normals of its
  * tileset, an image of the size of the tileset image, so that a lighting stage lights the tiles by their direction;
- * every tile entry then carries it, and {@link TileMapChunks} bakes a normal chunk beside each chunk. The map never
- * releases it: it stays owned by its acquirer, which keeps it alive while the map is drawn.
+ * every tile entry then carries it, turned with the entry of an oriented cell, and {@link TileMapChunks} bakes a normal
+ * chunk beside each chunk, its normals turned with the cells. The map never releases it: it stays owned by its
+ * acquirer, which keeps it alive while the map is drawn.
  * </p>
  *
  * <p>
@@ -96,8 +110,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * centered on {@code (originX + (tx + 0.5) * tileSize, originY + (ty + 0.5) * tileSize)} of side {@code tileSize}.
  * {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and each row
  * from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query reads
- * the cells, every change by {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)}
- * changes the collision at once, for the next query. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
+ * the cells, every change by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)}
+ * and {@link #destroy(int, int)} changes the collision at once, for the next query; the orientation of a cell does not
+ * change its collision. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
  * tile has the property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
  * the same rules; {@code map::queryPlatforms} is the shape query of the platforms of the collision system.
  * </p>
@@ -128,6 +143,11 @@ public final class TileMap implements ShapeQuery
     public static final int DEFAULT_RENDER_MARGIN = 1;
     /** Default size of a tile in the world, in meters: 1 m per tile (ADR-0014, ADR-0028). */
     public static final double DEFAULT_TILE_SIZE = 1.0;
+    /**
+     * Largest number of tiles of a tileset: {@code 2^28}, the tiles fitting the low bits of a cell under its
+     * orientation (ADR-0230).
+     */
+    public static final int MAX_TILES = 0x1000_0000;
 
     /** Error message of a closed map, shared with its tileset. */
     static final String ERROR_CLOSED = "Tile map closed";
@@ -162,7 +182,10 @@ public final class TileMap implements ShapeQuery
     private final int tileHeight;
     /** Number of tiles of the tileset. */
     private final int tileCount;
-    /** Cells, row by row from the bottom row, {@link #EMPTY} or a tile. */
+    /**
+     * Cells, row by row from the bottom row: {@link #EMPTY}, or a tile in bits {@code 0} to {@code 27} with its
+     * orientation in bits {@code 28} to {@code 30}, so a non-empty cell is never negative.
+     */
     private final int[] cells;
     /** The tileset, holding the map's handle on the sheet group. */
     private final Tileset tileset;
@@ -195,8 +218,9 @@ public final class TileMap implements ShapeQuery
      * @param tileset The id of the tileset sheet in the group (never {@code null}).
      * @param width The width in tiles (positive).
      * @param height The height in tiles (positive).
-     * @throws IllegalArgumentException If an argument is {@code null}, a size is not positive, or
-     *             {@code width * height} exceeds {@link Integer#MAX_VALUE}, the largest number of cells of one map.
+     * @throws IllegalArgumentException If an argument is {@code null}, a size is not positive,
+     *             {@code width * height} exceeds {@link Integer#MAX_VALUE}, the largest number of cells of one map, or
+     *             the tileset has more than {@link #MAX_TILES} tiles; no handle is acquired then.
      * @throws IllegalStateException If the tileset is not in the group, if the group handle is released, or if called
      *             on another thread than the owner of the image cache; no handle is acquired then.
      */
@@ -211,6 +235,7 @@ public final class TileMap implements ShapeQuery
         {
             throw new IllegalStateException("Tileset not in the sheet group: " + tileset);
         }
+        TileCells.checkTileCount(group.get(tileset).getCellCount());
         this.width = width;
         this.height = height;
         cells = new int[width * height];
@@ -252,36 +277,6 @@ public final class TileMap implements ShapeQuery
         {
             throw new IllegalArgumentException(name + " not positive: " + value);
         }
-    }
-
-    /**
-     * Returns the first tile of a range that intersects a span of pixels, widened by a margin and clamped to the map.
-     * The returned value is above the last one of {@link #lastTile(int, int, int, int, int)} when no tile intersects.
-     *
-     * @param start The first pixel of the span, in map pixels (any value).
-     * @param tileSize The size of a tile in pixels (positive).
-     * @param margin The number of tiles added before the span (at least {@code 0}).
-     * @return The first tile of the range, at least {@code 0}.
-     */
-    static long firstTile(int start, int tileSize, int margin)
-    {
-        return Math.max(0L, Math.floorDiv((long) start, (long) tileSize) - margin);
-    }
-
-    /**
-     * Returns the last tile of a range that intersects a span of pixels, widened by a margin and clamped to the map.
-     *
-     * @param start The first pixel of the span, in map pixels (any value).
-     * @param length The length of the span in pixels (positive).
-     * @param tileSize The size of a tile in pixels (positive).
-     * @param margin The number of tiles added after the span (at least {@code 0}).
-     * @param count The number of tiles of the map along the span (positive).
-     * @return The last tile of the range, at most {@code count - 1}; below {@code 0} when no tile intersects.
-     */
-    static long lastTile(int start, int length, int tileSize, int margin, int count)
-    {
-        final long last = Math.floorDiv((long) start + length - 1L, (long) tileSize) + margin;
-        return Math.min(count - 1L, last);
     }
 
     /**
@@ -364,7 +359,7 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Returns the tile of a cell. Allocates nothing.
+     * Returns the tile of a cell, whatever its orientation. Allocates nothing.
      *
      * @param tx The horizontal tile coordinate, from {@code 0} on the left.
      * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
@@ -375,7 +370,23 @@ public final class TileMap implements ShapeQuery
     public int get(int tx, int ty)
     {
         checkOpen();
-        return cells[index(tx, ty)];
+        return TileCells.tileOf(cells[index(tx, ty)]);
+    }
+
+    /**
+     * Returns the orientation of the tile of a cell (REQ-MAP-012). Allocates nothing.
+     *
+     * @param tx The horizontal tile coordinate, from {@code 0} on the left.
+     * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
+     * @return The orientation, one of {@link TileOrientation}, {@link TileOrientation#NONE} for an empty cell.
+     * @throws IndexOutOfBoundsException If the cell is outside the map.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public int getOrientation(int tx, int ty)
+    {
+        checkOpen();
+        return TileCells.orientationOf(cells[index(tx, ty)]);
     }
 
     /**
@@ -389,11 +400,13 @@ public final class TileMap implements ShapeQuery
      */
     public boolean isEmpty(int tx, int ty)
     {
-        return get(tx, ty) == EMPTY;
+        checkOpen();
+        return cells[index(tx, ty)] == EMPTY;
     }
 
     /**
-     * Sets the tile of a cell, in the update phase. Allocates nothing.
+     * Sets the tile of a cell upright, in the update phase: like {@link #set(int, int, int, int)} with
+     * {@link TileOrientation#NONE}, so a cell holding the same tile turned is changed. Allocates nothing.
      *
      * @param tx The horizontal tile coordinate, from {@code 0} on the left.
      * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
@@ -407,9 +420,37 @@ public final class TileMap implements ShapeQuery
      */
     public void set(int tx, int ty, int tile)
     {
+        set(tx, ty, tile, TileOrientation.NONE);
+    }
+
+    /**
+     * Sets the tile of a cell and its orientation, in the update phase (REQ-MAP-012, ADR-0229). A change of the
+     * orientation alone is a change of the cell: its chunk is baked again and the tile-changed listener receives the
+     * same old and new tile; a call that leaves the tile and the orientation as they were reports nothing. The
+     * arguments are checked in order: the cell, the tile, the orientation. Allocates nothing.
+     *
+     * @param tx The horizontal tile coordinate, from {@code 0} on the left.
+     * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
+     * @param tile The tile, from {@code 0} to {@link Tileset#getTileCount()} minus {@code 1}, or {@link #EMPTY}, which
+     *            empties the cell like {@link #clear(int, int)}.
+     * @param orientation The orientation of the tile, one of {@link TileOrientation} ({@code 0} to {@code 7});
+     *            {@link TileOrientation#NONE} with {@link #EMPTY}.
+     * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
+     * @throws IllegalArgumentException If the tile is neither {@link #EMPTY} nor a tile of the tileset, the orientation
+     *             is outside {@code [0, 7]}, an orientation other than {@link TileOrientation#NONE} is given with
+     *             {@link #EMPTY}, or an orientation with {@link TileOrientation#FLIP_DIAGONAL} is given on a map whose
+     *             tiles are not square; nothing is changed.
+     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     *             changed.
+     * @since 11.0.0
+     */
+    public void set(int tx, int ty, int tile, int orientation)
+    {
         checkChange();
         final int index = index(tx, ty);
-        change(listener, tx, ty, index, checkTile(tile));
+        TileCells.checkTile(tile, tileCount);
+        TileCells.checkOrientation(tile, orientation, tileWidth, tileHeight);
+        change(listener, tx, ty, index, TileCells.cellOf(tile, orientation));
     }
 
     /**
@@ -465,7 +506,8 @@ public final class TileMap implements ShapeQuery
 
     /**
      * Sets the listener of the changes of the cells, called synchronously on each real change by
-     * {@link #set(int, int, int)}, {@link #clear(int, int)} and {@link #destroy(int, int)} (REQ-MAP-007, ADR-0018).
+     * {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)} and
+     * {@link #destroy(int, int)} (REQ-MAP-007, ADR-0018), a change of the orientation alone included.
      * One listener per map; a new one replaces the previous one. Set during a notification, it receives the
      * notifications from the next change of the map on.
      *
@@ -591,6 +633,18 @@ public final class TileMap implements ShapeQuery
      * never changes it; the cost depends on the rectangle and the margin only; allocates nothing unless the buffer
      * grows (ADR-0019).
      *
+     * <p>
+     * An upright cell keeps the default pivot, scale and rotation of the buffer. An oriented cell (REQ-MAP-012,
+     * ADR-0230) is turned about the center of its tile: its pivot is the center of the source rectangle, its position
+     * the center of the cell on screen, and its scale and rotation, scaled first, then rotated counter-clockwise on
+     * screen, are by orientation: {@link TileOrientation#FLIP_HORIZONTAL} {@code (-1, 1)}, {@code 0} degrees;
+     * {@link TileOrientation#FLIP_VERTICAL} {@code (1, -1)}, {@code 0}; {@link TileOrientation#ROTATE_180}
+     * {@code (-1, -1)}, {@code 0}; {@link TileOrientation#FLIP_DIAGONAL} {@code (-1, 1)}, {@code 90};
+     * {@link TileOrientation#ROTATE_270} {@code (1, 1)}, {@code 270}; {@link TileOrientation#ROTATE_90}
+     * {@code (1, 1)}, {@code 90}; all three flips {@code (-1, 1)}, {@code 270}. The backend turns the normals of the
+     * entry with it (ADR-0223).
+     * </p>
+     *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param x The left edge of the visible rectangle, in map pixels from the left edge of the map (any value).
      * @param y The bottom edge of the visible rectangle, in map pixels from the bottom edge of the map, Y up (any
@@ -607,10 +661,10 @@ public final class TileMap implements ShapeQuery
         checkNotNull(commands, "Commands");
         checkPositive(width, "Render width");
         checkPositive(height, "Render height");
-        final int firstColumn = (int) firstTile(x, tileWidth, renderMargin);
-        final long lastColumn = lastTile(x, width, tileWidth, renderMargin, this.width);
-        final int firstRow = (int) firstTile(y, tileHeight, renderMargin);
-        final long lastRow = lastTile(y, height, tileHeight, renderMargin, this.height);
+        final int firstColumn = (int) TileCells.firstTile(x, tileWidth, renderMargin);
+        final long lastColumn = TileCells.lastTile(x, width, tileWidth, renderMargin, this.width);
+        final int firstRow = (int) TileCells.firstTile(y, tileHeight, renderMargin);
+        final long lastRow = TileCells.lastTile(y, height, tileHeight, renderMargin, this.height);
         if (firstColumn <= lastColumn && firstRow <= lastRow)
         {
             final long top = (long) y + height;
@@ -938,15 +992,15 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Tells whether the tile of a cell has a collision property.
+     * Tells whether the tile of a cell has a collision property, whatever its orientation.
      *
-     * @param tile The tile of the cell, or {@link #EMPTY}.
+     * @param cell The value of the cell.
      * @param collision The collision property.
      * @return {@code true} if the cell is not empty and its tile has the property.
      */
-    private boolean has(int tile, TileCollision collision)
+    private boolean has(int cell, TileCollision collision)
     {
-        return tile != EMPTY && tileset.getCollisionUnchecked(tile) == collision;
+        return cell != EMPTY && tileset.getCollisionUnchecked(cell & TileCells.TILE_MASK) == collision;
     }
 
     /**
@@ -975,7 +1029,7 @@ public final class TileMap implements ShapeQuery
 
     /**
      * Re-evaluates a neighbor of a destroyed cell: a non-empty cell inside the map takes the tile of the first rule
-     * that matches its neighbors, if any.
+     * that matches its neighbors, if any, upright.
      *
      * @param current The listener of the destroy, {@code null} if none.
      * @param rules The auto-tiling rules of the destroy.
@@ -995,20 +1049,20 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Changes a cell and notifies the listener if the tile differs.
+     * Changes a cell and notifies the listener if the tile or the orientation differs.
      *
      * @param current The listener to notify, {@code null} if none.
      * @param tx The horizontal tile coordinate.
      * @param ty The vertical tile coordinate.
      * @param index The index of the cell.
-     * @param tile The new tile, checked.
+     * @param cell The new value of the cell, checked: an upright tile is its own value.
      */
-    private void change(TileChangedListener current, int tx, int ty, int index, int tile)
+    private void change(TileChangedListener current, int tx, int ty, int index, int cell)
     {
         final int old = cells[index];
-        if (old != tile)
+        if (old != cell)
         {
-            cells[index] = tile;
+            cells[index] = cell;
             if (chunks != null)
             {
                 chunks.invalidate(tx, ty);
@@ -1018,7 +1072,7 @@ public final class TileMap implements ShapeQuery
                 dispatching = true;
                 try
                 {
-                    current.onTileChanged(tx, ty, old, tile);
+                    current.onTileChanged(tx, ty, TileCells.tileOf(old), TileCells.tileOf(cell));
                 }
                 finally
                 {
@@ -1046,14 +1100,20 @@ public final class TileMap implements ShapeQuery
         final int base = ty * width;
         for (int tx = firstColumn; tx <= lastColumn; tx++)
         {
-            final int tile = cells[base + tx];
-            if (tile != EMPTY)
+            final int cell = cells[base + tx];
+            if (cell != EMPTY)
             {
+                final int tile = cell & TileCells.TILE_MASK;
                 final long screenX = (long) tx * tileWidth - x;
                 commands.add(texture, sheet.getCellX(tile), sheet.getCellY(tile), tileWidth, tileHeight)
                         .position((float) screenX, (float) screenY)
                         .layer(layer)
                         .normalMap(normal);
+                if (cell > TileCells.TILE_MASK)
+                {
+                    final int orientation = cell >>> TileCells.ORIENTATION_SHIFT;
+                    TileCells.orient(commands, orientation, screenX, screenY, tileWidth, tileHeight);
+                }
             }
         }
     }
@@ -1081,22 +1141,6 @@ public final class TileMap implements ShapeQuery
                                                 + END);
         }
         return ty * width + tx;
-    }
-
-    /**
-     * Checks that a tile is {@link #EMPTY} or a tile of the tileset.
-     *
-     * @param tile The tile.
-     * @return The tile.
-     * @throws IllegalArgumentException If the tile is neither {@link #EMPTY} nor a tile of the tileset.
-     */
-    private int checkTile(int tile)
-    {
-        if (tile < EMPTY || tile >= tileCount)
-        {
-            throw new IllegalArgumentException("Tile outside the tileset: " + tile + " (tiles: " + tileCount + END);
-        }
-        return tile;
     }
 
     /**
