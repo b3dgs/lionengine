@@ -339,17 +339,28 @@ final class GameTest
     }
 
     /**
-     * The loop runs on another thread than the one that loaded the game, as on the desktop: nothing it does is
-     * confined to the loading thread (ADR-0018).
+     * The loop runs on another thread than the one that loaded the game, as on the desktop: it is created here, then
+     * started and run by the other thread, which owns the screen of its menu (ADR-0018).
      *
      * @throws InterruptedException If interrupted.
      */
     @Test
     void testRuntimeThread() throws InterruptedException
     {
+        game.close();
+        platform = new HeadlessPlatform(Game.WIDTH,
+                                        Game.HEIGHT,
+                                        DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
+                                        new Log().getSink());
+        platform.setDisplayModes(List.of(MODE));
+        renderer = new RecordingBackend();
+        platform.attach(renderer);
+        game = Game.create(platform, renderer, () -> now[0], new Log(), SEED);
         final AtomicReference<Throwable> failure = new AtomicReference<>();
         final Thread runtime = new Thread(() ->
         {
+            game.start();
+            frames(2);
             play();
             tap(Key.LEFT);
             frames(SECOND);

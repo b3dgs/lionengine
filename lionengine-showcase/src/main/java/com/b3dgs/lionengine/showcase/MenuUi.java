@@ -170,6 +170,18 @@ public final class MenuUi
     }
 
     /**
+     * Tells whether the last step asked to activate the option chosen: {@code confirm} pressed, or the button of the
+     * pointer released. A game that reads the side of the press of a stepped option ({@link MenuSteps}) tells the
+     * confirmation and the click, which act, from the arrows, which change the value.
+     *
+     * @return {@code true} if the step confirmed or clicked.
+     */
+    public boolean isActivation()
+    {
+        return ui.isConfirmPressed() || ui.isPrimaryReleased();
+    }
+
+    /**
      * Returns the input of the screen, to read what the last step was given.
      *
      * @return The input.
