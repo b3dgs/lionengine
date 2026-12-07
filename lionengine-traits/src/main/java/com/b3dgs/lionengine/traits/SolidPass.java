@@ -53,9 +53,10 @@ import com.b3dgs.lionengine.physics.BroadPhase;
  * and is left to its own resolution. Two uniform grids of the cell size of the system ({@link BroadPhase}) find the
  * candidates: one of the solid, platform and pushable objects at their end positions (a pushable added again at each of
  * its moves, its older boxes skipped), queried by each pass of a mover, and one of the movers (the union of their box
- * at the previous position and at the current one, then the box of each mover moved during the solids step), queried by
- * each moving object; so the cost grows with the objects near each other, not with their product. Nothing is allocated
- * per step once the arrays and grids fit the busiest step (a warm-up cost). Runtime thread only.
+ * at their vertical reference and at the current position, added again at each move by an object, then their box once
+ * resolved), queried by each moving object and by each pushable a mover pushes; so the cost grows with the objects near
+ * each other, not with their product. Nothing is allocated per step once the arrays and grids fit the busiest step (a
+ * warm-up cost). Runtime thread only.
  * </p>
  */
 final class SolidPass
@@ -104,6 +105,8 @@ final class SolidPass
     private double[] carriedY = new double[0];
     /** The movers lifted by an object, by query position. */
     private boolean[] lifted = new boolean[0];
+    /** The movers resolved in the step, by query position. */
+    private boolean[] resolved = new boolean[0];
     /** The entries found by the last query. */
     private int[] found = new int[0];
     /** The number of entries found by the last query. */
@@ -213,6 +216,7 @@ final class SolidPass
             pushableOf[i] = SolidObjects.NONE;
             carriedY[i] = 0.0;
             lifted[i] = false;
+            resolved[i] = false;
         }
         final int entries = solids.getCount();
         for (int entry = 0; entry < entries; entry++)
@@ -294,8 +298,8 @@ final class SolidPass
     }
 
     /**
-     * Moves the end box of a pushable to its current position, after the push-out moved it; does nothing for another
-     * mover.
+     * Records the current position of a mover after the push-out moved it: the end box of a pushable is moved there,
+     * another mover is marked resolved and its box added to the mover grid ({@link #getMoverGrid()}).
      *
      * @param position The query position of the mover.
      * @param transformable The position of the mover.
@@ -309,6 +313,35 @@ final class SolidPass
             solids.update(entry, transformable, collidable);
             solidGrid.add(solids.getEnd(entry), entry);
         }
+        else if (active)
+        {
+            resolved[position] = true;
+            addMover(position, transformable, collidable, false);
+        }
+    }
+
+    /**
+     * Returns the grid of the movers, mapped to their query positions: a query of an area finds a superset of the
+     * movers whose box at their reference position ({@link #isResolved(int)}) overlaps it. Valid only in a step with a
+     * solid, platform or pushable object.
+     *
+     * @return The grid of the movers of the step.
+     */
+    MappedGrid getMoverGrid()
+    {
+        return moverGrid;
+    }
+
+    /**
+     * Tells whether a mover was resolved in the step: its box is then at its current position, else at its current X
+     * and its vertical reference, its previous Y plus the displacement of its carrier ({@link #getCarriedY(int)}).
+     *
+     * @param position The query position of the mover.
+     * @return {@code true} once the push-out resolved it.
+     */
+    boolean isResolved(int position)
+    {
+        return resolved[position];
     }
 
     /**
@@ -695,7 +728,7 @@ final class SolidPass
             carriers[position] = entry;
             pushers[position] = entry;
             carriedY[position] = displacementY;
-            addMover(position, transformable, collidable, false);
+            addMover(position, transformable, collidable, true);
         }
         else if (carriers[position] != entry)
         {
@@ -703,7 +736,7 @@ final class SolidPass
             pushY(entry, id, position, transformable, collidable);
             if (pushers[position] == entry)
             {
-                addMover(position, transformable, collidable, false);
+                addMover(position, transformable, collidable, true);
             }
         }
     }
@@ -921,8 +954,9 @@ final class SolidPass
      * @param position The query position of the mover.
      * @param transformable The position of the mover.
      * @param collidable The shape of the mover.
-     * @param withStart {@code true} to add the union of its box at the previous position and at the current one,
-     *            {@code false} for the current one only.
+     * @param withStart {@code true} to add the union of its box at the current position and at its vertical reference
+     *            (its previous position, raised by the displacement of its carrier), {@code false} for the current
+     *            one only.
      */
     private void addMover(int position, Transformable transformable, Collidable collidable, boolean withStart)
     {
@@ -930,7 +964,7 @@ final class SolidPass
         if (withStart)
         {
             start.set(transformable.getPreviousX() + collidable.getOffsetX(),
-                      transformable.getPreviousY() + collidable.getOffsetY(),
+                      transformable.getPreviousY() + carriedY[position] + collidable.getOffsetY(),
                       collidable.getWidth(),
                       collidable.getHeight());
             union(start, box);
@@ -1054,6 +1088,7 @@ final class SolidPass
         resolution = new int[capacity];
         carriedY = new double[capacity];
         lifted = new boolean[capacity];
+        resolved = new boolean[capacity];
     }
 
     /**

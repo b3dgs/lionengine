@@ -351,7 +351,7 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - Ray casts: the game asks what a line meets first, a tile or an object, for a line of sight, a laser or an aim, with the point and the surface met (available: `RayCaster` for the tiles, `CollisionSystem.castRay` for the objects).
 - Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed (available: `Collidable.setSwept`, `BulletExample`).
 - Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; a character crushed between a moving solid and a wall is reported (available: `Collidable.setRole`, `SolidContactListener`, `MovingPlatformExample`).
-- Crates: a character walking into a crate pushes it until a wall, a solid object or another crate stops it (one crate at a time, no chain), stands on it and bumps under it; a crate falls, rides lifts and planks and is crushed like a character (available: `CollisionRole.PUSHABLE`, `CrateExample`).
+- Crates: a character walking into a crate pushes it until a wall, a solid object, another crate or another character stops it (one crate at a time, no chain), stands on it and bumps under it; a crate falls, rides lifts and planks and is crushed like a character (available: `CollisionRole.PUSHABLE`, `CrateExample`).
 - Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform.
 
 ## Debug overlay

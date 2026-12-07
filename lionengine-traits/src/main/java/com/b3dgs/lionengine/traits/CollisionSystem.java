@@ -125,9 +125,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * other movers, in ascending ID, against the solid tiles, the solid objects, the platforms and the other pushables;
  * then they block the other movers like solid objects at their current positions. A mover of role {@link
  * CollisionRole#NONE} walking into one on X (beyond its side at the previous position) first pushes it against its box,
- * the pushable stopped by the solid tiles, the solid objects and the other pushables (no chain), and keeps its velocity
- * unless the pushable stops it; it stands on it and bumps under it on Y. The velocity of a pushed pushable is left as
- * is; a swept mover is stopped by a pushable without pushing it.
+ * the pushable stopped by the solid tiles, the solid objects, the other pushables and the other non-trigger movers of
+ * role {@link CollisionRole#NONE} its box would overlap (ADR-0220; no chain), and keeps its velocity unless the
+ * pushable stops it; it stands on it and bumps under it on Y. The velocity of a pushed pushable is left as is; a swept
+ * mover is stopped by a pushable without pushing it.
  * </p>
  *
  * <p>
