@@ -49,7 +49,10 @@
  * <li>{@link com.b3dgs.lionengine.traits.Steerer} (maximum acceleration, wander angle, path index) and the helper
  * {@link com.b3dgs.lionengine.traits.Steering}, which a game system of the decision band (1000 to 2000) uses to seek,
  * flee, arrive, pursue, evade, wander and follow a path, writing the velocity of a
- * {@link com.b3dgs.lionengine.traits.Movable}.</li>
+ * {@link com.b3dgs.lionengine.traits.Movable};</li>
+ * <li>{@link com.b3dgs.lionengine.traits.Depth} (depth, previous depth, anchor of the picture) and
+ * {@link com.b3dgs.lionengine.traits.DepthCaptureSystem}, which captures the previous depth at the start of the step,
+ * for a world drawn in depth (REQ-DEPTH-004, ADR-0250): nothing of the engine moves the depth, a game does.</li>
  * </ul>
  *
  * <p>
