@@ -16,6 +16,7 @@
  */
 
 /**
- * Examples of the {@code pathfinding} module: the distances of a maze with a tunnel to a target cell.
+ * Examples of the {@code pathfinding} module: the distances of a maze with a tunnel to a target cell, and the cheapest
+ * path across a map of costs with four or eight moves.
  */
 package com.b3dgs.lionengine.examples.pathfinding;
