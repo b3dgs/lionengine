@@ -85,6 +85,18 @@ final class Tuning
     static final double SQUASH_TIME = 0.5;
     /** Time a defeated flyer falls before it is removed. */
     static final double FALL_TIME = 1.5;
+    /** Speed of a moving plank, going left and right. */
+    static final double PLANK_SPEED = 2.0;
+    /** Width of a moving plank. */
+    static final double PLANK_WIDTH = 2.0;
+    /** Thickness of a moving plank. */
+    static final double PLANK_THICKNESS = 0.25;
+    /** Speed of a lift, going up and down. */
+    static final double LIFT_SPEED = 1.5;
+    /** Thickness of a lift. */
+    static final double LIFT_THICKNESS = 0.5;
+    /** Side of a crate. */
+    static final double CRATE_SIZE = 1.0;
 
     /** Health by default: the hits the fox takes before it loses a life. */
     static final int DEFAULT_HEALTH = 3;
