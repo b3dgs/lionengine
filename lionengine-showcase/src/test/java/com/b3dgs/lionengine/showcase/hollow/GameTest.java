@@ -1656,13 +1656,14 @@ final class GameTest
         game.getSettings().toggleWeather();
         final Stage stage = play();
         frames(2);
+        final int arrows = game.getAssets().getEffects().getImage().getTexture();
         final int sword = drawn(Assets.TEXT_LAYER);
         stage.use(give("short_bow", 1));
         give(Bag.ARROW, 5);
         frames(2);
         final int idle = drawn(Assets.TEXT_LAYER);
         assertTrue(idle > sword);
-        assertEquals(0, drawn(View.EFFECT_LAYER));
+        assertEquals(0, drawn(View.EFFECT_LAYER, arrows));
 
         final int sounds = played();
         point(CENTER_X - 3.0 * SCALE, CENTER_Y - Battle.CHEST * SCALE);
@@ -1673,7 +1674,7 @@ final class GameTest
         assertEquals(4, stage.getBag().getAmmoCount());
         assertTrue(stage.getShots().isActive(0));
         assertTrue(stage.getShots().getX(0) < soldier().getX() - 0.5);
-        assertTrue(drawn(View.EFFECT_LAYER) >= 1);
+        assertTrue(drawn(View.EFFECT_LAYER, arrows) >= 1);
         assertTrue(played() > sounds);
         frames(SECOND / 5);
         assertTrue(stage.getSoldier().getLoading() < 1.0);
@@ -1681,7 +1682,7 @@ final class GameTest
         frames(SECOND * 2);
         assertEquals(1.0, stage.getSoldier().getLoading(), 1.0e-9);
         assertFalse(stage.getShots().isActive(0));
-        assertEquals(0, drawn(View.EFFECT_LAYER));
+        assertEquals(0, drawn(View.EFFECT_LAYER, arrows));
     }
 
     /**
@@ -1727,6 +1728,30 @@ final class GameTest
 
         assertEquals(standing - 1, drawn(View.ACTOR_LAYER, texture));
         assertEquals(ground + 1, drawn(View.THING_LAYER, texture));
+    }
+
+    /**
+     * A fire near the soldier smokes and throws embers, drawn on the layer of the effects, until the fumes are reset.
+     */
+    @Test
+    void testFumes()
+    {
+        game.getSettings().toggleWeather();
+        final Stage stage = play();
+        final Field field = stage.getRealm().getField();
+        final int fire = prop(PropKind.FIRE);
+        final Fumes fumes = game.getFumes();
+        fumes.reset();
+        teleport(field.getX(fire) + 2.5, field.getY(fire) + 2.5);
+        frames(SECOND);
+
+        assertTrue(fumes.getSmokeCount() > 0);
+        assertTrue(fumes.getEmberCount() > 0);
+        assertTrue(drawn(View.EFFECT_LAYER) > 0);
+
+        fumes.reset();
+        assertEquals(0, fumes.getSmokeCount());
+        assertEquals(0, fumes.getEmberCount());
     }
 
     /**
