@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 23 areas stand (the table below): 16 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 24 areas stand (the table below): 16 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -43,6 +43,7 @@ Where the 23 areas stand (the table below): 16 *Available*, 7 *In progress*, 0 *
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
+| [Rigid bodies](#rigid-bodies) | Specified | after 5 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 <!-- generated:end area-states -->
@@ -352,7 +353,20 @@ Specified on 2026-12-06 from rank 10 of the gap analysis and decided the same da
 - Fast objects: a shot marked as fast never crosses a wall or a target between two steps, whatever its speed (available: `Collidable.setSwept`, `BulletExample`).
 - Solid objects: walls, doors and moving blocks stop the characters like tiles and push them when they move; lifts and moving planks carry who stands on them; a character crushed between a moving solid and a wall is reported (available: `Collidable.setRole`, `SolidContactListener`, `MovingPlatformExample`).
 - Crates: a character walking into a crate pushes it until a wall, a solid object, another crate or another character stops it (one crate at a time, no chain), stands on it and bumps under it; a crate falls, rides lifts and planks and is crushed like a character (available: `CollisionRole.PUSHABLE`, `CrateExample`).
-- Still no physics engine: no mass, rotation, friction, bounce or joints; the same result on every platform. Rigid bodies with all of these, in an optional module beside the kinematic characters, are proposed and wait for the owner's answers ([`features/rigid-bodies.md`](features/rigid-bodies.md), [ADR-0221](decisions/0221-rigid-body-dynamics-module.md), `OQ-222`).
+- No mass, rotation, friction, bounce or joints for these objects; the same result on every platform. Rigid bodies bring them in an optional module ([Rigid bodies](#rigid-bodies), below).
+
+## Rigid bodies
+<!-- area-state: Specified | phase: after 5 -->
+
+[`features/rigid-bodies.md`](features/rigid-bodies.md)
+
+Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), as a follow-up of the kinematic collision; 6 batches, none done yet (the last one, the showcase, optional). An optional module, `dynamics`: a game that does not use it pays nothing.
+
+- Bodies with a mass that turn, fall, slide with friction and bounce: circles, boxes and convex shapes, static, moved by the game or moved by the forces, impulses and contacts (specified).
+- Stacks that come to rest or topple, balls that roll down a slope, crates that slide on ice and stop on sand; bodies at rest sleep and cost nothing (specified).
+- Joints: ropes and springs, hinges with limits and motors (a swinging lamp, a wheel, a rope bridge), welded bodies (specified).
+- Beside the kinematic characters: they stand on the bodies and push them, and the bodies meet the solid tiles, walls and moving platforms (specified).
+- Fast bodies flagged as bullets do not cross walls; sensors report what enters them; the same result for the same inputs on one machine, not bit for bit between desktop and Android (specified).
 
 ## Debug overlay
 <!-- area-state: Available | phase: 5–6 -->
@@ -375,7 +389,7 @@ No new capability: ten proposed batches that remove per-frame costs inside one m
 
 ## Not provided
 
-A game editor (maps come from Tiled), a scripting language, a full physics engine (rigid bodies, mass, rotation, friction, bounce, joints; collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md); an optional module is proposed, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md)), online services (matchmaking, server lists, relays), 3D.
+A game editor (maps come from Tiled), a scripting language, a full physics engine in the core modules (collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md); rigid bodies are the optional module `dynamics`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md); no soft bodies, cloth or fluids), online services (matchmaking, server lists, relays), 3D.
 
 ## Keeping this page current
 

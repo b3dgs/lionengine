@@ -1,13 +1,13 @@
 # Feature: rigid bodies (mass, rotation, friction, bounce, joints)
 
-**Status: PROPOSED** (written on 2026-12-07 on the owner's request to lift the known limitation of kinematic collision, [ADR-0210](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) decision 1; the owner chose to specify first. The choices are open in `OQ-222`; the recommended option of each point is written below and in the proposed [ADR-0221](../decisions/0221-rigid-body-dynamics-module.md). Nothing here is to implement before the owner's answers: this page becomes `VALIDATED`, with the requirements, when the ADR is accepted.) The point numbers below are those of `OQ-222`.
+**Status: VALIDATED** (written on 2026-12-07 on the owner's request to lift the known limitation of kinematic collision, [ADR-0210](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) decision 1, and validated the same day by the owner's answers to `OQ-222`: the recommended option of each point, recorded by [ADR-0221](../decisions/0221-rigid-body-dynamics-module.md), ACCEPTED.) The point numbers below are those of `OQ-222`.
 
 - Owner: project owner
 - Roadmap phase: after Phase 5, optional (a physics puzzle, a stack that topples, a rope bridge, a vehicle; [`../roadmap.md`](../roadmap.md))
 - Affected modules: `physics` (oriented shapes, contact manifolds, mass properties), new optional module `dynamics`, `traits` (a dynamic body seen as a solid object by the kinematic movers), `multiplayer` (the codec of `RigidBody`, late batch), `examples`, `android/` (device test); optional: `showcase`
-- Requirements: none yet; proposed below as R1 to R6, created with identifiers (one row of the `PHYS` area, a new area `DYN`) when ADR-0221 is accepted; kept: `REQ-PHYS-001`, `REQ-PHYS-002`, `REQ-DET-001`, `REQ-DET-002`, `REQ-RT-006`, `REQ-PERF-001`
-- Applicable ADRs: [`ADR-0001`](../decisions/0001-technical-baseline-and-conventions.md) and [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Java and Android baseline), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees, counter-clockwise from `+X`), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md) (`physics` on `core` only), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (dependencies), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (box, broad phase, layers and masks), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (kinematic collision, its non-goal amended if ADR-0221 is accepted); [`ADR-0221`](../decisions/0221-rigid-body-dynamics-module.md) (this feature, PROPOSED)
-- Open questions involved: `OQ-222` (open)
+- Requirements: `REQ-PHYS-003` (R1), `REQ-DYN-001` (R2), `REQ-DYN-002` (R3), `REQ-DYN-003` (R4), `REQ-DYN-004` (R5), `REQ-DYN-005` (R6); kept: `REQ-PHYS-001`, `REQ-PHYS-002`, `REQ-DET-001`, `REQ-DET-002`, `REQ-RT-006`, `REQ-PERF-001`
+- Applicable ADRs: [`ADR-0001`](../decisions/0001-technical-baseline-and-conventions.md) and [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Java and Android baseline), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) and [`ADR-0016`](../decisions/0016-angle-range-and-normalization.md) (Y up, degrees, counter-clockwise from `+X`), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md) (`physics` on `core` only), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (dependencies), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (box, broad phase, layers and masks), [`ADR-0210`](../decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md) (kinematic collision, its non-goal amended by ADR-0221); [`ADR-0221`](../decisions/0221-rigid-body-dynamics-module.md) (this feature, ACCEPTED)
+- Open questions involved: `OQ-222` (resolved by ADR-0221)
 
 ## Objective
 
@@ -23,7 +23,7 @@ Kinematic collision (ADR-0210) stops, carries and pushes objects, but nothing ha
 
 ## Expected behavior
 
-All values below are proposals of ADR-0221 (recommended options of `OQ-222`), to confirm or change by the owner's answers.
+All values below are decided by ADR-0221 (the recommended options of `OQ-222`, point 6 A: as written).
 
 ### Module and bodies (points 1 and 2)
 
@@ -42,7 +42,7 @@ All values below are proposals of ADR-0221 (recommended options of `OQ-222`), to
 
 ### Step and solver (point 3)
 
-- **Slot.** The dynamics system runs at a slot of its own, after `MovementSystem` (3000) and before `CollisionSystem` (4000): proposed `3500`, with the previous positions captured by `TransformCaptureSystem` as for every object.
+- **Slot.** The dynamics system runs at a slot of its own, after `MovementSystem` (3000) and before `CollisionSystem` (4000): `3500`, with the previous positions captured by `TransformCaptureSystem` as for every object.
 - **Order of a step**, each sub-step in ascending body ID and contact key:
   1. integrate the velocities (gravity, forces, damping);
   2. broad phase on the bounding boxes (the `BroadPhase` of `physics`), the solid tiles of the `ShapeQuery` as static boxes found by area;
@@ -74,23 +74,23 @@ Indicative names, proposed by the batches under [`../conventions.md`](../convent
 
 ## Batches (order)
 
-Proposed, each one a pull request, once ADR-0221 is accepted:
+Each one a pull request:
 
-1. **Shapes and manifolds** (R1). In `physics`: oriented box, convex polygon, mass properties, the contact manifolds of every pair of circle, box and polygon. Depends on: none. Read: this page; ADR-0221; `Box`, `Circle` and their tests. Acceptance: manifolds against brute-force references on seeded random shapes; mass properties against closed forms; allocation test. Model Opus, effort `high`.
-2. **Dynamic bodies** (R2, R3). Module `dynamics`, `RigidBody`, `DynamicsSystem` with integration, broad and narrow phase, sequential impulses with friction and restitution, warm starting, position correction, the solid tiles as static boxes; example `BoxStackExample` (a stack of ten boxes, a bouncing ball, a ramp). Depends on: batch 1. Acceptance: a ten-box stack at rest after 10 s within `0.01 m` of its initial positions at 30, 60 and 120 steps per second; a ball of restitution `0.5` bouncing to a quarter of its height within 5 %; a box on a ramp of 30° sliding only when the friction is under `tan 30°`; allocation and determinism tests. Model Opus, effort `high`.
-3. **Sleeping, sensors, bullets and contacts** (R2, R4). Islands and sleeping, sensors, the bullet flag against static and kinematic bodies, `RigidContactListener`; a benchmark of 1,000 bodies. Depends on: batch 2. Model Opus, effort `medium`.
-4. **Joints** (R5). Distance, revolute (limits, motor) and weld joints; example `RopeBridgeExample`. Depends on: batch 2. Acceptance: a pendulum's period within 2 % of `2π·sqrt(L/g)` for small angles; a revolute motor reaching its speed; a rope bridge holding a box. Model Opus, effort `high`.
-5. **Coexistence with kinematic collision** (R6). Tiles, solid and platform objects as bodies; dynamic bodies as solid objects for the movers; the push of a mover; the codec of `RigidBody` in `multiplayer`; the Android device test. Depends on: batches 2 and 3; [`collision.md`](collision.md) batches 4 and 5. Model Opus, effort `high`.
+1. **Shapes and manifolds** (`REQ-PHYS-003`). In `physics`: oriented box, convex polygon, mass properties, the contact manifolds of every pair of circle, box and polygon. Depends on: none. Read: this page; ADR-0221; `Box`, `Circle` and their tests. Acceptance: manifolds against brute-force references on seeded random shapes; mass properties against closed forms; allocation test. Model Opus, effort `high`.
+2. **Dynamic bodies** (`REQ-DYN-001`, `REQ-DYN-002`). Module `dynamics`, `RigidBody`, `DynamicsSystem` with integration, broad and narrow phase, sequential impulses with friction and restitution, warm starting, position correction, the solid tiles as static boxes; example `BoxStackExample` (a stack of ten boxes, a bouncing ball, a ramp). Depends on: batch 1. Acceptance: a ten-box stack at rest after 10 s within `0.01 m` of its initial positions at 30, 60 and 120 steps per second; a ball of restitution `0.5` bouncing to a quarter of its height within 5 %; a box on a ramp of 30° sliding only when the friction is under `tan 30°`; allocation and determinism tests. Model Opus, effort `high`.
+3. **Sleeping, sensors, bullets and contacts** (`REQ-DYN-001`, `REQ-DYN-003`). Islands and sleeping, sensors, the bullet flag against static and kinematic bodies, `RigidContactListener`; a benchmark of 1,000 bodies. Depends on: batch 2. Model Opus, effort `medium`.
+4. **Joints** (`REQ-DYN-004`). Distance, revolute (limits, motor) and weld joints; example `RopeBridgeExample`. Depends on: batch 2. Acceptance: a pendulum's period within 2 % of `2π·sqrt(L/g)` for small angles; a revolute motor reaching its speed; a rope bridge holding a box. Model Opus, effort `high`.
+5. **Coexistence with kinematic collision** (`REQ-DYN-005`). Tiles, solid and platform objects as bodies; dynamic bodies as solid objects for the movers; the push of a mover; the codec of `RigidBody` in `multiplayer`; the Android device test. Depends on: batches 2 and 3; [`collision.md`](collision.md) batches 4 and 5. Model Opus, effort `high`.
 6. **The showcase** (optional): a physics puzzle level or crates that topple in a showcase game. Depends on: batches 2 to 5. Model Sonnet, effort `medium`.
 
-Requirements proposed (identifiers given when accepted, all Should):
+Requirements (all Should, created on 2026-12-07 with these identifiers; their full text is in [`../requirements.md`](../requirements.md)):
 
-- R1 (`PHYS`): `physics` provides oriented boxes, convex polygons of 3 to 8 vertices, mass properties and contact manifolds of at most two points for every pair of circle, box and polygon, without allocation.
-- R2 (`DYN`): the optional module `dynamics` steps static, kinematic and dynamic rigid bodies with mass, inertia, rotation, gravity, damping, forces and impulses, deterministically on one machine and without allocation per step.
-- R3 (`DYN`): contacts are solved by sequential impulses with Coulomb friction, restitution above a threshold, warm starting and split position correction; a stack of boxes comes to rest.
-- R4 (`DYN`): bodies sleep by islands; sensors report without response; a bullet does not cross static and kinematic bodies; contacts are reported to listeners.
-- R5 (`DYN`): distance, revolute (limits, motor) and weld joints.
-- R6 (`DYN`): rigid bodies coexist with kinematic collision: tiles and solid or platform objects are bodies for them, dynamic bodies are solid objects for the movers, and a mover pushes a dynamic body with a bounded impulse.
+- R1, `REQ-PHYS-003`: `physics` provides oriented boxes, convex polygons of 3 to 8 vertices, mass properties and contact manifolds of at most two points for every pair of circle, box and polygon, without allocation.
+- R2, `REQ-DYN-001`: the optional module `dynamics` steps static, kinematic and dynamic rigid bodies with mass, inertia, rotation, gravity, damping, forces and impulses, deterministically on one machine and without allocation per step.
+- R3, `REQ-DYN-002`: contacts are solved by sequential impulses with Coulomb friction, restitution above a threshold, warm starting and split position correction; a stack of boxes comes to rest.
+- R4, `REQ-DYN-003`: bodies sleep by islands; sensors report without response; a bullet does not cross static and kinematic bodies; contacts are reported to listeners.
+- R5, `REQ-DYN-004`: distance, revolute (limits, motor) and weld joints.
+- R6, `REQ-DYN-005`: rigid bodies coexist with kinematic collision: tiles and solid or platform objects are bodies for them, dynamic bodies are solid objects for the movers, and a mover pushes a dynamic body with a bounded impulse.
 
 ## Lifecycle and concurrency
 
@@ -98,7 +98,7 @@ The bodies are traits of the world, created and removed through its structural c
 
 ## Units and Android/DEX compatibility
 
-Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, degrees/s, N, N·s, N·m, kg/m². `double` arithmetic and `Math` functions of API 1 (`sin`, `cos`, `atan2`, `sqrt`, `abs`, `min`, `max`); no new JDK API is planned; each batch checks its APIs against [`../android-compatibility.md`](../android-compatibility.md) and batch 5 adds the device test. If the owner chooses an external library (point 1, B), it is recorded in [`../dependencies.md`](../dependencies.md) with its license and Android check before any code (ADR-0032).
+Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, degrees/s, N, N·s, N·m, kg/m². `double` arithmetic and `Math` functions of API 1 (`sin`, `cos`, `atan2`, `sqrt`, `abs`, `min`, `max`); no new JDK API is planned; each batch checks its APIs against [`../android-compatibility.md`](../android-compatibility.md) and batch 5 adds the device test. The module is project code (point 1, A): no external library is added.
 
 ## Dependencies
 
@@ -113,11 +113,11 @@ Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, deg
 
 ## State
 
-No batch done yet: the page is PROPOSED, waiting for the owner's answers to `OQ-222`.
+- Decided on 2026-12-07: the owner's answers to `OQ-222` (the recommended option of each point), ADR-0221 ACCEPTED, `REQ-PHYS-003` and `REQ-DYN-001` to `REQ-DYN-005` created. No batch done yet; batch 1 comes next.
 
 ## Acceptance criteria
 
-- [ ] ADR-0221 accepted, this page `VALIDATED`, the requirements created.
+- [x] ADR-0221 accepted, this page `VALIDATED`, the requirements created.
 - [ ] Requirements covered.
 - [ ] API reviewed in the pull request.
 - [ ] Automated tests added and passing.
@@ -128,10 +128,10 @@ No batch done yet: the page is PROPOSED, waiting for the owner's answers to `OQ-
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 345
-phase: after 5 (proposed)
+phase: after 5
 modules: `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase`
-requirements: none yet (proposed, created when ADR-0221 is accepted)
+requirements: REQ-PHYS-003, REQ-DYN-*
 batches: 6
 done: none
-remaining: 1 to 6, once the owner answers OQ-222 and ADR-0221 is accepted
+remaining: 1 to 6 (6, the showcase, optional)
 -->
