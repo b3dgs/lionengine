@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
  * Tests of the contact events and of the sensors: begin and end of each pair, their order and fields, the listeners,
- * and the sensors that report without response (REQ-DYN-003, ADR-0221, ADR-0231).
+ * and the sensors that report without response (REQ-DYN-003, ADR-0221, ADR-0233).
  */
 final class DynamicsContactTest
 {

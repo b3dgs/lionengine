@@ -1,4 +1,4 @@
-# ADR-0231 — Rigid bodies batch 3: sleeping, sensors, bullets and contact events
+# ADR-0233 — Rigid bodies batch 3: sleeping, sensors, bullets and contact events
 
 - Status: ACCEPTED
 - Date: 2026-12-07

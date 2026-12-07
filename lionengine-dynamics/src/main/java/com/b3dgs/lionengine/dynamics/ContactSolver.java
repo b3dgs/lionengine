@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * Sequential impulses with Coulomb friction, restitution and warm starting, then split position correction
- * (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0227, ADR-0231).
+ * (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0227, ADR-0233).
  *
  * <p>
  * {@link #prepare(Bodies, ContactSet, ContactSet, DynamicsSettings, double)} gives each point of a contact the impulses
@@ -32,7 +32,7 @@ package com.b3dgs.lionengine.dynamics;
  * position correction: each point measures its depth again from the surface points moved with their bodies, along the
  * normal of the step, and the bodies move apart by the correction factor times the depth beyond the slop, the two
  * points of a contact together, without changing their velocities. Only the contacts marked solved are prepared and
- * solved (no sensor, an awake dynamic body, ADR-0231); every contact keeps the impulses of its previous step, so that a
+ * solved (no sensor, an awake dynamic body, ADR-0233); every contact keeps the impulses of its previous step, so that a
  * sleeping contact is warm started when it wakes. Allocates nothing.
  * </p>
  */

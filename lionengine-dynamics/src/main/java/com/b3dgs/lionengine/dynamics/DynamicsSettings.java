@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * The gravity, the solver and the sleep values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003,
- * ADR-0221, ADR-0227, ADR-0231).
+ * ADR-0221, ADR-0227, ADR-0233).
  *
  * <p>
  * A plain mutable value owned by its system ({@link DynamicsSystem#getSettings()}) and read at each step, so a change
@@ -29,7 +29,7 @@ package com.b3dgs.lionengine.dynamics;
  * time of {@value #DEFAULT_SLEEP_TIME} s under a linear speed of {@value #DEFAULT_SLEEP_SPEED} m/s and an angular speed
  * of {@value #DEFAULT_SLEEP_SPIN} degrees/s; by ADR-0227, a friction of {@value #DEFAULT_TILE_FRICTION} and a
  * restitution of {@value #DEFAULT_TILE_RESTITUTION} for the solid tiles, the defaults of a {@link RigidBody}; by
- * ADR-0231, sleeping enabled.
+ * ADR-0233, sleeping enabled.
  * </p>
  *
  * <p>

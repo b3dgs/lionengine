@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.ecs.World;
 
 /**
  * The begin and end of the contacts of a step: the wake they cause and their delivery to the listeners (REQ-DYN-003,
- * ADR-0221, ADR-0231).
+ * ADR-0221, ADR-0233).
  *
  * <p>
  * A contact begins when its key is in the contacts of the step and not in those of the previous step, and ends in the

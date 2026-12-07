@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
  * Tests that two runs of the same scene give identical positions, angles and velocities, sleeping bodies included
- * (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0231).
+ * (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0233).
  */
 final class DynamicsDeterminismTest
 {

@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The broad and narrow phases of a step: finds the contacts of the bodies with each other and with the solid tiles, in
- * ascending contact key (REQ-DYN-002, REQ-DYN-003, ADR-0082, ADR-0224, ADR-0227, ADR-0231).
+ * ascending contact key (REQ-DYN-002, REQ-DYN-003, ADR-0082, ADR-0224, ADR-0227, ADR-0233).
  *
  * <p>
  * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a
@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * dynamic body are static boxes of angle {@code 0}, met whatever the layer and mask of the body, sorted by their
  * center.
  * Each candidate gives a contact when its {@link ContactManifold} has a point, marked as a sensor contact when one of
- * its bodies is a sensor. Sleeping bodies take part as the others, so that their contacts begin and end (ADR-0231).
+ * its bodies is a sensor. Sleeping bodies take part as the others, so that their contacts begin and end (ADR-0233).
  * Every buffer is reused; the pair and tile buffers double when a step needs more.
  * </p>
  */

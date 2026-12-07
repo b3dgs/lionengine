@@ -45,7 +45,7 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
-        <!-- Benchmark harness (StepHarness) of the ecs test JAR (ADR-0045, ADR-0079, ADR-0231). -->
+        <!-- Benchmark harness (StepHarness) of the ecs test JAR (ADR-0045, ADR-0079, ADR-0233). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-ecs</artifactId>

@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The time of impact of the bullets against the static and kinematic bodies and the solid tiles, by conservative
- * advancement (REQ-DYN-003, ADR-0221, ADR-0231).
+ * advancement (REQ-DYN-003, ADR-0221, ADR-0233).
  *
  * <p>
  * Run after the velocity iterations, before the positions are integrated, for each awake dynamic bullet that is not a

@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The solid tiles found in an area, sorted by their center: vertical, then horizontal coordinate (REQ-DYN-002,
- * REQ-DYN-003, ADR-0227, ADR-0231).
+ * REQ-DYN-003, ADR-0227, ADR-0233).
  *
  * <p>
  * The boxes are reused; the buffer doubles when a query finds more tiles than it holds, then never shrinks, so a steady

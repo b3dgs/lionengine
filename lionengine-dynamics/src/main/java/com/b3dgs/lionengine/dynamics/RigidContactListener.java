@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * Receives the contacts of the rigid bodies of a {@link DynamicsSystem}: the begin and the end of the contact of each
- * pair (REQ-DYN-003, ADR-0018, ADR-0221, ADR-0231).
+ * pair (REQ-DYN-003, ADR-0018, ADR-0221, ADR-0233).
  *
  * <p>
  * Registered with {@link DynamicsSystem#addContactListener(RigidContactListener)}, called synchronously on the runtime

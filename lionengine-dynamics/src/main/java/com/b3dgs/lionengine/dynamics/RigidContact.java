@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.ecs.World;
 
 /**
  * A contact reported to the {@link RigidContactListener}s: its bodies, its normal, its point and its normal impulse
- * (REQ-DYN-003, ADR-0221, ADR-0231).
+ * (REQ-DYN-003, ADR-0221, ADR-0233).
  *
  * <p>
  * A read-only view owned by its {@link DynamicsSystem}, filled before each event and valid during the call only.

@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * System {@code Dynamics}: steps the rigid bodies with gravity, forces, impulses and contacts, puts the still islands
  * to sleep, stops the bullets at their time of impact and reports the contacts (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003,
- * REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224, ADR-0227, ADR-0231).
+ * REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224, ADR-0227, ADR-0233).
  *
  * <p>
  * At each step, over the objects having a {@link Transformable} (the center of mass) and a {@link RigidBody} with a
@@ -57,7 +57,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * relative normal speed;</li>
  * <li>for each awake dynamic bullet ({@link RigidBody#isBullet()}), the time of impact of its move against the static
  * and kinematic bodies and the solid tiles, by conservative advancement: it moves only to its earliest hit
- * (ADR-0231);</li>
+ * (ADR-0233);</li>
  * <li>integrates the positions and the angles of the dynamic and kinematic bodies;</li>
  * <li>position iterations: split position correction of the depth beyond the slop, by the correction factor, never
  * changing the velocities;</li>

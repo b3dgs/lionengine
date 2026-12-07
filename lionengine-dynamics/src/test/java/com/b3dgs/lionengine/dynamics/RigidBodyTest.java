@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * Tests of {@link RigidBody}: defaults, shapes and their mass, validation and reset (REQ-DYN-001, REQ-DYN-003, ADR-0227, ADR-0231).
+ * Tests of {@link RigidBody}: defaults, shapes and their mass, validation and reset (REQ-DYN-001, REQ-DYN-003, ADR-0227, ADR-0233).
  */
 final class RigidBodyTest
 {

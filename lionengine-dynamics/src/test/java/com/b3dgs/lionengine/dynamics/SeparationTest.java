@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * Tests of {@link Separation}: the separation of placed shapes and its axis, exact or a lower bound of their distance
- * (REQ-DYN-001, ADR-0231).
+ * (REQ-DYN-001, ADR-0233).
  */
 final class SeparationTest
 {

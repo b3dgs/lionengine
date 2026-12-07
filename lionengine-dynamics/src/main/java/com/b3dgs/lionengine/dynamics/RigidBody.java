@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.traits.Collidable;
 /**
  * Trait of a rigid body: its type, shape, density, angle, velocities, damping, friction, restitution, layer, mask,
  * sensor and bullet flags and sleep state (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003, ADR-0013, ADR-0014, ADR-0016,
- * ADR-0082, ADR-0221, ADR-0227, ADR-0231).
+ * ADR-0082, ADR-0221, ADR-0227, ADR-0233).
  *
  * <p>
  * Beside a {@link com.b3dgs.lionengine.traits.Transformable}, which holds the position of the <b>center of mass</b>
@@ -60,12 +60,12 @@ import com.b3dgs.lionengine.traits.Collidable;
  * a body nor links an island;</li>
  * <li>the bullet flag ({@link #isBullet()}), {@code false} by default: a dynamic bullet that is not a sensor does not
  * cross the static and kinematic bodies and the solid tiles in a step, however fast it moves (its time of impact,
- * ADR-0231);</li>
+ * ADR-0233);</li>
  * <li>the sleep state ({@link #isSleeping()}), awake by default: only a dynamic body sleeps, see below.</li>
  * </ul>
  *
  * <p>
- * <b>Sleeping</b> (ADR-0231). A dynamic body whose linear speed stays under the sleep speed and angular speed under the
+ * <b>Sleeping</b> (ADR-0233). A dynamic body whose linear speed stays under the sleep speed and angular speed under the
  * sleep spin of the {@link DynamicsSettings} for the sleep time, with all the bodies of its island (the dynamic bodies
  * linked by their contacts), falls asleep: its velocities are set to {@code 0} and the system no longer moves it nor
  * solves its contacts. It wakes when a force, a torque or an impulse is applied to it, when its velocity is changed
@@ -164,9 +164,9 @@ public final class RigidBody
     private boolean bullet;
     /** Sleep state. */
     private boolean sleeping;
-    /** Time spent under the sleep speeds, in seconds, counted by the step (ADR-0231). */
+    /** Time spent under the sleep speeds, in seconds, counted by the step (ADR-0233). */
     double sleepTime;
-    /** Whether a step wrote the body back since its creation (ADR-0231). */
+    /** Whether a step wrote the body back since its creation (ADR-0233). */
     boolean stepped;
     /** Pending forces and impulses. */
     private final Loads loads = new Loads();
@@ -689,7 +689,7 @@ public final class RigidBody
     /**
      * Sets whether the body is a bullet: in a step, a dynamic bullet that is not a sensor stops where it first overlaps
      * a static or kinematic body or a solid tile by about twice the slop, its velocity kept, so that the next step
-     * solves the contact (ADR-0231). Bullets stop neither each other nor the other dynamic bodies.
+     * solves the contact (ADR-0233). Bullets stop neither each other nor the other dynamic bodies.
      *
      * @param bullet {@code true} for a bullet.
      */

@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
  * Tests of the islands and the sleep of the bodies: falling asleep, the causes that wake an island and the sleep
- * settings (REQ-DYN-003, ADR-0221, ADR-0231).
+ * settings (REQ-DYN-003, ADR-0221, ADR-0233).
  */
 final class DynamicsSleepTest
 {

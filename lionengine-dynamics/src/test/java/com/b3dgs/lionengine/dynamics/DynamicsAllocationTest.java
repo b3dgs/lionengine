@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
  * Tests that the steps of the dynamics system allocate nothing in steady state, with sleeping bodies, a bullet, a
- * sensor and contact listeners too (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0231).
+ * sensor and contact listeners too (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0233).
  */
 final class DynamicsAllocationTest
 {

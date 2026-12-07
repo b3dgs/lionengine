@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * Tests of the bullets: the time of impact against static and kinematic bodies and tiles, by conservative advancement
- * (REQ-DYN-001, ADR-0221, ADR-0231).
+ * (REQ-DYN-001, ADR-0221, ADR-0233).
  */
 final class DynamicsBulletTest
 {

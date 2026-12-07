@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.ConvexShape;
 
 /**
- * A lower bound of the signed distance of two placed shapes, by separating axes (REQ-DYN-003, ADR-0231).
+ * A lower bound of the signed distance of two placed shapes, by separating axes (REQ-DYN-003, ADR-0233).
  *
  * <p>
  * The separation along a unit axis from {@code A} toward {@code B} is the least projection of {@code B} on it minus

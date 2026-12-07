@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.ecs.StepHarness.StepStatistics;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 
 /**
- * The wall-clock benchmark of the rigid bodies (REQ-DYN-003, ADR-0079, ADR-0231): the step of 1,000 boxes, circles and
+ * The wall-clock benchmark of the rigid bodies (REQ-DYN-003, ADR-0079, ADR-0233): the step of 1,000 boxes, circles and
  * polygons piled in a bin of tiles, settled, measured with the sleeping off (every contact solved at each step), then
  * on; reported only, no document stating a budget.
  *
@@ -94,7 +94,7 @@ final class DynamicsBenchmarkTest
         final int asleepSleeping = sleeping(scene, ids);
 
         final StringBuilder report = new StringBuilder(1024);
-        report.append("## Rigid bodies step benchmark (REQ-DYN-003, ADR-0231)\n\n")
+        report.append("## Rigid bodies step benchmark (REQ-DYN-003, ADR-0233)\n\n")
               .append("JVM ")
               .append(Runtime.version())
               .append(", ")

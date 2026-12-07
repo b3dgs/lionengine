@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 /**
- * The islands of a step and their sleep (REQ-DYN-003, ADR-0221, ADR-0231).
+ * The islands of a step and their sleep (REQ-DYN-003, ADR-0221, ADR-0233).
  *
  * <p>
  * An island is a set of dynamic bodies linked by their contacts: the contacts without a sensor between two dynamic

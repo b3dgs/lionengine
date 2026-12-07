@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The bodies of one step in ascending ID, with their state in solver units: positions in meters, angles in radians,
  * velocities in meters and radians per second, inverse masses and inertias; whether each one is awake, its island and
- * the fraction of the step it moves (REQ-DYN-001, REQ-DYN-003, ADR-0227, ADR-0231).
+ * the fraction of the step it moves (REQ-DYN-001, REQ-DYN-003, ADR-0227, ADR-0233).
  *
  * <p>
  * Gathered from the traits at the start of the step ({@link #gather(Query, TraitStorage, TraitStorage)}), integrated,
