@@ -42,7 +42,7 @@ final class Splashes
     /** Vertical place of each splash, in meters. */
     private final double[] ys = new double[COUNT];
     /** Splashes of the step. */
-    private int count;
+    private int told;
 
     /**
      * Creates the list, empty.
@@ -57,7 +57,7 @@ final class Splashes
      */
     void clear()
     {
-        count = 0;
+        told = 0;
     }
 
     /**
@@ -69,12 +69,12 @@ final class Splashes
      */
     void add(int type, double x, double y)
     {
-        if (count < COUNT)
+        if (told < COUNT)
         {
-            types[count] = type;
-            xs[count] = x;
-            ys[count] = y;
-            count++;
+            types[told] = type;
+            xs[told] = x;
+            ys[told] = y;
+            told++;
         }
     }
 
@@ -85,7 +85,7 @@ final class Splashes
      */
     int getCount()
     {
-        return count;
+        return told;
     }
 
     /**
