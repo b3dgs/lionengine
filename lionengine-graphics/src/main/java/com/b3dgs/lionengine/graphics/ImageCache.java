@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.AsyncHandle;
@@ -66,6 +67,14 @@ import com.b3dgs.lionengine.resources.Resources;
  * them to upload the texture again after a lost rendering context, so a context loss needs nothing from the cache. The
  * upload happens at the first frame that draws the image, or at {@link Image#prepare()}. During development,
  * {@link #reload(ResourceKey)} decodes an image again after its file changed (ADR-0019).
+ * </p>
+ *
+ * <p>
+ * Texture atlas (ADR-0228): {@link #pack(List)} decodes a list of images at once and packs them into the shared
+ * textures of a few pages, returning an {@link ImageAtlas} that holds them; every later acquisition of a packed key,
+ * by {@link #load(ResourceKey)} or a loader, shares the packed image while it is cached, so that the sprites, tiles,
+ * glyphs and particles drawn from those images share a few textures and the renderer draws them in fewer calls. A
+ * packed image starts at {@link Image#getTextureX()} and {@link Image#getTextureY()} in the texture of its page.
  * </p>
  *
  * <p>
@@ -133,6 +142,8 @@ public final class ImageCache
     private static final String ERROR_LIMIT_USED = " of ";
     /** Error message of an exceeded limit: unit. */
     private static final String ERROR_LIMIT_UNIT = " bytes used";
+    /** Error message of a packed image reloaded with another size. */
+    private static final String ERROR_PACKED_SIZE = "Packed image reloaded with another size, pack it again: ";
 
     /**
      * Checks that an argument is not {@code null}, for the public types of the package.
@@ -260,7 +271,7 @@ public final class ImageCache
         final Image image;
         if (entry == null)
         {
-            image = insert(key, read(key, decoder(key)));
+            image = insert(key, decode(key));
         }
         else
         {
@@ -413,6 +424,59 @@ public final class ImageCache
     }
 
     /**
+     * Packs images into the pages of an atlas of the default page size, {@link ImageAtlas#DEFAULT_PAGE_SIZE}
+     * (ADR-0228).
+     *
+     * @param keys The resource keys of the images, each once (never {@code null}).
+     * @return A new atlas holding one handle on each image, to release once they are no longer needed.
+     * @throws IllegalArgumentException If the list is {@code null}, or a key is {@code null} or repeated.
+     * @throws ResourceException If a resource is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE});
+     *             nothing is cached then.
+     * @throws ImageDecodingException If no decoder is registered for the extension of a key, or a content is not a
+     *             valid image; the message starts with the key, and nothing is cached then.
+     * @throws IllegalStateException If the pages and the images would exceed the limit of the cache, nothing being
+     *             cached then, or if called on another thread than the owner of the cache.
+     * @see #pack(List, int)
+     */
+    public ImageAtlas pack(List<ResourceKey> keys)
+    {
+        return pack(keys, ImageAtlas.DEFAULT_PAGE_SIZE);
+    }
+
+    /**
+     * Packs images into the pages of an atlas (ADR-0228, REQ-ATLAS-001).
+     *
+     * <p>
+     * Each image not cached yet is decoded, then the images are placed into pages of at most the page size on each
+     * side, each with a border of one pixel repeating its edges ({@link ImageAtlas#SPACING} pixels between two
+     * images), sorted by descending height, then descending width, then the order of the list, each in the first page
+     * with room at the lowest top edge, then the leftmost; each page is cut to its content and gets one texture. The
+     * same images in the same order give the same pages and offsets. An image whose bordered size exceeds the page
+     * size is cached with its own texture; an image already cached is shared as it is and not decoded again. The pack
+     * is atomic: every image is decoded and every byte reserved before anything is cached. {@link #getUsedBytes()}
+     * counts each page once and a packed image no bytes of its own. While an image is cached, every acquisition of its
+     * key shares it; a page and its texture leave memory with the last of its images.
+     * </p>
+     *
+     * @param keys The resource keys of the images, each once (never {@code null}); an empty list gives an empty atlas.
+     * @param pageSize The largest size of a page on each side, in pixels, in {@code [1, ImageAtlas.MAX_PAGE_SIZE]}.
+     * @return A new atlas holding one handle on each image, to release once they are no longer needed.
+     * @throws IllegalArgumentException If the list is {@code null}, a key is {@code null} or repeated, or the page size
+     *             is outside its range.
+     * @throws ResourceException If a resource is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE});
+     *             nothing is cached then.
+     * @throws ImageDecodingException If no decoder is registered for the extension of a key, or a content is not a
+     *             valid image; the message starts with the key, and nothing is cached then.
+     * @throws IllegalStateException If the pages and the images would exceed the limit of the cache, nothing being
+     *             cached then, or if called on another thread than the owner of the cache.
+     */
+    public ImageAtlas pack(List<ResourceKey> keys, int pageSize)
+    {
+        thread.check();
+        return ImagePacking.pack(this, keys, pageSize);
+    }
+
+    /**
      * Acquires an image already cached, decoded or derived, without reading anything.
      *
      * @param key The resource key (never {@code null}).
@@ -468,7 +532,8 @@ public final class ImageCache
      * Decodes again the image of a resource, during development, after its file changed (ADR-0019, ADR-0055).
      *
      * <p>
-     * Only the decoded image ({@link #DECODED}) is read again; images derived from it keep their pixels. On success,
+     * Only the decoded image ({@link #DECODED}) is read again; images derived from it keep their pixels. A packed image
+     * keeps its size and its place in its page, which gets a new texture; another size is refused. On success,
      * every handle on the image gives the new size, pixels and texture: the cache creates the new texture and releases
      * the previous one. Sprite sheets over the image keep the grid computed when they were added: after a reload that
      * changes the size, release and add them again. Call it between two frames, from the update phase or from an
@@ -479,7 +544,8 @@ public final class ImageCache
      * @param key The resource key of a cached image (never {@code null}).
      * @throws IllegalArgumentException If the key is {@code null}.
      * @throws IllegalStateException If the decoded image of the key is not cached, if the new image would exceed the
-     *             limit of the cache, or if called on another thread than the owner of the cache.
+     *             limit of the cache, if the image is packed and its new size differs, or if called on another thread
+     *             than the owner of the cache.
      * @throws ResourceException If the resource is missing ({@code MISSING}) or cannot be read
      *             ({@code INACCESSIBLE}).
      * @throws ImageDecodingException If the content is not a valid image; the message starts with the key.
@@ -493,12 +559,23 @@ public final class ImageCache
         {
             throw new IllegalStateException(ERROR_NOT_CACHED + key + SEPARATOR + DECODED);
         }
-        final PixelBuffer pixels = read(key, decoder(key));
-        final long bytes = bytes(pixels.getWidth(), pixels.getHeight());
-        final long previous = entry.getBytes();
-        reserve(key, bytes, previous);
-        entry.replace(pixels.getWidth(), pixels.getHeight(), pixels.array());
-        usedBytes += bytes - previous;
+        final PixelBuffer pixels = decode(key);
+        if (entry.isPacked())
+        {
+            if (pixels.getWidth() != entry.getWidth() || pixels.getHeight() != entry.getHeight())
+            {
+                throw new IllegalStateException(ERROR_PACKED_SIZE + key);
+            }
+            entry.replace(pixels.getWidth(), pixels.getHeight(), pixels.array());
+        }
+        else
+        {
+            final long bytes = bytes(pixels.getWidth(), pixels.getHeight());
+            final long previous = entry.getBytes();
+            reserve(key, bytes, previous);
+            entry.replace(pixels.getWidth(), pixels.getHeight(), pixels.array());
+            usedBytes += bytes - previous;
+        }
     }
 
     /**
@@ -556,6 +633,51 @@ public final class ImageCache
     }
 
     /**
+     * Counts the bytes of an atlas page entering memory.
+     *
+     * @param bytes The bytes of its pixels, reserved before.
+     */
+    void claim(long bytes)
+    {
+        usedBytes += bytes;
+    }
+
+    /**
+     * Frees the bytes of an atlas page whose last image left the cache.
+     *
+     * @param bytes The bytes of its pixels.
+     */
+    void free(long bytes)
+    {
+        usedBytes -= bytes;
+    }
+
+    /**
+     * Caches a packed entry, whose bytes are counted by its page.
+     *
+     * @param entry The entry.
+     * @return A new handle on it.
+     */
+    Image store(ImageEntry entry)
+    {
+        entries.put(entry.getKey(), entry);
+        return entry.acquire();
+    }
+
+    /**
+     * Reads and decodes the image of a key with the decoder of its extension.
+     *
+     * @param key The resource key.
+     * @return The pixels, owned by the caller.
+     * @throws ResourceException If the resource is missing or cannot be read.
+     * @throws ImageDecodingException If no decoder is registered, or the content is invalid.
+     */
+    PixelBuffer decode(ResourceKey key)
+    {
+        return read(key, decoder(key));
+    }
+
+    /**
      * Checks that pixels fit the limit of the cache.
      *
      * @param key The resource key of the image, for the message.
@@ -563,7 +685,7 @@ public final class ImageCache
      * @param freed The bytes freed at the same time, by an image replaced.
      * @throws IllegalStateException If the pixels would exceed the limit.
      */
-    private void reserve(ResourceKey key, long bytes, long freed)
+    void reserve(ResourceKey key, long bytes, long freed)
     {
         if (bytes > maxBytes - usedBytes + freed)
         {
@@ -588,7 +710,7 @@ public final class ImageCache
      * @throws IllegalStateException If the image would exceed the limit, or if called on another thread than the
      *             owner of the cache.
      */
-    private Image insert(ResourceKey key, PixelBuffer pixels)
+    Image insert(ResourceKey key, PixelBuffer pixels)
     {
         thread.check();
         final ImageKey imageKey = new ImageKey(key, DECODED);

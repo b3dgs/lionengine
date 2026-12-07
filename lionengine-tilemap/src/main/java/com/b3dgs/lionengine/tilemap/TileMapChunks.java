@@ -614,6 +614,9 @@ public final class TileMapChunks
         Arrays.fill(target, 0, stride * (lastTy - firstTy + 1) * tileHeight, 0);
         final int[] cells = map.getCells();
         final SpriteSheet sheet = map.getTileset().getSheet();
+        final Image tileset = sheet.getImage();
+        final int originX = tileset.getTextureX();
+        final int originY = tileset.getTextureY();
         for (int ty = firstTy; ty <= lastTy; ty++)
         {
             final int offsetY = (lastTy - ty) * tileHeight;
@@ -629,7 +632,7 @@ public final class TileMapChunks
                 }
                 else if (tile != TileMap.EMPTY)
                 {
-                    copy(image, sheet.getCellX(tile), sheet.getCellY(tile), target, stride, offset);
+                    copy(image, sheet.getCellX(tile) - originX, sheet.getCellY(tile) - originY, target, stride, offset);
                 }
             }
         }
@@ -681,8 +684,9 @@ public final class TileMapChunks
                               int offset)
     {
         final SpriteSheet sheet = map.getTileset().getSheet();
-        final int sourceX = sheet.getCellX(tile);
-        final int sourceY = sheet.getCellY(tile);
+        final Image tileset = sheet.getImage();
+        final int sourceX = sheet.getCellX(tile) - tileset.getTextureX();
+        final int sourceY = sheet.getCellY(tile) - tileset.getTextureY();
         final int tileWidth = map.getTileWidth();
         final int tileHeight = map.getTileHeight();
         final boolean diagonal = TileOrientation.isDiagonal(orientation);
