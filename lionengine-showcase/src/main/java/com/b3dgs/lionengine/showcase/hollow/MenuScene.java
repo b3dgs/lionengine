@@ -28,8 +28,10 @@ import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuSteps;
 import com.b3dgs.lionengine.showcase.MenuUi;
+import com.b3dgs.lionengine.showcase.MenuWidgets;
 import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
@@ -44,7 +46,7 @@ import com.b3dgs.lionengine.ui.Widget;
  * drawn for the game or a random one), the share of the loot, the weather, the display and the volumes. It leads to
  * the page of the keys of the hunt, each chosen by pressing it, and to the page of the CRT filter where the platform
  * offers one. Played by touch, the page of the keys is not offered: there is no key to press. The options are the
- * widgets of a {@code ui} screen ({@link MenuPages}), made when the menu is entered; a held direction repeats, and
+ * widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered; a held direction repeats, and
  * the first gamepad plays the menu (the D-pad, {@code A} to activate, {@code B} to go back).
  * </p>
  */
@@ -83,6 +85,8 @@ final class MenuScene implements Scene, UiListener
     private static final String HELP_MAIN = "menu.help.main";
     /** Key of the text of the help line of the other pages. */
     private static final String HELP = "menu.help";
+    /** Where the options are put. */
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 19, 180, 460);
     /** Key of the text of the help line while a key is captured. */
     private static final String CAPTURE = "menu.capture";
     /** Key of the text of the help line of the game: the keys of the slots are {@code {0}} to {@code {6}}. */
@@ -121,7 +125,7 @@ final class MenuScene implements Scene, UiListener
     /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
     private UiScreen screen;
     /** The widgets of the pages. */
-    private MenuPages pages;
+    private MenuWidgets<Game, Option> pages;
     /** Page shown. */
     private int page = MAIN;
 
@@ -330,10 +334,11 @@ final class MenuScene implements Scene, UiListener
     @Override
     public void enter()
     {
-        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), MenuPages.SCALE, BONE, DIM, EMBER),
+        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), LAYOUT.scale(), BONE, DIM, EMBER),
                               game.getAssets().getCache(),
                               game.getTextures());
-        pages = new MenuPages(game, screen, this, rows);
+        pages = new MenuWidgets<>(game, screen, LAYOUT, LAYOUT.getTop(game.getAssets().getFont()), rows,
+                                  this::isWaiting);
         screen.setListener(this);
         page = MAIN;
         screen.open(pages.get(MAIN));

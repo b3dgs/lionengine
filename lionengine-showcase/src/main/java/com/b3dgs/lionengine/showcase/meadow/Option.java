@@ -21,6 +21,8 @@ import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 
+import com.b3dgs.lionengine.showcase.MenuRow;
+
 /**
  * An option of the menu: a value changed by the left and right keys (and the next one when activated), an action, or
  * a key bound by pressing it.
@@ -40,6 +42,7 @@ record Option(String label,
               Consumer<MenuScene> action,
               Predicate<Game> offered,
               Predicate<Game> applies)
+    implements MenuRow<Game>
 {
     /** No key slot. */
     private static final int NO_SLOT = -1;
@@ -108,7 +111,8 @@ record Option(String label,
      *
      * @return {@code true} for a key.
      */
-    boolean isKey()
+    @Override
+    public boolean isKey()
     {
         return slot != NO_SLOT;
     }
@@ -118,8 +122,33 @@ record Option(String label,
      *
      * @return {@code true} for a value, {@code false} for an action or a key.
      */
-    boolean hasValue()
+    @Override
+    public boolean hasValue()
     {
         return change != null;
+    }
+
+    @Override
+    public String getLabel(Game game)
+    {
+        return game.getStrings().get(label);
+    }
+
+    @Override
+    public String getValue(Game game)
+    {
+        return isKey() ? game.getSettings().getKeys().getLabel(slot) : value.apply(game);
+    }
+
+    @Override
+    public boolean isAvailable(Game game)
+    {
+        return offered.test(game);
+    }
+
+    @Override
+    public boolean isActive(Game game)
+    {
+        return applies.test(game);
     }
 }

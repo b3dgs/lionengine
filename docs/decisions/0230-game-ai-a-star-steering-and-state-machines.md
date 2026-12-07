@@ -1,10 +1,10 @@
-# ADR-0228 — Game AI: A* with costs and diagonal moves in `pathfinding`, a shared state machine in `core` with animation states in `graphics`, steering in `traits`
+# ADR-0230 — Game AI: A* with costs and diagonal moves in `pathfinding`, a shared state machine in `core` with animation states in `graphics`, steering in `traits`
 
 - Status: ACCEPTED
 - Date: 2026-12-07
 - Decision makers: the owner
-- Related requirements: `REQ-PATH-002`, `REQ-FSM-001`, `REQ-ANIM-004`, `REQ-STD-018`, `REQ-STD-019` (created by this decision); kept: `REQ-PATH-001`, `REQ-ANIM-002`
-- Open questions resolved: `OQ-225`
+- Related requirements: `REQ-PATH-002`, `REQ-FSM-001`, `REQ-ANIM-004`, `REQ-STD-019`, `REQ-STD-020` (created by this decision); kept: `REQ-PATH-001`, `REQ-ANIM-002`
+- Open questions resolved: `OQ-227`
 - Supersedes / superseded by: amends [ADR-0141](0141-grid-distance-map-in-a-pathfinding-module.md) decision 4 (diagonal moves, costs and A* deferred until a game needs them)
 
 ## Context
@@ -15,7 +15,7 @@ Constraints: no allocation in the step (ADR-0019, `REQ-RT-006`, `REQ-PERF-001`),
 
 ## Decision
 
-The owner's answers to the four points of `OQ-225`, given on 2026-12-07: the recommended option of points 1, 2 and 3, option B of point 4. The rules, formulas and batches are in [`../features/game-ai.md`](../features/game-ai.md); each batch proposes its signatures and records the details it settles in its own ADR.
+The owner's answers to the four points of `OQ-227`, given on 2026-12-07: the recommended option of points 1, 2 and 3, option B of point 4. The rules, formulas and batches are in [`../features/game-ai.md`](../features/game-ai.md); each batch proposes its signatures and records the details it settles in its own ADR.
 
 1. **Placement (point 1, A).** No new module. A* goes in `pathfinding`; the state machine in `core`, beside `Timer` and `Tween` (ADR-0194), so that `graphics` and the games use the same one; the animation states in `graphics`; the steering in `traits`, on `Transformable` and `Movable`. No module gains a dependency; `traits` does not depend on `pathfinding`, a path reaches the steering as world points.
 2. **A* (point 2, A).** A `CostGrid` extending `PathGrid` gives the cost of entering a passable cell, at least `1` (default `1`); four or eight moves, a diagonal only when both cells beside it are passable (no corner cutting), a diagonal costing `sqrt(2)` times the cell; the wrap-around of `GridDistances`; a Manhattan or octile heuristic, so the path is a cheapest one; ties broken by `h`, then the cell index; the cells from start to goal written into a reusable path object of the caller; an unreachable goal gives no path; no allocation per search. No search budget and no partial path.
