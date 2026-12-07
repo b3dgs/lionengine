@@ -165,7 +165,14 @@ final class AwtFrame
             final BufferedImage texture = textures.getImage(command.getTexture());
             if (texture != null)
             {
-                drawEntry(texture, textures);
+                if (command.getIndexMap() == CommandBuffer.NO_RASTER)
+                {
+                    drawEntry(texture);
+                }
+                else
+                {
+                    drawRastered(texture, textures);
+                }
                 effects.drawNormals(command, transform, textures);
                 drawn++;
             }
@@ -184,14 +191,34 @@ final class AwtFrame
     }
 
     /**
-     * Draws the entry read: by its raster when it has one that applies, otherwise by Java2D. The Java2D drawing stays
-     * in this method, at the call depth it always had: its temporary objects are removed by the just-in-time compiler
-     * only while its calls are inlined together, and one more level made it allocate at each entry.
+     * Draws the entry read, which names a raster: by its raster when it applies, otherwise by Java2D as an entry
+     * without raster.
      *
      * @param texture The image of its texture.
      * @param textures The textures.
      */
-    private void drawEntry(BufferedImage texture, AwtTextures textures)
+    private void drawRastered(BufferedImage texture, AwtTextures textures)
+    {
+        transform.setToTranslation(command.getViewportX() + (double) command.getX(),
+                                   command.getViewportY() + (double) command.getY());
+        transform.rotate(-Math.toRadians(command.getRotation()));
+        transform.scale(command.getScaleX(), command.getScaleY());
+        transform.translate(-command.getPivotX(), -command.getPivotY());
+        if (!raster.draw(command, transform, textures, image))
+        {
+            drawEntry(texture);
+        }
+    }
+
+    /**
+     * Draws the entry read with Java2D. This method is the one of the entries without raster and is left as it was
+     * before the rasters: the temporary objects of Java2D are removed by the just-in-time compiler only while its
+     * calls are inlined together from here, and a change of this method or one more call above it made it allocate
+     * at each entry.
+     *
+     * @param texture The image of its texture.
+     */
+    private void drawEntry(BufferedImage texture)
     {
         final int viewportX = command.getViewportX();
         final int viewportY = command.getViewportY();
@@ -200,9 +227,7 @@ final class AwtFrame
         transform.rotate(-Math.toRadians(command.getRotation()));
         transform.scale(command.getScaleX(), command.getScaleY());
         transform.translate(-command.getPivotX(), -command.getPivotY());
-        final boolean java2d = command.getIndexMap() == CommandBuffer.NO_RASTER
-                               || !raster.draw(command, transform, textures, image);
-        if (java2d && command.getBlend() == BlendMode.NORMAL)
+        if (command.getBlend() == BlendMode.NORMAL)
         {
             graphics.setTransform(identity);
             clip(viewportX, viewportY, command.getViewportWidth(), command.getViewportHeight());
@@ -211,7 +236,7 @@ final class AwtFrame
             graphics.setComposite(composite((float) (command.getAlpha() * tintAlpha)));
             drawSource(graphics, texture);
         }
-        else if (java2d)
+        else
         {
             final Graphics2D target = blend.begin(transform, command.getSourceWidth(), command.getSourceHeight());
             if (target != null)
