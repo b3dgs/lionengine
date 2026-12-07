@@ -151,11 +151,16 @@ final class Stage
         actors = new Actors(map, level.getStart().x(), level.getStart().y());
         actors.addSystem(new HeroSystem(actors, width), HeroSystem.SLOT);
         actors.addSystem(new MonsterSystem(actors, level), MonsterSystem.SLOT);
+        actors.addSystem(new PropSystem(actors), PropSystem.SLOT);
         actors.addSystem(stepSeconds -> resolve(), CONTACT_SLOT);
         actors.getCollision().addTileContactListener(this::onTileContact);
         for (final Level.Spawn spawn : level.getSpawns())
         {
             actors.addMonster(spawn.kind(), spawn.x(), spawn.y());
+        }
+        for (final Level.Placement place : level.getPlacements())
+        {
+            actors.addProp(place);
         }
         actors.addGoal(level.getDen().getCenterX(), level.getDen().y());
         actors.getWorld().flush();

@@ -47,6 +47,8 @@ final class Tiles
     static final int PLANK_RIGHT = 14;
     /** Solid and drawn empty, while a block bumps. */
     static final int HIDDEN = 15;
+    /** A crate, drawn over the level (it is no tile of the map). */
+    static final int CRATE = 22;
 
     /**
      * Private constructor.
