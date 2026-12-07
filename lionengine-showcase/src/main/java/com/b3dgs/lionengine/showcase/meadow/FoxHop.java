@@ -16,8 +16,13 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
+import com.b3dgs.lionengine.showcase.JdkAllocationCounter;
 
 /**
  * Fox Hop on the desktop: a window, the keyboard and the mouse, and Java Sound, through the {@link DesktopLauncher} of
@@ -42,19 +47,47 @@ public final class FoxHop
      * Opens the window and runs the game, on the AWT platform or, with {@value DesktopLauncher#LWJGL_ARGUMENT}, on the
      * LWJGL platform (ADR-0138). A Java 25 launch entry point.
      *
+     * <p>
+     * With {@value DesktopLauncher#DEBUG_ARGUMENT} the game is a development build: {@code F3} shows and hides the
+     * debug overlay (frame times, draw calls, memory, collision boxes, log console; ADR-0215) over the play scene.
+     * Without it the key does nothing and the overlay is never created.
+     * </p>
+     *
      * @param arguments The launch arguments: {@value DesktopLauncher#AWT_ARGUMENT} (the default) or
-     *            {@value DesktopLauncher#LWJGL_ARGUMENT}.
-     * @throws IllegalArgumentException If an argument is neither of the two.
+     *            {@value DesktopLauncher#LWJGL_ARGUMENT}, and {@value DesktopLauncher#DEBUG_ARGUMENT}.
+     * @throws IllegalArgumentException If an argument is none of the three.
      * @throws IllegalStateException If the environment has no display.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String... arguments)
     {
+        final boolean debug = DesktopLauncher.isDebug(arguments);
         DesktopLauncher.launch(arguments,
                                Game.WIDTH,
                                Game.HEIGHT,
                                TITLE,
                                GameIcon.load(Game.class),
-                               (platform, renderer, log) -> Game.create(platform, renderer, System::nanoTime, log));
+                               (platform, renderer, log) -> create(platform, renderer, System::nanoTime, log, debug));
+    }
+
+    /**
+     * Creates the game and, for a development build, gives it its debug tools, hidden until {@code F3}, with the
+     * allocation counter of the JDK.
+     *
+     * @param platform The platform, not started.
+     * @param renderer The render backend of the platform.
+     * @param clock The clock of the loop.
+     * @param log The log of the game; a development build puts its console in front of its sink.
+     * @param debug {@code true} for a development build.
+     * @return The game.
+     */
+    static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, boolean debug)
+    {
+        final Game game = Game.create(platform, renderer, clock, log);
+        if (debug)
+        {
+            game.setProbe(new DebugProbe(game, renderer, log, new JdkAllocationCounter()));
+        }
+        return game;
     }
 }

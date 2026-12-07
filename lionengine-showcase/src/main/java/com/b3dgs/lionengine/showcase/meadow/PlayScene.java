@@ -199,6 +199,11 @@ final class PlayScene implements Scene
         }
         game.getAssets().getFlash().update(unscaledDeltaSeconds);
         game.getAssets().getFlash().render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
+        final Probe probe = game.getProbe();
+        if (probe != null)
+        {
+            probe.render(stage.getActors(), camera, alpha, unscaledDeltaSeconds);
+        }
     }
 
     @Override

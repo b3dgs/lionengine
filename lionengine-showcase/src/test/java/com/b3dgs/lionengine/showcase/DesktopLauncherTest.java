@@ -58,4 +58,26 @@ final class DesktopLauncherTest
 
         assertTrue(error.getMessage().endsWith("--sdl"), error.getMessage());
     }
+
+    /**
+     * Without {@code --debug} the game is not a development build; with it, wherever it stands, it is.
+     */
+    @Test
+    void testDebug()
+    {
+        assertFalse(DesktopLauncher.isDebug());
+        assertFalse(DesktopLauncher.isDebug(DesktopLauncher.LWJGL_ARGUMENT));
+        assertTrue(DesktopLauncher.isDebug(DesktopLauncher.DEBUG_ARGUMENT));
+        assertTrue(DesktopLauncher.isDebug(DesktopLauncher.LWJGL_ARGUMENT, DesktopLauncher.DEBUG_ARGUMENT));
+    }
+
+    /**
+     * {@code --debug} does not change the platform and is not an unknown argument.
+     */
+    @Test
+    void testDebugKeepsPlatform()
+    {
+        assertFalse(DesktopLauncher.isLwjgl(DesktopLauncher.DEBUG_ARGUMENT));
+        assertTrue(DesktopLauncher.isLwjgl(DesktopLauncher.DEBUG_ARGUMENT, DesktopLauncher.LWJGL_ARGUMENT));
+    }
 }
