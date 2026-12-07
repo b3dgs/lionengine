@@ -20,7 +20,7 @@
 #
 # Notes:
 # - The branch ruleset requires signed commits and has no required status check, so these workflows run the checks
-#   themselves and only squash-merge.
+#   themselves and only squash-merge; a pull request that holds an unsigned commit cannot be merged at all (ADR-0261).
 # - The pull request's code runs in the "verify" job, which has read-only permissions and no stored
 #   credentials; only the "merge" job holds the write token, and it runs no code of the pull request.
 # - Local-agent pull requests (branches local/*, ADR-0053) are merged only after a cloud review: the
