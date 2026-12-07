@@ -1,0 +1,5 @@
+| REQ-DEPTH-001 | Should | PROPOSED | — | OQ-238 | — | batch 1 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-002 | Should | PROPOSED | — | OQ-238 | — | batch 2 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-003 | Should | PROPOSED | — | OQ-238 | — | batch 2 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-004 | Should | PROPOSED | — | OQ-238 | — | batch 4 of `features/two-and-a-half-d.md` |
+| REQ-DEPTH-005 | Should | PROPOSED | — | OQ-238 | — | batch 3 of `features/two-and-a-half-d.md` |

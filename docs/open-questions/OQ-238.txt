@@ -1,0 +1,1 @@
+open: | `OQ-238` | 2.5D depth: placement of the projection and the depth layer, units, defaults, options and order of the batches of [`features/two-and-a-half-d.md`](features/two-and-a-half-d.md) (15 points) | Open: asked to the owner on 2026-12-07 | Before batch 1 of `features/two-and-a-half-d.md` |
