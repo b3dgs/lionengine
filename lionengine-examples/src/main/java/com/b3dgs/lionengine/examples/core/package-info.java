@@ -15,6 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Examples of the {@code core} module: definition files, registry, logging and the seeded random source.
+ * Examples of the {@code core} module: definition files, registry, logging, the seeded random source, timers, tweens
+ * and a state machine.
  */
 package com.b3dgs.lionengine.examples.core;
