@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 24 areas stand (the table below): 17 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 24 areas stand (the table below): 18 *Available*, 6 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -41,7 +41,7 @@ Where the 24 areas stand (the table below): 17 *Available*, 7 *In progress*, 0 *
 | [Interface widgets](#interface-widgets) | In progress | 5–6 |
 | [Particles](#particles) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
-| [Lights and layer effects](#lights-and-layer-effects) | In progress | 5–6 |
+| [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Kinematic collision](#kinematic-collision) | In progress | 5–6 |
 | [Rigid bodies](#rigid-bodies) | In progress | after 5 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
@@ -329,16 +329,16 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 - The tests of every renderer read their frames the same way.
 
 ## Lights and layer effects
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/lights-and-layer-effects.md`](features/lights-and-layer-effects.md)
 
-Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); batches 1 and 2 done the same day: the effects after a layer and the 2D lights on every renderer; batch 3 done on 2026-12-07 ([ADR-0223](decisions/0223-normal-maps-batch-3-signatures-light-height-and-backend-details.md)): the normal maps of the render commands. The normal maps of `Sprite`, `AnimatedSprite` and the tile maps, and the example, are batch 4.
+Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same day (owner answers to `OQ-215`, [ADR-0209](decisions/0209-lights-normal-maps-and-effects-after-a-layer.md)); batches 1 and 2 done the same day: the effects after a layer and the 2D lights on every renderer; batch 3 done on 2026-12-07 ([ADR-0223](decisions/0223-normal-maps-batch-3-signatures-light-height-and-backend-details.md)): the normal maps of the render commands. Batch 4 done on 2026-12-07 ([ADR-0226](decisions/0226-normal-maps-batch-4-helpers-and-the-lights-example.md)): the normal maps of `Sprite`, `AnimatedSprite`, `TileMap` and `TileMapChunks`, and the example `LightsExample`.
 
 - A game applies one of its filters to the frame drawn so far, after a chosen layer and inside a view, so that it blurs, distorts or grades its world and keeps its heads-up display sharp (available: `CommandBuffer.effect(layer, filter)` with a registered custom post filter).
 - A game darkens a scene with an ambient color and lights it with colored point lights that move, the layers drawn after the lights staying unlit (its interface, its glowing parts) (available: `CommandBuffer.lighting(layer, ambient)`, then `light(x, y, radius, color, intensity)` for each light).
 - A game gives the entries it draws a normal map, so that a light lights them by the direction they face, rotated and flipped with them, and sets the height of each light (available: `CommandBuffer.normalMap(texture)` on an entry, `lightHeight(height)` on a light, half its radius by default).
-- A game gives its sprites and tiles a normal map without writing the entries itself (specified: `Sprite`, `AnimatedSprite`, `TileMap`).
+- A game gives its sprites and tiles a normal map without writing the entries itself (available: `Sprite.setNormalMap(image)`, `AnimatedSprite.setNormalMap(image)`, `TileMap.setNormalMap(image)`; `TileMapChunks` bakes a normal chunk beside each chunk), and sees them all in a dark room with a torch, an effect and a heads-up display (`LightsExample`).
 - The same pixels on every renderer, desktop and Android (available for the effects, the lights and the normal maps).
 
 ## Kinematic collision
