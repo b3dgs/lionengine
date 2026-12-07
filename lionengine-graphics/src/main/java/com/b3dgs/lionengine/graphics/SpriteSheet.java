@@ -30,7 +30,16 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * A sheet is created by a {@link SheetGroup}, which holds it under its id and holds its image: every cell is a region
  * of the same cached immutable image, drawn with its texture. Cells are numbered row by row from the top-left cell,
  * starting at {@code 0}; {@link #getCellX(int)} and {@link #getCellY(int)} give the top-left corner of a cell in pixels
- * of the image, and the cell size gives the rest of its source rectangle. These lookups allocate nothing.
+ * of the texture of the image, and the cell size gives the rest of its source rectangle. These lookups allocate
+ * nothing.
+ * </p>
+ *
+ * <p>
+ * Texture coordinates (ADR-0228): for an image with its own texture they are the pixels of the image; for an image
+ * packed into an atlas page ({@link ImageCache#pack(List)}) they include the place of the image in the page,
+ * {@link Image#getTextureX()} and {@link Image#getTextureY()}, read when the sheet is created, so that a cell is drawn
+ * with {@code commands.add(sheet.getImage().getTexture(), sheet.getCellX(cell), sheet.getCellY(cell), width, height)}
+ * whether the image is packed or not. Code that reads the pixels of a cell in the image subtracts that place.
  * </p>
  *
  * <p>
@@ -151,6 +160,10 @@ public final class SpriteSheet
     private final int margin;
     /** Spacing in pixels. */
     private final int spacing;
+    /** Left edge of the image in its texture, in pixels. */
+    private final int originX;
+    /** Top edge of the image in its texture, in pixels. */
+    private final int originY;
     /** Number of cells. */
     private final int cellCount;
     /** Horizontal pivot in pixels from the left edge of a cell. */
@@ -213,6 +226,8 @@ public final class SpriteSheet
         spacing = grid.spacing();
         columns = countOrFail(id, image.getWidth(), cellWidth, grid.columns(), margin, spacing);
         rows = countOrFail(id, image.getHeight(), cellHeight, grid.rows(), margin, spacing);
+        originX = image.getTextureX();
+        originY = image.getTextureY();
         cellCount = columns * rows;
         this.pivotX = pivotX;
         this.pivotY = pivotY;
@@ -420,29 +435,33 @@ public final class SpriteSheet
     }
 
     /**
-     * Returns the left edge of a cell in the image.
+     * Returns the left edge of a cell in the texture of the image: the left edge of its source rectangle in a render
+     * command.
      *
      * @param index The cell index, from {@code 0} at the top-left, row by row.
-     * @return The horizontal position of the cell's top-left pixel in the image, in pixels.
+     * @return The horizontal position of the cell's top-left pixel in the texture, in pixels: its position in the
+     *         image, plus {@link Image#getTextureX()} for a packed image (ADR-0228).
      * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
      */
     public int getCellX(int index)
     {
         checkIndex(index);
-        return margin + index % columns * (cellWidth + spacing);
+        return originX + margin + index % columns * (cellWidth + spacing);
     }
 
     /**
-     * Returns the top edge of a cell in the image.
+     * Returns the top edge of a cell in the texture of the image: the top edge of its source rectangle in a render
+     * command.
      *
      * @param index The cell index, from {@code 0} at the top-left, row by row.
-     * @return The vertical position of the cell's top-left pixel in the image, in pixels.
+     * @return The vertical position of the cell's top-left pixel in the texture, in pixels: its position in the image,
+     *         plus {@link Image#getTextureY()} for a packed image (ADR-0228).
      * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCellCount())}.
      */
     public int getCellY(int index)
     {
         checkIndex(index);
-        return margin + index / columns * (cellHeight + spacing);
+        return originY + margin + index / columns * (cellHeight + spacing);
     }
 
     /**

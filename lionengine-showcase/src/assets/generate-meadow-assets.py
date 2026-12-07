@@ -569,6 +569,25 @@ def sign():
     return tile.image()
 
 
+def crate():
+    """A wooden crate: a dark frame of planks around a lighter panel, a diagonal brace and four nails."""
+    tile = lit()
+    draw = tile.part(depth=3)
+    draw.rectangle([0, 0, 31, 31], fill=WOOD, outline=OUTLINE)
+    tile.grain(23, 0.08, down=1, up=1)
+    draw = tile.part(cast=0, depth=1.5, closed=False)
+    draw.rectangle([4, 4, 27, 27], fill=(214, 164, 100, 255))
+    draw = tile.part(cast=1, depth=2, closed=False)
+    draw.line([(5, 5), (26, 26)], fill=WOOD_DARK, width=4)
+    draw.line([(5, 26), (26, 5)], fill=WOOD_DARK, width=1)
+    for x, y in ((2, 2), (29, 2), (2, 29), (29, 29)):
+        draw = tile.flat()
+        draw.point((x, y), fill=(64, 56, 60, 255))
+    draw = tile.flat()
+    draw.rectangle([0, 0, 31, 31], outline=OUTLINE)
+    return tile.image()
+
+
 def tiles():
     """The tileset: 8 by 3 cells (see Tiles.java)."""
     image = sheet(8, 3)
@@ -587,6 +606,7 @@ def tiles():
     paste(image, 19, bush(), 8)
     paste(image, 20, sign(), 8)
     paste(image, 21, plank(True, True), 8)
+    paste(image, 22, crate(), 8)
     return image
 
 

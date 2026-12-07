@@ -554,7 +554,8 @@ public final class TileMap implements ShapeQuery
      * at the next frame that shows them.
      *
      * @param normalMap The image of the normals, or {@code null} for none.
-     * @throws IllegalArgumentException If the image is not of the size of the tileset image; nothing is changed.
+     * @throws IllegalArgumentException If the image is not of the size of the tileset image, or not at its place in its
+     *             texture (a packed tileset takes a normal map packed at the same place, ADR-0228); nothing is changed.
      * @throws IllegalStateException If the map is closed or the image is released; nothing is changed.
      */
     public void setNormalMap(Image normalMap)
@@ -573,6 +574,11 @@ public final class TileMap implements ShapeQuery
                                                    + normalWidth
                                                    + TIMES
                                                    + normalHeight);
+            }
+            if (normalMap.getTextureX() != own.getTextureX() || normalMap.getTextureY() != own.getTextureY())
+            {
+                throw new IllegalArgumentException("Normal map not at the place of the tileset in its texture "
+                                                   + tileset.getId());
             }
         }
         this.normalMap = normalMap;

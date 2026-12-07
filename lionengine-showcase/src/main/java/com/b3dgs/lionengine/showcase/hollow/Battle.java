@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * Since ADR-0188: a bow or a crossbow spends one ammunition of the backpack and lets an arrow fly straight at
  * {@value Tuning#SHOT_SPEED} m/s for {@value Tuning#SHOT_RANGE} m at most; it stops in the first tall thing (a wall, a
- * cliff, a rock, a trunk), barrel or living monster it meets, and flies over the water and the low things. A swing
+ * cliff, a rock, a trunk), barrel or living monster it meets, and flies over the water and the low things; its way of
+ * each step is a ray cast of the engine (ADR-0210), so it misses nothing however far it flies in a step. A swing
  * also strikes the barrel in front of the soldier: a broken barrel opens its cell and leaves its loot at once. A
  * soldier standing within {@value Tuning#FIRE_RADIUS} m of a fire loses {@value Tuning#BURN_DAMAGE} health every
  * {@value Tuning#BURN_PERIOD} s, whatever its armor and its time without damage. A troll struck keeps to its blow.
@@ -55,12 +56,6 @@ final class Battle
     static final double CHEST = 0.45;
     /** Distance of an arrow from the soldier when it leaves the weapon, in meters. */
     private static final double MUZZLE = 0.4;
-    /** Longest move of an arrow between two looks at what it meets, in meters. */
-    private static final double SHOT_STEP = 0.25;
-    /** Distance under which an arrow strikes a barrel, in meters. */
-    private static final double SHOT_BARREL = 0.35;
-    /** What the width of a heavy monster adds to the distance under which an arrow strikes it, in meters. */
-    private static final double HEAVY_MARGIN = 0.2;
     /** Distance of the trail of a swing from the soldier, in meters. */
     private static final double TRAIL = 0.8;
     /** Distance of the loot from the body that leaves it, in meters. */
@@ -88,6 +83,8 @@ final class Battle
     private final Field field;
     /** The arrows and the bolts in flight. */
     private final Shots shots = new Shots();
+    /** What the arrows meet on their way. */
+    private final ShotPath path;
     /** What a monster leaves, reused. */
     private final Item[] drops = new Item[Drops.MOST];
     /** Monsters slain. */
@@ -124,6 +121,7 @@ final class Battle
         this.effects = effects;
         this.target = target;
         field = realm.getField();
+        path = new ShotPath(realm);
     }
 
     /**
@@ -242,81 +240,49 @@ final class Battle
     }
 
     /**
-     * Moves the arrows in flight, each by moves short enough to miss nothing.
+     * Moves the arrows in flight: each one flies its way of the step, cut short by the first thing it meets on it
+     * ({@link ShotPath}), which it strikes.
      *
      * @param seconds The step, in seconds.
      */
     private void fly(double seconds)
     {
-        final int moves = (int) Math.ceil(Tuning.SHOT_SPEED * seconds / SHOT_STEP);
         for (int i = 0; i < Shots.COUNT; i++)
         {
-            for (int move = 0; move < moves && shots.isActive(i); move++)
+            if (shots.isActive(i))
             {
-                shots.advance(i, Tuning.SHOT_SPEED * seconds / moves);
-                if (shots.isActive(i) && meet(i))
-                {
-                    shots.stop(i);
-                }
+                fly(i, Math.min(Tuning.SHOT_SPEED * seconds, shots.getRange(i)));
             }
         }
     }
 
     /**
-     * Resolves what an arrow meets where it is: a tall thing, a barrel or a monster.
+     * Moves an arrow along its way, to the first thing it meets, and strikes it.
      *
      * @param index The arrow.
-     * @return {@code true} if the arrow stops there.
+     * @param distance The length of its way, in meters.
      */
-    private boolean meet(int index)
+    private void fly(int index, double distance)
     {
-        final double x = shots.getX(index);
-        final double y = shots.getY(index);
-        boolean stopped = field.stops(x, y);
-        if (!stopped)
+        final double dx = shots.getDirectionX(index) * distance;
+        final double dy = shots.getDirectionY(index) * distance;
+        final int met = path.trace(shots.getX(index), shots.getY(index), dx, dy);
+        shots.advance(index, distance * path.getFraction());
+        if (met != ShotPath.NOTHING)
         {
-            final int barrel = field.getBarrel(x, y, SHOT_BARREL);
-            if (barrel >= 0)
-            {
-                smash(barrel, shots.getDamage(index));
-                stopped = true;
-            }
-            else
-            {
-                stopped = pierce(index, x, y);
-            }
+            shots.stop(index);
         }
-        return stopped;
-    }
-
-    /**
-     * Strikes the first living monster an arrow touches.
-     *
-     * @param index The arrow.
-     * @param x The horizontal coordinate of the arrow, in meters.
-     * @param y The vertical coordinate of the arrow, in meters.
-     * @return {@code true} if a monster was struck.
-     */
-    private boolean pierce(int index, double x, double y)
-    {
-        final Query query = realm.getMonsterQuery();
-        boolean struck = false;
-        for (int i = 0; i < query.getCount() && !struck; i++)
+        if (met == ShotPath.BARREL)
         {
-            final long id = query.getId(i);
-            final Transformable place = realm.getPosition(id);
-            final double margin = realm.getMonster(id).getKind().isHeavy() ? HEAVY_MARGIN : 0.0;
-            final boolean touched = Math.hypot(place.getX() - x, place.getY() - y) <= Tuning.SHOT_RADIUS + margin;
-            if (touched && !realm.getFighter(id).isDead())
-            {
-                wound(id,
-                      shots.getDamage(index),
-                      shots.getDirectionX(index) * Tuning.SHOT_PUSH,
-                      shots.getDirectionY(index) * Tuning.SHOT_PUSH);
-                struck = true;
-            }
+            smash(path.getBarrel(), shots.getDamage(index));
         }
-        return struck;
+        else if (met == ShotPath.MONSTER)
+        {
+            wound(path.getMonster(),
+                  shots.getDamage(index),
+                  shots.getDirectionX(index) * Tuning.SHOT_PUSH,
+                  shots.getDirectionY(index) * Tuning.SHOT_PUSH);
+        }
     }
 
     /**

@@ -25,12 +25,13 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * glyph, scaled by a whole factor and tinted (REQ-SPRITE-011, REQ-TEXT-001, ADR-0111, ADR-0195).
  *
  * <p>
- * Each glyph has a source rectangle in the image, an offset from the pen position and an advance, all in pixels at
- * scale {@code 1}; the font has a line height ({@link #getLineHeight()}) and kerning amounts for pairs of glyphs. A
- * font built from a grid ({@link #BitmapFont(SpriteSheet, String, int)}) is the monospaced case: each listed character
- * has the rectangle of its cell, no offset, the same advance, and no kerning; its line is as high as a cell. The
- * characters of the cells are given in cell order: cell {@code 0} shows the first character, cell {@code 1} the
- * second, and so on, row by row as the sheet numbers its cells.
+ * Each glyph has a source rectangle in the image (drawn at the place of the image in its texture, for an image packed
+ * in an atlas, ADR-0228), an offset from the pen position and an advance, all in pixels at scale {@code 1}; the font
+ * has a line height ({@link #getLineHeight()}) and kerning amounts for pairs of glyphs. A font built from a grid
+ * ({@link #BitmapFont(SpriteSheet, String, int)}) is the monospaced case: each listed character has the rectangle of
+ * its cell, no offset, the same advance, and no kerning; its line is as high as a cell. The characters of the cells are
+ * given in cell order: cell {@code 0} shows the first character, cell {@code 1} the second, and so on, row by row as
+ * the sheet numbers its cells.
  * </p>
  *
  * <p>
@@ -181,6 +182,22 @@ public final class BitmapFont
     }
 
     /**
+     * Moves the rectangles of the glyphs from the image to its texture, for an image packed in an atlas (ADR-0228).
+     *
+     * @param metrics The metrics, {@link #GLYPH_METRICS} values per glyph, their rectangles in the image.
+     * @param originX The left edge of the image in its texture.
+     * @param originY The top edge of the image in its texture.
+     */
+    private static void moveToTexture(int[] metrics, int originX, int originY)
+    {
+        for (int base = 0; base < metrics.length; base += GLYPH_METRICS)
+        {
+            metrics[base + X] += originX;
+            metrics[base + Y] += originY;
+        }
+    }
+
+    /**
      * Returns the number of characters of a text at an index: {@code 2} for a supplementary character, {@code 1}
      * otherwise.
      *
@@ -281,7 +298,9 @@ public final class BitmapFont
         this.lineHeight = lineHeight;
         glyphs = createGlyphs(characters);
         this.metrics = metrics.clone();
-        checkMetrics(characters, sheet.getImage());
+        final Image image = sheet.getImage();
+        checkMetrics(characters, image);
+        moveToTexture(this.metrics, image.getTextureX(), image.getTextureY());
         final int space = find(SPACE);
         if (space == NO_GLYPH)
         {

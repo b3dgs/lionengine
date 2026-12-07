@@ -39,13 +39,15 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The world of one life and its objects: the fox, the monsters, the hearts and the den are objects of an ECS
  * {@link World}, made of the standard traits ({@link Transformable}, {@link Movable}, {@link Gravity},
  * {@link Jumpable}, {@link Collidable}, {@link Lifetime}) and of the game traits {@link Hero}, {@link Monster} and
- * {@link Item}.
+ * {@link Item}, and of the props, the moving planks, the lifts and the crates, with the collision roles of ADR-0210.
  *
  * <p>
  * The standard systems run in their slots (ADR-0034): capture, jump (1000), gravity (2000), movement (3000), collision
  * (4000) against the solid tiles and the one-way planks of the map, lifetime (5000); the stage adds its game systems
  * between them. The fox is in the collision layer {@link #HERO_LAYER} and meets the monsters and the items; the
- * monsters and the items meet the fox only. Created again for each life, so the level starts afresh.
+ * monsters and the items meet the fox only. The props are in the layer {@link #PROP_LAYER}, which the fox and the
+ * monsters meet: a plank (one-way platform) and a lift (solid) carry them, a crate (pushable) is pushed by them.
+ * Created again for each life, so the level starts afresh.
  * </p>
  */
 final class Actors implements FollowLookup
@@ -56,6 +58,8 @@ final class Actors implements FollowLookup
     static final int MONSTER_LAYER = 2;
     /** Collision layer of the items. */
     static final int ITEM_LAYER = 4;
+    /** Collision layer of the props. */
+    static final int PROP_LAYER = 8;
     /** Width of the den, in meters. */
     private static final double DEN_WIDTH = 2.0;
     /** Height of the den, in meters. */
@@ -83,10 +87,14 @@ final class Actors implements FollowLookup
     private final TraitStorage<Monster> monsters = world.register(Monster.TYPE);
     /** The items. */
     private final TraitStorage<Item> items = world.register(Item.TYPE);
+    /** The props. */
+    private final TraitStorage<Prop> props = world.register(Prop.TYPE);
     /** The monsters, in their creation order. */
     private final Query monsterQuery = world.createQuery(transformables, monsters);
     /** The items. */
     private final Query itemQuery = world.createQuery(transformables, items);
+    /** The props. */
+    private final Query propQuery = world.createQuery(transformables, props);
     /** The collision, for its pairs. */
     private final CollisionSystem collision;
     /** The fox. */
@@ -109,7 +117,8 @@ final class Actors implements FollowLookup
         collision.setPlatformQuery(map::queryPlatforms);
         world.addSystem(collision, CollisionSystem.SLOT);
         world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
-        hero = addBody(x, y, Tuning.HERO_WIDTH, Tuning.HERO_HEIGHT, HERO_LAYER, MONSTER_LAYER | ITEM_LAYER, 0.0);
+        final int heroMask = MONSTER_LAYER | ITEM_LAYER | PROP_LAYER;
+        hero = addBody(x, y, Tuning.HERO_WIDTH, Tuning.HERO_HEIGHT, HERO_LAYER, heroMask, 0.0);
         heroes.add(hero);
         final Jumpable jumpable = jumpables.add(hero);
         jumpable.setImpulse(Tuning.JUMP_SPEED);
@@ -141,13 +150,60 @@ final class Actors implements FollowLookup
         final double width = kind == Kind.BEE ? 0.7 : 0.8;
         final double height = kind.isWalker() ? 0.7 : 0.6;
         final double velocity = kind == Kind.BAT ? 0.0 : -kind.getSpeed();
-        final long id = addBody(x, y, width, height, MONSTER_LAYER, HERO_LAYER, velocity);
+        final long id = addBody(x, y, width, height, MONSTER_LAYER, HERO_LAYER | PROP_LAYER, velocity);
         monsters.add(id).spawn(kind, x, y + height / 2.0);
         if (kind.isWalker())
         {
             addGravity(id);
             jumpables.add(id);
         }
+    }
+
+    /**
+     * Creates a prop, at the next flush: a plank starts at the left end of its course, a lift at its bottom, going
+     * back and forth at their speed; a crate stands on the bottom of its cell, under gravity.
+     *
+     * @param place The place of the prop in the level.
+     */
+    void addProp(Level.Placement place)
+    {
+        final PropKind kind = place.kind();
+        final double width = kind.getWidth() > 0.0 ? kind.getWidth() : place.width();
+        final double thickness = kind.getThickness();
+        final long id = world.create();
+        final Transformable transformable = transformables.add(id);
+        final Movable movable = movables.add(id);
+        final Prop prop = props.add(id);
+        final boolean plank = kind == PropKind.PLANK;
+        final double x = plank ? place.x() + width / 2.0 : place.x() + place.width() / 2.0;
+        final double y = plank ? place.y() + place.height() - thickness / 2.0 : place.y() + thickness / 2.0;
+        switch (kind)
+        {
+            case PLANK ->
+            {
+                prop.set(kind, x, place.x() + place.width() - width / 2.0);
+                movable.setVelocity(kind.getSpeed(), 0.0);
+            }
+            case LIFT ->
+            {
+                prop.set(kind, y, place.y() + place.height() - thickness / 2.0);
+                movable.setVelocity(0.0, kind.getSpeed());
+            }
+            default ->
+            {
+                prop.set(kind, 0.0, 0.0);
+                addGravity(id);
+                jumpables.add(id);
+            }
+        }
+        transformable.setSize(width, thickness);
+        transformable.setPosition(x, y);
+        transformable.setPreviousPosition(x, y);
+        final Collidable collidable = collidables.add(id);
+        collidable.setSize(width, thickness);
+        collidable.setLayer(PROP_LAYER);
+        collidable.setMask(HERO_LAYER | MONSTER_LAYER);
+        collidable.setRole(kind.getRole());
     }
 
     /**
@@ -356,6 +412,26 @@ final class Actors implements FollowLookup
     TraitStorage<Item> getItems()
     {
         return items;
+    }
+
+    /**
+     * Returns the props.
+     *
+     * @return The storage.
+     */
+    TraitStorage<Prop> getProps()
+    {
+        return props;
+    }
+
+    /**
+     * Returns the query of the props.
+     *
+     * @return The query.
+     */
+    Query getPropQuery()
+    {
+        return propQuery;
     }
 
     /**

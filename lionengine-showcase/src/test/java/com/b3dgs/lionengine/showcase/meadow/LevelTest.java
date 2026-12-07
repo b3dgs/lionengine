@@ -229,8 +229,8 @@ final class LevelTest
     }
 
     /**
-     * The level can be played from the start to the den: a simple player holding right, jumping at the pits and the
-     * walls and braking in the air over a landing place, reaches the den in time, the monsters removed.
+     * The level can be played from the start to the den: a simple player holding right, jumping at the pits, the walls
+     * and what stops it, and braking in the air over a landing place, reaches the den in time, the monsters removed.
      */
     @Test
     void testFeasible()
@@ -247,17 +247,19 @@ final class LevelTest
         int hold = 0;
         boolean jump = false;
         int steps = 0;
+        double before = Double.NaN;
         while (stage.getState() != StageState.CLEARED && stage.getState() != StageState.OVER && steps < LONGEST)
         {
             final Transformable fox = actors.getTransformables().get(actors.getHero());
             final boolean grounded = actors.getJumpables().get(actors.getHero()).isGrounded();
-            if (hold == 0 && !jump && grounded && shouldJump(stage.getLevel(), fox))
+            if (hold == 0 && !jump && grounded && shouldJump(stage.getLevel(), fox, before))
             {
                 hold = PRESS;
             }
             jump = hold > 0;
             hold = Math.max(0, hold - 1);
             final double fall = actors.getMovables().get(actors.getHero()).getVelocityY();
+            before = stage.getState() == StageState.PLAYING ? fox.getX() : Double.NaN;
             stage.update(!grounded && fall < 0.0 && shouldBrake(stage.getLevel(), fox) ? -1 : 1, jump, STEP);
             steps++;
         }
@@ -266,18 +268,21 @@ final class LevelTest
     }
 
     /**
-     * Tells whether the bot jumps: a pit ahead, or a wall ahead.
+     * Tells whether the bot jumps: a pit ahead, a wall ahead, or something that stopped it (the crate pushed against
+     * a wall).
      *
      * @param level The level.
      * @param fox The fox.
+     * @param before Its horizontal position before the last step, {@code NaN} if it was not playing.
      * @return {@code true} to jump.
      */
-    private static boolean shouldJump(Level level, Transformable fox)
+    private static boolean shouldJump(Level level, Transformable fox, double before)
     {
         final int feet = (int) Math.floor(fox.getY() - fox.getHeight() / 2.0 - 0.01);
         final int ahead = (int) Math.floor(fox.getX() + 0.9);
         final int wall = (int) Math.floor(fox.getX() + 0.6);
-        return !hasGroundUnder(level, ahead, feet) || level.isSolid(wall, feet + 1);
+        final boolean stopped = Double.compare(fox.getX(), before) == 0;
+        return stopped || !hasGroundUnder(level, ahead, feet) || level.isSolid(wall, feet + 1);
     }
 
     /**

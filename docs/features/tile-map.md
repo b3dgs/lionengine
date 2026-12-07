@@ -15,7 +15,7 @@ Single-layer tile maps built on the sprite sheet: manual editing, loading from a
 
 ## Out of scope
 
-Several layers (candidate); slopes (later, ADR-0034); chunked storage and render caches (only after a benchmark shows a need, ADR-0028); the camera (the caller passes a pixel rectangle).
+Several layers in one grid (one tile map per layer instead, batch 9); flipped, rotated and animated tiles, slopes and LDtk levels ([`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229); chunked storage and render caches (only after a benchmark shows a need, ADR-0028); the camera (the caller passes a pixel rectangle).
 
 ## Expected behavior
 
@@ -154,5 +154,5 @@ modules: `tilemap`
 requirements: REQ-MAP-*
 batches: 9
 done: 1 (2026-11-28, ADR-0086), 2 (2026-11-28, ADR-0087), 3 (2026-11-28, ADR-0088), 4 (2026-11-29, ADR-0089), 5 (2026-11-29, ADR-0090), 6 (2026-12-01, ADR-0132), 7 (2026-12-01, ADR-0136), 8 (2026-12-02, ADR-0158), 9 (2026-12-05, ADR-0182)
-remaining: none; slopes wait for a game need (ADR-0034)
+remaining: none; orientations, animated tiles, slopes and LDtk in [`tile-map-extensions.md`](tile-map-extensions.md) (ADR-0229)
 -->

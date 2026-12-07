@@ -15,7 +15,7 @@ Give any game the distance of every cell of a grid to a target, to chase or flee
 
 ## Out of scope
 
-Diagonal moves, per-cell costs and A* (no game needs them yet: an engine change request opens a question and a later batch of this module); searching from several targets and conditional searches (Pearl Puff's `EaterSystem` keeps its own); moving anything along the result; owning a grid or a map.
+Diagonal moves, per-cell costs and A*: decided on 2026-12-07 by [ADR-0230](../decisions/0230-game-ai-a-star-steering-and-state-machines.md) (amending ADR-0141 decision 4), batch 1 of [`game-ai.md`](game-ai.md), in this module; searching from several targets and conditional searches (Pearl Puff's `EaterSystem` keeps its own); moving anything along the result; owning a grid or a map.
 
 ## Expected behavior
 
