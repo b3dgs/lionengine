@@ -113,6 +113,7 @@ final class PlayScene implements Scene
         stage.start(level, settings.getFoes(), settings.getLoot());
         game.getGore().reset();
         game.getFumes().reset();
+        game.getDrizzle().reset();
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
         weather.reset(seed + hunts, settings.isWeather());
         ambience = 0;
@@ -175,6 +176,7 @@ final class PlayScene implements Scene
         final Transformable soldier = stage.getRealm().getPosition(stage.getRealm().getSoldier());
         game.getFumes().update(stage.getRealm().getField(), soldier.getX(), soldier.getY(), stepSeconds);
         ambience |= weather.update(stepSeconds);
+        game.getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
     }
 
     /**

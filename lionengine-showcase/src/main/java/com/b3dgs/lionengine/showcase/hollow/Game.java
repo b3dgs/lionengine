@@ -192,6 +192,8 @@ public final class Game extends ShowcaseGame
     private final Gore gore;
     /** The smoke and the embers of the fires. */
     private final Fumes fumes;
+    /** The splashes of the rain. */
+    private final Drizzle drizzle;
     /** The sounds. */
     private final GameSounds sounds;
     /** The names and descriptions of the items, in the language of the player. */
@@ -212,6 +214,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, renderer.getTextureStore());
         gore = Gore.create(resources, renderer.getTextureStore());
         fumes = Fumes.create(resources, renderer.getTextureStore());
+        drizzle = Drizzle.create(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
         setFont(assets.getFont());
@@ -250,6 +253,7 @@ public final class Game extends ShowcaseGame
         sounds.release();
         gore.release();
         fumes.release();
+        drizzle.release();
         assets.release();
     }
 
@@ -279,6 +283,16 @@ public final class Game extends ShowcaseGame
     Controls getControls()
     {
         return controls;
+    }
+
+    /**
+     * Returns the splashes of the rain.
+     *
+     * @return The drizzle.
+     */
+    Drizzle getDrizzle()
+    {
+        return drizzle;
     }
 
     /**

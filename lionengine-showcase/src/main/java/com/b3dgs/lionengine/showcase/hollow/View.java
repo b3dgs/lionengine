@@ -91,6 +91,8 @@ final class View
     private final Gore gore;
     /** The smoke and the embers of the fires. */
     private final Fumes fumes;
+    /** The splashes of the rain. */
+    private final Drizzle drizzle;
     /** The command buffer. */
     private final CommandBuffer commands;
     /** The brush. */
@@ -118,6 +120,7 @@ final class View
         assets = game.getAssets();
         gore = game.getGore();
         fumes = game.getFumes();
+        drizzle = game.getDrizzle();
         commands = game.getCommands();
         brush = new Brush(commands);
         scenery = new Scenery(assets, brush);
@@ -156,6 +159,7 @@ final class View
         renderEffects(stage.getEffects());
         gore.render(commands, brush.getScale(), -x, Game.HEIGHT + (double) y, factor);
         fumes.render(commands, brush.getScale(), -x, Game.HEIGHT + (double) y, factor);
+        drizzle.render(commands, brush.getScale(), -x, Game.HEIGHT + (double) y, factor);
     }
 
     /**

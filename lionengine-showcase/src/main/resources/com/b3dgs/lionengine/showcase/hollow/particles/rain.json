@@ -1,0 +1,13 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Splash of a drop of rain on the ground: a few tiny droplets that spring up and fall back. The area is a little larger than the 20 by 11.25 meters of the frame.",
+  "area": {"shape": "RECTANGLE", "width": 21, "height": 12.5},
+  "direction": {"angle": 90, "spread": 90},
+  "speed": [0.6, 1.4],
+  "life": [0.15, 0.3],
+  "gravity": [0, -9],
+  "size": {"start": [0.05, 0.09], "end": 0.03},
+  "color": {"start": "#D0E2F4", "end": "#8CA8C8"},
+  "opacity": {"start": 0.8, "end": 0}
+}
