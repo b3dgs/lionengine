@@ -61,7 +61,8 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
  * rule (REQ-SPRITE-015, ADR-0197); an effect after a layer inverts the frame drawn so far inside its viewport and
  * leaves the next layer untouched (REQ-FILTER-009, ADR-0209); a lighting after a layer multiplies the frame inside its
  * viewport by the light map of its formula, an ambient color and two point lights, and leaves the next layer unlit
- * (REQ-SPRITE-016, ADR-0209). The surface is read back on the GL thread right after a present.
+ * (REQ-SPRITE-016, ADR-0209); an entry with a normal map is lit by the direction of its texels (REQ-SPRITE-017).
+ * The surface is read back on the GL thread right after a present.
  * The same checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written, and run in every Linux build in
  * {@code DesktopRendererParityTest} and {@code LwjglRenderWindowTest}.
  */
@@ -177,6 +178,27 @@ public final class AndroidRenderParityTest
         {
             36.5F, 20.5F, 8.0F, 0x604020, 2.0F
         }
+    };
+    /**
+     * Normal map of the normal-map test, one texel per half of its entry: the left one facing right, the right one
+     * facing left, both encoded {@code round((n + 1) * 127.5)} (ADR-0209).
+     */
+    private static final int[] NORMALS =
+    {
+        0xFFFF8080, 0xFF008080
+    };
+    /** Area of the entry of the normal-map test: left, top, width, height. */
+    private static final int[] MAPPED_AREA =
+    {
+        16, 16, 32, 16
+    };
+    /**
+     * Light of the normal-map test: x, y, radius, color, intensity, at the default height of half its radius, between
+     * the left edge of the entry and its middle.
+     */
+    private static final float[] NORMAL_LIGHT =
+    {
+        24.5F, 24.5F, 20.0F, 0xC0A080, 1.0F
     };
     /** Color of each shape of the shape test: the filled rectangle, the outline, the disc, the ring, the lines. */
     private static final int[] SHAPE_COLORS =
@@ -518,6 +540,73 @@ public final class AndroidRenderParityTest
                     light += (int) Math.floor(channel * (1.0 - t) * (1.0 - t) + 0.5);
                 }
             }
+            color |= ((DESTINATION >> shift & 0xFF) * Math.min(light, 255) + 127) / 255 << shift;
+        }
+        return color;
+    }
+
+    /**
+     * Fills the frame of the normal-map test: the destination over the whole frame at layer 0, an entry of the
+     * destination color with the normal map {@link #NORMALS} over {@link #MAPPED_AREA} at layer 0, then the lighting
+     * after layer 0 over the whole frame with {@link #NORMAL_LIGHT}.
+     *
+     * @param textures The texture store.
+     * @param commands The commands.
+     */
+    static void fillNormals(TextureStore textures, CommandBuffer commands)
+    {
+        final int background = textures.create(1, 1, new int[]
+        {
+            DESTINATION
+        });
+        final int mapped = textures.create(2, 1, new int[]
+        {
+            DESTINATION, DESTINATION
+        });
+        commands.add(background, 0, 0, 1, 1).scale((float) WIDTH, (float) HEIGHT);
+        commands.add(mapped, 0, 0, 2, 1)
+                .position((float) MAPPED_AREA[0], (float) MAPPED_AREA[1])
+                .scale(MAPPED_AREA[2] / 2.0F, (float) MAPPED_AREA[3])
+                .normalMap(textures.create(2, 1, NORMALS));
+        commands.lighting(0, AMBIENT);
+        commands.light(NORMAL_LIGHT[0], NORMAL_LIGHT[1], NORMAL_LIGHT[2], (int) NORMAL_LIGHT[3], NORMAL_LIGHT[4]);
+    }
+
+    /**
+     * Returns the color of a pixel of the frame of the normal-map test by the formula of ADR-0209: the light adds
+     * {@code round(C * I * (1 - t) * (1 - t) * D)}, where {@code D} is {@code 1} outside the entry and, inside it,
+     * {@code max(0, n . l / |l|)} for the normal {@code n} of its texel, decoded {@code 2c / 255 - 1} and normalized,
+     * and the vector {@code l} from the pixel center to the light, the vertical axis pointing up, at the height of half
+     * the radius.
+     *
+     * @param x The horizontal pixel of the frame.
+     * @param y The vertical pixel of the frame.
+     * @return The color, opaque.
+     */
+    static int litNormal(int x, int y)
+    {
+        double diffuse = 1.0;
+        if (x >= MAPPED_AREA[0] && y >= MAPPED_AREA[1] && x < MAPPED_AREA[0] + MAPPED_AREA[2]
+            && y < MAPPED_AREA[1] + MAPPED_AREA[3])
+        {
+            final int texel = NORMALS[(x - MAPPED_AREA[0]) * 2 / MAPPED_AREA[2]];
+            final double nx = 2.0 * (texel >> 16 & 0xFF) / 255.0 - 1.0;
+            final double ny = 2.0 * (texel >> 8 & 0xFF) / 255.0 - 1.0;
+            final double nz = 2.0 * (texel & 0xFF) / 255.0 - 1.0;
+            final double dx = NORMAL_LIGHT[0] - (x + 0.5);
+            final double dy = y + 0.5 - NORMAL_LIGHT[1];
+            final double dz = NORMAL_LIGHT[2] * 0.5;
+            final double dot = nx * dx + ny * dy + nz * dz;
+            final double length = Math.sqrt(nx * nx + ny * ny + nz * nz) * Math.sqrt(dx * dx + dy * dy + dz * dz);
+            diffuse = Math.max(0.0, dot / length);
+        }
+        final double t = Math.hypot(x + 0.5 - NORMAL_LIGHT[0], y + 0.5 - NORMAL_LIGHT[1]) / NORMAL_LIGHT[2];
+        final double falloff = t < 1.0 ? (1.0 - t) * (1.0 - t) * NORMAL_LIGHT[4] * diffuse : 0.0;
+        int color = 0xFF000000;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            final int channel = (int) NORMAL_LIGHT[3] >> shift & 0xFF;
+            final int light = (AMBIENT >> shift & 0xFF) + (int) Math.floor(channel * falloff + 0.5);
             color |= ((DESTINATION >> shift & 0xFF) * Math.min(light, 255) + 127) / 255 << shift;
         }
         return color;
@@ -973,6 +1062,61 @@ public final class AndroidRenderParityTest
             assertNotEquals(DESTINATION, lit(20, 32));
             final int over = read(surface, width, geometry, 32, 20);
             assertTrue(Integer.toHexString(over), isColor(OVER, over));
+        }
+    }
+
+    /**
+     * The lighting after layer 0 lights the entry with a normal map by the direction of its texels within the
+     * tolerance: the left half, facing right, lit left of the light and unlit right of it but for the ambient color;
+     * the right half, facing left, lit; the destination around the entry, without normal map, lit as without normal
+     * maps (REQ-SPRITE-017).
+     */
+    @Test
+    public void testNormalMapParity()
+    {
+        final SurfaceGame game = new SurfaceGame(WIDTH,
+                                                 HEIGHT,
+                                                 request(List.of()),
+                                                 AndroidRenderParityTest::fillNormals);
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(SurfaceGame.waitFor(() -> game.frames.get() >= SETTLE && game.surfaceWidth > 0));
+            final int[] surface = game.capture();
+            assertNotNull(surface);
+
+            final PresentationGeometry geometry = game.geometry;
+            final int width = game.surfaceWidth;
+            final int[][] points =
+            {
+                {
+                    20, 24
+                },
+                {
+                    28, 24
+                },
+                {
+                    36, 24
+                },
+                {
+                    30, 18
+                },
+                {
+                    10, 24
+                },
+                {
+                    24, 36
+                }
+            };
+            for (final int[] point : points)
+            {
+                final int expected = litNormal(point[0], point[1]);
+                final int actual = read(surface, width, geometry, point[0], point[1]);
+                assertTrue(point[0] + "," + point[1] + ": " + Integer.toHexString(actual) + " not "
+                           + Integer.toHexString(expected), isColor(expected, actual));
+            }
+            assertNotEquals(litNormal(20, 24), litNormal(28, 24));
+            assertNotEquals(litNormal(28, 24), litNormal(36, 24));
         }
     }
 

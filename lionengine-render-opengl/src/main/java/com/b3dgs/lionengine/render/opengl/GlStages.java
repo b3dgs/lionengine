@@ -22,14 +22,15 @@ import com.b3dgs.lionengine.render.StageKind;
 
 /**
  * Effect and lighting stages of a frame of the OpenGL renderer, run through the chain between the entries of two layers
- * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016).
+ * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
  *
  * <p>
- * At the start of a frame, {@link #begin(CommandBuffer)} reads the first stage of the buffer; before an entry, the
- * sprite pass asks {@link #isDue(int)} with its layer, draws its batch, then {@link #run(Gl, CommandBuffer, GlTarget,
- * int)} runs every stage of a lower layer ({@link GlChain#effect(Gl, GlTarget, RenderStage)} or
- * {@link GlChain#lighting(Gl, GlTarget, RenderStage)}); after the last entry it runs the stages left. A frame
- * allocates nothing. Thread: the thread of the context.
+ * At the start of a frame, {@link #begin(CommandBuffer, GlTextures, int)} reads the first stage of the buffer and
+ * starts the normals ({@link GlNormals}); before an entry, the sprite pass asks {@link #isDue(int)} with its layer,
+ * draws its batch, then {@link #run(Gl, CommandBuffer, GlTarget, int, int)} runs every stage of a lower layer
+ * ({@link GlChain#effect(Gl, GlTarget, RenderStage)} or {@link GlChain#lighting(Gl, GlTarget, RenderStage, int)}, after
+ * the normals of the entries drawn before it); after the last entry it runs the stages left. A frame allocates nothing.
+ * Thread: the thread of the context.
  * </p>
  */
 final class GlStages
@@ -39,8 +40,14 @@ final class GlStages
 
     /** Chain running the effects and the lightings. */
     private final GlChain chain;
+    /** Normals of the entries, for the lightings. */
+    private final GlNormals normals;
     /** Next stage to run, read from the render commands. */
     private final RenderStage stage = new RenderStage();
+    /** Textures of the frame. */
+    private GlTextures textures;
+    /** Generation of the current context. */
+    private int current;
     /** Number of stages of the frame. */
     private int count;
     /** Rank of the next stage, read into {@link #stage} when below {@link #count}. */
@@ -50,21 +57,31 @@ final class GlStages
      * Creates the stages.
      *
      * @param chain The chain running the effects.
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
+     *            {@value GlShaders#DESKTOP_120}.
      */
-    GlStages(GlChain chain)
+    GlStages(GlChain chain, int width, int height, int version)
     {
         this.chain = chain;
+        normals = new GlNormals(width, height, version);
     }
 
     /**
-     * Starts the stages of a frame.
+     * Starts the stages and the normals of a frame.
      *
      * @param commands The render commands of the frame.
+     * @param frameTextures The textures.
+     * @param generation The generation of the current context.
      */
-    void begin(CommandBuffer commands)
+    void begin(CommandBuffer commands, GlTextures frameTextures, int generation)
     {
+        textures = frameTextures;
+        current = generation;
         count = commands.getStageCount();
         next = 0;
+        normals.begin(commands, stage);
         if (count > 0)
         {
             commands.readStage(0, stage);
@@ -89,16 +106,19 @@ final class GlStages
      * @param commands The render commands of the frame.
      * @param frame The logical frame.
      * @param layer The layer of the entry, {@link #LAST} after the last entry.
-     * @return {@code true} if an effect or a lighting ran, the state of the sprite program then changed.
+     * @param rank The rank of the entry, the number of entries after the last one.
+     * @return {@code true} if an effect, a lighting or the normals ran, the state of the sprite program then changed.
      */
-    boolean run(Gl gl, CommandBuffer commands, GlTarget frame, int layer)
+    boolean run(Gl gl, CommandBuffer commands, GlTarget frame, int layer, int rank)
     {
         boolean changed = false;
         while (next < count && (layer == LAST || stage.getLayer() < layer))
         {
             if (stage.getKind() == StageKind.LIGHTING)
             {
-                changed |= chain.lighting(gl, frame, stage);
+                final int image = normals.update(gl, commands, textures, rank, current);
+                final boolean lit = chain.lighting(gl, frame, stage, image);
+                changed |= lit || image != GlNormals.NONE;
             }
             else
             {

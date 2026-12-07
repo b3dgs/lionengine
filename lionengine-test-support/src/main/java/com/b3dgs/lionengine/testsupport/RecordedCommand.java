@@ -21,12 +21,12 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Copy of one render command presented to the {@link RecordingBackend} (ADR-0045, ADR-0196, REQ-SPRITE-010,
- * REQ-SPRITE-014).
+ * Copy of one render command presented to the {@link RecordingBackend} (ADR-0045, ADR-0196, ADR-0209,
+ * REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-017).
  *
  * <p>
- * Holds the values of the entry as written in the {@link CommandBuffer}, its blend mode and its viewport included.
- * Immutable.
+ * Holds the values of the entry as written in the {@link CommandBuffer}, its blend mode, its normal map and its
+ * viewport included. Immutable.
  * </p>
  *
  * @since 11.0.0
@@ -65,6 +65,8 @@ public final class RecordedCommand
     private final int layer;
     /** Blend mode. */
     private final BlendMode blend;
+    /** Normal-map texture handle. */
+    private final int normalMap;
     /** Viewport. */
     private final Viewport viewport;
 
@@ -92,6 +94,7 @@ public final class RecordedCommand
         alpha = commands.getAlpha(entry);
         layer = commands.getLayer(entry);
         blend = commands.getBlend(entry);
+        normalMap = commands.getNormalMap(entry);
         viewport = new Viewport(commands.getViewportX(entry),
                                 commands.getViewportY(entry),
                                 commands.getViewportWidth(entry),
@@ -256,6 +259,16 @@ public final class RecordedCommand
     public BlendMode getBlend()
     {
         return blend;
+    }
+
+    /**
+     * Returns the normal-map texture handle.
+     *
+     * @return The normal-map texture handle, {@link CommandBuffer#NO_NORMAL_MAP} by default.
+     */
+    public int getNormalMap()
+    {
+        return normalMap;
     }
 
     /**

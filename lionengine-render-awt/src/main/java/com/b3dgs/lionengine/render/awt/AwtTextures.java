@@ -88,6 +88,39 @@ final class AwtTextures implements TextureStore
     }
 
     /**
+     * Returns the pixels of a texture alive.
+     *
+     * @param texture The texture handle, alive.
+     * @return The pixels, {@code 0xAARRGGBB} straight alpha, row-major, shared read-only.
+     */
+    int[] getPixels(int texture)
+    {
+        return pixels[texture];
+    }
+
+    /**
+     * Returns the width of a texture alive.
+     *
+     * @param texture The texture handle, alive.
+     * @return The width in pixels.
+     */
+    int getWidth(int texture)
+    {
+        return widths[texture];
+    }
+
+    /**
+     * Returns the height of a texture alive.
+     *
+     * @param texture The texture handle, alive.
+     * @return The height in pixels.
+     */
+    int getHeight(int texture)
+    {
+        return heights[texture];
+    }
+
+    /**
      * Tells whether a texture is created and not released.
      *
      * @param texture The texture handle.

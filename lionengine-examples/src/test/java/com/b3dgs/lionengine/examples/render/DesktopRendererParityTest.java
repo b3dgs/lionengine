@@ -89,7 +89,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * on the CPU by the AWT renderer and by its shaders on the OpenGL one, at the scales 2, 3 and 4 (the window resized to
  * each, ADR-0169). In every frame, an effect after layer 0 inverts the colors of the entries drawn so far inside a
  * viewport, and a lighting after layer 0 multiplies the frame inside another viewport by a light map of an ambient
- * color and two point lights, one saturated by its intensity, under the shapes of layer 1 (ADR-0209).
+ * color and two point lights, one saturated by its intensity, under the shapes of layer 1 (ADR-0209), one entry lit by
+ * its normal map, rotated and flipped (REQ-SPRITE-017).
  * </p>
  *
  * <p>
@@ -522,6 +523,17 @@ final class DesktopRendererParityTest
         commands.add(quad, 0, 0, 1, 1).position(72.0F, 4.0F).scale(8.0F, 8.0F);
         commands.add(white, 0, 0, 1, 1).position(76.0F, 8.0F).scale(8.0F, 8.0F).tint(0xFF00FF00).alpha(0.5F);
         commands.add(grid, 1, 1, 6, 6).position(8.0F, 40.0F).scale(2.0F, 2.0F);
+        final int[] normals = new int[16];
+        for (int i = 0; i < normals.length; i++)
+        {
+            normals[i] = 0xFF0000E0 | 64 + i % 4 * 40 << 16 | 64 + i / 4 * 40 << 8;
+        }
+        commands.add(grid, 0, 0, 4, 4)
+                .position(30.0F, 48.0F)
+                .pivot(2.0F, 2.0F)
+                .rotation(90.0F)
+                .scale(-3.0F, 3.0F)
+                .normalMap(textures.create(4, 4, normals));
         commands.setViewport(new Viewport(30, 30, 20, 20));
         commands.add(white, 0, 0, 1, 1).position(15.0F, 15.0F).scale(10.0F, 10.0F).tint(0xFF8080FF);
         commands.resetViewport();

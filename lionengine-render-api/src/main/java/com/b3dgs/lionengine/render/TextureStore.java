@@ -43,7 +43,8 @@ public interface TextureStore
      * @param height The height in pixels (positive).
      * @param argb The pixels, at least {@code width * height} values, shared read-only from now on (never
      *            {@code null}).
-     * @return The texture handle, valid until {@link #release(int)}.
+     * @return The texture handle, positive ({@link CommandBuffer#NO_NORMAL_MAP} is never a handle), valid until
+     *         {@link #release(int)}.
      * @throws IllegalArgumentException If a size is not positive or {@code argb} is {@code null} or too short.
      */
     int create(int width, int height, int[] argb);

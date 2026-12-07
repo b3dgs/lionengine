@@ -97,8 +97,26 @@ final class GlShaders
      * (ADR-0169).
      */
     static final String RULES = "u_rules";
-    /** Uniform of the CRT filter only: the logical frame size in pixels, whose rows the scanlines follow. */
+    /**
+     * Uniform of the CRT filter, whose scanlines follow its rows, and of the light program with normals, which reads
+     * the normal image at its fragment coordinates: the logical frame size in pixels.
+     */
     static final String FRAME_SIZE = "u_frameSize";
+    /** Uniform of the normal program: the normal map of the entries of the batch, on texture unit {@code 1}. */
+    static final String NORMAL_MAP = "u_normalMap";
+    /** Uniform of the normal program: {@code 1} when the entries of the batch have a normal map, {@code 0} if not. */
+    static final String MAPPED = "u_mapped";
+    /** Uniform of the light program with normals: the normal image, on texture unit {@code 0}. */
+    static final String NORMALS = "u_normals";
+    /** Vertex attribute of the normal program: the texture coordinate in the normal map. */
+    static final String NORMAL_COORD = "a_normalCoord";
+    /**
+     * Vertex attribute of the normal program: the matrix turning the {@code x} and {@code y} of a normal of the map
+     * into the frame, {@code y} up, by rows: the flips of the entry, then its rotation.
+     */
+    static final String BASIS = "a_basis";
+    /** Vertex attribute of the light program: the height of the light in radius units. */
+    static final String HEIGHT = "a_height";
     /** Turn in radians, as a literal of the shaders. */
     private static final float TURN = 6.2831855F;
     /** Attributes of the sprite program, by index. */
@@ -121,6 +139,20 @@ final class GlShaders
     private static final String VARYING_TEX_COORD = "varying vec2 v_texCoord;\n";
     /** Varying color of the sprite program. */
     private static final String VARYING_COLOR = "varying vec4 v_color;\n";
+    /** Varyings of the light fragment shaders: the offset from the light and the light color. */
+    private static final String LIGHT_VARYINGS = "varying vec2 v_offset;\nvarying vec3 v_color;\n";
+    /** Distance from the light of a light fragment, in radius units, clamped to one. */
+    private static final String LIGHT_DISTANCE = "    float t = min(length(v_offset), 1.0);\n";
+    /** Varyings of the normal program. */
+    private static final String NORMAL_VARYINGS = """
+            varying float v_opacity;
+            varying vec2 v_normalCoord;
+            varying vec4 v_basis;
+            """;
+    /** Start of a block of a shader. */
+    private static final String OPEN = "    {\n";
+    /** End of a block of a shader. */
+    private static final String CLOSE = "    }\n";
     /** Texture uniform of the sprite and present programs. */
     private static final String UNIFORM_TEXTURE = "uniform sampler2D u_texture;\n";
     /** Copy of the texture coordinate of a vertex shader. */
@@ -252,21 +284,29 @@ final class GlShaders
                                                + END;
     /** Vertex attribute of the offset of a light quad corner from the light, in radius units. */
     static final String OFFSET = "a_offset";
-    /** Attributes of the light program, by index. */
+    /** Attributes of the light programs, by index. */
     static final String[] LIGHT_ATTRIBUTES =
     {
-        POSITION, OFFSET, COLOR
+        POSITION, OFFSET, COLOR, HEIGHT
+    };
+    /** Attributes of the normal program, by index. */
+    static final String[] NORMAL_ATTRIBUTES =
+    {
+        POSITION, TEX_COORD, COLOR, NORMAL_COORD, BASIS
     };
     /**
-     * Body of the vertex shader of the light program (ADR-0209): positions in logical-frame pixels, Y down, turned into
-     * clip coordinates by {@code u_frame} as in the sprite program; the offset of the corner from the light in radius
-     * units and the light color times its intensity, in {@code [0, 1]} per unit of intensity, passed to the fragment
-     * stage, so that its precision is enough far from the origin of the frame.
+     * Body of the vertex shader of the light programs (ADR-0209): positions in logical-frame pixels, Y down, turned
+     * into clip coordinates by {@code u_frame} as in the sprite program; the offset of the corner from the light in
+     * radius units, the light color times its intensity, in {@code [0, 1]} per unit of intensity, and the height of the
+     * light in radius units, passed to the fragment stage, so that its precision is enough far from the origin of the
+     * frame.
      */
     static final String LIGHT_VERTEX = "attribute vec2 a_position;\nattribute vec2 a_offset;\nattribute vec3 a_color;\n"
-                                       + "uniform vec2 u_frame;\nvarying vec2 v_offset;\nvarying vec3 v_color;\n"
+                                       + "attribute float a_height;\nuniform vec2 u_frame;\n"
+                                       + "varying vec2 v_offset;\nvarying vec3 v_color;\nvarying float v_height;\n"
                                        + MAIN
                                        + "    v_offset = a_offset;\n"
+                                       + "    v_height = a_height;\n"
                                        + COPY_COLOR
                                        + FRAME_POSITION
                                        + END;
@@ -275,11 +315,86 @@ final class GlShaders
      * {@code f(t) = (1 - t) * (1 - t)} below a distance of one radius {@code t}, {@code 0} beyond; added to the light
      * map by the blend function {@code (ONE, ONE)}, the target clamping each sum at {@code 1}.
      */
-    static final String LIGHT_FRAGMENT = "varying vec2 v_offset;\nvarying vec3 v_color;\n"
+    static final String LIGHT_FRAGMENT = LIGHT_VARYINGS
                                          + MAIN
-                                         + "    float t = min(length(v_offset), 1.0);\n"
+                                         + LIGHT_DISTANCE
                                          + "    gl_FragColor = vec4(v_color * ((1.0 - t) * (1.0 - t)), 1.0);\n"
                                          + END;
+    /**
+     * Body of the fragment shader of the light program with normals (ADR-0209, REQ-SPRITE-017): the light of
+     * {@link #LIGHT_FRAGMENT} times the diffuse factor {@code max(0, n . normalize(l))} where the normal image, read
+     * at the fragment coordinates, holds a normal {@code n} (alpha {@code 1}), with
+     * {@code l = (x - p_x, p_y - y, h)} in radius units, {@code 1} where it holds none (alpha {@code 0}) or when the
+     * light is at the fragment center.
+     */
+    static final String LIGHT_NORMAL_FRAGMENT = "uniform sampler2D u_normals;\nuniform vec2 u_frameSize;\n"
+                                                + LIGHT_VARYINGS
+                                                + "varying float v_height;\n"
+                                                + MAIN
+                                                + LIGHT_DISTANCE
+                                                + "    float diffuse = 1.0;\n"
+                                                + "    vec4 stored = texture2D(u_normals, "
+                                                + "gl_FragCoord.xy / u_frameSize);\n"
+                                                + "    vec3 l = vec3(-v_offset.x, v_offset.y, v_height);\n"
+                                                + "    float span = length(l);\n"
+                                                + "    if (stored.a > 0.5 && span > 0.0)\n"
+                                                + OPEN
+                                                + "        vec3 n = normalize(stored.rgb * 2.0 - 1.0);\n"
+                                                + "        diffuse = max(dot(n, l) / span, 0.0);\n"
+                                                + CLOSE
+                                                + "    gl_FragColor = vec4(v_color * ((1.0 - t) * (1.0 - t) "
+                                                + "* diffuse), 1.0);\n"
+                                                + END;
+    /**
+     * Body of the vertex shader of the normal program (ADR-0209, REQ-SPRITE-017): the position and the texture
+     * coordinate of the sprite program, the opacity of the entry (tint alpha times alpha), the texture coordinate in
+     * the normal map and the matrix of the normals of the entry.
+     */
+    static final String NORMAL_VERTEX = ATTRIBUTES
+                                        + "attribute vec4 a_color;\nattribute vec2 a_normalCoord;\n"
+                                        + "attribute vec4 a_basis;\nuniform vec2 u_frame;\n"
+                                        + VARYING_TEX_COORD
+                                        + NORMAL_VARYINGS
+                                        + MAIN
+                                        + COPY_TEX_COORD
+                                        + "    v_opacity = a_color.a;\n"
+                                        + "    v_normalCoord = a_normalCoord;\n"
+                                        + "    v_basis = a_basis;\n"
+                                        + FRAME_POSITION
+                                        + END;
+    /**
+     * Body of the fragment shader of the normal program (ADR-0209, REQ-SPRITE-017): a fragment whose texture alpha
+     * times opacity is below one half is discarded; the others write the normal of the map,
+     * {@code normalize(2 * c - 1)}, turned by the matrix of the entry and encoded {@code (n + 1) / 2}, opaque, or no
+     * normal (all zero) when the batch has no normal map, the coordinate is outside the map or the normal is a zero
+     * vector. Blending is off.
+     */
+    static final String NORMAL_FRAGMENT = UNIFORM_TEXTURE
+                                          + "uniform sampler2D u_normalMap;\nuniform float u_mapped;\n"
+                                          + VARYING_TEX_COORD
+                                          + NORMAL_VARYINGS
+                                          + MAIN
+                                          + "    if (texture2D(u_texture, v_texCoord).a * v_opacity < 0.5)\n"
+                                          + OPEN
+                                          + "        discard;\n"
+                                          + CLOSE
+                                          + "    vec3 n = vec3(0.0);\n"
+                                          + "    if (u_mapped > 0.5 && v_normalCoord.x <= 1.0 "
+                                          + "&& v_normalCoord.y <= 1.0)\n"
+                                          + OPEN
+                                          + "        n = texture2D(u_normalMap, v_normalCoord).rgb * 2.0 - 1.0;\n"
+                                          + CLOSE
+                                          + "    float size = length(n);\n"
+                                          + "    vec4 normal = vec4(0.0);\n"
+                                          + "    if (size > 0.0)\n"
+                                          + OPEN
+                                          + "        n = n / size;\n"
+                                          + "        vec2 turned = vec2(dot(v_basis.xy, n.xy), "
+                                          + "dot(v_basis.zw, n.xy));\n"
+                                          + "        normal = vec4((vec3(turned, n.z) + 1.0) * 0.5, 1.0);\n"
+                                          + CLOSE
+                                          + "    gl_FragColor = normal;\n"
+                                          + END;
     /** Body of the fragment shader of the present program: the presented frame is opaque. */
     static final String PRESENT_FRAGMENT = UNIFORM_TEXTURE
                                            + VARYING_TEX_COORD

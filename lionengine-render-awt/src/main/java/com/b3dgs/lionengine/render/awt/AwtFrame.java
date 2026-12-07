@@ -40,7 +40,8 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * drawn over the frame with the source-over composite of its opacity; the composites of the last
  * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
  * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. The stages of the buffer run
- * between the entries of two layers through {@link AwtEffects} (ADR-0209).
+ * between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
+ * after it with the same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
  * </p>
  *
  * <p>
@@ -160,6 +161,7 @@ final class AwtFrame
             if (texture != null)
             {
                 drawEntry(texture);
+                effects.drawNormals(command, transform, textures);
                 drawn++;
             }
         }
