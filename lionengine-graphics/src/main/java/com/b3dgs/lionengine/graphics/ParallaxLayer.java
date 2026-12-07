@@ -194,6 +194,8 @@ public final class ParallaxLayer
         checkFrame(commands, scrollX, scrollY, width, height);
         final int imageWidth = image.getWidth();
         final int imageHeight = image.getHeight();
+        final int sourceX = image.getTextureX();
+        final int sourceY = image.getTextureY();
         final int left = (int) Math.floor(offsetX - scrollX * factorX + driftX);
         final int top = (int) Math.floor(offsetY + scrollY * factorY - driftY);
         final int firstX = first(repeatX, left, imageWidth);
@@ -204,7 +206,7 @@ public final class ParallaxLayer
         {
             for (int x = firstX; x < lastX; x += imageWidth)
             {
-                commands.add(image.getTexture(), 0, 0, imageWidth, imageHeight)
+                commands.add(image.getTexture(), sourceX, sourceY, imageWidth, imageHeight)
                         .position((float) x, (float) y)
                         .layer(layer);
             }

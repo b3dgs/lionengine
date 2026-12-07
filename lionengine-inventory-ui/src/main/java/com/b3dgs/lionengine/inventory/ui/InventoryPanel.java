@@ -166,14 +166,18 @@ public final class InventoryPanel implements AutoCloseable
         if (definition.hasIconArea())
         {
             entry = commands.add(image.getTexture(),
-                                 definition.getIconX(),
-                                 definition.getIconY(),
+                                 image.getTextureX() + definition.getIconX(),
+                                 image.getTextureY() + definition.getIconY(),
                                  definition.getIconWidth(),
                                  definition.getIconHeight());
         }
         else
         {
-            entry = commands.add(image.getTexture(), 0, 0, image.getWidth(), image.getHeight());
+            entry = commands.add(image.getTexture(),
+                                 image.getTextureX(),
+                                 image.getTextureY(),
+                                 image.getWidth(),
+                                 image.getHeight());
         }
         return entry;
     }
@@ -201,7 +205,7 @@ public final class InventoryPanel implements AutoCloseable
         final int sourceHeight = image.getHeight();
         final double scaleX = (double) width / sourceWidth;
         final double scaleY = (double) height / sourceHeight;
-        commands.add(image.getTexture(), 0, 0, sourceWidth, sourceHeight)
+        commands.add(image.getTexture(), image.getTextureX(), image.getTextureY(), sourceWidth, sourceHeight)
                 .position((float) left, (float) top)
                 .scale((float) scaleX, (float) scaleY)
                 .layer(layer);
