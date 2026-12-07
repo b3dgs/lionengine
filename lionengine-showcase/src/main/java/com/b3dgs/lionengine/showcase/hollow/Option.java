@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
 
 /**
  * An option of the menu: a label, and either a value with its change, an action, or a key to choose.
@@ -28,12 +29,16 @@ import java.util.function.ObjIntConsumer;
  * @param value Gives the value shown, {@code null} for none.
  * @param change Changes the value by a step of {@code -1} or {@code 1}, {@code null} for an option that has none.
  * @param action What the option does when activated, {@code null} to change its value instead.
+ * @param offered Whether the platform offers the option: a hidden widget when it does not.
+ * @param applies Whether the option applies now: a disabled widget when it does not.
  */
 record Option(String label,
               int slot,
               Function<Game, String> value,
               ObjIntConsumer<Game> change,
-              Consumer<MenuScene> action)
+              Consumer<MenuScene> action,
+              Predicate<Game> offered,
+              Predicate<Game> applies)
 {
     /** No key slot. */
     private static final int NO_SLOT = -1;
@@ -48,7 +53,7 @@ record Option(String label,
      */
     static Option value(String label, Function<Game, String> value, ObjIntConsumer<Game> change)
     {
-        return new Option(label, NO_SLOT, value, change, null);
+        return new Option(label, NO_SLOT, value, change, null, game -> true, game -> true);
     }
 
     /**
@@ -60,7 +65,7 @@ record Option(String label,
      */
     static Option action(String label, Consumer<MenuScene> action)
     {
-        return new Option(label, NO_SLOT, null, null, action);
+        return new Option(label, NO_SLOT, null, null, action, game -> true, game -> true);
     }
 
     /**
@@ -72,7 +77,39 @@ record Option(String label,
      */
     static Option key(String label, int slot)
     {
-        return new Option(label, slot, null, null, null);
+        return new Option(label, slot, null, null, null, game -> true, game -> true);
+    }
+
+    /**
+     * Returns the same option, offered only where a condition holds.
+     *
+     * @param condition The condition, read at each update: the platform offers the option.
+     * @return The option.
+     */
+    Option offeredWhen(Predicate<Game> condition)
+    {
+        return new Option(label, slot, value, change, action, condition, applies);
+    }
+
+    /**
+     * Returns the same option, applying only where a condition holds.
+     *
+     * @param condition The condition, read at each update: the option applies, or it is dimmed and skipped.
+     * @return The option.
+     */
+    Option appliesWhen(Predicate<Game> condition)
+    {
+        return new Option(label, slot, value, change, action, offered, condition);
+    }
+
+    /**
+     * Tells whether the option has a value that changes with the left and right keys.
+     *
+     * @return {@code true} for a value, {@code false} for an action or a key.
+     */
+    boolean hasValue()
+    {
+        return change != null;
     }
 
     /**

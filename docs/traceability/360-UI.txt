@@ -8,3 +8,4 @@
 + REQ-UI-003 | Tests | batch 6 in progress (ADR-0225): `MenuUiTest` (the filling of `UiInput` from the actions of a game, nothing read while a key is captured), `MenuStepsTest`, `MenuTextTest`, `nebula.GameTest` (Star Moth's menu played with the keys and the mouse)
 + REQ-UI-003 | Tests | batch 6 (ADR-0225): `reef.GameTest`, `reef.GamepadGameTest`, `reef.TouchGameTest` (Pearl Puff's menu played with the keys, a gamepad and a finger)
 + REQ-UI-003 | Tests | batch 6 (ADR-0225): `meadow.GameTest`, `meadow.CrtMenuTest`, `meadow.TouchGameTest` (Fox Hop's menu played with the keys, the mouse and a finger), `meadow.GamepadTest.testMenu` (the menu played with the D-pad, `A` and `B`, a held direction repeating)
++ REQ-UI-003 | Tests | batch 6 (ADR-0225): `hollow.GameTest`, `hollow.TouchGameTest` (Grim Hollow's menu played with the keys, the mouse and a finger), `hollow.GamepadTest` (the menu played with the D-pad, `A` and `B`, a held direction repeating)

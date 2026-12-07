@@ -355,6 +355,7 @@ final class TouchGameTest
         {
             CENTER_X, FIRST_Y + ROW / 2.0
         });
+        frames(1);
         final Stage stage = stage();
         final Query query = stage.getRealm().getMonsterQuery();
         for (int i = 0; i < query.getCount(); i++)
