@@ -384,11 +384,11 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 
 [`features/two-and-a-half-d.md`](features/two-and-a-half-d.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, the first done.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, the first two done.
 
 - A point of a world with a depth gets its place and its size on screen by one true perspective: twice as large at half the distance, every line going away from the viewer drawn towards one vanishing point, nothing behind the camera or too far, and a tap converted back to the world; alone, or following the 2D camera of the game with its shake and its zoom, so that a flat scene and a scene in depth line up; the same numbers on every platform and no memory churn (available in `camera`: `Projection`; example `ProjectionExample`).
-- A game places ordinary sprites in a world with a depth and moves a camera through it: the engine gives each sprite its place and its size on screen by one true perspective, draws the far ones first and leaves out those behind the camera, too far, too small or off screen, without any image being resized (specified).
-- A background layer takes a distance, and its parallax comes from it: it moves with the sprites that are as far as it is (specified).
+- A game places ordinary sprites in a world with a depth and moves a camera through it: the engine gives each sprite its place and its size on screen by one true perspective, draws the far ones first and leaves out those behind the camera, too far, too small or off screen, without any image being resized; a sprite stands on its point by its bottom center or by any anchor, animated sprites and sprites of sheets are drawn as they are, the scale can be rounded for pixel art and the far objects can fade toward a color; 2,000 objects are placed, sorted and written in well under half a millisecond, with no memory churn (available in `graphics`: `DepthLayer`; example `DepthSceneExample`, headless until batch 4 gives it its windows).
+- A background layer takes a distance, and its parallax comes from it: it moves with the sprites that are as far as it is, on both axes, and a far background does not get nearer when the camera moves forward (available in `graphics`: `ParallaxLayer.setDepth` and `render(commands, projection)`).
 - The objects of a world take a depth as they take a position, and are drawn in depth without the game sorting or scaling anything (specified).
 
 ## Perspective floor
