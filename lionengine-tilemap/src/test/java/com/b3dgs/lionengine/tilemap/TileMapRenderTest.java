@@ -107,7 +107,7 @@ final class TileMapRenderTest
     })
     void testFirstTile(int start, int margin, long expected)
     {
-        assertEquals(expected, TileMap.firstTile(start, TILE, margin));
+        assertEquals(expected, TileCells.firstTile(start, TILE, margin));
     }
 
     /**
@@ -128,7 +128,7 @@ final class TileMapRenderTest
     })
     void testLastTile(int start, int length, int margin, long expected)
     {
-        assertEquals(expected, TileMap.lastTile(start, length, TILE, margin, WIDTH));
+        assertEquals(expected, TileCells.lastTile(start, length, TILE, margin, WIDTH));
     }
 
     /**

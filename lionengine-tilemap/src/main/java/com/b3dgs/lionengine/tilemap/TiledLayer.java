@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * The cells of the tile layer of a Tiled map, decoded into the cells of a {@link TileMap} (ADR-0028, ADR-0032,
- * ADR-0088).
+ * ADR-0088, ADR-0229, ADR-0231).
  *
  * <p>
  * Fields read: {@code width} and {@code height} (those of the map when present), {@code encoding} ({@code csv}, the
@@ -38,8 +38,10 @@ import com.b3dgs.lionengine.JsonValue;
  * little-endian global tile id per cell; zlib and gzip go through {@code java.util.zip}. Tiled writes the rows from the
  * top: the first row of the data is the top row of the map, so the rows are flipped into the cells, which start with
  * the bottom row (ADR-0028, decision 2). A global tile id of {@code 0} is {@link TileMap#EMPTY}, any other the tile
- * {@code gid - firstgid}, below the tile count of the tileset; the flip and rotation flags (the four high bits) are
- * refused.
+ * {@code gid - firstgid}, below the tile count of the tileset, once the flags of the four high bits are taken out. The
+ * flip flags give the orientation of the cell ({@link TileOrientation}): bit {@code 31} the horizontal flip, bit
+ * {@code 30} the vertical one, bit {@code 29} the diagonal one; bit {@code 28}, the hexagonal rotation, is refused, and
+ * so are the diagonal flag on a map whose tiles are not square and a flag on an empty cell.
  * </p>
  */
 final class TiledLayer
@@ -66,6 +68,14 @@ final class TiledLayer
     private static final String GZIP = "gzip";
     /** Flip and rotation flags of a global tile id: horizontal, vertical, diagonal and hexagonal rotation. */
     private static final long FLAGS = 0xF000_0000L;
+    /** Horizontal flip flag of a global tile id. */
+    private static final long FLIPPED_HORIZONTALLY = 0x8000_0000L;
+    /** Vertical flip flag of a global tile id. */
+    private static final long FLIPPED_VERTICALLY = 0x4000_0000L;
+    /** Diagonal flip flag of a global tile id. */
+    private static final long FLIPPED_DIAGONALLY = 0x2000_0000L;
+    /** Hexagonal rotation flag of a global tile id, refused. */
+    private static final long ROTATED_HEXAGONAL = 0x1000_0000L;
     /** Largest global tile id. */
     private static final long MAX_GID = 0xFFFF_FFFFL;
     /** Bytes of a global tile id. */
@@ -91,6 +101,8 @@ final class TiledLayer
     private final long firstGid;
     /** The number of tiles of the tileset. */
     private final int tileCount;
+    /** {@code true} if the tiles are square, so that the diagonal flag is accepted. */
+    private final boolean square;
     /** The cells, from the bottom row. */
     private final int[] cells;
 
@@ -101,13 +113,15 @@ final class TiledLayer
      * @param width The width of the map in tiles.
      * @param height The height of the map in tiles, {@code width * height} at most {@link Integer#MAX_VALUE}.
      * @param firstGid The first global tile id of the tileset, positive.
-     * @param tileCount The number of tiles of the tileset, positive.
-     * @return The cells, from the bottom row: the cell {@code (tx, ty)} at {@code ty * width + tx}.
+     * @param tileCount The number of tiles of the tileset, positive, at most {@link TileMap#MAX_TILES}.
+     * @param square {@code true} if the tiles of the map are square, so that the diagonal flag is accepted.
+     * @return The cells, from the bottom row: the cell {@code (tx, ty)} at {@code ty * width + tx}, each a value of a
+     *         {@link TileMap} cell, its orientation included.
      * @throws DefinitionException If the layer is not valid.
      */
-    static int[] decode(Configuration configuration, int width, int height, int firstGid, int tileCount)
+    static int[] decode(Configuration configuration, int width, int height, int firstGid, int tileCount, boolean square)
     {
-        return new TiledLayer(configuration, width, height, firstGid, tileCount).getCells();
+        return new TiledLayer(configuration, width, height, firstGid, tileCount, square).getCells();
     }
 
     /**
@@ -117,10 +131,11 @@ final class TiledLayer
      * @param width The width of the map in tiles.
      * @param height The height of the map in tiles, {@code width * height} at most {@link Integer#MAX_VALUE}.
      * @param firstGid The first global tile id of the tileset, positive.
-     * @param tileCount The number of tiles of the tileset, positive.
+     * @param tileCount The number of tiles of the tileset, positive, at most {@link TileMap#MAX_TILES}.
+     * @param square {@code true} if the tiles of the map are square, so that the diagonal flag is accepted.
      * @throws DefinitionException If the layer is not valid.
      */
-    TiledLayer(Configuration configuration, int width, int height, int firstGid, int tileCount)
+    TiledLayer(Configuration configuration, int width, int height, int firstGid, int tileCount, boolean square)
     {
         super();
 
@@ -129,6 +144,7 @@ final class TiledLayer
         this.height = height;
         this.firstGid = firstGid;
         this.tileCount = tileCount;
+        this.square = square;
         checkSize(WIDTH_FIELD, width);
         checkSize(HEIGHT_FIELD, height);
         final String encoding = configuration.getString(ENCODING, CSV);
@@ -159,7 +175,8 @@ final class TiledLayer
     /**
      * Returns the cells.
      *
-     * @return The cells, from the bottom row: the cell {@code (tx, ty)} at {@code ty * width + tx}.
+     * @return The cells, from the bottom row: the cell {@code (tx, ty)} at {@code ty * width + tx}, each a value of a
+     *         {@link TileMap} cell.
      */
     int[] getCells()
     {
@@ -328,12 +345,13 @@ final class TiledLayer
     }
 
     /**
-     * Stores the tile of a global tile id, the data index counted from the top row.
+     * Stores the tile and the orientation of a global tile id, the data index counted from the top row.
      *
      * @param index The index of the cell in the data, row by row from the top row.
-     * @param gid The global tile id.
+     * @param gid The global tile id, with its flags.
      * @param location The value to locate an error at, {@code null} for the data field.
-     * @throws DefinitionException If the id has flags, or is not empty and outside the tileset.
+     * @throws DefinitionException If the id is not a 32-bit value, has a refused flag, or is not empty and outside the
+     *             tileset.
      */
     private void put(int index, long gid, JsonValue location)
     {
@@ -341,22 +359,61 @@ final class TiledLayer
         {
             throw invalid("Invalid tile id: " + gid + AT_CELL + index, location);
         }
-        if ((gid & FLAGS) != 0L)
+        final int orientation = readOrientation(index, gid, location);
+        final long id = gid & ~FLAGS;
+        int cell = TileMap.EMPTY;
+        if (id != 0L)
         {
-            throw invalid("Flip and rotation flags are not supported: gid " + gid + AT_CELL + index, location);
-        }
-        int tile = TileMap.EMPTY;
-        if (gid != 0L)
-        {
-            final long value = gid - firstGid;
+            final long value = id - firstGid;
             if (value < 0L || value >= tileCount)
             {
                 throw invalid("Tile outside the tileset: gid " + gid + AT_CELL + index, location);
             }
-            tile = (int) value;
+            cell = TileCells.cellOf((int) value, orientation);
+        }
+        else if (orientation != TileOrientation.NONE)
+        {
+            throw invalid("Flip flags on an empty cell: gid " + gid + AT_CELL + index, location);
         }
         final int row = height - 1 - index / width;
-        cells[row * width + index % width] = tile;
+        cells[row * width + index % width] = cell;
+    }
+
+    /**
+     * Reads the orientation of the flip flags of a global tile id (ADR-0229, decision 1).
+     *
+     * @param index The index of the cell in the data, for the errors.
+     * @param gid The global tile id, a 32-bit value.
+     * @param location The value to locate an error at, {@code null} for the data field.
+     * @return The orientation: bit {@code 31} {@link TileOrientation#FLIP_HORIZONTAL}, bit {@code 30}
+     *         {@link TileOrientation#FLIP_VERTICAL}, bit {@code 29} {@link TileOrientation#FLIP_DIAGONAL}.
+     * @throws DefinitionException If the hexagonal rotation flag is set, or the diagonal flag on tiles that are not
+     *             square.
+     */
+    private int readOrientation(int index, long gid, JsonValue location)
+    {
+        if ((gid & ROTATED_HEXAGONAL) != 0L)
+        {
+            throw invalid("Hexagonal rotation flag is not supported: gid " + gid + AT_CELL + index, location);
+        }
+        int orientation = TileOrientation.NONE;
+        if ((gid & FLIPPED_HORIZONTALLY) != 0L)
+        {
+            orientation |= TileOrientation.FLIP_HORIZONTAL;
+        }
+        if ((gid & FLIPPED_VERTICALLY) != 0L)
+        {
+            orientation |= TileOrientation.FLIP_VERTICAL;
+        }
+        if ((gid & FLIPPED_DIAGONALLY) != 0L)
+        {
+            if (!square)
+            {
+                throw invalid("Diagonal flip of tiles that are not square: gid " + gid + AT_CELL + index, location);
+            }
+            orientation |= TileOrientation.FLIP_DIAGONAL;
+        }
+        return orientation;
     }
 
     /**

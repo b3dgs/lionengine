@@ -59,9 +59,9 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
  * already added it, and returns a {@link TileMap} that holds its own handle on the group. Tiled writes the rows from
  * the top, so the last row of {@code data} is the bottom row of the map, {@code ty = 0}; a global tile id of
  * {@code 0} is {@link TileMap#EMPTY} and any other is the tile {@code gid - firstgid}. The data may also be base64,
- * uncompressed, zlib or gzip (the layer format options of Tiled). A map outside the subset, here one whose tile is
- * flipped, is a {@link DefinitionException} naming the file, the line, the column and the JSON path, and adds nothing
- * to the group.
+ * uncompressed, zlib or gzip (the layer format options of Tiled). A map outside the subset, here one whose tile has
+ * the hexagonal rotation flag, is a {@link DefinitionException} naming the file, the line, the column and the JSON
+ * path, and adds nothing to the group.
  * </p>
  *
  * @since 11.0.0
@@ -74,8 +74,8 @@ public final class TileMapLoadExample
     public static final ResourceKey TILESET = new ResourceKey("tilesets/ground.tsj");
     /** Key of the tileset image, relative to the tileset {@code ../images/ground.png}: 32 by 16 pixels. */
     public static final ResourceKey TILESET_IMAGE = new ResourceKey("images/ground.png");
-    /** Key of a map with a flipped tile. */
-    public static final ResourceKey FLIPPED = new ResourceKey("maps/flipped.tmj");
+    /** Key of a map with a tile of the hexagonal rotation flag, outside the subset. */
+    public static final ResourceKey HEXAGONAL = new ResourceKey("maps/hexagonal.tmj");
     /** Width of the view in pixels: the whole map. */
     public static final int VIEW_WIDTH = 160;
     /** Height of the view in pixels: the whole map. */
@@ -99,12 +99,12 @@ public final class TileMapLoadExample
     }
 
     /**
-     * Loads {@link #LEVEL}, reads some cells, renders the whole map, tries {@link #FLIPPED}, then releases the scene's
-     * handle and closes the map.
+     * Loads {@link #LEVEL}, reads some cells, renders the whole map, tries {@link #HEXAGONAL}, then releases the
+     * scene's handle and closes the map.
      *
      * @param resources The resources holding the maps, the tileset and its image.
      * @param textures The texture store of the render backend.
-     * @return What was read and drawn, and the error of the flipped map.
+     * @return What was read and drawn, and the error of the hexagonal map.
      */
     public static Result run(Resources resources, TextureStore textures)
     {
@@ -116,7 +116,7 @@ public final class TileMapLoadExample
         DefinitionException error = null;
         try
         {
-            loader.load(scene, FLIPPED);
+            loader.load(scene, HEXAGONAL);
         }
         catch (final DefinitionException exception)
         {
@@ -150,7 +150,7 @@ public final class TileMapLoadExample
      * @param hole The tile of the hole in the ground: {@link TileMap#EMPTY}.
      * @param platform The tile of the first platform cell: the second tile.
      * @param commands The number of render commands of the whole map: one per non-empty tile.
-     * @param error The error of the flipped map: its message gives the file, line, column and JSON path.
+     * @param error The error of the hexagonal map: its message gives the file, line, column and JSON path.
      * @since 11.0.0
      */
     public record Result(int width,
