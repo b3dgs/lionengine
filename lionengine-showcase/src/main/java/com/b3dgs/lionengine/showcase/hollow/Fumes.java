@@ -41,9 +41,9 @@ import com.b3dgs.lionengine.resources.Resources;
 final class Fumes
 {
     /** Definition file of the smoke. */
-    static final ResourceKey SMOKE = new ResourceKey("particles/smoke.json");
+    static final ResourceKey SMOKE_FILE = new ResourceKey("particles/smoke.json");
     /** Definition file of the embers. */
-    static final ResourceKey EMBERS = new ResourceKey("particles/embers.json");
+    static final ResourceKey EMBERS_FILE = new ResourceKey("particles/embers.json");
     /** Farthest a fire is from the soldier and still smokes, in meters: a little more than the frame. */
     static final double REACH = 16.0;
     /** Particles of smoke alive at once at most. */
@@ -73,9 +73,9 @@ final class Fumes
     {
         final RandomSource random = new RandomSource(SEED);
         final ParticleEmitter smoke =
-                new ParticleEmitter(ParticleLoader.load(resources, SMOKE), SMOKE_CAPACITY, random, textures);
+                new ParticleEmitter(ParticleLoader.load(resources, SMOKE_FILE), SMOKE_CAPACITY, random, textures);
         final ParticleEmitter embers =
-                new ParticleEmitter(ParticleLoader.load(resources, EMBERS), EMBERS_CAPACITY, random, textures);
+                new ParticleEmitter(ParticleLoader.load(resources, EMBERS_FILE), EMBERS_CAPACITY, random, textures);
         smoke.setLayer(View.EFFECT_LAYER);
         embers.setLayer(View.EFFECT_LAYER);
         return new Fumes(smoke, embers);
