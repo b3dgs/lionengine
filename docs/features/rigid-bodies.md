@@ -116,6 +116,7 @@ Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, deg
 - Decided on 2026-12-07: the owner's answers to `OQ-222` (the recommended option of each point), ADR-0221 ACCEPTED, `REQ-PHYS-003` and `REQ-DYN-001` to `REQ-DYN-005` created.
 - Batch 1 done on 2026-12-07 (`REQ-PHYS-003`): `OrientedBox`, `ConvexPolygon`, `MassData` and `ContactManifold` in `physics`, their details in [ADR-0224](../decisions/0224-rigid-bodies-batch-1-shapes-mass-and-manifolds.md); no example yet (`BoxStackExample` comes with batch 2). Open for batch 2 then: `OQ-223`, the angle range of `RigidBody`.
 - Batch 2 done on 2026-12-07 (`REQ-DYN-001`, `REQ-DYN-002`): module `dynamics` with `RigidBody`, `BodyType`, `DynamicsSystem` (slot `3500`) and `DynamicsSettings`, the step and its solver, the solid tiles as static boxes, and `ConvexShape`, the common type of the boxes and polygons of `physics`; example `BoxStackExample`; details in [ADR-0227](../decisions/0227-rigid-bodies-batch-2-dynamic-bodies-and-solver-details.md), which resolves `OQ-223` (`[0, 360)`, the owner's answer) and records the reading of the stack test (a sink of the slop per contact) with the measured values. Opened: `OQ-224`, the batch of the factory `lionengine:rigid-body` (assumed batch 5). Batches 3 and 4 come next.
+- Batch 3 done on 2026-12-07 (`REQ-DYN-001`, `REQ-DYN-003`): islands and sleeping (`RigidBody.isSleeping` and `setSleeping`, the sleep settings of `DynamicsSettings`), sensors (`RigidBody.setSensor`), bullets against static and kinematic bodies and tiles (`RigidBody.setBullet`, a time of impact by conservative advancement), `RigidContactListener` and `RigidContact`, and the benchmark of 1,000 bodies, reported without a budget; details and the owner's answers in [ADR-0231](../decisions/0231-rigid-bodies-batch-3-sleeping-sensors-bullets-and-contact-events.md), with the measured values. At 30 steps per second the ten-box stack falls asleep before its last millimeter of settling, so the stack test of batch 2 runs with the sleeping off (ADR-0231). Batch 4 comes next.
 
 ## Acceptance criteria
 
@@ -134,6 +135,6 @@ phase: after 5
 modules: `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase`
 requirements: REQ-PHYS-003, REQ-DYN-*
 batches: 6
-done: 2
-remaining: 3 to 6 (6, the showcase, optional)
+done: 3
+remaining: 4 to 6 (6, the showcase, optional)
 -->

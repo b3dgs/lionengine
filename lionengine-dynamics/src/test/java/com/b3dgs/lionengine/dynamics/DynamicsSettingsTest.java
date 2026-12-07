@@ -17,7 +17,9 @@
 package com.b3dgs.lionengine.dynamics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -45,6 +47,13 @@ final class DynamicsSettingsTest
         assertEquals(DynamicsSettings.DEFAULT_TILE_RESTITUTION, settings.getTileRestitution());
         assertEquals(0.6, settings.getTileFriction());
         assertEquals(0.0, settings.getTileRestitution());
+        assertEquals(DynamicsSettings.DEFAULT_SLEEP_TIME, settings.getSleepTime());
+        assertEquals(DynamicsSettings.DEFAULT_SLEEP_SPEED, settings.getSleepSpeed());
+        assertEquals(DynamicsSettings.DEFAULT_SLEEP_SPIN, settings.getSleepSpin());
+        assertEquals(0.5, settings.getSleepTime());
+        assertEquals(0.01, settings.getSleepSpeed());
+        assertEquals(2.0, settings.getSleepSpin());
+        assertTrue(settings.isSleepEnabled());
     }
 
     /**
@@ -62,6 +71,8 @@ final class DynamicsSettingsTest
         settings.setRestitutionThreshold(0.0);
         settings.setTileFriction(0.3);
         settings.setTileRestitution(0.4);
+        settings.setSleep(0.0, 0.0, 0.0);
+        settings.setSleepEnabled(false);
 
         assertEquals(1.0, settings.getGravityX());
         assertEquals(-2.0, settings.getGravityY());
@@ -72,6 +83,10 @@ final class DynamicsSettingsTest
         assertEquals(0.0, settings.getRestitutionThreshold());
         assertEquals(0.3, settings.getTileFriction());
         assertEquals(0.4, settings.getTileRestitution());
+        assertEquals(0.0, settings.getSleepTime());
+        assertEquals(0.0, settings.getSleepSpeed());
+        assertEquals(0.0, settings.getSleepSpin());
+        assertFalse(settings.isSleepEnabled());
     }
 
     /**
@@ -93,10 +108,16 @@ final class DynamicsSettingsTest
         assertThrows(IllegalArgumentException.class, () -> settings.setRestitutionThreshold(Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> settings.setTileFriction(-1.0));
         assertThrows(IllegalArgumentException.class, () -> settings.setTileRestitution(Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> settings.setSleep(-1.0, 0.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> settings.setSleep(0.0, Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> settings.setSleep(0.0, 0.0, -2.0));
 
         assertEquals(DynamicsSettings.DEFAULT_GRAVITY_Y, settings.getGravityY());
         assertEquals(DynamicsSettings.DEFAULT_VELOCITY_ITERATIONS, settings.getVelocityIterations());
         assertEquals(DynamicsSettings.DEFAULT_SLOP, settings.getSlop());
         assertEquals(DynamicsSettings.DEFAULT_CORRECTION_FACTOR, settings.getCorrectionFactor());
+        assertEquals(DynamicsSettings.DEFAULT_SLEEP_TIME, settings.getSleepTime());
+        assertEquals(DynamicsSettings.DEFAULT_SLEEP_SPEED, settings.getSleepSpeed());
+        assertEquals(DynamicsSettings.DEFAULT_SLEEP_SPIN, settings.getSleepSpin());
     }
 }

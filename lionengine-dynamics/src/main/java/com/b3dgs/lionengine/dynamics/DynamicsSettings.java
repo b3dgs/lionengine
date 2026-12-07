@@ -17,16 +17,19 @@
 package com.b3dgs.lionengine.dynamics;
 
 /**
- * The gravity and the solver values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002, ADR-0221, ADR-0227).
+ * The gravity, the solver and the sleep values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003,
+ * ADR-0221, ADR-0227, ADR-0231).
  *
  * <p>
  * A plain mutable value owned by its system ({@link DynamicsSystem#getSettings()}) and read at each step, so a change
  * applies from the next step. The defaults are those of the rigid-bodies feature page: a gravity of
  * {@code (0, }{@value #DEFAULT_GRAVITY_Y}{@code )} m/s², {@value #DEFAULT_VELOCITY_ITERATIONS} velocity iterations,
  * {@value #DEFAULT_POSITION_ITERATIONS} position iterations, a slop of {@value #DEFAULT_SLOP} m, a correction factor of
- * {@value #DEFAULT_CORRECTION_FACTOR}, a restitution threshold of {@value #DEFAULT_RESTITUTION_THRESHOLD} m/s; and, by
- * ADR-0227, a friction of {@value #DEFAULT_TILE_FRICTION} and a restitution of {@value #DEFAULT_TILE_RESTITUTION} for
- * the solid tiles, the defaults of a {@link RigidBody}.
+ * {@value #DEFAULT_CORRECTION_FACTOR}, a restitution threshold of {@value #DEFAULT_RESTITUTION_THRESHOLD} m/s, a sleep
+ * time of {@value #DEFAULT_SLEEP_TIME} s under a linear speed of {@value #DEFAULT_SLEEP_SPEED} m/s and an angular speed
+ * of {@value #DEFAULT_SLEEP_SPIN} degrees/s; by ADR-0227, a friction of {@value #DEFAULT_TILE_FRICTION} and a
+ * restitution of {@value #DEFAULT_TILE_RESTITUTION} for the solid tiles, the defaults of a {@link RigidBody}; by
+ * ADR-0231, sleeping enabled.
  * </p>
  *
  * <p>
@@ -55,6 +58,12 @@ public final class DynamicsSettings
     public static final double DEFAULT_TILE_FRICTION = RigidBody.DEFAULT_FRICTION;
     /** Default restitution of the solid tiles. */
     public static final double DEFAULT_TILE_RESTITUTION = RigidBody.DEFAULT_RESTITUTION;
+    /** Default time an island stays under the sleep speeds before it sleeps, in seconds. */
+    public static final double DEFAULT_SLEEP_TIME = 0.5;
+    /** Default linear speed under which a body may sleep, in meters per second. */
+    public static final double DEFAULT_SLEEP_SPEED = 0.01;
+    /** Default angular speed under which a body may sleep, in degrees per second. */
+    public static final double DEFAULT_SLEEP_SPIN = 2.0;
 
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
@@ -77,6 +86,14 @@ public final class DynamicsSettings
     private double tileFriction = DEFAULT_TILE_FRICTION;
     /** Tile restitution. */
     private double tileRestitution = DEFAULT_TILE_RESTITUTION;
+    /** Sleep time, in seconds. */
+    private double sleepTime = DEFAULT_SLEEP_TIME;
+    /** Sleep linear speed, in meters per second. */
+    private double sleepSpeed = DEFAULT_SLEEP_SPEED;
+    /** Sleep angular speed, in degrees per second. */
+    private double sleepSpin = DEFAULT_SLEEP_SPIN;
+    /** Whether bodies may sleep. */
+    private boolean sleepEnabled = true;
 
     /**
      * Creates the default settings.
@@ -168,7 +185,7 @@ public final class DynamicsSettings
      */
     public void setSlop(double slop)
     {
-        this.slop = checkPositive(slop, "Slop");
+        this.slop = Checks.positive(slop, "Slop");
     }
 
     /**
@@ -214,7 +231,7 @@ public final class DynamicsSettings
      */
     public void setRestitutionThreshold(double threshold)
     {
-        restitutionThreshold = checkPositive(threshold, "Restitution threshold");
+        restitutionThreshold = Checks.positive(threshold, "Restitution threshold");
     }
 
     /**
@@ -235,7 +252,7 @@ public final class DynamicsSettings
      */
     public void setTileFriction(double friction)
     {
-        tileFriction = checkPositive(friction, "Tile friction");
+        tileFriction = Checks.positive(friction, "Tile friction");
     }
 
     /**
@@ -256,7 +273,7 @@ public final class DynamicsSettings
      */
     public void setTileRestitution(double restitution)
     {
-        tileRestitution = checkPositive(restitution, "Tile restitution");
+        tileRestitution = Checks.positive(restitution, "Tile restitution");
     }
 
     /**
@@ -270,19 +287,69 @@ public final class DynamicsSettings
     }
 
     /**
-     * Checks a value positive or zero and finite.
+     * Sets when an island sleeps: once each of its dynamic bodies stayed under both speeds for the time.
      *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @return The value.
-     * @throws IllegalArgumentException If the value is negative or not finite.
+     * @param time The time, in seconds, positive or zero, finite.
+     * @param speed The linear speed, in meters per second, positive or zero, finite.
+     * @param spin The angular speed, in degrees per second, positive or zero, finite.
+     * @throws IllegalArgumentException If a value is negative or not finite; the values are left unchanged.
      */
-    static double checkPositive(double value, String name)
+    public void setSleep(double time, double speed, double spin)
     {
-        if (!Double.isFinite(value) || value < 0.0)
-        {
-            throw new IllegalArgumentException(name + " is negative or not finite: " + value);
-        }
-        return value;
+        Checks.positive(time, "Sleep time");
+        Checks.positive(speed, "Sleep speed");
+        sleepSpin = Checks.positive(spin, "Sleep spin");
+        sleepTime = time;
+        sleepSpeed = speed;
+    }
+
+    /**
+     * Returns the sleep time.
+     *
+     * @return The time an island stays under the sleep speeds before it sleeps, in seconds.
+     */
+    public double getSleepTime()
+    {
+        return sleepTime;
+    }
+
+    /**
+     * Returns the sleep speed.
+     *
+     * @return The linear speed under which a body may sleep, in meters per second.
+     */
+    public double getSleepSpeed()
+    {
+        return sleepSpeed;
+    }
+
+    /**
+     * Returns the sleep spin.
+     *
+     * @return The angular speed under which a body may sleep, in degrees per second.
+     */
+    public double getSleepSpin()
+    {
+        return sleepSpin;
+    }
+
+    /**
+     * Enables or disables sleeping: disabled, no body falls asleep and the sleeping bodies wake at the next step.
+     *
+     * @param enabled {@code true} to let the bodies sleep (the default).
+     */
+    public void setSleepEnabled(boolean enabled)
+    {
+        sleepEnabled = enabled;
+    }
+
+    /**
+     * Tells whether the bodies may sleep.
+     *
+     * @return {@code true} if sleeping is enabled.
+     */
+    public boolean isSleepEnabled()
+    {
+        return sleepEnabled;
     }
 }

@@ -18,15 +18,13 @@ package com.b3dgs.lionengine.dynamics;
 
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.physics.Circle;
-import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.ConvexShape;
-import com.b3dgs.lionengine.physics.MassData;
-import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * Trait of a rigid body: its type, shape, density, angle, velocities, damping, friction, restitution, layer and mask
- * (REQ-DYN-001, REQ-DYN-002, ADR-0013, ADR-0014, ADR-0016, ADR-0082, ADR-0221, ADR-0227).
+ * Trait of a rigid body: its type, shape, density, angle, velocities, damping, friction, restitution, layer, mask,
+ * sensor and bullet flags and sleep state (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003, ADR-0013, ADR-0014, ADR-0016,
+ * ADR-0082, ADR-0221, ADR-0227, ADR-0231).
  *
  * <p>
  * Beside a {@link com.b3dgs.lionengine.traits.Transformable}, which holds the position of the <b>center of mass</b>
@@ -56,8 +54,25 @@ import com.b3dgs.lionengine.traits.Collidable;
  * default, combined as the larger of the two;</li>
  * <li>the layer and the mask ({@link #getLayer()}, {@link #getMask()}), {@code int} bit sets with the rule of
  * {@link Collidable}: two bodies meet when each one's mask includes the other one's layer (ADR-0082); by default the
- * layer {@link Collidable#DEFAULT_LAYER} and the mask {@link Collidable#ALL_LAYERS}.</li>
+ * layer {@link Collidable#DEFAULT_LAYER} and the mask {@link Collidable#ALL_LAYERS};</li>
+ * <li>the sensor flag ({@link #isSensor()}), {@code false} by default: the contacts of a sensor are reported to the
+ * {@link RigidContactListener}s, with a normal impulse of {@code 0}, and solved for neither body; a sensor never wakes
+ * a body nor links an island;</li>
+ * <li>the bullet flag ({@link #isBullet()}), {@code false} by default: a dynamic bullet that is not a sensor does not
+ * cross the static and kinematic bodies and the solid tiles in a step, however fast it moves (its time of impact,
+ * ADR-0231);</li>
+ * <li>the sleep state ({@link #isSleeping()}), awake by default: only a dynamic body sleeps, see below.</li>
  * </ul>
+ *
+ * <p>
+ * <b>Sleeping</b> (ADR-0231). A dynamic body whose linear speed stays under the sleep speed and angular speed under the
+ * sleep spin of the {@link DynamicsSettings} for the sleep time, with all the bodies of its island (the dynamic bodies
+ * linked by their contacts), falls asleep: its velocities are set to {@code 0} and the system no longer moves it nor
+ * solves its contacts. It wakes when a force, a torque or an impulse is applied to it, when its velocity is changed
+ * ({@link #setVelocity(double, double)}, {@link #setAngularVelocity(double)}), when its type is set, when an awake body
+ * of its island touches it, or when one of its contacts ends or, once it was stepped, begins; or with
+ * {@link #setSleeping(boolean)}.
+ * </p>
  *
  * <p>
  * Forces (newtons), torques (newton meters) and impulses (newton seconds) are accumulated by the {@code apply}
@@ -100,8 +115,6 @@ public final class RigidBody
         }
     };
 
-    /** Message of a value that is not finite. */
-    private static final String NOT_FINITE = " is not finite: ";
     /** Name of a horizontal force. */
     private static final String FORCE_X = "Force X";
     /** Name of a vertical force. */
@@ -115,26 +128,12 @@ public final class RigidBody
     /** Name of a point vertical coordinate. */
     private static final String POINT_Y = "Point Y";
 
-    /** The circle, placed at the pose of the body. */
-    private final Circle circle = new Circle();
-    /** The box, placed at the pose of the body. */
-    private final OrientedBox box = new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0);
-    /** The mass properties of the last shape or density set. */
-    private final MassData massData = new MassData();
-    /** The polygon, placed at the pose of the body, created at the first polygon set. */
-    private ConvexPolygon polygon;
-    /** The convex shape, {@code null} without one. */
-    private ConvexShape convex;
-    /** Whether the shape is the circle. */
-    private boolean round;
+    /** The shape, placed at the pose of the body by each step, and its mass properties. */
+    final BodyShape geometry = new BodyShape();
     /** Type. */
     private BodyType bodyType = BodyType.DYNAMIC;
     /** Density, in kilograms per square meter. */
     private double density = DEFAULT_DENSITY;
-    /** Mass, in kilograms. */
-    private double mass;
-    /** Moment of inertia, in kilogram square meters. */
-    private double inertia;
     /** Angle, in degrees. */
     private double angle;
     /** Horizontal velocity, in meters per second. */
@@ -159,6 +158,16 @@ public final class RigidBody
     private int layer = Collidable.DEFAULT_LAYER;
     /** Mask bit set. */
     private int mask = Collidable.ALL_LAYERS;
+    /** Sensor flag. */
+    private boolean sensor;
+    /** Bullet flag. */
+    private boolean bullet;
+    /** Sleep state. */
+    private boolean sleeping;
+    /** Time spent under the sleep speeds, in seconds, counted by the step (ADR-0231). */
+    double sleepTime;
+    /** Whether a step wrote the body back since its creation (ADR-0231). */
+    boolean stepped;
     /** Pending forces and impulses. */
     private final Loads loads = new Loads();
 
@@ -181,7 +190,7 @@ public final class RigidBody
     }
 
     /**
-     * Sets the type.
+     * Sets the type, and wakes the body.
      *
      * @param type The type.
      * @throws IllegalArgumentException If the type is {@code null}, or {@link BodyType#DYNAMIC} with a density of
@@ -193,8 +202,9 @@ public final class RigidBody
         {
             throw new IllegalArgumentException("Body type is null");
         }
-        checkDynamic(type, density);
+        Checks.dynamic(type, density);
         bodyType = type;
+        wake();
     }
 
     /**
@@ -215,10 +225,8 @@ public final class RigidBody
         {
             throw new IllegalArgumentException("Circle radius is not positive: " + radius);
         }
-        circle.set(0.0, 0.0, radius);
-        round = true;
-        convex = null;
-        computeMass();
+        geometry.setCircle(radius);
+        geometry.compute(density);
     }
 
     /**
@@ -235,22 +243,8 @@ public final class RigidBody
      */
     public void setShape(ConvexShape shape)
     {
-        switch (shape)
-        {
-            case final OrientedBox other ->
-            {
-                box.set(0.0, 0.0, other.getHalfWidth(), other.getHalfHeight(), 0.0);
-                convex = box;
-            }
-            case final ConvexPolygon other ->
-            {
-                setPolygon(other);
-                convex = polygon;
-            }
-            case null, default -> throw new IllegalArgumentException("Convex shape is null");
-        }
-        round = false;
-        computeMass();
+        geometry.setConvex(shape);
+        geometry.compute(density);
     }
 
     /**
@@ -260,7 +254,7 @@ public final class RigidBody
      */
     public boolean hasShape()
     {
-        return round || convex != null;
+        return geometry.isSet();
     }
 
     /**
@@ -270,7 +264,7 @@ public final class RigidBody
      */
     public boolean isCircle()
     {
-        return round;
+        return geometry.isCircle();
     }
 
     /**
@@ -281,11 +275,7 @@ public final class RigidBody
      */
     public Circle getCircle()
     {
-        if (!round)
-        {
-            throw new IllegalStateException("Body shape is not a circle");
-        }
-        return circle;
+        return geometry.getCircle();
     }
 
     /**
@@ -296,11 +286,7 @@ public final class RigidBody
      */
     public ConvexShape getConvexShape()
     {
-        if (convex == null)
-        {
-            throw new IllegalStateException("Body shape is not a box or a polygon");
-        }
-        return convex;
+        return geometry.getConvex();
     }
 
     /**
@@ -322,10 +308,10 @@ public final class RigidBody
      */
     public void setDensity(double density)
     {
-        DynamicsSettings.checkPositive(density, "Density");
-        checkDynamic(bodyType, density);
+        Checks.positive(density, "Density");
+        Checks.dynamic(bodyType, density);
         this.density = density;
-        computeMass();
+        geometry.compute(density);
     }
 
     /**
@@ -335,7 +321,7 @@ public final class RigidBody
      */
     public double getMass()
     {
-        return mass;
+        return geometry.getMass();
     }
 
     /**
@@ -345,7 +331,7 @@ public final class RigidBody
      */
     public double getInertia()
     {
-        return inertia;
+        return geometry.getInertia();
     }
 
     /**
@@ -366,7 +352,7 @@ public final class RigidBody
      */
     public void setAngle(double angle)
     {
-        this.angle = checkFinite(angle, "Angle");
+        this.angle = Checks.finite(angle, "Angle");
     }
 
     /**
@@ -390,7 +376,7 @@ public final class RigidBody
     }
 
     /**
-     * Sets the linear velocity of the center of mass.
+     * Sets the linear velocity of the center of mass; a value that differs from the current one wakes the body.
      *
      * @param x The horizontal velocity, in meters per second, finite.
      * @param y The vertical velocity, in meters per second, Y up, finite.
@@ -398,9 +384,15 @@ public final class RigidBody
      */
     public void setVelocity(double x, double y)
     {
-        checkFinite(x, "Velocity X");
-        velocityY = checkFinite(y, "Velocity Y");
+        Checks.finite(x, "Velocity X");
+        Checks.finite(y, "Velocity Y");
+        final boolean changed = Double.compare(x, velocityX) != 0 || Double.compare(y, velocityY) != 0;
         velocityX = x;
+        velocityY = y;
+        if (changed)
+        {
+            wake();
+        }
     }
 
     /**
@@ -414,14 +406,19 @@ public final class RigidBody
     }
 
     /**
-     * Sets the angular velocity.
+     * Sets the angular velocity; a value that differs from the current one wakes the body.
      *
      * @param velocity The angular velocity, in degrees per second, counter-clockwise positive, finite.
      * @throws IllegalArgumentException If the value is not finite; it is left unchanged.
      */
     public void setAngularVelocity(double velocity)
     {
-        angularVelocity = checkFinite(velocity, "Angular velocity");
+        Checks.finite(velocity, "Angular velocity");
+        if (Double.compare(velocity, angularVelocity) != 0)
+        {
+            angularVelocity = velocity;
+            wake();
+        }
     }
 
     /**
@@ -453,8 +450,8 @@ public final class RigidBody
      */
     public void setDamping(double linear, double angular)
     {
-        DynamicsSettings.checkPositive(linear, "Linear damping");
-        angularDamping = DynamicsSettings.checkPositive(angular, "Angular damping");
+        Checks.positive(linear, "Linear damping");
+        angularDamping = Checks.positive(angular, "Angular damping");
         linearDamping = linear;
     }
 
@@ -476,7 +473,7 @@ public final class RigidBody
      */
     public void setGravityScale(double scale)
     {
-        gravityScale = checkFinite(scale, "Gravity scale");
+        gravityScale = Checks.finite(scale, "Gravity scale");
     }
 
     /**
@@ -518,7 +515,7 @@ public final class RigidBody
      */
     public void setFriction(double friction)
     {
-        this.friction = DynamicsSettings.checkPositive(friction, "Friction");
+        this.friction = Checks.positive(friction, "Friction");
     }
 
     /**
@@ -539,7 +536,7 @@ public final class RigidBody
      */
     public void setRestitution(double restitution)
     {
-        this.restitution = DynamicsSettings.checkPositive(restitution, "Restitution");
+        this.restitution = Checks.positive(restitution, "Restitution");
     }
 
     /**
@@ -583,7 +580,7 @@ public final class RigidBody
     }
 
     /**
-     * Applies a force at the center of mass during the next step.
+     * Applies a force at the center of mass during the next step, and wakes the body.
      *
      * @param x The horizontal force, in newtons, finite.
      * @param y The vertical force, in newtons, finite.
@@ -591,12 +588,13 @@ public final class RigidBody
      */
     public void applyForce(double x, double y)
     {
-        loads.addForce(checkFinite(x, FORCE_X), checkFinite(y, FORCE_Y));
+        loads.addForce(Checks.finite(x, FORCE_X), Checks.finite(y, FORCE_Y));
+        wake();
     }
 
     /**
-     * Applies a force at a world point during the next step: it pushes the center of mass and turns the body by its
-     * moment about the center of mass at that step.
+     * Applies a force at a world point during the next step, and wakes the body: it pushes the center of mass and
+     * turns the body by its moment about the center of mass at that step.
      *
      * @param x The horizontal force, in newtons, finite.
      * @param y The vertical force, in newtons, finite.
@@ -606,25 +604,27 @@ public final class RigidBody
      */
     public void applyForceAt(double x, double y, double pointX, double pointY)
     {
-        loads.addForceAt(checkFinite(x, FORCE_X),
-                         checkFinite(y, FORCE_Y),
-                         checkFinite(pointX, POINT_X),
-                         checkFinite(pointY, POINT_Y));
+        loads.addForceAt(Checks.finite(x, FORCE_X),
+                         Checks.finite(y, FORCE_Y),
+                         Checks.finite(pointX, POINT_X),
+                         Checks.finite(pointY, POINT_Y));
+        wake();
     }
 
     /**
-     * Applies a torque during the next step.
+     * Applies a torque during the next step, and wakes the body.
      *
      * @param torque The torque, in newton meters, counter-clockwise positive, finite.
      * @throws IllegalArgumentException If the value is not finite; nothing is applied.
      */
     public void applyTorque(double torque)
     {
-        loads.addTorque(checkFinite(torque, "Torque"));
+        loads.addTorque(Checks.finite(torque, "Torque"));
+        wake();
     }
 
     /**
-     * Applies an impulse at the center of mass at the start of the next step.
+     * Applies an impulse at the center of mass at the start of the next step, and wakes the body.
      *
      * @param x The horizontal impulse, in newton seconds, finite.
      * @param y The vertical impulse, in newton seconds, finite.
@@ -632,12 +632,13 @@ public final class RigidBody
      */
     public void applyImpulse(double x, double y)
     {
-        loads.addImpulse(checkFinite(x, IMPULSE_X), checkFinite(y, IMPULSE_Y));
+        loads.addImpulse(Checks.finite(x, IMPULSE_X), Checks.finite(y, IMPULSE_Y));
+        wake();
     }
 
     /**
-     * Applies an impulse at a world point at the start of the next step: it changes the velocity of the center of mass
-     * and turns the body by its moment about the center of mass at that step.
+     * Applies an impulse at a world point at the start of the next step, and wakes the body: it changes the velocity of
+     * the center of mass and turns the body by its moment about the center of mass at that step.
      *
      * @param x The horizontal impulse, in newton seconds, finite.
      * @param y The vertical impulse, in newton seconds, finite.
@@ -647,10 +648,93 @@ public final class RigidBody
      */
     public void applyImpulseAt(double x, double y, double pointX, double pointY)
     {
-        loads.addImpulseAt(checkFinite(x, IMPULSE_X),
-                           checkFinite(y, IMPULSE_Y),
-                           checkFinite(pointX, POINT_X),
-                           checkFinite(pointY, POINT_Y));
+        loads.addImpulseAt(Checks.finite(x, IMPULSE_X),
+                           Checks.finite(y, IMPULSE_Y),
+                           Checks.finite(pointX, POINT_X),
+                           Checks.finite(pointY, POINT_Y));
+        wake();
+    }
+
+    /**
+     * Tells whether the body is a sensor.
+     *
+     * @return {@code true} if its contacts are reported without response.
+     */
+    public boolean isSensor()
+    {
+        return sensor;
+    }
+
+    /**
+     * Sets whether the body is a sensor: from the next step, its contacts are reported to the
+     * {@link RigidContactListener}s and solved for neither body.
+     *
+     * @param sensor {@code true} for a sensor.
+     */
+    public void setSensor(boolean sensor)
+    {
+        this.sensor = sensor;
+    }
+
+    /**
+     * Tells whether the body is a bullet.
+     *
+     * @return {@code true} if its time of impact is computed against the static and kinematic bodies and the tiles.
+     */
+    public boolean isBullet()
+    {
+        return bullet;
+    }
+
+    /**
+     * Sets whether the body is a bullet: in a step, a dynamic bullet that is not a sensor stops where it first overlaps
+     * a static or kinematic body or a solid tile by about twice the slop, its velocity kept, so that the next step
+     * solves the contact (ADR-0231). Bullets stop neither each other nor the other dynamic bodies.
+     *
+     * @param bullet {@code true} for a bullet.
+     */
+    public void setBullet(boolean bullet)
+    {
+        this.bullet = bullet;
+    }
+
+    /**
+     * Tells whether the body sleeps.
+     *
+     * @return {@code true} if the body sleeps: not moved, its contacts not solved; always {@code false} for a static or
+     *         kinematic body.
+     */
+    public boolean isSleeping()
+    {
+        return sleeping;
+    }
+
+    /**
+     * Puts the body to sleep or wakes it.
+     *
+     * <p>
+     * Asleep, a dynamic body has its velocities set to {@code 0} and its pending loads cleared; the next step does not
+     * move it, unless a cause of the class description wakes it then. A static or kinematic body never sleeps: putting
+     * it to sleep does nothing. Awake, the time the body has spent still is reset. A game may place bodies asleep, for
+     * example the settled stack of a level: the contacts they begin at their first step do not wake them.
+     * </p>
+     *
+     * @param sleeping {@code true} to put a dynamic body to sleep, {@code false} to wake it.
+     */
+    public void setSleeping(boolean sleeping)
+    {
+        if (!sleeping)
+        {
+            wake();
+        }
+        else if (bodyType == BodyType.DYNAMIC)
+        {
+            this.sleeping = true;
+            velocityX = 0.0;
+            velocityY = 0.0;
+            angularVelocity = 0.0;
+            loads.clear();
+        }
     }
 
     /**
@@ -677,88 +761,7 @@ public final class RigidBody
         this.velocityX = velocityX;
         this.velocityY = velocityY;
         this.angularVelocity = angularVelocity;
-    }
-
-    /**
-     * Places the shape at a pose.
-     *
-     * @param x The center of mass horizontal coordinate, in meters.
-     * @param y The center of mass vertical coordinate, in meters.
-     * @param degrees The angle, in degrees.
-     */
-    void place(double x, double y, double degrees)
-    {
-        if (round)
-        {
-            circle.set(x, y, circle.getRadius());
-        }
-        else
-        {
-            convex.setPose(x, y, degrees);
-        }
-    }
-
-    /**
-     * Copies a polygon recentered on its centroid into the polygon of the body.
-     *
-     * @param other The polygon.
-     */
-    private void setPolygon(ConvexPolygon other)
-    {
-        final int count = other.getVertexCount();
-        final double[] coordinates = new double[count * 2];
-        final double radians = Math.toRadians(other.getAngle());
-        final double cos = Math.cos(radians);
-        final double sin = Math.sin(radians);
-        for (int i = 0; i < count; i++)
-        {
-            final double dx = other.getVertexX(i) - other.getX();
-            final double dy = other.getVertexY(i) - other.getY();
-            coordinates[i * 2] = cos * dx + sin * dy;
-            coordinates[i * 2 + 1] = cos * dy - sin * dx;
-        }
-        if (polygon == null)
-        {
-            polygon = new ConvexPolygon(coordinates);
-        }
-        else
-        {
-            polygon.setVertices(coordinates);
-        }
-        polygon.setPose(0.0, 0.0, 0.0);
-        massData.compute(polygon, 0.0);
-        final double centerX = massData.getCenterX();
-        final double centerY = massData.getCenterY();
-        for (int i = 0; i < count; i++)
-        {
-            coordinates[i * 2] -= centerX;
-            coordinates[i * 2 + 1] -= centerY;
-        }
-        polygon.setVertices(coordinates);
-    }
-
-    /**
-     * Computes the mass and the inertia of the shape, at the origin.
-     */
-    private void computeMass()
-    {
-        if (round)
-        {
-            circle.set(0.0, 0.0, circle.getRadius());
-            massData.compute(circle, density);
-        }
-        else if (convex == box)
-        {
-            box.setPose(0.0, 0.0, 0.0);
-            massData.compute(box, density);
-        }
-        else if (convex != null)
-        {
-            polygon.setPose(0.0, 0.0, 0.0);
-            massData.compute(polygon, density);
-        }
-        mass = hasShape() ? massData.getMass() : 0.0;
-        inertia = hasShape() ? massData.getInertia() : 0.0;
+        stepped = true;
     }
 
     /**
@@ -766,12 +769,9 @@ public final class RigidBody
      */
     private void reset()
     {
-        round = false;
-        convex = null;
+        geometry.clear();
         bodyType = BodyType.DYNAMIC;
         density = DEFAULT_DENSITY;
-        mass = 0.0;
-        inertia = 0.0;
         angle = 0.0;
         velocityX = 0.0;
         velocityY = 0.0;
@@ -784,38 +784,20 @@ public final class RigidBody
         restitution = DEFAULT_RESTITUTION;
         layer = Collidable.DEFAULT_LAYER;
         mask = Collidable.ALL_LAYERS;
+        sensor = false;
+        bullet = false;
+        sleeping = false;
+        sleepTime = 0.0;
+        stepped = false;
         loads.clear();
     }
 
     /**
-     * Checks that a dynamic body has a positive density.
-     *
-     * @param type The type.
-     * @param density The density.
-     * @throws IllegalArgumentException If the type is dynamic and the density {@code 0}.
+     * Wakes the body: awake, the time it has spent still reset.
      */
-    private static void checkDynamic(BodyType type, double density)
+    private void wake()
     {
-        if (type == BodyType.DYNAMIC && density <= 0.0)
-        {
-            throw new IllegalArgumentException("Dynamic body of zero density");
-        }
-    }
-
-    /**
-     * Checks a finite value.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @return The value.
-     * @throws IllegalArgumentException If the value is not finite.
-     */
-    private static double checkFinite(double value, String name)
-    {
-        if (!Double.isFinite(value))
-        {
-            throw new IllegalArgumentException(name + NOT_FINITE + value);
-        }
-        return value;
+        sleeping = false;
+        sleepTime = 0.0;
     }
 }

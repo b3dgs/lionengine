@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 /**
  * Sequential impulses with Coulomb friction, restitution and warm starting, then split position correction
- * (REQ-DYN-002, ADR-0221, ADR-0227).
+ * (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0227, ADR-0231).
  *
  * <p>
  * {@link #prepare(Bodies, ContactSet, ContactSet, DynamicsSettings, double)} gives each point of a contact the impulses
@@ -31,7 +31,9 @@ package com.b3dgs.lionengine.dynamics;
  * together (block solver). {@link #solvePositions(Bodies, ContactSet, DynamicsSettings)} runs one iteration of
  * position correction: each point measures its depth again from the surface points moved with their bodies, along the
  * normal of the step, and the bodies move apart by the correction factor times the depth beyond the slop, the two
- * points of a contact together, without changing their velocities. Allocates nothing.
+ * points of a contact together, without changing their velocities. Only the contacts marked solved are prepared and
+ * solved (no sensor, an awake dynamic body, ADR-0231); every contact keeps the impulses of its previous step, so that a
+ * sleeping contact is warm started when it wakes. Allocates nothing.
  * </p>
  */
 final class ContactSolver
@@ -65,16 +67,18 @@ final class ContactSolver
     }
 
     /**
-     * Prepares the contacts of a step and applies the impulses kept from the previous step.
+     * Prepares the solved contacts of a step and applies the impulses kept from the previous step.
      *
      * @param bodies The bodies, their velocities integrated.
      * @param current The contacts of the step.
      * @param previous The contacts of the previous step.
      * @param settings The settings.
      * @param step The step, in seconds.
+     * @return The number of solved contacts.
      */
-    static void prepare(Bodies bodies, ContactSet current, ContactSet previous, DynamicsSettings settings, double step)
+    static int prepare(Bodies bodies, ContactSet current, ContactSet previous, DynamicsSettings settings, double step)
     {
+        int solved = 0;
         int o = 0;
         for (int c = 0; c < current.count; c++)
         {
@@ -86,15 +90,13 @@ final class ContactSolver
             {
                 keep(current, c, previous, o, settings.getSlop());
             }
-            if (current.pointCount[c] == ContactSet.POINTS)
+            if (current.isSolved(c))
             {
-                prepareBlock(bodies, current, c);
-            }
-            for (int k = 0; k < current.pointCount[c]; k++)
-            {
-                preparePoint(bodies, current, c, c * ContactSet.POINTS + k, settings.getRestitutionThreshold(), step);
+                prepareContact(bodies, current, c, settings.getRestitutionThreshold(), step);
+                solved++;
             }
         }
+        return solved;
     }
 
     /**
@@ -107,19 +109,9 @@ final class ContactSolver
     {
         for (int c = 0; c < contacts.count; c++)
         {
-            final int first = c * ContactSet.POINTS;
-            final int end = first + contacts.pointCount[c];
-            for (int p = first; p < end; p++)
+            if (contacts.isSolved(c))
             {
-                solveTangent(bodies, contacts, c, p);
-            }
-            if (contacts.pointCount[c] == ContactSet.POINTS)
-            {
-                solveBlock(bodies, contacts, c, first);
-            }
-            else
-            {
-                solveNormal(bodies, contacts, c, first);
+                solveContact(bodies, contacts, c);
             }
         }
     }
@@ -137,15 +129,61 @@ final class ContactSolver
         final double factor = settings.getCorrectionFactor();
         for (int c = 0; c < contacts.count; c++)
         {
-            final int first = c * ContactSet.POINTS;
-            if (contacts.pointCount[c] == ContactSet.POINTS)
+            if (contacts.isSolved(c) && contacts.pointCount[c] == ContactSet.POINTS)
             {
                 correctBlock(bodies, contacts, c, slop, factor);
             }
-            else
+            else if (contacts.isSolved(c))
             {
-                correct(bodies, contacts, c, first, slop, factor);
+                correct(bodies, contacts, c, c * ContactSet.POINTS, slop, factor);
             }
+        }
+    }
+
+    /**
+     * Computes the block matrix, the effective masses and the target speeds of a contact, then applies its kept
+     * impulses.
+     *
+     * @param bodies The bodies.
+     * @param contacts The contacts.
+     * @param c The contact.
+     * @param threshold The restitution threshold, in meters per second.
+     * @param step The step, in seconds.
+     */
+    private static void prepareContact(Bodies bodies, ContactSet contacts, int c, double threshold, double step)
+    {
+        if (contacts.pointCount[c] == ContactSet.POINTS)
+        {
+            prepareBlock(bodies, contacts, c);
+        }
+        for (int k = 0; k < contacts.pointCount[c]; k++)
+        {
+            preparePoint(bodies, contacts, c, c * ContactSet.POINTS + k, threshold, step);
+        }
+    }
+
+    /**
+     * Runs one velocity iteration of a contact: the friction of its points, then their normal impulses.
+     *
+     * @param bodies The bodies.
+     * @param contacts The contacts.
+     * @param c The contact.
+     */
+    private void solveContact(Bodies bodies, ContactSet contacts, int c)
+    {
+        final int first = c * ContactSet.POINTS;
+        final int end = first + contacts.pointCount[c];
+        for (int p = first; p < end; p++)
+        {
+            solveTangent(bodies, contacts, c, p);
+        }
+        if (contacts.pointCount[c] == ContactSet.POINTS)
+        {
+            solveBlock(bodies, contacts, c, first);
+        }
+        else
+        {
+            solveNormal(bodies, contacts, c, first);
         }
     }
 

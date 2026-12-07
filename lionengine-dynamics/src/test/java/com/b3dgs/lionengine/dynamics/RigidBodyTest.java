@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * Tests of {@link RigidBody}: defaults, shapes and their mass, validation and reset (REQ-DYN-001, ADR-0227).
+ * Tests of {@link RigidBody}: defaults, shapes and their mass, validation and reset (REQ-DYN-001, REQ-DYN-003, ADR-0227, ADR-0231).
  */
 final class RigidBodyTest
 {
@@ -231,6 +231,11 @@ final class RigidBodyTest
         body.setVelocity(1.0, 1.0);
         body.setLayer(2);
         body.applyForce(1.0, 1.0);
+        body.setSensor(true);
+        body.setBullet(true);
+        body.setType(BodyType.DYNAMIC);
+        body.setSleeping(true);
+        body.sleepTime = 1.0;
 
         RigidBody.TYPE.reset(body);
 
@@ -238,6 +243,89 @@ final class RigidBodyTest
         assertEquals(0.0, body.getLoads().getForceX());
         body.setShape(new OrientedBox(0.0, 0.0, 2.0, 2.0, 0.0));
         assertSame(box, body.getConvexShape());
+    }
+
+    /**
+     * The sensor and bullet flags keep their values.
+     */
+    @Test
+    void testFlags()
+    {
+        final RigidBody body = new RigidBody();
+
+        body.setSensor(true);
+        body.setBullet(true);
+
+        assertTrue(body.isSensor());
+        assertTrue(body.isBullet());
+        body.setSensor(false);
+        body.setBullet(false);
+        assertFalse(body.isSensor());
+        assertFalse(body.isBullet());
+    }
+
+    /**
+     * A dynamic body put to sleep loses its velocities and loads; a static or kinematic body never sleeps.
+     */
+    @Test
+    void testSleeping()
+    {
+        final RigidBody body = new RigidBody();
+        body.setVelocity(1.0, 2.0);
+        body.setAngularVelocity(3.0);
+        body.applyImpulse(1.0, 0.0);
+        body.sleepTime = 0.25;
+
+        body.setSleeping(true);
+
+        assertTrue(body.isSleeping());
+        assertEquals(0.0, body.getVelocityX());
+        assertEquals(0.0, body.getVelocityY());
+        assertEquals(0.0, body.getAngularVelocity());
+        assertEquals(0.0, body.getLoads().getImpulseX());
+        assertEquals(0.25, body.sleepTime);
+        body.setSleeping(false);
+        assertFalse(body.isSleeping());
+        assertEquals(0.0, body.sleepTime);
+        body.setType(BodyType.KINEMATIC);
+        body.setSleeping(true);
+        assertFalse(body.isSleeping());
+        body.setType(BodyType.STATIC);
+        body.setSleeping(true);
+        assertFalse(body.isSleeping());
+    }
+
+    /**
+     * Forces, torques, impulses, a change of velocity and a change of type wake a sleeping body; setting the same
+     * velocity does not.
+     */
+    @Test
+    void testWakeCauses()
+    {
+        final RigidBody body = new RigidBody();
+        final Runnable[] causes =
+        {
+            () -> body.applyForce(1.0, 0.0),
+            () -> body.applyForceAt(1.0, 0.0, 0.0, 1.0),
+            () -> body.applyTorque(1.0),
+            () -> body.applyImpulse(0.0, 1.0),
+            () -> body.applyImpulseAt(0.0, 1.0, 1.0, 0.0),
+            () -> body.setVelocity(0.0, 1.0),
+            () -> body.setVelocity(1.0, 0.0),
+            () -> body.setAngularVelocity(1.0),
+            () -> body.setType(BodyType.DYNAMIC)
+        };
+        for (final Runnable cause : causes)
+        {
+            body.setSleeping(true);
+            cause.run();
+            assertFalse(body.isSleeping());
+        }
+
+        body.setSleeping(true);
+        body.setVelocity(0.0, 0.0);
+        body.setAngularVelocity(0.0);
+        assertTrue(body.isSleeping());
     }
 
     /**
@@ -265,6 +353,11 @@ final class RigidBodyTest
         assertEquals(RigidBody.DEFAULT_RESTITUTION, body.getRestitution());
         assertEquals(Collidable.DEFAULT_LAYER, body.getLayer());
         assertEquals(Collidable.ALL_LAYERS, body.getMask());
+        assertFalse(body.isSensor());
+        assertFalse(body.isBullet());
+        assertFalse(body.isSleeping());
+        assertEquals(0.0, body.sleepTime);
+        assertFalse(body.stepped);
         assertThrows(IllegalStateException.class, body::getCircle);
         assertThrows(IllegalStateException.class, body::getConvexShape);
     }

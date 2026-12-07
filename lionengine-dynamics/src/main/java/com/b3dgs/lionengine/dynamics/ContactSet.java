@@ -19,18 +19,20 @@ package com.b3dgs.lionengine.dynamics;
 import com.b3dgs.lionengine.physics.ContactManifold;
 
 /**
- * The contacts of one step, in ascending contact key, with the solver values of their points (REQ-DYN-002, ADR-0224,
- * ADR-0227).
+ * The contacts of one step, in ascending contact key, with the solver values of their points (REQ-DYN-002,
+ * REQ-DYN-003, ADR-0224, ADR-0227, ADR-0231).
  *
  * <p>
  * A contact joins a body {@code A} to a body {@code B} of greater ID, or to a solid tile; its key is the ID of
  * {@code A}, then its tiles before its bodies, the tiles by their center (vertical, then horizontal coordinate), the
- * bodies by ID. It holds the normal of its manifold, from {@code A} toward {@code B}, the combined friction and
- * restitution and at most {@link ContactManifold#MAX_POINTS} points. Per point: the feature key, the accumulated
+ * bodies by ID. It holds the normal of its manifold, from {@code A} toward {@code B}, the middle of its points, the
+ * combined friction and restitution, its state ({@link #SOLVED}, {@link #RESTING} or {@link #SENSOR}), and at most
+ * {@link ContactManifold#MAX_POINTS} points. Per point: the feature key, the accumulated
  * normal and tangent impulses (newton seconds, kept from the previous step for warm starting), the arms from the
  * centers of mass, the effective masses, the restitution speed and the surface points of {@code A} and {@code B} in
  * their body frames (a tile in the world) for the position correction. Two sets are kept by the system, the current
- * one and the previous one, swapped at each step. The arrays double when a step has more contacts and never shrink.
+ * one and the previous one, swapped at each step. The arrays double when a step has more contacts, keeping the
+ * contacts added, and never shrink.
  * </p>
  */
 final class ContactSet
@@ -41,6 +43,12 @@ final class ContactSet
     static final int TILE = -1;
     /** The values of the block matrix of a contact: its two diagonal terms and its off-diagonal term. */
     static final int BLOCK_VALUES = 3;
+    /** State of a contact the step solves: no sensor in it and an awake dynamic body. */
+    static final byte SOLVED = 0;
+    /** State of a contact the step does not solve: its dynamic bodies all sleep. */
+    static final byte RESTING = 1;
+    /** State of a contact with a sensor in it: reported, never solved. */
+    static final byte SENSOR = 2;
     /** Half of a value. */
     private static final double HALF = 0.5;
 
@@ -52,10 +60,8 @@ final class ContactSet
     long[] idA;
     /** ID of {@code B}, {@code 0} for a tile. */
     long[] idB;
-    /** Tile center horizontal coordinate, in meters. */
-    double[] tileX;
-    /** Tile center vertical coordinate, in meters. */
-    double[] tileY;
+    /** Tile center, horizontal then vertical, two values per contact, in meters. */
+    double[] tileCenter;
     /** Normal horizontal component. */
     double[] normalX;
     /** Normal vertical component. */
@@ -64,6 +70,10 @@ final class ContactSet
     double[] friction;
     /** Combined restitution. */
     double[] restitution;
+    /** Middle of the points at the poses of the manifold, horizontal then vertical, two per contact, in meters. */
+    double[] middle;
+    /** State: {@link #SOLVED}, {@link #RESTING} or {@link #SENSOR}. */
+    byte[] state;
     /** Point count. */
     int[] pointCount;
     /**
@@ -131,20 +141,23 @@ final class ContactSet
             grow();
         }
         final int c = count;
-        final boolean tile = b == TILE;
         indexA[c] = a;
         indexB[c] = b;
         idA[c] = bodies.ids[a];
-        idB[c] = tile ? 0L : bodies.ids[b];
-        tileX[c] = centerX;
-        tileY[c] = centerY;
+        idB[c] = b == TILE ? 0L : bodies.ids[b];
+        tileCenter[2 * c] = centerX;
+        tileCenter[2 * c + 1] = centerY;
         normalX[c] = manifold.getNormalX();
         normalY[c] = manifold.getNormalY();
         pointCount[c] = manifold.getCount();
+        middle[2 * c] = 0.0;
+        middle[2 * c + 1] = 0.0;
         for (int k = 0; k < pointCount[c]; k++)
         {
             addPoint(bodies, c, k, manifold, shift);
         }
+        middle[2 * c] /= pointCount[c];
+        middle[2 * c + 1] /= pointCount[c];
         count++;
         return c;
     }
@@ -162,7 +175,7 @@ final class ContactSet
     {
         final int a = indexA[c];
         final int b = indexB[c];
-        final boolean tile = b == TILE;
+        final boolean onTile = b == TILE;
         final int p = c * POINTS + k;
         feature[p] = manifold.getFeature(k);
         normalImpulse[p] = 0.0;
@@ -170,11 +183,13 @@ final class ContactSet
         final double px = manifold.getPointX(k) + normalX[c] * shift * HALF;
         final double py = manifold.getPointY(k) + normalY[c] * shift * HALF;
         depth[p] = manifold.getDepth(k) - shift;
+        middle[2 * c] += px;
+        middle[2 * c + 1] += py;
         final double half = depth[p] * HALF;
         armA[2 * p] = px - bodies.x[a];
         armA[2 * p + 1] = py - bodies.y[a];
-        armB[2 * p] = px - (tile ? tileX[c] : bodies.x[b]);
-        armB[2 * p + 1] = py - (tile ? tileY[c] : bodies.y[b]);
+        armB[2 * p] = px - (onTile ? tileCenter[2 * c] : bodies.x[b]);
+        armB[2 * p + 1] = py - (onTile ? tileCenter[2 * c + 1] : bodies.y[b]);
         setSurface(bodies, a, p, px + normalX[c] * half, py + normalY[c] * half, surfaceA);
         setSurface(bodies, b, p, px - normalX[c] * half, py - normalY[c] * half, surfaceB);
     }
@@ -221,7 +236,7 @@ final class ContactSet
      */
     int compare(int c, ContactSet other, int o)
     {
-        return -other.compare(o, idA[c], idB[c], tileX[c], tileY[c]);
+        return -other.compare(o, idA[c], idB[c], tileCenter[2 * c], tileCenter[2 * c + 1]);
     }
 
     /**
@@ -243,41 +258,41 @@ final class ContactSet
         }
         if (result == 0)
         {
-            result = Double.compare(tileY[c], centerY);
+            result = Double.compare(tileCenter[2 * c + 1], centerY);
         }
         if (result == 0)
         {
-            result = Double.compare(tileX[c], centerX);
+            result = Double.compare(tileCenter[2 * c], centerX);
         }
         return result;
     }
 
     /**
-     * Doubles the capacity, keeping the contacts.
+     * Doubles the capacity, keeping the contacts added: their keys, normals, middles, coefficients, states, features,
+     * impulses, arms, depths and surface points (the solver fills the other values once the contacts are added).
      */
     private void grow()
     {
         final ContactSet larger = new ContactSet(indexA.length * 2);
         copyContacts(larger);
+        copyPoints(larger);
         indexA = larger.indexA;
         indexB = larger.indexB;
         idA = larger.idA;
         idB = larger.idB;
-        tileX = larger.tileX;
-        tileY = larger.tileY;
+        tileCenter = larger.tileCenter;
         normalX = larger.normalX;
         normalY = larger.normalY;
+        middle = larger.middle;
         friction = larger.friction;
         restitution = larger.restitution;
+        state = larger.state;
         pointCount = larger.pointCount;
-        feature = larger.feature;
-        normalImpulse = larger.normalImpulse;
-        tangentImpulse = larger.tangentImpulse;
         adopt(larger);
     }
 
     /**
-     * Copies the contacts into a larger set: their keys, normals, coefficients, features and impulses.
+     * Copies the values of the contacts into a larger set: their keys, normals, middles, coefficients and states.
      *
      * @param larger The larger set.
      */
@@ -287,27 +302,46 @@ final class ContactSet
         System.arraycopy(indexB, 0, larger.indexB, 0, count);
         System.arraycopy(idA, 0, larger.idA, 0, count);
         System.arraycopy(idB, 0, larger.idB, 0, count);
-        System.arraycopy(tileX, 0, larger.tileX, 0, count);
-        System.arraycopy(tileY, 0, larger.tileY, 0, count);
+        System.arraycopy(tileCenter, 0, larger.tileCenter, 0, count * 2);
         System.arraycopy(normalX, 0, larger.normalX, 0, count);
         System.arraycopy(normalY, 0, larger.normalY, 0, count);
+        System.arraycopy(middle, 0, larger.middle, 0, count * 2);
         System.arraycopy(friction, 0, larger.friction, 0, count);
         System.arraycopy(restitution, 0, larger.restitution, 0, count);
+        System.arraycopy(state, 0, larger.state, 0, count);
         System.arraycopy(pointCount, 0, larger.pointCount, 0, count);
+    }
+
+    /**
+     * Copies the values of the points of the contacts into a larger set: their features, impulses, arms, depths and
+     * surface points.
+     *
+     * @param larger The larger set.
+     */
+    private void copyPoints(ContactSet larger)
+    {
         final int n = count * POINTS;
         System.arraycopy(feature, 0, larger.feature, 0, n);
         System.arraycopy(normalImpulse, 0, larger.normalImpulse, 0, n);
         System.arraycopy(tangentImpulse, 0, larger.tangentImpulse, 0, n);
+        System.arraycopy(depth, 0, larger.depth, 0, n);
+        System.arraycopy(armA, 0, larger.armA, 0, n * 2);
+        System.arraycopy(armB, 0, larger.armB, 0, n * 2);
+        System.arraycopy(surfaceA, 0, larger.surfaceA, 0, n * 2);
+        System.arraycopy(surfaceB, 0, larger.surfaceB, 0, n * 2);
     }
 
     /**
-     * Takes the per-point solver arrays of a larger set, filled by the solver after the contacts are added.
+     * Takes the per-point arrays of a larger set.
      *
      * @param larger The larger set.
      */
     private void adopt(ContactSet larger)
     {
         block = larger.block;
+        feature = larger.feature;
+        normalImpulse = larger.normalImpulse;
+        tangentImpulse = larger.tangentImpulse;
         armA = larger.armA;
         armB = larger.armB;
         normalMass = larger.normalMass;
@@ -316,6 +350,44 @@ final class ContactSet
         target = larger.target;
         surfaceA = larger.surfaceA;
         surfaceB = larger.surfaceB;
+    }
+
+    /**
+     * Tells whether a sensor is in a contact.
+     *
+     * @param c The contact.
+     * @return {@code true} for a sensor contact: reported, never solved.
+     */
+    boolean isSensor(int c)
+    {
+        return state[c] == SENSOR;
+    }
+
+    /**
+     * Tells whether the step solves a contact.
+     *
+     * @param c The contact.
+     * @return {@code true} when no sensor is in it and one of its dynamic bodies is awake.
+     */
+    boolean isSolved(int c)
+    {
+        return state[c] == SOLVED;
+    }
+
+    /**
+     * Returns the sum of the normal impulses of the points of a contact.
+     *
+     * @param c The contact.
+     * @return The sum, in newton seconds.
+     */
+    double getNormalImpulse(int c)
+    {
+        double sum = 0.0;
+        for (int k = 0; k < pointCount[c]; k++)
+        {
+            sum += normalImpulse[c * POINTS + k];
+        }
+        return sum;
     }
 
     /**
@@ -329,12 +401,13 @@ final class ContactSet
         indexB = new int[capacity];
         idA = new long[capacity];
         idB = new long[capacity];
-        tileX = new double[capacity];
-        tileY = new double[capacity];
+        tileCenter = new double[capacity * 2];
         normalX = new double[capacity];
         normalY = new double[capacity];
+        middle = new double[capacity * 2];
         friction = new double[capacity];
         restitution = new double[capacity];
+        state = new byte[capacity];
         pointCount = new int[capacity];
         block = new double[capacity * BLOCK_VALUES];
         final int n = capacity * POINTS;

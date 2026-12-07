@@ -22,13 +22,15 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The bodies of one step in ascending ID, with their state in solver units: positions in meters, angles in radians,
- * velocities in meters and radians per second, inverse masses and inertias (REQ-DYN-001, ADR-0227).
+ * velocities in meters and radians per second, inverse masses and inertias; whether each one is awake, its island and
+ * the fraction of the step it moves (REQ-DYN-001, REQ-DYN-003, ADR-0227, ADR-0231).
  *
  * <p>
  * Gathered from the traits at the start of the step ({@link #gather(Query, TraitStorage, TraitStorage)}), integrated,
  * changed by the contacts, then written back ({@link #writeBack()}). Static bodies have no velocity, static and
- * kinematic bodies no inverse mass, and a body of fixed rotation no inverse inertia. The arrays double when a step has
- * more bodies, and never shrink, so a steady step allocates nothing.
+ * kinematic bodies no inverse mass, and a body of fixed rotation no inverse inertia. A dynamic body is awake when it
+ * does not sleep, a kinematic body when it moves, a static body never; a sleeping dynamic body is neither moved nor
+ * written back. The arrays double when a step has more bodies, and never shrink, so a steady step allocates nothing.
  * </p>
  */
 final class Bodies
@@ -58,6 +60,16 @@ final class Bodies
     double[] invMass;
     /** Inverse inertias, per kilogram square meter. */
     double[] invInertia;
+    /** Awake bodies: a dynamic body not sleeping, a kinematic body moving. */
+    boolean[] awake;
+    /** Fraction of the step each body moves: {@code 1}, less for a bullet stopped by its time of impact. */
+    double[] fraction;
+    /** Parent of each body in the union of its island, the root naming the island. */
+    int[] island;
+    /** Least time spent still in each island, at its root, in seconds. */
+    double[] islandTime;
+    /** Whether each island, at its root, has an awake body. */
+    boolean[] islandAwake;
     /** Number of bodies of the step. */
     int count;
     /** Sorted IDs of the query. */
@@ -119,7 +131,7 @@ final class Bodies
         {
             final RigidBody body = traits[i];
             final Loads loads = body.getLoads();
-            if (body.getType() == BodyType.DYNAMIC)
+            if (body.getType() == BodyType.DYNAMIC && awake[i])
             {
                 final double scale = body.getGravityScale();
                 final double m = invMass[i];
@@ -141,7 +153,7 @@ final class Bodies
     }
 
     /**
-     * Integrates the positions and angles of the moving bodies.
+     * Integrates the positions and angles of the moving bodies, each over its fraction of the step.
      *
      * @param step The step, in seconds.
      */
@@ -149,10 +161,67 @@ final class Bodies
     {
         for (int i = 0; i < count; i++)
         {
-            x[i] += velocityX[i] * step;
-            y[i] += velocityY[i] * step;
-            angle[i] += spin[i] * step;
+            final double time = step * fraction[i];
+            x[i] += velocityX[i] * time;
+            y[i] += velocityY[i] * time;
+            angle[i] += spin[i] * time;
         }
+    }
+
+    /**
+     * Tells whether a body is dynamic.
+     *
+     * @param i The body index.
+     * @return {@code true} for a dynamic body (a positive inverse mass).
+     */
+    boolean isDynamic(int i)
+    {
+        return invMass[i] > 0.0;
+    }
+
+    /**
+     * Wakes a dynamic body for the step.
+     *
+     * @param i The body index.
+     */
+    void wake(int i)
+    {
+        if (!awake[i] && isDynamic(i))
+        {
+            awake[i] = true;
+            traits[i].setSleeping(false);
+        }
+    }
+
+    /**
+     * Returns the index of a body by ID.
+     *
+     * @param id The ID.
+     * @return The index, negative if the body is not in the step.
+     */
+    int indexOf(long id)
+    {
+        int low = 0;
+        int high = count - 1;
+        int found = -1;
+        while (found < 0 && low <= high)
+        {
+            final int middle = (low + high) >>> 1;
+            final long value = ids[middle];
+            if (value < id)
+            {
+                low = middle + 1;
+            }
+            else if (value > id)
+            {
+                high = middle - 1;
+            }
+            else
+            {
+                found = middle;
+            }
+        }
+        return found;
     }
 
     /**
@@ -162,7 +231,7 @@ final class Bodies
     {
         for (int i = 0; i < count; i++)
         {
-            traits[i].place(x[i], y[i], Math.toDegrees(angle[i]));
+            traits[i].geometry.place(x[i], y[i], Math.toDegrees(angle[i]));
         }
     }
 
@@ -173,19 +242,32 @@ final class Bodies
     {
         for (int i = 0; i < count; i++)
         {
-            final RigidBody body = traits[i];
-            final double degrees = normalize(Math.toDegrees(angle[i]));
-            transforms[i].setPosition(x[i], y[i]);
-            if (body.getType() == BodyType.STATIC)
+            if (awake[i] || !isDynamic(i))
             {
-                body.setState(degrees, body.getVelocityX(), body.getVelocityY(), body.getAngularVelocity());
+                write(i);
             }
-            else
-            {
-                body.setState(degrees, velocityX[i], velocityY[i], Math.toDegrees(spin[i]));
-            }
-            body.place(x[i], y[i], degrees);
         }
+    }
+
+    /**
+     * Writes a body back to its traits and places its shape.
+     *
+     * @param i The body index.
+     */
+    private void write(int i)
+    {
+        final RigidBody body = traits[i];
+        final double degrees = normalize(Math.toDegrees(angle[i]));
+        transforms[i].setPosition(x[i], y[i]);
+        if (body.getType() == BodyType.STATIC)
+        {
+            body.setState(degrees, body.getVelocityX(), body.getVelocityY(), body.getAngularVelocity());
+        }
+        else
+        {
+            body.setState(degrees, velocityX[i], velocityY[i], Math.toDegrees(spin[i]));
+        }
+        body.geometry.place(x[i], y[i], degrees);
     }
 
     /**
@@ -233,6 +315,9 @@ final class Bodies
         spin[i] = moves && !body.isFixedRotation() ? Math.toRadians(body.getAngularVelocity()) : 0.0;
         invMass[i] = dynamic ? 1.0 / body.getMass() : 0.0;
         invInertia[i] = turns ? 1.0 / body.getInertia() : 0.0;
+        final boolean moving = Math.abs(velocityX[i]) + Math.abs(velocityY[i]) + Math.abs(spin[i]) > 0.0;
+        awake[i] = dynamic ? !body.isSleeping() : moving;
+        fraction[i] = 1.0;
         count++;
     }
 
@@ -254,5 +339,10 @@ final class Bodies
         spin = new double[capacity];
         invMass = new double[capacity];
         invInertia = new double[capacity];
+        awake = new boolean[capacity];
+        fraction = new double[capacity];
+        island = new int[capacity];
+        islandTime = new double[capacity];
+        islandAwake = new boolean[capacity];
     }
 }

@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
- * Tests that the steps of the dynamics system allocate nothing in steady state (REQ-DYN-002, ADR-0221).
+ * Tests that the steps of the dynamics system allocate nothing in steady state, with sleeping bodies, a bullet, a
+ * sensor and contact listeners too (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0231).
  */
 final class DynamicsAllocationTest
 {
@@ -33,6 +34,8 @@ final class DynamicsAllocationTest
     private static final int STEPS = 200;
     /** Allocation tolerance, in bytes, over every measured step. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Steps between two shots of the bullet. */
+    private static final int SHOT = 20;
 
     /**
      * Steps of a pile of boxes, circles and polygons on tiles, its buffers grown by a warm-up second, allocate
@@ -60,5 +63,58 @@ final class DynamicsAllocationTest
         }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Steps of a pile asleep on tiles, with a bullet shot again and again through a sensor at a thin static box and
+     * a contact listener, allocate nothing, measured in steady state by {@link AllocationMeasure}.
+     */
+    @Test
+    void testSleepingBulletAndEventsAllocateNothing()
+    {
+        final Scene scene = new Scene();
+        scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, -0.5, 30.0, 1.0),
+                                                    new Box(-6.0, 2.0, 1.0, 4.0),
+                                                    new Box(6.0, 2.0, 1.0, 4.0)));
+        final long[] ids = Pile.create(scene);
+        final long sensor = scene.addBox(BodyType.STATIC, 10.0, 0.5, 0.5, 0.5);
+        scene.addBox(BodyType.STATIC, 13.0, 1.0, 0.05, 1.0);
+        final long bullet = scene.addCircle(BodyType.DYNAMIC, 8.0, 0.5, 0.05);
+        final int[] events = new int[2];
+        scene.system.addContactListener(new RigidContactListener()
+        {
+            @Override
+            public void onBegin(RigidContact contact)
+            {
+                events[0]++;
+            }
+
+            @Override
+            public void onEnd(RigidContact contact)
+            {
+                events[1]++;
+            }
+        });
+        scene.world.flush();
+        scene.body(sensor).setSensor(true);
+        scene.body(bullet).setBullet(true);
+        scene.run(300, 1.0 / 60.0);
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int s = 0; s < STEPS; s++)
+            {
+                if (s % SHOT == 0)
+                {
+                    scene.at(bullet).setPosition(8.0, 0.5);
+                    scene.body(bullet).setVelocity(100.0, 0.0);
+                }
+                scene.run(1, 1.0 / 60.0);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(scene.body(ids[0]).isSleeping());
+        assertTrue(events[0] > 0 && events[1] > 0);
     }
 }
