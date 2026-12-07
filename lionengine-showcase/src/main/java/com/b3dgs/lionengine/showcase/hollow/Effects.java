@@ -17,28 +17,23 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 /**
- * The short effects of a fight, in a fixed pool so that the game allocates nothing: the trail of a swing, the blood of
- * a blow and the shards of a struck skeleton. The oldest effect is replaced when the pool is full.
+ * The short animated effects of a fight, in a fixed pool so that the game allocates nothing: the trail of a swing and
+ * the flames on who burns. The oldest effect is replaced when the pool is full. The blood of a blow, the bone shards
+ * and the splinters of a barrel are particles ({@link Splashes}, {@link Gore}).
  */
 final class Effects
 {
     /** The trail of a swing, turned toward its aim. */
     static final int SLASH = 0;
-    /** Blood. */
-    static final int BLOOD = 1;
-    /** Bone shards. */
-    static final int BONES = 2;
-    /** Splinters of a broken barrel. */
-    static final int WOOD = 3;
     /** Flames on who burns. */
-    static final int BURN = 4;
+    static final int BURN = 1;
     /** Size of the pool. */
     static final int COUNT = 24;
 
     /** Duration of each type, in seconds: the length of its animation. */
     private static final double[] DURATIONS =
     {
-        0.18, 0.28, 0.28, 0.28, 0.28
+        0.18, 0.28
     };
 
     /** Type of each effect. */

@@ -1,0 +1,13 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Blood of a blow: dark red drops thrown up and sideways, falling under gravity.",
+  "direction": {"angle": 90, "spread": 150},
+  "speed": [1.5, 4],
+  "life": [0.3, 0.6],
+  "gravity": [0, -12],
+  "drag": 1,
+  "size": {"start": [0.08, 0.16], "end": 0.05},
+  "color": {"start": "#B01818", "end": "#500808"},
+  "opacity": {"start": 1, "end": 0}
+}

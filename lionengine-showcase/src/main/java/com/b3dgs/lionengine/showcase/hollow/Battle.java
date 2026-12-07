@@ -80,6 +80,8 @@ final class Battle
     private final Bag bag;
     /** The effects. */
     private final Effects effects;
+    /** The places struck in the step. */
+    private final Splashes splashes = new Splashes();
     /** Monsters to slay. */
     private final int target;
     /** The ground of the hunt. */
@@ -122,6 +124,16 @@ final class Battle
         this.effects = effects;
         this.target = target;
         field = realm.getField();
+    }
+
+    /**
+     * Returns the places struck in the step, told to the drawing; the caller empties it at each step.
+     *
+     * @return The splashes.
+     */
+    Splashes getSplashes()
+    {
+        return splashes;
     }
 
     /**
@@ -319,7 +331,7 @@ final class Battle
         final double y = field.getY(barrel);
         if (field.strike(barrel, damage))
         {
-            effects.add(Effects.WOOD, x, y, 0.0);
+            splashes.add(Splashes.WOOD, x, y);
             events |= Events.BREAK;
             scatter(x, y, Drops.rollBarrel(realm.getRandom(), bag, drops, loot));
         }
@@ -369,10 +381,9 @@ final class Battle
         if (fighter.strike(damage, pushX * Tuning.KNOCK_SPEED, pushY * Tuning.KNOCK_SPEED))
         {
             final Transformable place = realm.getPosition(id);
-            effects.add(monster.getKind().isBony() ? Effects.BONES : Effects.BLOOD,
-                        place.getX(),
-                        place.getY() + CHEST,
-                        0.0);
+            splashes.add(monster.getKind().isBony() ? Splashes.BONES : Splashes.BLOOD,
+                         place.getX(),
+                         place.getY() + CHEST);
             events |= Events.HIT;
             if (fighter.isDead())
             {
@@ -439,7 +450,7 @@ final class Battle
         if (fighter.strike(damage, dx * push, dy * push))
         {
             fighter.protect(Tuning.SAFE_TIME);
-            effects.add(Effects.BLOOD, position.getX(), position.getY() + CHEST, 0.0);
+            splashes.add(Splashes.BLOOD, position.getX(), position.getY() + CHEST);
             events |= fighter.isDead() ? Events.HURT | Events.DEFEAT : Events.HURT;
         }
     }
