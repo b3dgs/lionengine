@@ -57,6 +57,23 @@ final class Checks
     }
 
     /**
+     * Checks a value above zero and finite.
+     *
+     * @param value The value.
+     * @param name The name of the value, for the message.
+     * @return The value.
+     * @throws IllegalArgumentException If the value is not above zero or not finite.
+     */
+    static double strictlyPositive(double value, String name)
+    {
+        if (!Double.isFinite(value) || value <= 0.0)
+        {
+            throw new IllegalArgumentException(name + " is not positive and finite: " + value);
+        }
+        return value;
+    }
+
+    /**
      * Checks that a dynamic body has a positive density.
      *
      * @param type The type.

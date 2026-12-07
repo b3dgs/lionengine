@@ -16,7 +16,8 @@
  */
 
 /**
- * Rigid-body dynamics, optional (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0224, ADR-0227, ADR-0233).
+ * Rigid-body dynamics, optional (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0224, ADR-0227,
+ * ADR-0233, ADR-0239).
  *
  * <p>
  * The trait {@link com.b3dgs.lionengine.dynamics.RigidBody}, beside a
@@ -29,7 +30,11 @@
  * tiles of a {@link com.b3dgs.lionengine.physics.ShapeQuery} are static boxes. The still islands of bodies sleep and
  * cost no solver iteration; sensors report their contacts without response; bullets do not cross the static and
  * kinematic bodies and the tiles; the {@link com.b3dgs.lionengine.dynamics.RigidContactListener}s receive the begin
- * and the end of each contact as a {@link com.b3dgs.lionengine.dynamics.RigidContact}.
+ * and the end of each contact as a {@link com.b3dgs.lionengine.dynamics.RigidContact}. The system joins two bodies
+ * with a {@link com.b3dgs.lionengine.dynamics.DistanceJoint} (a rod or a spring), a
+ * {@link com.b3dgs.lionengine.dynamics.RevoluteJoint} (a pin, with limits and a motor) or a
+ * {@link com.b3dgs.lionengine.dynamics.WeldJoint}, solved with the contacts; a
+ * {@link com.b3dgs.lionengine.dynamics.JointListener} hears the joints removed with their bodies.
  * </p>
  *
  * <p>

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
  * Tests that the steps of the dynamics system allocate nothing in steady state, with sleeping bodies, a bullet, a
- * sensor and contact listeners too (REQ-DYN-002, REQ-DYN-003, ADR-0221, ADR-0233).
+ * sensor, contact listeners and joints too (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, ADR-0221, ADR-0233, ADR-0239).
  */
 final class DynamicsAllocationTest
 {
@@ -116,5 +116,30 @@ final class DynamicsAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(scene.body(ids[0]).isSleeping());
         assertTrue(events[0] > 0 && events[1] > 0);
+    }
+
+    /**
+     * Steps of a bridge of revolute joints holding a box, a pendulum, a spring, two welded boxes and a limited motor,
+     * kept awake by a force on a plank, allocate nothing, measured in steady state by {@link AllocationMeasure}.
+     */
+    @Test
+    void testJointsAllocateNothing()
+    {
+        final Scene scene = new Scene();
+        final long[] ids = JointRig.create(scene);
+        scene.run(60, 1.0 / 60.0);
+        final RigidBody pushed = scene.body(ids[0]);
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int s = 0; s < STEPS; s++)
+            {
+                pushed.applyForce(0.0, s % SHOT < SHOT / 2 ? 20.0 : -20.0);
+                scene.run(1, 1.0 / 60.0);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(scene.at(ids[JointRig.PLANKS]).getY() > 1.5);
     }
 }
