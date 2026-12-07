@@ -29,8 +29,8 @@ import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Draws a flight through the camera: the sparks, the orbs and the bolts, the foes, the moth and the explosions, at
- * the positions interpolated between the last two steps.
+ * Draws a flight through the camera: the sparks, the orbs and the bolts, the foes, the moth, the explosions and the
+ * additive sparks of the hits, at the positions interpolated between the last two steps.
  *
  * <p>
  * The animations are the named ones of the sheet definitions, each advanced by an {@link Animator} with the update
@@ -72,6 +72,8 @@ final class View
 
     /** Images. */
     private final Assets assets;
+    /** Sparks of the hits. */
+    private final Sparks sparks;
     /** Render commands of the frame. */
     private final CommandBuffer commands;
     /** Wings of the moth. */
@@ -109,6 +111,7 @@ final class View
     View(Game game)
     {
         assets = game.getAssets();
+        sparks = game.getSparks();
         commands = game.getCommands();
         wings.play(assets.getMoth().getAnimation(Assets.FLY));
         fins.play(assets.getFoes().getAnimation(Assets.DRONE));
@@ -130,6 +133,7 @@ final class View
         {
             burst.stop();
         }
+        sparks.reset();
     }
 
     /**
@@ -156,6 +160,7 @@ final class View
             bursts[next].play(bursting);
             next = (next + 1) % POOL;
         }
+        sparks.update(stage, seconds);
     }
 
     /**
@@ -184,6 +189,7 @@ final class View
                 .layer(MOTH_LAYER);
         }
         renderBursts();
+        sparks.render(commands, transform, alpha);
     }
 
     /**
