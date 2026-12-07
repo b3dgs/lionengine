@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 29 areas stand (the table below): 21 *Available*, 6 *In progress*, 2 *Specified*, 0 *Planned*.
+Where the 29 areas stand (the table below): 21 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -44,7 +44,7 @@ Where the 29 areas stand (the table below): 21 *Available*, 6 *In progress*, 2 *
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Raster effects](#raster-effects) | In progress | 5–6 |
-| [Depth (2.5D)](#depth-25d) | Specified | 5–6 |
+| [Depth (2.5D)](#depth-25d) | In progress | 5–6 |
 | [Perspective floor](#perspective-floor) | Specified | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | Available | after 5 |
@@ -333,13 +333,14 @@ Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day
 
 [`features/texture-atlas.md`](features/texture-atlas.md)
 
-Specified on 2026-12-07 from rank 8 of the gap analysis and decided the same day (owner answers to `OQ-225`, [ADR-0228](decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md)); in progress since batch 1 (2026-12-07): packing at load works now (example `AtlasExample`), and the frame sheets since batch 2 the same day ([ADR-0237](decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md), example `FrameSheetExample`), and the Aseprite import since batch 3 the same day ([ADR-0241](decisions/0241-texture-atlas-batch-3-aseprite-loader-signatures-and-details.md), example `AsepriteExample`); a showcase game packing its images (batch 4) stays optional.
+Specified on 2026-12-07 from rank 8 of the gap analysis and decided the same day (owner answers to `OQ-225`, [ADR-0228](decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md)); in progress since batch 1 (2026-12-07): packing at load works now (example `AtlasExample`), and the frame sheets since batch 2 the same day ([ADR-0237](decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md), example `FrameSheetExample`), and the Aseprite import since batch 3 the same day ([ADR-0241](decisions/0241-texture-atlas-batch-3-aseprite-loader-signatures-and-details.md), example `AsepriteExample`); since batch 4 the same day, the showcase game Grim Hollow packs its images.
 
 - Works now: a game lists the images of a scene once and the image cache packs them into a few shared textures, so that the OpenGL renderer draws a layer of sprites of several sheets in one call instead of one per texture change (eight texture changes become one in `AtlasExample`).
 - Works now: nothing else changes in the game: its sheets, sprites, animations, fonts, particles, parallax layers, tile maps, interface themes and inventory panels draw the packed images as before; a scaled or rotated sprite shows no seam (each image has a border repeating its edges).
 - Works now: the same images give the same pages on every platform; a missing image or a full cache fails the whole pack, caching nothing; the textures leave memory with the last image drawn from them.
 - Works now: sprite sheets made of frames anywhere in the image, trimmed to their visible pixels or not, each with its place in a frame size common to the sheet; sprites, animated sprites and particles draw a trimmed frame exactly as the full one, scaled, rotated or flipped, and an empty frame draws nothing; tile maps and grid fonts keep needing a grid.
 - Works now: the sprite sheets Aseprite exports, packed or trimmed, hash or array form, load with their tags as animations (each direction, a repeat count played then stopped, the frame durations of the file) and the pivot of a slice, with no hand-written definition; a mistake in the data names its file, line and field.
+- Works now: a whole game packed: Grim Hollow packs its 53 images into one page when it starts, its particles included, and draws the same frames with 9 texture changes instead of 57 in a hunt, about 11 draw calls of the OpenGL renderer instead of 53; the color variants baked from packed images keep textures of their own.
 
 ## Frame capture
 <!-- area-state: Available | phase: 5–6 -->
@@ -379,15 +380,15 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 - The same pixels on every renderer, desktop and Android, in a split screen too (specified).
 
 ## Depth (2.5D)
-<!-- area-state: Specified | phase: 5–6 -->
+<!-- area-state: In progress | phase: 5–6 -->
 
 [`features/two-and-a-half-d.md`](features/two-and-a-half-d.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, none done.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, the first done.
 
+- A point of a world with a depth gets its place and its size on screen by one true perspective: twice as large at half the distance, every line going away from the viewer drawn towards one vanishing point, nothing behind the camera or too far, and a tap converted back to the world; alone, or following the 2D camera of the game with its shake and its zoom, so that a flat scene and a scene in depth line up; the same numbers on every platform and no memory churn (available in `camera`: `Projection`; example `ProjectionExample`).
 - A game places ordinary sprites in a world with a depth and moves a camera through it: the engine gives each sprite its place and its size on screen by one true perspective, draws the far ones first and leaves out those behind the camera, too far, too small or off screen, without any image being resized (specified).
 - A background layer takes a distance, and its parallax comes from it: it moves with the sprites that are as far as it is (specified).
-- The depth follows the 2D camera of the game (its position, its shake, its zoom), so that a flat scene and a scene in depth line up, or stands alone for a title screen, a corridor or a star field (specified).
 - The objects of a world take a depth as they take a position, and are drawn in depth without the game sorting or scaling anything (specified).
 
 ## Perspective floor

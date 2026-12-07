@@ -414,12 +414,20 @@ final class MenuScene implements Scene, UiListener
         final CommandBuffer commands = game.getCommands();
         final Assets assets = game.getAssets();
         final Image backdrop = assets.getBackdrop();
-        commands.add(backdrop.getTexture(), 0, 0, backdrop.getWidth(), backdrop.getHeight())
+        commands.add(backdrop.getTexture(),
+                     backdrop.getTextureX(),
+                     backdrop.getTextureY(),
+                     backdrop.getWidth(),
+                     backdrop.getHeight())
                 .position(0.0F, 0.0F)
                 .layer(BACK_LAYER);
         final Image title = assets.getTitle();
         final int left = (Game.WIDTH - title.getWidth()) / 2;
-        commands.add(title.getTexture(), 0, 0, title.getWidth(), title.getHeight())
+        commands.add(title.getTexture(),
+                     title.getTextureX(),
+                     title.getTextureY(),
+                     title.getWidth(),
+                     title.getHeight())
                 .position((float) left, TITLE_Y)
                 .layer(TITLE_LAYER);
         final GameText text = game.getText();

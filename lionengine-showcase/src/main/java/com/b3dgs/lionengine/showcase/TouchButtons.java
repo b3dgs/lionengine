@@ -211,7 +211,7 @@ public final class TouchButtons
      * Draws the buttons, when enabled: a translucent rectangle each, more opaque while held, and its label.
      *
      * @param commands The render commands.
-     * @param white A white image, scaled to each button.
+     * @param white A white image, scaled to each button and read at its place in its texture (packed or not).
      * @param text The text of the labels, on its own layer.
      * @param layer The layer of the rectangles.
      */
@@ -225,7 +225,11 @@ public final class TouchButtons
                 final float y = (float) top[button];
                 final float scaleX = (float) (width[button] / white.getWidth());
                 final float scaleY = (float) (height[button] / white.getHeight());
-                commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+                commands.add(white.getTexture(),
+                             white.getTextureX(),
+                             white.getTextureY(),
+                             white.getWidth(),
+                             white.getHeight())
                         .position(x, y)
                         .scale(scaleX, scaleY)
                         .alpha(down[button] ? HELD : RELEASED)
