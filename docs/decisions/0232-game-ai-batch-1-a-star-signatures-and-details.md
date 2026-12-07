@@ -1,4 +1,4 @@
-# ADR-0231 — Game AI batch 1: A* signatures and details
+# ADR-0232 — Game AI batch 1: A* signatures and details
 
 - Status: ACCEPTED
 - Date: 2026-12-07

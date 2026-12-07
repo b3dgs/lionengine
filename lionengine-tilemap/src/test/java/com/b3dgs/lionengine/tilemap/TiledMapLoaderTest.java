@@ -46,7 +46,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of {@link TiledMapLoader}: each accepted and refused feature of the Tiled subset, the row flip, the global
  * tile id conversion, the base64, zlib and gzip data, the external tileset and the relative keys, the tileset property
- * {@code autotile}, and the errors (REQ-MAP-004, REQ-MAP-006, REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088, ADR-0089).
+ * {@code autotile}, the flip flags, and the errors (REQ-MAP-004, REQ-MAP-006, REQ-MAP-012, REQ-DEF-001, ADR-0028,
+ * ADR-0032, ADR-0088, ADR-0089, ADR-0229).
  */
 final class TiledMapLoaderTest
 {
@@ -448,25 +449,122 @@ final class TiledMapLoaderTest
     }
 
     /**
-     * Each flip and rotation flag is refused, in a JSON array and in base64 data.
+     * The flip flags give the orientation of the cell, in a JSON array and in base64 data (REQ-MAP-012, ADR-0229): bit
+     * 31 the horizontal flip, bit 30 the vertical one, bit 29 the diagonal one, in any combination; the tile is the id
+     * without its flags.
      *
-     * @param flag The flag.
+     * @param flags The flags, bits 31 to 29.
+     * @param orientation The expected orientation.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "0, 0", "2147483648, 1", "1073741824, 2", "536870912, 4", "3221225472, 3", "1610612736, 6", "2684354560, 5",
+        "3758096384, 7"
+    })
+    void testFlags(long flags, int orientation)
+    {
+        final long gid = flags | 2L;
+
+        final TileMap array = load(TiledJson.withData("\"data\": [1, " + gid + ", 0, 0, 3, 6]"));
+
+        assertEquals(1, array.get(1, 1));
+        assertEquals(orientation, array.getOrientation(1, 1));
+        assertEquals(TileOrientation.NONE, array.getOrientation(0, 1));
+        assertEquals(TileOrientation.NONE, array.getOrientation(2, 1));
+        array.close();
+
+        final long[] gids = TiledJson.GIDS.clone();
+        gids[4] = gid;
+        final TileMap base64 = load(TiledJson.withData(TiledJson.base64(TiledJson.bytes(gids), null)));
+
+        assertEquals(1, base64.get(1, 0));
+        assertEquals(orientation, base64.getOrientation(1, 0));
+        assertEquals(TileOrientation.NONE, base64.getOrientation(2, 0));
+        base64.close();
+    }
+
+    /**
+     * The hexagonal rotation flag (bit 28) stays refused, alone or with the flip flags, in a JSON array and in base64
+     * data.
+     *
+     * @param flags The flags.
      */
     @ParameterizedTest
     @ValueSource(longs =
     {
-        0x8000_0000L, 0x4000_0000L, 0x2000_0000L, 0x1000_0000L
+        0x1000_0000L, 0xF000_0000L
     })
-    void testFlags(long flag)
+    void testHexagonalFlag(long flags)
     {
-        final long gid = flag | 2L;
+        final long gid = flags | 2L;
 
         assertRefused(TiledJson.withData("\"data\": [1, " + gid + ", 0, 0, 3, 6]"),
-                      "Flip and rotation flags are not supported: gid " + gid + " at cell 1");
+                      "Hexagonal rotation flag is not supported: gid " + gid + " at cell 1");
         final long[] gids = TiledJson.GIDS.clone();
         gids[4] = gid;
         assertRefused(TiledJson.withData(TiledJson.base64(TiledJson.bytes(gids), null)),
-                      "Flip and rotation flags are not supported: gid " + gid + " at cell 4");
+                      "Hexagonal rotation flag is not supported: gid " + gid + " at cell 4");
+    }
+
+    /**
+     * On a map whose tiles are not square, the diagonal flag is refused, located at the value, and the other flags are
+     * read.
+     */
+    @Test
+    void testDiagonalFlagNotSquare()
+    {
+        final long diagonal = 0x2000_0000L | 2L;
+        final String refused = TiledJson.map(TiledJson.LAYER.replace("DATA", "\"data\": [1, " + diagonal + ", 0, 0, 3, 6]"),
+                                             TiledJson.EMBEDDED)
+                                        .replace("\"tileheight\": 16", "\"tileheight\": 8");
+
+        final DefinitionException exception = assertRefused(refused,
+                                                            "Diagonal flip of tiles that are not square: gid "
+                                                                     + diagonal
+                                                                     + " at cell 1");
+        assertEquals("$.layers[0].data[1]", exception.getPath());
+
+        final long flips = 0xC000_0000L | 2L;
+        final String accepted = TiledJson.map(TiledJson.LAYER.replace("DATA", "\"data\": [1, " + flips + ", 0, 0, 3, 6]"),
+                                              TiledJson.EMBEDDED)
+                                         .replace("\"tileheight\": 16", "\"tileheight\": 8");
+        provider.put(MAP, TiledJson.utf8(accepted));
+        final TileMap map = loader.load(group, MAP);
+
+        assertEquals(TileOrientation.ROTATE_180, map.getOrientation(1, 1));
+        assertEquals(8, map.getTileHeight());
+        map.close();
+    }
+
+    /**
+     * A flip flag on an empty cell (a global tile id of {@code 0} with flags) is refused.
+     */
+    @Test
+    void testFlagOnEmptyCell()
+    {
+        assertRefused(TiledJson.withData("\"data\": [1, 2147483648, 0, 0, 3, 6]"),
+                      "Flip flags on an empty cell: gid 2147483648 at cell 1");
+    }
+
+    /**
+     * Each layer of {@link TiledMapLoader#loadLayers(SheetGroup, ResourceKey)} reads its flip flags.
+     */
+    @Test
+    void testFlagsOfLayers()
+    {
+        final String first = TiledJson.LAYER.replace("DATA", "\"data\": [1, " + (0x8000_0000L | 2L) + ", 0, 0, 3, 6]");
+        final String second = TiledJson.LAYER.replace("\"id\": 1", "\"id\": 2")
+                                             .replace("ground", "decor")
+                                             .replace("DATA", "\"data\": [0, 0, " + (0x6000_0000L | 4L) + ", 0, 0, 0]");
+        provider.put(MAP, TiledJson.utf8(TiledJson.map(first + ", " + second, TiledJson.EMBEDDED)));
+
+        final TiledLayers layers = loader.loadLayers(group, MAP);
+
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, layers.maps().get(0).getOrientation(1, 1));
+        assertEquals(3, layers.maps().get(1).get(2, 1));
+        assertEquals(TileOrientation.ROTATE_90, layers.maps().get(1).getOrientation(2, 1));
+        layers.close();
     }
 
     /**

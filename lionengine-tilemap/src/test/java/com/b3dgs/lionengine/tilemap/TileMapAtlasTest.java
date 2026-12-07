@@ -220,6 +220,32 @@ final class TileMapAtlasTest
     }
 
     /**
+     * The chunks of a packed tileset bake its oriented cells and their turned normals as those of the same tileset with
+     * its own texture (ADR-0231).
+     */
+    @Test
+    void testOrientedChunks()
+    {
+        final World plain = new World(false, true);
+        final World packed = new World(true, true);
+        plain.map.setNormalMap(plain.cache.load(NORMAL));
+        packed.map.setNormalMap(packed.cache.pack(List.of(NORMAL_FILLER, NORMAL)).get(NORMAL));
+        final TileMapChunks own = TileMapChunks.create(plain.map, plain.backend.getTextureStore(), CHUNK, CHUNKS);
+        final TileMapChunks paged = TileMapChunks.create(packed.map, packed.backend.getTextureStore(), CHUNK, CHUNKS);
+
+        render(plain, own, 5, 3);
+        final int[] colors = draw(plain, false);
+        final int[] normals = draw(plain, true);
+        render(packed, paged, 5, 3);
+
+        assertNotEquals(TileOrientation.NONE, packed.map.getOrientation(1, 0));
+        assertArrayEquals(colors, draw(packed, false));
+        assertArrayEquals(normals, draw(packed, true));
+        own.close();
+        paged.close();
+    }
+
+    /**
      * A normal map of the size of a packed tileset but with its own texture, or packed elsewhere in its page, is
      * refused and changes nothing.
      */
@@ -247,17 +273,28 @@ final class TileMapAtlasTest
         private final ImageCache cache;
         /** The tileset image. */
         private final Image tileset;
-        /** The map: every cell filled. */
+        /** The map: every cell filled, upright or in every orientation. */
         private final TileMap map;
         /** The command buffer of the frame. */
         private final CommandBuffer commands = new CommandBuffer(VIEW_WIDTH, VIEW_HEIGHT, 1);
 
         /**
-         * Creates the world.
+         * Creates the world, its cells upright.
          *
          * @param packed {@code true} to pack the filler and the tileset first.
          */
         World(boolean packed)
+        {
+            this(packed, false);
+        }
+
+        /**
+         * Creates the world.
+         *
+         * @param packed {@code true} to pack the filler and the tileset first.
+         * @param oriented {@code true} to give the cells every orientation in turn, {@code false} to keep them upright.
+         */
+        World(boolean packed, boolean oriented)
         {
             final FakeResourceProvider provider = new FakeResourceProvider(false);
             provider.put(FILLER, PngWriter.rgba(3, 14, pixels(3, 14, 300)).write());
@@ -278,7 +315,8 @@ final class TileMapAtlasTest
             {
                 for (int tx = 0; tx < WIDTH; tx++)
                 {
-                    map.set(tx, ty, (tx * 5 + ty * 3) % TILE_COUNT);
+                    final int tile = (tx * 5 + ty * 3) % TILE_COUNT;
+                    map.set(tx, ty, tile, oriented ? (tx + ty * 3) % TileOrientation.COUNT : TileOrientation.NONE);
                 }
             }
         }
