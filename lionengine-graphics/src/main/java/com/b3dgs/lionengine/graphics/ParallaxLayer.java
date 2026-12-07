@@ -16,12 +16,14 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * A background layer drawn in parallax: an image that scrolls at a fraction of the camera, repeated to fill the frame,
  * optionally drifting by itself, for skies, mountains, clouds and forests behind a scrolling game (REQ-SPRITE-012,
- * ADR-0136).
+ * ADR-0136); or a layer placed at a distance in a world with depth, whose parallax comes from that distance
+ * (REQ-DEPTH-003, ADR-0250, ADR-0252).
  *
  * <p>
  * Units: pixels of the logical frame. The scroll given to {@link #render(CommandBuffer, double, double, int, int)} is
@@ -42,12 +44,28 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * drift moving during a pause, with the step time stops it.
  * </p>
  *
+ * <p>
+ * <b>By depth.</b> A layer given a distance with {@link #setDepth(double)} is drawn with
+ * {@link #render(CommandBuffer, Projection)} for the camera of a {@link Projection}, in meters, X to the right and Y
+ * up: on both axes it follows that camera by the factor {@code f = projection.getScaleAtDistance(distance)}, the scale
+ * of a sprite at that distance, in place of the factors of {@link #setFactor(double, double)}. Its top-left corner is
+ * at {@code x = offsetX + (vanishingX - frameWidth / 2) - cameraX * pixelsPerUnit * f + driftX} and
+ * {@code y = offsetY + (vanishingY - frameHeight / 2) + cameraY * pixelsPerUnit * f - driftY}, each rounded down to a
+ * whole pixel: with the camera at the world origin and the vanishing point at the center of the frame, the layer is
+ * where its offset puts it; it follows the vanishing point; and it moves with the sprites of a {@link DepthLayer}
+ * that are as far as it is. The image keeps its size, repeats and drifts as above, over the frame of the projection.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class ParallaxLayer
 {
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
+    /** Name of the commands, for an error. */
+    private static final String NAME_COMMANDS = "Commands";
+    /** Half of a size. */
+    private static final double HALF = 0.5;
 
     /** The image. */
     private final Image image;
@@ -73,6 +91,8 @@ public final class ParallaxLayer
     private boolean repeatY;
     /** Render layer. */
     private int layer;
+    /** Distance from the camera of a projection, in meters, {@code 0} for none. */
+    private double depth;
 
     /**
      * Creates a layer over an image.
@@ -164,6 +184,33 @@ public final class ParallaxLayer
     }
 
     /**
+     * Places the layer at a distance from the camera of a projection, for
+     * {@link #render(CommandBuffer, Projection)}: the farther, the less it moves when the camera does. The other
+     * rendering ignores it.
+     *
+     * @param distance The distance, in meters, positive and finite.
+     * @throws IllegalArgumentException If the distance is not positive and finite; nothing is changed.
+     */
+    public void setDepth(double distance)
+    {
+        if (!(distance > 0.0 && Double.isFinite(distance)))
+        {
+            throw new IllegalArgumentException("Depth not positive and finite: " + distance);
+        }
+        depth = distance;
+    }
+
+    /**
+     * Returns the distance of the layer.
+     *
+     * @return The distance, in meters; {@code 0} when none was set.
+     */
+    public double getDepth()
+    {
+        return depth;
+    }
+
+    /**
      * Advances the drift.
      *
      * @param seconds The elapsed time, in seconds, finite and at least {@code 0}.
@@ -192,12 +239,55 @@ public final class ParallaxLayer
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
         checkFrame(commands, scrollX, scrollY, width, height);
+        final int left = (int) Math.floor(offsetX - scrollX * factorX + driftX);
+        final int top = (int) Math.floor(offsetY + scrollY * factorY - driftY);
+        draw(commands, left, top, width, height);
+    }
+
+    /**
+     * Draws the layer at its distance, for the camera of a projection: its parallax is the scale the projection
+     * gives to that distance, on both axes, and it follows the vanishing point.
+     *
+     * @param commands The render commands of the frame.
+     * @param projection The projection, its camera set for the frame.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the layer has no distance ({@link #setDepth(double)}); nothing is drawn.
+     */
+    public void render(CommandBuffer commands, Projection projection)
+    {
+        ImageCache.checkNotNull(commands, NAME_COMMANDS);
+        ImageCache.checkNotNull(projection, "Projection");
+        if (depth <= 0.0)
+        {
+            throw new IllegalStateException("Layer without depth");
+        }
+        final int width = projection.getFrameWidth();
+        final int height = projection.getFrameHeight();
+        // The order of the projection: the offset of a point, times its scale, times the pixels per unit.
+        final double follow = projection.getScaleAtDistance(depth);
+        final double pixels = projection.getPixelsPerUnit();
+        final double centerX = projection.getVanishingX() - width * HALF;
+        final double centerY = projection.getVanishingY() - height * HALF;
+        final int left = (int) Math.floor(offsetX + centerX - projection.getCameraX() * follow * pixels + driftX);
+        final int top = (int) Math.floor(offsetY + centerY + projection.getCameraY() * follow * pixels - driftY);
+        draw(commands, left, top, width, height);
+    }
+
+    /**
+     * Adds the commands of the image from a position, repeated over the frame on the axes that repeat.
+     *
+     * @param commands The render commands of the frame.
+     * @param left The horizontal position of the image, in pixels.
+     * @param top The vertical position of the image, in pixels, Y down.
+     * @param width The width of the frame, in pixels.
+     * @param height The height of the frame, in pixels.
+     */
+    private void draw(CommandBuffer commands, int left, int top, int width, int height)
+    {
         final int imageWidth = image.getWidth();
         final int imageHeight = image.getHeight();
         final int sourceX = image.getTextureX();
         final int sourceY = image.getTextureY();
-        final int left = (int) Math.floor(offsetX - scrollX * factorX + driftX);
-        final int top = (int) Math.floor(offsetY + scrollY * factorY - driftY);
         final int firstX = first(repeatX, left, imageWidth);
         final int lastX = repeatX ? width : left + 1;
         final int firstY = first(repeatY, top, imageHeight);
