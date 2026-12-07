@@ -12,7 +12,9 @@
 #
 # Notes:
 # - The branch ruleset requires signed commits, so this workflow only squash-merges (GitHub signs the resulting
-#   commit).
+#   commit). GitHub still refuses to merge a pull request that holds an unsigned commit ("the base branch policy
+#   prohibits the merge"): every commit of an agent branch must be signed. The sessions sign theirs, and
+#   update-agent-branches.yml creates its merge commit through the API, which GitHub signs (ADR-0261).
 # - This job holds the write token and runs no code of the pull request: it has no checkout.
 # - One merge at a time: the job has a concurrency group of its own, held for the few seconds of a merge only. A
 #   group holds one running and one pending job, and a third one cancels the pending one: the pull request of a

@@ -2,22 +2,30 @@
 # After a merge into rewrite/v11, every open agent pull request (branches packet/*, claude/* and ccr-*, authors in the
 # allow-list, not a draft, from this repository) that GitHub reports in conflict gets the base merged into its branch
 # by scripts/update-branch.py: the merge driver of the documents with generated regions, then their regeneration and
-# the structural checks. A conflict the script cannot resolve (exit code 2: Java code, a source, a hand-written
-# document), or a merge that leaves a source to fix (exit code 1), is reported once in a comment of the pull request,
-# for its agent; nothing is pushed then.
+# the structural checks; the merge commit goes to the branch signed by GitHub (ADR-0261). A conflict the script
+# cannot resolve (exit code 2: Java code, a source, a hand-written document), or a merge that leaves a source to fix
+# (exit code 1), is reported once in a comment of the pull request, for its agent; nothing is pushed then.
 #
 # Started by merge-agent-pr.yml after each merge (a merge made with the workflow token starts no push event), by a
 # push to rewrite/v11 (a merge by hand), and by hand.
 #
 # Notes:
-# - No stored token (owner decision of 2026-12-06, ADR-0219): the merge commit is pushed with the workflow token, and
-#   since such a push starts no pull_request build, the "push" job starts build.yml on the branch by
+# - No stored token (owner decision of 2026-12-06, ADR-0219): the branch is updated with the workflow token, and
+#   since such an update starts no pull_request build, the "push" job starts build.yml on the branch by
 #   workflow_dispatch with the input pull_request; its merge job merges the pull request once linux, android and both
 #   desktop jobs pass, as for a pull_request build.
+# - Signed merge commit (ADR-0261): GitHub refuses to merge into rewrite/v11 (ruleset: signed commits) a pull request
+#   that holds an unsigned commit, squash or not, and a commit pushed by git with the workflow token is unsigned. So
+#   the "push" job does not push the merge commit of the "update" job: it rebuilds its tree through the Git data API
+#   (the blobs of neither parent, then the tree, both checked to get the same ids) and creates the commit there with
+#   the workflow token and no author, committer or signature, which GitHub signs as github-actions[bot]; it moves the
+#   branch to that commit only if GitHub reports it verified, with the same tree and parents. A commit that comes out
+#   unsigned, or an update GitHub refuses, is reported in one comment, like a conflict, and nothing is pushed.
 # - The code of the pull request (update-branch.py, the generator and the checks of its branch) runs only in the
 #   "update" job, which has read-only permissions and no stored credentials. It hands the merge commit to the "push"
 #   job as a git bundle; the "push" job runs no code of the pull request: it checks that the commit is a merge of
-#   the head of the pull request, unchanged since, with a commit of rewrite/v11, then pushes it without force.
+#   the head of the pull request, unchanged since, with a commit of rewrite/v11, then puts its signed copy on the
+#   branch without force.
 # - Only conflicts are updated: a pull request that is only behind is merged by GitHub as it is, its checks having run
 #   on its merge result.
 # - Keep the allow-list the same as in build.yml and auto-merge-agent-prs.yml.
@@ -126,7 +134,8 @@ jobs:
           path: ${{ runner.temp }}/update
           retention-days: 1
 
-  # Pushes the merge commit with the workflow token and starts build.yml on the branch, or reports the conflict.
+  # Puts a signed copy of the merge commit on the branch with the workflow token and starts build.yml on it, or
+  # reports the conflict.
   # Runs no code of the pull request: no checkout, only git on the bundle and the GitHub API.
   push:
     needs: [find, update]
@@ -167,15 +176,15 @@ jobs:
               echo "$1"
               echo
               echo '```'
-              tail -n 40 update/report.txt
+              tail -n 40 "$GITHUB_WORKSPACE/update/report.txt"
               echo '```'
               echo
               echo "Run \`python3 -I scripts/update-branch.py\` on the branch, resolve what it reports, then push (ADR-0219)."
               echo
               echo "---"
               echo "_Posted by the workflow update-agent-branches._"
-            } > comment.md
-            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@comment.md > /dev/null
+            } > "$RUNNER_TEMP/comment.md"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
           }
           case "$code" in
             0) ;;
@@ -222,11 +231,94 @@ jobs:
             echo "::error::$new is not a merge of $HEAD_SHA with a commit of rewrite/v11: nothing pushed."
             exit 1
           fi
-          # Without force: GitHub refuses the push if the branch moved meanwhile.
-          git -c http.extraHeader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
-            push origin "$new:refs/heads/$HEAD_REF"
-          echo "Pushed $new to $HEAD_REF."
-          # A push of the workflow token starts no pull_request build: start build.yml on the branch, for this pull
-          # request; its merge job merges it once the jobs pass.
+          # The merge commit is not pushed as it is: a commit pushed by git is unsigned, and GitHub refuses to merge a
+          # pull request that holds an unsigned commit into rewrite/v11 (ruleset: signed commits). Its tree is rebuilt
+          # through the Git data API and the commit created there by the workflow token, with no author, committer or
+          # signature given, which GitHub signs (ADR-0261). Every object is checked against the merge commit: the
+          # blobs and the tree have the same ids, the commit has the same tree and parents and is verified.
+          if ! [[ "$HEAD_REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::Unexpected branch name $HEAD_REF: nothing pushed."
+            exit 1
+          fi
+          t=$RUNNER_TEMP
+          api="repos/$GITHUB_REPOSITORY/git"
+          tree=$(git rev-parse "$new^{tree}")
+          # The tree is described as changes to the tree of one parent, the one it differs least from.
+          base=$first
+          if [ "$(git diff-tree -r --no-renames "$second" "$new" | wc -l)" -lt \
+               "$(git diff-tree -r --no-renames "$first" "$new" | wc -l)" ]; then
+            base=$second
+          fi
+          # The blobs of both parents are on GitHub; a blob of neither (a merged text, a regenerated region) is sent.
+          { git ls-tree -r "$first"; git ls-tree -r "$second"; } | awk '{ print $3 }' | sort -u > "$t/known"
+          : > "$t/entries"
+          while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
+            read -r old_mode new_mode _ sha status <<< "${meta#:}"
+            mode=$new_mode
+            [ "$status" = "D" ] && mode=$old_mode
+            case "$mode" in
+              100644|100755|120000) ;;
+              *) echo "::error::$path has the mode $mode, which this job does not rebuild: nothing pushed."
+                 exit 1 ;;
+            esac
+            if [ "$status" = "D" ]; then
+              jq -cn --arg path "$path" --arg mode "$mode" '{path: $path, mode: $mode, type: "blob", sha: null}' \
+                >> "$t/entries"
+              continue
+            fi
+            if ! grep -qxF "$sha" "$t/known"; then
+              git cat-file blob "$sha" | base64 -w0 | jq -Rs '{content: ., encoding: "base64"}' > "$t/blob.json"
+              sent=$(gh api -X POST "$api/blobs" --input "$t/blob.json" --jq '.sha')
+              if [ "$sent" != "$sha" ]; then
+                echo "::error::The blob of $path was created as $sent, not $sha: nothing pushed."
+                exit 1
+              fi
+              echo "$sha" >> "$t/known"
+            fi
+            jq -cn --arg path "$path" --arg mode "$mode" --arg sha "$sha" \
+              '{path: $path, mode: $mode, type: "blob", sha: $sha}' >> "$t/entries"
+          done < <(git diff-tree -r -z --no-renames "$base" "$new")
+          if [ -s "$t/entries" ]; then
+            jq -s --arg base "$(git rev-parse "$base^{tree}")" '{base_tree: $base, tree: .}' "$t/entries" \
+              > "$t/tree.json"
+            built=$(gh api -X POST "$api/trees" --input "$t/tree.json" --jq '.sha')
+          else
+            built=$(git rev-parse "$base^{tree}")
+          fi
+          if [ "$built" != "$tree" ]; then
+            echo "::error::The tree was rebuilt as $built, not $tree: nothing pushed."
+            exit 1
+          fi
+          git log -1 --format=%B "$new" > "$t/message"
+          jq -n --rawfile message "$t/message" --arg tree "$tree" --arg first "$first" --arg second "$second" \
+            '{message: $message, tree: $tree, parents: [$first, $second]}' > "$t/commit.json"
+          gh api -X POST "$api/commits" --input "$t/commit.json" > "$t/created.json"
+          read -r signed verified reason < <(jq -r '[.sha, .verification.verified, .verification.reason] | @tsv' \
+            "$t/created.json")
+          if [ "$(jq -r '[.tree.sha, (.parents | map(.sha) | join(" "))] | @tsv' "$t/created.json")" != \
+               "$(printf '%s\t%s %s' "$tree" "$first" "$second")" ]; then
+            echo "::error::$signed does not hold the tree $tree and the parents $first $second: nothing pushed."
+            exit 1
+          fi
+          if [ "$verified" != "true" ]; then
+            comment "The merge of \`rewrite/v11\` into this branch came out of the GitHub API unsigned ($reason): nothing was pushed (an unsigned commit blocks the merge)."
+            echo "::error::$signed is not verified ($reason): nothing pushed."
+            exit 1
+          fi
+          # Without force: GitHub refuses the update if the branch moved meanwhile.
+          if ! gh api -X PATCH "$api/refs/heads/$HEAD_REF" -f sha="$signed" -F force=false > /dev/null \
+               2> "$t/refused"; then
+            head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.sha')
+            if [ "$head" != "$HEAD_SHA" ]; then
+              echo "The branch moved to $head meanwhile: nothing pushed."
+              exit 0
+            fi
+            comment "GitHub refused to move this branch to the merge of \`rewrite/v11\` made by the workflow ($(tr '\n' ' ' < "$t/refused")): nothing was pushed."
+            echo "::error::The update of $HEAD_REF to $signed was refused: $(cat "$t/refused")"
+            exit 1
+          fi
+          echo "Pushed $signed (signed, the content of $new) to $HEAD_REF."
+          # An update made with the workflow token starts no pull_request build: start build.yml on the branch, for
+          # this pull request; its merge job merges it once the jobs pass.
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches" \
             -f ref="$HEAD_REF" -f "inputs[pull_request]=$NUMBER"
