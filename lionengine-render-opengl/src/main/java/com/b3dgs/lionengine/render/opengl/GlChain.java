@@ -205,19 +205,22 @@ final class GlChain
     }
 
     /**
-     * Runs a lighting stage on the logical frame (ADR-0209, REQ-SPRITE-016): the frame inside the viewport of the
-     * stage, clipped to the frame, multiplied by its light map ({@link GlLights}). A viewport outside the frame changes
+     * Runs a lighting stage on the logical frame (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017): the frame inside the
+     * viewport of the stage, clipped to the frame, multiplied by its light map ({@link GlLights}), each light by the
+     * diffuse factor of the normals when the frame has a normal image. A viewport outside the frame changes
      * nothing. The frame stays bound, with the scissor test and blending on when the lighting ran.
      *
      * @param gl The binding.
      * @param frame The logical frame, drawn up to the stage.
      * @param stage The stage.
+     * @param normals The texture name of the normal image drawn up to the stage ({@link GlNormals}),
+     *            {@link GlNormals#NONE} for none.
      * @return {@code true} if the lighting ran and changed the state of the binding.
      */
-    boolean lighting(Gl gl, GlTarget frame, RenderStage stage)
+    boolean lighting(Gl gl, GlTarget frame, RenderStage stage, int normals)
     {
         presenter.prepare(gl, values.current);
-        return lights.run(gl, presenter, frame, stage, values.current);
+        return lights.run(gl, presenter, frame, stage, values.current, normals);
     }
 
     /**

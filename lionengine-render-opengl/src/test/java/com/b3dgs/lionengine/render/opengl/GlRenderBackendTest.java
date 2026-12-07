@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
@@ -1107,8 +1108,9 @@ final class GlRenderBackendTest
      * A lighting stage draws the batch before it, clears the light map inside its viewport, draws each light inside it
      * as one quad of its bounding square clipped to the viewport with the blend function {@code (ONE, ONE)}, a light
      * outside the viewport drawing nothing, then multiplies the frame by the light map inside the viewport with
-     * {@code (DST_COLOR, ZERO)}, the alpha kept; the sprite program then draws the next layers with its own blending
-     * (ADR-0209, REQ-SPRITE-016).
+     * {@code (DST_COLOR, ZERO)}, the alpha kept; the sprite program then draws the next layers with its own blending.
+     * Each light gives its height in radius units, half by default; a frame without normal map draws no normal image
+     * and lights by the program without normals (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
      */
     @Test
     void testLighting()
@@ -1147,12 +1149,13 @@ final class GlRenderBackendTest
         }, lights.factors());
         assertArrayEquals(new float[]
         {
-            10.0F, 20.0F, -0.625F, -0.75F, 2.0F, 256.0F / 255.0F, 0.0F, 23.0F, 20.0F, 1.0F, -0.75F
-        }, Arrays.copyOf(lights.vertices(), 11), EPSILON);
+            10.0F, 20.0F, -0.625F, -0.75F, 2.0F, 256.0F / 255.0F, 0.0F, 0.5F, 23.0F, 20.0F, 1.0F, -0.75F
+        }, Arrays.copyOf(lights.vertices(), 12), EPSILON);
         assertArrayEquals(new float[]
         {
             10.0F, 34.0F, -0.625F, 1.0F
-        }, Arrays.copyOfRange(lights.vertices(), 35, 39), EPSILON);
+        }, Arrays.copyOfRange(lights.vertices(), 40, 44), EPSILON);
+        assertFalse(gl.getFragmentSource(lights.program()).contains(GlShaders.NORMALS));
         final FakeGl.Draw multiply = draws.get(2);
         assertEquals(GlValues.TRIANGLE_STRIP, multiply.mode());
         assertEquals(sprites, multiply.framebuffer());
@@ -1207,7 +1210,82 @@ final class GlRenderBackendTest
     }
 
     /**
-     * A steady frame, effect and lighting stages included, allocates nothing (ADR-0030, ADR-0209).
+     * In a frame with a lighting and an entry with a normal map, the entries before the lighting are drawn a second
+     * time into a normal target, without blending, an entry without normal map writing none and an {@code ADDITIVE}
+     * entry skipped, the normal map on unit {@code 1}; the lights are then drawn by the program with normals reading
+     * the normal image on unit {@code 0}. The entries after the last lighting are not drawn into it, and a frame whose
+     * normal maps are all after its last lighting, or without lighting, draws no normal image (ADR-0209,
+     * REQ-SPRITE-017).
+     */
+    @Test
+    void testNormalMaps()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        platform.attach(backend);
+        final int texture = backend.getTextureStore().create(4, 4, new int[16]);
+        final int normalMap = backend.getTextureStore().create(8, 4, new int[32]);
+        commands.add(texture, 0, 0, 4, 4).normalMap(normalMap).rotation(90.0F).scale(-1.0F, 1.0F);
+        commands.add(texture, 0, 0, 4, 4).blend(BlendMode.ADDITIVE).normalMap(normalMap);
+        commands.add(texture, 0, 0, 4, 4).position(8.0F, 0.0F);
+        commands.lighting(0, 0x404040);
+        commands.light(4.0F, 4.0F, 8.0F, 0xFFFFFF, 1.0F).lightHeight(2.0F);
+        commands.add(texture, 0, 0, 4, 4).normalMap(normalMap).layer(1);
+
+        backend.present(commands);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(9, draws.size());
+        final int sprites = draws.get(0).framebuffer();
+        final FakeGl.Draw mapped = draws.get(3);
+        final FakeGl.Draw flat = draws.get(4);
+        final int normals = mapped.framebuffer();
+        assertNotEquals(sprites, normals);
+        assertEquals(normals, flat.framebuffer());
+        assertEquals(mapped.program(), flat.program());
+        assertTrue(gl.getFragmentSource(mapped.program()).contains(GlShaders.NORMAL_MAP));
+        assertFalse(mapped.blend());
+        assertFalse(flat.blend());
+        assertEquals(6, mapped.count());
+        assertEquals(6, flat.count());
+        assertEquals(draws.get(0).texture(), mapped.texture());
+        assertNotEquals(0, mapped.texture1());
+        assertEquals(1.0F, gl.getUniform(mapped.program(), GlShaders.NORMAL_MAP)[0]);
+        assertEquals(0.0F, gl.getUniform(mapped.program(), GlShaders.MAPPED)[0]);
+        assertArrayEquals(new float[]
+        {
+            8.0F, 0.0F
+        }, Arrays.copyOf(flat.vertices(), 2), EPSILON);
+        final FakeGl.Draw lights = draws.get(5);
+        assertTrue(gl.getFragmentSource(lights.program()).contains(GlShaders.NORMALS));
+        assertEquals(gl.getAttachment(normals), lights.texture());
+        assertEquals(0.25F, lights.vertices()[7], EPSILON);
+        assertArrayEquals(new float[]
+        {
+            WIDTH, HEIGHT
+        }, gl.getUniform(lights.program(), GlShaders.FRAME_SIZE), EPSILON);
+        assertEquals(sprites, draws.get(6).framebuffer());
+        assertEquals(sprites, draws.get(7).framebuffer());
+        assertEquals(0, draws.get(8).framebuffer());
+
+        gl.clearDraws();
+        commands.clear();
+        commands.add(texture, 0, 0, 4, 4).normalMap(normalMap).layer(1);
+        commands.lighting(0, 0x404040);
+        commands.light(4.0F, 4.0F, 8.0F, 0xFFFFFF, 1.0F);
+        backend.present(commands);
+        assertEquals(4, gl.getDraws().size());
+        assertFalse(gl.getFragmentSource(gl.getDraws().get(0).program()).contains(GlShaders.NORMALS));
+
+        gl.clearDraws();
+        commands.clear();
+        commands.add(texture, 0, 0, 4, 4).normalMap(normalMap);
+        backend.present(commands);
+        assertEquals(2, gl.getDraws().size());
+    }
+
+    /**
+     * A steady frame, effect and lighting stages and normal maps included, allocates nothing (ADR-0030, ADR-0209).
      */
     @Test
     void testAllocation()
@@ -1220,6 +1298,7 @@ final class GlRenderBackendTest
         for (int i = 0; i < 8; i++)
         {
             commands.add(texture, 0, 0, 4, 4).position((float) i, (float) i).layer(i % 2);
+            commands.normalMap(i % 3 == 0 ? texture : CommandBuffer.NO_NORMAL_MAP);
         }
         commands.effect(0, GLOW);
         commands.lighting(1, 0x404040);

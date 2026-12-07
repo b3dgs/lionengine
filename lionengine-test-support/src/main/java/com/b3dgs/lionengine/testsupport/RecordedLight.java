@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.testsupport;
 
 /**
- * Copy of one point light of a lighting stage recorded by the {@link RecordingBackend} (ADR-0209, REQ-SPRITE-016).
+ * Copy of one point light of a lighting stage recorded by the {@link RecordingBackend} (ADR-0209, REQ-SPRITE-016,
+ * REQ-SPRITE-017).
  *
  * <p>
  * Immutable.
@@ -28,9 +29,10 @@ package com.b3dgs.lionengine.testsupport;
  * @param radius The radius in pixels.
  * @param color The color, {@code 0xRRGGBB}.
  * @param intensity The intensity.
+ * @param height The height in pixels above the frame plane.
  * @since 11.0.0
  */
-public record RecordedLight(float x, float y, float radius, int color, float intensity)
+public record RecordedLight(float x, float y, float radius, int color, float intensity, float height)
 {
     // Values only.
 }

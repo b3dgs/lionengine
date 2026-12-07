@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
- * ADR-0209, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-FILTER-009).
+ * ADR-0209, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-SPRITE-017, REQ-FILTER-009).
  *
  * <p>
  * Each frame, the render code clears the buffer, then adds one entry per draw with
@@ -29,11 +29,12 @@ import java.util.Arrays;
  * added and nothing else: the setters can be called in any order, a second call to the same setter replaces the first
  * value, and no setter applies to the entries added later. Unset fields keep their defaults: position
  * {@code (0, 0)}, scale {@code 1}, rotation {@code 0}, pivot {@code (0, 0)}, no tint ({@link #NO_TINT}), alpha
- * {@code 1}, layer {@code 0}, blend mode {@link BlendMode#NORMAL}. Positions are logical-frame pixels relative to the
- * viewport, and give where the pivot is drawn; the pivot is in pixels from the top-left of the source rectangle;
- * rotations are degrees, counter-clockwise on screen. An entry is scaled, then rotated, then translated to its
- * position, all about its pivot (ADR-0026). The render backend then presents the entries by ascending layer, then
- * submission order, each combined with the frame under it by its blend mode, without modifying the buffer.
+ * {@code 1}, layer {@code 0}, blend mode {@link BlendMode#NORMAL}, no normal map ({@link #NO_NORMAL_MAP}).
+ * Positions are logical-frame pixels relative to the viewport, and give where the pivot is drawn; the pivot is in
+ * pixels from the top-left of the source rectangle; rotations are degrees, counter-clockwise on screen. An entry is
+ * scaled, then rotated, then translated to its position, all about its pivot (ADR-0026). The render backend then
+ * presents the entries by ascending layer, then submission order, each combined with the frame under it by its blend
+ * mode, without modifying the buffer.
  * </p>
  *
  * <p>
@@ -50,8 +51,9 @@ import java.util.Arrays;
  * current when it was added, after every entry of a layer up to its own and before every entry of a higher layer; a
  * lighting added with {@link #lighting(int, int)}, and its lights added with
  * {@link #light(float, float, float, int, float)}, multiplies the frame drawn so far by a light map at the same place
- * (REQ-SPRITE-016). The stages of one layer run in the order added. The stages and lights grow like the entries and
- * are removed by {@link #clear()}.
+ * (REQ-SPRITE-016), each light lighting the pixels where an entry with a normal map set by {@link #normalMap(int)}
+ * was drawn by their direction, from the height set by {@link #lightHeight(float)} (REQ-SPRITE-017). The stages of
+ * one layer run in the order added. The stages and lights grow like the entries and are removed by {@link #clear()}.
  * </p>
  *
  * @since 11.0.0
@@ -60,6 +62,11 @@ public final class CommandBuffer
 {
     /** Tint of an entry without tint: opaque white, which leaves the colors unchanged. */
     public static final int NO_TINT = 0xFFFFFFFF;
+    /**
+     * No normal-map texture: the entry writes no normal (ADR-0209, REQ-SPRITE-017); texture handles are positive
+     * ({@link TextureStore#create(int, int, int[])}).
+     */
+    public static final int NO_NORMAL_MAP = 0;
 
     /** Capacity growth factor. */
     private static final int GROWTH = 2;
@@ -129,12 +136,10 @@ public final class CommandBuffer
     private int[] layers;
     /** Ordinals of the blend modes. */
     private byte[] blends;
+    /** Normal-map texture handles, {@link #NO_NORMAL_MAP} for none. */
+    private int[] normalMaps;
     /** Viewport index of each entry, {@link #FRAME} for the whole frame. */
     private int[] entryViewports;
-    /** Entries in presentation order. */
-    private int[] order;
-    /** Merge buffer of the sort. */
-    private int[] scratch;
     /** Number of entries. */
     private int size;
     /** Viewport rectangles, four values each: x, y, width, height; the first is the whole logical frame. */
@@ -143,8 +148,8 @@ public final class CommandBuffer
     private int viewportCount = 1;
     /** Viewport of the next entries. */
     private int viewport = FRAME;
-    /** {@code true} when {@link #order} is up to date. */
-    private boolean sorted;
+    /** Entries in presentation order, computed at the first read after a change. */
+    private final EntryOrder order = new EntryOrder();
     /** Stages run between the entries of two layers. */
     private final CommandStages stages = new CommandStages();
 
@@ -176,7 +181,7 @@ public final class CommandBuffer
         size = 0;
         viewportCount = 1;
         viewport = FRAME;
-        sorted = false;
+        order.invalidate();
     }
 
     /**
@@ -248,9 +253,10 @@ public final class CommandBuffer
         alphas[entry] = 1.0F;
         layers[entry] = 0;
         blends[entry] = (byte) BlendMode.NORMAL.ordinal();
+        normalMaps[entry] = NO_NORMAL_MAP;
         entryViewports[entry] = viewport;
         size++;
-        sorted = false;
+        order.invalidate();
         return this;
     }
 
@@ -359,7 +365,7 @@ public final class CommandBuffer
     public CommandBuffer layer(int layer)
     {
         layers[last()] = layer;
-        sorted = false;
+        order.invalidate();
         return this;
     }
 
@@ -378,6 +384,27 @@ public final class CommandBuffer
             throw new IllegalArgumentException("Blend mode must not be null");
         }
         blends[last()] = (byte) mode.ordinal();
+        return this;
+    }
+
+    /**
+     * Sets the normal map of the last entry (ADR-0209, REQ-SPRITE-017): a texture of the backend's
+     * {@link TextureStore} read with the source rectangle, the transform and the sampling of the texture of the entry,
+     * holding tangent-space normals in the OpenGL convention: red to the right, green up, blue toward the viewer, each
+     * channel {@code (n + 1) / 2 * 255}, the alpha ignored; a texel decoding to a zero vector is no normal. In a frame
+     * with a lighting stage, each {@link BlendMode#NORMAL} entry writes to each pixel it covers with an opacity of at
+     * least one half (texel alpha times tint alpha times alpha), in the presentation order, its normal, rotated and
+     * flipped with the entry, or no normal when it has no normal map; the lighting stages after it light a pixel with
+     * a normal by its direction (see {@link #lightHeight(float)}). An entry of another blend mode writes no normal. A
+     * normal map that is not alive is no normal map.
+     *
+     * @param texture The normal-map texture handle, {@link #NO_NORMAL_MAP} (the default of each entry) for none.
+     * @return This buffer.
+     * @throws IllegalStateException If no entry was added since the last clear.
+     */
+    public CommandBuffer normalMap(int texture)
+    {
+        normalMaps[last()] = texture;
         return this;
     }
 
@@ -436,10 +463,11 @@ public final class CommandBuffer
      * @param radius The radius in pixels, beyond which the light adds nothing (finite and positive).
      * @param color The color, {@code 0xRRGGBB}, the alpha byte ignored.
      * @param intensity The intensity (finite, not negative): {@code 1} for the color as given, more to saturate.
+     * @return This buffer, to set the height of the light with {@link #lightHeight(float)}.
      * @throws IllegalArgumentException If {@code radius} or {@code intensity} is out of range; nothing is added.
      * @throws IllegalStateException If no lighting stage was added since the last clear; nothing is added.
      */
-    public void light(float x, float y, float radius, int color, float intensity)
+    public CommandBuffer light(float x, float y, float radius, int color, float intensity)
     {
         if (Float.isNaN(radius) || radius <= 0.0F || Float.isInfinite(radius))
         {
@@ -450,6 +478,30 @@ public final class CommandBuffer
             throw new IllegalArgumentException("Intensity not finite and not negative: " + intensity);
         }
         stages.addLight(x, y, radius, color & RGB, intensity);
+        return this;
+    }
+
+    /**
+     * Sets the height of the last light added since the last {@link #clear()} (ADR-0209, REQ-SPRITE-017): its distance
+     * above the frame plane, half its radius by default. At a pixel center {@code p} where an entry drawn before the
+     * stage wrote a normal {@code n} (see {@link #normalMap(int)}), each channel the light adds is multiplied by the
+     * diffuse factor {@code max(0, n . normalize(x - p_x, p_y - y, height))}, the vertical axis turned up, {@code 1}
+     * when the light is at the pixel center itself; where no normal was written, the factor is {@code 1}. A low light
+     * grazes the surfaces, a high one lights them from the front.
+     *
+     * @param height The height in pixels above the frame plane (finite, not negative).
+     * @return This buffer.
+     * @throws IllegalArgumentException If {@code height} is out of range; the light is unchanged.
+     * @throws IllegalStateException If no light was added since the last clear.
+     */
+    public CommandBuffer lightHeight(float height)
+    {
+        if (Float.isNaN(height) || height < 0.0F || Float.isInfinite(height))
+        {
+            throw new IllegalArgumentException("Height not finite and not negative: " + height);
+        }
+        stages.setLightHeight(height);
+        return this;
     }
 
     /**
@@ -517,12 +569,7 @@ public final class CommandBuffer
     public int getEntry(int rank)
     {
         checkEntry(rank);
-        if (!sorted)
-        {
-            EntryOrder.sort(layers, size, order, scratch);
-            sorted = true;
-        }
-        return order[rank];
+        return order.get(layers, size, rank);
     }
 
     /**
@@ -734,6 +781,19 @@ public final class CommandBuffer
     }
 
     /**
+     * Returns the normal-map texture handle of an entry (ADR-0209, REQ-SPRITE-017).
+     *
+     * @param entry The entry index, in submission order.
+     * @return The normal-map texture handle, {@link #NO_NORMAL_MAP} for none.
+     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
+     */
+    public int getNormalMap(int entry)
+    {
+        checkEntry(entry);
+        return normalMaps[entry];
+    }
+
+    /**
      * Returns the left edge of the viewport of an entry.
      *
      * @param entry The entry index.
@@ -814,18 +874,8 @@ public final class CommandBuffer
         target.alpha = alphas[entry];
         target.layer = layers[entry];
         target.blend = BlendMode.of(blends[entry]);
-        readViewport(entryViewports[entry], target);
-    }
-
-    /**
-     * Reads a viewport into a holder.
-     *
-     * @param index The index of the viewport, {@link #FRAME} for the whole frame.
-     * @param target The holder to fill.
-     */
-    private void readViewport(int index, RenderCommand target)
-    {
-        final int offset = index * VIEWPORT_FIELDS;
+        target.normalMap = normalMaps[entry];
+        final int offset = entryViewports[entry] * VIEWPORT_FIELDS;
         target.viewportX = viewports[offset + FIELD_X];
         target.viewportY = viewports[offset + FIELD_Y];
         target.viewportWidth = viewports[offset + FIELD_WIDTH];
@@ -898,9 +948,8 @@ public final class CommandBuffer
         alphas = ArrayGrowth.grow(alphas, capacity);
         layers = ArrayGrowth.grow(layers, capacity);
         blends = ArrayGrowth.grow(blends, capacity);
+        normalMaps = ArrayGrowth.grow(normalMaps, capacity);
         entryViewports = ArrayGrowth.grow(entryViewports, capacity);
-        order = new int[capacity];
-        scratch = new int[capacity];
-        sorted = false;
+        order.allocate(capacity);
     }
 }

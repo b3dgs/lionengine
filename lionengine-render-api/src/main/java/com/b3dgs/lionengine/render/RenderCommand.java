@@ -18,7 +18,8 @@ package com.b3dgs.lionengine.render;
 
 /**
  * One entry read from a {@link CommandBuffer}, for a render backend: every value of the entry, copied by
- * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026, ADR-0196).
+ * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026, ADR-0196,
+ * ADR-0209).
  *
  * <p>
  * A backend keeps one instance and reads each entry of the frame into it, in drawing order, instead of calling one
@@ -62,6 +63,8 @@ public final class RenderCommand
     int layer;
     /** The blend mode, {@code null} before the first read. */
     BlendMode blend;
+    /** The normal-map texture handle, {@link CommandBuffer#NO_NORMAL_MAP} for none. */
+    int normalMap;
     /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportX;
     /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
@@ -237,6 +240,17 @@ public final class RenderCommand
     public BlendMode getBlend()
     {
         return blend;
+    }
+
+    /**
+     * Returns the normal-map texture handle (ADR-0209, REQ-SPRITE-017): read with the source rectangle, the transform
+     * and the sampling of the texture of the entry.
+     *
+     * @return The normal-map texture handle, {@link CommandBuffer#NO_NORMAL_MAP} for none.
+     */
+    public int getNormalMap()
+    {
+        return normalMap;
     }
 
     /**

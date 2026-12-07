@@ -16,17 +16,19 @@
  */
 package com.b3dgs.lionengine.render.awt;
 
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.image.WritableRaster;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.RenderStage;
 import com.b3dgs.lionengine.render.StageKind;
 
 /**
  * Stages of the AWT renderer: the effects and the lightings run on the logical frame between the entries of two layers
- * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016).
+ * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
  *
  * <p>
  * The frame calls {@link #begin(CommandBuffer)} at the start of a frame, {@link #runBefore(int, BufferedImage)} before
@@ -35,8 +37,10 @@ import com.b3dgs.lionengine.render.StageKind;
  * source array, opaque, runs the {@link CpuFilter} of its filter at the logical size into a target array, and copies
  * the target into the frame inside the viewport of the stage, clipped to the frame; an effect whose filter has no CPU
  * implementation registered on the backend, or whose viewport is outside the frame, changes nothing. A lighting
- * multiplies the frame inside its viewport by its light map ({@link AwtLighting}). The arrays are made at the first
- * effect or lighting and kept, so a frame allocates nothing afterwards. Runtime thread only.
+ * multiplies the frame inside its viewport by its light map ({@link AwtLighting}), each light by the normals the
+ * entries drew before it ({@link AwtNormals}), drawn by the frame through {@link #drawNormals(RenderCommand,
+ * AffineTransform, AwtTextures)} after each entry. The arrays are made at the first effect, lighting or normal and
+ * kept, so a frame allocates nothing afterwards. Runtime thread only.
  * </p>
  */
 final class AwtEffects
@@ -48,6 +52,8 @@ final class AwtEffects
     private final AwtFilters filters;
     /** Lighting stages. */
     private final AwtLighting lighting;
+    /** Normals of the entries, for the lighting stages. */
+    private final AwtNormals normals;
     /** Stage being run, read once from the commands. */
     private final RenderStage stage = new RenderStage();
     /** Logical frame width in pixels. */
@@ -78,12 +84,13 @@ final class AwtEffects
     {
         this.filters = filters;
         lighting = new AwtLighting(width, height);
+        normals = new AwtNormals(width, height);
         this.width = width;
         this.height = height;
     }
 
     /**
-     * Starts the stages of a frame.
+     * Starts the stages and the normals of a frame.
      *
      * @param frameCommands The commands of the frame.
      */
@@ -92,10 +99,23 @@ final class AwtEffects
         commands = frameCommands;
         count = frameCommands.getStageCount();
         next = 0;
+        normals.begin(frameCommands, stage);
         if (count > 0)
         {
             frameCommands.readStage(0, stage);
         }
+    }
+
+    /**
+     * Draws the normals of an entry drawn on the frame, for the lighting stages after it (ADR-0209, REQ-SPRITE-017).
+     *
+     * @param command The entry, its texture alive.
+     * @param transform The transform of its colors, from its source rectangle to the frame.
+     * @param textures The textures.
+     */
+    void drawNormals(RenderCommand command, AffineTransform transform, AwtTextures textures)
+    {
+        normals.draw(command, transform, textures);
     }
 
     /**
@@ -135,7 +155,7 @@ final class AwtEffects
     {
         if (stage.getKind() == StageKind.LIGHTING)
         {
-            lighting.run(stage, image.getRaster());
+            lighting.run(stage, image.getRaster(), normals.getImage());
         }
         else
         {
