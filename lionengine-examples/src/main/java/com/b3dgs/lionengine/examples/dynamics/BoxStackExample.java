@@ -51,6 +51,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@code x = }{@value #RAMP_X} slides down when the friction of the crate and the ramp is under the tangent of the
  * ramp angle, and stays otherwise.</li>
  * </ul>
+ *
  * <p>
  * Each {@link #step()} is one {@code World.update} with the constant step. Everything is reused: no allocation per
  * step. Headless.

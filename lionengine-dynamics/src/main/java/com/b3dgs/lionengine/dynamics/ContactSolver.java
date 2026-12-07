@@ -86,13 +86,13 @@ final class ContactSolver
             {
                 keep(current, c, previous, o, settings.getSlop());
             }
-            for (int k = 0; k < current.points[c]; k++)
-            {
-                preparePoint(bodies, current, c, c * ContactSet.POINTS + k, settings.getRestitutionThreshold(), step);
-            }
             if (current.points[c] == ContactSet.POINTS)
             {
                 prepareBlock(bodies, current, c);
+            }
+            for (int k = 0; k < current.points[c]; k++)
+            {
+                preparePoint(bodies, current, c, c * ContactSet.POINTS + k, settings.getRestitutionThreshold(), step);
             }
         }
     }
@@ -181,7 +181,7 @@ final class ContactSolver
         }
         for (int k = 0; k < current.points[c]; k++)
         {
-            if ((kept & 1 << k) == 0)
+            if ((kept & (1 << k)) == 0)
             {
                 final int nearest = nearest(current, first + k, previous, o, taken, slop);
                 if (nearest >= 0)
@@ -215,7 +215,7 @@ final class ContactSolver
             final double dx = current.surfaceAx[p] - previous.surfaceAx[q];
             final double dy = current.surfaceAy[p] - previous.surfaceAy[q];
             final double distance = dx * dx + dy * dy;
-            if ((taken & 1 << j) == 0 && distance <= best)
+            if ((taken & (1 << j)) == 0 && distance <= best)
             {
                 best = distance;
                 nearest = j;
