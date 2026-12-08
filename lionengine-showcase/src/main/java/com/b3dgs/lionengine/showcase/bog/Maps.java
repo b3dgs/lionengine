@@ -1,0 +1,150 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.AutoTileRules;
+import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
+import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledLayers;
+import com.b3dgs.lionengine.tilemap.TiledMapLoader;
+import com.b3dgs.lionengine.tilemap.Tileset;
+
+/**
+ * The maps of the game, loaded once with the assets (ADR-0272, "Map and layers", "Threads and resources"): the two
+ * maps drawn by the asset script, Mire Crossing and Twin Barrows, and the set of layers the random maps are written
+ * in, created empty. Each layer that is auto-tiled reads the rules of its file ({@code levels/<layer>.autotile}) and is
+ * auto-tiled at load, which changes nothing on a drawn map (REQ-MAP-016, ADR-0275, ADR-0283).
+ *
+ * <p>
+ * The tile maps ask their sheet group, which serves only the thread that loaded it (ADR-0018, ADR-0055): they are
+ * all created here, on the thread that owns the cache, and closed with the assets.
+ * </p>
+ */
+final class Maps
+{
+    /** Mire Crossing. */
+    static final ResourceKey CROSSING_KEY = new ResourceKey("levels/crossing.tmj");
+    /** Twin Barrows. */
+    static final ResourceKey BARROWS_KEY = new ResourceKey("levels/barrows.tmj");
+    /** The rules files of the layers that are auto-tiled, by layer, none for the ground. */
+    private static final String[] RULES =
+    {
+        null, "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
+    };
+
+    /** The layers of Mire Crossing. */
+    private final TiledLayers crossingLayers;
+    /** The layers of Twin Barrows. */
+    private final TiledLayers barrowsLayers;
+    /** Mire Crossing. */
+    private final Level crossing;
+    /** Twin Barrows. */
+    private final Level barrows;
+    /** The layers the random maps are written in. */
+    private final List<TileMap> marsh;
+
+    /**
+     * Loads the maps.
+     *
+     * @param resources The resources of the game.
+     * @param group The sheet group the tileset joins.
+     */
+    Maps(Resources resources, SheetGroup group)
+    {
+        final TiledMapLoader loader = new TiledMapLoader(resources);
+        crossingLayers = loader.loadLayers(group, CROSSING_KEY);
+        barrowsLayers = loader.loadLayers(group, BARROWS_KEY);
+        final AutoTileRulesLoader rulesLoader = new AutoTileRulesLoader(resources);
+        final Tileset tileset = crossingLayers.getMap(Level.GROUND).getTileset();
+        final AutoTileRules[] rules = new AutoTileRules[RULES.length];
+        for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+        {
+            rules[layer] = rulesLoader.load(new ResourceKey(RULES[layer]), tileset.getTileCount());
+        }
+        marsh = new ArrayList<>();
+        for (int layer = 0; layer < Level.NAMES.size(); layer++)
+        {
+            final TileMap map = new TileMap(group, tileset.getId(), Level.SIZE, Level.SIZE);
+            for (int tile = 0; tile < tileset.getTileCount(); tile++)
+            {
+                map.getTileset().setCollision(tile, tileset.getCollision(tile));
+                map.getTileset().setAnimation(tile, tileset.getAnimation(tile));
+            }
+            marsh.add(map);
+        }
+        crossing = Level.of(crossingLayers);
+        barrows = Level.of(barrowsLayers);
+        for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+        {
+            crossing.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
+            barrows.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
+            marsh.get(layer).getTileset().setAutoTileRules(rules[layer]);
+        }
+        crossing.autoTile();
+        barrows.autoTile();
+    }
+
+    /**
+     * Returns Mire Crossing.
+     *
+     * @return The level.
+     */
+    Level getCrossing()
+    {
+        return crossing;
+    }
+
+    /**
+     * Returns Twin Barrows.
+     *
+     * @return The level.
+     */
+    Level getBarrows()
+    {
+        return barrows;
+    }
+
+    /**
+     * Makes a random map, written over the previous one.
+     *
+     * @param seed The seed.
+     * @return The level; {@code null} if no map passed its checks.
+     */
+    Level createMarsh(long seed)
+    {
+        return Marsh.create(marsh, seed);
+    }
+
+    /**
+     * Closes the maps.
+     */
+    void close()
+    {
+        crossingLayers.close();
+        barrowsLayers.close();
+        for (final TileMap map : marsh)
+        {
+            map.close();
+        }
+    }
+}

@@ -13,10 +13,11 @@ Run it after the asset script of a game, whose sprites it reads. Writes, for eac
 Each icon is a rounded tile in the colors of the game, lit from the top left like the sprites (a light veil on its
 upper part, a border lighter toward the light), with its hero drawn on it over a soft shadow, scaled by whole factors
 so that its pixels stay sharp: the fox of Fox Hop, the moth of Star Moth, the puffer fish of Pearl Puff, the soldier
-of Grim Hollow in its leather armor with its sword and shield, and the paddles and ball of Neon Rally. Nothing
-third-party: the sprites come from the asset scripts of the same folder, so the icons share the license of the
-repository.
+of Grim Hollow in its leather armor with its sword and shield, the paddles and ball of Neon Rally, and a goblin raider
+of Bog and Bone in the crimson of side 1 before the azure banner of a crypt. Nothing third-party: the sprites come
+from the asset scripts of the same folder, so the icons share the license of the repository.
 """
+import json
 import os
 import sys
 
@@ -196,6 +197,39 @@ def hollow(size):
     return tile, (150, 40, 44)
 
 
+def recolor(cell, key):
+    """Maps every light level of the key color of a sheet of Bog and Bone to the same level of a team color, as the
+    templates of its sheet definitions do."""
+    with open(os.path.join(SHOWCASE, "bog", "sheets", "goblin_raider.json"), encoding="utf-8") as source:
+        mapping = json.load(source)["templates"][key]
+    pixels = cell.load()
+    for y in range(cell.height):
+        for x in range(cell.width):
+            red, green, blue, alpha = pixels[x, y]
+            hexa = "#%02X%02X%02X" % (red, green, blue)
+            if alpha and hexa in mapping:
+                value = mapping[hexa]
+                pixels[x, y] = (int(value[1:3], 16), int(value[3:5], 16), int(value[5:7], 16), alpha)
+    return cell
+
+
+def bog(size):
+    """Bog and Bone: a goblin raider in the crimson of side 1, its cleaver raised, on the marsh at dusk under a pale
+    moon, the azure banner of a crypt behind it and black water at its feet."""
+    tile = gradient(size, (44, 30, 60), (150, 86, 66))
+    glow(tile, 48, 12, ((12, 30), (8, 60)), (230, 214, 190))
+    glow(tile, 48, 12, ((4, 255),), (236, 226, 204))
+    veil(tile, [("polygon", [(0, 44), (10, 40), (22, 43), (34, 39), (46, 42), (64, 38), (64, 64), (0, 64)],
+                 (30, 26, 36, 255)),
+                ("polygon", [(40, 22), (50, 16), (60, 22), (60, 44), (40, 44)], (36, 36, 46, 255)),
+                ("polygon", [(46, 26), (54, 26), (54, 34), (50, 37), (46, 34)], (48, 112, 200, 255)),
+                ("ellipse", (-6, 50, 70, 70), (20, 28, 32, 255)),
+                ("ellipse", (12, 52, 48, 60), (8, 6, 10, 120))])
+    cell = recolor(sprite("bog", "goblin_raider.png", (0, 48, 24, 72)), "side1")
+    paste(tile, cell, 2, 2, 12)
+    return tile, (176, 36, 36)
+
+
 def rally(size):
     """Neon Rally: two neon paddles and the ball on the dark court, each with its glow and a white heart."""
     big = size * SUPERSAMPLE
@@ -232,6 +266,7 @@ GAMES = {
     "reef": reef,
     "hollow": hollow,
     "rally": rally,
+    "bog": bog,
 }
 
 

@@ -112,6 +112,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
             "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
+            "com/b3dgs/lionengine/showcase/bog/BogAndBone.java",
         ),
     )
     forbidden.set(
@@ -133,12 +134,14 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW and COMMON, with their provenance entries.
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW and COMMON, with their provenance entries; the
+    // folder of Bog and Bone too, whose activity comes with its touch play (real-time-strategy.md, batch 7).
     folders.put("rally", "com/b3dgs/lionengine/showcase/rally")
     folders.put("reef", "com/b3dgs/lionengine/showcase/reef")
     folders.put("meadow", "com/b3dgs/lionengine/showcase/meadow")
     folders.put("nebula", "com/b3dgs/lionengine/showcase/nebula")
     folders.put("hollow", "com/b3dgs/lionengine/showcase/hollow")
+    folders.put("bog", "com/b3dgs/lionengine/showcase/bog")
     folders.put("common", "com/b3dgs/lionengine/showcase/common")
     output.set(layout.buildDirectory.dir("generated/showcaseAssets"))
 }

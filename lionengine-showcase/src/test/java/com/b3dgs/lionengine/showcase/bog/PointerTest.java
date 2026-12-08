@@ -1,0 +1,122 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.platform.FakeSystemCursor;
+import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+
+/**
+ * Tests of the cursor of the game (ADR-0272, "Cursor"; ADR-0277): the shape by context and its hot spot, the system
+ * cursor hidden where the platform offers it, the cursor drawn inside the frame only and only then.
+ */
+final class PointerTest
+{
+    /**
+     * Creates a headless platform.
+     *
+     * @return The platform.
+     */
+    private static HeadlessPlatform platform()
+    {
+        return new HeadlessPlatform(Game.WIDTH,
+                                    Game.HEIGHT,
+                                    DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
+                                    new Log().getSink());
+    }
+
+    /**
+     * The shape follows the context: the scroll arrow first, then a targeting (forbidden off the world), then the
+     * cross-hair over another side with own units selected, the bracket over anything else, the arrow.
+     */
+    @Test
+    void testShapes()
+    {
+        assertEquals(Pointer.SCROLL + 3, Pointer.choose(3, true, true, Pointer.HOVER_OTHER, true));
+        assertEquals(Pointer.TARGET, Pointer.choose(Scroll.NONE, true, true, Pointer.HOVER_NONE, true));
+        assertEquals(Pointer.FORBIDDEN, Pointer.choose(Scroll.NONE, false, true, Pointer.HOVER_NONE, true));
+        assertEquals(Pointer.TARGET, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_OTHER, true));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_OTHER, false));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_OWN, true));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_MINE, true));
+        assertEquals(Pointer.ARROW, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_NONE, true));
+        assertEquals(Pointer.ARROW, Pointer.choose(Scroll.NONE, false, false, Pointer.HOVER_OWN, false));
+    }
+
+    /**
+     * Each shape has its hot spot: the tip of the arrow, the middle of the bracket, the tip of a scroll arrow.
+     */
+    @Test
+    void testHotSpots()
+    {
+        assertEquals(1, Pointer.getHotX(Pointer.ARROW));
+        assertEquals(1, Pointer.getHotY(Pointer.ARROW));
+        assertEquals(8, Pointer.getHotX(Pointer.SELECT));
+        assertEquals(8, Pointer.getHotY(Pointer.TARGET));
+        assertEquals(8, Pointer.getHotX(Pointer.FORBIDDEN));
+        assertEquals(0, Pointer.getHotY(Pointer.SCROLL));
+        assertEquals(14, Pointer.getHotX(Pointer.SCROLL + 2));
+        assertEquals(0, Pointer.getHotX(Pointer.SCROLL + 7));
+    }
+
+    /**
+     * Where the platform offers the system cursor, the game hides it and draws its own inside the frame; without it,
+     * the game draws none.
+     */
+    @Test
+    void testDrawn()
+    {
+        final HeadlessPlatform platform = platform();
+        final FakeSystemCursor system = new FakeSystemCursor();
+        platform.setCapability(SystemCursor.class, system);
+        final Pointer pointer = new Pointer(platform);
+        assertTrue(pointer.isDrawn());
+        assertEquals(List.of(Boolean.FALSE), system.getRequests());
+        assertFalse(system.isVisible());
+        try (Fixtures fixtures = new Fixtures())
+        {
+            final SheetLoader loader = new SheetLoader(fixtures.getResources());
+            final SpriteSheet sheet = loader.load(fixtures.getGroup(), new ResourceKey("sheets/cursor.json"));
+            final CommandBuffer commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 4);
+            pointer.render(commands, sheet, Pointer.SELECT, 100.0, 50.0, true);
+            assertEquals(1, commands.size());
+            assertEquals(100.0F - Pointer.getHotX(Pointer.SELECT), commands.getX(0));
+            assertEquals(50.0F - Pointer.getHotY(Pointer.SELECT), commands.getY(0));
+            assertEquals(Pointer.LAYER, commands.getLayer(0));
+            pointer.render(commands, sheet, Pointer.ARROW, 100.0, 50.0, false);
+            assertEquals(1, commands.size());
+            final Pointer none = new Pointer(platform());
+            assertFalse(none.isDrawn());
+            none.render(commands, sheet, Pointer.ARROW, 100.0, 50.0, true);
+            assertEquals(1, commands.size());
+        }
+    }
+}

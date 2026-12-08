@@ -416,12 +416,14 @@ The showcase's own: every engine module it uses through its public API, `network
 
 ## State
 
-Specified and decided on 2026-12-08 (owner answers to `OQ-243`, ADR-0272). No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified and decided on 2026-12-08 (owner answers to `OQ-243`, ADR-0272). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- **Batch 1 (G1), 2026-12-08, [ADR-0283](../decisions/0283-bog-and-bone-batch-1-the-world-the-selection-and-the-moves.md).** The package `bog` with its launcher `BogAndBone` (desktop list, `showcaseAssets`, game icon) and `generate-bog-assets.py` with every asset of batch 1; Mire Crossing, Twin Barrows and the random map (`Marsh`), their four layers auto-tiled at load; the world, its steps and the orders `MOVE` and `STOP`; the units of both factions, the town halls and the mines; the selection, the right click and the group moves (destinations, the queue of paths with its budget, the steering over the neighbour grid); the camera, the hidden system cursor and the drawn cursor; the sounds and the music of batch 1; the menus, the pause page with `RESUME` and `QUIT`, the options and the settings, in six languages. The computer side stays idle (its town hall and 4 workers) until batch 5; no match ends until batch 4. Gap found: the Tiled loader takes one tileset per map, so the four layers share one tileset (ADR-0283 decision 4, `OQ-249`); the random map and the middle mines of Twin Barrows were tuned (decisions 6 and 7).
 
 ## Acceptance criteria
 
 - [ ] Every item of the request served (the table "The request and what serves it").
-- [ ] The engine batches merged before the game batches that use them, each with its example, API index rows and traceability rows.
+- [x] The engine batches merged before the game batches that use them, each with its example, API index rows and traceability rows.
 - [ ] Automated tests of each game batch added and passing; the demo deterministic.
 - [ ] Every text in the six languages; every asset from the script, with its provenance.
 - [ ] The `batch-status` block of this page and the area "Real-time strategy" of `docs/engine-features.md` updated by each batch, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
@@ -434,7 +436,7 @@ phase: 6
 modules: `showcase`, `android/showcase`; from batch 6 `network`, `multiplayer`
 requirements: REQ-PATH-003 to REQ-PATH-005, REQ-STD-021, REQ-MAP-016, REQ-MAP-017, REQ-UI-007, REQ-UI-008, REQ-PLATFORM-004 (by the engine batches of their pages)
 batches: 7
-done: none
-remaining: 1 to 7; next: batch 1 (G1, the world, the selection and the moves), after the engine batches it uses
+done: 1 (2026-12-08, ADR-0283)
+remaining: 2 to 7; next: batch 2 (G2, the economy and the buildings)
 next-rank: 5
 -->

@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "pt",
+  "comment": "The texts of Bog and Bone in Portuguese (ADR-0204, ADR-0272): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.faction": "FACÇÃO",
+    "option.map": "MAPA",
+    "faction.goblins": "GOBLINS",
+    "faction.skeletons": "ESQUELETOS",
+    "map.crossing": "TRAVESSIA DO PÂNTANO",
+    "map.barrows": "TÚMULOS GÊMEOS",
+    "map.random": "ALEATÓRIO",
+    "option.scroll_up": "ROLAR PARA CIMA",
+    "option.scroll_down": "ROLAR PARA BAIXO",
+    "option.scroll_left": "ROLAR PARA A ESQUERDA",
+    "option.scroll_right": "ROLAR PARA A DIREITA",
+    "option.pause": "PAUSA",
+    "option.resume": "RETOMAR",
+    "page.pause": "PAUSADO",
+    "menu.play": "ROLAR: {0} {1} {2} {3}   PAUSA: {4}   CLIQUE ESQUERDO: SELECIONAR   CLIQUE DIREITO: MOVER",
+    "unit.goblin_digger": "ESCAVADOR GOBLIN",
+    "unit.goblin_raider": "SAQUEADOR GOBLIN",
+    "unit.goblin_slinger": "FUNDIBULÁRIO GOBLIN",
+    "unit.bone_thrall": "SERVO DE OSSO",
+    "unit.skeleton_guard": "GUARDA ESQUELETO",
+    "unit.skeleton_archer": "ARQUEIRO ESQUELETO",
+    "building.great_hut": "GRANDE CABANA",
+    "building.crypt": "CRIPTA",
+    "menu.capture": "PRESSIONE A NOVA TECLA  -  ESC: CANCELAR"
+  }
+}

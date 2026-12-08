@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.showcase.bog.BogAndBone;
 import com.b3dgs.lionengine.showcase.hollow.GrimHollow;
 import com.b3dgs.lionengine.showcase.meadow.FoxHop;
 import com.b3dgs.lionengine.showcase.nebula.StarMoth;
@@ -57,7 +58,8 @@ final class GameIconTest
                                                         PearlPuff.class,
                                                         FoxHop.class,
                                                         StarMoth.class,
-                                                        GrimHollow.class);
+                                                        GrimHollow.class,
+                                                        BogAndBone.class);
 
     /**
      * Creates a headless platform.

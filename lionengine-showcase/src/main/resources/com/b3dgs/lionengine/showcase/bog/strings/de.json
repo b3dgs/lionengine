@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "de",
+  "comment": "The texts of Bog and Bone in German (ADR-0204, ADR-0272): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.faction": "FRAKTION",
+    "option.map": "KARTE",
+    "faction.goblins": "GOBLINS",
+    "faction.skeletons": "SKELETTE",
+    "map.crossing": "MOORFURT",
+    "map.barrows": "ZWILLINGSGRÄBER",
+    "map.random": "ZUFÄLLIG",
+    "option.scroll_up": "NACH OBEN SCROLLEN",
+    "option.scroll_down": "NACH UNTEN SCROLLEN",
+    "option.scroll_left": "NACH LINKS SCROLLEN",
+    "option.scroll_right": "NACH RECHTS SCROLLEN",
+    "option.pause": "PAUSE",
+    "option.resume": "FORTSETZEN",
+    "page.pause": "PAUSIERT",
+    "menu.play": "SCROLLEN: {0} {1} {2} {3}   PAUSE: {4}   LINKSKLICK: WÄHLEN   RECHTSKLICK: BEWEGEN",
+    "unit.goblin_digger": "GOBLIN-GRÄBER",
+    "unit.goblin_raider": "GOBLIN-PLÜNDERER",
+    "unit.goblin_slinger": "GOBLIN-SCHLEUDERER",
+    "unit.bone_thrall": "KNOCHENKNECHT",
+    "unit.skeleton_guard": "SKELETTWACHE",
+    "unit.skeleton_archer": "SKELETTSCHÜTZE",
+    "building.great_hut": "GROSSE HÜTTE",
+    "building.crypt": "GRUFT",
+    "menu.capture": "NEUE TASTE DRÜCKEN  -  ESC: ABBRECHEN"
+  }
+}

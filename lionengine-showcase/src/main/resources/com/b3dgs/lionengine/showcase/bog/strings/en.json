@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "en",
+  "comment": "The texts of Bog and Bone in English (ADR-0204, ADR-0272): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.faction": "FACTION",
+    "option.map": "MAP",
+    "faction.goblins": "GOBLINS",
+    "faction.skeletons": "SKELETONS",
+    "map.crossing": "MIRE CROSSING",
+    "map.barrows": "TWIN BARROWS",
+    "map.random": "RANDOM",
+    "option.scroll_up": "SCROLL UP",
+    "option.scroll_down": "SCROLL DOWN",
+    "option.scroll_left": "SCROLL LEFT",
+    "option.scroll_right": "SCROLL RIGHT",
+    "option.pause": "PAUSE",
+    "option.resume": "RESUME",
+    "page.pause": "PAUSED",
+    "menu.play": "SCROLL: {0} {1} {2} {3}   PAUSE: {4}   LEFT CLICK: SELECT   RIGHT CLICK: MOVE",
+    "unit.goblin_digger": "GOBLIN DIGGER",
+    "unit.goblin_raider": "GOBLIN RAIDER",
+    "unit.goblin_slinger": "GOBLIN SLINGER",
+    "unit.bone_thrall": "BONE THRALL",
+    "unit.skeleton_guard": "SKELETON GUARD",
+    "unit.skeleton_archer": "SKELETON ARCHER",
+    "building.great_hut": "GREAT HUT",
+    "building.crypt": "CRYPT",
+    "menu.capture": "PRESS THE NEW KEY  -  ESC: CANCEL"
+  }
+}

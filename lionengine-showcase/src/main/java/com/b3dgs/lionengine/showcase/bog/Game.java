@@ -1,0 +1,299 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import java.util.List;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.InputDevice;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.showcase.ShowcaseGame;
+
+/**
+ * Bog and Bone: a real-time strategy game of the showcase, the goblins of a bog town against the skeletons of a
+ * barrow on a drowned marsh at dusk (ADR-0272).
+ *
+ * <p>
+ * Seen from above on a map of 64 by 64 cells (grass, mud and moss, black water, crags, forests), each side starts with
+ * its town hall and four workers, a gold mine near it and richer mines in the middle. The player selects its units
+ * with the mouse (a click, a box, {@code SHIFT}, a double click, groups on the digits) and sends them with the right
+ * button: a group takes its own destinations around the point ordered, finds its paths within a budget of each step
+ * and walks there kept apart. The view scrolls with the keys and at the edges of the frame; the game hides the system
+ * cursor and draws its own. The maps are Mire Crossing, Twin Barrows, or a random marsh made from a seed. Batch 1
+ * (ADR-0283): the economy, the panel, combat, the computer player and network play join with the next batches; the
+ * computer side stands idle meanwhile, and a match has no end.
+ * </p>
+ *
+ * <p>
+ * The game owns its images, its maps, its sounds and its two scenes, a menu and a match. The first gamepad plays the
+ * menu only: its D-pad chooses, its button {@code A} activates and its button {@code B} goes back.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class Game extends ShowcaseGame
+{
+    /** Width of the logical frame, in pixels. */
+    public static final int WIDTH = 640;
+    /** Height of the logical frame, in pixels. */
+    public static final int HEIGHT = 360;
+
+    /** Name of the game: its package, the folder of its settings file. */
+    private static final String NAME = "bog";
+    /** Capacity of the command buffer, the busiest frame of the game (ADR-0272, "Presentation and camera"). */
+    private static final int COMMANDS = 6144;
+
+    /**
+     * Creates the game with its packaged resources.
+     *
+     * @param platform The platform.
+     * @param renderer The renderer.
+     * @param clock The clock, which also seeds the random maps.
+     * @param log The log.
+     * @return The game.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @since 11.0.0
+     */
+    public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log)
+    {
+        return create(platform, renderer, Assets.createResources(), clock, log);
+    }
+
+    /**
+     * Creates the game.
+     *
+     * @param platform The platform.
+     * @param renderer The renderer.
+     * @param resources The resources.
+     * @param clock The clock, which also seeds the random maps.
+     * @param log The log.
+     * @return The game.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @since 11.0.0
+     */
+    public static Game create(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    {
+        return create(platform, renderer, resources, clock, log, clock.nanoTime());
+    }
+
+    /**
+     * Creates the game with a seed, so that a test plays the same matches each time.
+     *
+     * @param platform The platform.
+     * @param renderer The renderer.
+     * @param resources The resources.
+     * @param clock The clock.
+     * @param log The log.
+     * @param seed The seed of the matches: a match takes it plus the count of matches played.
+     * @return The game.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @since 11.0.0
+     */
+    public static Game create(Platform platform,
+                              RenderBackend renderer,
+                              Resources resources,
+                              Clock clock,
+                              Log log,
+                              long seed)
+    {
+        final Game game = new Game(platform, renderer, resources, clock, log);
+        game.menu = new MenuScene(game);
+        game.play = new PlayScene(game, seed);
+        final Runnable input = game.controls::advance;
+        game.open(input, game.menu, game.play);
+        return game;
+    }
+
+    /** The settings. */
+    private final Settings settings = new Settings();
+    /** The controls. */
+    private final Controls controls = new Controls(settings);
+    /** The images, the sheets and the maps. */
+    private final Assets assets;
+    /** The sounds. */
+    private final Soundboard sounds;
+    /** The cursor. */
+    private final Pointer pointer;
+    /** The log. */
+    private final Log log;
+    /** The menu. */
+    private MenuScene menu;
+    /** The match. */
+    private PlayScene play;
+
+    /**
+     * Creates the game.
+     *
+     * @param platform The platform.
+     * @param renderer The renderer.
+     * @param resources The resources.
+     * @param clock The clock.
+     * @param log The log.
+     */
+    private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    {
+        super(platform, renderer, resources, COMMANDS, clock, log);
+        this.log = log;
+        assets = new Assets(resources, renderer.getTextureStore());
+        sounds = new Soundboard(resources);
+        pointer = new Pointer(platform);
+        setFont(assets.getFont());
+    }
+
+    @Override
+    public InputState getInput()
+    {
+        return controls.getInput().getState();
+    }
+
+    @Override
+    public void enableTouch()
+    {
+        controls.enableTouch();
+    }
+
+    @Override
+    public void keepSettings(SaveStore store)
+    {
+        keep(store, NAME, settings);
+        controls.apply(settings);
+    }
+
+    /**
+     * Attaches the first gamepad slot to the menu: its D-pad chooses, its button {@code A} activates and its button
+     * {@code B} goes back. A match takes no gamepad.
+     *
+     * @param slots The gamepad slots, in order; the first one plays the menu, the others are left unattached.
+     */
+    @Override
+    public void attachGamepads(List<InputDevice> slots)
+    {
+        if (!slots.isEmpty())
+        {
+            slots.get(0).attach(getInput());
+        }
+    }
+
+    @Override
+    public void attach(AudioBackend backend)
+    {
+        sounds.attach(backend);
+        attachAudio(sounds.getAudio());
+        applyVolumes();
+    }
+
+    @Override
+    protected void release()
+    {
+        sounds.release();
+        assets.release();
+    }
+
+    /**
+     * Applies the volumes of the settings.
+     */
+    void applyVolumes()
+    {
+        sounds.setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Returns the settings.
+     *
+     * @return The settings.
+     */
+    Settings getSettings()
+    {
+        return settings;
+    }
+
+    /**
+     * Returns the controls.
+     *
+     * @return The controls.
+     */
+    Controls getControls()
+    {
+        return controls;
+    }
+
+    /**
+     * Returns the images, the sheets and the maps.
+     *
+     * @return The assets.
+     */
+    Assets getAssets()
+    {
+        return assets;
+    }
+
+    /**
+     * Returns the sounds.
+     *
+     * @return The sounds.
+     */
+    Soundboard getSounds()
+    {
+        return sounds;
+    }
+
+    /**
+     * Returns the cursor.
+     *
+     * @return The cursor.
+     */
+    Pointer getPointer()
+    {
+        return pointer;
+    }
+
+    /**
+     * Returns the log.
+     *
+     * @return The log.
+     */
+    Log getLog()
+    {
+        return log;
+    }
+
+    /**
+     * Returns the menu.
+     *
+     * @return The menu scene.
+     */
+    MenuScene getMenu()
+    {
+        return menu;
+    }
+
+    /**
+     * Returns the match.
+     *
+     * @return The match scene.
+     */
+    PlayScene getPlay()
+    {
+        return play;
+    }
+}

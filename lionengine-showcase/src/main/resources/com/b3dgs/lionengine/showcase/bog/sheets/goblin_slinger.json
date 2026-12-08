@@ -1,0 +1,122 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The goblin slinger: rows by pose (idle, walk) and facing (down, down-side, side, up-side, up; the left facings mirrored by the game), 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
+  "image": "images/goblin_slinger.png",
+  "cellWidth": 24,
+  "cellHeight": 24,
+  "pivotX": 12,
+  "pivotY": 21,
+  "animations": {
+    "idle-down": {
+      "frames": [
+        0,
+        1
+      ],
+      "frameDuration": 0.5,
+      "loop": "loop"
+    },
+    "idle-downside": {
+      "frames": [
+        4,
+        5
+      ],
+      "frameDuration": 0.5,
+      "loop": "loop"
+    },
+    "idle-side": {
+      "frames": [
+        8,
+        9
+      ],
+      "frameDuration": 0.5,
+      "loop": "loop"
+    },
+    "idle-upside": {
+      "frames": [
+        12,
+        13
+      ],
+      "frameDuration": 0.5,
+      "loop": "loop"
+    },
+    "idle-up": {
+      "frames": [
+        16,
+        17
+      ],
+      "frameDuration": 0.5,
+      "loop": "loop"
+    },
+    "walk-down": {
+      "frames": [
+        20,
+        21,
+        22,
+        23
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "walk-downside": {
+      "frames": [
+        24,
+        25,
+        26,
+        27
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "walk-side": {
+      "frames": [
+        28,
+        29,
+        30,
+        31
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "walk-upside": {
+      "frames": [
+        32,
+        33,
+        34,
+        35
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "walk-up": {
+      "frames": [
+        36,
+        37,
+        38,
+        39
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    }
+  },
+  "templates": {
+    "side1": {
+      "#3A0D87": "#330B18",
+      "#57129A": "#4C101C",
+      "#7C1AAC": "#6D171F",
+      "#C828C8": "#B02424",
+      "#DB43CF": "#C54039",
+      "#E75CCF": "#D8594C",
+      "#EF7ACA": "#E87764"
+    },
+    "side2": {
+      "#3A0D87": "#0E2387",
+      "#57129A": "#15339A",
+      "#7C1AAC": "#1E48AC",
+      "#C828C8": "#3070C8",
+      "#DB43CF": "#5085CE",
+      "#E75CCF": "#6F98CF",
+      "#EF7ACA": "#92AFC9"
+    }
+  }
+}
