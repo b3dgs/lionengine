@@ -75,7 +75,7 @@ final class GridPathFinderTest
      * @param path The path.
      * @return The cells.
      */
-    private static String cells(GridPath path)
+    static String cells(GridPath path)
     {
         final StringBuilder text = new StringBuilder();
         for (int i = 0; i < path.getLength(); i++)
@@ -112,7 +112,7 @@ final class GridPathFinderTest
      * @param finder The search.
      * @param path The path.
      */
-    private static void assertLegal(CostGrid grid, GridPathFinder finder, GridPath path)
+    static void assertLegal(CostGrid grid, GridPathFinder finder, GridPath path)
     {
         double cost = 0.0;
         for (int i = 1; i < path.getLength(); i++)

@@ -24,8 +24,9 @@ package com.b3dgs.lionengine.pathfinding;
  * The cost of entering a passable cell is a finite value of at least {@link GridPathFinder#MIN_COST}: {@code 1} for
  * plain ground, more for a forest or a swamp. The default is {@code 1} everywhere, so a grid of uniform cost only
  * implements the methods of {@link PathGrid}. The cost of an impassable cell is never read. As for {@link PathGrid},
- * the grid defines which way the row {@code y} counts, does not change during a search, and is read on the runtime
- * thread only, with a cell in range.
+ * the grid defines which way the row {@code y} counts, does not change during a call of a search, and is read on the
+ * runtime thread only, with a cell in range; between two calls of a search done in parts it may change, the cells
+ * already reached keeping the passability and the cost they were read with (ADR-0274).
  * </p>
  *
  * @since 11.0.0
