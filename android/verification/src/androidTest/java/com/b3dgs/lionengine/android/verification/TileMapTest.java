@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.android.verification;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -25,6 +26,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.Test;
@@ -54,6 +56,7 @@ import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMapChunks;
+import com.b3dgs.lionengine.tilemap.TileMapOverview;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledLevel;
@@ -81,9 +84,11 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * level saved in its own file loads as one tile map per layer with a tileset, from the bottom one, its rows turned,
  * its flips read, its stacked tiles in an extra map and the collision of the enum tags, and an invalid project is
  * refused at its JSON path, the group unchanged (ADR-0229, ADR-0264); an area and the whole map are auto-tiled, and a
- * placed cell takes the tile of its rule with its neighbors (ADR-0275). Expected values are the ones of the JVM tests
+ * placed cell takes the tile of its rule with its neighbors (ADR-0275); the overview of two layers composes their
+ * colors, shows a change after its update in a new texture, is drawn by one entry and turns a point into a cell
+ * (ADR-0281). Expected values are the ones of the JVM tests
  * of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
- * TileMapAutoTileTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
+ * TileMapAutoTileTest, TileMapOverviewTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
  * TileMapAnimationRenderTest, LdtkMapLoaderTest). The tileset image comes from a stand-in decoder, so that the test
  * needs no image encoder.
  */
@@ -750,6 +755,82 @@ public final class TileMapTest
     }
 
     /**
+     * The overview of two layers composes the colors of their cells from the bottom one with the straight-alpha over
+     * operator, the top row first, an empty cell transparent; the means of a transparent tileset are transparent; a
+     * change is shown after the next update, in a new texture, the previous one released, and an update without
+     * change keeps it; one entry is drawn at scale 2 and a point turned into a cell at the edges; the refusals; closing
+     * releases the texture and unhooks the maps (REQ-MAP-017, ADR-0281).
+     *
+     * @throws IOException If the image cannot be written.
+     */
+    @Test
+    public void testOverview() throws IOException
+    {
+        final Textures textures = new Textures();
+        final SheetGroup group = new SheetGroup(createCache(textures));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap ground = new TileMap(group, TILES, 3, 2);
+        final TileMap forest = new TileMap(group, TILES, 3, 2);
+        ground.set(0, 0, 0);
+        ground.set(1, 0, 0);
+        ground.set(0, 1, 0);
+        forest.set(1, 0, 1);
+        final int[] colors =
+        {
+            0xFF0000FF, 0x80FF0000, 0, 0, 0, 0
+        };
+        assertEquals(TILE_COUNT, TileMapOverview.getMeanColors(ground).length);
+        assertEquals(0, TileMapOverview.getMeanColors(ground)[0]);
+        final List<TileMap> maps = List.of(ground, forest);
+        final List<int[]> given = List.of(colors, colors);
+
+        final TileMapOverview overview = TileMapOverview.create(textures, maps, given);
+
+        // The top row (ty 1) first; 128 of red over blue: alpha 255, red 128, blue 127.
+        assertEquals(0xFF0000FF, textures.last[0]);
+        assertEquals(0, textures.last[1]);
+        assertEquals(0xFF80007F, textures.last[4]);
+        final int first = overview.getTexture();
+        forest.clear(1, 0);
+        assertEquals(first, overview.getTexture());
+        overview.update();
+        final int second = overview.getTexture();
+        assertTrue(first != second);
+        assertFalse(textures.alive.contains(Integer.valueOf(first)));
+        assertEquals(0xFF0000FF, textures.last[4]);
+        overview.update();
+        assertEquals(second, overview.getTexture());
+
+        final CommandBuffer commands = new CommandBuffer(320, 240, 1);
+        overview.render(commands, 0, 12, 2);
+        assertEquals(1, commands.size());
+        assertEquals(second, commands.getTexture(0));
+        assertEquals(3, commands.getSourceWidth(0));
+        assertEquals(2.0F, commands.getScaleX(0), 0.0F);
+        assertEquals(12.0F, commands.getY(0), 0.0F);
+        assertEquals(2, overview.getCellX(5, 0, 2));
+        assertEquals(-1, overview.getCellX(6, 0, 2));
+        assertEquals(-1, overview.getCellX(-1, 0, 2));
+        assertEquals(1, overview.getCellY(12, 12, 2));
+        assertEquals(0, overview.getCellY(15, 12, 2));
+        assertEquals(-1, overview.getCellY(16, 12, 2));
+        assertThrows(IllegalArgumentException.class, () -> overview.render(commands, 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, maps, given));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, List.of()));
+
+        overview.close();
+        assertTrue(overview.isClosed());
+        assertFalse(textures.alive.contains(Integer.valueOf(second)));
+        assertThrows(IllegalStateException.class, () -> overview.update());
+        final TileMapOverview again = TileMapOverview.create(textures, maps, given);
+        forest.close();
+        assertThrows(IllegalStateException.class, () -> again.update());
+        again.close();
+        ground.close();
+        group.release();
+    }
+
+    /**
      * The Tiled tileset property {@code autotile} names a {@code lionengine.autotile} file relative to the map, whose
      * rules a destroy applies; a rule tile beyond the tileset is refused (REQ-MAP-006, ADR-0032, ADR-0089).
      *
@@ -1229,6 +1310,8 @@ public final class TileMapTest
         private final Set<Integer> alive = new HashSet<>();
         /** Next texture handle. */
         private int next = 1;
+        /** Pixels of the last texture created. */
+        private int[] last;
 
         /**
          * Creates the store.
@@ -1243,6 +1326,7 @@ public final class TileMapTest
         {
             final int texture = next++;
             alive.add(Integer.valueOf(texture));
+            last = argb;
             return texture;
         }
 

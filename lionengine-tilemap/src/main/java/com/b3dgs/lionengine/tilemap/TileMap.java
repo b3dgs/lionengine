@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
  * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013,
- * REQ-MAP-014, REQ-MAP-016, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0236,
- * ADR-0240, ADR-0275).
+ * REQ-MAP-014, REQ-MAP-016, REQ-MAP-017, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229,
+ * ADR-0231, ADR-0236, ADR-0240, ADR-0275, ADR-0281).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -107,7 +107,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * cells and never changes the map; it visits only the cells of the range, so its cost depends on the rectangle and the
  * margin, never on the size of the map, and it allocates nothing once the command buffer fits the frame (ADR-0019). A
  * map whose views show many tiles can be drawn by cached chunks instead, one command per chunk: {@link TileMapChunks}
- * (ADR-0158).
+ * (ADR-0158). The whole map, with the other layers of its level, can be shown one pixel per cell, kept up to date
+ * through its changes, by a {@link TileMapOverview} (REQ-MAP-017, ADR-0281).
  * </p>
  *
  * <p>
@@ -212,6 +213,8 @@ public final class TileMap implements ShapeQuery
     private boolean closed;
     /** Cached chunks of the map, {@code null} without them. */
     private TileMapChunks chunks;
+    /** The overview showing the map, {@code null} without one. */
+    private TileMapOverview overview;
     /** The normal map of the tileset, {@code null} for none. */
     private Image normalMap;
     /** The tile-changed listener, {@code null} if none. */
@@ -984,6 +987,27 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
+     * Hooks or unhooks the overview showing the map, told of each changed cell (REQ-MAP-017, ADR-0281). Closing the map
+     * does not close it.
+     *
+     * @param overview The overview, {@code null} to unhook it (on an open or a closed map).
+     * @throws IllegalArgumentException If an overview is given while the map already has one.
+     * @throws IllegalStateException If an overview is given while the map is closed.
+     */
+    void setOverview(TileMapOverview overview)
+    {
+        if (overview != null)
+        {
+            checkOpen();
+            if (this.overview != null)
+            {
+                throw new IllegalArgumentException("Tile map already has an overview");
+            }
+        }
+        this.overview = overview;
+    }
+
+    /**
      * Returns the cells, shared and not copied, for the renderer, the loaders and the tests of the module: row by row
      * from the bottom row, the cell {@code (tx, ty)} at {@code ty * width + tx}.
      *
@@ -1025,6 +1049,10 @@ public final class TileMap implements ShapeQuery
             if (chunks != null)
             {
                 chunks.invalidate(tx, ty);
+            }
+            if (overview != null)
+            {
+                overview.mark(tx, ty);
             }
             if (current != null)
             {
