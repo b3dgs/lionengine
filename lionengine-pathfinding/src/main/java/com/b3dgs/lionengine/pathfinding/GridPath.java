@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.pathfinding;
 
 /**
- * A path of cells found by {@link GridPathFinder}, from the start to the goal, both included, with its total cost
- * (REQ-PATH-002, ADR-0230).
+ * A path of cells found by {@link GridPathFinder}, from the start to the goal, or to the closest reachable cell of a
+ * search toward an area, both included, with its total cost (REQ-PATH-002, REQ-PATH-003, ADR-0230, ADR-0274).
  *
  * <p>
  * The caller creates a path once for a capacity in cells and reuses it for every search: a search needs a capacity of

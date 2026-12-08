@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.pathfinding;
 import java.util.Arrays;
 
 /**
- * The cheapest cost between two cells by Dijkstra's algorithm, written plainly, as the reference of the tests of
- * {@link GridPathFinder}: the same moves, corner rule, wrap-around and costs, no heuristic and no heap.
+ * The cheapest cost from a cell to the others by Dijkstra's algorithm, written plainly, as the reference of the tests
+ * of {@link GridPathFinder}: the same moves, corner rule, wrap-around and costs, no heuristic and no heap.
  */
 final class DijkstraReference
 {
@@ -65,6 +65,22 @@ final class DijkstraReference
      */
     static double cost(CostGrid grid, GridMoves moves, boolean wrapX, boolean wrapY, int start, int goal)
     {
+        return costs(grid, moves, wrapX, wrapY, start)[goal];
+    }
+
+    /**
+     * Computes the cheapest cost from a start to every cell.
+     *
+     * @param grid The grid.
+     * @param moves The moves.
+     * @param wrapX {@code true} to wrap on X.
+     * @param wrapY {@code true} to wrap on Y.
+     * @param start The start, as {@code y * width + x}.
+     * @return The cost of each cell, as {@code y * width + x}, {@link Double#POSITIVE_INFINITY} for a cell that
+     *         cannot be reached.
+     */
+    static double[] costs(CostGrid grid, GridMoves moves, boolean wrapX, boolean wrapY, int start)
+    {
         final int width = grid.getWidth();
         final int height = grid.getHeight();
         final double[] costs = new double[width * height];
@@ -82,9 +98,9 @@ final class DijkstraReference
                     cell = i;
                 }
             }
-            if (cell < 0 || cell == goal)
+            if (cell < 0)
             {
-                return costs[goal];
+                return costs;
             }
             done[cell] = true;
             final int x = cell % width;
