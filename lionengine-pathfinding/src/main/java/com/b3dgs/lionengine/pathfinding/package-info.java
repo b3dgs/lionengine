@@ -17,8 +17,8 @@
 
 /**
  * Headless searches over a rectangular grid of cells given by a passability predicate: the breadth-first distance map
- * (ADR-0141) and the cheapest path of an A* search over the costs of the cells, with four or eight moves, to a cell or
- * to an area, in one call or spread over several by a budget of cells (ADR-0230, ADR-0272). It owns no grid, map or
- * object model and moves nothing.
+ * (ADR-0141), the cheapest path of an A* search over the costs of the cells, with four or eight moves, to a cell or to
+ * an area, in one call or spread over several by a budget of cells (ADR-0230, ADR-0272), and the cost field from
+ * several areas with the cells nearest an area (ADR-0278). It owns no grid, map or object model and moves nothing.
  */
 package com.b3dgs.lionengine.pathfinding;

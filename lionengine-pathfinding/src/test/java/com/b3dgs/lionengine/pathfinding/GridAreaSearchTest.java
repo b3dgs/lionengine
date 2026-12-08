@@ -61,7 +61,7 @@ final class GridAreaSearchTest
      * @param height The number of rows of the grid.
      * @return The area.
      */
-    private static GoalArea randomArea(RandomSource random, int width, int height)
+    static GoalArea randomArea(RandomSource random, int width, int height)
     {
         final int columns = 1 + random.nextInt(Math.min(4, width));
         final int rows = 1 + random.nextInt(Math.min(4, height));
