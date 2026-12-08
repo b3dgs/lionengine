@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The rigid bodies of one life: the dynamics of the world of {@link Actors}, attached to its collision, and the bodies
- * of the level, created from their definition files through {@link RigidBody#FACTORY} (REQ-DYN-005, ADR-0265).
+ * of the level, created from their definition files through {@link RigidBody#FACTORY} (REQ-DYN-005, ADR-0266).
  *
  * <p>
  * The {@link DynamicsSystem} runs in its slot ({@value DynamicsSystem#SLOT}), after the movement and before the

@@ -384,7 +384,7 @@ final class MonsterSystemTest
     void testLose()
     {
         final long skeleton = add(Kind.SKELETON, soldier().getX() - Tuning.LOSE - 0.5, soldier().getY(), 10.0);
-        stage.getRealm().getMonster(skeleton).think(Mind.CHASE, 0.0);
+        stage.getRealm().getMonster(skeleton).ask(Mind.CHASE);
 
         steps(2);
 
@@ -412,8 +412,9 @@ final class MonsterSystemTest
     }
 
     /**
-     * Monsters closer than the crowd distance push each other apart, so that they surround the soldier instead of
-     * stacking; a monster lying dead does not push.
+     * Monsters within the crowd radius push each other apart by the separation of the steering, the more the closer,
+     * so that they surround the soldier instead of stacking: two monsters 0.3 m apart are more than twice as far apart
+     * a fifth of a second later, within the radius, where the push fades.
      */
     @Test
     void testCrowd()
@@ -424,7 +425,8 @@ final class MonsterSystemTest
 
         steps(SECOND / 5);
 
-        assertTrue(distance(front, rear) > Tuning.CROWD, "Apart " + distance(front, rear));
+        assertTrue(distance(front, rear) > 0.6, "Apart " + distance(front, rear));
+        assertTrue(distance(front, rear) < Tuning.CROWD, "Apart " + distance(front, rear));
         assertTrue(at(front).getX() > at(rear).getX());
         assertEquals(Mind.CHASE, mind(front));
     }
@@ -438,6 +440,7 @@ final class MonsterSystemTest
         final long corpse = add(Kind.GOBLIN, soldier().getX() - 5.0, soldier().getY() + 0.2, 10.0);
         stage.getRealm().getFighter(corpse).slay();
         stage.getRealm().getMonster(corpse).die(false);
+        stage.getRealm().bury(corpse);
         final long walker = add(Kind.GOBLIN, soldier().getX() - 5.0, soldier().getY(), 10.0);
 
         steps(SECOND / 4);
@@ -460,7 +463,7 @@ final class MonsterSystemTest
         final double x = at(skeleton).getX();
 
         stage.getRealm().getFighter(skeleton).strike(1, -Tuning.KNOCK_SPEED, 0.0);
-        stage.getRealm().getMonster(skeleton).think(Mind.CHASE, 0.0);
+        stage.getRealm().getMonster(skeleton).ask(Mind.CHASE);
         steps(SECOND / 10);
 
         assertTrue(stage.getRealm().getFighter(skeleton).isStunned());

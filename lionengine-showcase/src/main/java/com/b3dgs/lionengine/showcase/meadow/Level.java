@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * {@code coin} (the cell of a coin), {@code heart} (the cell of a bonus block holding a heart instead of a coin), and
  * the props (ADR-0210): {@code plank} (the rectangle a moving plank crosses, left and right), {@code lift} (the
  * rectangle a lift crosses, up and down, as wide as the lift) and {@code crate} (the cell a crate stands on);
- * {@code body} (a point, the center of a rigid body, REQ-DYN-005, ADR-0265), its property {@code definition} naming
+ * {@code body} (a point, the center of a rigid body, REQ-DYN-005, ADR-0266), its property {@code definition} naming
  * its object definition file {@code levels/<definition>.json} ({@code lionengine.object}, the parameters of
  * {@code lionengine:rigid-body}), read once with the level. The map is changed during a life by the blocks hit;
  * {@link #restore()} puts the cells back as designed for the next life. One tile is one meter; outside the map

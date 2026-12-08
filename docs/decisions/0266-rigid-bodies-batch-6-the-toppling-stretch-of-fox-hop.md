@@ -1,4 +1,4 @@
-# ADR-0265 — Rigid bodies batch 6: the toppling stretch of Fox Hop
+# ADR-0266 — Rigid bodies batch 6: the toppling stretch of Fox Hop
 
 - Status: ACCEPTED
 - Date: 2026-12-08

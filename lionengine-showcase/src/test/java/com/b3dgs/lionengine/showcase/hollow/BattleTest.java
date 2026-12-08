@@ -194,7 +194,8 @@ final class BattleTest
     {
         final Fighter fighter = realm.getFighter(realm.getSoldier());
         fighter.spawn(Tuning.MAX_HEALTH);
-        realm.getMonster(id).think(Mind.STRIKE, 0.0);
+        realm.getMonster(id).ask(Mind.STRIKE);
+        realm.getMonster(id).ready();
         realm.getMonster(id).deal(true);
         steps(1);
         return Tuning.MAX_HEALTH - fighter.getHealth();
@@ -339,9 +340,11 @@ final class BattleTest
         final long first = add(Kind.GOBLIN, position().getX() - 0.5, position().getY());
         final long second = add(Kind.GOBLIN, position().getX() - 0.5, position().getY());
         final Fighter fighter = realm.getFighter(realm.getSoldier());
-        realm.getMonster(first).think(Mind.STRIKE, 0.0);
+        realm.getMonster(first).ask(Mind.STRIKE);
+        realm.getMonster(first).ready();
         realm.getMonster(first).deal(true);
-        realm.getMonster(second).think(Mind.STRIKE, 0.0);
+        realm.getMonster(second).ask(Mind.STRIKE);
+        realm.getMonster(second).ready();
         realm.getMonster(second).deal(true);
 
         steps(1);
@@ -354,14 +357,17 @@ final class BattleTest
         assertEquals(0.0, fighter.getKnockY(), DELTA);
         assertEquals(Splashes.BLOOD, splashes.getType(0));
 
-        realm.getMonster(second).think(Mind.STRIKE, 0.0);
+        realm.getMonster(second).ask(Mind.STRIKE);
+
+        realm.getMonster(second).ready();
         realm.getMonster(second).deal(true);
         steps(SECOND / 2);
         assertEquals(Tuning.MAX_HEALTH - Kind.GOBLIN.getDamage(), fighter.getHealth());
 
         steps(SECOND / 2);
         assertFalse(fighter.isSafe());
-        realm.getMonster(first).think(Mind.STRIKE, 0.0);
+        realm.getMonster(first).ask(Mind.STRIKE);
+        realm.getMonster(first).ready();
         realm.getMonster(first).deal(true);
         steps(1);
         assertEquals(Tuning.MAX_HEALTH - 2 * Kind.GOBLIN.getDamage(), fighter.getHealth());
@@ -393,7 +399,8 @@ final class BattleTest
     private int blowFrom(long id)
     {
         final int before = realm.getFighter(realm.getSoldier()).getHealth();
-        realm.getMonster(id).think(Mind.STRIKE, 0.0);
+        realm.getMonster(id).ask(Mind.STRIKE);
+        realm.getMonster(id).ready();
         realm.getMonster(id).deal(true);
         steps(1);
         return before - realm.getFighter(realm.getSoldier()).getHealth();
@@ -406,7 +413,8 @@ final class BattleTest
     void testMissed()
     {
         final long goblin = add(Kind.GOBLIN, position().getX() - 0.5, position().getY());
-        realm.getMonster(goblin).think(Mind.STRIKE, 0.0);
+        realm.getMonster(goblin).ask(Mind.STRIKE);
+        realm.getMonster(goblin).ready();
         realm.getMonster(goblin).deal(false);
 
         steps(SECOND);
@@ -1228,9 +1236,11 @@ final class BattleTest
         final long troll = add(Kind.TROLL, position().getX() + 1.0, position().getY());
         final long skeleton = add(Kind.SKELETON, position().getX() + 1.0, position().getY() + 0.3);
         final long sleeper = add(Kind.TROLL, position().getX() + 1.0, position().getY() - 0.3);
-        realm.getMonster(troll).think(Mind.STRIKE, 5.0);
-        realm.getMonster(skeleton).think(Mind.STRIKE, 5.0);
-        realm.getMonster(sleeper).think(Mind.REST, 5.0);
+        realm.getMonster(troll).ask(Mind.STRIKE);
+        realm.getMonster(troll).ready();
+        realm.getMonster(skeleton).ask(Mind.STRIKE);
+        realm.getMonster(skeleton).ready();
+        realm.getMonster(sleeper).ask(Mind.REST);
 
         fire(1.0, 0.0);
 

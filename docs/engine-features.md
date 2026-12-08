@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 29 areas stand (the table below): 21 *Available*, 8 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 29 areas stand (the table below): 22 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -48,7 +48,7 @@ Where the 29 areas stand (the table below): 21 *Available*, 8 *In progress*, 0 *
 | [Perspective floor](#perspective-floor) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | Available | after 5 |
-| [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | In progress | 5–6 |
+| [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | Available | 5–6 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 <!-- generated:end area-states -->
@@ -434,15 +434,15 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 - Fast bodies flagged as bullets do not cross thin walls, tiles or moving platforms, even at 500 m/s; sensors report what enters them without slowing it; the game hears when two bodies, or a body and a tile, start and stop touching, with the point, the direction and the strength of the contact, and no memory churn (available in `dynamics`: `RigidBody.setBullet`, `RigidBody.setSensor`, `RigidContactListener`).
 - Joints: ropes, rods and springs, hinges that turn with limits and a motor (a swinging lamp, a wheel, a rope bridge), welded bodies; a pendulum keeps its period within 2 % at 30, 60 or 120 updates per second, a bridge of planks holds a crate; two jointed bodies do not collide unless allowed, a joint wakes what it holds, and removing a body removes its joints and tells the game; no memory churn while it runs (available in `dynamics`: `DistanceJoint`, `RevoluteJoint`, `WeldJoint`, `JointListener`; example `RopeBridgeExample`, which also shows a sensor and the contact listener).
 - Beside the kinematic characters, in one world: they stand on the bodies, ride them and are stopped by them, a hero pushes a light crate at its walking speed and is stopped by one too heavy for its push, it stays on a pillar that topples under it; the bodies land on and ride the moving platforms of the level, and pass up through a one-way platform; an object is a body or a character, never both, and the game is told at once if it makes one both; the bodies travel over the network like the other standard traits and can be written in object definition files (available in `dynamics`: `DynamicsSystem.attach`, the push force of `DynamicsSettings`, `RigidBody.FACTORY`; `StandardCodecs.RIGID_BODY` in `multiplayer`; example `PushCratesExample`). A character sees a turned body as the box around it, and its weight does not press the bodies (`OQ-241`).
-- In a game: in an optional stretch of Fox Hop, the fox knocks a column of light crates over into a pit, and pushes a tall post that topples across the next pit, a bridge it crosses on; the level places the bodies, each read from its definition file, and they leave the level when they fall into a pit (showcase `meadow`, [ADR-0265](decisions/0265-rigid-bodies-batch-6-the-toppling-stretch-of-fox-hop.md)).
+- In a game: in an optional stretch of Fox Hop, the fox knocks a column of light crates over into a pit, and pushes a tall post that topples across the next pit, a bridge it crosses on; the level places the bodies, each read from its definition file, and they leave the level when they fall into a pit (showcase `meadow`, [ADR-0266](decisions/0266-rigid-bodies-batch-6-the-toppling-stretch-of-fox-hop.md)).
 - Not bit for bit the same between desktop and Android (specified).
 
 ## Game AI: paths, steering and state machines
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/game-ai.md`](features/game-ai.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional), the first five done. No new module: each part goes where its data lives.
+Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches, all done on 2026-12-07 and 2026-12-08, the last one moving the monsters of Grim Hollow and the jellies of Pearl Puff onto the state machine, and the walk of the monsters onto the steering ([ADR-0265](decisions/0265-game-ai-batch-6-the-showcase-on-the-state-machine-and-the-steering.md)). No new module: each part goes where its data lives.
 
 - The cheapest way between two cells of a grid, with a cost per cell (a road, a forest, a swamp), moving in four or eight directions without cutting the corners of walls, with tunnels between opposite edges; the same way for the same request on every platform, without memory churn (available in `pathfinding`: `CostGrid`, `GridPathFinder`, `GridPath`; example `GridPathExample`, a map of roads, open ground, forest and water).
 - A state machine for the enemies, the characters and anything else: the states of an enum, what happens on entering, during and on leaving each one, the changes allowed between them, one definition shared by every object of a kind, the time spent in the current state; a change asked by another system takes effect at the next update (available in `core`: `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack`; example `StateMachineExample`, a guard that patrols, chases, attacks and gives up).
