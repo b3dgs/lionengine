@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.render.RenderBackend;
 
@@ -51,7 +52,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * <p>
  * Window: a resizable window on the default monitor, with no title and the engine icon until the game sets its own
  * through the {@link WindowAppearance} capability (ADR-0139, ADR-0187); its canvas, given to the AWT modules by the
- * {@link AwtSurface} capability, starts at the logical frame size in device pixels. Sizes are reported in device
+ * {@link AwtSurface} capability, starts at the logical frame size in device pixels, and shows the system cursor until
+ * the game hides it through the {@link SystemCursor} capability (ADR-0277). Sizes are reported in device
  * pixels: AWT sizes are multiplied by the scale of the canvas' graphics configuration (ADR-0043). Rendering is active
  * (repaint events are ignored), and the loop is paced at the refresh rate of the display mode in effect, or 60 Hz when
  * the monitor does not report it, because an AWT window has no vertical synchronization.
@@ -155,8 +157,8 @@ public final class AwtPlatform implements Platform
 
     /** Listeners, worker pool and posted events. */
     private final AwtSupport support = new AwtSupport(WORKERS, this::deliver);
-    /** Surface capability. */
-    private final AwtSurface surface;
+    /** Capabilities. */
+    private final AwtCapabilities capabilities;
     /** Log sink. */
     private final LogSink logSink;
     /** Logical frame width in pixels. */
@@ -225,7 +227,7 @@ public final class AwtPlatform implements Platform
         this.manual = manual;
         display = AwtDisplay.create(logicalWidth, logicalHeight, request);
         window = AwtWindow.create(logicalWidth, logicalHeight);
-        surface = window::getCanvas;
+        capabilities = new AwtCapabilities(window);
     }
 
     /**
@@ -425,26 +427,13 @@ public final class AwtPlatform implements Platform
     @Override
     public <T> T getCapability(Class<T> type)
     {
-        final T capability;
-        if (AwtSurface.class.equals(type))
-        {
-            capability = type.cast(surface);
-        }
-        else if (WindowAppearance.class.equals(type))
-        {
-            capability = type.cast(window.getAppearance());
-        }
-        else
-        {
-            capability = null;
-        }
-        return capability;
+        return capabilities.get(type);
     }
 
     @Override
     public boolean hasCapability(Class<?> type)
     {
-        return AwtSurface.class.equals(type) || WindowAppearance.class.equals(type);
+        return getCapability(type) != null;
     }
 
     /**
