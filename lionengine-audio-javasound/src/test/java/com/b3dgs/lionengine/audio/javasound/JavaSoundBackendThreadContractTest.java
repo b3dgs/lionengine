@@ -39,7 +39,9 @@ final class JavaSoundBackendThreadContractTest extends AudioBackendContract
     protected AudioBackend createBackend(InboxSpy inbox)
     {
         output = new ManualOutput(JavaSoundBackend.BUFFER_FRAMES);
-        return new JavaSoundBackend(inbox, JavaSoundBackend.DEFAULT_MAX_VOICES, output);
+        final AudioBackend backend = new JavaSoundBackend(inbox, JavaSoundBackend.DEFAULT_MAX_VOICES, output);
+        output.awaitFirstWrite();
+        return backend;
     }
 
     @Override

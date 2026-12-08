@@ -96,6 +96,25 @@ public final class ManualOutput implements MixOutput
     }
 
     /**
+     * Waits until the mixing thread has mixed its first buffer and entered its first write, so that a control posted
+     * afterwards is seen by the mixing thread at a buffer boundary; returns at once when closed.
+     *
+     * @throws IllegalStateException If the mixing thread did not enter a write in time.
+     */
+    public synchronized void awaitFirstWrite()
+    {
+        final long deadline = System.nanoTime() + TIMEOUT_NANOS;
+        while (!closed && entered <= written)
+        {
+            if (System.nanoTime() > deadline)
+            {
+                throw new IllegalStateException("Mixing thread did not start");
+            }
+            await();
+        }
+    }
+
+    /**
      * Makes the writes return at once, or wait for the grants again.
      *
      * @param free {@code true} for free running.
