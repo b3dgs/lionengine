@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * Widgets of one screen in order, with an axis, a wrap flag, links and one focused widget (REQ-UI-002, ADR-0198
- * decisions 3, 8 and 10, ADR-0201, ADR-0207).
+ * decisions 3, 8 and 10, ADR-0201, ADR-0207, ADR-0276).
  *
  * <p>
  * A page belongs to the {@link UiScreen} given at its creation: {@link #add(Widget)} refuses an id that a widget of
@@ -46,6 +46,11 @@ import java.util.List;
  * back to the start, or to none, at the next update of the screen; a page without focus takes its first focusable
  * widget there. The pointer gives the focus to the widget it presses, and a hovering mouse to the widget it enters
  * ({@link UiScreen}).
+ * </p>
+ *
+ * <p>
+ * Shortcut codes ({@link Widget#setShortcut(int)}): two widgets of a page never have the same code, whatever their
+ * state; a code of the input activates the enabled, visible widget of the top page that has it ({@link UiScreen}).
  * </p>
  *
  * <p>
@@ -127,9 +132,11 @@ public final class Page
      * Adds a widget after the others.
      *
      * @param widget The widget (never {@code null}, in no page yet, with an id that no widget of a page of the screen
-     *            has; a {@link Button} opening a page of the same screen).
+     *            has; a {@link Button} or an {@link ImageButton} opening a page of the same screen; a shortcut code
+     *            that no widget of the page has).
      * @throws IllegalArgumentException If the widget is {@code null}, already in a page, of a duplicate id, a button
-     *             opening a page of another screen, or a {@link Slider} placed before whose track would be narrower
+     *             opening a page of another screen, of a shortcut code that another widget of the page has
+     *             ({@link Widget#setShortcut(int)}), or a {@link Slider} placed before whose track would be narrower
      *             than {@code 1} pixel with the theme of the screen; nothing changes then.
      */
     public void add(Widget widget)
@@ -144,6 +151,7 @@ public final class Page
         {
             throw new IllegalArgumentException("Button opens a page of another screen: " + widget.getId());
         }
+        checkShortcut(widget, widget.getShortcut());
         if (widget.isPlaced())
         {
             widget.checkWidth(this, widget.getWidth());
@@ -318,6 +326,50 @@ public final class Page
     void setFocus(Widget widget)
     {
         focus = widget;
+    }
+
+    /**
+     * Returns the widget a shortcut code activates.
+     *
+     * @param code The code, not {@link Widget#NO_SHORTCUT}.
+     * @return The enabled, visible widget of the page that has the code, {@code null} for none.
+     */
+    Widget getShortcutWidget(int code)
+    {
+        Widget found = null;
+        final int count = ordered.size();
+        for (int i = 0; i < count && found == null; i++)
+        {
+            final Widget widget = ordered.get(i);
+            if (widget.getShortcut() == code && widget.isEnabled() && widget.isVisible())
+            {
+                found = widget;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Checks that no other widget of the page has a shortcut code.
+     *
+     * @param widget The widget given the code.
+     * @param code The code, {@link Widget#NO_SHORTCUT} for none, which every widget may have.
+     * @throws IllegalArgumentException If another widget of the page has the code.
+     */
+    void checkShortcut(Widget widget, int code)
+    {
+        if (code != Widget.NO_SHORTCUT)
+        {
+            final int count = ordered.size();
+            for (int i = 0; i < count; i++)
+            {
+                final Widget other = ordered.get(i);
+                if (other != widget && other.getShortcut() == code)
+                {
+                    throw new IllegalArgumentException("Duplicate shortcut " + code + ": " + widget.getId());
+                }
+            }
+        }
     }
 
     /**

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Tests of {@link UiTheme}: the defaults of ADR-0198 decision 12, each {@code with} method returning a new theme with
- * one value changed, and the refusals (REQ-UI-006, ADR-0201, ADR-0207).
+ * one value changed, and the refusals (REQ-UI-006, REQ-UI-007, ADR-0201, ADR-0207, ADR-0276).
  */
 final class UiThemeTest
 {
@@ -198,5 +198,41 @@ final class UiThemeTest
         assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, 0, -1, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, 0, 0, -1, 0));
         assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, 0, 0, 0, -1));
+    }
+
+    /**
+     * The look of the command panels: the hint color, the disabled icon tint and the tooltip color by default, each
+     * {@code with} method changing one of them in a new theme, the tooltip image set and removed, and the refusal of a
+     * {@code null} image.
+     */
+    @Test
+    void testCommandPanelLook()
+    {
+        assertEquals(0xFFFFC000, theme.getHintColor());
+        assertEquals(0xFF808080, theme.getDisabledIconTint());
+        assertEquals(0xE0181818, theme.getTooltipColor());
+        assertNull(theme.getTooltipImage());
+
+        final UiTheme hint = theme.withHintColor(COLOR);
+        assertEquals(COLOR, hint.getHintColor());
+        assertEquals(UiTheme.DEFAULT_HINT_COLOR, theme.getHintColor());
+        final UiTheme tint = hint.withDisabledIconTint(COLOR);
+        assertEquals(COLOR, tint.getDisabledIconTint());
+        assertEquals(COLOR, tint.getHintColor());
+        assertEquals(UiTheme.DEFAULT_DISABLED_ICON_TINT, hint.getDisabledIconTint());
+        final UiTheme tooltip = tint.withTooltipColor(UiTheme.NO_FILL);
+        assertEquals(UiTheme.NO_FILL, tooltip.getTooltipColor());
+        assertEquals(UiTheme.DEFAULT_TOOLTIP_COLOR, tint.getTooltipColor());
+
+        final NineSlice box = new NineSlice(new ResourceKey("ui/box.png"), 2, 2, 2, 2);
+        final UiTheme imaged = tooltip.withTooltipImage(box);
+        assertSame(box, imaged.getTooltipImage());
+        assertEquals(COLOR, imaged.getHintColor());
+        assertNull(tooltip.getTooltipImage());
+        final UiTheme plain = imaged.withoutTooltipImage();
+        assertNotSame(imaged, plain);
+        assertNull(plain.getTooltipImage());
+        assertEquals(UiTheme.NO_FILL, plain.getTooltipColor());
+        assertThrows(IllegalArgumentException.class, () -> theme.withTooltipImage(null));
     }
 }

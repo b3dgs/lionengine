@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * The state every widget shares: an id, a rectangle, a label, a value text, enabled and visible (REQ-UI-005, ADR-0198
- * decision 6, ADR-0201, ADR-0207, ADR-0216).
+ * decision 6, ADR-0201, ADR-0207, ADR-0216, ADR-0276).
  *
  * <p>
  * Id: a non-empty text given at creation, unique among the widgets of a screen ({@link Page#add(Widget)} refuses a
@@ -37,16 +37,24 @@ package com.b3dgs.lionengine.ui;
  * </p>
  *
  * <p>
- * The widgets are the module's own: {@link Label} and {@link Button}, the value widgets {@link Toggle},
- * {@link Choice} and {@link Slider}, whose value text is the text of their value, and the list {@link ListBox}, which
- * draws its rows in place of its label and value text. A widget belongs to one page once added to it; it owns nothing.
- * Runtime thread only.
+ * The widgets are the module's own: {@link Label}, {@link Button} and {@link ImageButton}, the value widgets
+ * {@link Toggle}, {@link Choice} and {@link Slider}, whose value text is the text of their value, and the list
+ * {@link ListBox}, which draws its rows in place of its label and value text. A widget belongs to one page once added
+ * to it; it owns nothing. Runtime thread only.
+ * </p>
+ *
+ * <p>
+ * Every widget may have a tooltip text ({@link #setTooltip(CharSequence)}) and a shortcut code
+ * ({@link #setShortcut(int)}), unique in its page (REQ-UI-007, ADR-0276).
  * </p>
  *
  * @since 11.0.0
  */
 public abstract class Widget
 {
+    /** Shortcut code meaning none, the default. */
+    public static final int NO_SHORTCUT = 0;
+
     /** Number of directions. */
     private static final int DIRECTIONS = Direction.values().length;
     /** Empty text. */
@@ -86,6 +94,18 @@ public abstract class Widget
         }
     }
 
+    /**
+     * Tells whether a text is empty, without {@code CharSequence.isEmpty()}, which Android has only from API 35
+     * (ADR-0044).
+     *
+     * @param text The text, read as it is now.
+     * @return {@code true} if it has no character.
+     */
+    static boolean isEmpty(CharSequence text)
+    {
+        return EMPTY.contentEquals(text);
+    }
+
     /** The id, unique in the screen. */
     private final String id;
     /** The target of the link of each direction, by ordinal, {@code null} for none. */
@@ -106,6 +126,10 @@ public abstract class Widget
     private boolean enabled = true;
     /** {@code true} if visible. */
     private boolean visible = true;
+    /** The tooltip text, read at each frame, empty for none. */
+    private CharSequence tooltip = EMPTY;
+    /** The shortcut code, {@link #NO_SHORTCUT} for none. */
+    private int shortcut = NO_SHORTCUT;
     /** The page of the widget, {@code null} until added to one. */
     private Page page;
     /** {@code true} once the rectangle was set. */
@@ -288,6 +312,56 @@ public abstract class Widget
     public final void setVisible(boolean visible)
     {
         this.visible = visible;
+    }
+
+    /**
+     * Returns the tooltip text.
+     *
+     * @return The text shown in a box near the widget, empty for none (the default).
+     */
+    public final CharSequence getTooltip()
+    {
+        return tooltip;
+    }
+
+    /**
+     * Sets the tooltip text, shown for the widget under a hovering mouse after the tooltip delay of its screen, or for
+     * a finger held still on it as long, enabled or disabled ({@link UiScreen}).
+     *
+     * @param text The text, read at each frame and never copied (never {@code null}, empty for none); {@code '\n'}
+     *            breaks a line.
+     * @throws IllegalArgumentException If the text is {@code null}.
+     */
+    public final void setTooltip(CharSequence text)
+    {
+        checkNotNull(text, "Tooltip");
+        tooltip = text;
+    }
+
+    /**
+     * Returns the shortcut code.
+     *
+     * @return The code chosen by the game, {@link #NO_SHORTCUT} for none (the default).
+     */
+    public final int getShortcut()
+    {
+        return shortcut;
+    }
+
+    /**
+     * Sets the shortcut code: a code of {@link UiInput#addShortcut(int)} activates the widget as {@code confirm} would,
+     * when it is enabled, visible and on the top page of its screen, without moving the focus ({@link UiScreen}).
+     *
+     * @param code The code chosen by the game (its key codes, for example), {@link #NO_SHORTCUT} for none.
+     * @throws IllegalArgumentException If another widget of its page has the same code; nothing changes then.
+     */
+    public final void setShortcut(int code)
+    {
+        if (page != null)
+        {
+            page.checkShortcut(this, code);
+        }
+        shortcut = code;
     }
 
     /**
