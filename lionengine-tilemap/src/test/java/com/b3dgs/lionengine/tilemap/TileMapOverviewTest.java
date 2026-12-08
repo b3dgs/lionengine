@@ -50,7 +50,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * composition (given colors, computed means, transparent and empty cells, several layers), a change shown after the
  * next update only, a texture created only when a pixel changed and the previous one released, the entry of the
  * rendering at scales 1 and 2, the point turned into a cell at the edges, the refusals, the closing, a map closed
- * first, and no allocation (REQ-MAP-017, ADR-0272, ADR-0281).
+ * first, and no allocation (REQ-MAP-017, ADR-0272, ADR-0282).
  */
 final class TileMapOverviewTest
 {

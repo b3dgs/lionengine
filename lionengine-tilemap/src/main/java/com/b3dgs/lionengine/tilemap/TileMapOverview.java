@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * An overview of the layers of a level: one pixel per cell, kept up to date through the changes of the cells, drawn at
- * a whole scale, a point of it turned into a cell; the minimap of a strategy game (REQ-MAP-017, ADR-0272, ADR-0281).
+ * a whole scale, a point of it turned into a cell; the minimap of a strategy game (REQ-MAP-017, ADR-0272, ADR-0282).
  *
  * <p>
  * <b>Content.</b> The overview is built over one or more {@link TileMap} of the same size in cells, the layers of a

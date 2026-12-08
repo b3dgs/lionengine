@@ -1,4 +1,4 @@
-# ADR-0281 — Tile map extensions batch 9: the map overview, signatures and details
+# ADR-0282 — Tile map extensions batch 9: the map overview, signatures and details
 
 - Status: ACCEPTED
 - Date: 2026-12-08

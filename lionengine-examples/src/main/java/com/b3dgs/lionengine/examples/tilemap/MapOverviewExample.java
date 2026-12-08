@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.tilemap.TileMapOverview;
 
 /**
  * Shows the three layers of a level in an overview, one pixel per cell, kept up to date as trees are felled: the
- * minimap of a strategy game (REQ-MAP-017, REQ-DOC-001, ADR-0272, ADR-0281).
+ * minimap of a strategy game (REQ-MAP-017, REQ-DOC-001, ADR-0272, ADR-0282).
  *
  * <p>
  * The level is three maps of 64 by 64 cells over one tileset of 16 by 16 pixels: the ground, all grass; the water, a

@@ -44,13 +44,13 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * The wall-clock benchmark of the update of a map overview, {@link TileMapOverview#update()} (REQ-MAP-017, ADR-0079,
- * ADR-0281): the median time of an update of 256 by 256 cells with every cell changed since the previous one, over one
+ * ADR-0282): the median time of an update of 256 by 256 cells with every cell changed since the previous one, over one
  * layer and over four layers (the bottom three full, the top one changed), with a texture store that keeps nothing.
  *
  * <p>
  * Tagged {@value TileMapRenderBenchmarkTest#TAG}: the blocking build leaves it out; the {@code benchmark} profile runs
  * it, in the non-blocking trend job of the CI. The results are written to the build output and to {@value #REPORT};
- * no document states a time budget, so nothing is asserted on time (ADR-0281).
+ * no document states a time budget, so nothing is asserted on time (ADR-0282).
  * </p>
  */
 @Tag(TileMapRenderBenchmarkTest.TAG)
@@ -119,7 +119,7 @@ final class TileMapOverviewBenchmarkTest
         final double layered = median(four, maps.get(LAYERS - 1));
         four.close();
 
-        final String text = new StringBuilder(512).append("## Tile map overview update (REQ-MAP-017, ADR-0281)\n\n")
+        final String text = new StringBuilder(512).append("## Tile map overview update (REQ-MAP-017, ADR-0282)\n\n")
                                                   .append("JVM ")
                                                   .append(Runtime.version())
                                                   .append("; ")

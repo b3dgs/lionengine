@@ -86,7 +86,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * refused at its JSON path, the group unchanged (ADR-0229, ADR-0264); an area and the whole map are auto-tiled, and a
  * placed cell takes the tile of its rule with its neighbors (ADR-0275); the overview of two layers composes their
  * colors, shows a change after its update in a new texture, is drawn by one entry and turns a point into a cell
- * (ADR-0281). Expected values are the ones of the JVM tests
+ * (ADR-0282). Expected values are the ones of the JVM tests
  * of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
  * TileMapAutoTileTest, TileMapOverviewTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
  * TileMapAnimationRenderTest, LdtkMapLoaderTest). The tileset image comes from a stand-in decoder, so that the test
@@ -759,7 +759,7 @@ public final class TileMapTest
      * operator, the top row first, an empty cell transparent; the means of a transparent tileset are transparent; a
      * change is shown after the next update, in a new texture, the previous one released, and an update without
      * change keeps it; one entry is drawn at scale 2 and a point turned into a cell at the edges; the refusals; closing
-     * releases the texture and unhooks the maps (REQ-MAP-017, ADR-0281).
+     * releases the texture and unhooks the maps (REQ-MAP-017, ADR-0282).
      *
      * @throws IOException If the image cannot be written.
      */

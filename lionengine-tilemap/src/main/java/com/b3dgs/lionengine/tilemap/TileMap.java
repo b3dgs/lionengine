@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
  * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013,
  * REQ-MAP-014, REQ-MAP-016, REQ-MAP-017, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229,
- * ADR-0231, ADR-0236, ADR-0240, ADR-0275, ADR-0281).
+ * ADR-0231, ADR-0236, ADR-0240, ADR-0275, ADR-0282).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -108,7 +108,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * margin, never on the size of the map, and it allocates nothing once the command buffer fits the frame (ADR-0019). A
  * map whose views show many tiles can be drawn by cached chunks instead, one command per chunk: {@link TileMapChunks}
  * (ADR-0158). The whole map, with the other layers of its level, can be shown one pixel per cell, kept up to date
- * through its changes, by a {@link TileMapOverview} (REQ-MAP-017, ADR-0281).
+ * through its changes, by a {@link TileMapOverview} (REQ-MAP-017, ADR-0282).
  * </p>
  *
  * <p>
@@ -987,7 +987,7 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Hooks or unhooks the overview showing the map, told of each changed cell (REQ-MAP-017, ADR-0281). Closing the map
+     * Hooks or unhooks the overview showing the map, told of each changed cell (REQ-MAP-017, ADR-0282). Closing the map
      * does not close it.
      *
      * @param overview The overview, {@code null} to unhook it (on an open or a closed map).
