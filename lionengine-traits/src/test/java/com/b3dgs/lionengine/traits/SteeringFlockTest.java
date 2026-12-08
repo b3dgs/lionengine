@@ -42,6 +42,9 @@ final class SteeringFlockTest
     /** The radius of the neighbours, in meters. */
     private static final double RADIUS = 4.0;
 
+    /** No flock, the {@code null} reader of the refusals. */
+    private static final TraitReader<Transformable> NO_FLOCK = null;
+
     /** The world. */
     private final World world = new World();
     /** The transformables. */
@@ -264,23 +267,23 @@ final class SteeringFlockTest
         final TraitReader<Movable> otherVelocities = movables.createReader(other);
         world.flush();
 
-        assertThrows(IllegalArgumentException.class, () -> steering.separate(null, RADIUS, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.separate(NO_FLOCK, RADIUS, 1.0));
         assertThrows(IllegalStateException.class, () -> steering.separate(positions, RADIUS, 1.0));
         assertThrows(IllegalStateException.class, () -> steering.align(positions, velocities, RADIUS, 1.0));
         assertThrows(IllegalStateException.class, () -> steering.cohere(positions, RADIUS, 1.0));
 
         start(object);
-        assertThrows(IllegalArgumentException.class, () -> steering.separate(null, RADIUS, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.separate(NO_FLOCK, RADIUS, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.separate(positions, -1.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.separate(positions, Double.NaN, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.separate(positions, RADIUS, -1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.align(null, velocities, RADIUS, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.align(NO_FLOCK, velocities, RADIUS, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.align(positions, null, RADIUS, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.align(positions, otherVelocities, RADIUS, 1.0));
         assertThrows(IllegalArgumentException.class,
                      () -> steering.align(positions, velocities, Double.POSITIVE_INFINITY, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.align(positions, velocities, RADIUS, -1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.cohere(null, RADIUS, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.cohere(NO_FLOCK, RADIUS, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.cohere(positions, -1.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.cohere(positions, RADIUS, Double.NaN));
         steering.apply();

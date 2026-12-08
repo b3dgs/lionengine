@@ -34,10 +34,11 @@ import com.b3dgs.lionengine.ecs.StepHarness.StepStatistics;
 import com.b3dgs.lionengine.ecs.World;
 
 /**
- * The wall-clock benchmark of the flocking (REQ-STD-020, ADR-0079, ADR-0262): the step of a flock of 200 then 1,000
- * objects that separate, align, keep together, avoid the walls and the pillars and fly, with the movement and the
- * collision; each object walks the whole flock for each of its three behaviors of the neighbours, so the cost grows
- * with the square of the size. Reported only, no document stating a budget.
+ * The wall-clock benchmark of the flocking (REQ-STD-020, REQ-STD-021, ADR-0079, ADR-0262, ADR-0279): the step of a
+ * flock of 200 then 1,000 objects that separate, align, keep together, avoid the walls and the pillars and fly, with
+ * the movement and the collision; each object walks either the whole flock for each of its three behaviors of the
+ * neighbours, so the cost grows with the square of the size, or the cells around it of a {@link NeighbourGrid} built
+ * each step, cells of the radius of the alignment over the room. Reported only, no document stating a budget.
  *
  * <p>
  * Tagged {@value #TAG}: the blocking build leaves it out; the {@code benchmark} profile runs it, in the non-blocking
@@ -65,6 +66,10 @@ final class FlockBenchmarkTest
     private static final int WARMUP = 300;
     /** Measured steps of each measure. */
     private static final int STEPS = 600;
+    /** The neighbours read over the whole query. */
+    private static final String WHOLE = "whole query";
+    /** The neighbours read through a grid. */
+    private static final String GRID = "grid";
     /** Nanoseconds per microsecond. */
     private static final double MICROS = 1000.0;
 
@@ -76,11 +81,13 @@ final class FlockBenchmarkTest
     @Test
     void testStep() throws IOException
     {
-        final StepStatistics small = measure(SMALL);
-        final StepStatistics large = measure(LARGE);
+        final StepStatistics small = measure(SMALL, false);
+        final StepStatistics large = measure(LARGE, false);
+        final StepStatistics smallGrid = measure(SMALL, true);
+        final StepStatistics largeGrid = measure(LARGE, true);
 
         final StringBuilder report = new StringBuilder(1024);
-        report.append("## Flock step benchmark (REQ-STD-020, ADR-0262)\n\n")
+        report.append("## Flock step benchmark (REQ-STD-020, REQ-STD-021, ADR-0262, ADR-0279)\n\n")
               .append("JVM ")
               .append(Runtime.version())
               .append(", ")
@@ -96,12 +103,22 @@ final class FlockBenchmarkTest
               .append(WARMUP)
               .append(" warm-up steps, ")
               .append(STEPS)
-              .append(" measured steps; reported, not asserted (ADR-0079).\n\n")
-              .append("| Objects | Median (µs) | p90 (µs) | p99 (µs) | Max (µs) | Mean (µs) |\n")
-              .append("|---|---|---|---|---|---|\n");
-        row(report, SMALL, small);
-        row(report, LARGE, large);
-        report.append("\nMedian ratio 1,000 / 200: ").append(format(large.median() / small.median())).append(".\n");
+              .append(" measured steps; the neighbours over the whole query or through a neighbour grid of cells of ")
+              .append(FlockSystem.NEIGHBOUR_RADIUS)
+              .append(" m over the room, built each step; reported, not asserted (ADR-0079).\n\n")
+              .append("| Objects | Neighbours | Median (µs) | p90 (µs) | p99 (µs) | Max (µs) | Mean (µs) |\n")
+              .append("|---|---|---|---|---|---|---|\n");
+        row(report, SMALL, WHOLE, small);
+        row(report, LARGE, WHOLE, large);
+        row(report, SMALL, GRID, smallGrid);
+        row(report, LARGE, GRID, largeGrid);
+        report.append("\nMedian ratio 1,000 / 200: ")
+              .append(format(large.median() / small.median()))
+              .append(" over the whole query, ")
+              .append(format(largeGrid.median() / smallGrid.median()))
+              .append(" through the grid; whole query / grid at 1,000 objects: ")
+              .append(format(large.median() / largeGrid.median()))
+              .append(".\n");
         final String text = report.toString();
         final Path path = Path.of(REPORT);
         Files.createDirectories(path.getParent());
@@ -111,21 +128,29 @@ final class FlockBenchmarkTest
         log.log(LogLevel.INFO, text);
 
         assertTrue(large.median() > small.median(), "A larger flock should cost more");
+        assertTrue(largeGrid.median() > smallGrid.median(), "A larger flock should cost more through the grid");
     }
 
     /**
      * Builds a flock in its room and measures its step.
      *
      * @param objects The number of objects.
+     * @param grid {@code true} to read the neighbours through a grid over the room, {@code false} to walk the whole
+     *            query.
      * @return The statistics of the step.
      */
-    private static StepStatistics measure(int objects)
+    private static StepStatistics measure(int objects, boolean grid)
     {
         final int rows = (objects + COLUMNS - 1) / COLUMNS;
         final double width = COLUMNS * SPACING + 30.0;
         final double height = rows * SPACING + 10.0;
         final World world = new World();
-        final FlockScene scene = new FlockScene(world, FlockWalls.room(width, height));
+        NeighbourGrid neighbours = null;
+        if (grid)
+        {
+            neighbours = new NeighbourGrid(0.0, 0.0, width, height, FlockSystem.NEIGHBOUR_RADIUS, objects);
+        }
+        final FlockScene scene = new FlockScene(world, FlockWalls.room(width, height), neighbours);
         for (double x = COLUMNS * SPACING + 6.0; x < width - 3.0; x += 6.0)
         {
             for (double y = 3.0; y < height - 2.0; y += 6.0)
@@ -143,12 +168,15 @@ final class FlockBenchmarkTest
      *
      * @param report The report.
      * @param objects The number of objects.
+     * @param neighbours How the neighbours are read.
      * @param statistics The statistics.
      */
-    private static void row(StringBuilder report, int objects, StepStatistics statistics)
+    private static void row(StringBuilder report, int objects, String neighbours, StepStatistics statistics)
     {
         report.append("| ")
               .append(String.format(Locale.ROOT, "%,d", objects))
+              .append(" | ")
+              .append(neighbours)
               .append(" | ")
               .append(format(statistics.median() / MICROS))
               .append(" | ")
