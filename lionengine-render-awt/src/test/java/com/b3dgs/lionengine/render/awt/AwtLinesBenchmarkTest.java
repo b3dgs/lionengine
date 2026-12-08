@@ -62,12 +62,13 @@ import com.b3dgs.lionengine.render.WrapMode;
  *
  * <p>
  * The line scroll: a stage over the whole frame run by {@link AwtLineScroll}, each line shifted by its own offset;
- * against one row copy per line and nothing else, the move in place of the part of each row that stays. The budget
- * of {@code docs/features/raster-effects.md}: a line scroll costs no more than one row copy per shifted line, and one
- * more copy of the viewport when its lines show other lines, measured against one copy of the frame and one row copy
- * per line from it, made with the arrays the stage uses, so that both use the same memory. The time of each row
- * copied to its row of another array of the size of the frame, and of a stage whose lines are walked with a step,
- * each pixel read from a copy of its line, are reported too.
+ * against the least work the shift of a line asks (ADR-0280): the move in place of the part of each row that stays
+ * and the fill of the columns it uncovers with the edge pixel, in a plain loop. The budget of
+ * {@code docs/features/raster-effects.md}: a line scroll costs no more than one row copy and one edge fill per shifted
+ * line, and one more copy of the viewport when its lines show other lines, measured against one copy of the frame
+ * and one row copy per line from it, made with the arrays the stage uses, so that both use the same memory. The time
+ * of each row copied to its row of another array of the size of the frame, and of a stage whose lines are walked
+ * with a step, each pixel read from a copy of its line, are reported too.
  * </p>
  *
  * <p>
@@ -565,14 +566,15 @@ final class AwtLinesBenchmarkTest
             .append(FRAMES)
             .append(" runs, at 640 x 360 pixels, every line shifted by its own offset of 1 to ")
             .append(AMPLITUDE)
-            .append(" pixels. Budget: no more than one row copy per shifted line, the move of the part of each row ")
-            .append("that stays, in place; and, when the lines show other lines, no more than one copy of the ")
+            .append(" pixels. Budget: no more than one row copy and one edge fill per shifted line, the move of the ")
+            .append("part of each row that stays, in place, and the fill of the columns it uncovers (ADR-0280); and, ")
+            .append("when the lines show other lines, no more than one copy of the ")
             .append("viewport and one row copy per line from it (reported as missed beyond ")
             .append(MISS_PERCENT)
             .append(" %). Coverage instrumentation: ")
             .append(isInstrumented() ? "on, the budget is not asserted" : "off")
             .append(".\n\n")
-            .append("| Row moves in place (ms) | Line scroll (ms) | Line scroll / row moves, paired ")
+            .append("| Row moves and edge fills in place (ms) | Line scroll (ms) | Line scroll / row moves, paired ")
             .append("| Viewport copy and row copies (ms) | Line scroll with rows (ms) | With rows / copies, paired ")
             .append("| Each row copied to its row of another array (ms) | Lines walked with a step (ms) |\n")
             .append("|---|---|---|---|---|---|---|---|\n")
@@ -598,8 +600,9 @@ final class AwtLinesBenchmarkTest
     }
 
     /**
-     * Moves the part of each row that stays under a shift, in place: one row copy per shifted line and nothing else,
-     * the least a line scroll in place does.
+     * Moves the part of each row that stays under a shift, in place, and fills the columns it uncovers with the edge
+     * pixel of the row: one row copy and one fill in a plain loop per shifted line and nothing else, the least a line
+     * scroll in place does (REQ-RASTER-002, ADR-0280).
      *
      * @param pixels The pixels of the frame.
      * @param offsets The offset of each line in pixels, positive to the right, never {@code 0}.
@@ -609,13 +612,25 @@ final class AwtLinesBenchmarkTest
         for (int y = 0; y < HEIGHT; y++)
         {
             final int offset = offsets[y];
+            final int start = y * WIDTH;
             if (offset > 0)
             {
-                System.arraycopy(pixels, y * WIDTH, pixels, y * WIDTH + offset, WIDTH - offset);
+                final int first = pixels[start];
+                System.arraycopy(pixels, start, pixels, start + offset, WIDTH - offset);
+                for (int i = start + 1; i < start + offset; i++)
+                {
+                    pixels[i] = first;
+                }
             }
             else
             {
-                System.arraycopy(pixels, y * WIDTH - offset, pixels, y * WIDTH, WIDTH + offset);
+                final int end = start + WIDTH - 1;
+                final int last = pixels[end];
+                System.arraycopy(pixels, start - offset, pixels, start, WIDTH + offset);
+                for (int i = end + offset + 1; i < end; i++)
+                {
+                    pixels[i] = last;
+                }
             }
         }
     }
