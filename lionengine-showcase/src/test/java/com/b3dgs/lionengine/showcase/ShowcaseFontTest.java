@@ -54,7 +54,7 @@ final class ShowcaseFontTest
     @ParameterizedTest
     @ValueSource(strings =
     {
-        "rally", "reef", "meadow", "nebula", "hollow"
+        "rally", "reef", "meadow", "nebula", "hollow", "bog"
     })
     void testCharacters(String game)
     {

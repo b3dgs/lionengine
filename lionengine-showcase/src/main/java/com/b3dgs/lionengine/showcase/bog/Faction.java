@@ -1,0 +1,83 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+/**
+ * The two factions of the marsh (ADR-0272, "Identity"): the goblins of the bog town, cheaper, faster and frailer, and
+ * the skeletons of the barrow, slower and tougher, each with its own look, voices and names. Both sides of a match
+ * may take the same faction: their team colors tell them apart.
+ */
+enum Faction
+{
+    /** The goblins. */
+    GOBLINS("faction.goblins"),
+    /** The skeletons. */
+    SKELETONS("faction.skeletons");
+
+    /** Key of the text of its name. */
+    private final String key;
+
+    /**
+     * Creates a faction.
+     *
+     * @param key The key of the text of its name.
+     */
+    Faction(String key)
+    {
+        this.key = key;
+    }
+
+    /**
+     * Returns the key of the text of its name.
+     *
+     * @return The key, such as {@code faction.goblins}.
+     */
+    String getKey()
+    {
+        return key;
+    }
+
+    /**
+     * Returns its worker.
+     *
+     * @return The goblin digger or the bone thrall.
+     */
+    Kind getWorker()
+    {
+        return this == GOBLINS ? Kind.GOBLIN_DIGGER : Kind.BONE_THRALL;
+    }
+
+    /**
+     * Returns its town hall.
+     *
+     * @return The great hut or the crypt.
+     */
+    Kind getHall()
+    {
+        return this == GOBLINS ? Kind.GREAT_HUT : Kind.CRYPT;
+    }
+
+    /**
+     * Returns the other faction.
+     *
+     * @return The skeletons for the goblins, the goblins for the skeletons.
+     */
+    Faction getOther()
+    {
+        return this == GOBLINS ? SKELETONS : GOBLINS;
+    }
+}

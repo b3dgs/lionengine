@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-font-assets.py, run by lionengine-showcase/src/assets/generate-bog-assets.py, deterministic (fixed seeds)",
+  "model": "none: drawn, laid out and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-08",
+  "comment": "Proportional pixel font of the showcase game (ADR-0195 decision 8), the font of the other games: the font of the example ProportionalFontExample (the 95 printable ASCII characters and the 26 accented capitals and inverted marks of the showcase), its page image and its BMFont text file, written by lionengine-examples/src/assets/generate-font-assets.py through this script. Run the script again to regenerate everything."
+}

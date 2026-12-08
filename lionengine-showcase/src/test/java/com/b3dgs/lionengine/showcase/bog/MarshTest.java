@@ -1,0 +1,142 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.tilemap.TileMap;
+
+/**
+ * Tests of the random maps (ADR-0272, "Random map", ADR-0283): 200 seeds give maps fair by a half turn that pass every
+ * check, their starts and mines where the rules put them, auto-tiled; the same seed gives the same map.
+ */
+final class MarshTest
+{
+    /** Seeds tried. */
+    private static final int SEEDS = 200;
+
+    /** The maps. */
+    private final Fixtures fixtures = new Fixtures();
+
+    /**
+     * Releases the maps.
+     */
+    @AfterEach
+    void close()
+    {
+        fixtures.close();
+    }
+
+    /**
+     * Copies the tiles of the layers of a level.
+     *
+     * @param level The level.
+     * @return The tiles, layer by layer, row by row from the bottom, {@code -1} for an empty cell.
+     */
+    private static int[] tiles(Level level)
+    {
+        final int[] tiles = new int[Level.NAMES.size() * Level.SIZE * Level.SIZE];
+        int index = 0;
+        for (int layer = 0; layer < Level.NAMES.size(); layer++)
+        {
+            final TileMap map = level.getMap(layer);
+            for (int y = 0; y < Level.SIZE; y++)
+            {
+                for (int x = 0; x < Level.SIZE; x++)
+                {
+                    tiles[index] = map.isEmpty(x, y) ? -1 : map.get(x, y);
+                    index++;
+                }
+            }
+        }
+        return tiles;
+    }
+
+    /**
+     * Checks a random map: the mirror, the starts, the mines, the survey and the auto-tiling.
+     *
+     * @param level The map.
+     * @param seed Its seed, for the messages.
+     */
+    private static void check(Level level, long seed)
+    {
+        for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+        {
+            final TileMap map = level.getMap(layer);
+            for (int y = 0; y < Level.SIZE; y++)
+            {
+                for (int x = 0; x < Level.SIZE; x++)
+                {
+                    assertEquals(map.isEmpty(x, y), map.isEmpty(Level.SIZE - 1 - x, Level.SIZE - 1 - y));
+                }
+            }
+        }
+        final int x = level.getStartX(1);
+        final int y = level.getStartY(1);
+        assertTrue(x >= Marsh.START_MIN && x <= Marsh.START_MAX && y >= Marsh.START_MIN && y <= Marsh.START_MAX);
+        assertEquals(Level.SIZE - Mine.SIZE - x, level.getStartX(2));
+        assertEquals(Side.COUNT * 2, level.getMines().size());
+        final Spot middle = level.getMines().get(2);
+        assertTrue(Math.abs(middle.y() + Mine.SIZE / 2.0 - Marsh.MIDDLE) <= Marsh.MIDDLE_REACH, () -> "seed " + seed);
+        assertNull(Fixtures.survey(level).findProblem(), () -> "seed " + seed);
+        final int[] changes = new int[1];
+        for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+        {
+            level.getMap(layer).setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+            level.getMap(layer).autoTile();
+            level.getMap(layer).setTileChangedListener(null);
+        }
+        assertEquals(0, changes[0]);
+    }
+
+    /**
+     * Two hundred seeds give maps that pass every check.
+     */
+    @Test
+    void testSeeds()
+    {
+        for (long seed = 0L; seed < SEEDS; seed++)
+        {
+            final Level level = fixtures.getMaps().createMarsh(seed);
+            assertNotNull(level, () -> "no map");
+            check(level, seed);
+        }
+    }
+
+    /**
+     * The same seed gives the same map; another seed another map.
+     */
+    @Test
+    void testSameSeed()
+    {
+        final int[] first = tiles(fixtures.getMaps().createMarsh(42L));
+        final int[] other = tiles(fixtures.getMaps().createMarsh(1042L));
+        final int[] again = tiles(fixtures.getMaps().createMarsh(42L));
+        assertArrayEquals(first, again);
+        assertFalse(Arrays.equals(first, other));
+    }
+}

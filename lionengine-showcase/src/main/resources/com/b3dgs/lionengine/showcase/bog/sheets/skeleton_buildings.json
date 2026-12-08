@@ -1,0 +1,28 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The buildings of the skeletons: the crypt, their town hall.",
+  "image": "images/skeleton_buildings.png",
+  "cellWidth": 48,
+  "cellHeight": 64,
+  "templates": {
+    "side1": {
+      "#3A0D87": "#330B18",
+      "#57129A": "#4C101C",
+      "#7C1AAC": "#6D171F",
+      "#C828C8": "#B02424",
+      "#DB43CF": "#C54039",
+      "#E75CCF": "#D8594C",
+      "#EF7ACA": "#E87764"
+    },
+    "side2": {
+      "#3A0D87": "#0E2387",
+      "#57129A": "#15339A",
+      "#7C1AAC": "#1E48AC",
+      "#C828C8": "#3070C8",
+      "#DB43CF": "#5085CE",
+      "#E75CCF": "#6F98CF",
+      "#EF7ACA": "#92AFC9"
+    }
+  }
+}

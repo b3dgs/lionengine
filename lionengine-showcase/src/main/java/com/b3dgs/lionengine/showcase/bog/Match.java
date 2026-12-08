@@ -1,0 +1,242 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+/**
+ * The rules of a match, created for each match (ADR-0272, "World, steps and orders"): the world of its objects, the
+ * passability of its map, its two sides and the systems of a step, in the order of their slots: the orders received
+ * (500), the minds of the units (1100), their paths within the budget of the step (1200), their steering (1500), the
+ * movement (3000) and their collision with the blocked cells (4000).
+ *
+ * <p>
+ * Each side starts with its town hall complete at its start and {@value #WORKERS} workers on the free cells below it;
+ * the mines of the map hold their gold. Every change to the world is an order ({@link #give(Order)}) applied at the
+ * next step, the same path for the player, the computer and a distant player. The rules depend on the seed of the
+ * match, the orders and the steps they are applied at, never on the wall clock. Headless: the view only reads them.
+ * </p>
+ */
+final class Match
+{
+    /** Workers of a side at the start. */
+    static final int WORKERS = 4;
+    /** The middle of a cell. */
+    private static final double HALF = 0.5;
+
+    /** The map. */
+    private final Level level;
+    /** The passability. */
+    private final Ground ground;
+    /** The objects. */
+    private final Board board;
+    /** The sides, side 1 first. */
+    private final Side[] sides;
+    /** The events of the step. */
+    private final Events events = new Events();
+    /** The orders received. */
+    private final Orders orders;
+    /** The minds of the units. */
+    private final Minds minds;
+    /** The moves of the units. */
+    private final Moves moves;
+    /** Time of the match, in seconds. */
+    private double time;
+
+    /**
+     * Creates a match on a map: the town halls, the workers and the mines placed.
+     *
+     * @param level The map, its layers auto-tiled.
+     * @param first The faction of side 1.
+     * @param second The faction of side 2.
+     * @param seed The seed of the match.
+     */
+    Match(Level level, Faction first, Faction second, long seed)
+    {
+        this.level = level;
+        ground = new Ground(Level.SIZE, Level.SIZE);
+        ground.read(level);
+        board = new Board(ground, seed);
+        moves = new Moves(board, ground);
+        minds = new Minds(board, ground, moves.getPaths());
+        orders = new Orders(board, ground, moves, minds, events);
+        board.addSystem(orders, Orders.SLOT);
+        board.addSystem(minds, Minds.SLOT);
+        sides = new Side[]
+        {
+            new Side(1, first), new Side(2, second)
+        };
+        for (final Spot mine : level.getMines())
+        {
+            board.addMine(mine);
+            ground.occupy(mine.x(), mine.y(), Mine.SIZE, true);
+        }
+        for (final Side side : sides)
+        {
+            final Kind hall = side.getFaction().getHall();
+            final int x = level.getStartX(side.getNumber());
+            final int y = level.getStartY(side.getNumber());
+            board.addBuilding(hall, side.getNumber(), x, y);
+            ground.occupy(x, y, hall.getSize(), true);
+        }
+        for (final Side side : sides)
+        {
+            placeWorkers(side);
+        }
+        board.flush();
+    }
+
+    /**
+     * Places the workers of a side on the free cells below its town hall, from the left, the row under it next.
+     *
+     * @param side The side.
+     */
+    private void placeWorkers(Side side)
+    {
+        final int size = side.getFaction().getHall().getSize();
+        final int x = level.getStartX(side.getNumber());
+        final int y = level.getStartY(side.getNumber());
+        int placed = 0;
+        for (int row = y - 1; row > y - size && placed < WORKERS; row--)
+        {
+            for (int column = x - 1; column <= x + size && placed < WORKERS; column++)
+            {
+                if (ground.isPassable(column, row))
+                {
+                    addUnit(side.getFaction().getWorker(), side.getNumber(), column + HALF, row + HALF);
+                    placed++;
+                }
+            }
+        }
+    }
+
+    /**
+     * Adds a unit, at rest; it joins the match at the next step.
+     *
+     * @param kind Its kind.
+     * @param side Its side, {@code 1} or {@code 2}.
+     * @param x The horizontal coordinate of its feet, in meters.
+     * @param y The vertical coordinate of its feet, in meters.
+     * @return Its id.
+     */
+    long addUnit(Kind kind, int side, double x, double y)
+    {
+        return board.addUnit(kind, side, x, y);
+    }
+
+    /**
+     * Receives an order, applied at the next step.
+     *
+     * @param order The order of a side.
+     */
+    void give(Order order)
+    {
+        orders.add(order);
+    }
+
+    /**
+     * Runs a step of the rules.
+     *
+     * @param stepSeconds The step, in seconds.
+     */
+    void update(double stepSeconds)
+    {
+        events.clear();
+        board.update(stepSeconds);
+        time += stepSeconds;
+    }
+
+    /**
+     * Returns the mind of a unit.
+     *
+     * @param id The unit, alive.
+     * @return Its mind.
+     */
+    Mind getMind(long id)
+    {
+        return minds.getMind(id);
+    }
+
+    /**
+     * Returns the number of path requests waiting, the search in progress included.
+     *
+     * @return The count.
+     */
+    int getPendingPaths()
+    {
+        return moves.getPaths().getPending();
+    }
+
+    /**
+     * Returns the map.
+     *
+     * @return The map.
+     */
+    Level getLevel()
+    {
+        return level;
+    }
+
+    /**
+     * Returns the passability.
+     *
+     * @return The passability.
+     */
+    Ground getGround()
+    {
+        return ground;
+    }
+
+    /**
+     * Returns the objects.
+     *
+     * @return The objects.
+     */
+    Board getBoard()
+    {
+        return board;
+    }
+
+    /**
+     * Returns a side.
+     *
+     * @param number The number of the side, {@code 1} or {@code 2}.
+     * @return The side.
+     */
+    Side getSide(int number)
+    {
+        return sides[number - 1];
+    }
+
+    /**
+     * Returns the events of the last step.
+     *
+     * @return The events.
+     */
+    Events getEvents()
+    {
+        return events;
+    }
+
+    /**
+     * Returns the time of the match.
+     *
+     * @return The time, in seconds.
+     */
+    double getTime()
+    {
+        return time;
+    }
+}

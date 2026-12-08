@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 30 areas stand (the table below): 23 *Available*, 6 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 30 areas stand (the table below): 23 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -49,7 +49,7 @@ Where the 30 areas stand (the table below): 23 *Available*, 6 *In progress*, 1 *
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | Available | after 5 |
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | Available | 5–6 |
-| [Real-time strategy](#real-time-strategy) | Specified | 6 |
+| [Real-time strategy](#real-time-strategy) | In progress | 6 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 <!-- generated:end area-states -->
@@ -460,16 +460,16 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decis
 - The neighbours of a flock read from a grid built each step, with exactly the same moves as over the whole flock and about a third of the step for a thousand objects (available in `traits`: `NeighbourGrid`, `Steering` `separate`, `align`, `cohere` with a grid; example `FlockExample`, its birds reading their neighbours from a grid over the room).
 
 ## Real-time strategy
-<!-- area-state: Specified | phase: 6 -->
+<!-- area-state: In progress | phase: 6 -->
 
 [`features/real-time-strategy.md`](features/real-time-strategy.md)
 
-Specified and decided on 2026-12-08 (owner request of 2026-12-08, owner answers to `OQ-243`, [ADR-0272](decisions/0272-bog-and-bone-the-real-time-strategy-showcase-and-its-engine-changes.md)): Bog and Bone, the sixth showcase game, a real-time strategy game built on the public engine API, whatever it lacks added to the engine first, in the batches of the areas "Game AI", "Tile maps", "Interface widgets" and "Platforms" of this page; then 7 game batches. None done yet.
+Specified and decided on 2026-12-08 (owner request of 2026-12-08, owner answers to `OQ-243`, [ADR-0272](decisions/0272-bog-and-bone-the-real-time-strategy-showcase-and-its-engine-changes.md)): Bog and Bone, the sixth showcase game, a real-time strategy game built on the public engine API, whatever it lacks added to the engine first, in the batches of the areas "Game AI", "Tile maps", "Interface widgets" and "Platforms" of this page, all done; then 7 game batches. Batch 1 done on 2026-12-08 ([ADR-0283](decisions/0283-bog-and-bone-batch-1-the-world-the-selection-and-the-moves.md)): the game is played on the desktop, its world, its maps, the selection and the group moves; the economy, the panel, combat, the computer player, network play and touch play follow.
 
-- Goblins against Skeletons on a marsh: workers cut wood, mine gold, carry them home and build town halls, farms and barracks; barracks train soldiers for close and distant combat; any number of units selected and moved as a group along A* paths.
-- Two drawn maps and maps made from a seed, with forests whose trees fall, animated water and borders that follow every change, and a fog of war in three settings.
-- A panel of commands with icons, key hints and tooltips, a minimap, the resources, a cursor of the game; ambient and battle music, sounds and particles.
-- A player against the computer at three levels, the computer against itself in a demo, two players over the local network or by address; mouse and keyboard on the desktop, touch on Android; menus and options in six languages.
+- Goblins against Skeletons on a marsh: any number of units selected with a click, a box, `SHIFT`, a double click or a group key, and moved as a group along A* paths, each to its own place around the target, kept apart from each other and out of the water, the crags and the trees (available on the desktop, `BogAndBone`); workers cut wood, mine gold, carry them home and build town halls, farms and barracks; barracks train soldiers for close and distant combat.
+- Two drawn maps and maps made from a seed, fair by a half turn, with animated water and borders drawn from the shape of their neighbours (available); forests whose trees fall, and a fog of war in three settings.
+- A camera scrolled by the keys and the edges of the frame, and a cursor of the game drawn over the world with its shape by context, the system cursor hidden; a menu theme and a march, the voices of the units (available); a panel of commands with icons, key hints and tooltips, a minimap, the resources; battle music, sounds and particles.
+- Menus and options in six languages, the faction and the map chosen, the settings kept (available); a player against the computer at three levels, the computer against itself in a demo, two players over the local network or by address; mouse and keyboard on the desktop, touch on Android.
 
 ## Debug overlay
 <!-- area-state: Available | phase: 5–6 -->

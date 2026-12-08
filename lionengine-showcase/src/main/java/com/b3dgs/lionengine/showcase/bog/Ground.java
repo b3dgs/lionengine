@@ -1,0 +1,214 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import com.b3dgs.lionengine.pathfinding.CostGrid;
+import com.b3dgs.lionengine.pathfinding.GoalArea;
+import com.b3dgs.lionengine.pathfinding.GoalReach;
+import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.ShapeQuery;
+
+/**
+ * The passability of a map (ADR-0272, "Passability"): a cell is blocked by water, a crag or a tree, or by the
+ * footprint of a building or a mine. Every free cell costs {@code 1}, so a path is the shortest one.
+ *
+ * <p>
+ * It is the grid of the paths ({@link CostGrid}) and the shapes the collision pushes the units out of
+ * ({@link ShapeQuery}): one solid box of one meter per blocked cell, and the cells around the map, so that a unit
+ * never leaves it. A change of a footprint moves its revision on, which tells the units their paths may be blocked.
+ * </p>
+ */
+final class Ground implements CostGrid, ShapeQuery
+{
+    /** Half of a cell, in meters. */
+    private static final double HALF = 0.5;
+
+    /** Width, in cells. */
+    private final int width;
+    /** Height, in cells. */
+    private final int height;
+    /** The cells filled by water, a crag or a tree, row by row from the bottom. */
+    private final boolean[] terrain;
+    /** The number of footprints over each cell. */
+    private final int[] footprints;
+    /** The goal area of each cell, reached inside, made once so that a path request allocates nothing. */
+    private final GoalArea[] areas;
+    /** The revision of the passability. */
+    private int revision;
+
+    /**
+     * Creates the passability of a map, every cell free.
+     *
+     * @param width The width, in cells.
+     * @param height The height, in cells.
+     */
+    Ground(int width, int height)
+    {
+        this.width = width;
+        this.height = height;
+        terrain = new boolean[width * height];
+        footprints = new int[width * height];
+        areas = new GoalArea[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                areas[y * width + x] = new GoalArea(x, y, 1, 1, GoalReach.INSIDE);
+            }
+        }
+    }
+
+    /**
+     * Reads the cells filled by the layers of a level; the footprints are dropped.
+     *
+     * @param level The level.
+     */
+    void read(Level level)
+    {
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                terrain[y * width + x] = level.isFilled(x, y);
+                footprints[y * width + x] = 0;
+            }
+        }
+        revision++;
+    }
+
+    /**
+     * Fills or empties a cell of the terrain.
+     *
+     * @param x The column, inside the map.
+     * @param y The row, inside the map.
+     * @param filled {@code true} if water, a crag or a tree fills it.
+     */
+    void fill(int x, int y, boolean filled)
+    {
+        terrain[y * width + x] = filled;
+        revision++;
+    }
+
+    /**
+     * Adds or removes a square footprint.
+     *
+     * @param x The column of its bottom-left cell.
+     * @param y The row of its bottom-left cell.
+     * @param size The side, in cells.
+     * @param add {@code true} to add it, {@code false} to remove it.
+     */
+    void occupy(int x, int y, int size, boolean add)
+    {
+        for (int row = Math.max(0, y); row < Math.min(height, y + size); row++)
+        {
+            for (int column = Math.max(0, x); column < Math.min(width, x + size); column++)
+            {
+                footprints[row * width + column] += add ? 1 : -1;
+            }
+        }
+        revision++;
+    }
+
+    /**
+     * Tells whether a cell is inside the map.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return {@code true} if inside.
+     */
+    boolean isInside(int x, int y)
+    {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
+    /**
+     * Tells whether a cell is blocked: outside the map, filled, or under a footprint.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return {@code true} if blocked.
+     */
+    boolean isBlocked(int x, int y)
+    {
+        return !isPassable(x, y);
+    }
+
+    /**
+     * Returns the goal area of a cell, reached inside.
+     *
+     * @param x The column, inside the map.
+     * @param y The row, inside the map.
+     * @return The area of one cell.
+     */
+    GoalArea getArea(int x, int y)
+    {
+        return areas[y * width + x];
+    }
+
+    /**
+     * Returns the revision of the passability, which moves on at each change.
+     *
+     * @return The revision.
+     */
+    int getRevision()
+    {
+        return revision;
+    }
+
+    @Override
+    public int getWidth()
+    {
+        return width;
+    }
+
+    @Override
+    public int getHeight()
+    {
+        return height;
+    }
+
+    @Override
+    public boolean isPassable(int x, int y)
+    {
+        return isInside(x, y) && !terrain[y * width + x] && footprints[y * width + x] == 0;
+    }
+
+    @Override
+    public int query(Box area, Box[] results)
+    {
+        final int left = (int) Math.floor(area.getMinX());
+        final int right = (int) Math.ceil(area.getMaxX()) - 1;
+        final int bottom = (int) Math.floor(area.getMinY());
+        final int top = (int) Math.ceil(area.getMaxY()) - 1;
+        int count = 0;
+        for (int y = bottom; y <= top; y++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                if (isBlocked(x, y))
+                {
+                    if (count < results.length)
+                    {
+                        results[count].set(x + HALF, y + HALF, 1.0, 1.0);
+                    }
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+}

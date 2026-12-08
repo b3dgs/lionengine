@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "es",
+  "comment": "The texts of Bog and Bone in Spanish (ADR-0204, ADR-0272): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.faction": "FACCIÓN",
+    "option.map": "MAPA",
+    "faction.goblins": "GOBLINS",
+    "faction.skeletons": "ESQUELETOS",
+    "map.crossing": "VADO DE LA CIÉNAGA",
+    "map.barrows": "TÚMULOS GEMELOS",
+    "map.random": "ALEATORIO",
+    "option.scroll_up": "DESPLAZAR ARRIBA",
+    "option.scroll_down": "DESPLAZAR ABAJO",
+    "option.scroll_left": "DESPLAZAR IZQUIERDA",
+    "option.scroll_right": "DESPLAZAR DERECHA",
+    "option.pause": "PAUSA",
+    "option.resume": "REANUDAR",
+    "page.pause": "EN PAUSA",
+    "menu.play": "DESPLAZAR: {0} {1} {2} {3}   PAUSA: {4}   CLIC IZQUIERDO: ELEGIR   CLIC DERECHO: MOVER",
+    "unit.goblin_digger": "EXCAVADOR GOBLIN",
+    "unit.goblin_raider": "SAQUEADOR GOBLIN",
+    "unit.goblin_slinger": "HONDERO GOBLIN",
+    "unit.bone_thrall": "SIERVO DE HUESO",
+    "unit.skeleton_guard": "GUARDIA ESQUELETO",
+    "unit.skeleton_archer": "ARQUERO ESQUELETO",
+    "building.great_hut": "GRAN CHOZA",
+    "building.crypt": "CRIPTA",
+    "menu.capture": "PULSA LA NUEVA TECLA  -  ESC: CANCELAR"
+  }
+}

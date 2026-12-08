@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "it",
+  "comment": "The texts of Bog and Bone in Italian (ADR-0204, ADR-0272): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.faction": "FAZIONE",
+    "option.map": "MAPPA",
+    "faction.goblins": "GOBLIN",
+    "faction.skeletons": "SCHELETRI",
+    "map.crossing": "GUADO DELLA PALUDE",
+    "map.barrows": "TUMULI GEMELLI",
+    "map.random": "CASUALE",
+    "option.scroll_up": "SCORRI SU",
+    "option.scroll_down": "SCORRI GIÙ",
+    "option.scroll_left": "SCORRI A SINISTRA",
+    "option.scroll_right": "SCORRI A DESTRA",
+    "option.pause": "PAUSA",
+    "option.resume": "RIPRENDI",
+    "page.pause": "IN PAUSA",
+    "menu.play": "SCORRI: {0} {1} {2} {3}   PAUSA: {4}   CLIC SINISTRO: SCEGLI   CLIC DESTRO: MUOVI",
+    "unit.goblin_digger": "SCAVATORE GOBLIN",
+    "unit.goblin_raider": "PREDONE GOBLIN",
+    "unit.goblin_slinger": "FROMBOLIERE GOBLIN",
+    "unit.bone_thrall": "SERVO D'OSSA",
+    "unit.skeleton_guard": "GUARDIA SCHELETRO",
+    "unit.skeleton_archer": "ARCIERE SCHELETRO",
+    "building.great_hut": "GRANDE CAPANNA",
+    "building.crypt": "CRIPTA",
+    "menu.capture": "PREMI IL NUOVO TASTO  -  ESC: ANNULLA"
+  }
+}

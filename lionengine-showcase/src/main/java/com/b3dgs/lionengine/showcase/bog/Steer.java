@@ -1,0 +1,105 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import com.b3dgs.lionengine.ecs.GameSystem;
+import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
+import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.NeighbourGrid;
+import com.b3dgs.lionengine.traits.Steering;
+import com.b3dgs.lionengine.traits.Transformable;
+
+/**
+ * The steering of the units (slot {@value #SLOT}, before the movement; ADR-0272, "Movement and group moves"): a unit
+ * with a path follows its world points (reach radius {@value #REACH} m, slowing radius {@value #SLOWING} m), a unit
+ * without one brakes where it is, and every unit keeps apart from the units of both sides within
+ * {@value #SEPARATION_RADIUS} m (weight {@value #SEPARATION}), read over a neighbour grid of the map built at the
+ * start of the step (REQ-STD-019, REQ-STD-021, ADR-0279), so that a crowd costs the units around each one only.
+ *
+ * <p>
+ * The units never block each other: the separation is soft, and only the collision with the blocked cells stops a
+ * unit. The side a unit faces and whether it walks follow its velocity, for the view.
+ * </p>
+ */
+final class Steer implements GameSystem
+{
+    /** Slot of the system: a decision of the game before the movement. */
+    static final int SLOT = 1500;
+    /** Radius within which a point of a path is reached, in meters. */
+    static final double REACH = 0.5;
+    /** Radius within which a unit slows down at the end of its path, in meters. */
+    static final double SLOWING = 1.0;
+    /** Radius within which a unit keeps apart from the others, in meters. */
+    static final double SEPARATION_RADIUS = 0.8;
+    /** Weight of the separation. */
+    static final double SEPARATION = 1.2;
+    /** Speed above which a unit walks, in meters per second. */
+    static final double WALK = 0.2;
+    /** Side of a cell of the neighbour grid, in meters. */
+    private static final double CELL = 1.0;
+
+    /** The steering, one for the system. */
+    private final Steering steering = new Steering();
+    /** The neighbour grid over the map. */
+    private final NeighbourGrid grid;
+    /** The positions of the units, for the grid. */
+    private final TraitReader<Transformable> positions;
+    /** The objects. */
+    private final Board board;
+
+    /**
+     * Creates the steering.
+     *
+     * @param board The objects.
+     */
+    Steer(Board board)
+    {
+        this.board = board;
+        positions = board.getTransformables().createReader(board.getUnits());
+        grid = new NeighbourGrid(0.0, 0.0, Level.SIZE, Level.SIZE, CELL, Board.CAPACITY);
+    }
+
+    @Override
+    public void update(double stepSeconds)
+    {
+        grid.build(positions);
+        final Query units = board.getUnits();
+        for (int i = 0; i < units.getCount(); i++)
+        {
+            final long id = units.getId(i);
+            final Unit unit = board.getUnit(id);
+            final Transformable position = board.getPosition(id);
+            final Movable movable = board.getMovable(id);
+            steering.start(position, movable, board.getSteerer(id), stepSeconds);
+            if (unit.getCount() > 0)
+            {
+                steering.follow(unit.getPoints(), unit.getCount(), REACH, SLOWING, 1.0);
+            }
+            else
+            {
+                steering.arrive(position.getX(), position.getY(), SLOWING, 1.0);
+            }
+            steering.separate(grid, SEPARATION_RADIUS, SEPARATION);
+            steering.apply();
+            final double vx = movable.getVelocityX();
+            final double vy = movable.getVelocityY();
+            final boolean walking = Math.hypot(vx, vy) > WALK;
+            unit.show(walking, walking ? Facing.of(vx, vy) : unit.getFacing(), stepSeconds);
+        }
+    }
+}

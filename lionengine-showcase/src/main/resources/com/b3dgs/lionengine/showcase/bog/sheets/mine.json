@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The gold mine, still: 48 by 56 pixels, its footprint the lower 48 by 48.",
+  "image": "images/mine.png",
+  "cellWidth": 48,
+  "cellHeight": 56
+}

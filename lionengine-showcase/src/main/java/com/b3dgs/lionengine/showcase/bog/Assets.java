@@ -1,0 +1,212 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.FontLoader;
+import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ImageAtlas;
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.PackagedResources;
+
+/**
+ * The images, the sheets and the maps of the game, loaded once when the game is created and released with it
+ * (ADR-0272, "Assets", "Threads and resources").
+ *
+ * <p>
+ * Everything was made for the showcase by {@code src/assets/generate-bog-assets.py} (provenance records beside the
+ * files). Every image the game loads is packed into shared pages first (ADR-0228, REQ-ATLAS-001), so that the sheets,
+ * the font, the tileset and the pictures acquired next share them; the team colors baked from the packed images keep a
+ * texture of their own ({@link Sprites}). The maps and the layers of the random maps are created here, on the thread
+ * that owns the cache ({@link Maps}).
+ * </p>
+ */
+final class Assets
+{
+    /** Layer of the texts. */
+    static final int TEXT_LAYER = 10;
+
+    /** Font file, a proportional BMFont (ADR-0195). */
+    private static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
+    /** Title image. */
+    private static final ResourceKey TITLE = new ResourceKey("images/title.png");
+    /** Backdrop of the menu. */
+    private static final ResourceKey BACKDROP = new ResourceKey("images/backdrop.png");
+    /** The images loaded by the sheets, the font and the maps, packed before them. */
+    private static final String[] PACKED =
+    {
+        "images/goblin_digger.png", "images/goblin_raider.png", "images/goblin_slinger.png", "images/bone_thrall.png",
+        "images/skeleton_guard.png", "images/skeleton_archer.png", "images/goblin_buildings.png",
+        "images/skeleton_buildings.png", "images/mine.png", "images/cursor.png", "images/marks.png",
+        "levels/marsh.png", "fonts/proportional.png"
+    };
+
+    /**
+     * Creates the resources of the game: the files packaged beside this class.
+     *
+     * @return The resources.
+     */
+    static Resources createResources()
+    {
+        return PackagedResources.create(Assets.class);
+    }
+
+    /**
+     * Lists the images of the game, in the order they are packed: every image it loads.
+     *
+     * @return The keys of the images.
+     */
+    static List<ResourceKey> listPacked()
+    {
+        final List<ResourceKey> keys = new ArrayList<>();
+        for (final String path : PACKED)
+        {
+            keys.add(new ResourceKey(path));
+        }
+        keys.add(TITLE);
+        keys.add(BACKDROP);
+        return keys;
+    }
+
+    /** Image cache of the game, owned by the thread that loaded it. */
+    private final ImageCache cache;
+    /** The pages every image of the game is packed in, holding one handle on each. */
+    private final ImageAtlas atlas;
+    /** The sheets. */
+    private final SheetGroup sheets;
+    /** The sheets of the units, the buildings, the mine, the cursor and the marks. */
+    private final Sprites sprites;
+    /** The font. */
+    private final BitmapFont font;
+    /** The title and the backdrop. */
+    private final Image[] images;
+    /** The maps. */
+    private final Maps maps;
+
+    /**
+     * Packs the images of the game, then loads everything: the loads share the packed images.
+     *
+     * @param resources The resources.
+     * @param textures The texture store of the renderer.
+     */
+    Assets(Resources resources, TextureStore textures)
+    {
+        cache = new ImageCache(resources, textures);
+        atlas = cache.pack(listPacked());
+        sheets = new SheetGroup(cache);
+        sprites = Sprites.load(resources, sheets, cache);
+        font = new FontLoader(resources).load(sheets, FONT);
+        font.setLayer(TEXT_LAYER);
+        images = new Image[]
+        {
+            cache.load(TITLE), cache.load(BACKDROP)
+        };
+        maps = new Maps(resources, sheets);
+    }
+
+    /**
+     * Releases everything.
+     */
+    void release()
+    {
+        maps.close();
+        sprites.release();
+        sheets.release();
+        for (final Image image : images)
+        {
+            image.release();
+        }
+        atlas.release();
+    }
+
+    /**
+     * Returns the sheets of the units, the buildings, the mine, the cursor and the marks.
+     *
+     * @return The sprites.
+     */
+    Sprites getSprites()
+    {
+        return sprites;
+    }
+
+    /**
+     * Returns the maps.
+     *
+     * @return The maps.
+     */
+    Maps getMaps()
+    {
+        return maps;
+    }
+
+    /**
+     * Returns the title image.
+     *
+     * @return The image.
+     */
+    Image getTitle()
+    {
+        return images[0];
+    }
+
+    /**
+     * Returns the backdrop of the menu.
+     *
+     * @return The image, of the size of the frame.
+     */
+    Image getBackdrop()
+    {
+        return images[1];
+    }
+
+    /**
+     * Returns the image cache, for the screens of the menus.
+     *
+     * @return The image cache.
+     */
+    ImageCache getCache()
+    {
+        return cache;
+    }
+
+    /**
+     * Returns the pages every image is packed in.
+     *
+     * @return The atlas.
+     */
+    ImageAtlas getAtlas()
+    {
+        return atlas;
+    }
+
+    /**
+     * Returns the font.
+     *
+     * @return The font.
+     */
+    BitmapFont getFont()
+    {
+        return font;
+    }
+}

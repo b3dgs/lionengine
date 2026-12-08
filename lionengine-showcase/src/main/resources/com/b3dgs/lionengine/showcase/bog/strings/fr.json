@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "fr",
+  "comment": "The texts of Bog and Bone in French (ADR-0204, ADR-0272): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "option.faction": "FACTION",
+    "option.map": "CARTE",
+    "faction.goblins": "GOBELINS",
+    "faction.skeletons": "SQUELETTES",
+    "map.crossing": "GUÉ DU BOURBIER",
+    "map.barrows": "TERTRES JUMEAUX",
+    "map.random": "ALÉATOIRE",
+    "option.scroll_up": "DÉFILER EN HAUT",
+    "option.scroll_down": "DÉFILER EN BAS",
+    "option.scroll_left": "DÉFILER À GAUCHE",
+    "option.scroll_right": "DÉFILER À DROITE",
+    "option.pause": "PAUSE",
+    "option.resume": "REPRENDRE",
+    "page.pause": "EN PAUSE",
+    "menu.play": "DÉFILER : {0} {1} {2} {3}   PAUSE : {4}   CLIC GAUCHE : CHOISIR   CLIC DROIT : DÉPLACER",
+    "unit.goblin_digger": "FOUISSEUR GOBELIN",
+    "unit.goblin_raider": "PILLARD GOBELIN",
+    "unit.goblin_slinger": "FRONDEUR GOBELIN",
+    "unit.bone_thrall": "SERF D'OS",
+    "unit.skeleton_guard": "GARDE SQUELETTE",
+    "unit.skeleton_archer": "ARCHER SQUELETTE",
+    "building.great_hut": "GRANDE HUTTE",
+    "building.crypt": "CRYPTE",
+    "menu.capture": "APPUYEZ SUR LA NOUVELLE TOUCHE  -  ÉCHAP : ANNULER"
+  }
+}

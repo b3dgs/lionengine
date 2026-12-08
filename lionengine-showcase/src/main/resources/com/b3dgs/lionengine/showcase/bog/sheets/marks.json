@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The selection marks: rows unit, 2 by 2 and 3 by 3 building; columns own, other side, mine.",
+  "image": "images/marks.png",
+  "cellWidth": 52,
+  "cellHeight": 26
+}
