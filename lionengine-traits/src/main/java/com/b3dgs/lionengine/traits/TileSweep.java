@@ -27,8 +27,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * ADR-0132, ADR-0210).
  *
  * <p>
- * A sweep is started by {@link #start(Box, double, double)}, then tested against the tiles by
- * {@link #test(ShapeQuery, ShapeQuery)} and against each object by {@link #meet(Box, boolean, int)}. The shapes are
+ * A path is begun by {@link #begin(double, double, double, double)}; each sweep along it is started by
+ * {@link #start(Collidable)}, then tested against the tiles by {@link #test(ShapeQuery, ShapeQuery)} and against each
+ * object by {@link #meet(Box, boolean, int)}, and its contact moves the path by
+ * {@link #slide(double, boolean, double)}. The shapes are
  * those overlapping the path box of the displacement (the union of the box at its start and at its end, grown by a few
  * ulps of their bounds, {@link #getArea()}); each one is tested by
  * {@link Ray#sweepBox(Box, double, double, Box, RayHit)}.
@@ -81,6 +83,16 @@ final class TileSweep
     private double dy;
     /** The object of the contact kept, {@link SolidObjects#NONE} for a tile. */
     private int object;
+    /** The highest top of the solid shapes not met (a step onto them from a slope), in meters. */
+    private double step = Double.NEGATIVE_INFINITY;
+    /** The position of the object along its path, horizontal coordinate, in meters. */
+    private double pathX;
+    /** The position of the object along its path, vertical coordinate, in meters. */
+    private double pathY;
+    /** The target of the path, horizontal coordinate, in meters. */
+    private double targetX;
+    /** The target of the path, vertical coordinate, in meters. */
+    private double targetY;
 
     /**
      * Creates the sweep.
@@ -91,22 +103,128 @@ final class TileSweep
     }
 
     /**
-     * Starts a sweep: no contact kept yet.
+     * Sets the solid shapes the next sweeps do not meet: those whose top is above the bottom of the box at the start
+     * and at or under a height, the shapes a mover standing on a slope steps onto (ADR-0263).
      *
-     * @param box The box at the start of the displacement, not overlapping a solid shape; copied.
-     * @param dx The displacement horizontal component, in meters, finite.
-     * @param dy The displacement vertical component, in meters, finite.
+     * @param top The highest top not met, in meters, {@link Double#NEGATIVE_INFINITY} to meet every shape.
      */
-    void start(Box box, double dx, double dy)
+    void setStep(double top)
     {
-        moving.set(box);
-        this.dx = dx;
-        this.dy = dy;
+        step = top;
+    }
+
+    /**
+     * Begins the path of a swept object, from its previous position to its position.
+     *
+     * @param fromX The previous horizontal position, in meters.
+     * @param fromY The previous vertical position, in meters.
+     * @param toX The horizontal position, the target, in meters.
+     * @param toY The vertical position, the target, in meters.
+     */
+    void begin(double fromX, double fromY, double toX, double toY)
+    {
+        pathX = fromX;
+        pathY = fromY;
+        targetX = toX;
+        targetY = toY;
+    }
+
+    /**
+     * Tells whether the position along the path is not its target.
+     *
+     * @return {@code true} if the position differs from the target on an axis.
+     */
+    boolean isMoving()
+    {
+        return Double.compare(pathX, targetX) != 0 || Double.compare(pathY, targetY) != 0;
+    }
+
+    /**
+     * Returns the position along the path.
+     *
+     * @return The horizontal position, in meters.
+     */
+    double getPathX()
+    {
+        return pathX;
+    }
+
+    /**
+     * Moves the path to the contact at a fraction of the last sweep: the position and the target on the stopped axis
+     * set to a position, the position on the other axis moved by the fraction of the displacement, so the rest of the
+     * path on that axis is swept again.
+     *
+     * @param fraction The fraction of the displacement of the last sweep at the contact, in {@code [0, 1]}.
+     * @param vertical {@code true} if stopped on Y, {@code false} on X.
+     * @param placed The position on the stopped axis, in meters.
+     */
+    void slide(double fraction, boolean vertical, double placed)
+    {
+        if (vertical)
+        {
+            targetY = placed;
+            pathY = placed;
+            pathX += fraction * dx;
+        }
+        else
+        {
+            targetX = placed;
+            pathX = placed;
+            pathY += fraction * dy;
+        }
+    }
+
+    /**
+     * Puts an object at the target of its path.
+     *
+     * @param transformable The position of the object.
+     */
+    void end(Transformable transformable)
+    {
+        transformable.setPosition(targetX, targetY);
+    }
+
+    /**
+     * Starts a sweep of the rest of the path, no contact kept yet: the box of the object at its position along the
+     * path, moved to the target.
+     *
+     * @param collidable The box of the object, not overlapping a solid shape at that position.
+     * @return The box at the start of the displacement, owned by the sweep until the next start.
+     */
+    Box start(Collidable collidable)
+    {
+        moving.set(pathX + collidable.getOffsetX(),
+                   pathY + collidable.getOffsetY(),
+                   collidable.getWidth(),
+                   collidable.getHeight());
+        dx = targetX - pathX;
+        dy = targetY - pathY;
         setArea();
         endX = moving.getX() + dx;
         startY = moving.getY();
         met = false;
         object = SolidObjects.NONE;
+        return moving;
+    }
+
+    /**
+     * Returns the displacement of the last sweep.
+     *
+     * @return The horizontal component, in meters.
+     */
+    double getDx()
+    {
+        return dx;
+    }
+
+    /**
+     * Returns the displacement of the last sweep.
+     *
+     * @return The vertical component, in meters.
+     */
+    double getDy()
+    {
+        return dy;
     }
 
     /**
@@ -193,7 +311,62 @@ final class TileSweep
     }
 
     /**
-     * Tests the box against the shapes of a query overlapping the path box, keeping the first contact.
+     * Returns the side of an object stopped by a shape, from the normal of the shape.
+     *
+     * @param hit The contact, its normal not {@code (0, 0)}.
+     * @return {@link TileSide#FLOOR} for a normal up, {@link TileSide#CEILING} down, {@link TileSide#RIGHT} left,
+     *         {@link TileSide#LEFT} right.
+     */
+    static TileSide getSide(RayHit hit)
+    {
+        final TileSide side;
+        if (hit.getNormalY() > 0.0)
+        {
+            side = TileSide.FLOOR;
+        }
+        else if (hit.getNormalY() < 0.0)
+        {
+            side = TileSide.CEILING;
+        }
+        else if (hit.getNormalX() < 0.0)
+        {
+            side = TileSide.RIGHT;
+        }
+        else
+        {
+            side = TileSide.LEFT;
+        }
+        return side;
+    }
+
+    /**
+     * Sets the velocity component of an object into the shape that stopped it to {@code 0}.
+     *
+     * @param movable The velocity.
+     * @param side The side of the object stopped.
+     */
+    static void stop(Movable movable, TileSide side)
+    {
+        final double vx = movable.getVelocityX();
+        final double vy = movable.getVelocityY();
+        final double stoppedX = switch (side)
+        {
+            case RIGHT -> Math.min(vx, 0.0);
+            case LEFT -> Math.max(vx, 0.0);
+            case FLOOR, CEILING -> vx;
+        };
+        final double stoppedY = switch (side)
+        {
+            case FLOOR -> Math.max(vy, 0.0);
+            case CEILING -> Math.min(vy, 0.0);
+            case LEFT, RIGHT -> vy;
+        };
+        movable.setVelocity(stoppedX, stoppedY);
+    }
+
+    /**
+     * Tests the box against the shapes of a query overlapping the path box, keeping the first contact; a solid shape
+     * stepped onto is not met.
      *
      * @param query The shapes.
      * @param platform {@code true} for platforms, met only from above.
@@ -203,11 +376,24 @@ final class TileSweep
         final int count = query(query);
         for (int i = 0; i < count; i++)
         {
-            if (keep(found[i], platform))
+            if ((platform || !isStep(found[i])) && keep(found[i], platform))
             {
                 object = SolidObjects.NONE;
             }
         }
+    }
+
+    /**
+     * Tells whether a solid shape is stepped onto: its top above the bottom of the box at the start, at or under the
+     * step.
+     *
+     * @param candidate The shape.
+     * @return {@code true} if the sweep does not meet it.
+     */
+    private boolean isStep(Box candidate)
+    {
+        final double top = candidate.getMaxY();
+        return top > moving.getMinY() && top <= step;
     }
 
     /**
