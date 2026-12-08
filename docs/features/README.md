@@ -67,13 +67,9 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`game-ai.md`](game-ai.md): 9 (the neighbour grid, for the real-time strategy showcase, ADR-0272); next: batch 9
-
 - [`tile-map-extensions.md`](tile-map-extensions.md): 8 and 9 (the auto-tiling of an area and the map overview, for the real-time strategy showcase, ADR-0272); next: batch 8
 
-- [`ui-widgets.md`](ui-widgets.md): 7 and 8 (command panels, for the real-time strategy showcase, ADR-0272); next: batch 7
-
-- [`platform-and-rendering.md`](platform-and-rendering.md): 9 (the hidden system cursor, for the real-time strategy showcase, ADR-0272); next: batch 9
+- [`ui-widgets.md`](ui-widgets.md): 8 (gauges and the grid placement of command panels, for the real-time strategy showcase, ADR-0272); next: batch 8
 
 - [`real-time-strategy.md`](real-time-strategy.md): 1 to 7; next: batch 1 (G1, the world, the selection and the moves), after the engine batches it uses
 
@@ -91,7 +87,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 1–2 | [`game-loop.md`](game-loop.md) | 4 | 1 to 3 (2026-11-24), 4 (2026-11-26) | none |
 | 1–2 | [`scenes.md`](scenes.md) | 4 | 1 (2026-11-24), 2 (2026-11-26, #935), 3 (2026-11-26, #936), 4 (2026-11-26, #937) | none |
 | 1 | [`resources.md`](resources.md) | 5 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `resources-archive`), 5 (2026-12-01, ADR-0140) | none |
-| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 9 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives); the engine icon by default (2026-12-05, ADR-0187) | 9 (the hidden system cursor, for the real-time strategy showcase, ADR-0272); next: batch 9 |
+| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 9 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives), 9 (2026-12-08, ADR-0277, the hidden system cursor); the engine icon by default (2026-12-05, ADR-0187) | none |
 | 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105), `graphics-android` (2026-12-01, ADR-0116), `GifDecoder` (2026-12-01, ADR-0120) | none |
 | 2 | [`sprite.md`](sprite.md) | 7 | 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111), 6 (2026-12-01, ADR-0136), 7 (2026-12-01, ADR-0142) | none; `REQ-SPRITE-004` parity on OpenGL and Android done with [`android-frontend.md`](android-frontend.md) batch 5 (ADR-0144) |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | 3 | 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934) | none |
@@ -114,7 +110,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`save-data.md`](save-data.md) | 4 | all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193) | none |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | 4 | 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194) | none; batch 4 moved the one-shot countdowns of five showcase games, the signed and overshoot-carrying ones stay |
 | 5–6 | [`text.md`](text.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0195) | none; the page is done |
-| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 8 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222), 6 (2026-12-07, ADR-0225) | 7 and 8 (command panels, for the real-time strategy showcase, ADR-0272); next: batch 7 |
+| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 8 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222), 6 (2026-12-07, ADR-0225), 7 (2026-12-08, ADR-0276) | 8 (gauges and the grid placement of command panels, for the real-time strategy showcase, ADR-0272); next: batch 8 |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |
@@ -126,7 +122,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 9 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268) | 8 and 9 (the auto-tiling of an area and the map overview, for the real-time strategy showcase, ADR-0272); next: batch 8 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered) | none (the device measure of batch 2 is the owner's) |
-| 5–6 | [`game-ai.md`](game-ai.md) | 9 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255), 5 (2026-12-07, ADR-0262), 6 (2026-12-08, ADR-0265), 7 (2026-12-08, ADR-0274), 8 (2026-12-08, ADR-0278) | 9 (the neighbour grid, for the real-time strategy showcase, ADR-0272); next: batch 9 |
+| 5–6 | [`game-ai.md`](game-ai.md) | 9 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255), 5 (2026-12-07, ADR-0262), 6 (2026-12-08, ADR-0265), 7 (2026-12-08, ADR-0274), 8 (2026-12-08, ADR-0278), 9 (2026-12-08, ADR-0279) | none |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248) | 4 (the line scroll is drawn by both renderers since the batches 2 and 3 of the perspective floor, ADR-0259 and ADR-0260) |
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1, 2, 4 | 3 (renderers), once the batches 2 and 3 of raster effects are merged |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | 4 | 1 (2026-12-08, ADR-0258), 2 (2026-12-08, ADR-0259), 3 (2026-12-08, ADR-0260) | 4, after batch 4 of the raster effects (the example with its launchers, its generated assets, the area of the engine features, the API index) |

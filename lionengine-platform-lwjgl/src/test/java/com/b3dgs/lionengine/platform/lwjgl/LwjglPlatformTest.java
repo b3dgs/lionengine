@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -369,6 +370,41 @@ final class LwjglPlatformTest
         assertEquals("After", glfw.getTitle());
         assertEquals(2, glfw.getTitleCalls());
         assertEquals(1, glfw.getIconCalls());
+        platform.close();
+    }
+
+    /**
+     * The system cursor hidden before the start is hidden when the window opens, kept across the screen modes, and a
+     * later change is applied at the next frame, once (REQ-PLATFORM-004, ADR-0277).
+     */
+    @Test
+    void testSystemCursor()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        final LwjglPlatform platform = create(glfw, LwjglFixtures.WINDOWED, true);
+        final SystemCursor cursor = platform.getCapability(SystemCursor.class);
+        assertTrue(platform.hasCapability(SystemCursor.class));
+        assertTrue(cursor.isVisible());
+        cursor.setVisible(false);
+
+        platform.start(new ManualLoopDriver(), new InboxSpy());
+
+        assertFalse(glfw.isCursorVisible());
+        assertEquals(1, glfw.getCursorCalls());
+
+        platform.apply(LwjglFixtures.request(ScreenMode.FULL_SCREEN));
+        platform.iterate();
+        platform.apply(LwjglFixtures.WINDOWED);
+        platform.iterate();
+        assertFalse(glfw.isCursorVisible());
+
+        cursor.setVisible(true);
+        assertFalse(glfw.isCursorVisible());
+        platform.iterate();
+        platform.iterate();
+
+        assertTrue(glfw.isCursorVisible());
+        assertEquals(2, glfw.getCursorCalls());
         platform.close();
     }
 

@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Canvas;
+import java.awt.Cursor;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
@@ -47,6 +48,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -184,6 +186,58 @@ final class AwtPlatformWindowTest
 
         assertEquals("After", window.getTitle());
         assertEquals(0xFFABCDEF, ((BufferedImage) window.getIconImage()).getRGB(0, 0));
+    }
+
+    /**
+     * A cursor hidden before the start gives the canvas the blank cursor, kept across a change to a full window and
+     * back, and shown again it gives the canvas the default cursor (REQ-PLATFORM-004, ADR-0277).
+     */
+    @Test
+    void testSystemCursor()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK, true);
+        final SystemCursor cursor = platform.getCapability(SystemCursor.class);
+        assertTrue(platform.hasCapability(SystemCursor.class));
+        final Canvas canvas = platform.getCapability(AwtSurface.class).getCanvas();
+        cursor.setVisible(false);
+        final InboxSpy inbox = new InboxSpy();
+
+        platform.start(new StoppingDriver(inbox, Integer.MAX_VALUE, null), inbox);
+        AwtFixtures.flush();
+        platform.iterate();
+
+        assertBlank(canvas.getCursor());
+
+        platform.apply(new DisplayRequest(ScreenMode.FULL_WINDOW, null, null, ScalingPolicy.FIT, List.of()));
+        platform.iterate();
+        AwtFixtures.flush();
+        platform.iterate();
+        assertTrue(platform.getWindow().getFrame().isUndecorated());
+        assertBlank(canvas.getCursor());
+
+        platform.apply(REQUEST);
+        platform.iterate();
+        AwtFixtures.flush();
+        platform.iterate();
+        assertFalse(platform.getWindow().getFrame().isUndecorated());
+        assertBlank(canvas.getCursor());
+
+        cursor.setVisible(true);
+        AwtFixtures.flush();
+
+        assertTrue(cursor.isVisible());
+        assertSame(Cursor.getDefaultCursor(), canvas.getCursor());
+    }
+
+    /**
+     * Checks that a cursor is the blank cursor of the platform.
+     *
+     * @param cursor The cursor.
+     */
+    private static void assertBlank(Cursor cursor)
+    {
+        assertEquals(Cursor.CUSTOM_CURSOR, cursor.getType());
+        assertEquals(AwtCursor.BLANK_NAME, cursor.getName());
     }
 
     /**

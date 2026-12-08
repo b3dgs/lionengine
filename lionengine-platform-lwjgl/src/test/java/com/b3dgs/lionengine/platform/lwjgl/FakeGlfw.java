@@ -98,6 +98,10 @@ final class FakeGlfw implements Glfw
     private WindowIcon icon;
     /** Times the icon was set. */
     private int iconCalls;
+    /** {@code true} while the cursor is shown over the window. */
+    private boolean cursorVisible = true;
+    /** Times the cursor visibility was set. */
+    private int cursorCalls;
     /** Whether the window is shown. */
     private boolean shown;
     /** Whether the window is decorated. */
@@ -359,6 +363,26 @@ final class FakeGlfw implements Glfw
     }
 
     /**
+     * Tells whether the cursor is shown over the window, as last set.
+     *
+     * @return {@code true} until the cursor is hidden ({@code GLFW_CURSOR_NORMAL}, the mode of a new window).
+     */
+    boolean isCursorVisible()
+    {
+        return cursorVisible;
+    }
+
+    /**
+     * Returns how many times the cursor visibility was set.
+     *
+     * @return The count.
+     */
+    int getCursorCalls()
+    {
+        return cursorCalls;
+    }
+
+    /**
      * Returns how many times the icon was set.
      *
      * @return The count.
@@ -485,6 +509,7 @@ final class FakeGlfw implements Glfw
         width = windowWidth;
         height = windowHeight;
         receiver = windowReceiver;
+        cursorVisible = true;
         open = true;
         windowThread = Thread.currentThread();
         return WINDOW;
@@ -508,6 +533,13 @@ final class FakeGlfw implements Glfw
     {
         icon = new WindowIcon(iconWidth, iconHeight, argb);
         iconCalls++;
+    }
+
+    @Override
+    public void setCursorVisible(long window, boolean visible)
+    {
+        cursorVisible = visible;
+        cursorCalls++;
     }
 
     @Override
