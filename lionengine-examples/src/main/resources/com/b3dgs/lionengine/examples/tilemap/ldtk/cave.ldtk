@@ -7,7 +7,7 @@
 	"iid": "6c1f0a00-b4e2-11ef-8a3d-5f1c2b7e9d00",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 9,
+	"nextUid": 22,
 	"identifierStyle": "Capitalize",
 	"toc": [],
 	"worldLayout": "Free",
@@ -91,18 +91,137 @@
 				"tilesetId": null,
 				"tileRect": null,
 				"fieldDefs": []
+			},
+			{
+				"identifier": "Bat",
+				"uid": 9,
+				"tags": [],
+				"width": 16,
+				"height": 16,
+				"color": "#BE4A2F",
+				"pivotX": 0.5,
+				"pivotY": 0.5,
+				"tilesetId": null,
+				"tileRect": null,
+				"fieldDefs": [
+					{
+						"identifier": "speed",
+						"__type": "Float",
+						"uid": 14,
+						"type": "F_Float",
+						"isArray": false,
+						"canBeNull": false
+					},
+					{
+						"identifier": "path",
+						"__type": "Array<Point>",
+						"uid": 15,
+						"type": "F_Point",
+						"isArray": true,
+						"canBeNull": false
+					}
+				]
+			},
+			{
+				"identifier": "Lever",
+				"uid": 10,
+				"tags": [],
+				"width": 16,
+				"height": 16,
+				"color": "#BE4A2F",
+				"pivotX": 0.5,
+				"pivotY": 1,
+				"tilesetId": null,
+				"tileRect": null,
+				"fieldDefs": []
+			},
+			{
+				"identifier": "Door",
+				"uid": 11,
+				"tags": [],
+				"width": 16,
+				"height": 32,
+				"color": "#BE4A2F",
+				"pivotX": 0.5,
+				"pivotY": 1,
+				"tilesetId": null,
+				"tileRect": null,
+				"fieldDefs": [
+					{
+						"identifier": "lever",
+						"__type": "EntityRef",
+						"uid": 16,
+						"type": "F_EntityRef",
+						"isArray": false,
+						"canBeNull": false
+					},
+					{
+						"identifier": "locked",
+						"__type": "Bool",
+						"uid": 17,
+						"type": "F_Bool",
+						"isArray": false,
+						"canBeNull": false
+					}
+				]
+			},
+			{
+				"identifier": "Chest",
+				"uid": 12,
+				"tags": [],
+				"width": 16,
+				"height": 16,
+				"color": "#BE4A2F",
+				"pivotX": 0.5,
+				"pivotY": 1,
+				"tilesetId": null,
+				"tileRect": null,
+				"fieldDefs": [
+					{
+						"identifier": "loot",
+						"__type": "LocalEnum.Item",
+						"uid": 18,
+						"type": "F_Enum(13)",
+						"isArray": false,
+						"canBeNull": false
+					},
+					{
+						"identifier": "icon",
+						"__type": "Tile",
+						"uid": 19,
+						"type": "F_Tile",
+						"isArray": false,
+						"canBeNull": false
+					},
+					{
+						"identifier": "gold",
+						"__type": "Int",
+						"uid": 20,
+						"type": "F_Int",
+						"isArray": false,
+						"canBeNull": false
+					},
+					{
+						"identifier": "tint",
+						"__type": "Color",
+						"uid": 21,
+						"type": "F_Color",
+						"isArray": false,
+						"canBeNull": false
+					}
+				]
 			}
 		],
 		"tilesets": [
 			{
 				"__cWid": 4,
-				"__cHei": 2,
+				"__cHei": 3,
 				"identifier": "Cave_tiles",
 				"uid": 1,
 				"relPath": "cave.png",
 				"embedAtlas": null,
 				"pxWid": 64,
-				"pxHei": 32,
+				"pxHei": 48,
 				"tileGridSize": 16,
 				"spacing": 0,
 				"padding": 0,
@@ -121,9 +240,20 @@
 						"tileIds": [
 							2
 						]
+					},
+					{
+						"enumValueId": "Slope",
+						"tileIds": [
+							8
+						]
 					}
 				],
-				"customData": [],
+				"customData": [
+					{
+						"tileId": 8,
+						"data": "{\"slope-left\": 0, \"slope-right\": 1}"
+					}
+				],
 				"savedSelections": [],
 				"cachedPixelData": null
 			}
@@ -142,9 +272,40 @@
 						"id": "One_way",
 						"tileRect": null,
 						"color": 10053171
+					},
+					{
+						"id": "Slope",
+						"tileRect": null,
+						"color": 6732650
 					}
 				],
 				"iconTilesetUid": null,
+				"externalRelPath": null,
+				"externalFileChecksum": null,
+				"tags": []
+			},
+			{
+				"identifier": "Item",
+				"uid": 13,
+				"values": [
+					{
+						"id": "Crystal",
+						"tileRect": {
+							"tilesetUid": 1,
+							"x": 16,
+							"y": 16,
+							"w": 16,
+							"h": 16
+						},
+						"color": 7923440
+					},
+					{
+						"id": "Gold",
+						"tileRect": null,
+						"color": 16766720
+					}
+				],
+				"iconTilesetUid": 1,
 				"externalRelPath": null,
 				"externalFileChecksum": null,
 				"tags": []
@@ -223,6 +384,203 @@
 							"fieldInstances": [],
 							"__worldX": 40,
 							"__worldY": 96
+						},
+						{
+							"__identifier": "Bat",
+							"__grid": [
+								3,
+								2
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#BE4A2F",
+							"iid": "6c1f0a21-b4e2-11ef-8a3d-5f1c2b7e9d21",
+							"width": 16,
+							"height": 16,
+							"defUid": 9,
+							"px": [
+								56,
+								40
+							],
+							"fieldInstances": [
+								{
+									"__identifier": "speed",
+									"__type": "Float",
+									"__value": 1.5,
+									"__tile": null,
+									"defUid": 14,
+									"realEditorValues": []
+								},
+								{
+									"__identifier": "path",
+									"__type": "Array<Point>",
+									"__value": [
+										{
+											"cx": 3,
+											"cy": 2
+										},
+										{
+											"cx": 8,
+											"cy": 2
+										},
+										{
+											"cx": 8,
+											"cy": 4
+										}
+									],
+									"__tile": null,
+									"defUid": 15,
+									"realEditorValues": []
+								}
+							],
+							"__worldX": 56,
+							"__worldY": 40
+						},
+						{
+							"__identifier": "Lever",
+							"__grid": [
+								5,
+								5
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#BE4A2F",
+							"iid": "6c1f0a22-b4e2-11ef-8a3d-5f1c2b7e9d22",
+							"width": 16,
+							"height": 16,
+							"defUid": 10,
+							"px": [
+								88,
+								96
+							],
+							"fieldInstances": [],
+							"__worldX": 88,
+							"__worldY": 96
+						},
+						{
+							"__identifier": "Door",
+							"__grid": [
+								7,
+								4
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#BE4A2F",
+							"iid": "6c1f0a23-b4e2-11ef-8a3d-5f1c2b7e9d23",
+							"width": 16,
+							"height": 32,
+							"defUid": 11,
+							"px": [
+								120,
+								96
+							],
+							"fieldInstances": [
+								{
+									"__identifier": "lever",
+									"__type": "EntityRef",
+									"__value": {
+										"entityIid": "6c1f0a22-b4e2-11ef-8a3d-5f1c2b7e9d22",
+										"layerIid": "6c1f0a01-b4e2-11ef-8a3d-5f1c2b7e9d01",
+										"levelIid": "6c1f0a10-b4e2-11ef-8a3d-5f1c2b7e9d10",
+										"worldIid": "6c1f0a01-b4e2-11ef-8a3d-5f1c2b7e9d01"
+									},
+									"__tile": null,
+									"defUid": 16,
+									"realEditorValues": []
+								},
+								{
+									"__identifier": "locked",
+									"__type": "Bool",
+									"__value": true,
+									"__tile": null,
+									"defUid": 17,
+									"realEditorValues": []
+								}
+							],
+							"__worldX": 120,
+							"__worldY": 96
+						},
+						{
+							"__identifier": "Chest",
+							"__grid": [
+								6,
+								2
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#BE4A2F",
+							"iid": "6c1f0a24-b4e2-11ef-8a3d-5f1c2b7e9d24",
+							"width": 16,
+							"height": 16,
+							"defUid": 12,
+							"px": [
+								104,
+								48
+							],
+							"fieldInstances": [
+								{
+									"__identifier": "loot",
+									"__type": "LocalEnum.Item",
+									"__value": "Crystal",
+									"__tile": null,
+									"defUid": 18,
+									"realEditorValues": []
+								},
+								{
+									"__identifier": "icon",
+									"__type": "Tile",
+									"__value": {
+										"tilesetUid": 1,
+										"x": 16,
+										"y": 16,
+										"w": 16,
+										"h": 16
+									},
+									"__tile": {
+										"tilesetUid": 1,
+										"x": 16,
+										"y": 16,
+										"w": 16,
+										"h": 16
+									},
+									"defUid": 19,
+									"realEditorValues": []
+								},
+								{
+									"__identifier": "gold",
+									"__type": "Int",
+									"__value": 25,
+									"__tile": null,
+									"defUid": 20,
+									"realEditorValues": []
+								},
+								{
+									"__identifier": "tint",
+									"__type": "Color",
+									"__value": "#78E6F0",
+									"__tile": null,
+									"defUid": 21,
+									"realEditorValues": []
+								}
+							],
+							"__worldX": 104,
+							"__worldY": 48
 						}
 					]
 				},
@@ -1216,6 +1574,22 @@
 							"t": 4,
 							"d": [
 								80
+							],
+							"a": 1
+						},
+						{
+							"px": [
+								160,
+								80
+							],
+							"src": [
+								0,
+								32
+							],
+							"f": 0,
+							"t": 8,
+							"d": [
+								70
 							],
 							"a": 1
 						}

@@ -48,6 +48,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
+import com.b3dgs.lionengine.tilemap.LdtkEntity;
 import com.b3dgs.lionengine.tilemap.LdtkLevel;
 import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 import com.b3dgs.lionengine.tilemap.TileCollision;
@@ -1042,6 +1043,63 @@ public final class TileMapTest
         level.close();
         assertTrue(ground.isClosed());
         assertTrue(top.isClosed());
+        group.release();
+    }
+
+    /**
+     * The entities of an LDtk level are objects in cells of their layer from the bottom-left corner, placed from their
+     * pivot, their fields as text: a reference to another entity, a number, the points of an array, a tile of the
+     * tileset; a tile tagged {@code Slope} is a slope with the heights of its custom data (REQ-MAP-015, ADR-0267,
+     * LdtkEntitiesTest, LdtkMapLoaderTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testLdtkEntitiesAndSlopes() throws IOException
+    {
+        final String slope = "{\"enumValueId\": \"One_way\", \"tileIds\": [1]}, {\"enumValueId\": \"Slope\", "
+                             + "\"tileIds\": [3]}], \"customData\": [{\"tileId\": 3, \"data\": "
+                             + "\"{\\\"slope-left\\\": 0.25, \\\"slope-right\\\": 0.75}\"}]";
+        final String fields = "{\"__identifier\": \"lever\", \"__type\": \"EntityRef\", \"__value\": "
+                              + "{\"entityIid\": \"lever\"}}, {\"__identifier\": \"speed\", \"__type\": "
+                              + "\"Float\", \"__value\": 2.5}, {\"__identifier\": \"path\", \"__type\": "
+                              + "\"Array<Point>\", \"__value\": [{\"cx\": 2, \"cy\": 0}]}, {\"__identifier\": "
+                              + "\"icon\", \"__type\": \"Tile\", \"__value\": {\"tilesetUid\": 1, \"x\": 16, "
+                              + "\"y\": 16, \"w\": 16, \"h\": 16}}";
+        final String things = "{\"__identifier\": \"Things\", \"__type\": \"Entities\", \"__cWid\": 3, "
+                              + "\"__cHei\": 2, \"__gridSize\": 16, \"__tilesetDefUid\": null, "
+                              + "\"entityInstances\": [{\"__identifier\": \"Door\", \"iid\": \"door\", "
+                              + "\"px\": [24, 32], \"__pivot\": [0.5, 1], \"width\": 16, \"height\": 32, "
+                              + "\"fieldInstances\": [" + fields + "]}, {\"__identifier\": \"Lever\", "
+                              + "\"iid\": \"lever\", \"px\": [40, 32], \"__pivot\": [0.5, 1], \"width\": 16, "
+                              + "\"height\": 16, \"fieldInstances\": []}]}, ";
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory, PROJECT, LDTK.replace("{\"enumValueId\": \"One_way\", \"tileIds\": [1]}]", slope));
+        write(memory,
+              LEVEL_FILE,
+              LDTK_LEVEL.replace("\"layerInstances\": [", "\"layerInstances\": [" + things)
+                        .replace("TILE", "{\"px\": [32, 16], \"t\": 5, \"f\": 0}"));
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+
+        final LdtkLevel level = new LdtkMapLoader(new Resources(memory)).load(group, PROJECT, "Level_0");
+
+        assertEquals(2, level.objects().size());
+        final LdtkEntity door = level.getObject("door");
+        assertEquals(1.0, door.x(), 0.0);
+        assertEquals(0.0, door.y(), 0.0);
+        assertEquals(1.0, door.width(), 0.0);
+        assertEquals(2.0, door.height(), 0.0);
+        assertEquals("Lever", level.getObject(door.getField("lever", "")).identifier());
+        assertEquals("2.5", door.getField("speed", ""));
+        assertEquals("2.5,1.5", door.arrays().get("path").get(0));
+        assertEquals("4", door.getField("icon", ""));
+        assertEquals(2.0, level.getObject("lever").x(), 0.0);
+        final Tileset tileset = level.getMap("Ground").getTileset();
+        assertEquals(TileCollision.SLOPE, tileset.getCollision(3));
+        assertEquals(0.25, tileset.getSlopeLeft(3), 0.0);
+        assertEquals(0.75, tileset.getSlopeRight(3), 0.0);
+        assertEquals(TileCollision.ONE_WAY, tileset.getCollision(1));
+        level.close();
         group.release();
     }
 

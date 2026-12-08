@@ -23,7 +23,7 @@ import java.util.List;
  * A level of an LDtk project loaded by
  * {@link LdtkMapLoader#load(com.b3dgs.lionengine.graphics.SheetGroup, com.b3dgs.lionengine.resources.ResourceKey,
  * String)}: one tile map per layer with tiles, the names of the maps and the entities (REQ-MAP-015, ADR-0229,
- * ADR-0264).
+ * ADR-0264, ADR-0267).
  *
  * <p>
  * The tile maps are in the order of drawing: the first one is the bottom layer of the level, LDtk listing its layers
@@ -38,7 +38,8 @@ import java.util.List;
  * @param names The name of each tile map, the identifier of its layer, with the suffix of a stack for an extra map, in
  *            the order of the maps; unmodifiable.
  * @param maps The tile maps, from the bottom one, possibly none; owned by the caller, who closes them; unmodifiable.
- * @param objects The entities of the level; unmodifiable.
+ * @param objects The entities of the level, those of the bottom entities layer first, each layer in the order of the
+ *            file; unmodifiable.
  * @since 11.0.0
  */
 public record LdtkLevel(List<String> names, List<TileMap> maps, List<LdtkEntity> objects)
@@ -93,6 +94,37 @@ public record LdtkLevel(List<String> names, List<TileMap> maps, List<LdtkEntity>
     }
 
     /**
+     * Tells whether an entity of the level has an instance identifier.
+     *
+     * @param iid The instance identifier, as an {@code EntityRef} field gives it.
+     * @return {@code true} if an entity of the level has that identifier.
+     * @since 11.0.0
+     */
+    public boolean hasObject(String iid)
+    {
+        return indexOfObject(iid) >= 0;
+    }
+
+    /**
+     * Returns the entity of an instance identifier, the target of an {@code EntityRef} field.
+     *
+     * @param iid The instance identifier.
+     * @return The first entity of that identifier.
+     * @throws IllegalArgumentException If no entity of the level has that identifier (an entity of another level
+     *             included).
+     * @since 11.0.0
+     */
+    public LdtkEntity getObject(String iid)
+    {
+        final int index = indexOfObject(iid);
+        if (index < 0)
+        {
+            throw new IllegalArgumentException("No object: " + iid);
+        }
+        return objects.get(index);
+    }
+
+    /**
      * Closes every tile map, in order ({@link TileMap#close()}); the last one closed releases the handle of the maps
      * on the sheet group. Idempotent, like the close of a map.
      *
@@ -106,6 +138,26 @@ public record LdtkLevel(List<String> names, List<TileMap> maps, List<LdtkEntity>
         {
             maps.get(i).close();
         }
+    }
+
+    /**
+     * Returns the index of the first entity of an instance identifier.
+     *
+     * @param iid The instance identifier.
+     * @return The index, {@code -1} if no entity has that identifier.
+     */
+    private int indexOfObject(String iid)
+    {
+        int index = -1;
+        final int count = objects.size();
+        for (int i = 0; i < count && index < 0; i++)
+        {
+            if (objects.get(i).iid().equals(iid))
+            {
+                index = i;
+            }
+        }
+        return index;
     }
 
     /**

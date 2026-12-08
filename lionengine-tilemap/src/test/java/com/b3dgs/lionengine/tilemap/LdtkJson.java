@@ -19,7 +19,8 @@ package com.b3dgs.lionengine.tilemap;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Builds LDtk JSON projects, levels, layers and tiles for the tests, with the fields LDtk 1.5 writes (ADR-0264).
+ * Builds LDtk JSON projects, levels, layers, tiles, entities and fields for the tests, with the fields LDtk 1.5 writes
+ * (ADR-0264, ADR-0267).
  */
 final class LdtkJson
 {
@@ -87,6 +88,16 @@ final class LdtkJson
          "pxOffsetY": 0, "visible": true, "optionalRules": [], "intGridCsv": [], "autoLayerTiles": [AUTO],
          "seed": 4242, "overrideTilesetUid": null, "gridTiles": [GRID], "entityInstances": []}""";
 
+    /** Entity with placeholders, of definition uid {@code 9}. */
+    private static final String ENTITY = """
+        {"__identifier": "NAME", "__grid": [0, 0], "__pivot": [PIVOT], "__tags": [], "__tile": null,
+         "__smartColor": "#BE4A2F", "iid": "IID", "width": WIDTH, "height": HEIGHT, "defUid": 9, "px": [POSITION],
+         "fieldInstances": [FIELDS], "__worldX": 0, "__worldY": 0}""";
+    /** Field instance with placeholders, of definition uid {@code 10}. */
+    private static final String FIELD = """
+        {"__identifier": "NAME", "__type": "TYPE", "__value": VALUE, "__tile": null, "defUid": 10,
+         "realEditorValues": []}""";
+
     /**
      * Private constructor.
      */
@@ -127,6 +138,61 @@ final class LdtkJson
                     .replace("UID", tileset < 0 ? "null" : String.valueOf(tileset))
                     .replace("GRID", grid ? tiles : "")
                     .replace("AUTO", grid ? "" : tiles);
+    }
+
+    /**
+     * Returns an entities layer of 3 by 2 cells of 16 pixels.
+     *
+     * @param name The identifier.
+     * @param entities The entities, separated by commas.
+     * @return The layer.
+     */
+    static String entities(String name, String entities)
+    {
+        return layer(name, "Entities", -1, "").replace("\"entityInstances\": []",
+                                                        "\"entityInstances\": [" + entities + "]");
+    }
+
+    /**
+     * Returns an entity.
+     *
+     * @param identifier The identifier of its definition.
+     * @param iid The instance identifier.
+     * @param position The position of its pivot in pixels, Y down, as {@code "x, y"}.
+     * @param pivot The pivot, as {@code "x, y"}.
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @param fields The field instances, separated by commas.
+     * @return The entity.
+     */
+    static String entity(String identifier,
+                         String iid,
+                         String position,
+                         String pivot,
+                         int width,
+                         int height,
+                         String fields)
+    {
+        return ENTITY.replace("NAME", identifier)
+                     .replace("IID", iid)
+                     .replace("POSITION", position)
+                     .replace("PIVOT", pivot)
+                     .replace("WIDTH", String.valueOf(width))
+                     .replace("HEIGHT", String.valueOf(height))
+                     .replace("FIELDS", fields);
+    }
+
+    /**
+     * Returns a field instance.
+     *
+     * @param identifier The identifier of the field.
+     * @param type The type, such as {@code Int} or {@code Array<Point>}.
+     * @param value The JSON value.
+     * @return The field instance.
+     */
+    static String field(String identifier, String type, String value)
+    {
+        return FIELD.replace("NAME", identifier).replace("TYPE", type).replace("VALUE", value);
     }
 
     /**

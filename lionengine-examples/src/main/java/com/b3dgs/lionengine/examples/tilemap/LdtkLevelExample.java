@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.LdtkEntity;
 import com.b3dgs.lionengine.tilemap.LdtkLevel;
 import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 import com.b3dgs.lionengine.tilemap.TileCollision;
@@ -31,19 +32,31 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * A cave drawn in the LDtk level editor: its layers read as tile maps, drawn from the bottom one, with the collision of
- * the enum tags of its tileset and its flipped and stacked tiles (REQ-MAP-015, ADR-0229, ADR-0264).
+ * the enum tags of its tileset, its slope, its flipped and stacked tiles, and its entities with their fields
+ * (REQ-MAP-015, ADR-0229, ADR-0264, ADR-0267).
  *
  * <p>
  * The project {@link #PROJECT}, packaged with the classes under {@link #ROOT} ({@link #createResources()}), holds the
- * level {@link #LEVEL} of 12 by 8 cells of 16 pixels and its tileset of eight tiles. {@code LdtkMapLoader.load} gives
- * one tile map per layer with tiles, from the bottom one: the back wall, the rock of the room with its grass floor and
- * a plank platform, the moss stacked on the floor tiles (a second tile in a cell, so a second map named
+ * level {@link #LEVEL} of 12 by 8 cells of 16 pixels and its tileset of nine tiles. {@code LdtkMapLoader.load} gives
+ * one tile map per layer with tiles, from the bottom one: the back wall, the rock of the room with its grass floor, a
+ * plank platform and a slope rising to the right wall, the moss stacked on the floor tiles (a second tile in a cell, so
+ * a second map named
  * {@code Ground#2}, drawn over the ground), and the decor. The example draws the back wall on the render layer
  * {@value #BACK_LAYER}, the ground and its moss on {@value #GROUND_LAYER} and the decor on {@value #DECOR_LAYER},
  * which leaves the layers between the ground and the decor to the objects of the game. The tileset tags its rock
- * {@code Solid} and its plank {@code One_way}: the floor stops the objects, the plank holds them from above. A
- * stalactite flipped vertically stands on the floor as a stalagmite, a torch is flipped horizontally. The entities
- * layer (the start of the player) is not read yet. Headless; the commands are recorded, nothing is shown.
+ * {@code Solid}, its plank {@code One_way} and its ramp {@code Slope}, the heights of the ramp in the custom data of
+ * its tile ({@code {"slope-left": 0, "slope-right": 1}}): the floor stops the objects, the plank holds them from above,
+ * the ramp lifts them to the wall. A stalactite flipped vertically stands on the floor as a stalagmite, a torch is
+ * flipped horizontally.
+ * </p>
+ *
+ * <p>
+ * The entities layer gives the objects of the game, in cells from the bottom-left corner, Y up, like the cells of the
+ * maps: the start of the player, standing on the floor; a bat with its speed (a {@code Float} field) and its path (an
+ * array of points, each the center of its cell as {@code x,y}); a lever, and a door whose {@code EntityRef} field names
+ * it, found with {@link LdtkLevel#getObject(String)}, and whose {@code Bool} field locks it; a chest on the plank with
+ * its loot (an enum value), its icon (a {@code Tile} field: the index of the crystal tile in the tileset), its gold and
+ * its tint. Every field is a text the game parses. Headless; the commands are recorded, nothing is shown.
  * </p>
  *
  * @since 11.0.0
@@ -89,6 +102,10 @@ public final class LdtkLevelExample
     private static final int STALAGMITE_X = 6;
     /** Row of the stalagmite, from the bottom. */
     private static final int STALAGMITE_Y = 2;
+    /** Column of the slope. */
+    private static final int SLOPE_X = 10;
+    /** Row of the slope, from the bottom. */
+    private static final int SLOPE_Y = 2;
 
     /**
      * Private constructor.
@@ -134,10 +151,8 @@ public final class LdtkLevelExample
 
         final Result result = new Result(level.names(),
                                          commands.size(),
-                                         ground.getTileset().getCollision(ground.get(FLOOR_X, FLOOR_Y)),
-                                         ground.getTileset().getCollision(ground.get(FLOOR_X, PLANK_Y)),
-                                         decor.getOrientation(TORCH_X, TORCH_Y),
-                                         decor.getOrientation(STALAGMITE_X, STALAGMITE_Y));
+                                         Tiles.of(ground, decor),
+                                         Entities.of(level));
         level.close();
         scene.release();
         return result;
@@ -148,18 +163,90 @@ public final class LdtkLevelExample
      *
      * @param names The names of the tile maps, from the bottom one.
      * @param commands The number of render commands of the maps.
+     * @param tiles What some tiles of the maps are.
+     * @param entities What the entities of the level give the game.
+     */
+    public record Result(List<String> names, int commands, Tiles tiles, Entities entities)
+    {
+        // Value type of the example.
+    }
+
+    /**
+     * What some tiles of the maps are.
+     *
      * @param floor The collision of a floor tile.
      * @param platform The collision of a plank of the platform.
      * @param torch The orientation of the right torch.
      * @param stalagmite The orientation of the stalagmite.
+     * @param slope The collision of the ramp.
+     * @param left The height of the ramp at its left edge, a fraction of a cell.
+     * @param right The height of the ramp at its right edge, a fraction of a cell.
      */
-    public record Result(List<String> names,
-                         int commands,
-                         TileCollision floor,
-                         TileCollision platform,
-                         int torch,
-                         int stalagmite)
+    public record Tiles(TileCollision floor,
+                        TileCollision platform,
+                        int torch,
+                        int stalagmite,
+                        TileCollision slope,
+                        double left,
+                        double right)
     {
-        // Value type of the example.
+        /**
+         * Reads the tiles of the maps.
+         *
+         * @param ground The map of the ground.
+         * @param decor The map of the decor.
+         * @return The tiles.
+         */
+        static Tiles of(TileMap ground, TileMap decor)
+        {
+            final int ramp = ground.get(SLOPE_X, SLOPE_Y);
+            return new Tiles(ground.getTileset().getCollision(ground.get(FLOOR_X, FLOOR_Y)),
+                             ground.getTileset().getCollision(ground.get(FLOOR_X, PLANK_Y)),
+                             decor.getOrientation(TORCH_X, TORCH_Y),
+                             decor.getOrientation(STALAGMITE_X, STALAGMITE_Y),
+                             ground.getTileset().getCollision(ramp),
+                             ground.getTileset().getSlopeLeft(ramp),
+                             ground.getTileset().getSlopeRight(ramp));
+        }
+    }
+
+    /**
+     * What the entities of the level give the game, their fields parsed from their texts.
+     *
+     * @param start The start of the player.
+     * @param speed The speed of the bat, in cells per second.
+     * @param path The path of the bat: the center of each cell, {@code x,y} in cells, Y up.
+     * @param lever The identifier of the entity the door names: the lever.
+     * @param locked Whether the door is locked.
+     * @param loot The loot of the chest, a value of the enum {@code Item}.
+     * @param icon The tile of the icon of the chest, in the tileset.
+     */
+    public record Entities(LdtkEntity start,
+                          double speed,
+                          List<String> path,
+                          String lever,
+                          boolean locked,
+                          String loot,
+                          int icon)
+    {
+        /**
+         * Reads the entities of a level.
+         *
+         * @param level The level.
+         * @return The entities.
+         */
+        static Entities of(LdtkLevel level)
+        {
+            final LdtkEntity bat = level.getObjects("Bat").get(0);
+            final LdtkEntity door = level.getObjects("Door").get(0);
+            final LdtkEntity chest = level.getObjects("Chest").get(0);
+            return new Entities(level.getObjects("Start").get(0),
+                               Double.parseDouble(bat.getField("speed", "1.0")),
+                               bat.arrays().get("path"),
+                               level.getObject(door.getField("lever", "")).identifier(),
+                               Boolean.parseBoolean(door.getField("locked", "false")),
+                               chest.getField("loot", "None"),
+                               Integer.parseInt(chest.getField("icon", "-1")));
+        }
     }
 }

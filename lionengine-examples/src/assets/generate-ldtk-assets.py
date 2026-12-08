@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the files of the example LdtkLevelExample (ADR-0264): the tileset image of a cave and an LDtk project of one
-level drawn with it.
+"""Writes the files of the example LdtkLevelExample (ADR-0264, ADR-0267): the tileset image of a cave and an LDtk
+project of one level drawn with it.
 
 Usage (from the repository root): python3 -I lionengine-examples/src/assets/generate-ldtk-assets.py
 
@@ -9,9 +9,13 @@ not saved by LDtk: the project follows the layout of an LDtk 1.5 project (JSON v
 held in the project), so that the example reads what a game reads.
 
 The level, 12 by 8 cells of 16 pixels: a back wall; rock around a room, its floor topped with grass, a plank platform,
-moss stacked on three floor tiles (two tiles in one cell); stalactites, a stalagmite (a stalactite flipped
-vertically), two torches (the right one flipped horizontally) and a crystal; the start of the player, an entity.
-The tiles of the enum value Solid (rock, rock top) are solid, those of One_way (plank) one-way platforms.
+moss stacked on three floor tiles (two tiles in one cell), a slope rising to the right wall; stalactites, a stalagmite
+(a stalactite flipped vertically), two torches (the right one flipped horizontally) and a crystal. The tiles of the
+enum value Solid (rock, rock top) are solid, those of One_way (plank) one-way platforms, those of Slope slopes, with
+their heights in the custom data of the tile, {"slope-left": 0, "slope-right": 1}. The entities: the start of the
+player; a bat with a speed (Float) and a path (Array<Point>); a lever; a door with a reference to the lever (EntityRef)
+and a lock (Bool); a chest on the plank with its loot (an enum value), its icon (the crystal tile, Tile), its gold
+(Int) and its tint (Color).
 """
 import json
 import os
@@ -24,13 +28,14 @@ IMAGE = "cave.png"
 PROJECT = "cave.ldtk"
 TILE = 16
 COLUMNS = 4
-ROWS = 2
+ROWS = 3
 WIDTH = 12
 HEIGHT = 8
 CLEAR = (0, 0, 0, 0)
 
 # Tiles of the tileset, by index.
-ROCK, ROCK_TOP, PLANK, WALL, MOSS, CRYSTAL, TORCH, STALACTITE = range(8)
+ROCK, ROCK_TOP, PLANK, WALL, MOSS, CRYSTAL, TORCH, STALACTITE, SLOPE = range(9)
+GRASS = (70, 150, 60, 255)
 
 # Unique ids of the definitions.
 UID_TILESET = 1
@@ -41,6 +46,19 @@ UID_DECOR = 5
 UID_ENTITIES = 6
 UID_START = 7
 UID_LEVEL = 8
+UID_BAT = 9
+UID_LEVER = 10
+UID_DOOR = 11
+UID_CHEST = 12
+UID_ITEM = 13
+UID_SPEED = 14
+UID_PATH = 15
+UID_TARGET = 16
+UID_LOCKED = 17
+UID_LOOT = 18
+UID_ICON = 19
+UID_GOLD = 20
+UID_TINT = 21
 
 
 def iid(number):
@@ -55,11 +73,16 @@ def rock(x, y):
 
 
 def draw_tile(tile, x, y):
-    """Returns the pixel (x, y) of a tile, y down."""
+    """Returns the pixel (x, y) of a tile, y down; a tile past the last one is clear."""
     if tile == ROCK:
         return rock(x, y)
     if tile == ROCK_TOP:
-        return (70, 150, 60, 255) if y < 3 else rock(x, y)
+        return GRASS if y < 3 else rock(x, y)
+    if tile == SLOPE:
+        surface = TILE - 1 - x
+        if y < surface:
+            return CLEAR
+        return GRASS if y < surface + 3 else rock(x, y)
     if tile == PLANK:
         if y >= 5:
             return CLEAR
@@ -82,6 +105,8 @@ def draw_tile(tile, x, y):
     if tile == STALACTITE:
         half = max(0, 6 - y // 2)
         return (120, 112, 100, 255) if abs(x - 7.5) <= half else CLEAR
+    if tile < COLUMNS * ROWS:
+        return CLEAR
     raise ValueError(tile)
 
 
@@ -126,6 +151,7 @@ def ground():
                 tiles.append(tile(x, y, ROCK))
     tiles.extend(tile(x, 3, PLANK) for x in range(4, 8))
     tiles.extend(tile(x, HEIGHT - 2, MOSS) for x in (2, 3, 8))
+    tiles.append(tile(WIDTH - 2, HEIGHT - 3, SLOPE))
     return tiles
 
 
@@ -144,13 +170,55 @@ def layer(name, kind, number, definition, tileset, tiles=(), entities=()):
             "gridTiles": list(tiles), "entityInstances": list(entities)}
 
 
-def start():
-    """Returns the start of the player: an entity of one cell standing on the floor, its pivot at its feet."""
-    x, y = 2, HEIGHT - 3
-    return {"__identifier": "Start", "__grid": [x, y], "__pivot": [0.5, 1], "__tags": [], "__tile": None,
-            "__smartColor": "#BE4A2F", "iid": iid(20), "width": TILE, "height": TILE, "defUid": UID_START,
-            "px": [x * TILE + TILE // 2, (y + 1) * TILE], "fieldInstances": [],
-            "__worldX": x * TILE + TILE // 2, "__worldY": (y + 1) * TILE}
+def field(name, kind, value, uid, tile_value=None):
+    """Returns a field instance of an entity."""
+    return {"__identifier": name, "__type": kind, "__value": value, "__tile": tile_value, "defUid": uid,
+            "realEditorValues": []}
+
+
+def entity(name, number, cell, size, pivot, definition, fields=()):
+    """Returns an entity whose top-left cell is (x, y), row 0 at the top, of a size in cells, placed by its pivot."""
+    x, y = cell
+    width, height = size
+    px = [int((x + pivot[0] * width) * TILE), int((y + pivot[1] * height) * TILE)]
+    return {"__identifier": name, "__grid": [x, y], "__pivot": list(pivot), "__tags": [], "__tile": None,
+            "__smartColor": "#BE4A2F", "iid": iid(number), "width": width * TILE, "height": height * TILE,
+            "defUid": definition, "px": px, "fieldInstances": list(fields), "__worldX": px[0], "__worldY": px[1]}
+
+
+def rect(number):
+    """Returns the rectangle of a tile of the tileset, as LDtk gives a Tile field."""
+    return {"tilesetUid": UID_TILESET, "x": (number % COLUMNS) * TILE, "y": (number // COLUMNS) * TILE, "w": TILE,
+            "h": TILE}
+
+
+def entities():
+    """Returns the entities: the start, a bat, a lever, a door that names the lever, a chest on the plank."""
+    feet = (0.5, 1)
+    path = [{"cx": 3, "cy": 2}, {"cx": 8, "cy": 2}, {"cx": 8, "cy": 4}]
+    lever = {"entityIid": iid(22), "layerIid": iid(1), "levelIid": iid(10), "worldIid": iid(1)}
+    return [
+        entity("Start", 20, (2, HEIGHT - 3), (1, 1), feet, UID_START),
+        entity("Bat", 21, (3, 2), (1, 1), (0.5, 0.5), UID_BAT,
+               [field("speed", "Float", 1.5, UID_SPEED), field("path", "Array<Point>", path, UID_PATH)]),
+        entity("Lever", 22, (5, HEIGHT - 3), (1, 1), feet, UID_LEVER),
+        entity("Door", 23, (7, HEIGHT - 4), (1, 2), feet, UID_DOOR,
+               [field("lever", "EntityRef", lever, UID_TARGET), field("locked", "Bool", True, UID_LOCKED)]),
+        entity("Chest", 24, (6, 2), (1, 1), feet, UID_CHEST,
+               [field("loot", "LocalEnum.Item", "Crystal", UID_LOOT),
+                field("icon", "Tile", rect(CRYSTAL), UID_ICON, rect(CRYSTAL)),
+                field("gold", "Int", 25, UID_GOLD), field("tint", "Color", "#78E6F0", UID_TINT)]),
+    ]
+
+
+def field_definition(name, kind, internal, uid, array=False):
+    return {"identifier": name, "__type": kind, "uid": uid, "type": internal, "isArray": array, "canBeNull": False}
+
+
+def entity_definition(name, uid, size, pivot, fields=()):
+    return {"identifier": name, "uid": uid, "tags": [], "width": size[0] * TILE, "height": size[1] * TILE,
+            "color": "#BE4A2F", "pivotX": pivot[0], "pivotY": pivot[1], "tilesetId": None, "tileRect": None,
+            "fieldDefs": list(fields)}
 
 
 def layer_definition(name, kind, uid, tileset):
@@ -161,7 +229,7 @@ def layer_definition(name, kind, uid, tileset):
 def project():
     """Returns the project, its layers listed from the top one, as LDtk lists them."""
     layers = [
-        layer("Entities", "Entities", 1, UID_ENTITIES, None, entities=[start()]),
+        layer("Entities", "Entities", 1, UID_ENTITIES, None, entities=entities()),
         layer("Decor", "Tiles", 2, UID_DECOR, UID_TILESET, decor()),
         layer("Ground", "Tiles", 3, UID_GROUND, UID_TILESET, ground()),
         layer("Background", "Tiles", 4, UID_BACKGROUND, UID_TILESET, background()),
@@ -175,15 +243,35 @@ def project():
                "embedAtlas": None, "pxWid": COLUMNS * TILE, "pxHei": ROWS * TILE, "tileGridSize": TILE,
                "spacing": 0, "padding": 0, "tags": [], "tagsSourceEnumUid": UID_ENUM,
                "enumTags": [{"enumValueId": "Solid", "tileIds": [ROCK, ROCK_TOP]},
-                            {"enumValueId": "One_way", "tileIds": [PLANK]}],
-               "customData": [], "savedSelections": [], "cachedPixelData": None}
-    enum = {"identifier": "Collision", "uid": UID_ENUM, "values": [{"id": "Solid", "tileRect": None,
-                                                                    "color": 13421772},
-                                                                   {"id": "One_way", "tileRect": None,
-                                                                    "color": 10053171}],
-            "iconTilesetUid": None, "externalRelPath": None, "externalFileChecksum": None, "tags": []}
-    entity = {"identifier": "Start", "uid": UID_START, "tags": [], "width": TILE, "height": TILE, "color": "#BE4A2F",
-              "pivotX": 0.5, "pivotY": 1, "tilesetId": None, "tileRect": None, "fieldDefs": []}
+                            {"enumValueId": "One_way", "tileIds": [PLANK]},
+                            {"enumValueId": "Slope", "tileIds": [SLOPE]}],
+               "customData": [{"tileId": SLOPE, "data": json.dumps({"slope-left": 0, "slope-right": 1})}],
+               "savedSelections": [], "cachedPixelData": None}
+    collision = {"identifier": "Collision", "uid": UID_ENUM,
+                 "values": [{"id": "Solid", "tileRect": None, "color": 13421772},
+                            {"id": "One_way", "tileRect": None, "color": 10053171},
+                            {"id": "Slope", "tileRect": None, "color": 6732650}],
+                 "iconTilesetUid": None, "externalRelPath": None, "externalFileChecksum": None, "tags": []}
+    item = {"identifier": "Item", "uid": UID_ITEM,
+            "values": [{"id": "Crystal", "tileRect": rect(CRYSTAL), "color": 7923440},
+                       {"id": "Gold", "tileRect": None, "color": 16766720}],
+            "iconTilesetUid": UID_TILESET, "externalRelPath": None, "externalFileChecksum": None, "tags": []}
+    feet = (0.5, 1)
+    things = [
+        entity_definition("Start", UID_START, (1, 1), feet),
+        entity_definition("Bat", UID_BAT, (1, 1), (0.5, 0.5),
+                          [field_definition("speed", "Float", "F_Float", UID_SPEED),
+                           field_definition("path", "Array<Point>", "F_Point", UID_PATH, True)]),
+        entity_definition("Lever", UID_LEVER, (1, 1), feet),
+        entity_definition("Door", UID_DOOR, (1, 2), feet,
+                          [field_definition("lever", "EntityRef", "F_EntityRef", UID_TARGET),
+                           field_definition("locked", "Bool", "F_Bool", UID_LOCKED)]),
+        entity_definition("Chest", UID_CHEST, (1, 1), feet,
+                          [field_definition("loot", "LocalEnum.Item", "F_Enum(%d)" % UID_ITEM, UID_LOOT),
+                           field_definition("icon", "Tile", "F_Tile", UID_ICON),
+                           field_definition("gold", "Int", "F_Int", UID_GOLD),
+                           field_definition("tint", "Color", "F_Color", UID_TINT)]),
+    ]
     definitions = [
         layer_definition("Entities", "Entities", UID_ENTITIES, None),
         layer_definition("Decor", "Tiles", UID_DECOR, UID_TILESET),
@@ -191,12 +279,12 @@ def project():
         layer_definition("Background", "Tiles", UID_BACKGROUND, UID_TILESET),
     ]
     return {"__header__": {"fileType": "LDtk Project JSON", "app": "LDtk", "appVersion": "1.5.3"},
-            "iid": iid(0), "jsonVersion": "1.5.3", "appBuildId": 473703, "nextUid": 9,
+            "iid": iid(0), "jsonVersion": "1.5.3", "appBuildId": 473703, "nextUid": 22,
             "identifierStyle": "Capitalize", "toc": [], "worldLayout": "Free", "worldGridWidth": 256,
             "worldGridHeight": 256, "defaultLevelWidth": WIDTH * TILE, "defaultLevelHeight": HEIGHT * TILE,
             "defaultPivotX": 0, "defaultPivotY": 0, "defaultGridSize": TILE, "bgColor": "#1E1E28",
             "externalLevels": False, "exportTiled": False, "simplifiedExport": False, "flags": [],
-            "defs": {"layers": definitions, "entities": [entity], "tilesets": [tileset], "enums": [enum],
+            "defs": {"layers": definitions, "entities": things, "tilesets": [tileset], "enums": [collision, item],
                      "externalEnums": [], "levelFields": []},
             "levels": [level], "worlds": [], "dummyWorldIid": iid(1)}
 
