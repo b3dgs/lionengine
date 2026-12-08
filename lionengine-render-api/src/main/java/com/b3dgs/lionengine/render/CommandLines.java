@@ -30,17 +30,17 @@ import java.util.Arrays;
  */
 final class CommandLines
 {
-    /** Initial number of slots. */
-    private static final int SLOTS = 4;
+    /** Initial number of tables held. */
+    private static final int INITIAL = 4;
 
     /** Slot of each entry plus one, {@code 0} for an entry drawn as a quad. */
     private int[] slots = new int[0];
     /** Line tables by slot. */
-    private LineTable[] tables = new LineTable[SLOTS];
+    private LineTable[] tables = new LineTable[INITIAL];
     /** Widths in pixels by slot. */
-    private int[] widths = new int[SLOTS];
+    private int[] widths = new int[INITIAL];
     /** Wrap modes by slot. */
-    private WrapMode[] wraps = new WrapMode[SLOTS];
+    private WrapMode[] wraps = new WrapMode[INITIAL];
     /** Number of slots taken since the last clear. */
     private int count;
 

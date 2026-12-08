@@ -906,7 +906,8 @@ final class CommandBufferTest
         buffer.read(1, read);
         assertEquals(7, read.getLineWidth());
 
-        assertThrows(IllegalArgumentException.class, () -> new CommandBuffer(WIDTH, HEIGHT, 1).lines(null, 8, null));
+        final CommandBuffer empty = new CommandBuffer(WIDTH, HEIGHT, 1);
+        assertThrows(IllegalArgumentException.class, () -> empty.lines(null, 8, null));
 
         buffer.clear();
         buffer.add(4, 0, 0, 8, 4);
