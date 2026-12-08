@@ -22,7 +22,7 @@
  * a moving plank over a pit, a lift and a crate use the platform, solid and pushable collision roles of the engine
  * (ADR-0210). In an optional stretch the fox meets rigid bodies of the dynamics module, read from definition files the
  * level places: a column of light crates it knocks over into a pit, and a tall post that topples across the next pit,
- * a bridge to cross on (REQ-DYN-005, ADR-0264). The menu, the display and the sounds share the helpers of the showcase
+ * a bridge to cross on (REQ-DYN-005, ADR-0265). The menu, the display and the sounds share the helpers of the showcase
  * (ADR-0132, ADR-0133).
  */
 package com.b3dgs.lionengine.showcase.meadow;

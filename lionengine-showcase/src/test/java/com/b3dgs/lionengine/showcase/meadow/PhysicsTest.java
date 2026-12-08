@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Tests of the rigid bodies of the level, created from their definition files: the column of light crates the fox
  * knocks over and pushes into a pit, and the post it wakes, which topples across the next pit, a bridge the fox
- * crosses on (REQ-DYN-005, REQ-DOC-001, ADR-0264).
+ * crosses on (REQ-DYN-005, REQ-DOC-001, ADR-0265).
  */
 final class PhysicsTest
 {
