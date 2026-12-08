@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 /**
  * Steers objects: each behavior gives the change of velocity it wants, the weighted sum is applied as an acceleration
  * limited by the {@link Steerer}, and the velocity is written into the {@link Movable} (REQ-STD-019, REQ-STD-020,
- * ADR-0230, ADR-0255, ADR-0262).
+ * REQ-STD-021, ADR-0230, ADR-0255, ADR-0262, ADR-0279).
  *
  * <p>
  * A game system of the decision band (slots 1000 to 2000, ADR-0034), before {@link MovementSystem}, owns one steering
@@ -41,7 +41,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * {@link #evade(double, double, double, double, double, double, double)},
  * {@link #wander(double, double, double, RandomSource, double)},
  * {@link #follow(double[], int, double, double, double)}, {@link #separate(TraitReader, double, double)},
- * {@link #align(TraitReader, TraitReader, double, double)}, {@link #cohere(TraitReader, double, double)},
+ * {@link #align(TraitReader, TraitReader, double, double)}, {@link #cohere(TraitReader, double, double)}, their forms
+ * that read a {@link NeighbourGrid} ({@link #separate(NeighbourGrid, double, double)},
+ * {@link #align(NeighbourGrid, TraitReader, double, double)}, {@link #cohere(NeighbourGrid, double, double)}),
  * {@link #avoid(RayCaster, ShapeQuery, CollisionSystem, int, double, double, double)};</li>
  * <li>calls {@link #apply()}: the weighted sum {@code ΣΔv} is turned into the acceleration {@code ΣΔv / step}, its
  * length limited to the maximum acceleration of the steerer, and the velocity becomes {@code v + a * step}, written
@@ -69,7 +71,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <li>separation from the neighbours, the objects of a query of the flock other than the steered one within a radius,
  * walked in the query order: {@code Δv = s * w}, {@code w} the sum of the unit vectors away from each neighbour scaled
  * by {@code 1 - d / radius}, its length limited to {@code 1}; alignment: {@code Δv = mean(v_j) - v}; cohesion: seek
- * the mean position of the neighbours; nothing without a neighbour (a flock of {@code n} costs {@code n²});</li>
+ * the mean position of the neighbours; nothing without a neighbour (a flock of {@code n} costs {@code n²}; their
+ * forms that read a {@link NeighbourGrid} built from the query give the same results, equal ({@code ==}), and cost
+ * only the objects of the cells around the steered one);</li>
  * <li>obstacle avoidance: a ray from the edge of the box of the object along its heading, of length
  * {@code max(minimum, |v| * time)}, cast against solid shapes and the objects of a collision system; at the nearest
  * hit at the fraction {@code f} with the normal {@code n}, {@code Δv = s * (1 - f) * n}; nothing when nothing is hit
@@ -110,6 +114,8 @@ public final class Steering
     private static final String NAME_PREDICTION = "Maximum prediction time";
     /** Half of a size. */
     private static final double HALF = 0.5;
+    /** Message of velocities that do not read the query of the positions. */
+    private static final String MESSAGE_VELOCITIES = "Velocities must read the query of the positions";
     /** Ulps of the coordinates of the object added around its box before the start of the ray of the avoidance. */
     private static final double MARGIN_ULPS = 4.0;
 
@@ -131,6 +137,12 @@ public final class Steering
     private double sumX;
     /** Vertical component of the weighted sum of the changes of velocity, in meters per second. */
     private double sumY;
+    /** Horizontal sum over the neighbours of the behavior in progress. */
+    private double totalX;
+    /** Vertical sum over the neighbours of the behavior in progress. */
+    private double totalY;
+    /** Number of neighbours of the behavior in progress. */
+    private int neighbours;
     /** Horizontal component of the unit vector of the last angle given to {@link #setDirection(double)}. */
     private double directionX;
     /** Vertical component of the unit vector of the last angle given to {@link #setDirection(double)}. */
@@ -450,32 +462,51 @@ public final class Steering
         checkPositive(radius, NAME_RADIUS);
         checkPositive(weight, NAME_WEIGHT);
         final double speed = getSpeed();
-        final double x = transformable.getX();
-        final double y = transformable.getY();
         final double square = radius * radius;
-        double awayX = 0.0;
-        double awayY = 0.0;
+        clearNeighbours();
         final int count = flock.getQuery().getCount();
         for (int i = 0; i < count; i++)
         {
             final Transformable other = flock.get(i);
-            final double dx = x - other.getX();
-            final double dy = y - other.getY();
-            final double squared = dx * dx + dy * dy;
-            if (other != transformable && squared > 0.0 && squared < square)
-            {
-                final double distance = Math.sqrt(squared);
-                final double scale = (1.0 - distance / radius) / distance;
-                awayX += dx * scale;
-                awayY += dy * scale;
-            }
+            addAway(other, other.getX(), other.getY(), radius, square);
         }
-        final double length = Math.sqrt(awayX * awayX + awayY * awayY);
-        if (length > 0.0)
+        addSeparation(speed, weight);
+    }
+
+    /**
+     * Separates the object from its neighbours read in a neighbour grid: the result of
+     * {@link #separate(TraitReader, double, double)} over the query of the last build of the grid, equal
+     * ({@code ==}), the cost being the objects of the cells read.
+     *
+     * <p>
+     * The objects of the cells that overlap the box of the radius around the object are walked in the order of the
+     * query, at the positions copied by the build; the others are farther than the radius. The result is that over the
+     * whole query as long as no position changed since the build.
+     * </p>
+     *
+     * @param grid The grid of the flock, built, not {@code null}; the steered object in it or not.
+     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
+     * @param weight The weight of the change, positive or zero.
+     * @throws IllegalArgumentException If the grid is {@code null}, or the radius or the weight is negative or not
+     *             finite; nothing changes then.
+     * @throws IllegalStateException If the steering is not started, the maximum speed of the object is infinite or
+     *             the grid was never built.
+     */
+    public void separate(NeighbourGrid grid, double radius, double weight)
+    {
+        checkGrid(grid);
+        checkPositive(radius, NAME_RADIUS);
+        checkPositive(weight, NAME_WEIGHT);
+        final double speed = getSpeed();
+        grid.checkBuilt();
+        final double square = radius * radius;
+        clearNeighbours();
+        grid.select(transformable.getX(), transformable.getY(), radius);
+        for (int i = grid.next(); i != NeighbourGrid.NONE; i = grid.next())
         {
-            final double factor = speed / Math.max(length, 1.0);
-            add(awayX * factor, awayY * factor, weight);
+            addAway(grid.get(i), grid.getX(i), grid.getY(i), radius, square);
         }
+        addSeparation(speed, weight);
     }
 
     /**
@@ -505,32 +536,74 @@ public final class Steering
         checkFlock(positions);
         if (velocities == null || velocities.getQuery() != positions.getQuery())
         {
-            throw new IllegalArgumentException("Velocities must read the query of the positions");
+            throw new IllegalArgumentException(MESSAGE_VELOCITIES);
         }
         checkPositive(radius, NAME_RADIUS);
         checkPositive(weight, NAME_WEIGHT);
         checkSpeed();
         final double square = radius * radius;
-        double sumVelocityX = 0.0;
-        double sumVelocityY = 0.0;
-        int neighbours = 0;
+        clearNeighbours();
         final int count = positions.getQuery().getCount();
         for (int i = 0; i < count; i++)
         {
-            if (isNeighbour(positions.get(i), square))
+            final Transformable other = positions.get(i);
+            if (isNeighbour(other, other.getX(), other.getY(), square))
             {
-                final Movable other = velocities.get(i);
-                sumVelocityX += other.getVelocityX();
-                sumVelocityY += other.getVelocityY();
-                neighbours++;
+                addVelocity(velocities.get(i));
             }
         }
-        if (neighbours > 0)
+        addAlignment(weight);
+    }
+
+    /**
+     * Aligns the velocity of the object with that of its neighbours read in a neighbour grid: the result of
+     * {@link #align(TraitReader, TraitReader, double, double)} over the query of the last build of the grid, equal
+     * ({@code ==}), the cost being the objects of the cells read.
+     *
+     * <p>
+     * The objects of the cells that overlap the box of the radius around the object are walked in the order of the
+     * query, at the positions copied by the build; the others are farther than the radius. The velocity of a
+     * neighbour is read by the reader at its position in the query, as it is at the call. The result is that over the
+     * whole query as long as no position changed since the build.
+     * </p>
+     *
+     * @param grid The grid of the flock, built, not {@code null}; the steered object in it or not.
+     * @param velocities The velocities of the flock, a reader of the query of the last build of the grid, not
+     *            {@code null}.
+     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
+     * @param weight The weight of the change, positive or zero.
+     * @throws IllegalArgumentException If the grid or the velocities are {@code null}, the velocities do not read the
+     *             query of the last build, or the radius or the weight is negative or not finite; nothing changes
+     *             then.
+     * @throws IllegalStateException If the steering is not started, the maximum speed of the object is infinite or
+     *             the grid was never built.
+     */
+    public void align(NeighbourGrid grid, TraitReader<Movable> velocities, double radius, double weight)
+    {
+        checkGrid(grid);
+        if (velocities == null)
         {
-            add(sumVelocityX / neighbours - movable.getVelocityX(),
-                sumVelocityY / neighbours - movable.getVelocityY(),
-                weight);
+            throw new IllegalArgumentException(MESSAGE_VELOCITIES);
         }
+        checkPositive(radius, NAME_RADIUS);
+        checkPositive(weight, NAME_WEIGHT);
+        checkSpeed();
+        grid.checkBuilt();
+        if (velocities.getQuery() != grid.getQuery())
+        {
+            throw new IllegalArgumentException(MESSAGE_VELOCITIES);
+        }
+        final double square = radius * radius;
+        clearNeighbours();
+        grid.select(transformable.getX(), transformable.getY(), radius);
+        for (int i = grid.next(); i != NeighbourGrid.NONE; i = grid.next())
+        {
+            if (isNeighbour(grid.get(i), grid.getX(i), grid.getY(i), square))
+            {
+                addVelocity(velocities.get(i));
+            }
+        }
+        addAlignment(weight);
     }
 
     /**
@@ -557,24 +630,50 @@ public final class Steering
         checkPositive(weight, NAME_WEIGHT);
         final double speed = getSpeed();
         final double square = radius * radius;
-        double totalX = 0.0;
-        double totalY = 0.0;
-        int neighbours = 0;
+        clearNeighbours();
         final int count = flock.getQuery().getCount();
         for (int i = 0; i < count; i++)
         {
             final Transformable other = flock.get(i);
-            if (isNeighbour(other, square))
-            {
-                totalX += other.getX();
-                totalY += other.getY();
-                neighbours++;
-            }
+            addPosition(other, other.getX(), other.getY(), square);
         }
-        if (neighbours > 0)
+        addCohesion(speed, weight);
+    }
+
+    /**
+     * Keeps the object with its neighbours read in a neighbour grid: the result of
+     * {@link #cohere(TraitReader, double, double)} over the query of the last build of the grid, equal ({@code ==}),
+     * the cost being the objects of the cells read.
+     *
+     * <p>
+     * The objects of the cells that overlap the box of the radius around the object are walked in the order of the
+     * query, at the positions copied by the build; the others are farther than the radius. The result is that over the
+     * whole query as long as no position changed since the build.
+     * </p>
+     *
+     * @param grid The grid of the flock, built, not {@code null}; the steered object in it or not.
+     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
+     * @param weight The weight of the change, positive or zero.
+     * @throws IllegalArgumentException If the grid is {@code null}, or the radius or the weight is negative or not
+     *             finite; nothing changes then.
+     * @throws IllegalStateException If the steering is not started, the maximum speed of the object is infinite or
+     *             the grid was never built.
+     */
+    public void cohere(NeighbourGrid grid, double radius, double weight)
+    {
+        checkGrid(grid);
+        checkPositive(radius, NAME_RADIUS);
+        checkPositive(weight, NAME_WEIGHT);
+        final double speed = getSpeed();
+        grid.checkBuilt();
+        final double square = radius * radius;
+        clearNeighbours();
+        grid.select(transformable.getX(), transformable.getY(), radius);
+        for (int i = grid.next(); i != NeighbourGrid.NONE; i = grid.next())
         {
-            addSeek(totalX / neighbours, totalY / neighbours, speed, weight);
+            addPosition(grid.get(i), grid.getX(i), grid.getY(i), square);
         }
+        addCohesion(speed, weight);
     }
 
     /**
@@ -819,18 +918,142 @@ public final class Steering
     }
 
     /**
+     * Checks a neighbour grid.
+     *
+     * @param grid The grid.
+     * @throws IllegalArgumentException If the grid is {@code null}.
+     */
+    private static void checkGrid(NeighbourGrid grid)
+    {
+        if (grid == null)
+        {
+            throw new IllegalArgumentException("Neighbour grid must not be null");
+        }
+    }
+
+    /**
      * Tells if an object is a neighbour: not the steered one, its squared distance to the object under a squared
      * radius.
      *
      * @param other The transformable of the object.
+     * @param otherX The horizontal position of the object, in meters.
+     * @param otherY The vertical position of the object, in meters.
      * @param square The squared radius, in square meters.
      * @return {@code true} if the object is a neighbour.
      */
-    private boolean isNeighbour(Transformable other, double square)
+    private boolean isNeighbour(Transformable other, double otherX, double otherY, double square)
     {
-        final double dx = other.getX() - transformable.getX();
-        final double dy = other.getY() - transformable.getY();
+        final double dx = otherX - transformable.getX();
+        final double dy = otherY - transformable.getY();
         return other != transformable && dx * dx + dy * dy < square;
+    }
+
+    /**
+     * Clears the sums and the count of the neighbours.
+     */
+    private void clearNeighbours()
+    {
+        totalX = 0.0;
+        totalY = 0.0;
+        neighbours = 0;
+    }
+
+    /**
+     * Adds the unit vector away from an object scaled by {@code 1 - d / radius} to the sums, if it is a neighbour at
+     * a distance {@code d > 0}.
+     *
+     * @param other The transformable of the object.
+     * @param otherX The horizontal position of the object, in meters.
+     * @param otherY The vertical position of the object, in meters.
+     * @param radius The radius, in meters.
+     * @param square The squared radius, in square meters.
+     */
+    private void addAway(Transformable other, double otherX, double otherY, double radius, double square)
+    {
+        final double dx = transformable.getX() - otherX;
+        final double dy = transformable.getY() - otherY;
+        final double squared = dx * dx + dy * dy;
+        if (other != transformable && squared > 0.0 && squared < square)
+        {
+            final double distance = Math.sqrt(squared);
+            final double scale = (1.0 - distance / radius) / distance;
+            totalX += dx * scale;
+            totalY += dy * scale;
+        }
+    }
+
+    /**
+     * Adds the change of the separation from the sums: {@code s * w}, {@code w} limited to a length of {@code 1};
+     * nothing when {@code w} is zero.
+     *
+     * @param speed The maximum speed, in meters per second.
+     * @param weight The weight.
+     */
+    private void addSeparation(double speed, double weight)
+    {
+        final double length = Math.sqrt(totalX * totalX + totalY * totalY);
+        if (length > 0.0)
+        {
+            final double factor = speed / Math.max(length, 1.0);
+            add(totalX * factor, totalY * factor, weight);
+        }
+    }
+
+    /**
+     * Adds the velocity of a neighbour to the sums.
+     *
+     * @param other The movable of the neighbour.
+     */
+    private void addVelocity(Movable other)
+    {
+        totalX += other.getVelocityX();
+        totalY += other.getVelocityY();
+        neighbours++;
+    }
+
+    /**
+     * Adds the change of the alignment from the sums: {@code mean(v_j) - v}; nothing without a neighbour.
+     *
+     * @param weight The weight.
+     */
+    private void addAlignment(double weight)
+    {
+        if (neighbours > 0)
+        {
+            add(totalX / neighbours - movable.getVelocityX(), totalY / neighbours - movable.getVelocityY(), weight);
+        }
+    }
+
+    /**
+     * Adds the position of an object to the sums, if it is a neighbour.
+     *
+     * @param other The transformable of the object.
+     * @param otherX The horizontal position of the object, in meters.
+     * @param otherY The vertical position of the object, in meters.
+     * @param square The squared radius, in square meters.
+     */
+    private void addPosition(Transformable other, double otherX, double otherY, double square)
+    {
+        if (isNeighbour(other, otherX, otherY, square))
+        {
+            totalX += otherX;
+            totalY += otherY;
+            neighbours++;
+        }
+    }
+
+    /**
+     * Adds the change of the cohesion from the sums: the seek of the mean position; nothing without a neighbour.
+     *
+     * @param speed The maximum speed, in meters per second.
+     * @param weight The weight.
+     */
+    private void addCohesion(double speed, double weight)
+    {
+        if (neighbours > 0)
+        {
+            addSeek(totalX / neighbours, totalY / neighbours, speed, weight);
+        }
     }
 
     /**

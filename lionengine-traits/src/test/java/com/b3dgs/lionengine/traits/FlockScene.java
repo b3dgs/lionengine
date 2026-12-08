@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.ecs.World;
 /**
  * A room crossed by a flock for the flock tests: the flock steered by {@link FlockSystem} before
  * {@link MovementSystem}, the walls as solid shapes, the pillars as objects of {@link CollisionSystem}
- * (REQ-STD-020, ADR-0262).
+ * (REQ-STD-020, REQ-STD-021, ADR-0262, ADR-0279).
  */
 final class FlockScene
 {
@@ -48,12 +48,24 @@ final class FlockScene
     private final Query flock;
 
     /**
-     * Creates the world, its storages and systems.
+     * Creates the world, its storages and systems, the flock walking the whole query.
      *
      * @param world The world.
      * @param walls The walls.
      */
     FlockScene(World world, FlockWalls walls)
+    {
+        this(world, walls, null);
+    }
+
+    /**
+     * Creates the world, its storages and systems.
+     *
+     * @param world The world.
+     * @param walls The walls.
+     * @param grid The neighbour grid the flock reads, {@code null} to walk the whole query.
+     */
+    FlockScene(World world, FlockWalls walls, NeighbourGrid grid)
     {
         this.world = world;
         transformables = world.register(Transformable.TYPE);
@@ -66,7 +78,8 @@ final class FlockScene
                                                    movables.createReader(flock),
                                                    steerers.createReader(flock),
                                                    walls,
-                                                   collision);
+                                                   collision,
+                                                   grid);
         world.addSystem(system, FlockSystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
         world.addSystem(collision, CollisionSystem.SLOT);

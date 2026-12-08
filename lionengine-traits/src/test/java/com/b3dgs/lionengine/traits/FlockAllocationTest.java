@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.ecs.World;
 /**
  * Allocation measure of the flocking and the avoidance: 200 objects that separate, align, keep together, avoid the
  * walls and the pillars and fly, in a world with the movement and the collision, allocate nothing once the buffer of
- * the caster fits (REQ-STD-020, REQ-PERF-001, ADR-0030, ADR-0262).
+ * the caster fits, over the whole query or through a {@link NeighbourGrid} (REQ-STD-020, REQ-STD-021, REQ-PERF-001,
+ * ADR-0030, ADR-0262, ADR-0279).
  */
 final class FlockAllocationTest
 {
@@ -52,8 +53,28 @@ final class FlockAllocationTest
     @Test
     void testFlockAllocatesNothing()
     {
+        assertAllocatesNothing(null);
+    }
+
+    /**
+     * Steady steps of 200 objects with every behavior of the flock, the neighbours read through a grid built each
+     * step, allocate nothing, measured by {@link AllocationMeasure}.
+     */
+    @Test
+    void testFlockWithGridAllocatesNothing()
+    {
+        assertAllocatesNothing(new NeighbourGrid(0.0, 0.0, 40.0, 20.0, FlockSystem.NEIGHBOUR_RADIUS, OBJECTS));
+    }
+
+    /**
+     * Steps 200 objects in a room with pillars and checks that the steady steps allocate nothing.
+     *
+     * @param grid The neighbour grid, {@code null} to walk the whole query.
+     */
+    private static void assertAllocatesNothing(NeighbourGrid grid)
+    {
         final World world = new World();
-        final FlockScene scene = new FlockScene(world, FlockWalls.room(40.0, 20.0));
+        final FlockScene scene = new FlockScene(world, FlockWalls.room(40.0, 20.0), grid);
         for (int x = 0; x < 4; x++)
         {
             for (int y = 0; y < 3; y++)
