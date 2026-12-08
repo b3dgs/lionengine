@@ -1,28 +1,32 @@
 # .github/workflows/claude-packet.yml
 # Usage (from the GitHub mobile app):
 #   1. Create an issue titled "[packet] ..." with the final packet as body.
-#   2. Comment "@claude plan"  -> Claude posts the list of files to change (nothing is modified).
-#   3. Read it, then comment "@claude apply 1B 2A 3ok" -> Claude edits, runs the check, opens a PR.
-#      Decisions can be given in the comment: decision number then letter (1B), or number then "ok" (3ok)
-#      to accept the packet's recommendation. They fill the "Taken" column; any decision not stated stays a proposal.
-# Requires the repository secret CLAUDE_CODE_OAUTH_TOKEN (generated with `claude setup-token`) and the Claude GitHub app / action setup.
+#   2. Add the label "claude-plan" -> Claude posts the list of files to change (nothing is modified).
+#   3. Read it, comment the decisions (for example "1B 2A 3ok"), then add the label "claude-apply" -> Claude edits,
+#      runs the check, opens a PR. Decisions: decision number then letter (1B), or number then "ok" (3ok) to accept
+#      the packet's recommendation. They are read from the latest comment of an allowed login on the issue and fill
+#      the "Taken" column; any decision not stated stays a proposal.
+#   The label is removed at the end of the run, so that adding it again starts a new run.
+# Started by a label, not by a comment (ADR-0270): the comment event cannot be filtered before the workflow starts, so
+# every comment of the repository (the Sonar bot's on each pull request included) started a run that was then skipped.
+# The label event of issues fires only when a label is added to an issue, never for a pull request.
+# Requires the repository secret CLAUDE_CODE_OAUTH_TOKEN (generated with `claude setup-token`), the Claude GitHub app /
+# action setup, and the two labels "claude-plan" and "claude-apply".
 
 name: Decision packet
 
 on:
-  issue_comment:
-    types: [created]
+  issues:
+    types: [labeled]
 
 jobs:
   packet:
-    # Only allowed logins can comment (and only on issues authored by an allowed login), on issues (not PRs).
-    # Edit the two allow-lists in the fromJSON lines below to add or remove logins.
+    # Only allowed logins can add the label (and only on issues authored by an allowed login).
+    # Edit the allow-lists in the fromJSON lines below and in the step "Read the decisions" to add or remove logins.
     if: >
-      !github.event.issue.pull_request &&
-      contains(fromJSON('["b3dgs", "DjThunder"]'), github.event.comment.user.login) &&
+      contains(fromJSON('["b3dgs", "DjThunder"]'), github.event.sender.login) &&
       contains(fromJSON('["b3dgs", "DjThunder"]'), github.event.issue.user.login) &&
-      (startsWith(github.event.comment.body, '@claude plan') ||
-       startsWith(github.event.comment.body, '@claude apply'))
+      (github.event.label.name == 'claude-plan' || github.event.label.name == 'claude-apply')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -35,8 +39,34 @@ jobs:
         with:
           fetch-depth: 1
 
+      # The latest comment of an allowed login on the issue holds the decisions, if any (empty otherwise). Its text is
+      # never run: it goes to the step output, then to the prompt.
+      - name: Read the decisions
+        id: decisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          body=""
+          page=1
+          while :; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100&page=$page" --jq 'length')
+            [ "$count" -gt 0 ] || break
+            last=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100&page=$page" \
+              --jq '[.[] | select(.user.login == "b3dgs" or .user.login == "DjThunder")] | last | .body // empty')
+            [ -z "$last" ] || body="$last"
+            [ "$count" -eq 100 ] || break
+            page=$((page + 1))
+          done
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "comment<<$delimiter"
+            echo "$body"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Plan (read-only)
-        if: startsWith(github.event.comment.body, '@claude plan')
+        if: github.event.label.name == 'claude-plan'
         uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1.0.289
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -45,7 +75,7 @@ jobs:
 
             ${{ github.event.issue.body }}
 
-            Owner comment: ${{ github.event.comment.body }}
+            Latest owner comment on the issue: ${{ steps.decisions.outputs.comment }}
 
             Decisions given by the owner in this comment (format: decision number then option letter, e.g. 1B,
             or number then "ok", e.g. 3ok, meaning the option marked in the "Reco" column) fill the "Taken"
@@ -61,7 +91,7 @@ jobs:
             --allowedTools "Read,Glob,Grep,Bash(gh issue comment:*)"
 
       - name: Prepare work branch
-        if: startsWith(github.event.comment.body, '@claude apply')
+        if: github.event.label.name == 'claude-apply'
         run: |
           branch="packet/issue-${{ github.event.issue.number }}"
           if git fetch --depth=1 origin "$branch" 2>/dev/null; then
@@ -72,7 +102,7 @@ jobs:
           fi
 
       - name: Apply (edit, check, open PR)
-        if: startsWith(github.event.comment.body, '@claude apply')
+        if: github.event.label.name == 'claude-apply'
         uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1.0.289
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -87,7 +117,7 @@ jobs:
 
             ${{ github.event.issue.body }}
 
-            Owner comment with this approval: ${{ github.event.comment.body }}
+            Latest owner comment on the issue, with this approval: ${{ steps.decisions.outputs.comment }}
 
             Decisions given by the owner in this comment (format: decision number then option letter, e.g. 1B,
             or number then "ok", e.g. 3ok, meaning the option marked in the "Reco" column) fill the "Taken"
@@ -110,3 +140,12 @@ jobs:
           claude_args: >-
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin packet/*),Bash(python3 -I scripts/generate-docs.py),Bash(python3 -I scripts/check-docs.py),Bash(gh pr create:*),Bash(gh issue comment:*)"
+
+      # Removed whatever the result, so that adding the label again starts a new run.
+      - name: Remove the label
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          LABEL: ${{ github.event.label.name }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels/$LABEL" || echo "::warning::Label $LABEL not removed."
