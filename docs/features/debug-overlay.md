@@ -79,6 +79,6 @@ phase: 5–6
 modules: `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`
 requirements: REQ-DEBUG-001 to REQ-DEBUG-004
 batches: 2
-done: 2 (2026-12-07, ADR-0215)
+done: 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215)
 remaining: none
 -->

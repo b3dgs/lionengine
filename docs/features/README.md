@@ -110,13 +110,13 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |
 | 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210), 6 (2026-12-07, ADR-0210) | none |
-| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | 6 | none |
+| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | 1 (2026-12-07, ADR-0224), 2 (2026-12-07, ADR-0227), 3 (2026-12-07, ADR-0233), 4 (2026-12-07, ADR-0239), 5 (2026-12-07, ADR-0257), 6 (2026-12-08, ADR-0266) | none |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | 4 | 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
-| 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 2 (2026-12-07, ADR-0215) | none |
-| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | 7 | none |
-| 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 10 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | none left, independent |
+| 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
+| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 7 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268) | none |
+| 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered) | 11 (documentation left by the review, added 2026-12-08), 12 (malformed-input tests of the decoders' internals, added 2026-12-08), independent |
 | 5–6 | [`game-ai.md`](game-ai.md) | 6 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255), 5 (2026-12-07, ADR-0262), 6 (2026-12-08, ADR-0265) | none |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248) | 4 (the line scroll is drawn by both renderers since the batches 2 and 3 of the perspective floor, ADR-0259 and ADR-0260) |
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1, 2, 4 | 3 (renderers), once the batches 2 and 3 of raster effects are merged |
