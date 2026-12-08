@@ -61,12 +61,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * the reset state of {@code Collidable}, its circles and the ray cast of the objects, the layer and mask rule both
  * ways, and the enter and exit events of two objects meeting at steps of 1/30, 1/60 and 1/120 s, exits before enters,
  * with an exit when an object is removed; the tile push-out on a floor, a wall and a ceiling with the grounded flag of
- * {@code Jumpable} at the same step durations, and the reset state of {@code Jumpable}; the {@code Jump} system on a
- * tile floor (the jump, the cut on an early release) and with the grounded flag set by the game (the coyote window and
- * the jump buffer, accepted just inside and refused just outside, no double jump) at the same step durations. Expected
- * values are the ones of the JVM tests of {@code lionengine-physics} and {@code lionengine-traits} (BoxTest,
- * BroadPhaseTest, CollidableTest, CollisionSystemTest, CollisionRayCastTest, TileCollisionTest, JumpableTest,
- * JumpSystemTest).
+ * {@code Jumpable} at the same step durations, the reset state of {@code Jumpable} and a walk over a hill of slopes;
+ * the {@code Jump} system on a tile floor (the jump, the cut on an early release) and with the grounded flag set by the
+ * game (the coyote window and the jump buffer, accepted just inside and refused just outside, no double jump) at the
+ * same step durations. Expected values are the ones of the JVM tests of {@code lionengine-physics} and
+ * {@code lionengine-traits} (BoxTest, BroadPhaseTest, CollidableTest, CollisionSystemTest, CollisionRayCastTest,
+ * TileCollisionTest, JumpableTest, JumpSystemTest, SlopeCollisionTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class PhysicsTest
@@ -583,6 +583,98 @@ public final class PhysicsTest
             assertTrue(jumpables.get(id).isGrounded());
         }
         assertTrue(collision.getPlatformQuery() != null);
+    }
+
+    /**
+     * A walker crosses a hill of slopes, up a slope of 45 degrees onto a plateau and down another one, grounded at
+     * every step and never stopped, its feet on the surface on the slopes; a falling object lands on a slope (ADR-0263,
+     * SlopeCollisionTest).
+     */
+    @Test
+    public void testSlopeCollision()
+    {
+        final World world = new World();
+        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+        final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        final CollisionSystem collision = new CollisionSystem(world,
+                                                              transformables,
+                                                              collidables,
+                                                              movables,
+                                                              jumpables,
+                                                              boxes(new Box(8.0, 0.5, 16.0, 1.0),
+                                                                    new Box(5.0, 1.5, 2.0, 1.0)));
+        final Slope rise = new Slope(3.5, 1.5, 1.0, 1.0, 0.0, 1.0);
+        final Slope fall = new Slope(6.5, 1.5, 1.0, 1.0, 1.0, 0.0);
+        collision.setSlopeQuery((area, results) ->
+        {
+            int count = 0;
+            for (final Slope slope : new Slope[]
+            {
+                rise, fall
+            })
+            {
+                if (slope.overlaps(area))
+                {
+                    if (count < results.length)
+                    {
+                        results[count].set(slope);
+                    }
+                    count++;
+                }
+            }
+            return count;
+        });
+        world.addSystem(collision, CollisionSystem.SLOT);
+        final double[][] starts =
+        {
+            {
+                1.5, 1.25, 2.0
+            },
+            {
+                3.5, 4.0, 0.0
+            }
+        };
+        final long[] ids = new long[starts.length];
+        for (int i = 0; i < starts.length; i++)
+        {
+            ids[i] = world.create();
+            final Transformable transformable = transformables.add(ids[i]);
+            transformable.setPosition(starts[i][0], starts[i][1]);
+            transformable.setPreviousPosition(starts[i][0], starts[i][1]);
+            movables.add(ids[i]).setVelocity(starts[i][2], 0.0);
+            gravities.add(ids[i]).setAcceleration(-9.81);
+            collidables.add(ids[i]).setSize(0.5, 0.5);
+            jumpables.add(ids[i]);
+        }
+        world.flush();
+        final Transformable walker = transformables.get(ids[0]);
+
+        boolean climbed = false;
+        for (int i = 0; i < 180; i++)
+        {
+            world.update(1.0 / 60.0);
+            assertTrue(jumpables.get(ids[0]).isGrounded());
+            assertEquals(2.0, movables.get(ids[0]).getVelocityX(), 0.0);
+            final double x = walker.getX();
+            if (x > 3.0 && x < 3.75)
+            {
+                assertEquals(rise.getSurfaceY(x), walker.getY() - 0.25, 1.0E-9);
+                climbed = true;
+            }
+        }
+
+        assertTrue(climbed);
+        assertEquals(7.5, walker.getX(), 1.0E-9);
+        assertEquals(1.25, walker.getY(), 1.0E-9);
+        assertEquals(1.75, transformables.get(ids[1]).getY(), 1.0E-9);
+        assertTrue(jumpables.get(ids[1]).isGrounded());
+        assertTrue(collision.getSlopeQuery() != null);
     }
 
     /**
