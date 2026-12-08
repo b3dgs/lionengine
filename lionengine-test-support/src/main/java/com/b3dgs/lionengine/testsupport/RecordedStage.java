@@ -27,8 +27,8 @@ import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Copy of one stage of a frame presented to the {@link RecordingBackend}: an effect or a lighting run between the
- * entries of two layers (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016).
+ * Copy of one stage of a frame presented to the {@link RecordingBackend}: an effect, a lighting or a line scroll run
+ * between the entries of two layers (ADR-0209, ADR-0256, REQ-FILTER-009, REQ-SPRITE-016, REQ-RASTER-002).
  *
  * <p>
  * Immutable.
@@ -36,10 +36,13 @@ import com.b3dgs.lionengine.render.Viewport;
  *
  * @param layer The layer after which the stage runs.
  * @param kind The kind of the stage (never {@code null}).
- * @param filter The filter of an effect, {@code null} for a lighting.
+ * @param filter The filter of an effect, {@code null} for another stage.
  * @param viewport The viewport the stage writes into (never {@code null}).
- * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect.
- * @param lights The lights of a lighting in the order added, empty for an effect (never {@code null}, unmodifiable).
+ * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for another stage.
+ * @param lights The lights of a lighting in the order added, empty for another stage (never {@code null},
+ *            unmodifiable).
+ * @param lineTable The copy of the line table of a line scroll as it was at the present, {@code null} for another
+ *            stage.
  * @since 11.0.0
  */
 public record RecordedStage(int layer,
@@ -47,8 +50,29 @@ public record RecordedStage(int layer,
                             OutputFilter filter,
                             Viewport viewport,
                             int ambient,
-                            List<RecordedLight> lights)
+                            List<RecordedLight> lights,
+                            RecordedLineTable lineTable)
 {
+    /**
+     * Creates the copy of an effect or of a lighting.
+     *
+     * @param layer The layer after which the stage runs.
+     * @param kind The kind of the stage (never {@code null}).
+     * @param filter The filter of an effect, {@code null} for a lighting.
+     * @param viewport The viewport the stage writes into (never {@code null}).
+     * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect.
+     * @param lights The lights of a lighting in the order added, empty for an effect (never {@code null}).
+     */
+    public RecordedStage(int layer,
+                         StageKind kind,
+                         OutputFilter filter,
+                         Viewport viewport,
+                         int ambient,
+                         List<RecordedLight> lights)
+    {
+        this(layer, kind, filter, viewport, ambient, lights, null);
+    }
+
     /**
      * Copies the stage running at a rank of a buffer.
      *
@@ -78,6 +102,7 @@ public record RecordedStage(int layer,
                                               holder.getViewportWidth(),
                                               holder.getViewportHeight()),
                                  holder.getAmbient(),
-                                 Collections.unmodifiableList(lights));
+                                 Collections.unmodifiableList(lights),
+                                 holder.getLineTable() == null ? null : RecordedLineTable.of(holder.getLineTable()));
     }
 }

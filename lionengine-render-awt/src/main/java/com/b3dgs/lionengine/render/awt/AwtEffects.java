@@ -157,8 +157,9 @@ final class AwtEffects
         {
             lighting.run(stage, image.getRaster(), normals.getImage());
         }
-        else
+        else if (stage.getKind() == StageKind.EFFECT)
         {
+            // A line scroll is not run yet: batch 2 of the perspective floor (ADR-0258).
             final CpuFilter filter = filters.getEffect(stage.getFilter());
             if (filter != null)
             {

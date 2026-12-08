@@ -162,7 +162,9 @@ final class AwtFrame
         {
             commands.read(rank, command);
             effects.runBefore(command.getLayer(), image);
-            final BufferedImage texture = textures.getImage(command.getTexture());
+            // An entry drawn through a line table is not drawn yet: batch 2 of the perspective floor (ADR-0258).
+            final BufferedImage texture = command.getLineTable() == null ? textures.getImage(command.getTexture())
+                                                                         : null;
             if (texture != null)
             {
                 if (command.getIndexMap() == CommandBuffer.NO_RASTER)

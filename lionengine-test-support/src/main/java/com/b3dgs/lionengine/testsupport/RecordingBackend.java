@@ -50,7 +50,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * keeps the default {@link RenderBackend#capture(com.b3dgs.lionengine.render.FrameSource, int[])}, which throws {@link
  * UnsupportedOperationException} (ADR-0199). Textures are kept with their pixels, so a test can check what was created,
  * prepared and released; so are the index maps and the line palettes of the rasters (ADR-0245), with the number of
- * updates of each line palette, and each recorded command gives the raster of its entry. The test chooses the output
+ * updates of each line palette, and each recorded command gives the raster of its entry. The line table of an entry
+ * and of a line scroll is copied as it is at the present, as a {@link RecordedLineTable} (ADR-0256). The test chooses
+ * the output
  * filters it implements; {@link OutputFilter#NONE} always is, and a registered custom filter is when it has a fragment
  * shader, as on a GPU backend (ADR-0064); its shaders are not read.
  * It keeps the values of the parameters of the standard CRT and of the registered custom filters, which a test reads

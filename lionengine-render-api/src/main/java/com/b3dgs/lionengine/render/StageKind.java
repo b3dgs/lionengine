@@ -32,5 +32,11 @@ public enum StageKind
      * A lighting, added by {@link CommandBuffer#lighting(int, int)} with its lights: the frame inside the viewport of
      * the stage multiplied by a light map of an ambient color and point lights (REQ-SPRITE-016).
      */
-    LIGHTING
+    LIGHTING,
+    /**
+     * A line scroll, added by {@link CommandBuffer#lineScroll(int, LineTable)}: each line of the frame inside the
+     * viewport of the stage replaced by a line of the frame drawn so far, walked by its row of a line table
+     * (ADR-0256, REQ-RASTER-002).
+     */
+    LINE_SCROLL
 }

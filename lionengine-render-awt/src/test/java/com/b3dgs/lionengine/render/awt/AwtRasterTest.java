@@ -28,7 +28,9 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.render.WrapMode;
 
 /**
  * Tests of {@link AwtRaster} beyond the raster contract: the rounding of its fast path, the same pixels from its fast
@@ -598,5 +600,29 @@ final class AwtRasterTest
 
         assertEquals(0x3F3F3F, pixels[5 * WIDTH + 5]);
         assertEquals(0x404040, pixels[5 * WIDTH + 6]);
+    }
+
+    /**
+     * Until the renderer draws them (ADR-0258), an entry given a line table and a line-scroll stage draw nothing: a
+     * frame with them, the entry over a normal-mapped one under a light, shows the pixels of the frame without them.
+     */
+    @Test
+    void testLineEntryAndLineScrollNotDrawnYet()
+    {
+        final int texture = textures.create(SIZE, SIZE, image(true));
+        final LineTable table = new LineTable(HEIGHT);
+        table.set(3, 5, 7 * LineTable.ONE, LineTable.ONE / 2);
+        background();
+        commands.add(texture, 0, 0, SIZE, SIZE).position(10.0F, 10.0F).normalMap(texture);
+        commands.lighting(0, 0x808080);
+        commands.light(12.0F, 12.0F, 20.0F, 0xFFFFFF, 1.0F);
+        final int[] without = draw();
+
+        commands.add(texture, 0, 0, SIZE, SIZE).position(9.0F, 9.0F).lines(table, 40, WrapMode.REPEAT);
+        commands.add(texture, 0, 0, SIZE, SIZE).position(30.0F, 20.0F).layer(1).lines(table, 20, WrapMode.CLAMP);
+        commands.lineScroll(0, table);
+        commands.lineScroll(1, table);
+
+        assertArrayEquals(without, draw());
     }
 }

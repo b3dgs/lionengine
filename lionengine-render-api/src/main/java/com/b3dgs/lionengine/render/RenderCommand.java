@@ -65,10 +65,14 @@ public final class RenderCommand
     BlendMode blend;
     /** The normal-map texture handle, {@link CommandBuffer#NO_NORMAL_MAP} for none. */
     int normalMap;
-    /** The index-map handle, {@link CommandBuffer#NO_RASTER} for none. */
-    int indexMap;
-    /** The line-palette handle, {@link CommandBuffer#NO_RASTER} for none. */
-    int linePalette;
+    /** Raster: the index-map handle in the high half, the line-palette handle in the low half. */
+    long raster;
+    /** Line table, {@code null} for an entry drawn as a quad. */
+    LineTable lineTable;
+    /** Width drawn through the line table, in pixels; read only with a line table. */
+    int lineWidth;
+    /** What a line shows beyond the source rectangle; read only with a line table. */
+    WrapMode lineWrap;
     /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportX;
     /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
@@ -264,7 +268,7 @@ public final class RenderCommand
      */
     public int getIndexMap()
     {
-        return indexMap;
+        return (int) (raster >>> Integer.SIZE);
     }
 
     /**
@@ -274,7 +278,37 @@ public final class RenderCommand
      */
     public int getLinePalette()
     {
-        return linePalette;
+        return (int) raster;
+    }
+
+    /**
+     * Returns the line table the entry is drawn through (ADR-0256, REQ-FLOOR-002).
+     *
+     * @return The table, {@code null} for an entry drawn as a quad.
+     */
+    public LineTable getLineTable()
+    {
+        return lineTable;
+    }
+
+    /**
+     * Returns the width an entry drawn through a line table covers.
+     *
+     * @return The width in pixels of the logical frame, {@code 0} for an entry drawn as a quad.
+     */
+    public int getLineWidth()
+    {
+        return lineTable == null ? 0 : lineWidth;
+    }
+
+    /**
+     * Returns what a line of an entry drawn through a line table shows beyond its source rectangle.
+     *
+     * @return The wrap mode, {@link WrapMode#REPEAT} for an entry drawn as a quad.
+     */
+    public WrapMode getLineWrap()
+    {
+        return lineTable == null ? WrapMode.REPEAT : lineWrap;
     }
 
     /**

@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.render.WrapMode;
 
 /**
  * Copy of one render command presented to the {@link RecordingBackend} (ADR-0045, ADR-0196, ADR-0209,
@@ -74,6 +75,12 @@ public final class RecordedCommand
     private final int linePalette;
     /** Viewport. */
     private final Viewport viewport;
+    /** Copy of the line table, {@code null} for an entry drawn as a quad. */
+    private final RecordedLineTable lineTable;
+    /** Width drawn through the line table. */
+    private final int lineWidth;
+    /** Wrap mode of the line table. */
+    private final WrapMode lineWrap;
 
     /**
      * Copies an entry of a buffer.
@@ -107,6 +114,9 @@ public final class RecordedCommand
                                 commands.getViewportY(entry),
                                 commands.getViewportWidth(entry),
                                 commands.getViewportHeight(entry));
+        lineTable = read.getLineTable() == null ? null : RecordedLineTable.of(read.getLineTable());
+        lineWidth = read.getLineWidth();
+        lineWrap = read.getLineWrap();
     }
 
     /**
@@ -297,6 +307,36 @@ public final class RecordedCommand
     public int getLinePalette()
     {
         return linePalette;
+    }
+
+    /**
+     * Returns the line table the entry is drawn through (ADR-0256, REQ-FLOOR-002).
+     *
+     * @return The copy of the table as it was at the present, {@code null} for an entry drawn as a quad.
+     */
+    public RecordedLineTable getLineTable()
+    {
+        return lineTable;
+    }
+
+    /**
+     * Returns the width an entry drawn through a line table covers.
+     *
+     * @return The width in pixels of the logical frame, {@code 0} for an entry drawn as a quad.
+     */
+    public int getLineWidth()
+    {
+        return lineWidth;
+    }
+
+    /**
+     * Returns what a line of an entry drawn through a line table shows beyond its source rectangle.
+     *
+     * @return The wrap mode, {@link WrapMode#REPEAT} for an entry drawn as a quad.
+     */
+    public WrapMode getLineWrap()
+    {
+        return lineWrap;
     }
 
     /**

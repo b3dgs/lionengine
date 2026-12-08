@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 29 areas stand (the table below): 21 *Available*, 7 *In progress*, 1 *Specified*, 0 *Planned*.
+Where the 29 areas stand (the table below): 21 *Available*, 8 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -45,7 +45,7 @@ Where the 29 areas stand (the table below): 21 *Available*, 7 *In progress*, 1 *
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Raster effects](#raster-effects) | In progress | 5–6 |
 | [Depth (2.5D)](#depth-25d) | In progress | 5–6 |
-| [Perspective floor](#perspective-floor) | Specified | 5–6 |
+| [Perspective floor](#perspective-floor) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | Available | after 5 |
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | In progress | 5–6 |
@@ -393,11 +393,11 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 - Two scenes show it, each in a window and in a window drawn with OpenGL: a corridor of pillars with a door at its end, walked by the camera on its own, whose width, camera height and field of view change with the keys while it runs (`DepthCorridorExample`, `DepthCorridorDesktop`, `DepthCorridorLwjgl`); and asteroids flying toward the player through a star field, dodged with the keys (`DepthFlightExample`, `DepthFlightDesktop`, `DepthFlightLwjgl`). Their images are drawn by a script, the same at each run.
 
 ## Perspective floor
-<!-- area-state: Specified | phase: 5–6 -->
+<!-- area-state: In progress | phase: 5–6 -->
 
 [`features/perspective-floor.md`](features/perspective-floor.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-240`, [ADR-0256](decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md)): 4 batches, none done.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-240`, [ADR-0256](decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md)): 4 batches, 1 done (the line table, its entry and its stage, the model and the layer, [ADR-0258](decisions/0258-perspective-floor-batch-1-the-line-table-its-entry-and-stage-the-model-and-the-layer.md)); the renderers draw a plane from batches 2 and 3.
 
 - An image drawn in perspective is shown as a floor that repeats forever: each of its rows is stretched and scrolled by its depth, narrow and slow far away, wide and fast near the view; upside down it is a ceiling of clouds, which may drift by itself (specified).
 - The game tunes it with a few independent values, how deep the view is and how fast the plane goes, and may change them while it runs (specified).

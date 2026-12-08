@@ -192,5 +192,5 @@ modules: `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`
 requirements: REQ-RASTER-001 to REQ-RASTER-005
 batches: 4
 done: 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248)
-remaining: 4, after the batches 1 to 3 of the perspective floor, which deliver the line scroll (ADR-0256, decision 12)
+remaining: 4, after the batches 2 and 3 of the perspective floor, which draw the line scroll (its contract came with their batch 1, ADR-0258)
 -->

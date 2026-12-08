@@ -28,6 +28,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.LineTable;
+import com.b3dgs.lionengine.render.RenderStage;
+import com.b3dgs.lionengine.render.StageKind;
 
 /**
  * Test {@link LineScroll}: the offsets and the source rows written by ranges of lines, the sine wave, the strips
@@ -674,5 +678,67 @@ final class LineScrollTest
         }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
+    }
+
+    /**
+     * Rendering adds one line-scroll stage after the layer given, whose table shows on each line its source row
+     * shifted by its offset: a start of minus the offset in whole pixels and a step of one pixel; an offset too large
+     * for a start is kept at the end of its range, and missing commands are refused.
+     */
+    @Test
+    void testRender()
+    {
+        final LineScroll scroll = new LineScroll(LINES);
+        final CommandBuffer commands = new CommandBuffer(64, LINES, 1);
+        final RenderStage stage = new RenderStage();
+        scroll.set(1, 3);
+        scroll.set(2, -5);
+        scroll.set(3, Integer.MAX_VALUE);
+        scroll.set(4, Integer.MIN_VALUE);
+        scroll.mirror(5, LINES, 5);
+
+        scroll.render(commands, 2);
+
+        assertEquals(1, commands.getStageCount());
+        commands.readStage(0, stage);
+        assertEquals(StageKind.LINE_SCROLL, stage.getKind());
+        assertEquals(2, stage.getLayer());
+        final LineTable table = stage.getLineTable();
+        assertEquals(LINES, table.getLineCount());
+        assertEquals(0, table.getStart(0));
+        assertEquals(-3 * LineTable.ONE, table.getStart(1));
+        assertEquals(5 * LineTable.ONE, table.getStart(2));
+        assertEquals(Integer.MIN_VALUE, table.getStart(3));
+        assertEquals(Integer.MAX_VALUE, table.getStart(4));
+        for (int line = 0; line < LINES; line++)
+        {
+            assertEquals(scroll.getRow(line), table.getSourceRow(line), "Row of line " + line);
+            assertEquals(LineTable.ONE, table.getStep(line), "Step of line " + line);
+        }
+        assertEquals(4, table.getSourceRow(5));
+        assertThrows(IllegalArgumentException.class, () -> scroll.render(null, 0));
+    }
+
+    /**
+     * Writing the tables and rendering them at each frame allocate nothing.
+     */
+    @Test
+    void testRenderAllocation()
+    {
+        final LineScroll scroll = new LineScroll(LINES);
+        final CommandBuffer commands = new CommandBuffer(64, LINES, 1);
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < 1000; i++)
+            {
+                commands.clear();
+                scroll.clear();
+                scroll.fill(0, LINES, i % 7);
+                scroll.render(commands, 0);
+            }
+        }, 1024L);
+
+        assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
     }
 }

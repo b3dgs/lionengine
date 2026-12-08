@@ -18,6 +18,9 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.LineTable;
+
 /**
  * Tables of a line scroll: for each line of the logical frame, a horizontal offset in whole pixels and the line it
  * shows (ADR-0245, REQ-RASTER-003).
@@ -42,6 +45,10 @@ import java.util.Arrays;
  * Lines are frame lines by default. After {@link #setCameraY(int)}, the lines given, source lines included, are world
  * lines, in pixels, Y down: each is placed at its line minus the camera line, the world line shown by line {@code 0}
  * of the frame. {@link #clear()} sets the camera line back to {@code 0}.
+ * </p>
+ *
+ * <p>
+ * {@link #render(CommandBuffer, int)} adds the line scroll of the tables to the commands of a frame.
  * </p>
  *
  * <p>
@@ -78,6 +85,8 @@ public final class LineScroll
     private final int[] offsets;
     /** Line shown by each line. */
     private final int[] rows;
+    /** Line table of the stage, written by {@link #render(CommandBuffer, int)}. */
+    private final LineTable table;
     /** World line shown by line {@code 0} of the frame. */
     private int cameraY;
     /** Whether a source row was written since the last clear. */
@@ -96,6 +105,7 @@ public final class LineScroll
         LineProgram.checkPositive(lines, "Lines");
         offsets = new int[lines];
         rows = new int[lines];
+        table = new LineTable(lines);
         clear();
     }
 
@@ -310,6 +320,30 @@ public final class LineScroll
         {
             write(line, 2L * axis - 1L - line);
         }
+    }
+
+    /**
+     * Adds the line scroll of the tables to the commands of a frame, run after the entries of a layer, inside the
+     * viewport of the next entries (ADR-0256, REQ-RASTER-002): writes the line table of the stage, each line showing
+     * its source row shifted by its offset in whole pixels, and gives it to
+     * {@link CommandBuffer#lineScroll(int, LineTable)}. The table belongs to this object and is written again by the
+     * next call: write the tables and render them once per frame.
+     *
+     * @param commands The render commands of the frame (never {@code null}), of a logical frame no higher than the
+     *            lines of these tables.
+     * @param layer The layer after which the line scroll runs.
+     * @throws IllegalArgumentException If the commands are {@code null}, or their logical frame has more lines than
+     *             these tables.
+     */
+    public void render(CommandBuffer commands, int layer)
+    {
+        ImageCache.checkNotNull(commands, "Commands");
+        for (int line = 0; line < offsets.length; line++)
+        {
+            final long start = -(long) offsets[line] * LineTable.ONE;
+            table.set(line, rows[line], Math.clamp(start, Integer.MIN_VALUE, Integer.MAX_VALUE), LineTable.ONE);
+        }
+        commands.lineScroll(layer, table);
     }
 
     /**

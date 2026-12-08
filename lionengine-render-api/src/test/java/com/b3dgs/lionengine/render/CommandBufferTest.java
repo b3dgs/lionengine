@@ -869,4 +869,139 @@ final class CommandBufferTest
         }
         return checksum;
     }
+
+    /**
+     * An entry is drawn as a quad by default; given a line table, it keeps the table, the width and the wrap mode,
+     * read through a {@link RenderCommand}, when the buffer grows too, and the next entries and the entries added
+     * after a clear have none. A setter without entry, a missing table or wrap mode and a width that is not positive
+     * are refused.
+     */
+    @Test
+    void testLines()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderCommand read = new RenderCommand();
+        final LineTable table = new LineTable(4);
+        assertThrows(IllegalStateException.class, () -> buffer.lines(table, 8, WrapMode.REPEAT));
+
+        buffer.add(1, 0, 0, 8, 4).position(3.0F, 5.0F).layer(2).lines(table, 40, WrapMode.CLAMP);
+        buffer.add(2, 0, 0, 8, 4);
+        buffer.add(3, 0, 0, 8, 4).lines(table, 7, WrapMode.REPEAT);
+
+        buffer.read(buffer.size() - 1, read);
+        assertSame(table, read.getLineTable());
+        assertEquals(40, read.getLineWidth());
+        assertEquals(WrapMode.CLAMP, read.getLineWrap());
+        assertEquals(1, read.getTexture());
+        buffer.read(0, read);
+        assertNull(read.getLineTable());
+        assertEquals(0, read.getLineWidth());
+        assertEquals(WrapMode.REPEAT, read.getLineWrap());
+        buffer.read(1, read);
+        assertSame(table, read.getLineTable());
+        assertEquals(7, read.getLineWidth());
+        assertThrows(IllegalArgumentException.class, () -> buffer.lines(null, 8, WrapMode.REPEAT));
+        assertThrows(IllegalArgumentException.class, () -> buffer.lines(table, 8, null));
+        assertThrows(IllegalArgumentException.class, () -> buffer.lines(table, 0, WrapMode.REPEAT));
+        buffer.read(1, read);
+        assertEquals(7, read.getLineWidth());
+
+        final CommandBuffer empty = new CommandBuffer(WIDTH, HEIGHT, 1);
+        assertThrows(IllegalArgumentException.class, () -> empty.lines(null, 8, null));
+
+        buffer.clear();
+        buffer.add(4, 0, 0, 8, 4);
+        buffer.add(5, 0, 0, 8, 4);
+        buffer.add(6, 0, 0, 8, 4).lines(table, 9, WrapMode.CLAMP).lines(table, 11, WrapMode.REPEAT);
+        buffer.read(0, read);
+        assertNull(read.getLineTable());
+        assertEquals(0, read.getLineWidth());
+        assertEquals(WrapMode.REPEAT, read.getLineWrap());
+        buffer.read(2, read);
+        assertEquals(11, read.getLineWidth());
+        assertEquals(WrapMode.REPEAT, read.getLineWrap());
+        buffer.read(1, read);
+        assertNull(read.getLineTable());
+        assertEquals(0, read.getLineWidth());
+    }
+
+    /**
+     * A line scroll is a stage of its kind, run after its layer in the order of the stages, with its table and the
+     * viewport of the next entries; the other stages have no table, and a missing table or one of fewer lines than
+     * the logical frame is refused.
+     */
+    @Test
+    void testLineScroll()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RenderStage stage = new RenderStage();
+        final LineTable table = new LineTable(HEIGHT);
+        final LineTable other = new LineTable(HEIGHT + 3);
+        final LineTable shorter = new LineTable(HEIGHT - 1);
+
+        buffer.lighting(5, 0x102030);
+        buffer.setViewport(new Viewport(4, 6, 20, 10));
+        buffer.lineScroll(3, table);
+        buffer.resetViewport();
+        buffer.lineScroll(1, other);
+        for (int i = 0; i < 6; i++)
+        {
+            buffer.lineScroll(7 + i, other);
+        }
+
+        assertEquals(9, buffer.getStageCount());
+        buffer.readStage(0, stage);
+        assertEquals(StageKind.LINE_SCROLL, stage.getKind());
+        assertEquals(1, stage.getLayer());
+        assertSame(other, stage.getLineTable());
+        assertEquals(WIDTH, stage.getViewportWidth());
+        buffer.readStage(1, stage);
+        assertEquals(StageKind.LINE_SCROLL, stage.getKind());
+        assertEquals(3, stage.getLayer());
+        assertSame(table, stage.getLineTable());
+        assertEquals(4, stage.getViewportX());
+        assertEquals(6, stage.getViewportY());
+        assertEquals(20, stage.getViewportWidth());
+        assertEquals(10, stage.getViewportHeight());
+        assertNull(stage.getFilter());
+        buffer.readStage(2, stage);
+        assertEquals(StageKind.LIGHTING, stage.getKind());
+        assertNull(stage.getLineTable());
+        assertThrows(IllegalArgumentException.class, () -> buffer.lineScroll(0, null));
+        assertThrows(IllegalArgumentException.class, () -> buffer.lineScroll(0, shorter));
+        assertEquals(9, buffer.getStageCount());
+
+        buffer.clear();
+        assertEquals(0, buffer.getStageCount());
+        buffer.lighting(0, 0x102030);
+        buffer.readStage(0, stage);
+        assertNull(stage.getLineTable(), "A stage added where a line scroll was has no table");
+    }
+
+    /**
+     * Giving a line table to the entries and adding a line scroll at each frame allocate nothing in steady state.
+     */
+    @Test
+    void testLinesAllocation()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 4);
+        final LineTable table = new LineTable(HEIGHT);
+        final RenderCommand read = new RenderCommand();
+        final RenderStage stage = new RenderStage();
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < 1000; i++)
+            {
+                buffer.clear();
+                buffer.add(1, 0, 0, 8, 4).lines(table, 64, WrapMode.REPEAT);
+                buffer.add(2, 0, 0, 8, 4);
+                buffer.lineScroll(0, table);
+                buffer.read(0, read);
+                buffer.readStage(0, stage);
+            }
+        }, 1024L);
+
+        assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
+    }
 }
