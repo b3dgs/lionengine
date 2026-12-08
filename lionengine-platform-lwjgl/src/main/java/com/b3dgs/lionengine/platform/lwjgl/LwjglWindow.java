@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -113,6 +114,8 @@ final class LwjglWindow
     private final Glfw glfw;
     /** Title and icon of the window. */
     private final LwjglAppearance appearance = new LwjglAppearance();
+    /** Cursor of the window. */
+    private final LwjglCursor cursor = new LwjglCursor();
     /** Monitor position and work area, in screen coordinates. */
     private final int[] area;
     /** Video mode of the primary monitor when the platform was created, its size in screen coordinates. */
@@ -202,14 +205,15 @@ final class LwjglWindow
     }
 
     /**
-     * Applies the title and the icon that changed, on the thread that runs the loop; nothing if the window is not
-     * open.
+     * Applies the title, the icon and the cursor visibility that changed, on the thread that runs the loop; nothing if
+     * the window is not open.
      */
     void applyAppearance()
     {
         if (handle != NONE)
         {
             appearance.apply(glfw, handle);
+            cursor.apply(glfw, handle);
         }
     }
 
@@ -399,7 +403,8 @@ final class LwjglWindow
     }
 
     /**
-     * Returns a capability of the window: its {@link GlContext} or its {@link WindowAppearance}.
+     * Returns a capability of the window: its {@link GlContext}, its {@link WindowAppearance} or its
+     * {@link SystemCursor}.
      *
      * @param <T> The capability type.
      * @param type The capability type.
@@ -415,6 +420,10 @@ final class LwjglWindow
         else if (WindowAppearance.class.equals(type))
         {
             capability = type.cast(appearance);
+        }
+        else if (SystemCursor.class.equals(type))
+        {
+            capability = type.cast(cursor);
         }
         else
         {

@@ -113,6 +113,15 @@ interface Glfw
     void setIcon(long window, int width, int height, int[] argb);
 
     /**
+     * Shows or hides the cursor over the content of a window: the input mode {@code GLFW_CURSOR} set to
+     * {@code GLFW_CURSOR_NORMAL} or {@code GLFW_CURSOR_HIDDEN}.
+     *
+     * @param window The window.
+     * @param visible {@code true} to show it.
+     */
+    void setCursorVisible(long window, boolean visible);
+
+    /**
      * Shows a window and gives it the focus.
      *
      * @param window The window.
