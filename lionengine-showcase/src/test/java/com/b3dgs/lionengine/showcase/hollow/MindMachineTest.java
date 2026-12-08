@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Test {@link MindMachine}: the minds of one monster on the real level, the order in which it takes them and how
  * long each lasts, from the rest to the hunt and back, and its death, asked from outside and entered at the next
- * update (REQ-FSM-001, ADR-0230, ADR-0264).
+ * update (REQ-FSM-001, ADR-0230, ADR-0265).
  */
 final class MindMachineTest
 {

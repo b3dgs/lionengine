@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.StateTrack;
 /**
  * Tests of the trait of a monster: its mind on the state machine of the minds, asked before or after its track
  * started, the time its mind lasts, its blow dealt once, and the fall of what it drops (REQ-DOC-001, REQ-FSM-001,
- * ADR-0183, ADR-0264).
+ * ADR-0183, ADR-0265).
  */
 final class MonsterTest
 {

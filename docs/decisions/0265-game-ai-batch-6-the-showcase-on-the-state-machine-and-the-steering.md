@@ -1,4 +1,4 @@
-# ADR-0264 — Game AI batch 6: the showcase on the state machine and the steering
+# ADR-0265 — Game AI batch 6: the showcase on the state machine and the steering
 
 - Status: ACCEPTED
 - Date: 2026-12-08

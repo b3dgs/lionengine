@@ -195,7 +195,7 @@ final class TiledTileset
      * @return The value.
      * @throws DefinitionException If the field is not an {@code int} or is negative.
      */
-    private static int readNotNegative(Configuration configuration, String name)
+    static int readNotNegative(Configuration configuration, String name)
     {
         final int value = configuration.getInt(name, 0);
         if (value < 0)

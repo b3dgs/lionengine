@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.ecs.World;
 /**
  * Test {@link HunterMachine}: the modes of one jelly in a real round, from the house to the hunt, scared by a sea
  * star, eaten, back home and out again; a mode asked from outside is told at once and entered at the next update, and
- * a mode that does not follow the current one is refused (REQ-FSM-001, ADR-0230, ADR-0264).
+ * a mode that does not follow the current one is refused (REQ-FSM-001, ADR-0230, ADR-0265).
  */
 final class HunterMachineTest
 {

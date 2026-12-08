@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.StateTrack;
 
 /**
  * The minds of the monsters, an engine {@link StateMachine} shared by every monster, each with its own track in its
- * {@link Monster} (REQ-FSM-001, ADR-0230, ADR-0264).
+ * {@link Monster} (REQ-FSM-001, ADR-0230, ADR-0265).
  *
  * <p>
  * A monster rests, then walks to a place nearby ({@link Mind#WANDER}), then rests again; once it sees the soldier

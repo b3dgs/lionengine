@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.StateTrack;
 
 /**
  * The modes of the jellies, an engine {@link StateMachine} shared by every jelly, each with its own track in its
- * {@link Hunter} (REQ-FSM-001, ADR-0230, ADR-0264).
+ * {@link Hunter} (REQ-FSM-001, ADR-0230, ADR-0265).
  *
  * <p>
  * A jelly waits in the house ({@link HunterMode#HOME}) for its release time, goes out through the door
