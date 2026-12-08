@@ -27,13 +27,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The project file of an LDtk level ({@code .ldtk}): its version, its worlds, its levels and the definitions of its
- * tilesets (REQ-MAP-015, ADR-0229, ADR-0264).
+ * tilesets (REQ-MAP-015, ADR-0229, ADR-0264, ADR-0267).
  *
  * <p>
  * Fields read: {@code jsonVersion} (of major version {@code 1}), {@code worlds} (empty or absent: a project of several
  * worlds is refused), {@code levels} (each with its {@code identifier}) and {@code defs.tilesets} (each with its
  * {@code uid}). A tileset definition is read when a layer first uses it, once per load, so that a tileset no layer uses
- * (LDtk's own icons, an image not shipped) is not checked. Other fields are ignored.
+ * (LDtk's own icons, an image not shipped) is not checked; the tile of an entity field reads only the grid of its
+ * tileset. Other fields are ignored.
  * </p>
  */
 final class LdtkProject
@@ -177,15 +178,15 @@ final class LdtkProject
     }
 
     /**
-     * Finds the definition of a tileset by its uid.
+     * Finds the definition of a tileset by its uid, without reading it.
      *
-     * @param layer The layer that uses it, for the error.
-     * @param field The field of the layer that names it, for the error.
+     * @param user The layer or the value that uses it, for the error.
+     * @param field The field of the user that names it, for the error.
      * @param uid The uid.
      * @return The definition.
      * @throws com.b3dgs.lionengine.DefinitionException If no tileset has that uid.
      */
-    private JsonObject findTileset(Configuration layer, String field, int uid)
+    JsonObject findTileset(Configuration user, String field, int uid)
     {
         final int count = tilesets.size();
         for (int i = 0; i < count; i++)
@@ -196,6 +197,6 @@ final class LdtkProject
                 return tileset;
             }
         }
-        throw layer.createError(field, "Unknown tileset: " + uid);
+        throw user.createError(field, "Unknown tileset: " + uid);
     }
 }

@@ -38,8 +38,9 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of {@link LdtkLevel}: the maps by name, the first of a repeated name, the entities by identifier and the close
- * of every map (REQ-MAP-015, ADR-0264).
+ * Tests of {@link LdtkLevel} and {@link LdtkEntity}: the maps by name, the first of a repeated name, the entities by
+ * identifier and by instance identifier, the center and the fields of an entity, and the close of every map
+ * (REQ-MAP-015, ADR-0264, ADR-0267).
  */
 final class LdtkLevelTest
 {
@@ -72,7 +73,7 @@ final class LdtkLevelTest
      */
     private static LdtkEntity entity(String identifier, String iid)
     {
-        return new LdtkEntity(identifier, iid, 1.0, 2.0, 1.0, 1.0, Map.of());
+        return new LdtkEntity(identifier, iid, 1.0, 2.0, 1.0, 1.0, Map.of(), Map.of());
     }
 
     /**
@@ -132,6 +133,49 @@ final class LdtkLevelTest
         assertEquals(2, level.getObjects("Coin").size());
         assertEquals("c", second.iid());
         assertEquals(2.0, second.y());
+    }
+
+    /**
+     * An entity is found by its instance identifier, the first one of a repeated identifier; an unknown one is refused.
+     */
+    @Test
+    void testObjectByIid()
+    {
+        final LdtkEntity coin = entity("Coin", "a");
+        final LdtkEntity again = entity("Gem", "a");
+        final LdtkEntity door = entity("Door", "b");
+        final LdtkLevel level = new LdtkLevel(List.of(), List.of(), List.of(coin, again, door));
+
+        assertTrue(level.hasObject("a"));
+        assertTrue(level.hasObject("b"));
+        assertFalse(level.hasObject("c"));
+        assertSame(coin, level.getObject("a"));
+        assertSame(door, level.getObject("b"));
+        final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                                                () -> level.getObject("c"));
+        assertEquals("No object: c", exception.getMessage());
+    }
+
+    /**
+     * The center of an entity is the middle of its rectangle; a field is its text, or the default value without it.
+     */
+    @Test
+    void testEntity()
+    {
+        final LdtkEntity entity = new LdtkEntity("Door",
+                                                 "d",
+                                                 1.0,
+                                                 2.0,
+                                                 3.0,
+                                                 0.5,
+                                                 Map.of("locked", "true"),
+                                                 Map.of("keys", List.of("a")));
+
+        assertEquals(2.5, entity.getCenterX());
+        assertEquals(2.25, entity.getCenterY());
+        assertEquals("true", entity.getField("locked", "false"));
+        assertEquals("none", entity.getField("keys", "none"));
+        assertEquals(List.of("a"), entity.arrays().get("keys"));
     }
 
     /**

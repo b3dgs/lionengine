@@ -7,5 +7,5 @@
   "tool": "Python 3, standard library only: lionengine-examples/src/assets/generate-ldtk-assets.py, deterministic",
   "model": "none: drawn and written by the script, no AI model, no third-party material",
   "date": "2026-12-08",
-  "comment": "Cave level of the example LdtkLevelExample (ADR-0264): the tileset image cave.png, eight tiles of 16x16 pixels, and the project cave.ldtk of one level of 12x8 cells written by the script in the layout of an LDtk 1.5 project (JSON version 1.5.3, collision enum tags Solid and One_way, stacked and flipped tiles, an entities layer), not saved by LDtk; served under the keys ldtk/cave.ldtk and ldtk/cave.png."
+  "comment": "Cave level of the example LdtkLevelExample (ADR-0264, ADR-0267): the tileset image cave.png, nine tiles of 16x16 pixels in a grid of 4x3, and the project cave.ldtk of one level of 12x8 cells written by the script in the layout of an LDtk 1.5 project (JSON version 1.5.3, collision enum tags Solid, One_way and Slope with the heights of the slope in the custom data of its tile, stacked and flipped tiles, an entities layer of five entities with Float, Array<Point>, EntityRef, Bool, enum, Tile, Int and Color fields), not saved by LDtk; served under the keys ldtk/cave.ldtk and ldtk/cave.png."
 }

@@ -24,6 +24,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -32,7 +33,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Loads the levels of the LDtk level editor, from its JSON project file ({@code .ldtk}), within the subset of the
- * engine (REQ-MAP-015, ADR-0229, ADR-0264); the JSON is read by the reader of {@code core}, with no library.
+ * engine (REQ-MAP-015, ADR-0229, ADR-0264, ADR-0267); the JSON is read by the reader of {@code core}, with no
+ * library.
  *
  * <p>
  * Accepted: a project of {@code jsonVersion} of major version {@code 1} and of one world, a level chosen by its
@@ -40,7 +42,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code externalRelPath} of the level, relative to the project file). Each layer with a tileset
  * ({@code __tilesetDefUid}) is a {@link TileMap} of {@code __cWid} x {@code __cHei} cells, named by its
  * {@code __identifier}: a {@code Tiles} layer with its {@code gridTiles}, an {@code AutoLayer} or an {@code IntGrid}
- * layer with its {@code autoLayerTiles}. A layer with a tileset and no tile is an empty map.
+ * layer with its {@code autoLayerTiles}. A layer with a tileset and no tile is an empty map. Each entity of an
+ * {@code Entities} layer is an {@link LdtkEntity} of {@link LdtkLevel#objects()}, with its fields: those of the bottom
+ * layer first, each layer in the order of the file.
  * </p>
  *
  * <p>
@@ -50,10 +54,13 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code tileGridSize} differs from the {@code __gridSize} of its layer, two tilesets of one image with different
  * grids, a tile position that is not two integers, a multiple of the grid, inside the layer, a tile {@code t} outside
  * the tileset, flips {@code f} with other bits than the two flips, a tile of a tag outside the tileset, a tile tagged
- * solid and one-way. Ignored: an {@code IntGrid} layer without tileset (its values), an {@code Entities} layer (the
- * entities are not read yet, {@link LdtkLevel#objects()} is empty), the level fields and its background, the layer
- * fields (visibility, opacity, offsets, parallax), the alpha {@code a} and the source {@code src} of a tile, the
- * tilesets no layer uses, and every field this list does not name, so that files of newer LDtk 1.x versions still load.
+ * with two of solid, one-way and slope, a slope tile without valid heights; an entity whose position or pivot is not
+ * two numbers, whose pivot is outside {@code [0, 1]}, whose size is negative; a field of an unknown type, of a value of
+ * the wrong JSON kind, a point without its cell, a reference without its {@code entityIid}, a tile that is not one cell
+ * of the grid of its tileset. Ignored: an {@code IntGrid} layer without tileset (its values), the level fields and its
+ * background, the layer fields (visibility, opacity, offsets, parallax), the alpha {@code a} and the source
+ * {@code src} of a tile, the tags, the tile and the color of an entity, the tilesets no layer uses, and every field
+ * this list does not name, so that files of newer LDtk 1.x versions still load.
  * </p>
  *
  * <p>
@@ -66,7 +73,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * (several tiles in one cell, as the rules of an auto layer make them): the first of a cell in the order of the file
  * stays in the map of its layer, the second goes to a second map, and so on; the extra maps follow their layer, drawn
  * over it, named after it with the suffix {@code #2}, {@code #3} and so on. The maps keep the default placement
- * ({@link TileMap#setPlacement(double, double, double)}): a game places the layers of another grid size itself.
+ * ({@link TileMap#setPlacement(double, double, double)}): a game places the layers of another grid size itself. An
+ * entity is placed from its pivot ({@code px}, {@code __pivot}, {@code width}, {@code height}) in cells of the grid of
+ * its layer from the bottom-left corner, Y up, as {@link TiledObject}; its fields are texts ({@link LdtkEntity}).
  * </p>
  *
  * <p>
@@ -77,19 +86,22 @@ import com.b3dgs.lionengine.resources.Resources;
  * under that id is shared after a check of its cell size and cell count (ADR-0088). Each map has its own
  * {@link Tileset}, with the collision of the enum tags of its tileset ({@code tagsSourceEnumUid}, {@code enumTags}):
  * the tiles of a value {@code solid} are {@link TileCollision#SOLID}, those of {@code one-way} or {@code one_way}
- * {@link TileCollision#ONE_WAY}, case ignored; other values are ignored.
+ * {@link TileCollision#ONE_WAY}, those of {@code slope} {@link TileCollision#SLOPE}, case ignored; other values are
+ * ignored. The heights of a slope tile are in the {@code customData} of its tileset: the {@code data} of the entry of
+ * its {@code tileId} is the JSON object {@code {"slope-left": 0, "slope-right": 1}}, two numbers in {@code [0, 1]},
+ * named as the properties of a Tiled slope (ADR-0240).
  * </p>
  *
  * <p>
  * Errors: a missing or unreadable project, level file or image raises the
  * {@link com.b3dgs.lionengine.resources.ResourceException} of its key; invalid content raises a
  * {@link DefinitionException} giving the key of the file, the line, the column and the JSON path of the faulty value.
- * The project, the level, every layer, tile and tileset are read and checked, a sheet already in the group compared
- * and the existence of every new image checked, before a sheet enters the group: such a failed load leaves the group
- * unchanged and holds no handle. An image that exists but cannot be read or decoded, or whose grid does not fit, fails
- * while the sheets enter the group: the sheets of the tilesets before it stay in the group, released with it. Each
- * file is read whole, up to the document limit of the JSON reader. Threads: runtime thread only, like the group; the
- * loader keeps no state between loads.
+ * The project, the level, every layer, tile, tileset and entity are read and checked, a sheet already in the group
+ * compared and the existence of every new image checked, before a sheet enters the group: such a failed load leaves
+ * the group unchanged and holds no handle. An image that exists but cannot be read or decoded, or whose grid does not
+ * fit, fails while the sheets enter the group: the sheets of the tilesets before it stay in the group, released with
+ * it. Each file is read whole, up to the document limit of the JSON reader. Threads: runtime thread only, like the
+ * group; the loader keeps no state between loads.
  * </p>
  *
  * @since 11.0.0
@@ -145,7 +157,8 @@ public final class LdtkMapLoader
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the group is released or used on another thread than its owner, or an image
      *             would exceed the limit of the cache.
-     * @throws DefinitionException If the project, the level, a layer, a tile or a tileset is not valid.
+     * @throws DefinitionException If the project, the level, a layer, a tile, a tileset, an entity or a field is not
+     *             valid.
      * @throws com.b3dgs.lionengine.resources.ResourceException If the project, the file of the level or an image is
      *             missing or cannot be read.
      * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded.
@@ -159,14 +172,16 @@ public final class LdtkMapLoader
         TiledMapLoader.checkUsable(group);
         final LdtkProject project = new LdtkProject(key, read(key));
         final Configuration found = readLevel(project, project.findLevel(level));
-        final List<LdtkLayer> layers = LdtkLayer.read(found.getArray(LAYERS), project);
+        final JsonArray instances = found.getArray(LAYERS);
+        final List<LdtkLayer> layers = LdtkLayer.read(instances, project);
+        final List<LdtkEntity> objects = LdtkEntities.read(instances, project);
         final List<LdtkTileset> tilesets = distinct(layers);
         check(group, tilesets);
         for (final LdtkTileset tileset : tilesets)
         {
             tileset.addTo(group);
         }
-        return build(group, layers);
+        return build(group, layers, objects);
     }
 
     /**
@@ -213,9 +228,10 @@ public final class LdtkMapLoader
      *
      * @param group The sheet group, holding the sheets of the tilesets.
      * @param layers The layers, from the bottom one.
+     * @param objects The entities; unmodifiable.
      * @return The level.
      */
-    private static LdtkLevel build(SheetGroup group, List<LdtkLayer> layers)
+    private static LdtkLevel build(SheetGroup group, List<LdtkLayer> layers, List<LdtkEntity> objects)
     {
         final List<String> names = new ArrayList<>();
         final List<TileMap> maps = new ArrayList<>();
@@ -234,9 +250,7 @@ public final class LdtkMapLoader
                 maps.add(map);
             }
         }
-        return new LdtkLevel(Collections.unmodifiableList(names),
-                             Collections.unmodifiableList(maps),
-                             Collections.emptyList());
+        return new LdtkLevel(Collections.unmodifiableList(names), Collections.unmodifiableList(maps), objects);
     }
 
     /**

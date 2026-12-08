@@ -47,8 +47,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of {@link LdtkMapLoader}: each accepted and refused feature of the LDtk subset with the JSON path of its error,
  * the layer order, the row turn, the flips, the stacked tiles, a level in its own file, the shared tilesets and the
- * sheets of the group, the collision of the enum tags, and a failed load leaving the group unchanged and the streams
- * closed (REQ-MAP-015, ADR-0229, ADR-0264).
+ * sheets of the group, the collision of the enum tags, the slopes and their heights in the custom data of the tiles,
+ * and a failed load leaving the group unchanged and the streams closed (REQ-MAP-015, ADR-0229, ADR-0264, ADR-0267).
  */
 final class LdtkMapLoaderTest
 {
@@ -74,6 +74,16 @@ final class LdtkMapLoaderTest
     private static final String GROUND = "Ground";
     /** Type of a tiles layer. */
     private static final String TYPE_TILES = "Tiles";
+    /** The tags of the tileset. */
+    private static final String TAGS = """
+        "enumTags": [{"enumValueId": "Solid", "tileIds": [0]},
+         {"enumValueId": "One_way", "tileIds": [1]}, {"enumValueId": "Water", "tileIds": [2, 9]}]""";
+    /** The custom data of the tileset. */
+    private static final String CUSTOM_DATA = "\"customData\": []";
+    /** The heights of a slope rising to the right. */
+    private static final String RISING = "{\\\"slope-left\\\": 0, \\\"slope-right\\\": 1}";
+    /** Start of the message of slope heights not valid. */
+    private static final String HEIGHTS = "Slope heights of the tile 3 not valid: ";
 
     /** The provider of the resources. */
     private FakeResourceProvider provider;
@@ -116,6 +126,38 @@ final class LdtkMapLoaderTest
         assertTrue(LdtkJson.TILESET.contains(from), from);
         return LdtkJson.project(LdtkJson.TILESET.replace(from, to),
                                 LdtkJson.level(LdtkJson.LEVEL, LdtkJson.layer(GROUND, TYPE_TILES, 1, LdtkJson.GROUND)));
+    }
+
+    /**
+     * Returns a project of one level of one tiles layer with the ground tiles, the tags and the custom data of its
+     * tileset changed.
+     *
+     * @param tags The tags, after the solid and one-way ones.
+     * @param data The entries of the custom data, separated by commas.
+     * @return The project.
+     */
+    private static String withSlopes(String tags, String data)
+    {
+        assertTrue(LdtkJson.TILESET.contains(TAGS));
+        assertTrue(LdtkJson.TILESET.contains(CUSTOM_DATA));
+        final String solid = "{\"enumValueId\": \"Solid\", \"tileIds\": [0]}, ";
+        final String oneWay = "{\"enumValueId\": \"One_way\", \"tileIds\": [1]}, ";
+        final String tileset = LdtkJson.TILESET.replace(TAGS, "\"enumTags\": [" + solid + oneWay + tags + "]")
+                                               .replace(CUSTOM_DATA, "\"customData\": [" + data + "]");
+        return LdtkJson.project(tileset,
+                                LdtkJson.level(LdtkJson.LEVEL, LdtkJson.layer(GROUND, TYPE_TILES, 1, LdtkJson.GROUND)));
+    }
+
+    /**
+     * Returns an entry of the custom data of a tileset.
+     *
+     * @param tile The tile.
+     * @param data The text of the entry, escaped for JSON.
+     * @return The entry.
+     */
+    private static String data(int tile, String data)
+    {
+        return "{\"tileId\": " + tile + ", \"data\": \"" + data + "\"}";
     }
 
     /**
@@ -184,7 +226,7 @@ final class LdtkMapLoaderTest
     /**
      * A level of one tiles layer is one map of the size of the layer, named by it, its rows turned so that the bottom
      * row of the editor is the bottom row of the map, the sheet entering the group under the key of its image with the
-     * grid of the tileset, the collision of its enum tags; the entities are not read.
+     * grid of the tileset, the collision of its enum tags; a level without entities layer has no entity.
      */
     @Test
     void testLoad()
@@ -568,6 +610,86 @@ final class LdtkMapLoaderTest
         assertRefused(withTileset(from, "{\"enumValueId\": \"Solid\", \"tileIds\": [\"0\"]}"),
                       "Expected",
                       TILESET + ".enumTags[0].tileIds[0]");
+    }
+
+    /**
+     * The tag {@code slope}, case ignored, makes a tile a slope with the heights of the first entry of its custom data,
+     * other members ignored; the custom data of the other tiles is not read; without a slope tile the custom data is
+     * not read.
+     */
+    @Test
+    void testSlopes()
+    {
+        final String tags = "{\"enumValueId\": \"Slope\", \"tileIds\": [3]}, "
+                            + "{\"enumValueId\": \"SLOPE\", \"tileIds\": [4]}";
+        final String entries = String.join(", ",
+                                           data(0, "not JSON"),
+                                           data(3, RISING),
+                                           data(4, "{\\\"slope-right\\\": 0, \\\"slope-left\\\": 0.5, "
+                                                   + "\\\"spikes\\\": true}"),
+                                           data(3, "not used"));
+
+        final LdtkLevel level = load(withSlopes(tags, entries));
+
+        final Tileset tileset = level.getMap(GROUND).getTileset();
+        assertEquals(TileCollision.SOLID, tileset.getCollision(0));
+        assertEquals(TileCollision.ONE_WAY, tileset.getCollision(1));
+        assertEquals(TileCollision.EMPTY, tileset.getCollision(2));
+        assertEquals(TileCollision.SLOPE, tileset.getCollision(3));
+        assertEquals(0.0, tileset.getSlopeLeft(3));
+        assertEquals(1.0, tileset.getSlopeRight(3));
+        assertEquals(TileCollision.SLOPE, tileset.getCollision(4));
+        assertEquals(0.5, tileset.getSlopeLeft(4));
+        assertEquals(0.0, tileset.getSlopeRight(4));
+        assertEquals(TileCollision.EMPTY, tileset.getCollision(5));
+        level.close();
+
+        final LdtkLevel flat = load(withSlopes("{\"enumValueId\": \"Water\", \"tileIds\": [2]}", "3"));
+        assertEquals(TileCollision.EMPTY, flat.getMap(GROUND).getTileset().getCollision(3));
+        flat.close();
+    }
+
+    /**
+     * A slope tile without an entry in the custom data, or without custom data, an entry whose text is not a JSON
+     * object with two heights in {@code [0, 1]}, an entry without its tile, and a tile tagged slope and solid are
+     * refused at their place.
+     */
+    @Test
+    void testSlopesRefused()
+    {
+        final String slope = "{\"enumValueId\": \"Slope\", \"tileIds\": [3]}";
+        final String entry = TILESET + ".customData[0].data";
+
+        assertRefused(withSlopes(slope, data(4, RISING)),
+                      "Slope tile without heights in its custom data: 3",
+                      TILESET + ".customData");
+        assertRefused(withSlopes(slope, "").replace("\"customData\": [], ", ""),
+                      "Slope tile without heights in its custom data: 3",
+                      TILESET);
+        assertRefused(withSlopes(slope, data(3, "{")), HEIGHTS, entry);
+        assertRefused(withSlopes(slope, data(3, "[0, 1]")), HEIGHTS, entry);
+        assertRefused(withSlopes(slope, data(3, "{\\\"slope-left\\\": 0}")), HEIGHTS, entry);
+        assertRefused(withSlopes(slope, data(3, "{\\\"slope-left\\\": 0, \\\"slope-right\\\": \\\"1\\\"}")),
+                      HEIGHTS,
+                      entry);
+        final DefinitionException exception = assertRefused(withSlopes(slope,
+                                                                       data(3,
+                                                                            "{\\\"slope-left\\\": 1.5, "
+                                                                               + "\\\"slope-right\\\": 1}")),
+                                                             HEIGHTS,
+                                                             entry);
+        assertTrue(exception.getMessage().contains("Slope height not in [0, 1]: 1.5"), exception.getMessage());
+        assertRefused(withSlopes(slope, data(3, "{\\\"slope-left\\\": 0, \\\"slope-right\\\": -0.5}")),
+                      HEIGHTS,
+                      entry);
+        assertRefused(withSlopes(slope, "{\"tileId\": \"3\", \"data\": \"\"}"),
+                      "Expected",
+                      TILESET + ".customData[0].tileId");
+        assertRefused(withSlopes(slope, "{\"tileId\": 3}"), "Missing value", TILESET + ".customData[0]");
+        assertRefused(withSlopes(slope, "3"), "Expected an object", TILESET + ".customData[0]");
+        assertRefused(withSlopes("{\"enumValueId\": \"Slope\", \"tileIds\": [0]}", data(0, RISING)),
+                      "Tile tagged solid and slope: 0",
+                      TILESET + ".enumTags[2].tileIds[0]");
     }
 
     /**
