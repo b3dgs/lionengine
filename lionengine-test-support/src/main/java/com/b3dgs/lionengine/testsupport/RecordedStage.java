@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.render.Viewport;
  * @param kind The kind of the stage (never {@code null}).
  * @param filter The filter of an effect, {@code null} for another stage.
  * @param viewport The viewport the stage writes into (never {@code null}).
- * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect.
+ * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for another stage.
  * @param lights The lights of a lighting in the order added, empty for another stage (never {@code null},
  *            unmodifiable).
  * @param lineTable The copy of the line table of a line scroll as it was at the present, {@code null} for another

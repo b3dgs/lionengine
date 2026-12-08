@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.render;
 
 /**
  * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
- * ADR-0209, ADR-0245, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-SPRITE-017, REQ-FILTER-009,
- * REQ-RASTER-001).
+ * ADR-0209, ADR-0245, ADR-0256, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-SPRITE-017,
+ * REQ-FILTER-009, REQ-RASTER-001, REQ-RASTER-002, REQ-FLOOR-002).
  *
  * <p>
  * Each frame, the render code clears the buffer, then adds one entry per draw with
@@ -54,6 +54,13 @@ package com.b3dgs.lionengine.render;
  * (REQ-SPRITE-016), each light lighting the pixels where an entry with a normal map set by {@link #normalMap(int)}
  * was drawn by their direction, from the height set by {@link #lightHeight(float)} (REQ-SPRITE-017). The stages of
  * one layer run in the order added. The stages and lights grow like the entries and are removed by {@link #clear()}.
+ * </p>
+ *
+ * <p>
+ * Line tables (ADR-0256): an entry given a {@link LineTable} by {@link #lines(LineTable, int, WrapMode)} is drawn line
+ * by line, each line at its own position and step in its source rectangle, instead of as a quad (REQ-FLOOR-002); a
+ * line scroll added with {@link #lineScroll(int, LineTable)} is a stage that walks the lines of the frame drawn so
+ * far the same way (REQ-RASTER-002). An entry has no line table by default.
  * </p>
  *
  * <p>
@@ -165,6 +172,7 @@ public final class CommandBuffer
         stages.clear();
         size = 0;
         viewports.clear();
+        lines.clear();
         order.invalidate();
     }
 
@@ -427,17 +435,16 @@ public final class CommandBuffer
      * @param width The width drawn, in pixels of the logical frame (positive).
      * @param wrap What a line shows beyond the source rectangle (never {@code null}).
      * @return This buffer.
-     * @throws IllegalStateException If no entry was added since the last {@link #clear()}.
      * @throws IllegalArgumentException If {@code table} or {@code wrap} is {@code null}, or {@code width} is not
      *             positive.
+     * @throws IllegalStateException If no entry was added since the last {@link #clear()}.
      */
     public CommandBuffer lines(LineTable table, int width, WrapMode wrap)
     {
-        final int entry = last();
         CommandChecks.given(table, NAME_TABLE);
         CommandChecks.given(wrap, "Wrap mode");
         CommandChecks.positive(width, "Line width");
-        lines.set(entry, table, width, wrap);
+        lines.set(last(), table, width, wrap);
         return this;
     }
 
@@ -538,13 +545,14 @@ public final class CommandBuffer
     }
 
     /**
-     * Adds a line scroll run after the entries of a layer, inside the viewport of the next entries (ADR-0245,
-     * ADR-0256, REQ-RASTER-002): each line of the logical frame drawn so far is replaced, inside the viewport, by the
-     * line of the frame its row of the table names, walked from the start with the step of that row. The line
-     * {@code r} of the table is the line {@code r} of the logical frame, whatever the viewport; its source row is a
-     * line of the frame and its positions are columns of the frame, both kept inside the viewport: the edge pixel is
-     * repeated. A frame line beyond the table is left as drawn. A shift of a line by {@code o} whole pixels to the
-     * right is the start {@code -o * LineTable.ONE} with the step {@link LineTable#ONE}.
+     * Adds a line scroll run after the entries of a layer, inside the viewport of the next entries (ADR-0245, ADR-0256,
+     * REQ-RASTER-002): each line of the logical frame drawn so far is replaced, inside the viewport, by the line of the
+     * frame its row of the table names, walked from the start with the step of that row. The line {@code r} of the
+     * table is the line {@code r} of the logical frame, whatever the viewport, and the pixel {@code x} of its walk is
+     * the column {@code x} of the logical frame; its source row is a line of the frame and its positions are columns of
+     * the frame, both kept inside the viewport: the edge pixel is repeated. A frame line beyond the table is left as
+     * drawn. A shift of a line by {@code o} whole pixels to the right is the start {@code -o * LineTable.ONE} with the
+     * step {@link LineTable#ONE}.
      *
      * <p>
      * The stage runs once the entries of the layers up to {@code layer} are drawn, and the entries of the layers

@@ -341,6 +341,14 @@ final class RecordingBackendTest extends RenderBackendContract
         assertNull(backend.getStages(0).get(1).lineTable());
         assertNotEquals(expected, RecordedLineTable.of(table));
         assertNotEquals(expected, RecordedLineTable.of(new LineTable(2)));
+        table.set(1, 2, 5 * LineTable.ONE, LineTable.ONE / 2);
+        assertEquals(expected, RecordedLineTable.of(table));
+        table.set(1, 3, 5 * LineTable.ONE, LineTable.ONE / 2);
+        assertNotEquals(expected, RecordedLineTable.of(table), "Another row");
+        table.set(1, 2, 6 * LineTable.ONE, LineTable.ONE / 2);
+        assertNotEquals(expected, RecordedLineTable.of(table), "Another start");
+        table.set(1, 2, 5 * LineTable.ONE, LineTable.ONE);
+        assertNotEquals(expected, RecordedLineTable.of(table), "Another step");
         assertTrue(expected.toString().contains("3"));
         assertThrows(IllegalArgumentException.class, () -> RecordedLineTable.of(null));
     }

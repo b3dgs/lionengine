@@ -47,17 +47,17 @@ public final class RenderStage
     int layer;
     /** The kind, {@code null} before the first read. */
     StageKind kind;
-    /** The filter of an effect, {@code null} for a lighting and before the first read. */
+    /** The filter of an effect, {@code null} for another stage and before the first read. */
     OutputFilter filter;
     /** Line table of a line scroll, {@code null} for another stage. */
     LineTable lineTable;
-    /** The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect. */
+    /** The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for another stage. */
     int ambient;
     /** The lights of the buffer, {@code null} before the first read. */
     CommandLights lights;
     /** The index of the first light of the stage in {@link #lights}. */
     int firstLight;
-    /** The number of lights of the stage, {@code 0} for an effect. */
+    /** The number of lights of the stage, {@code 0} unless a lighting. */
     int lightCount;
     /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportX;
@@ -99,7 +99,7 @@ public final class RenderStage
     /**
      * Returns the filter of an effect: a custom post filter, run on the logical frame drawn so far.
      *
-     * @return The filter, {@code null} for a lighting.
+     * @return The filter, {@code null} for a stage of another kind.
      */
     public OutputFilter getFilter()
     {
@@ -119,7 +119,7 @@ public final class RenderStage
     /**
      * Returns the ambient color of a lighting: the light map where no light reaches.
      *
-     * @return The color, {@code 0xRRGGBB}, {@code 0} for an effect.
+     * @return The color, {@code 0xRRGGBB}, {@code 0} for a stage of another kind.
      */
     public int getAmbient()
     {
@@ -129,7 +129,7 @@ public final class RenderStage
     /**
      * Returns the number of lights of a lighting.
      *
-     * @return The number of lights, {@code 0} for an effect.
+     * @return The number of lights, {@code 0} for a stage of another kind.
      */
     public int getLightCount()
     {

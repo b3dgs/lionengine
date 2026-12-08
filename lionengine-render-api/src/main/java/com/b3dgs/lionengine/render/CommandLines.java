@@ -21,15 +21,28 @@ import java.util.Arrays;
 /**
  * Line tables of the entries of a {@link CommandBuffer}: for each entry drawn through a {@link LineTable}, its table,
  * the width it is drawn on and what it shows beyond its source rectangle (ADR-0256, REQ-FLOOR-002).
+ *
+ * <p>
+ * Each entry holds only the number of its slot, {@code 0} for an entry drawn as a quad, in an array of {@code int}: a
+ * new entry and the read of an entry drawn as a quad cost what the other fields of an entry cost. The tables, few in
+ * a frame, are held by slot and let go at each clear.
+ * </p>
  */
 final class CommandLines
 {
-    /** Line tables by entry, {@code null} for an entry drawn as a quad. */
-    private LineTable[] tables = new LineTable[0];
-    /** Widths in pixels by entry. */
-    private int[] widths = new int[0];
-    /** Wrap modes by entry. */
-    private WrapMode[] wraps = new WrapMode[0];
+    /** Initial number of slots. */
+    private static final int SLOTS = 4;
+
+    /** Slot of each entry plus one, {@code 0} for an entry drawn as a quad. */
+    private int[] slots = new int[0];
+    /** Line tables by slot. */
+    private LineTable[] tables = new LineTable[SLOTS];
+    /** Widths in pixels by slot. */
+    private int[] widths = new int[SLOTS];
+    /** Wrap modes by slot. */
+    private WrapMode[] wraps = new WrapMode[SLOTS];
+    /** Number of slots taken since the last clear. */
+    private int count;
 
     /**
      * Creates the storage.
@@ -40,15 +53,22 @@ final class CommandLines
     }
 
     /**
-     * Allocates the arrays for a capacity, keeping the entries.
+     * Allocates the slots of the entries for a capacity, keeping the entries.
      *
      * @param capacity The new capacity.
      */
     void allocate(int capacity)
     {
-        tables = Arrays.copyOf(tables, capacity);
-        widths = Arrays.copyOf(widths, capacity);
-        wraps = Arrays.copyOf(wraps, capacity);
+        slots = Arrays.copyOf(slots, capacity);
+    }
+
+    /**
+     * Lets go of every table.
+     */
+    void clear()
+    {
+        Arrays.fill(tables, 0, count, null);
+        count = 0;
     }
 
     /**
@@ -58,7 +78,7 @@ final class CommandLines
      */
     void reset(int entry)
     {
-        tables[entry] = null;
+        slots[entry] = 0;
     }
 
     /**
@@ -71,21 +91,42 @@ final class CommandLines
      */
     void set(int entry, LineTable table, int width, WrapMode wrap)
     {
-        tables[entry] = table;
-        widths[entry] = width;
-        wraps[entry] = wrap;
+        if (slots[entry] == 0)
+        {
+            if (count == tables.length)
+            {
+                tables = Arrays.copyOf(tables, count * 2);
+                widths = Arrays.copyOf(widths, count * 2);
+                wraps = Arrays.copyOf(wraps, count * 2);
+            }
+            count++;
+            slots[entry] = count;
+        }
+        final int slot = slots[entry] - 1;
+        tables[slot] = table;
+        widths[slot] = width;
+        wraps[slot] = wrap;
     }
 
     /**
-     * Reads the line table of an entry into a holder.
+     * Reads the line table of an entry into a holder: for an entry drawn as a quad, no table, and nothing else is
+     * written.
      *
      * @param entry The entry.
      * @param target The holder.
      */
     void read(int entry, RenderCommand target)
     {
-        target.lineTable = tables[entry];
-        target.lineWidth = tables[entry] == null ? 0 : widths[entry];
-        target.lineWrap = tables[entry] == null ? WrapMode.REPEAT : wraps[entry];
+        final int slot = slots[entry] - 1;
+        if (slot < 0)
+        {
+            target.lineTable = null;
+        }
+        else
+        {
+            target.lineTable = tables[slot];
+            target.lineWidth = widths[slot];
+            target.lineWrap = wraps[slot];
+        }
     }
 }

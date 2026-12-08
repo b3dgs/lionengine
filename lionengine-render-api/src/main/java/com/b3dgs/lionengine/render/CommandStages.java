@@ -72,11 +72,12 @@ final class CommandStages
     }
 
     /**
-     * Removes every stage; the capacity is kept. The filters stay referenced until replaced, as the textures of the
-     * entries do.
+     * Removes every stage and lets go of the line tables; the capacity is kept. The filters stay referenced until
+     * replaced, as the textures of the entries do.
      */
     void clear()
     {
+        Arrays.fill(tables, 0, size, null);
         size = 0;
         sorted = false;
         lights.clear();

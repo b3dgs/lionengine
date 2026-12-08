@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.render.WrapMode;
  *
  * <p>
  * Every row is read from one phase, {@code frac((scrollX * nearFactor + drift) / (W * scaleBottom)) * W} texels,
- * computed from the absolute scroll at each render and never accumulated. At the pixel {@code x} of a row, counted
+ * computed from the absolute scroll at each render and never accumulated, so that changing a scale or a factor at a
+ * scroll other than {@code 0} moves the whole plane at once. At the pixel {@code x} of a row, counted
  * from the left edge of the plane, the position in the image is {@code ((x + 0.5 - cx) / scale_i + phase) mod W},
  * {@code cx} the vanishing point. The row {@code i} thus moves on screen at {@code nearFactor * scale_i / scaleBottom}
  * times the scroll, the near edge at {@code nearFactor} times the scroll, and every row comes back to its start
@@ -55,9 +56,10 @@ import com.b3dgs.lionengine.render.WrapMode;
  * <p>
  * Conventions, those of {@link ParallaxLayer}: the scroll is the position of the view, X to the right and Y up; the
  * top row of the plane is drawn at {@code floor(offsetY + scrollY * factorY)}, Y down on screen, and its left edge at
- * {@code floor(offsetX)}. The layer refers to its image and does not own it: the caller keeps it loaded and releases
- * it. Nothing is allocated after the creation. Not thread-safe: owned by the code that renders it, on the runtime
- * thread.
+ * {@code floor(offsetX)}; a positive drift moves the plane to the right. The layer refers to its image and does not
+ * own it: the caller keeps it loaded and releases it. It is rendered once per frame
+ * ({@link #render(CommandBuffer, double, double, int, int)}). Nothing is allocated after the creation. Not
+ * thread-safe: owned by the code that renders it, on the runtime thread.
  * </p>
  *
  * @since 11.0.0
@@ -85,14 +87,15 @@ public final class PerspectiveLayer
     /**
      * Wraps a value into a period.
      *
-     * @param value The value, finite.
+     * @param value The value.
      * @param period The period, positive.
-     * @return The value in {@code [0, period)}.
+     * @return The value in {@code [0, period)}; {@code 0} when it cannot be computed, a value or a period beyond the
+     *         range of a {@code double}.
      */
     private static double wrap(double value, double period)
     {
         final double wrapped = value - period * Math.floor(value / period);
-        return wrapped >= period || wrapped < 0.0 ? 0.0 : wrapped;
+        return wrapped >= 0.0 && wrapped < period ? wrapped : 0.0;
     }
 
     /**
@@ -131,7 +134,7 @@ public final class PerspectiveLayer
     private double offsetY;
     /** Speed of the drift, in pixels per second at the near edge. */
     private double driftSpeed;
-    /** Drift, in pixels at the near edge, wrapped into the width of the image at the near edge. */
+    /** Drift, as the scroll it is worth in pixels at the near edge, wrapped into the width of the image there. */
     private double drift;
     /** Vanishing point, in pixels from the left edge of the plane; used unless {@link #centered}. */
     private double vanishingX;
@@ -139,6 +142,8 @@ public final class PerspectiveLayer
     private boolean centered = true;
     /** Orientation. */
     private Orientation orientation = Orientation.FLOOR;
+    /** Orientation of the last render, which the table holds. */
+    private Orientation rendered = Orientation.FLOOR;
     /** Width of the plane in pixels, {@code 0} for the width of the frame. */
     private int width;
     /** Layer of the entry. */
@@ -210,8 +215,8 @@ public final class PerspectiveLayer
     /**
      * Sets the speed at which the plane moves by itself, as clouds do.
      *
-     * @param pixelsPerSecond The speed of the near edge, in pixels per second, finite; positive moves the image to
-     *            the left, as a scroll to the right.
+     * @param pixelsPerSecond The speed of the near edge, in pixels per second, finite; positive moves the plane to
+     *            the right, as the drift of a {@link ParallaxLayer}.
      * @throws IllegalArgumentException If the speed is not finite; nothing is changed.
      */
     public void setDrift(double pixelsPerSecond)
@@ -232,7 +237,7 @@ public final class PerspectiveLayer
         {
             throw new IllegalArgumentException("Elapsed time not positive and finite: " + seconds);
         }
-        drift = wrap(drift + driftSpeed * seconds, image.getWidth() * scaleBottom);
+        drift = wrap(drift - driftSpeed * seconds, image.getWidth() * scaleBottom);
     }
 
     /**
@@ -290,11 +295,18 @@ public final class PerspectiveLayer
      * Draws the plane: computes the start and the step of each of its rows for a scroll, and adds one entry drawn
      * through their table.
      *
+     * <p>
+     * The layer has one table, which the commands refer to without copying it: render a layer once per frame. Two
+     * views of one frame, a split screen, take one layer each over the same image; rendered twice in a frame, a layer
+     * shows the plane of its last render in both.
+     * </p>
+     *
      * @param commands The render commands of the frame (never {@code null}).
      * @param scrollX The horizontal position of the view, in pixels, X to the right, finite.
      * @param scrollY The vertical position of the view, in pixels, Y up, finite.
      * @param width The width of the frame, in pixels, positive.
-     * @param height The height of the frame, in pixels, positive.
+     * @param height The height of the frame, in pixels, positive; not used by the plane, whose height is the one of
+     *            its image, and kept for the signature of {@link ParallaxLayer}.
      * @throws IllegalArgumentException If the commands are {@code null}, a scroll is not finite or a size is not
      *             positive; nothing is added.
      */
@@ -311,6 +323,7 @@ public final class PerspectiveLayer
         final int rows = image.getHeight();
         final double center = centered ? planeWidth * HALF : vanishingX;
         final double phase = wrap(scrollX * nearFactor + drift, texels * scaleBottom) / scaleBottom;
+        rendered = orientation;
         for (int row = 0; row < rows; row++)
         {
             final double scale = scaleTop + (scaleBottom - scaleTop) * (row + HALF) / rows;
@@ -344,7 +357,7 @@ public final class PerspectiveLayer
      * Returns the position in the image of the first pixel of a row of the plane at the last render.
      *
      * @param row The row of the plane, {@code 0} at its far edge, in {@code [0, H)}.
-     * @return The start, in {@code 1 / LineTable.ONE} of a texel, in {@code [0, W * LineTable.ONE]}.
+     * @return The start, in {@code 1 / LineTable.ONE} of a texel, in {@code [0, W * LineTable.ONE)}.
      * @throws IndexOutOfBoundsException If {@code row} is outside the plane.
      */
     public int getRowStart(int row)
@@ -356,7 +369,8 @@ public final class PerspectiveLayer
      * Returns the step of a row of the plane from a pixel to the next at the last render.
      *
      * @param row The row of the plane, {@code 0} at its far edge, in {@code [0, H)}.
-     * @return The step, in {@code 1 / LineTable.ONE} of a texel.
+     * @return The step, in {@code 1 / LineTable.ONE} of a texel: {@code 0} for a scale beyond
+     *         {@code 2 * LineTable.ONE} pixels per texel, and at most the largest {@code int}.
      * @throws IndexOutOfBoundsException If {@code row} is outside the plane.
      */
     public int getRowStep(int row)
@@ -372,6 +386,6 @@ public final class PerspectiveLayer
      */
     private int line(int row)
     {
-        return orientation == Orientation.CEILING ? scales.length - 1 - row : row;
+        return rendered == Orientation.CEILING ? scales.length - 1 - row : row;
     }
 }

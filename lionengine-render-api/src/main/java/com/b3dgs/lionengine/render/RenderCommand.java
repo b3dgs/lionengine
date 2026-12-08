@@ -69,10 +69,10 @@ public final class RenderCommand
     long raster;
     /** Line table, {@code null} for an entry drawn as a quad. */
     LineTable lineTable;
-    /** Width drawn through the line table, in pixels. */
+    /** Width drawn through the line table, in pixels; read only with a line table. */
     int lineWidth;
-    /** What a line shows beyond the source rectangle. */
-    WrapMode lineWrap = WrapMode.REPEAT;
+    /** What a line shows beyond the source rectangle; read only with a line table. */
+    WrapMode lineWrap;
     /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportX;
     /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
@@ -298,7 +298,7 @@ public final class RenderCommand
      */
     public int getLineWidth()
     {
-        return lineWidth;
+        return lineTable == null ? 0 : lineWidth;
     }
 
     /**
@@ -308,7 +308,7 @@ public final class RenderCommand
      */
     public WrapMode getLineWrap()
     {
-        return lineWrap;
+        return lineTable == null ? WrapMode.REPEAT : lineWrap;
     }
 
     /**

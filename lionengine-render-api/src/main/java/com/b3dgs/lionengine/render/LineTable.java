@@ -21,11 +21,12 @@ package com.b3dgs.lionengine.render;
  * pixel to the next (ADR-0256, REQ-FLOOR-002, REQ-RASTER-002).
  *
  * <p>
- * Positions and steps are whole numbers of {@code 1 /} {@value #ONE} of a pixel of the source: the pixel {@code x} of
- * a line, counted from the left edge of what is drawn, shows the source column
- * {@code floor((start + x * step) / ONE)} of its source row. Every renderer decides each pixel from these integers,
- * computed in {@code long}, so they cannot disagree. A step of {@link #ONE} with a whole start is a shift by whole
- * pixels; a larger step shrinks the source, a smaller one enlarges it, a negative one mirrors it.
+ * Positions and steps are whole numbers of {@code 1 /} {@value #ONE} of a pixel of the source: the pixel {@code x} of a
+ * line shows the source column {@code floor((start + x * step) / ONE)} of its source row; {@code x} is counted from the
+ * left edge of an entry, and is the column of the logical frame for a stage, whatever its viewport. Every renderer
+ * decides each pixel from these integers, computed in {@code long}, so they cannot disagree. A step of {@link #ONE}
+ * with a whole start is a shift by whole pixels; a larger step shrinks the source, a smaller one enlarges it, a
+ * negative one mirrors it.
  * </p>
  *
  * <p>
@@ -33,14 +34,16 @@ package com.b3dgs.lionengine.render;
  * source rectangle of the entry: the line {@code r} is the row {@code r} drawn from the top of the entry, its source
  * row and its positions are relative to the source rectangle. Given to a stage by
  * {@link CommandBuffer#lineScroll(int, LineTable)}, its source is the logical frame drawn so far: the line {@code r} is
- * the line {@code r} of the logical frame, its source row a line of the frame and its positions columns of the frame.
+ * the line {@code r} of the logical frame, its source row a line of the frame and its positions columns of the frame,
+ * so that a new table leaves the frame as it is in any viewport.
  * </p>
  *
  * <p>
  * A new table shows each line as it is: its own row, from the position {@code 0}, with a step of {@link #ONE}. The
  * table is plain memory, created for a number of lines and written again by its owner at each frame without
- * allocation; a command buffer refers to it until its next {@link CommandBuffer#clear()}, and a backend reads it at the
- * present. Runtime thread only.
+ * allocation. A command buffer refers to it, without copying it, until its next {@link CommandBuffer#clear()}, and a
+ * backend reads it at the present: a table given twice in a frame is drawn twice with the values it holds at the
+ * present, so a table is written once per frame. Runtime thread only.
  * </p>
  *
  * @since 11.0.0

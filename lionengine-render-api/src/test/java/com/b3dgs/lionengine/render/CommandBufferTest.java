@@ -906,10 +906,22 @@ final class CommandBufferTest
         buffer.read(1, read);
         assertEquals(7, read.getLineWidth());
 
+        assertThrows(IllegalArgumentException.class, () -> new CommandBuffer(WIDTH, HEIGHT, 1).lines(null, 8, null));
+
         buffer.clear();
         buffer.add(4, 0, 0, 8, 4);
+        buffer.add(5, 0, 0, 8, 4);
+        buffer.add(6, 0, 0, 8, 4).lines(table, 9, WrapMode.CLAMP).lines(table, 11, WrapMode.REPEAT);
         buffer.read(0, read);
         assertNull(read.getLineTable());
+        assertEquals(0, read.getLineWidth());
+        assertEquals(WrapMode.REPEAT, read.getLineWrap());
+        buffer.read(2, read);
+        assertEquals(11, read.getLineWidth());
+        assertEquals(WrapMode.REPEAT, read.getLineWrap());
+        buffer.read(1, read);
+        assertNull(read.getLineTable());
+        assertEquals(0, read.getLineWidth());
     }
 
     /**
@@ -957,6 +969,9 @@ final class CommandBufferTest
 
         buffer.clear();
         assertEquals(0, buffer.getStageCount());
+        buffer.lighting(0, 0x102030);
+        buffer.readStage(0, stage);
+        assertNull(stage.getLineTable(), "A stage added where a line scroll was has no table");
     }
 
     /**
