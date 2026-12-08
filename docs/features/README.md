@@ -73,8 +73,6 @@ Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, wit
 
 - [`ui-widgets.md`](ui-widgets.md): 7 and 8 (command panels, for the real-time strategy showcase, ADR-0272); next: batch 7
 
-- [`platform-and-rendering.md`](platform-and-rendering.md): 9 (the hidden system cursor, for the real-time strategy showcase, ADR-0272); next: batch 9
-
 - [`real-time-strategy.md`](real-time-strategy.md): 1 to 7; next: batch 1 (G1, the world, the selection and the moves), after the engine batches it uses
 
 <!-- generated:end next-batch -->
@@ -91,7 +89,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 1–2 | [`game-loop.md`](game-loop.md) | 4 | 1 to 3 (2026-11-24), 4 (2026-11-26) | none |
 | 1–2 | [`scenes.md`](scenes.md) | 4 | 1 (2026-11-24), 2 (2026-11-26, #935), 3 (2026-11-26, #936), 4 (2026-11-26, #937) | none |
 | 1 | [`resources.md`](resources.md) | 5 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `resources-archive`), 5 (2026-12-01, ADR-0140) | none |
-| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 9 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives); the engine icon by default (2026-12-05, ADR-0187) | 9 (the hidden system cursor, for the real-time strategy showcase, ADR-0272); next: batch 9 |
+| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 9 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives), 9 (2026-12-08, ADR-0277, the hidden system cursor); the engine icon by default (2026-12-05, ADR-0187) | none |
 | 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105), `graphics-android` (2026-12-01, ADR-0116), `GifDecoder` (2026-12-01, ADR-0120) | none |
 | 2 | [`sprite.md`](sprite.md) | 7 | 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111), 6 (2026-12-01, ADR-0136), 7 (2026-12-01, ADR-0142) | none; `REQ-SPRITE-004` parity on OpenGL and Android done with [`android-frontend.md`](android-frontend.md) batch 5 (ADR-0144) |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | 3 | 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934) | none |
