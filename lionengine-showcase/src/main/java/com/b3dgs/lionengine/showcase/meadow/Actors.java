@@ -106,7 +106,8 @@ final class Actors implements FollowLookup
     /**
      * Creates the world, the standard systems and the fox.
      *
-     * @param map The map: its solid tiles, also for the rigid bodies, and its one-way planks.
+     * @param map The map: its solid tiles, also for the rigid bodies, its one-way planks and the slopes of its hills,
+     *            which the fox and the monsters walk up and down (ADR-0268).
      * @param x The horizontal center of the fox, in meters.
      * @param y The bottom of the fox, in meters.
      */
@@ -118,6 +119,7 @@ final class Actors implements FollowLookup
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
         collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, map);
         collision.setPlatformQuery(map::queryPlatforms);
+        collision.setSlopeQuery(map::querySlopes);
         world.addSystem(collision, CollisionSystem.SLOT);
         physics = Physics.attach(world, transformables, collidables, movables, collision, map);
         world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);

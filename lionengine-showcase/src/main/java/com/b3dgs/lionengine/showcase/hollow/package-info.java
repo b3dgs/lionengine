@@ -17,7 +17,8 @@
 /**
  * Grim Hollow, a small hack and slash seen from above: a soldier walks a ruined hollow of grass, trees, rocks and
  * cliffs, slays the skeletons and the goblins that wander in it, and picks up what they leave. The hollow is a Tiled
- * map of three tile layers, the ground, the things standing on it and their tops; the fighters are objects of an ECS
+ * map of three tile layers, the ground, the things standing on it and their tops, its water shimmering as animated
+ * tiles in game time and half of its cliff crests mirrored tiles (ADR-0268); the fighters are objects of an ECS
  * world with the standard movement and collision against the tiles, animated from sheet definition files, the monsters
  * finding their way to the soldier with the distances of the pathfinding; the backpack, the things worn and the belt
  * of the soldier are an inventory, an equipment and the inventory screen of the engine, played with the mouse; the

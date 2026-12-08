@@ -26,6 +26,13 @@ package com.b3dgs.lionengine.showcase.meadow;
  * blocks {@code solid}, the planks {@code one-way}, the decorations empty. {@link #HIDDEN} is solid and drawn empty: a
  * block takes it while the stage draws it bumping.
  * </p>
+ *
+ * <p>
+ * The hills are slope tiles (REQ-MAP-014, REQ-STD-018, ADR-0268), the tileset giving their heights at their left and
+ * right sides: each is drawn rising to the right, and a hill descends by the same tile placed mirrored left to right,
+ * which swaps its heights (REQ-MAP-012). The flat top of a hill is a slope of full height, not a solid tile, so that a
+ * walker coming up the hill is not lifted onto a step (ADR-0263); the cells under a hill are dirt.
+ * </p>
  */
 final class Tiles
 {
@@ -49,6 +56,14 @@ final class Tiles
     static final int HIDDEN = 15;
     /** A crate, drawn over the level (it is no tile of the map). */
     static final int CRATE = 22;
+    /** Slope of a hill rising 45 degrees to the right: heights {@code 0} and {@code 1}. */
+    static final int HILL = 24;
+    /** Low half of a slope rising one tile over two to the right: heights {@code 0} and {@code 0.5}. */
+    static final int HILL_LOW = 25;
+    /** High half of a slope rising one tile over two to the right: heights {@code 0.5} and {@code 1}. */
+    static final int HILL_HIGH = 26;
+    /** Flat top of a hill: a slope of heights {@code 1} and {@code 1}, drawn as the ground. */
+    static final int HILL_TOP = 27;
 
     /**
      * Private constructor.

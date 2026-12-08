@@ -130,8 +130,6 @@ final class Assets
     private static final ResourceKey FIRES = new ResourceKey("sheets/fire.json");
     /** Sheet of the shadows. */
     private static final ResourceKey SHADOWS = new ResourceKey("sheets/shadows.json");
-    /** Sheet of the shimmer of the water. */
-    private static final ResourceKey RIPPLES = new ResourceKey("sheets/ripples.json");
     /** Sheet of the effects. */
     private static final ResourceKey EFFECTS = new ResourceKey("sheets/effects.json");
     /** Sheet of the items lying on the ground. */
@@ -157,7 +155,7 @@ final class Assets
     private static final String[] PACKED =
     {
         "images/soldier.png", "images/skeleton.png", "images/goblin.png", "images/troll.png", "images/trees.png",
-        "images/props.png", "images/fire.png", "images/shadows.png", "images/ripples.png", "images/effects.png",
+        "images/props.png", "images/fire.png", "images/shadows.png", "images/effects.png",
         "images/loot.png", "images/icons.png", "images/tiles.png", "fonts/proportional.png",
         "inventory/backpack_panel.png", "inventory/bag_panel.png", "inventory/belt_panel.png", "inventory/cell.png",
         "inventory/arrow.png", "inventory/bolt.png", "inventory/bone.png", "inventory/gold.png",
@@ -233,7 +231,7 @@ final class Assets
     private final SpriteSheet goblinSheet;
     /** The troll sheet. */
     private final SpriteSheet trollSheet;
-    /** The sheets of the scenery: the trees, the barrel, the fire, the shadows and the shimmer of the water. */
+    /** The sheets of the scenery: the trees, the barrel, the fire and the shadows. */
     private final List<SpriteSheet> scenery;
     /** The image of each thing the soldier wears, by item id, laid out as the sheet of its body. */
     private final Map<String, Image> worn = new HashMap<>();
@@ -285,8 +283,7 @@ final class Assets
         scenery = List.of(loader.load(sheets, TREES),
                           loader.load(sheets, PROPS),
                           loader.load(sheets, FIRES),
-                          loader.load(sheets, SHADOWS),
-                          loader.load(sheets, RIPPLES));
+                          loader.load(sheets, SHADOWS));
         for (final String id : WEARABLE)
         {
             worn.put(id, cache.load(worn(id)));
@@ -447,16 +444,6 @@ final class Assets
      * @return The sheet: a wide, a middle and a small shadow.
      */
     SpriteSheet getShadows()
-    {
-        return scenery.get(scenery.size() - 2);
-    }
-
-    /**
-     * Returns the sheet of the shimmer of the water.
-     *
-     * @return The sheet.
-     */
-    SpriteSheet getRipples()
     {
         return scenery.get(scenery.size() - 1);
     }

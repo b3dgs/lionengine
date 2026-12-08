@@ -48,7 +48,8 @@ import com.b3dgs.lionengine.tilemap.Tileset;
 /**
  * Tests of the random levels made by the generator and its plan: the layers it reuses, the size of a level, its start,
  * its monsters, its lairs, its props, the cells a walker can reach, and the same level for the same seed
- * (REQ-DOC-001, ADR-0188).
+ * (REQ-DOC-001, ADR-0188); the shimmer of its water and its crests placed mirrored, as in the level of the game
+ * (ADR-0268).
  */
 final class WildsTest
 {
@@ -316,6 +317,41 @@ final class WildsTest
                 }
             }
         }
+    }
+
+    /**
+     * The layers of a random level have the animations of the tileset of the game: its water shimmers with the steps
+     * of the level; half of the crests of its cliffs are mirrored left to right, as in the level of the game.
+     */
+    @Test
+    void testShimmerAndCrests()
+    {
+        final Level level = assets.createWilds(FIRST);
+        final TileMap things = level.getThings();
+        final Tileset game = assets.getLevel().getThings().getTileset();
+        int[] cell = null;
+        for (int mask = 0; mask < Tiles.MASKS && cell == null; mask++)
+        {
+            cell = TilesTest.find(things, Tiles.WATER + mask);
+        }
+        assertNotNull(cell);
+        final int tile = things.get(cell[0], cell[1]);
+        final int mask = tile - Tiles.WATER;
+
+        for (int layer = 0; layer < 2; layer++)
+        {
+            final Tileset tileset = (layer == 0 ? level.getGround() : things).getTileset();
+            assertEquals(game.getAnimation(tile), tileset.getAnimation(tile));
+        }
+        final int first = TilesTest.shimmerTile(mask, mask % TilesTest.SHIMMER_FRAMES);
+        assertEquals(first, TilesTest.drawn(things, cell[0], cell[1]));
+        for (int step = 0; step < TilesTest.THIRD; step++)
+        {
+            level.update(TilesTest.STEP);
+        }
+        final int next = (mask + 1) % TilesTest.SHIMMER_FRAMES;
+        assertEquals(TilesTest.shimmerTile(mask, next), TilesTest.drawn(things, cell[0], cell[1]));
+        TilesTest.assertCrests(things);
     }
 
     /**

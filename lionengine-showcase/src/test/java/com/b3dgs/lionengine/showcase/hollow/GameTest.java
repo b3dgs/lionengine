@@ -52,6 +52,7 @@ import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -861,6 +862,28 @@ final class GameTest
         assertFalse(scene().isPaused());
         assertTrue(soldier().getX() > x);
         game.getInput().release(Key.RIGHT);
+    }
+
+    /**
+     * The water shimmers with the steps of the hunt (ADR-0268): a paused hunt keeps the frame of its water, which moves
+     * on once the hunt resumes.
+     */
+    @Test
+    void testShimmerPaused()
+    {
+        final TileMap things = play().getLevel().getThings();
+        final int[] cell = TilesTest.find(things, Tiles.WATER);
+        tap(Key.P);
+        assertTrue(scene().isPaused());
+        final int paused = TilesTest.drawn(things, cell[0], cell[1]);
+
+        frames(SECOND);
+        assertEquals(paused, TilesTest.drawn(things, cell[0], cell[1]));
+
+        tap(Key.P);
+        frames(SECOND / 2);
+        assertFalse(scene().isPaused());
+        assertNotEquals(paused, TilesTest.drawn(things, cell[0], cell[1]));
     }
 
     /**

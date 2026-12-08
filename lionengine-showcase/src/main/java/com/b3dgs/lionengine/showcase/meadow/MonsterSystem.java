@@ -111,18 +111,20 @@ final class MonsterSystem implements GameSystem
     }
 
     /**
-     * Tells whether there is ground just ahead of the feet of a walker.
+     * Tells whether there is ground just ahead of the feet of a walker. A walker on the slope of a hill also takes the
+     * ground one row lower ahead, where the hill comes down to (ADR-0268): it walks down a hill without turning.
      *
      * @param transformable Its position.
      * @param monster The monster.
-     * @return {@code true} if a solid tile or a plank is ahead, under its feet.
+     * @return {@code true} if a solid tile, a plank or a slope is ahead, under its feet.
      */
     private boolean hasGround(Transformable transformable, Monster monster)
     {
         final double ahead = transformable.getX() + monster.getDirection() * (transformable.getWidth() / 2.0 + LOOK);
         final int x = (int) Math.floor(ahead);
         final int y = (int) Math.floor(transformable.getY() - transformable.getHeight() / 2.0 - LOOK);
-        return level.isGround(x, y);
+        final boolean hill = level.isSlope((int) Math.floor(transformable.getX()), y);
+        return level.isGround(x, y) || hill && level.isGround(x, y - 1);
     }
 
     /**

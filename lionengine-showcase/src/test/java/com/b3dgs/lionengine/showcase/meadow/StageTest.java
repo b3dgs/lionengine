@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Tests of the rules of a stage on the real level: the ready pause, the stomp and its chain, the hit and its knock
  * back, the lives, the pits, the game over, the coins and the extra life, the bonus blocks and the bricks, the hearts,
- * the den, the jump cut short, and the moves of the monsters (ADR-0133).
+ * the den, the jump cut short, and the moves of the monsters (ADR-0133); the fox and a hedgehog walking up and down
+ * the hill of slope tiles (REQ-STD-018, ADR-0268).
  */
 final class StageTest
 {
@@ -43,6 +44,40 @@ final class StageTest
     private static final int SECOND = 60;
     /** Bottom of the fox standing on the ground of the start, in meters. */
     private static final double GROUND = 2.0;
+    /** Width of the hill, in tiles. */
+    private static final int HILL_WIDTH = 5;
+    /** Greatest distance of a walker of the hill from its surface, in meters. */
+    private static final double ON_SURFACE = 1.0E-9;
+
+    /**
+     * Returns the height of the ground under a point of the stretch of the hill: the flat ground, then the 45-degree
+     * rise of the first column of the hill, its flat top of two columns, and its descent of one meter over two columns.
+     *
+     * @param x The horizontal coordinate of the point, in meters.
+     * @return The height of the ground, in meters.
+     */
+    private static double surface(double x)
+    {
+        final double into = x - LevelTest.HILL;
+        final double height;
+        if (into < 0.0 || into >= HILL_WIDTH)
+        {
+            height = GROUND;
+        }
+        else if (into < 1.0)
+        {
+            height = GROUND + into;
+        }
+        else if (into < 3.0)
+        {
+            height = GROUND + 1.0;
+        }
+        else
+        {
+            height = GROUND + 1.0 - (into - 3.0) / 2.0;
+        }
+        return height;
+    }
 
     /** The assets. */
     private final Assets assets = LevelTest.load();
@@ -148,6 +183,39 @@ final class StageTest
         fox().setPosition(x, y);
         fox().setPreviousPosition(x, y);
         foxVelocity().setVelocity(0.0, 0.0);
+    }
+
+    /**
+     * Removes every monster but one.
+     *
+     * @param kept The monster kept, {@code -1} for none.
+     */
+    private void alone(long kept)
+    {
+        final Query query = stage.getActors().getMonsterQuery();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            if (query.getId(i) != kept)
+            {
+                stage.getActors().getWorld().remove(query.getId(i));
+            }
+        }
+        stage.getActors().getWorld().flush();
+    }
+
+    /**
+     * Checks that a walker of the hill is on the ground at its point: grounded, the bottom of its box on the surface
+     * under the middle of its bottom.
+     *
+     * @param walker The walker.
+     */
+    private void assertOnHill(long walker)
+    {
+        final Transformable position = stage.getActors().getTransformables().get(walker);
+        final double x = position.getX();
+        final double bottom = position.getY() - position.getHeight() / 2.0;
+        assertTrue(stage.getActors().getJumpables().get(walker).isGrounded(), () -> "In the air at " + x);
+        assertEquals(surface(x), bottom, ON_SURFACE, () -> "Off the surface at " + x);
     }
 
     /**
@@ -424,6 +492,59 @@ final class StageTest
 
         assertTrue(fox().getX() >= Tuning.HERO_WIDTH / 2.0 - 0.2);
         assertEquals(1, stage.getActors().getHeroes().get(stage.getActors().getHero()).getFacing() * -1);
+    }
+
+    /**
+     * The fox runs up the hill, over its top and down it, then back, at 60 steps per second: grounded at every step,
+     * the middle of its bottom on the surface, never stopped.
+     */
+    @Test
+    void testFoxOverHill()
+    {
+        alone(-1L);
+        place(LevelTest.HILL - 1.5, GROUND);
+        final long fox = stage.getActors().getHero();
+        final double right = LevelTest.HILL + HILL_WIDTH + 1.5;
+        int count = 0;
+        while (fox().getX() < right && count < SECOND * 5)
+        {
+            steps(1, 1, false);
+            assertOnHill(fox);
+            count++;
+        }
+        assertTrue(fox().getX() >= right);
+
+        while (fox().getX() > LevelTest.HILL - 1.5 && count < SECOND * 10)
+        {
+            steps(1, -1, false);
+            assertOnHill(fox);
+            count++;
+        }
+        assertTrue(fox().getX() <= LevelTest.HILL - 1.5);
+        assertEquals(StageState.PLAYING, stage.getState());
+    }
+
+    /**
+     * The hedgehog of the start walks over the hill through the standard collision, up, over its top and down,
+     * grounded at every step, without turning back on the descent.
+     */
+    @Test
+    void testHedgehogOverHill()
+    {
+        final long hedgehog = monster(Kind.HEDGEHOG, 24.5);
+        alone(hedgehog);
+        place(LevelTest.HILL + 13.5, GROUND);
+        stage.getActors().getMonsters().get(hedgehog).turn();
+        final Transformable position = stage.getActors().getTransformables().get(hedgehog);
+        final double beyond = LevelTest.HILL + HILL_WIDTH + 1.0;
+        for (int i = 0; i < SECOND * 6 && position.getX() < beyond; i++)
+        {
+            steps(1, 0, false);
+            assertOnHill(hedgehog);
+            assertEquals(1, stage.getActors().getMonsters().get(hedgehog).getDirection());
+        }
+
+        assertTrue(position.getX() >= beyond);
     }
 
     /**

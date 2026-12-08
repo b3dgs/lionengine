@@ -115,7 +115,8 @@ final class Wilds
     private static final double LAKE_HEIGHT = 2.0;
 
     /**
-     * Creates the three empty layers the random levels are drawn in, with the collisions of the tileset of the game.
+     * Creates the three empty layers the random levels are drawn in, with the collisions and the animations (the
+     * shimmer of the water, ADR-0268) of the tileset of the game.
      * They are created once, while the game loads: the sheets serve only the thread that loaded them, which is not
      * the thread of the game loop on every platform (ADR-0055).
      *
@@ -132,6 +133,7 @@ final class Wilds
             for (int tile = 0; tile < tileset.getTileCount(); tile++)
             {
                 map.getTileset().setCollision(tile, tileset.getCollision(tile));
+                map.getTileset().setAnimation(tile, tileset.getAnimation(tile));
             }
             maps.add(map);
         }
