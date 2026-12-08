@@ -41,9 +41,17 @@
             <artifactId>lionengine-physics</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0045: the fake provider of the resources test JAR, the PNG writer of the graphics test JAR, the
+        <!-- ADR-0045: the steady-state allocation measure of the core test JAR, which the query contract suites run
+             (ADR-0030), the fake provider of the resources test JAR, the PNG writer of the graphics test JAR, the
              shape-query contract suite of the physics test JAR (ADR-0083, ADR-0090) and the recording render
              backend of test-support as texture store. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-resources</artifactId>

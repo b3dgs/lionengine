@@ -20,11 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Contract suite of {@link SlopeQuery} (REQ-MAP-014, ADR-0045, ADR-0229, ADR-0240).
@@ -43,8 +41,8 @@ import com.sun.management.ThreadMXBean;
  * found, and a flat slope is found wherever the area meets its box), the written slopes with their heights and their
  * surface, the count returned beyond the buffer, the slopes left unchanged after the written count, the null
  * arguments, an order that depends only on the content and the area, and that a query allocates nothing (JVM only,
- * per-thread allocation counter, 1 KiB tolerance over {@value #QUERIES} queries, after a warm-up in rounds repeated
- * until a round allocates nothing, at most {@value #WARM_UP_ROUNDS} rounds, as {@link ShapeQueryContract} measures).
+ * per-thread allocation counter, 1 KiB tolerance over {@value #QUERIES} queries, measured by
+ * {@link AllocationMeasure} of the core test JAR, as {@link ShapeQueryContract} measures).
  * </p>
  *
  * @since 11.0.0
@@ -53,8 +51,6 @@ public abstract class SlopeQueryContract
 {
     /** Queries of the allocation measure. */
     private static final int QUERIES = 10_000;
-    /** Largest number of warm-up rounds before the allocation measure. */
-    private static final int WARM_UP_ROUNDS = 20;
     /** Allocation tolerance, in bytes. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** A marker value no slope of the suite has. */
@@ -320,48 +316,25 @@ public abstract class SlopeQueryContract
     }
 
     /**
-     * Runs {@value #QUERIES} queries and measures the bytes allocated by the thread meanwhile.
-     *
-     * @param bean The thread bean.
-     * @param query The query.
-     * @param area The area.
-     * @param results The results.
-     * @param found The total of found slopes, increased by each query.
-     * @return The allocated bytes.
-     */
-    private static long measure(ThreadMXBean bean, SlopeQuery query, Box area, Slope[] results, int[] found)
-    {
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < QUERIES; i++)
-        {
-            found[0] += query.query(area, results);
-        }
-        return bean.getCurrentThreadAllocatedBytes() - before;
-    }
-
-    /**
      * Queries allocate nothing in steady state, after the warm-up.
      */
     @Test
     void testAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final SlopeQuery query = create(slope(0, 0, 0.0, 1.0), slope(1, 0, 1.0, 0.0), slope(2, 0, 0.0, 0.5),
                                         slope(1, 1, 0.5, 1.0));
         final Box area = new Box(1.5, 0.75, 2.0, 1.0);
         final Slope[] results = buffer(4);
         final int[] found = new int[1];
-        int round = 0;
-        long warmUp;
-        do
-        {
-            warmUp = measure(bean, query, area, results, found);
-            round++;
-        }
-        while (warmUp > 0L && round < WARM_UP_ROUNDS);
-        found[0] = 0;
 
-        final long allocated = measure(bean, query, area, results, found);
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            found[0] = 0;
+            for (int i = 0; i < QUERIES; i++)
+            {
+                found[0] += query.query(area, results);
+            }
+        }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(4 * QUERIES, found[0]);
