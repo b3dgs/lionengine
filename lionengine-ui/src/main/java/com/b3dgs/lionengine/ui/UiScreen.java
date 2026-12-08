@@ -25,7 +25,6 @@ import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
-import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -34,8 +33,9 @@ import com.b3dgs.lionengine.resources.ResourceException;
 /**
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
- * the listener, the values of the value widgets and the selection and scroll of the lists (REQ-UI-001 to REQ-UI-006,
- * ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222).
+ * the listener, the values of the value widgets and the selection and scroll of the lists, the image buttons, the
+ * tooltips and the shortcut codes (REQ-UI-001 to REQ-UI-007, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216,
+ * ADR-0222, ADR-0276).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -51,8 +51,9 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * <p>
  * Update ({@link #update(UiInput, double)}, once per update step): in this order, a focused widget made disabled or
  * hidden passes the focus on (a page without focus takes its first focusable widget); the pointer is handled (below);
- * the directions held move the focus (the rules of {@link Page}), the last direction pressed moving once on the step
- * where it is first held, then once at the repeat delay ({@value #DEFAULT_REPEAT_DELAY} s by default) and once at each
+ * the shortcut codes of the input activate their widgets (below); the directions held move the focus (the rules of
+ * {@link Page}), the last direction pressed moving once on the step where it is first held, then once at the repeat
+ * delay ({@value #DEFAULT_REPEAT_DELAY} s by default) and once at each
  * repeat interval ({@value #DEFAULT_REPEAT_INTERVAL} s by default) after it while it stays held, in the seconds given
  * to the updates (a paused overlay menu still counts the steps the game gives it); a step that reaches several repeat
  * instants makes one move per instant, and releasing the last direction pressed stops the repeat until a new press,
@@ -98,6 +99,30 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * </p>
  *
  * <p>
+ * Shortcuts (ADR-0276): for each code of the input ({@link UiInput#addShortcut(int)}), in their order, the enabled,
+ * visible widget of the top page that has it ({@link Widget#setShortcut(int)}) is activated as {@code confirm} would
+ * activate it: a button opens its page and the listener is told, a toggle flips, a choice goes to its next value, a
+ * list activates its selected row, a slider does nothing; the focus neither moves nor is shown. A code that no such
+ * widget has does nothing; the top page is read again for each code.
+ * </p>
+ *
+ * <p>
+ * Tooltips (ADR-0276): the tooltip text of a widget ({@link Widget#setTooltip(CharSequence)}) is shown for the visible
+ * widget of the top page under a hovering mouse, enabled or disabled, once the pointer has stayed over it for the
+ * tooltip delay ({@value #DEFAULT_TOOLTIP_DELAY} s by default, {@link #setTooltipDelay(double)}; the seconds of the
+ * steps after the step it entered), until the pointer leaves it; a step with the primary button pressed or held hides
+ * it until the pointer leaves the widget. With a finger, it is shown for the widget pressed once the press is held as
+ * long without moving more than {@value ListBox#DRAG_DISTANCE} pixels on an axis, until the release: the press is
+ * cancelled when it shows, so that the release activates nothing (a long press shows and never acts). A change of the
+ * top page, or its widget hidden, hides it. The box holds the lines of the text ({@code '\n'} breaks a line) in the
+ * font, the padding of the theme around them, filled with the tooltip color of the theme or drawn with its tooltip
+ * image, the lines in the text color of {@link WidgetState#NORMAL}; it is placed above the widget, its left edge at the
+ * widget's, moved left to stay inside the tooltip bounds ({@link #setTooltipBounds(int, int, int, int)}, open to the
+ * right and below the origin of the frame by default), and below the widget when there is no room above. It is drawn
+ * after every widget, the box on {@code layer + 2} and the text on {@code layer + 3}. The listener is not told.
+ * </p>
+ *
+ * <p>
  * Listener ({@link #setListener(UiListener)}, one per screen): told during the update of each move of the focus by a
  * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation of a button
  * and of the selected row of a list ({@link UiListener#onActivated(Widget)}, after the page of a button is opened), of
@@ -124,14 +149,17 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * ({@link UiTheme#hasMarkers()}), a value widget drawn focused or pressed has a {@code <} whose right edge is
  * {@code 5 * scale} pixels left of its value text and a {@code >} whose left edge is {@code 5 * scale} pixels right of
  * it, in the marker color, on the layer of the texts. A list draws its visible rows in place of its label and value
- * text, its selected row filled in the selection color of the theme ({@link ListBox}). Updating and drawing allocate
- * nothing (ADR-0019).
+ * text, its selected row filled in the selection color of the theme ({@link ListBox}). An {@link ImageButton} draws its
+ * icon and its key hint in place of its label and value text. Updating and drawing allocate nothing (ADR-0019), once
+ * the image of each icon was acquired.
  * </p>
  *
  * <p>
  * Resources: the screen creates its {@link Shapes} in the {@link TextureStore} given at its creation, the store of the
  * render backend, and acquires the images of its theme from the {@link ImageCache} given (one handle per state that has
- * an image); it closes the shapes, releasing their texture, and releases the images at {@link #close()}, called by the
+ * an image, and one for the tooltip image), and the image of each key of an {@link Icon} the first time it draws an
+ * icon of that key; it closes the shapes, releasing their texture, and releases the images at {@link #close()}, called
+ * by the
  * scene that created the screen (twice is harmless). Pages and widgets own nothing; the font of the theme and the cache
  * stay owned by the game. Runtime thread only ({@link ThreadConfinement}, ADR-0018): an update or a frame on another
  * thread throws.
@@ -145,13 +173,9 @@ public final class UiScreen implements AutoCloseable
     public static final double DEFAULT_REPEAT_DELAY = 0.4;
     /** Default interval between two repeats of a held direction, in seconds. */
     public static final double DEFAULT_REPEAT_INTERVAL = 0.1;
+    /** Default delay before a tooltip is shown, in seconds. */
+    public static final double DEFAULT_TOOLTIP_DELAY = 0.5;
 
-    /** Marker drawn before the value text of a focused value widget. */
-    private static final String MARKER_BEFORE = "<";
-    /** Marker drawn after the value text of a focused value widget. */
-    private static final String MARKER_AFTER = ">";
-    /** Distance between a value text and its markers, in pixels at scale {@code 1}. */
-    private static final int MARKER_GAP = 5;
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Screen is closed";
     /** Listener of a screen without listener. */
@@ -185,6 +209,10 @@ public final class UiScreen implements AutoCloseable
     private final Shapes shapes;
     /** The images of the theme, released at the close. */
     private final ThemeImages images;
+    /** The painter of the widgets, which holds the images of the icons drawn, released at the close. */
+    private final WidgetPainter painter;
+    /** The tooltip. */
+    private final TooltipTracker tooltips = new TooltipTracker();
     /** The pages of the stack, the top last. */
     private final List<Page> stack = new ArrayList<>();
     /** The widget that opened each page of the stack, {@code null} for a page the game opened. */
@@ -216,7 +244,8 @@ public final class UiScreen implements AutoCloseable
      *
      * @param theme The theme (never {@code null}).
      * @param cache The image cache of the game (never {@code null}), the one that loaded the font of the theme, from
-     *            which the screen acquires the {@link NineSlice} images of the theme (ADR-0198 decision 9, ADR-0222).
+     *            which the screen acquires the {@link NineSlice} images of the theme (ADR-0198 decision 9, ADR-0222)
+     *            and the images of the icons of its image buttons (ADR-0276).
      * @param textures The texture store of the render backend (never {@code null}), in which the shapes of the fills
      *            create their texture: the store of the cache.
      * @throws IllegalArgumentException If an argument is {@code null}, or if the borders of an image of the theme
@@ -248,6 +277,7 @@ public final class UiScreen implements AutoCloseable
             shapes.close();
             throw exception;
         }
+        painter = new WidgetPainter(theme, shapes, images, cache);
     }
 
     /**
@@ -314,6 +344,52 @@ public final class UiScreen implements AutoCloseable
     public double getRepeatInterval()
     {
         return repeat.getInterval();
+    }
+
+    /**
+     * Sets the delay before a tooltip is shown: the time a hovering mouse stays over a widget, or a finger holds its
+     * press still on it.
+     *
+     * @param seconds The delay, in seconds (finite, positive), {@value #DEFAULT_TOOLTIP_DELAY} by default.
+     * @throws IllegalArgumentException If the delay is not finite or not positive; nothing changes then.
+     * @throws IllegalStateException If the screen is closed.
+     */
+    public void setTooltipDelay(double seconds)
+    {
+        checkOpen();
+        if (!Double.isFinite(seconds) || seconds <= 0.0)
+        {
+            throw new IllegalArgumentException("Tooltip delay not finite or not positive: " + seconds);
+        }
+        tooltips.setDelay(seconds);
+    }
+
+    /**
+     * Returns the delay before a tooltip is shown.
+     *
+     * @return The delay, in seconds.
+     */
+    public double getTooltipDelay()
+    {
+        return tooltips.getDelay();
+    }
+
+    /**
+     * Sets the bounds of the tooltip box, usually the logical frame: the box is moved to stay inside them. By default
+     * {@code (0, 0)} and a size of {@link Integer#MAX_VALUE}: the screen does not know the frame, so the game gives it.
+     *
+     * @param x The left edge, in pixels of the logical frame relative to the viewport.
+     * @param y The top edge, in pixels of the logical frame relative to the viewport, Y down.
+     * @param width The width, in pixels (at least {@code 1}).
+     * @param height The height, in pixels (at least {@code 1}).
+     * @throws IllegalArgumentException If a size is below {@code 1}; nothing changes then.
+     * @throws IllegalStateException If the screen is closed.
+     */
+    public void setTooltipBounds(int x, int y, int width, int height)
+    {
+        checkOpen();
+        Widget.checkSize(width, height);
+        tooltips.setBounds(x, y, width, height);
     }
 
     /**
@@ -395,7 +471,8 @@ public final class UiScreen implements AutoCloseable
         final int moves = repeat.update(input, seconds);
         validateFocus();
         validateCapture();
-        final boolean taken = updatePointer(input);
+        final boolean taken = updatePointer(input, seconds);
+        applyShortcuts(input);
         final Direction direction = repeat.getActive();
         if (direction != null && moves > 0)
         {
@@ -413,18 +490,24 @@ public final class UiScreen implements AutoCloseable
         }
         validateFocus();
         validateCapture();
+        tooltips.validate(getPage());
         return taken || isGesture();
     }
 
     /**
-     * Adds the render commands of the top page, as described in the class documentation: fills on {@code layer}, texts
-     * on {@code layer + 1}. The layer of the font is restored afterwards. Allocates nothing.
+     * Adds the render commands of the top page, as described in the class documentation: fills and icons on
+     * {@code layer}, texts on {@code layer + 1}, the tooltip box on {@code layer + 2} and its text on
+     * {@code layer + 3}. The layer of the font is restored afterwards. Allocates nothing once the image of each icon
+     * was acquired.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param layer The layer of the fills; the texts go to the layer above.
      * @throws IllegalArgumentException If the buffer is {@code null}.
-     * @throws IllegalStateException If the screen is closed, the sheet of the font is released, or if called on
-     *             another thread than the runtime thread.
+     * @throws IllegalStateException If the screen is closed, the sheet of the font is released, if called on another
+     *             thread than the runtime thread, or if the rectangle of an icon leaves its image (the message names
+     *             its key) or its image would exceed the limit of the cache.
+     * @throws ResourceException If the image of an icon drawn for the first time is missing or cannot be read.
+     * @throws ImageDecodingException If the image of an icon drawn for the first time cannot be decoded.
      */
     public void render(CommandBuffer commands, int layer)
     {
@@ -440,6 +523,7 @@ public final class UiScreen implements AutoCloseable
             try
             {
                 renderWidgets(commands, page, layer);
+                tooltips.render(commands, theme, shapes, images, page, layer);
             }
             finally
             {
@@ -449,9 +533,9 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Closes the shapes, releasing their texture, and releases the images of the theme. Idempotent; the screen cannot
-     * be updated, drawn or changed afterwards. The pages stay as they are. On the runtime thread, the owner of the
-     * cache, or once it has ended (ADR-0119).
+     * Closes the shapes, releasing their texture, and releases the images of the theme and of the icons. Idempotent;
+     * the screen cannot be updated, drawn or changed afterwards. The pages stay as they are. On the runtime thread, the
+     * owner of the cache, or once it has ended (ADR-0119).
      */
     @Override
     public void close()
@@ -460,6 +544,8 @@ public final class UiScreen implements AutoCloseable
         {
             shapes.close();
             images.close();
+            painter.close();
+            tooltips.hide();
             closed = true;
             captured = null;
             capturedOver = false;
@@ -501,13 +587,24 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Activates a button: opens its page, unless it is already in the stack, then tells the listener.
+     * Returns the widget whose tooltip is shown.
+     *
+     * @return The widget, {@code null} while no tooltip is shown.
+     */
+    Widget getTooltipWidget()
+    {
+        return tooltips.getShown();
+    }
+
+    /**
+     * Activates a button or an image button: opens its page, unless it is already in the stack, then tells the
+     * listener.
      *
      * @param button The button.
      */
-    void activate(Button button)
+    void activate(Widget button)
     {
-        final Page page = button.getTargetPage();
+        final Page page = button.target();
         if (page != null && indexOf(page) < 0)
         {
             push(page, button);
@@ -739,13 +836,36 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Handles the pointer of a step: the hover, the press, the release, then the end of the gesture.
+     * Activates the widgets of the shortcut codes of a step, as {@code confirm} would, without moving the focus.
      *
      * @param input The input of the step.
+     */
+    private void applyShortcuts(UiInput input)
+    {
+        final int count = input.getShortcutCount();
+        for (int i = 0; i < count && !closed; i++)
+        {
+            final Page page = getPage();
+            if (page != null)
+            {
+                final Widget widget = page.getShortcutWidget(input.getShortcut(i));
+                if (widget != null)
+                {
+                    widget.activate(this);
+                }
+            }
+        }
+    }
+
+    /**
+     * Handles the pointer of a step: the hover, the press, the tooltip, the release, then the end of the gesture.
+     *
+     * @param input The input of the step.
+     * @param seconds The duration of the step.
      * @return {@code true} if the pointer was over a visible widget of the top page at the start of the step, or a
      *         gesture was in progress at its start.
      */
-    private boolean updatePointer(UiInput input)
+    private boolean updatePointer(UiInput input, double seconds)
     {
         final Page page = getPage();
         Widget over = null;
@@ -761,6 +881,7 @@ public final class UiScreen implements AutoCloseable
             press(over, hover, input);
         }
         drag(input);
+        followTooltip(over, input, seconds);
         if (!closed && input.isPrimaryReleased())
         {
             release(over, input);
@@ -772,6 +893,23 @@ public final class UiScreen implements AutoCloseable
         }
         capturedOver = captured != null && captured == over;
         return taken;
+    }
+
+    /**
+     * Follows the pointer for the tooltip, and ends the capture of a press whose long press shows its tooltip: its
+     * release activates nothing, its gesture staying the screen's until then.
+     *
+     * @param over The widget under the pointer at the start of the step, {@code null} for none.
+     * @param input The input of the step.
+     * @param seconds The duration of the step.
+     */
+    private void followTooltip(Widget over, UiInput input, double seconds)
+    {
+        if (!closed && tooltips.update(over, input, seconds) && captured != null)
+        {
+            captured = null;
+            holding = true;
+        }
     }
 
     /**
@@ -977,176 +1115,8 @@ public final class UiScreen implements AutoCloseable
             final Widget widget = widgets.get(i);
             if (widget.isVisible())
             {
-                renderWidget(commands, widget, getState(page, widget));
+                painter.draw(commands, widget, getState(page, widget));
             }
         }
-    }
-
-    /**
-     * Adds the image or the fill of a widget, then the rows of a list or the texts of another widget.
-     *
-     * @param commands The command buffer.
-     * @param widget The widget.
-     * @param state The state of the widget.
-     */
-    private void renderWidget(CommandBuffer commands, Widget widget, WidgetState state)
-    {
-        final boolean imaged = images.draw(commands, state, widget, shapes.getLayer());
-        if (!imaged || !images.hasOwn(state))
-        {
-            fill(commands, widget, widget.getY(), widget.getHeight(), theme.getFillColor(state));
-        }
-        if (widget instanceof final ListBox list)
-        {
-            renderList(commands, list, state);
-        }
-        else
-        {
-            renderTexts(commands, widget, state);
-        }
-    }
-
-    /**
-     * Fills a band of the width of a widget, unless the color is {@link UiTheme#NO_FILL}.
-     *
-     * @param commands The command buffer.
-     * @param widget The widget.
-     * @param top The top edge of the band.
-     * @param height The height of the band.
-     * @param argb The color.
-     */
-    private void fill(CommandBuffer commands, Widget widget, int top, int height, int argb)
-    {
-        if (argb != UiTheme.NO_FILL)
-        {
-            final int x = widget.getX();
-            final int width = widget.getWidth();
-            shapes.color(argb).fillRectangle(commands, (float) x, (float) top, (float) width, (float) height);
-        }
-    }
-
-    /**
-     * Adds the label and the value text of a widget, the track and the knob of a slider, and the value markers.
-     *
-     * @param commands The command buffer.
-     * @param widget The widget.
-     * @param state The state of the widget.
-     */
-    private void renderTexts(CommandBuffer commands, Widget widget, WidgetState state)
-    {
-        final int x = widget.getX();
-        final int y = widget.getY();
-        final int width = widget.getWidth();
-        final int height = widget.getHeight();
-        final BitmapFont font = theme.getFont();
-        final int scale = theme.getScale();
-        final int padding = theme.getPadding();
-        final int color = theme.getTextColor(state);
-        final int top = y + Math.floorDiv(height - font.getLineHeight() * scale, 2);
-        final int left = x + padding;
-        final int right = x + width - padding;
-        if (widget instanceof final Slider slider)
-        {
-            renderSlider(commands, slider, top);
-        }
-        final CharSequence value = widget.getValueText();
-        font.draw(commands, widget.getLabel(), left, top, TextAlign.LEFT, scale, color);
-        font.draw(commands, value, right, top, TextAlign.RIGHT, scale, color);
-        if (theme.hasMarkers() && widget.hasValueMarkers() && isHighlighted(state))
-        {
-            final int gap = MARKER_GAP * scale;
-            final int before = right - font.getWidth(value, scale) - gap;
-            final int after = right + gap;
-            final int marker = theme.getMarkerColor();
-            font.draw(commands, MARKER_BEFORE, before, top, TextAlign.RIGHT, scale, marker);
-            font.draw(commands, MARKER_AFTER, after, top, TextAlign.LEFT, scale, marker);
-        }
-    }
-
-    /**
-     * Adds the visible rows of a list: the selection fill over the selected row on the layer of the fills, and the text
-     * of each row on the layer above.
-     *
-     * @param commands The command buffer.
-     * @param list The list.
-     * @param state The state of the list.
-     */
-    private void renderList(CommandBuffer commands, ListBox list, WidgetState state)
-    {
-        final int first = list.getFirstVisible();
-        final int selected = list.getSelected();
-        final int shown = Math.min(list.getVisibleRows(), list.getRows().size() - first);
-        final int rowHeight = list.getRowHeight();
-        final BitmapFont font = theme.getFont();
-        final int scale = theme.getScale();
-        final int left = list.getX() + theme.getPadding();
-        final int offset = Math.floorDiv(rowHeight - font.getLineHeight() * scale, 2);
-        final int rowColor = getRowColor(state);
-        for (int rank = 0; rank < shown; rank++)
-        {
-            final int index = first + rank;
-            final int top = list.getY() + rank * rowHeight;
-            int color = rowColor;
-            if (index == selected)
-            {
-                fill(commands, list, top, rowHeight, theme.getSelectionColor());
-                color = theme.getTextColor(state);
-            }
-            final int textTop = top + offset;
-            font.draw(commands, list.getRowText(index), left, textTop, TextAlign.LEFT, scale, color);
-        }
-    }
-
-    /**
-     * Returns the text color of the rows of a list that are not selected.
-     *
-     * @param state The state of the list.
-     * @return The disabled text color for a disabled list, the normal one otherwise.
-     */
-    private int getRowColor(WidgetState state)
-    {
-        final WidgetState rows;
-        if (state == WidgetState.DISABLED)
-        {
-            rows = WidgetState.DISABLED;
-        }
-        else
-        {
-            rows = WidgetState.NORMAL;
-        }
-        return theme.getTextColor(rows);
-    }
-
-    /**
-     * Tells whether a state is drawn with the value markers.
-     *
-     * @param state The state.
-     * @return {@code true} for {@link WidgetState#FOCUSED} and {@link WidgetState#PRESSED}.
-     */
-    private static boolean isHighlighted(WidgetState state)
-    {
-        return state == WidgetState.FOCUSED || state == WidgetState.PRESSED;
-    }
-
-    /**
-     * Adds the track and the knob of a slider on the layer of the fills.
-     *
-     * @param commands The command buffer.
-     * @param slider The slider.
-     * @param top The top of its texts, the top of the knob.
-     */
-    private void renderSlider(CommandBuffer commands, Slider slider, int top)
-    {
-        final int scale = theme.getScale();
-        final int trackX = slider.getTrackX();
-        final int trackWidth = slider.getTrackWidth(theme);
-        final int trackY = slider.getY() + Math.floorDiv(slider.getHeight() - scale, 2);
-        shapes.color(theme.getTrackColor())
-              .fillRectangle(commands, (float) trackX, (float) trackY, (float) trackWidth, (float) scale);
-        final int knobWidth = theme.getKnobWidth() * scale;
-        final int knobX = trackX + slider.getKnobOffset(trackWidth) - Math.floorDiv(knobWidth, 2);
-        final int knobHeight = theme.getFont().getLineHeight() * scale;
-        shapes.color(theme.getKnobColor())
-              .fillRectangle(commands, (float) knobX, (float) top, (float) knobWidth, (float) knobHeight);
     }
 }

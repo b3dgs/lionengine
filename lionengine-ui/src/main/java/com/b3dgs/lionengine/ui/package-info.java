@@ -29,5 +29,8 @@
  * {@link com.b3dgs.lionengine.ui.UiTheme}, by {@link com.b3dgs.lionengine.ui.WidgetState}. Positions and sizes are
  * whole pixels of the logical frame, origin at the top-left, Y downward; times are seconds given to the update. Runtime
  * thread only; updating and drawing allocate nothing. No input device: the game hands the input to the screen.
+ * Command panels (ADR-0276): an {@link com.b3dgs.lionengine.ui.ImageButton} draws an
+ * {@link com.b3dgs.lionengine.ui.Icon} and a key hint, every widget may have a tooltip shown after a hover delay or a
+ * long press, and a shortcut code the game puts in the input to activate it.
  */
 package com.b3dgs.lionengine.ui;

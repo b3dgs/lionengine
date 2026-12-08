@@ -103,4 +103,39 @@ final class UiInputTest
         assertTrue(input.isPointerInside());
         assertFalse(input.isPointerHover());
     }
+
+    /**
+     * The shortcut codes: none by default, kept in the order added up to {@value UiInput#MAX_SHORTCUTS}, removed by
+     * {@link UiInput#clearShortcuts()}; a code meaning none, a fifth code and an index out of range refused, nothing
+     * changed.
+     */
+    @Test
+    void testShortcuts()
+    {
+        final UiInput input = new UiInput();
+        assertEquals(0, input.getShortcutCount());
+
+        input.addShortcut('M');
+        input.addShortcut(-7);
+        input.addShortcut('M');
+        input.addShortcut(Integer.MAX_VALUE);
+        assertEquals(UiInput.MAX_SHORTCUTS, input.getShortcutCount());
+        assertEquals('M', input.getShortcut(0));
+        assertEquals(-7, input.getShortcut(1));
+        assertEquals('M', input.getShortcut(2));
+        assertEquals(Integer.MAX_VALUE, input.getShortcut(3));
+        assertThrows(IllegalArgumentException.class, () -> input.addShortcut('S'));
+        assertThrows(IllegalArgumentException.class, () -> input.getShortcut(-1));
+        assertThrows(IllegalArgumentException.class, () -> input.getShortcut(4));
+        assertEquals(UiInput.MAX_SHORTCUTS, input.getShortcutCount());
+
+        input.clearShortcuts();
+        assertEquals(0, input.getShortcutCount());
+        assertThrows(IllegalArgumentException.class, () -> input.getShortcut(0));
+        assertThrows(IllegalArgumentException.class, () -> input.addShortcut(Widget.NO_SHORTCUT));
+        assertEquals(0, input.getShortcutCount());
+        input.addShortcut('S');
+        assertEquals(1, input.getShortcutCount());
+        assertEquals('S', input.getShortcut(0));
+    }
 }
