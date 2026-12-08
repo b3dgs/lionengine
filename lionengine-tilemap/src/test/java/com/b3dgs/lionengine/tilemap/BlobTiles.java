@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.tilemap;
 
 import java.util.Arrays;
-import java.util.Random;
+
+import com.b3dgs.lionengine.RandomSource;
 
 /**
  * A rule set of 47 shapes and its reference, computed apart from {@link AutoTileRules#match(int)} and from
@@ -158,7 +159,7 @@ final class BlobTiles
      * @param height The height in cells.
      * @return The layer, {@code layer[ty][tx]}.
      */
-    static int[][] randomLayer(Random random, int width, int height)
+    static int[][] randomLayer(RandomSource random, int width, int height)
     {
         final double filled = 0.2 + random.nextDouble() * 0.7;
         final int[][] layer = new int[height][width];

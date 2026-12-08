@@ -16,8 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.tilemap;
 
-import java.util.Random;
-
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -97,7 +96,7 @@ public final class LakeTiles
      */
     public static int drawLake(TileMap map, int centerX, int centerY, double radius, long seed)
     {
-        final Random random = new Random(seed);
+        final RandomSource random = new RandomSource(seed);
         int count = 0;
         for (int ty = 0; ty < map.getHeight(); ty++)
         {

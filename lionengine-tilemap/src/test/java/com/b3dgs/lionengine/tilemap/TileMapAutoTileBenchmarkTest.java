@@ -24,11 +24,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Random;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -91,7 +91,7 @@ final class TileMapAutoTileBenchmarkTest
         final SheetGroup group = new SheetGroup(new ImageCache(new Resources(provider), new RecordingBackend()));
         group.add(TILES, IMAGE, new SheetGrid(1, 1));
         final TileMap map = new TileMap(group, TILES, SIDE, SIDE);
-        final int[][] layer = BlobTiles.randomLayer(new Random(SIDE), SIDE, SIDE);
+        final int[][] layer = BlobTiles.randomLayer(new RandomSource(SIDE), SIDE, SIDE);
         for (int ty = 0; ty < SIDE; ty++)
         {
             for (int tx = 0; tx < SIDE; tx++)

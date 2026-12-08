@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.Random;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -215,7 +215,7 @@ final class TileMapAutoTileTest
     {
         for (long seed = 0; seed < LAYERS; seed++)
         {
-            final Random random = new Random(seed);
+            final RandomSource random = new RandomSource(seed);
             final int[][] layer = BlobTiles.randomLayer(random,
                                                         1 + random.nextInt(MAX_SIDE),
                                                         1 + random.nextInt(MAX_SIDE));
@@ -271,7 +271,7 @@ final class TileMapAutoTileTest
     {
         for (long seed = 0; seed < LAYERS; seed++)
         {
-            final Random random = new Random(seed);
+            final RandomSource random = new RandomSource(seed);
             final int width = 1 + random.nextInt(MAX_SIDE);
             final int height = 1 + random.nextInt(MAX_SIDE);
             final int[][] layer = BlobTiles.randomLayer(random, width, height);
@@ -351,7 +351,7 @@ final class TileMapAutoTileTest
     {
         for (long seed = 0; seed < LAYERS; seed++)
         {
-            final Random random = new Random(seed);
+            final RandomSource random = new RandomSource(seed);
             final int width = 1 + random.nextInt(MAX_SIDE);
             final int height = 1 + random.nextInt(MAX_SIDE);
             final int[][] layer = BlobTiles.randomLayer(random, width, height);
