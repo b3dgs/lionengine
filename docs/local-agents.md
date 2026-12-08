@@ -96,6 +96,8 @@ The benchmark task is [`local-tasks/benchmark-random-example.md`](local-tasks/be
 
 The owner's step-by-step guide is [`../local-agents/README.md`](../local-agents/README.md); `../local-agents/run-benchmark.sh <pc1|pc2|pc3> <run>` fills the slug and the profile of the task for each run. On each machine, run it 3 times, then delete the branches: a benchmark branch is never pushed. A model is confirmed when at least 2 runs end `PASSED` in under 30 minutes each; otherwise benchmark the fallback. For PC3, copy the task with `Model profile: PC3`; Claude Code applies each answer unchanged and runs the gate; 2 of 3 passing answers confirm the model.
 
+Postponed by the owner on 2026-12-08 (`OQ-170`): no local agent is in use yet, so the benchmark runs when the owner starts using them, and no work is delegated to a local model before it.
+
 Results (fill from the reports; `OQ-170` is resolved when every machine has a confirmed model):
 
 | Machine | Model and quantization | Gateway | Runs passed | Gate runs per run | Duration per run | Failed tool calls | Confirmed |

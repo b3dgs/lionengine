@@ -1,1 +1,1 @@
-open: | `OQ-170` | Local model benchmark results | Open, results to record in `local-agents.md` | none |
+open: | `OQ-170` | Local model benchmark results | Postponed by the owner: no local agent in use yet | The first use of local agents |
