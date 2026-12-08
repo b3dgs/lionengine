@@ -397,7 +397,7 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 
 [`features/perspective-floor.md`](features/perspective-floor.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-240`, [ADR-0256](decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md)): 4 batches, 1 done (the line table, its entry and its stage, the model and the layer, [ADR-0258](decisions/0258-perspective-floor-batch-1-the-line-table-its-entry-and-stage-the-model-and-the-layer.md)); the renderers draw a plane from batches 2 and 3.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-240`, [ADR-0256](decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md)): 4 batches, 2 done (the line table, its entry and its stage, the model and the layer, [ADR-0258](decisions/0258-perspective-floor-batch-1-the-line-table-its-entry-and-stage-the-model-and-the-layer.md); the drawing of a plane and of a line scroll by `render-awt`, [ADR-0259](decisions/0259-perspective-floor-batch-2-the-line-entry-and-the-line-scroll-in-render-awt-their-contract-and-their-benchmark.md)); `render-opengl` draws them from batch 3.
 
 - An image drawn in perspective is shown as a floor that repeats forever: each of its rows is stretched and scrolled by its depth, narrow and slow far away, wide and fast near the view; upside down it is a ceiling of clouds, which may drift by itself (specified).
 - The game tunes it with a few independent values, how deep the view is and how fast the plane goes, and may change them while it runs (specified).

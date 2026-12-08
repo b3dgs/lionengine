@@ -91,6 +91,8 @@ final class AwtNormals
 
     /** Mapping of the pixels to the texels of the entry drawn. */
     private final AwtSampler sampler = new AwtSampler();
+    /** Entry that names a normal map, read at the start of a frame to know whether it uses it. */
+    private final RenderCommand named = new RenderCommand();
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
@@ -136,7 +138,8 @@ final class AwtNormals
 
     /**
      * Starts a frame: the normals are drawn when it has a lighting stage and an entry with a normal map at a layer up
-     * to the one of its last lighting stage; the image is then cleared to no normal.
+     * to the one of its last lighting stage, other than an entry given a line table, which does not use its normal
+     * map (ADR-0256); the image is then cleared to no normal.
      *
      * @param commands The render commands of the frame.
      * @param stage A holder to read the stages into, read again by the caller afterwards.
@@ -154,9 +157,14 @@ final class AwtNormals
                 lit = true;
             }
         }
-        for (int entry = 0; lit && !active && entry < commands.size(); entry++)
+        for (int rank = 0; lit && !active && rank < commands.size(); rank++)
         {
-            active = commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last;
+            final int entry = commands.getEntry(rank);
+            if (commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last)
+            {
+                commands.read(rank, named);
+                active = named.getLineTable() == null;
+            }
         }
         if (active)
         {
@@ -179,6 +187,19 @@ final class AwtNormals
     }
 
     /**
+     * Returns the normals an entry covers: those of the frame when they are drawn in this frame and the entry writes
+     * normals, a {@link BlendMode#NORMAL} entry of a layer up to the one of the last lighting stage.
+     *
+     * @param command The entry.
+     * @return The normals, one per pixel of the logical frame, row-major; {@code null} when the entry covers none.
+     */
+    int[] getCovered(RenderCommand command)
+    {
+        final boolean writes = active && command.getBlend() == BlendMode.NORMAL && command.getLayer() <= last;
+        return writes ? image : null;
+    }
+
+    /**
      * Draws the normals of an entry, if they are drawn in this frame and the entry writes normals.
      *
      * @param command The entry, its texture alive.
@@ -187,9 +208,8 @@ final class AwtNormals
      */
     void draw(RenderCommand command, AffineTransform transform, AwtTextures textures)
     {
-        final boolean writes = active && command.getBlend() == BlendMode.NORMAL && command.getLayer() <= last;
         final int texture = command.getTexture();
-        if (writes
+        if (getCovered(command) != null
             && sampler.prepare(command,
                                transform,
                                textures.getWidth(texture),

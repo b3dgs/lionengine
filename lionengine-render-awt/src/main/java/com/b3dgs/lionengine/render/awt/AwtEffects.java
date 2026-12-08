@@ -27,8 +27,8 @@ import com.b3dgs.lionengine.render.RenderStage;
 import com.b3dgs.lionengine.render.StageKind;
 
 /**
- * Stages of the AWT renderer: the effects and the lightings run on the logical frame between the entries of two layers
- * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
+ * Stages of the AWT renderer: the effects, the lightings and the line scrolls run on the logical frame between the
+ * entries of two layers (ADR-0209, ADR-0245, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017, REQ-RASTER-002).
  *
  * <p>
  * The frame calls {@link #begin(CommandBuffer)} at the start of a frame, {@link #runBefore(int, BufferedImage)} before
@@ -39,8 +39,11 @@ import com.b3dgs.lionengine.render.StageKind;
  * implementation registered on the backend, or whose viewport is outside the frame, changes nothing. A lighting
  * multiplies the frame inside its viewport by its light map ({@link AwtLighting}), each light by the normals the
  * entries drew before it ({@link AwtNormals}), drawn by the frame through {@link #drawNormals(RenderCommand,
- * AffineTransform, AwtTextures)} after each entry. The arrays are made at the first effect, lighting or normal and
- * kept, so a frame allocates nothing afterwards. Runtime thread only.
+ * AffineTransform, AwtTextures)} after each entry. A line scroll moves the lines of the frame inside its viewport
+ * ({@link AwtLineScroll}), its copies going to the source array of the effects. An entry given a line table is drawn
+ * through {@link #drawLines(RenderCommand, AwtTextures, BufferedImage)}, which knows the normals it covers
+ * ({@link AwtLines}). The arrays are made at the first effect, line scroll, lighting or normal and kept, so a frame
+ * allocates nothing afterwards. Runtime thread only.
  * </p>
  */
 final class AwtEffects
@@ -54,6 +57,10 @@ final class AwtEffects
     private final AwtLighting lighting;
     /** Normals of the entries, for the lighting stages. */
     private final AwtNormals normals;
+    /** Line-scroll stages. */
+    private final AwtLineScroll lineScroll;
+    /** Drawing of the entries given a line table. */
+    private final AwtLines lines;
     /** Stage being run, read once from the commands. */
     private final RenderStage stage = new RenderStage();
     /** Logical frame width in pixels. */
@@ -66,7 +73,7 @@ final class AwtEffects
     private int count;
     /** Rank of the next stage, read into {@link #stage} when below {@link #count}. */
     private int next;
-    /** Frame read for the filters, {@code null} until the first effect. */
+    /** Frame read for the filters, and copy of the lines a line scroll reads; {@code null} until the first of them. */
     private int[] source;
     /** Output of the filters. */
     private int[] target;
@@ -85,6 +92,8 @@ final class AwtEffects
         this.filters = filters;
         lighting = new AwtLighting(width, height);
         normals = new AwtNormals(width, height);
+        lineScroll = new AwtLineScroll(width, height);
+        lines = new AwtLines(width, height);
         this.width = width;
         this.height = height;
     }
@@ -116,6 +125,25 @@ final class AwtEffects
     void drawNormals(RenderCommand command, AffineTransform transform, AwtTextures textures)
     {
         normals.draw(command, transform, textures);
+    }
+
+    /**
+     * Draws an entry given a line table on the frame (ADR-0256, REQ-FLOOR-002), and covers the normals under it for
+     * the lighting stages after it, as an entry without normal map (ADR-0209).
+     *
+     * @param command The entry.
+     * @param textures The textures.
+     * @param image The logical frame.
+     * @return {@code true} if its texture is alive: the entry was drawn.
+     */
+    boolean drawLines(RenderCommand command, AwtTextures textures, BufferedImage image)
+    {
+        final boolean alive = textures.isAlive(command.getTexture());
+        if (alive)
+        {
+            lines.draw(command, textures, image, normals.getCovered(command));
+        }
+        return alive;
     }
 
     /**
@@ -157,9 +185,12 @@ final class AwtEffects
         {
             lighting.run(stage, image.getRaster(), normals.getImage());
         }
-        else if (stage.getKind() == StageKind.EFFECT)
+        else if (stage.getKind() == StageKind.LINE_SCROLL)
         {
-            // A line scroll is not run yet: batch 2 of the perspective floor (ADR-0258).
+            lineScroll.run(stage, image, scratch());
+        }
+        else
+        {
             final CpuFilter filter = filters.getEffect(stage.getFilter());
             if (filter != null)
             {
@@ -171,6 +202,20 @@ final class AwtEffects
         {
             commands.readStage(next, stage);
         }
+    }
+
+    /**
+     * Returns the array the stages copy the frame into, made at the first stage that needs it.
+     *
+     * @return The array, of one value per pixel of the logical frame.
+     */
+    private int[] scratch()
+    {
+        if (source == null)
+        {
+            source = new int[width * height];
+        }
+        return source;
     }
 
     /**
@@ -187,18 +232,18 @@ final class AwtEffects
         final int bottom = Math.min(stage.getViewportY() + stage.getViewportHeight(), height);
         if (right > left && bottom > top)
         {
-            if (source == null)
+            final int[] opaque = scratch();
+            if (target == null)
             {
-                source = new int[width * height];
                 target = new int[width * height];
                 region = new int[width * height];
             }
-            raster.getDataElements(0, 0, width, height, source);
-            for (int i = 0; i < source.length; i++)
+            raster.getDataElements(0, 0, width, height, opaque);
+            for (int i = 0; i < opaque.length; i++)
             {
-                source[i] |= ALPHA;
+                opaque[i] |= ALPHA;
             }
-            filter.apply(source, width, height, target, width, height);
+            filter.apply(opaque, width, height, target, width, height);
             final int regionWidth = right - left;
             final int regionHeight = bottom - top;
             for (int row = 0; row < regionHeight; row++)
