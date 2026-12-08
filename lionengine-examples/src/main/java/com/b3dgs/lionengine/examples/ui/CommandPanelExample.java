@@ -23,28 +23,33 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.ui.Direction;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiScreen;
 
 /**
  * Plays the command panel of a strategy game with its keys, a mouse and a finger: nine commands of a worker as
- * {@link com.b3dgs.lionengine.ui.ImageButton}s in a grid of 3 by 3, each with its {@link com.b3dgs.lionengine.ui.Icon}
- * from one sheet, its key hint, its shortcut code and its tooltip, two of them disabled, the build command opening a
- * page of buildings, driven by a script (REQ-UI-007, ADR-0272 decision 10, ADR-0276).
+ * {@link com.b3dgs.lionengine.ui.ImageButton}s placed in a grid of 3 by 3
+ * ({@link com.b3dgs.lionengine.ui.Page#grid(int, int, int, int, int, int)}), each with its
+ * {@link com.b3dgs.lionengine.ui.Icon} from one sheet, its key hint, its shortcut code and its tooltip, two of them
+ * disabled, the build command opening a page of buildings, and a {@link com.b3dgs.lionengine.ui.Gauge} of the health
+ * of the worker above them, driven by a script (REQ-UI-007, REQ-UI-008, ADR-0272 decision 10, ADR-0276, ADR-0280).
  *
  * <p>
  * The game builds its pages once ({@link CommandPanel}) and gives the screen its frame as the bounds of the tooltips
  * ({@link UiScreen#setTooltipBounds(int, int, int, int)}). Each update step, it fills one reusable {@link UiInput} as
  * in {@link MenuExample}, and turns its key presses into the shortcut codes it gave its buttons
  * ({@link UiInput#addShortcut(int)} after {@link UiInput#clearShortcuts()}; here the character code of the key, a game
- * using the codes of its keys). The script: the key {@code A} attacks; the keys {@code R} (return, disabled: the
- * worker carries nothing) and {@code Z} (no command) do nothing. The mouse enters the stop button, which takes the
- * focus, then rests on the disabled return button: after half a second its tooltip tells why it is disabled, and a
- * frame is drawn then, the icon of the return button dimmed, its tooltip box above it moved left to stay in the frame.
- * The mouse clicks the gather button. A finger holds the patrol button for 0.6 s: its tooltip shows and the release
- * gives no order; a tap on the build button opens the build page; the key {@code F} builds a farm, the key {@code K}
- * (barracks, disabled) does nothing, the escape key goes back, and the key {@code H} holds the ground, as the hall on
- * the build page has the same key on another page.
+ * using the codes of its keys). The script: the key {@code A} attacks, and the worker is hit, its health gauge going
+ * from 60 to 45 of 60; the keys {@code R} (return, disabled: the worker carries nothing) and {@code Z} (no command) do
+ * nothing. The mouse enters the stop button, which takes the focus; the down arrow moves the focus in its column to
+ * the patrol button, past the disabled return button, and the right arrow in its row to the hold button. The mouse
+ * rests on the disabled return button: after half a second its tooltip tells why it is disabled, and a frame is drawn
+ * then, the icon of the return button dimmed, its tooltip box above it moved left to stay in the frame, the gauge
+ * filled at three quarters. The mouse clicks the gather button. A finger holds the patrol button for 0.6 s: its
+ * tooltip shows and the release gives no order; a tap on the build button opens the build page; the key {@code F}
+ * builds a farm, the key {@code K} (barracks, disabled) does nothing, the escape key goes back, and the key {@code H}
+ * holds the ground, as the hall on the build page has the same key on another page.
  * </p>
  *
  * @since 11.0.0
@@ -87,6 +92,10 @@ public final class CommandPanelExample
     public static final String BARRACKS = "barracks";
     /** Id of the back button of the build page. */
     public static final String BACK = "back";
+    /** Id of the health gauge of the worker. */
+    public static final String HEALTH = "health";
+    /** Health of the worker once hit by the script. */
+    public static final int HIT_HEALTH = 45;
 
     /** Duration of an update step, in seconds. */
     private static final double STEP = 1.0 / 60.0;
@@ -141,6 +150,21 @@ public final class CommandPanelExample
         }
         screen.update(input, STEP);
         input.clearShortcuts();
+    }
+
+    /**
+     * Presses a direction for one step, then releases it in the next.
+     *
+     * @param screen The screen.
+     * @param input The input of the game.
+     * @param direction The direction.
+     */
+    private static void arrow(UiScreen screen, UiInput input, Direction direction)
+    {
+        input.setHeld(direction, true);
+        screen.update(input, STEP);
+        input.setHeld(direction, false);
+        screen.update(input, STEP);
     }
 
     /**
@@ -222,8 +246,11 @@ public final class CommandPanelExample
             final UiInput input = new UiInput();
 
             keys(screen, input, 'A');
+            panel.setHealth(HIT_HEALTH);
             keys(screen, input, 'R', 'Z');
             rest(screen, input, 1, 0, 1);
+            arrow(screen, input, Direction.DOWN);
+            arrow(screen, input, Direction.RIGHT);
             rest(screen, input, 1, 1, DELAY_STEPS);
             screen.render(commands, LAYER);
             rest(screen, input, 0, 1, 0);

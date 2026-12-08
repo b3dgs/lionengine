@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Tests of {@link UiTheme}: the defaults of ADR-0198 decision 12, each {@code with} method returning a new theme with
- * one value changed, and the refusals (REQ-UI-006, REQ-UI-007, ADR-0201, ADR-0207, ADR-0276).
+ * one value changed, and the refusals (REQ-UI-006 to REQ-UI-008, ADR-0201, ADR-0207, ADR-0276, ADR-0280).
  */
 final class UiThemeTest
 {
@@ -234,5 +234,26 @@ final class UiThemeTest
         assertNull(plain.getTooltipImage());
         assertEquals(UiTheme.NO_FILL, plain.getTooltipColor());
         assertThrows(IllegalArgumentException.class, () -> theme.withTooltipImage(null));
+    }
+
+    /**
+     * The colors of a gauge: the back and the gauge color by default, {@link UiTheme#withGaugeColors(int, int)}
+     * changing both in a new theme, the other values and the copies of later {@code with} methods keeping them.
+     */
+    @Test
+    void testGaugeColors()
+    {
+        assertEquals(0xFF202020, theme.getGaugeBackColor());
+        assertEquals(0xFF40C040, theme.getGaugeColor());
+
+        final UiTheme gauge = theme.withHintColor(COLOR).withGaugeColors(UiTheme.NO_FILL, COLOR);
+        assertEquals(UiTheme.NO_FILL, gauge.getGaugeBackColor());
+        assertEquals(COLOR, gauge.getGaugeColor());
+        assertEquals(COLOR, gauge.getHintColor());
+        assertEquals(UiTheme.DEFAULT_GAUGE_BACK_COLOR, theme.getGaugeBackColor());
+        assertEquals(UiTheme.DEFAULT_GAUGE_COLOR, theme.getGaugeColor());
+        final UiTheme scaled = gauge.withScale(2);
+        assertEquals(UiTheme.NO_FILL, scaled.getGaugeBackColor());
+        assertEquals(COLOR, scaled.getGaugeColor());
     }
 }

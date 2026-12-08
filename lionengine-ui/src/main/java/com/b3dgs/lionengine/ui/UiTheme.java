@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 /**
  * The look of a {@link UiScreen}: the font and its scale, the text and fill colors of each {@link WidgetState}, the
  * padding, the value markers, the colors of a slider, the selection color of a list, the nine-slice images of each
- * state, and the look of the image buttons and the tooltips (REQ-UI-006, REQ-UI-007, ADR-0198 decisions 9 and 12,
- * ADR-0201, ADR-0207, ADR-0216, ADR-0222, ADR-0276).
+ * state, the look of the image buttons and the tooltips, and the colors of a gauge (REQ-UI-006 to REQ-UI-008, ADR-0198
+ * decisions 9 and 12, ADR-0201, ADR-0207, ADR-0216, ADR-0222, ADR-0276, ADR-0280).
  *
  * <p>
  * Immutable: {@link #UiTheme(BitmapFont)} gives the defaults, and each {@code with} method returns a new theme with one
@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * {@value #DEFAULT_SCALE}; the value markers off, in {@code #FFFFFFFF} when on; a slider track in {@code #FF808080} and
  * a knob in {@code #FFFFFFFF}, {@value #DEFAULT_KNOB_WIDTH} pixels times the scale wide; the selected row of a list
  * filled in {@code #40FFFFFF}; no image; the key hint of an image button in {@code #FFFFC000}, its icon tinted
- * {@code #FF808080} when disabled; the tooltip box filled in {@code #E0181818}, without image.
+ * {@code #FF808080} when disabled; the tooltip box filled in {@code #E0181818}, without image; a gauge back in
+ * {@code #FF202020} and a gauge filled in {@code #FF40C040}.
  * </p>
  *
  * <p>
@@ -65,6 +66,11 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * the disabled icon tint while it is disabled. A tooltip box is filled with the tooltip color ({@link #NO_FILL} for
  * none), or drawn with the tooltip image ({@link #withTooltipImage(NineSlice)}) in place of that fill, acquired and
  * released with the images of the states; its lines are drawn in the text color of {@link WidgetState#NORMAL}.
+ * </p>
+ *
+ * <p>
+ * Gauges (REQ-UI-008): a {@link Gauge} fills its whole bar with the gauge back color, then its filled part with its own
+ * color or, while it has none, the gauge color; {@link #NO_FILL} draws none.
  * </p>
  *
  * @since 11.0.0
@@ -105,6 +111,10 @@ public final class UiTheme
     public static final int DEFAULT_DISABLED_ICON_TINT = 0xFF808080;
     /** Default fill color of a tooltip box: a very dark gray at seven eighths of opacity. */
     public static final int DEFAULT_TOOLTIP_COLOR = 0xE0181818;
+    /** Default color of the back of a gauge, under its filled part: an opaque very dark gray. */
+    public static final int DEFAULT_GAUGE_BACK_COLOR = 0xFF202020;
+    /** Default color of the filled part of a gauge without color of its own: an opaque green. */
+    public static final int DEFAULT_GAUGE_COLOR = 0xFF40C040;
 
     /** Name of an image, for the messages. */
     private static final String NAME_IMAGE = "Image";
@@ -157,10 +167,14 @@ public final class UiTheme
     private int tooltipColor = DEFAULT_TOOLTIP_COLOR;
     /** The image of a tooltip box, {@code null} for none; set only while a theme is created. */
     private NineSlice tooltipImage;
+    /** The color of the back of a gauge; set only while a theme is created. */
+    private int gaugeBackColor = DEFAULT_GAUGE_BACK_COLOR;
+    /** The color of the filled part of a gauge; set only while a theme is created. */
+    private int gaugeColor = DEFAULT_GAUGE_COLOR;
 
     /**
-     * Creates a theme with the default colors, padding, scale, markers, slider look, selection color, image button look
-     * and tooltip look.
+     * Creates a theme with the default colors, padding, scale, markers, slider look, selection color, image button
+     * look, tooltip look and gauge colors.
      *
      * @param font The font of the labels and the value texts, which stays owned by the game (never {@code null}).
      * @throws IllegalArgumentException If the font is {@code null}.
@@ -210,6 +224,8 @@ public final class UiTheme
         disabledIconTint = other.disabledIconTint;
         tooltipColor = other.tooltipColor;
         tooltipImage = other.tooltipImage;
+        gaugeBackColor = other.gaugeBackColor;
+        gaugeColor = other.gaugeColor;
     }
 
     /**
@@ -608,6 +624,44 @@ public final class UiTheme
     {
         final UiTheme theme = new UiTheme(this);
         theme.tooltipImage = null;
+        return theme;
+    }
+
+    /**
+     * Returns the color of the back of a gauge.
+     *
+     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_GAUGE_BACK_COLOR} by default, {@link #NO_FILL} for
+     *         none.
+     */
+    public int getGaugeBackColor()
+    {
+        return gaugeBackColor;
+    }
+
+    /**
+     * Returns the color of the filled part of a gauge without color of its own.
+     *
+     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_GAUGE_COLOR} by default, {@link #NO_FILL} for none.
+     */
+    public int getGaugeColor()
+    {
+        return gaugeColor;
+    }
+
+    /**
+     * Returns a theme with other colors of a gauge, every other value kept.
+     *
+     * @param backArgb The color of the back of the bar, packed {@code 0xAARRGGBB}, its alpha being its opacity;
+     *            {@link #NO_FILL} for none.
+     * @param gaugeArgb The color of the filled part of a gauge without color of its own, packed {@code 0xAARRGGBB},
+     *            its alpha being its opacity; {@link #NO_FILL} for none.
+     * @return The new theme.
+     */
+    public UiTheme withGaugeColors(int backArgb, int gaugeArgb)
+    {
+        final UiTheme theme = new UiTheme(this);
+        theme.gaugeBackColor = backArgb;
+        theme.gaugeColor = gaugeArgb;
         return theme;
     }
 }

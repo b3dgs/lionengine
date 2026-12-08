@@ -21,14 +21,15 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Widgets of one screen in order, with an axis, a wrap flag, links and one focused widget (REQ-UI-002, ADR-0198
- * decisions 3, 8 and 10, ADR-0201, ADR-0207, ADR-0276).
+ * Widgets of one screen in order, with an axis or a grid, a wrap flag, links and one focused widget (REQ-UI-002,
+ * REQ-UI-008, ADR-0198 decisions 3, 8 and 10, ADR-0201, ADR-0207, ADR-0276, ADR-0280).
  *
  * <p>
  * A page belongs to the {@link UiScreen} given at its creation: {@link #add(Widget)} refuses an id that a widget of
  * any page of that screen already has, so that every refusal happens while the game builds its menus. The widgets
  * keep the order of their addition. Their rectangles are set by the game, or placed one under the other by
- * {@link #column(int, int, int, int, int)} or side by side by {@link #row(int, int, int, int, int)}.
+ * {@link #column(int, int, int, int, int)}, side by side by {@link #row(int, int, int, int, int)}, or in the cells of a
+ * grid by {@link #grid(int, int, int, int, int, int)}.
  * </p>
  *
  * <p>
@@ -46,6 +47,19 @@ import java.util.List;
  * back to the start, or to none, at the next update of the screen; a page without focus takes its first focusable
  * widget there. The pointer gives the focus to the widget it presses, and a hovering mouse to the widget it enters
  * ({@link UiScreen}).
+ * </p>
+ *
+ * <p>
+ * Grid ({@link #grid(int, int, int, int, int, int)}, for a command panel): the widget of rank {@code i} in the order of
+ * the page is in the cell of column {@code i % columns} and row {@code i / columns}, hidden or not, so that a hidden
+ * widget keeps its cell (an empty slot). On a page placed in a grid, every direction moves the focus, from the cell of
+ * the focused widget: {@link Direction#LEFT} and {@link Direction#RIGHT} to the nearest focusable widget of the same
+ * row, {@link Direction#UP} and {@link Direction#DOWN} to the nearest of the same column, wrapping in the row or the
+ * column when the wrap flag is on and stopping at its ends otherwise; the links override them as on any page. No
+ * direction goes to a value widget, which changes by {@code confirm} and the pointer only; a {@link ListBox} keeps
+ * {@link Direction#UP} and {@link Direction#DOWN} for its selection, and is left by them at its ends by the grid rule.
+ * The axis is kept but not read while the page is a grid; placing the page by {@link #column(int, int, int, int, int)}
+ * or {@link #row(int, int, int, int, int)} ends the grid.
  * </p>
  *
  * <p>
@@ -99,6 +113,8 @@ public final class Page
     private final List<Widget> widgets = Collections.unmodifiableList(ordered);
     /** The axis. */
     private Axis axis = Axis.VERTICAL;
+    /** The columns of the grid, {@code 0} for a page not placed in a grid. */
+    private int columns;
     /** {@code true} if the focus wraps at the ends. */
     private boolean wrap = true;
     /** The focused widget, {@code null} for none. */
@@ -241,7 +257,8 @@ public final class Page
     /**
      * Places the visible widgets one under the other, in order: the widget of rank {@code i} among them at
      * {@code (x, y + i * (rowHeight + spacing))}, of size {@code width} by {@code rowHeight}. A hidden widget keeps its
-     * rectangle and takes no row; placing the page again after showing it gives it one.
+     * rectangle and takes no row; placing the page again after showing it gives it one. Ends the grid of a page placed
+     * in a grid: the focus follows the axis again.
      *
      * @param x The left edge of the widgets, in pixels of the logical frame.
      * @param y The top edge of the first widget, in pixels of the logical frame, Y down.
@@ -256,6 +273,7 @@ public final class Page
         Widget.checkSize(width, rowHeight);
         checkSpacing(spacing);
         checkWidths(width);
+        columns = 0;
         int top = y;
         final int count = ordered.size();
         for (int i = 0; i < count; i++)
@@ -272,7 +290,8 @@ public final class Page
     /**
      * Places the visible widgets side by side, in order: the widget of rank {@code i} among them at
      * {@code (x + i * (columnWidth + spacing), y)}, of size {@code columnWidth} by {@code height}. A hidden widget
-     * keeps its rectangle and takes no column; placing the page again after showing it gives it one.
+     * keeps its rectangle and takes no column; placing the page again after showing it gives it one. Ends the grid of
+     * a page placed in a grid: the focus follows the axis again.
      *
      * @param x The left edge of the first widget, in pixels of the logical frame.
      * @param y The top edge of the widgets, in pixels of the logical frame, Y down.
@@ -287,6 +306,7 @@ public final class Page
         Widget.checkSize(columnWidth, height);
         checkSpacing(spacing);
         checkWidths(columnWidth);
+        columns = 0;
         int left = x;
         final int count = ordered.size();
         for (int i = 0; i < count; i++)
@@ -298,6 +318,57 @@ public final class Page
                 left += columnWidth + spacing;
             }
         }
+    }
+
+    /**
+     * Places every widget in the cells of a grid and moves the focus of the page in two dimensions (the class
+     * documentation): the widget of rank {@code i} in the order of the page, hidden or not, at
+     * {@code (x + (i % columns) * (cellWidth + spacing), y + (i / columns) * (cellHeight + spacing))}, of size
+     * {@code cellWidth} by {@code cellHeight}. A hidden widget keeps its cell, empty while it is hidden. A widget added
+     * later has the cell of its rank for the focus, and its rectangle once the page is placed again.
+     *
+     * @param x The left edge of the first column, in pixels of the logical frame.
+     * @param y The top edge of the first row, in pixels of the logical frame, Y down.
+     * @param columns The number of columns (at least {@code 1}).
+     * @param cellWidth The width of each widget, in pixels (at least {@code 1}).
+     * @param cellHeight The height of each widget, in pixels (at least {@code 1}).
+     * @param spacing The space between two columns and between two rows, in pixels (at least {@code 0}).
+     * @throws IllegalArgumentException If the columns or a size are below {@code 1}, the spacing negative, or the track
+     *             of a {@link Slider}, hidden or not, narrower than {@code 1} pixel at that width; nothing changes
+     *             then.
+     */
+    public void grid(int x, int y, int columns, int cellWidth, int cellHeight, int spacing)
+    {
+        if (columns < 1)
+        {
+            throw new IllegalArgumentException("Columns below 1: " + columns);
+        }
+        Widget.checkSize(cellWidth, cellHeight);
+        checkSpacing(spacing);
+        final int count = ordered.size();
+        for (int i = 0; i < count; i++)
+        {
+            ordered.get(i).checkWidth(this, cellWidth);
+        }
+        this.columns = columns;
+        for (int i = 0; i < count; i++)
+        {
+            final int left = x + i % columns * (cellWidth + spacing);
+            final int top = y + i / columns * (cellHeight + spacing);
+            ordered.get(i).setBounds(left, top, cellWidth, cellHeight);
+        }
+    }
+
+    /**
+     * Returns the columns of the grid of the page.
+     *
+     * @return The columns given to {@link #grid(int, int, int, int, int, int)}, {@code 0} for a page not placed in a
+     *         grid (the default, and after {@link #column(int, int, int, int, int)} or
+     *         {@link #row(int, int, int, int, int)}).
+     */
+    public int getColumns()
+    {
+        return columns;
     }
 
     /**
@@ -424,14 +495,15 @@ public final class Page
 
     /**
      * Tells whether a direction is across the axis: {@link Direction#LEFT} and {@link Direction#RIGHT} on a
-     * {@link Axis#VERTICAL} page, {@link Direction#UP} and {@link Direction#DOWN} on a {@link Axis#HORIZONTAL} one.
+     * {@link Axis#VERTICAL} page, {@link Direction#UP} and {@link Direction#DOWN} on a {@link Axis#HORIZONTAL} one;
+     * none on a page placed in a grid, where every direction moves the focus.
      *
      * @param direction The direction.
      * @return {@code true} if across the axis.
      */
     boolean isAcross(Direction direction)
     {
-        return getDelta(direction) == 0;
+        return columns == 0 && getDelta(direction) == 0;
     }
 
     /**
@@ -475,8 +547,8 @@ public final class Page
      *
      * @param direction The direction.
      * @return The target of the link of the focused widget if it is focusable, else the previous or next focusable
-     *         widget along the axis; {@code null} for none (no focus, a link to a widget that is not focusable, a
-     *         direction across the axis, or an end of a page that does not wrap).
+     *         widget along the axis or in the row or column of a grid; {@code null} for none (no focus, a link to a
+     *         widget that is not focusable, a direction across the axis, or an end of a page that does not wrap).
      */
     private Widget findNext(Direction direction)
     {
@@ -484,17 +556,74 @@ public final class Page
         if (focus != null)
         {
             final Widget link = focus.getLink(direction);
-            final int delta = getDelta(direction);
-            if (link == null && delta != 0)
+            if (link == null)
             {
-                next = search(indexOf(focus), delta, wrap);
+                next = searchFrom(indexOf(focus), direction);
             }
-            else if (link != null && link.isFocusable())
+            else if (link.isFocusable())
             {
                 next = link;
             }
         }
         return next;
+    }
+
+    /**
+     * Searches the focusable widget a direction reaches from a widget without link for it.
+     *
+     * @param index The index of the widget.
+     * @param direction The direction.
+     * @return The previous or next focusable widget along the axis, or the nearest of the row or column of a grid;
+     *         {@code null} for none.
+     */
+    private Widget searchFrom(int index, Direction direction)
+    {
+        final Widget found;
+        if (columns > 0)
+        {
+            found = searchGrid(index, direction);
+        }
+        else
+        {
+            final int delta = getDelta(direction);
+            if (delta == 0)
+            {
+                found = null;
+            }
+            else
+            {
+                found = search(index, delta, wrap);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Searches the nearest focusable widget of the row or the column of a widget of a grid, in a direction.
+     *
+     * @param index The index of the widget.
+     * @param direction The direction.
+     * @return The widget, {@code null} for none.
+     */
+    private Widget searchGrid(int index, Direction direction)
+    {
+        final int count = ordered.size();
+        final int row = index / columns;
+        final int column = index % columns;
+        final Widget found;
+        final int horizontal = getDelta(direction, Direction.LEFT, Direction.RIGHT);
+        if (horizontal == 0)
+        {
+            final int rows = (count - column + columns - 1) / columns;
+            final int vertical = getDelta(direction, Direction.UP, Direction.DOWN);
+            found = searchLine(column, columns, rows, row, vertical, wrap);
+        }
+        else
+        {
+            final int first = row * columns;
+            found = searchLine(first, 1, Math.min(columns, count - first), column, horizontal, wrap);
+        }
+        return found;
     }
 
     /**
@@ -549,22 +678,39 @@ public final class Page
      */
     private Widget search(int start, int delta, boolean circular)
     {
-        final int count = ordered.size();
+        return searchLine(0, 1, ordered.size(), start, delta, circular);
+    }
+
+    /**
+     * Searches the first focusable widget of a line of the page (all of it, a row or a column of a grid) from a
+     * position, excluded, by steps.
+     *
+     * @param first The index of the widget at position {@code 0} of the line.
+     * @param stride The difference of index between two positions of the line: {@code 1} in a row, the columns in a
+     *            column.
+     * @param length The number of positions of the line.
+     * @param start The position to start from, excluded.
+     * @param delta The step, {@code -1} or {@code 1}.
+     * @param circular {@code true} to wrap from one end of the line to the other, reading every other position once.
+     * @return The widget, {@code null} if none.
+     */
+    private Widget searchLine(int first, int stride, int length, int start, int delta, boolean circular)
+    {
         Widget found = null;
-        int index = start + delta;
-        int remaining = count;
+        int position = start + delta;
+        int remaining = length;
         if (circular)
         {
             remaining--;
         }
-        while (found == null && remaining > 0 && isReadable(index, count, circular))
+        while (found == null && remaining > 0 && isReadable(position, length, circular))
         {
-            final Widget widget = ordered.get(Math.floorMod(index, count));
+            final Widget widget = ordered.get(first + Math.floorMod(position, length) * stride);
             if (widget.isFocusable())
             {
                 found = widget;
             }
-            index += delta;
+            position += delta;
             remaining--;
         }
         return found;

@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * A stack of pages of widgets, driven by the {@link UiInput} the game fills each update and drawn as render commands:
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
  * the listener, the values of the value widgets and the selection and scroll of the lists, the image buttons, the
- * tooltips and the shortcut codes (REQ-UI-001 to REQ-UI-007, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216,
- * ADR-0222, ADR-0276).
+ * tooltips, the shortcut codes, the gauges and the focus of a grid (REQ-UI-001 to REQ-UI-008, ADR-0198, ADR-0201,
+ * ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0276, ADR-0280).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -86,13 +86,16 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * and change a {@link Slider} by one step (clamped); the repeat of a held direction stops at the first move that
  * changes nothing. {@code confirm} and a press and release of the pointer flip a toggle and go to the next value of a
  * choice. A press on a slider sets its value at the pointer, and the value follows the pointer while the primary button
- * is held and the pointer inside the frame, the step of the release included.
+ * is held and the pointer inside the frame, the step of the release included. On a page placed in a grid
+ * ({@link Page#grid(int, int, int, int, int, int)}) no direction is across the axis: every direction moves the focus in
+ * two dimensions, and a value widget changes by {@code confirm} and the pointer only.
  * </p>
  *
  * <p>
  * Lists (ADR-0216): {@link Direction#UP} and {@link Direction#DOWN} go to a focused {@link ListBox} first, whatever the
  * axis of the page, and move its selection without wrapping, the first visible row following it; at the first or last
- * row, a held direction stops, and a new press leaves the list by the rule of the page (its link, else the axis).
+ * row, a held direction stops, and a new press leaves the list by the rule of the page (its link, else the axis or the
+ * grid).
  * {@code confirm} activates the selected row. A press and a release of the pointer on one row, the pointer having
  * moved {@value ListBox#DRAG_DISTANCE} pixels or less vertically, select and activate it; a move beyond that distance
  * with the button held scrolls the rows by whole rows and activates nothing.
@@ -150,7 +153,9 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * {@code 5 * scale} pixels left of its value text and a {@code >} whose left edge is {@code 5 * scale} pixels right of
  * it, in the marker color, on the layer of the texts. A list draws its visible rows in place of its label and value
  * text, its selected row filled in the selection color of the theme ({@link ListBox}). An {@link ImageButton} draws its
- * icon and its key hint in place of its label and value text. Updating and drawing allocate nothing (ADR-0019), once
+ * icon and its key hint in place of its label and value text. A {@link Gauge} draws its bar inside its padding on the
+ * layer of the fills, in the gauge colors of the theme, and its label centered over it in place of its label and value
+ * text. Updating and drawing allocate nothing (ADR-0019), once
  * the image of each icon was acquired.
  * </p>
  *

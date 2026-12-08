@@ -35,7 +35,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
- * Runs {@link CommandPanelExample} on a font image and a sheet of icons built in memory (REQ-DOC-001, REQ-UI-007).
+ * Runs {@link CommandPanelExample} on a font image and a sheet of icons built in memory (REQ-DOC-001, REQ-UI-007,
+ * REQ-UI-008).
  */
 final class CommandPanelExampleTest
 {
@@ -85,12 +86,52 @@ final class CommandPanelExampleTest
     }
 
     /**
-     * The keys attack and refuse the disabled return; the mouse enters stop, rests on return, then clicks gather; the
-     * long press of a finger on patrol gives no order and its tap on build opens the build page, where the keys build
-     * a farm, refuse the disabled barracks and go back; the key of hold acts on the commands page. The frame has the
-     * nine icons and the focused fill of stop on the layer of the fills, the icon of return dimmed, the nine key hints
-     * above them, and the tooltip of return: its box moved left to stay in the frame, above the button, and its two
-     * lines; every image and texture is released.
+     * Returns the first command of a tint.
+     *
+     * @param commands The commands.
+     * @param tint The tint.
+     * @return The submission index of the first command of that tint.
+     */
+    private static int tinted(CommandBuffer commands, int tint)
+    {
+        int index = -1;
+        for (int i = 0; i < commands.size() && index < 0; i++)
+        {
+            if (commands.getTint(i) == tint)
+            {
+                index = i;
+            }
+        }
+        return index;
+    }
+
+    /**
+     * Checks the bar of the health gauge, at 45 of 60: its back over the bar inside the padding, 104 by 8 pixels above
+     * the grid, then three quarters of it filled from its left, on the layer of the fills.
+     *
+     * @param commands The commands of the frame.
+     */
+    private static void assertGauge(CommandBuffer commands)
+    {
+        final int back = tinted(commands, UiTheme.DEFAULT_GAUGE_BACK_COLOR);
+        assertEquals(202.0F, commands.getX(back));
+        assertEquals(46.0F, commands.getY(back));
+        assertEquals(104.0F, commands.getScaleX(back));
+        assertEquals(8.0F, commands.getScaleY(back));
+        assertEquals(UiTheme.DEFAULT_GAUGE_COLOR, commands.getTint(back + 1));
+        assertEquals(202.0F, commands.getX(back + 1));
+        assertEquals(78.0F, commands.getScaleX(back + 1));
+        assertEquals(CommandPanelExample.LAYER, commands.getLayer(back + 1));
+    }
+
+    /**
+     * The keys attack and refuse the disabled return; the mouse enters stop, the arrows move the focus down its column
+     * past the disabled return to patrol and right to hold; the mouse rests on return, then clicks gather; the long
+     * press of a finger on patrol gives no order and its tap on build opens the build page, where the keys build a
+     * farm, refuse the disabled barracks and go back; the key of hold acts on the commands page. The frame has the nine
+     * icons placed by the grid, the focused fill of hold and the bar of the health gauge on the layer of the fills, the
+     * icon of return dimmed, the nine key hints and the text of the gauge above them, and the tooltip of return: its box
+     * moved left to stay in the frame, above the button, and its two lines; every image and texture is released.
      *
      * @throws IOException If an image cannot be written.
      */
@@ -116,6 +157,8 @@ final class CommandPanelExampleTest
 
         assertEquals(List.of("command attack",
                              "focus stop",
+                             "focus patrol",
+                             "focus hold",
                              "focus gather",
                              "command gather",
                              "command build",
@@ -126,17 +169,19 @@ final class CommandPanelExampleTest
         assertEquals(0, cache.size());
 
         final int layer = CommandPanelExample.LAYER;
-        assertEquals(10, count(commands, layer));
-        assertEquals(9, count(commands, layer + 1));
+        assertEquals(12, count(commands, layer));
+        assertEquals(9 + "45OF60".length(), count(commands, layer + 1));
         assertEquals(1, count(commands, layer + 2));
         assertEquals("RETURNNOTHINGTOCARRY".length(), count(commands, layer + 3));
 
-        final int returnIcon = 9;
+        final int returnIcon = 8;
         assertEquals(238.0F + 8.0F, commands.getX(returnIcon));
         assertEquals(98.0F + 8.0F, commands.getY(returnIcon));
         assertEquals(UiTheme.DEFAULT_DISABLED_ICON_TINT, commands.getTint(returnIcon));
         assertEquals(0, commands.getSourceX(returnIcon));
         assertEquals(32, commands.getSourceY(returnIcon));
+
+        assertGauge(commands);
 
         final int box = first(commands, layer + 2);
         assertEquals(CommandPanelExample.WIDTH - 100.0F, commands.getX(box));

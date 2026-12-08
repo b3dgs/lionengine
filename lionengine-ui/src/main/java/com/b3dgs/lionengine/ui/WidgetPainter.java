@@ -24,8 +24,9 @@ import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * Draws the widgets of a {@link UiScreen}: the image or the fill of each widget, the icon and the key hint of an
- * {@link ImageButton}, the rows of a {@link ListBox}, the texts, the value markers and the slider of another widget, as
- * the class documentation of the screen describes. Holds the images of the icons drawn, released at the close.
+ * {@link ImageButton}, the rows of a {@link ListBox}, the bar and the centered label of a {@link Gauge}, the texts, the
+ * value markers and the slider of another widget, as the class documentation of the screen describes.
+ * Holds the images of the icons drawn, released at the close.
  */
 final class WidgetPainter implements AutoCloseable
 {
@@ -81,6 +82,7 @@ final class WidgetPainter implements AutoCloseable
         {
             case final ImageButton button -> icons.draw(commands, button, state, theme, shapes.getLayer());
             case final ListBox list -> renderList(commands, list, state);
+            case final Gauge gauge -> renderGauge(commands, gauge, state);
             default -> renderTexts(commands, widget, state);
         }
     }
@@ -101,6 +103,57 @@ final class WidgetPainter implements AutoCloseable
             final int x = widget.getX();
             final int width = widget.getWidth();
             shapes.color(argb).fillRectangle(commands, (float) x, (float) top, (float) width, (float) height);
+        }
+    }
+
+    /**
+     * Adds the bar of a gauge inside its padding on the layer of the fills, its back then its filled part from the
+     * left, and its label centered over it on the layer of the texts. A gauge no wider or higher than twice the
+     * padding draws no bar.
+     *
+     * @param commands The command buffer.
+     * @param gauge The gauge.
+     * @param state The state of the gauge.
+     */
+    private void renderGauge(CommandBuffer commands, Gauge gauge, WidgetState state)
+    {
+        final int padding = theme.getPadding();
+        final int barX = gauge.getX() + padding;
+        final int barY = gauge.getY() + padding;
+        final int barWidth = gauge.getWidth() - 2 * padding;
+        final int barHeight = gauge.getHeight() - 2 * padding;
+        if (barWidth > 0 && barHeight > 0)
+        {
+            fillBar(commands, barX, barY, barWidth, barHeight, theme.getGaugeBackColor());
+            int color = gauge.getColor();
+            if (color == Gauge.THEME_COLOR)
+            {
+                color = theme.getGaugeColor();
+            }
+            fillBar(commands, barX, barY, gauge.getFillWidth(barWidth), barHeight, color);
+        }
+        final BitmapFont font = theme.getFont();
+        final int scale = theme.getScale();
+        final int center = gauge.getX() + Math.floorDiv(gauge.getWidth(), 2);
+        final int top = gauge.getY() + Math.floorDiv(gauge.getHeight() - font.getLineHeight() * scale, 2);
+        font.draw(commands, gauge.getLabel(), center, top, TextAlign.CENTER, scale, theme.getTextColor(state));
+    }
+
+    /**
+     * Fills a rectangle of a gauge, unless it is empty or the color is {@link UiTheme#NO_FILL}.
+     *
+     * @param commands The command buffer.
+     * @param x The left edge.
+     * @param y The top edge.
+     * @param width The width, nothing drawn below {@code 1}.
+     * @param height The height.
+     * @param argb The color.
+     */
+    private void fillBar(CommandBuffer commands, int x, int y, int width, int height, int argb)
+    {
+        if (width > 0 && argb != UiTheme.NO_FILL)
+        {
+            shapes.color(argb).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
         }
     }
 
