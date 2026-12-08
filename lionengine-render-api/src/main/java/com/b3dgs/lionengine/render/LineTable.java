@@ -35,7 +35,8 @@ package com.b3dgs.lionengine.render;
  * row and its positions are relative to the source rectangle. Given to a stage by
  * {@link CommandBuffer#lineScroll(int, LineTable)}, its source is the logical frame drawn so far: the line {@code r} is
  * the line {@code r} of the logical frame, its source row a line of the frame and its positions columns of the frame,
- * so that a new table leaves the frame as it is in any viewport.
+ * so that a new table leaves the frame as it is in any viewport; such a table has at least the lines of the logical
+ * frame.
  * </p>
  *
  * <p>

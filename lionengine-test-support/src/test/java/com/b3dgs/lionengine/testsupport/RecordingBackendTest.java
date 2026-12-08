@@ -311,7 +311,7 @@ final class RecordingBackendTest extends RenderBackendContract
     {
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
-        final LineTable table = new LineTable(3);
+        final LineTable table = new LineTable(HEIGHT);
         table.set(1, 2, 5 * LineTable.ONE, LineTable.ONE / 2);
         final RecordedLineTable expected = RecordedLineTable.of(table);
         commands.add(1, 0, 0, 8, 3).lines(table, 40, WrapMode.CLAMP);
@@ -325,7 +325,7 @@ final class RecordingBackendTest extends RenderBackendContract
         final RecordedCommand lined = backend.getFrame(0).get(0);
         assertEquals(expected, lined.getLineTable());
         assertEquals(expected.hashCode(), lined.getLineTable().hashCode());
-        assertEquals(3, lined.getLineTable().getLineCount());
+        assertEquals(HEIGHT, lined.getLineTable().getLineCount());
         assertEquals(2, lined.getLineTable().getSourceRow(1));
         assertEquals(5 * LineTable.ONE, lined.getLineTable().getStart(1));
         assertEquals(LineTable.ONE / 2, lined.getLineTable().getStep(1));
@@ -349,7 +349,7 @@ final class RecordingBackendTest extends RenderBackendContract
         assertNotEquals(expected, RecordedLineTable.of(table), "Another start");
         table.set(1, 2, 5 * LineTable.ONE, LineTable.ONE);
         assertNotEquals(expected, RecordedLineTable.of(table), "Another step");
-        assertTrue(expected.toString().contains("3"));
+        assertTrue(expected.toString().contains(String.valueOf(HEIGHT)));
         assertThrows(IllegalArgumentException.class, () -> RecordedLineTable.of(null));
     }
 }

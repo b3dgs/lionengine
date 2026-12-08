@@ -109,6 +109,16 @@ final class CommandViewports
     }
 
     /**
+     * Returns the height of the logical frame.
+     *
+     * @return The height in logical pixels.
+     */
+    int getFrameHeight()
+    {
+        return values[HEIGHT];
+    }
+
+    /**
      * Returns the left edge of a viewport.
      *
      * @param viewport The index of the viewport.

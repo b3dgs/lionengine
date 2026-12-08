@@ -927,7 +927,8 @@ final class CommandBufferTest
 
     /**
      * A line scroll is a stage of its kind, run after its layer in the order of the stages, with its table and the
-     * viewport of the next entries; the other stages have no table, and a missing table is refused.
+     * viewport of the next entries; the other stages have no table, and a missing table or one of fewer lines than
+     * the logical frame is refused.
      */
     @Test
     void testLineScroll()
@@ -935,7 +936,8 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
         final RenderStage stage = new RenderStage();
         final LineTable table = new LineTable(HEIGHT);
-        final LineTable other = new LineTable(2);
+        final LineTable other = new LineTable(HEIGHT + 3);
+        final LineTable shorter = new LineTable(HEIGHT - 1);
 
         buffer.lighting(5, 0x102030);
         buffer.setViewport(new Viewport(4, 6, 20, 10));
@@ -966,6 +968,7 @@ final class CommandBufferTest
         assertEquals(StageKind.LIGHTING, stage.getKind());
         assertNull(stage.getLineTable());
         assertThrows(IllegalArgumentException.class, () -> buffer.lineScroll(0, null));
+        assertThrows(IllegalArgumentException.class, () -> buffer.lineScroll(0, shorter));
         assertEquals(9, buffer.getStageCount());
 
         buffer.clear();

@@ -329,9 +329,11 @@ public final class LineScroll
      * {@link CommandBuffer#lineScroll(int, LineTable)}. The table belongs to this object and is written again by the
      * next call: write the tables and render them once per frame.
      *
-     * @param commands The render commands of the frame (never {@code null}).
+     * @param commands The render commands of the frame (never {@code null}), of a logical frame no higher than the
+     *            lines of these tables.
      * @param layer The layer after which the line scroll runs.
-     * @throws IllegalArgumentException If the commands are {@code null}.
+     * @throws IllegalArgumentException If the commands are {@code null}, or their logical frame has more lines than
+     *             these tables.
      */
     public void render(CommandBuffer commands, int layer)
     {

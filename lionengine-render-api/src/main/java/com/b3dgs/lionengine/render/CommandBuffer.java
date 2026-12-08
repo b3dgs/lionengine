@@ -550,9 +550,9 @@ public final class CommandBuffer
      * frame its row of the table names, walked from the start with the step of that row. The line {@code r} of the
      * table is the line {@code r} of the logical frame, whatever the viewport, and the pixel {@code x} of its walk is
      * the column {@code x} of the logical frame; its source row is a line of the frame and its positions are columns of
-     * the frame, both kept inside the viewport: the edge pixel is repeated. A frame line beyond the table is left as
-     * drawn. A shift of a line by {@code o} whole pixels to the right is the start {@code -o * LineTable.ONE} with the
-     * step {@link LineTable#ONE}.
+     * the frame, both kept inside the viewport: the edge pixel is repeated. The table has at least as many lines as the
+     * logical frame. A shift of a line by {@code o} whole pixels to the right is the start {@code -o * LineTable.ONE}
+     * with the step {@link LineTable#ONE}.
      *
      * <p>
      * The stage runs once the entries of the layers up to {@code layer} are drawn, and the entries of the layers
@@ -561,12 +561,19 @@ public final class CommandBuffer
      * </p>
      *
      * @param layer The layer after which the stage runs.
-     * @param table The line table (never {@code null}).
-     * @throws IllegalArgumentException If {@code table} is {@code null}.
+     * @param table The line table (never {@code null}), of at least the height of the logical frame in lines.
+     * @throws IllegalArgumentException If {@code table} is {@code null} or has fewer lines than the logical frame;
+     *             nothing is added.
      */
     public void lineScroll(int layer, LineTable table)
     {
         CommandChecks.given(table, NAME_TABLE);
+        if (table.getLineCount() < viewports.getFrameHeight())
+        {
+            throw new IllegalArgumentException("Line table of " + table.getLineCount()
+                                               + " lines for a frame of "
+                                               + viewports.getFrameHeight());
+        }
         stages.addLineScroll(layer, table, viewports.getCurrent());
     }
 
