@@ -60,7 +60,9 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * capability gives to the renderer; it is never lost while the window lives. Each frame handles the window events,
  * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization;
  * a frame lasts at least one refresh period of the video mode in effect (60 Hz when unknown), so the loop is paced
- * where the system has no vertical synchronization too.
+ * where the system has no vertical synchronization too. The {@code WindowAppearance} capability gives the title and the
+ * icon of the window (ADR-0139), and the {@code SystemCursor} capability hides the system cursor over its content
+ * (ADR-0277), both applied when the window opens and at the frame boundary.
  * </p>
  *
  * <p>
