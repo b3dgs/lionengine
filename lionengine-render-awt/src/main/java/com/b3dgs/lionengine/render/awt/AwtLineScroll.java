@@ -143,7 +143,7 @@ final class AwtLineScroll
         boolean mapped = false;
         for (int y = top; y < bottom && !mapped; y++)
         {
-            mapped = row(table, y) != y;
+            mapped = table.getSourceRow(y) != y && row(table, y) != y;
         }
         return mapped;
     }
@@ -206,9 +206,50 @@ final class AwtLineScroll
             System.arraycopy(frame, y * width + left, copy, 0, span);
             walk(copy, 0, y, start, step);
         }
-        else if (offset != 0)
+        else if (offset > 0)
         {
-            shift(frame, y * width + left, y, offset);
+            moveRight(y * width + left, Math.min(offset, span));
+        }
+        else if (offset < 0)
+        {
+            moveLeft(y * width + left, Math.min(-offset, span));
+        }
+    }
+
+    /**
+     * Moves a line of the frame to the right, in place: one copy of the part that stays, then its first pixel
+     * repeated over the columns uncovered. The first pixel itself stays where it is.
+     *
+     * @param start The index of the pixel of the left edge of the viewport in the line.
+     * @param offset The shift in pixels, from {@code 1} to the width of the viewport.
+     */
+    private void moveRight(int start, int offset)
+    {
+        final int[] pixels = frame;
+        final int first = pixels[start];
+        System.arraycopy(pixels, start, pixels, start + offset, span - offset);
+        for (int i = start + 1; i < start + offset; i++)
+        {
+            pixels[i] = first;
+        }
+    }
+
+    /**
+     * Moves a line of the frame to the left, in place: one copy of the part that stays, then its last pixel repeated
+     * over the columns uncovered. The last pixel itself stays where it is.
+     *
+     * @param start The index of the pixel of the left edge of the viewport in the line.
+     * @param offset The shift in pixels, from {@code 1} to the width of the viewport.
+     */
+    private void moveLeft(int start, int offset)
+    {
+        final int[] pixels = frame;
+        final int end = start + span - 1;
+        final int last = pixels[end];
+        System.arraycopy(pixels, start + offset, pixels, start, span - offset);
+        for (int i = end - offset + 1; i < end; i++)
+        {
+            pixels[i] = last;
         }
     }
 
@@ -216,7 +257,7 @@ final class AwtLineScroll
      * Writes a line as a source line shifted by whole pixels: one copy of the part that stays, the columns uncovered
      * filled with the edge pixel of the source line.
      *
-     * @param source The pixels of the source line: the frame itself for a line moved in place, or the copy.
+     * @param source The copy of the lines of the viewport.
      * @param from The index of the pixel of the left edge of the viewport in the source line.
      * @param y The line of the frame written.
      * @param offset The shift in pixels, positive to the right.
