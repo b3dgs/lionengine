@@ -43,11 +43,11 @@ Measured on the 600 workflow runs of 2026-11-27 to 2026-12-01 (job medians over 
 | C4 | Medium | `android` job: the install of the modules was serial and ran checkstyle and the Javadoc again (126 s median, 169 s in the last run before the change) | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): 78 s, 92 s and 93 s in the first three runs after it |
 | C5 | Medium | The JDK and Maven setup (9 steps with the retries) was copied in five jobs, about 250 lines | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): one local action |
 | C6 | Medium | A failed `gh pr diff` in the change detection counted as "documentation only": a code pull request could be merged after the documentation check alone | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)) |
-| C7 | Medium | The benchmark job runs on the pull request and again after the merge (2.4 min each); nothing reads the first one before the merge. ADR-0079 (decision 7) fixes both | **Done** ([ADR-0152](docs/decisions/0152-benchmark-after-the-merge-and-blocking-desktop-jobs.md)): after the merge only |
+| C7 | Medium | The benchmark job runs on the pull request and again after the merge (2.4 min each); nothing reads the first one before the merge. ADR-0079 (decision 7) fixes both | **Done** ([ADR-0152](docs/decisions/0152-benchmark-after-the-merge-and-blocking-desktop-jobs.md)): after the merge only; in a workflow of its own since [ADR-0269](docs/decisions/0269-ci-the-benchmark-trend-job-in-a-workflow-of-its-own.md), so no pull request lists it as skipped |
 | C8 | Low | A pull request that edits only `.claude/` or `local-agents/` started the full build, Android included | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)): same rule as `docs/` |
 | C9 | Low | A documentation-only pull request that edits `docs/api-index.md` is merged without `check-api-index.py` (it needs compiled classes); the next code pull request then fails | Decided: unchanged, the author runs the check (OQ-196, ADR-0163) |
 | C10 | Low | The `desktop` jobs (Windows, macOS) are "non-blocking until green" (REQ-SUPPORT-001, ADR-0031) and have been green on the last 25 runs: the owner can now claim both platforms and make the jobs blocking, or keep them as they are | **Done** ([ADR-0152](docs/decisions/0152-benchmark-after-the-merge-and-blocking-desktop-jobs.md)): both blocking |
-| C11 | Low | `claude-packet.yml` starts on every issue or pull request comment (the Sonar bot included): 111 skipped runs of the 600; they cost nothing but hide the real runs | Noted |
+| C11 | Low | `claude-packet.yml` starts on every issue or pull request comment (the Sonar bot included): 111 skipped runs of the 600; they cost nothing but hide the real runs | **Done** ([ADR-0270](docs/decisions/0270-ci-decision-packets-started-by-a-label.md): started by the labels `claude-plan` and `claude-apply` on an issue, 2026-12-08) |
 | C12 | Low | The `android` artifact lacked the reports of `audio-android` | Fixed ([#1046](https://github.com/b3dgs/lionengine/pull/1046)) |
 | C13 | Low | The documentation check at merge time runs on the merge result computed when the pull request was pushed, not on the branch as it is at the merge: two open pull requests taking the same ADR number are caught only by the conflict of their index lines. The earlier text of `change-process.md` claimed more | Fixed in the text ([#1046](https://github.com/b3dgs/lionengine/pull/1046)); the gap itself is Noted |
 
@@ -331,7 +331,7 @@ Docs beyond the skill's standard list:
 
 ## 6. Decision packets, open questions and decisions made on the owner's behalf
 
-### Decision packets (GitHub issues, applied with `@claude plan` then `@claude apply`)
+### Decision packets (GitHub issues, applied with `@claude plan` then `@claude apply`; with the labels `claude-plan` and `claude-apply` since ADR-0270)
 
 All decided and applied (2026-12-02): P1 by ADR-0152, P2 by ADR-0154. The five open questions below are all **resolved** (ADR-0155, ADR-0156 to ADR-0158, ADR-0163, ADR-0164); `OQ-189`, `OQ-190` and `OQ-174` stay postponed by the owner.
 

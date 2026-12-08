@@ -1,0 +1,1 @@
+index: - [`ADR-0270`](0270-ci-decision-packets-started-by-a-label.md) — CI: `claude-packet.yml` starts on a label added to an issue (`claude-plan`, `claude-apply`) instead of on every comment, the decisions read from the latest comment of the owner and the label removed at the end of the run, so that the comments of the repository start no skipped run (review finding C11).
