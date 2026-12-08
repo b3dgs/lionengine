@@ -28,6 +28,8 @@ ASSET_EXTENSIONS = {
     ".wav", ".ogg", ".mp3", ".flac",
     # maps and tilesets (Tiled)
     ".tmj", ".tsj", ".tmx", ".tsx",
+    # level projects and level files (LDtk, ADR-0264)
+    ".ldtk", ".ldtkl",
     # definition files
     ".json",
     # bitmap font files (BMFont text form, ADR-0195)

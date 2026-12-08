@@ -48,6 +48,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
+import com.b3dgs.lionengine.tilemap.LdtkLevel;
+import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMapChunks;
@@ -74,11 +76,14 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * (ADR-0090), the one-way platforms found apart by the platform query (ADR-0132), and the objects of the object
  * layers (ADR-0136); a cell holds one of eight orientations, drawn turned about the center of its tile and read from
  * the flip flags of Tiled (ADR-0229, ADR-0231); an animated tile shows the frame its steps reached in every cell, the
- * chunks drawing it over their bake, and the Tiled loader reads the {@code animation} arrays (ADR-0236). Expected
- * values are the ones of the JVM tests of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest,
- * TiledMapLoaderTest, TileMapDestroyTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest,
- * TileMapAnimationTest, TileMapAnimationRenderTest). The tileset image comes from a stand-in
- * decoder, so that the test needs no image encoder.
+ * chunks drawing it over their bake, and the Tiled loader reads the {@code animation} arrays (ADR-0236); an LDtk
+ * level saved in its own file loads as one tile map per layer with a tileset, from the bottom one, its rows turned,
+ * its flips read, its stacked tiles in an extra map and the collision of the enum tags, and an invalid project is
+ * refused at its JSON path, the group unchanged (ADR-0229, ADR-0264). Expected values are the ones of the JVM tests of
+ * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
+ * AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
+ * TileMapAnimationRenderTest, LdtkMapLoaderTest). The tileset image comes from a stand-in decoder, so that the test
+ * needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
 public final class TileMapTest
@@ -102,6 +107,32 @@ public final class TileMapTest
                                         + "\"tilesets\": [{\"firstgid\": 1, \"image\": \"ground.raw\", "
                                         + "\"tilewidth\": 16, \"tileheight\": 16, \"columns\": 3, "
                                         + "\"tilecount\": 6}]}";
+    /** Key of the LDtk project, next to the tileset image. */
+    private static final ResourceKey PROJECT = new ResourceKey("tiles/world.ldtk");
+    /** Key of the file of its level, relative to the project: {@code world/Level_0.ldtkl}. */
+    private static final ResourceKey LEVEL_FILE = new ResourceKey("tiles/world/Level_0.ldtkl");
+    /** LDtk project of one level saved in its own file; its tileset, the 3 by 2 tiles of the image, tagged. */
+    private static final String LDTK = "{\"jsonVersion\": \"1.5.3\", \"worlds\": [], \"defs\": {\"tilesets\": "
+                                       + "[{\"__cWid\": 3, \"__cHei\": 2, \"identifier\": \"Ground\", \"uid\": 1, "
+                                       + "\"relPath\": \"ground.raw\", \"embedAtlas\": null, \"tileGridSize\": 16, "
+                                       + "\"spacing\": 0, \"padding\": 0, \"tagsSourceEnumUid\": 2, \"enumTags\": "
+                                       + "[{\"enumValueId\": \"Solid\", \"tileIds\": [0]}, {\"enumValueId\": "
+                                       + "\"One_way\", \"tileIds\": [1]}]}]}, \"levels\": [{\"identifier\": "
+                                       + "\"Level_0\", \"externalRelPath\": \"world/Level_0.ldtkl\", "
+                                       + "\"layerInstances\": null}]}";
+    /** Its level, from the top layer: tiles with TILE, an integer grid without tileset, auto tiles two in a cell. */
+    private static final String LDTK_LEVEL = "{\"identifier\": \"Level_0\", \"layerInstances\": "
+                                             + "[{\"__identifier\": \"Top\", \"__type\": \"Tiles\", "
+                                             + "\"__cWid\": 3, \"__cHei\": 2, \"__gridSize\": 16, "
+                                             + "\"__tilesetDefUid\": 1, \"gridTiles\": [TILE], "
+                                             + "\"autoLayerTiles\": []}, {\"__identifier\": \"Values\", "
+                                             + "\"__type\": \"IntGrid\", \"__tilesetDefUid\": null, "
+                                             + "\"gridTiles\": [], \"autoLayerTiles\": []}, "
+                                             + "{\"__identifier\": \"Ground\", \"__type\": \"AutoLayer\", "
+                                             + "\"__cWid\": 3, \"__cHei\": 2, \"__gridSize\": 16, "
+                                             + "\"__tilesetDefUid\": 1, \"gridTiles\": [], \"autoLayerTiles\": "
+                                             + "[{\"px\": [0, 16], \"t\": 0, \"f\": 0}, {\"px\": [0, 16], "
+                                             + "\"t\": 4, \"f\": 0}, {\"px\": [32, 0], \"t\": 1, \"f\": 0}]}]}";
     /** Global tile ids 1, 2, 0, 0, 3, 6 as 32-bit little-endian values in base64, from the JVM. */
     private static final String BASE64 = "AQAAAAIAAAAAAAAAAAAAAAMAAAAGAAAA";
     /** The same ids compressed with zlib by {@code java.util.zip.Deflater} on the JVM, in base64. */
@@ -967,6 +998,84 @@ public final class TileMapTest
         loaded.close();
         assertTrue(ground.isClosed());
         assertTrue(tops.isClosed());
+        group.release();
+    }
+
+    /**
+     * An LDtk level saved in its own file loads as one tile map per layer with a tileset, from the bottom one, the
+     * integer grid without tileset ignored: its rows turned, the second tile of a cell in the extra map
+     * {@code Ground#2}, a tile flipped both ways turned by half a turn, the collision of the enum tags, one sheet under
+     * the key of the image for both layers (REQ-MAP-015, ADR-0264, LdtkMapLoaderTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testLoadLdtk() throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory, PROJECT, LDTK);
+        write(memory, LEVEL_FILE, LDTK_LEVEL.replace("TILE", "{\"px\": [32, 16], \"t\": 5, \"f\": 3}"));
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+
+        final LdtkLevel level = new LdtkMapLoader(new Resources(memory)).load(group, PROJECT, "Level_0");
+
+        assertEquals(3, level.maps().size());
+        assertEquals("Ground", level.names().get(0));
+        assertEquals("Ground#2", level.names().get(1));
+        assertEquals("Top", level.names().get(2));
+        assertTrue(level.objects().isEmpty());
+        final TileMap ground = level.getMap("Ground");
+        final TileMap stacked = level.getMap("Ground#2");
+        final TileMap top = level.getMap("Top");
+        assertEquals(0, ground.get(0, 0));
+        assertEquals(1, ground.get(2, 1));
+        assertEquals(4, stacked.get(0, 0));
+        assertTrue(stacked.isEmpty(2, 1));
+        assertEquals(5, top.get(2, 0));
+        assertEquals(TileOrientation.ROTATE_180, top.getOrientation(2, 0));
+        assertEquals(TileCollision.SOLID, ground.getTileset().getCollision(0));
+        assertEquals(TileCollision.ONE_WAY, ground.getTileset().getCollision(1));
+        assertEquals(TileCollision.EMPTY, ground.getTileset().getCollision(4));
+        assertEquals(1, group.size());
+        assertSame(group.get(new ResourceKey("tiles/ground.raw")), top.getTileset().getSheet());
+        assertSame(ground.getTileset().getSheet(), stacked.getTileset().getSheet());
+        level.close();
+        assertTrue(ground.isClosed());
+        assertTrue(top.isClosed());
+        group.release();
+    }
+
+    /**
+     * An LDtk project of another major version, an unknown level and a tile with other bits than the two flips are
+     * refused at their JSON path, in the file that holds them, the group unchanged (REQ-MAP-015, ADR-0264,
+     * LdtkMapLoaderTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testRefusedLdtk() throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory, PROJECT, LDTK.replace("1.5.3", "2.0.0"));
+        write(memory, LEVEL_FILE, LDTK_LEVEL.replace("TILE", "{\"px\": [32, 16], \"t\": 5, \"f\": 4}"));
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+        final LdtkMapLoader loader = new LdtkMapLoader(new Resources(memory));
+
+        final DefinitionException version = assertThrows(DefinitionException.class,
+                                                         () -> loader.load(group, PROJECT, "Level_0"));
+        assertTrue(version.getMessage(), version.getMessage().startsWith("Unsupported LDtk version: 2.0.0"));
+        assertEquals("$.jsonVersion", version.getPath());
+
+        write(memory, PROJECT, LDTK);
+        final DefinitionException level = assertThrows(DefinitionException.class,
+                                                       () -> loader.load(group, PROJECT, "Level_9"));
+        assertTrue(level.getMessage(), level.getMessage().startsWith("Unknown level: Level_9"));
+        final DefinitionException flips = assertThrows(DefinitionException.class,
+                                                       () -> loader.load(group, PROJECT, "Level_0"));
+        assertTrue(flips.getMessage(), flips.getMessage().startsWith("Unsupported flip bits: 4"));
+        assertEquals("$.layerInstances[0].gridTiles[0].f", flips.getPath());
+        assertEquals(LEVEL_FILE.path(), flips.getSource());
+        assertEquals(0, group.size());
         group.release();
     }
 
