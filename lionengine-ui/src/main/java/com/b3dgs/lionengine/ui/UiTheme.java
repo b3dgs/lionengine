@@ -22,8 +22,9 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 
 /**
  * The look of a {@link UiScreen}: the font and its scale, the text and fill colors of each {@link WidgetState}, the
- * padding, the value markers, the colors of a slider, the selection color of a list and the nine-slice images of each
- * state (REQ-UI-006, ADR-0198 decisions 9 and 12, ADR-0201, ADR-0207, ADR-0216, ADR-0222).
+ * padding, the value markers, the colors of a slider, the selection color of a list, the nine-slice images of each
+ * state, and the look of the image buttons and the tooltips (REQ-UI-006, REQ-UI-007, ADR-0198 decisions 9 and 12,
+ * ADR-0201, ADR-0207, ADR-0216, ADR-0222, ADR-0276).
  *
  * <p>
  * Immutable: {@link #UiTheme(BitmapFont)} gives the defaults, and each {@code with} method returns a new theme with one
@@ -35,7 +36,8 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * focused, {@code #60FFFFFF} pressed, none disabled; a padding of {@value #DEFAULT_PADDING} pixels; a scale of
  * {@value #DEFAULT_SCALE}; the value markers off, in {@code #FFFFFFFF} when on; a slider track in {@code #FF808080} and
  * a knob in {@code #FFFFFFFF}, {@value #DEFAULT_KNOB_WIDTH} pixels times the scale wide; the selected row of a list
- * filled in {@code #40FFFFFF}; no image.
+ * filled in {@code #40FFFFFF}; no image; the key hint of an image button in {@code #FFFFC000}, its icon tinted
+ * {@code #FF808080} when disabled; the tooltip box filled in {@code #E0181818}, without image.
  * </p>
  *
  * <p>
@@ -56,6 +58,13 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
  * theme. The theme holds only the keys: a {@link UiScreen} acquires the images from its
  * {@link com.b3dgs.lionengine.graphics.ImageCache} when it is created and releases them at its close. The selected row
  * of a list keeps the selection color.
+ * </p>
+ *
+ * <p>
+ * Command panels (REQ-UI-007): an {@link ImageButton} draws its key hint in the hint color, and its icon multiplied by
+ * the disabled icon tint while it is disabled. A tooltip box is filled with the tooltip color ({@link #NO_FILL} for
+ * none), or drawn with the tooltip image ({@link #withTooltipImage(NineSlice)}) in place of that fill, acquired and
+ * released with the images of the states; its lines are drawn in the text color of {@link WidgetState#NORMAL}.
  * </p>
  *
  * @since 11.0.0
@@ -90,6 +99,15 @@ public final class UiTheme
     public static final int DEFAULT_KNOB_WIDTH = 3;
     /** Default color of the selected row of a list: white at a quarter opacity. */
     public static final int DEFAULT_SELECTION_COLOR = 0x40FFFFFF;
+    /** Default color of the key hint of an image button: opaque orange. */
+    public static final int DEFAULT_HINT_COLOR = 0xFFFFC000;
+    /** Default tint of the icon of a disabled image button: opaque gray, multiplied. */
+    public static final int DEFAULT_DISABLED_ICON_TINT = 0xFF808080;
+    /** Default fill color of a tooltip box: a very dark gray at seven eighths of opacity. */
+    public static final int DEFAULT_TOOLTIP_COLOR = 0xE0181818;
+
+    /** Name of an image, for the messages. */
+    private static final String NAME_IMAGE = "Image";
 
     /**
      * Checks a state.
@@ -131,9 +149,18 @@ public final class UiTheme
     private int knobWidth = DEFAULT_KNOB_WIDTH;
     /** The color of the selected row of a list; set only while a theme is created. */
     private int selectionColor = DEFAULT_SELECTION_COLOR;
+    /** The color of the key hint of an image button; set only while a theme is created. */
+    private int hintColor = DEFAULT_HINT_COLOR;
+    /** The tint of the icon of a disabled image button; set only while a theme is created. */
+    private int disabledIconTint = DEFAULT_DISABLED_ICON_TINT;
+    /** The fill color of a tooltip box; set only while a theme is created. */
+    private int tooltipColor = DEFAULT_TOOLTIP_COLOR;
+    /** The image of a tooltip box, {@code null} for none; set only while a theme is created. */
+    private NineSlice tooltipImage;
 
     /**
-     * Creates a theme with the default colors, padding, scale, markers, slider look and selection color.
+     * Creates a theme with the default colors, padding, scale, markers, slider look, selection color, image button look
+     * and tooltip look.
      *
      * @param font The font of the labels and the value texts, which stays owned by the game (never {@code null}).
      * @throws IllegalArgumentException If the font is {@code null}.
@@ -179,6 +206,10 @@ public final class UiTheme
         knobColor = other.knobColor;
         knobWidth = other.knobWidth;
         selectionColor = other.selectionColor;
+        hintColor = other.hintColor;
+        disabledIconTint = other.disabledIconTint;
+        tooltipColor = other.tooltipColor;
+        tooltipImage = other.tooltipImage;
     }
 
     /**
@@ -448,7 +479,7 @@ public final class UiTheme
     public UiTheme withImage(WidgetState state, NineSlice image)
     {
         final int index = indexOf(state);
-        Widget.checkNotNull(image, "Image");
+        Widget.checkNotNull(image, NAME_IMAGE);
         final UiTheme theme = new UiTheme(this);
         theme.images[index] = image;
         return theme;
@@ -467,6 +498,116 @@ public final class UiTheme
         final int index = indexOf(state);
         final UiTheme theme = new UiTheme(this);
         theme.images[index] = null;
+        return theme;
+    }
+
+    /**
+     * Returns the color of the key hint of an image button.
+     *
+     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_HINT_COLOR} by default.
+     */
+    public int getHintColor()
+    {
+        return hintColor;
+    }
+
+    /**
+     * Returns a theme with another color of the key hint of an image button, every other value kept.
+     *
+     * @param argb The color, packed {@code 0xAARRGGBB}, which tints the glyphs; its alpha is its opacity.
+     * @return The new theme.
+     */
+    public UiTheme withHintColor(int argb)
+    {
+        final UiTheme theme = new UiTheme(this);
+        theme.hintColor = argb;
+        return theme;
+    }
+
+    /**
+     * Returns the tint of the icon of a disabled image button.
+     *
+     * @return The tint, packed {@code 0xAARRGGBB}, multiplied with the pixels of the icon,
+     *         {@link #DEFAULT_DISABLED_ICON_TINT} by default.
+     */
+    public int getDisabledIconTint()
+    {
+        return disabledIconTint;
+    }
+
+    /**
+     * Returns a theme with another tint of the icon of a disabled image button, every other value kept.
+     *
+     * @param argb The tint, packed {@code 0xAARRGGBB}, multiplied with the pixels of the icon; its alpha is its
+     *            opacity.
+     * @return The new theme.
+     */
+    public UiTheme withDisabledIconTint(int argb)
+    {
+        final UiTheme theme = new UiTheme(this);
+        theme.disabledIconTint = argb;
+        return theme;
+    }
+
+    /**
+     * Returns the fill color of a tooltip box.
+     *
+     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_TOOLTIP_COLOR} by default, {@link #NO_FILL} for
+     *         none.
+     */
+    public int getTooltipColor()
+    {
+        return tooltipColor;
+    }
+
+    /**
+     * Returns a theme with another fill color of a tooltip box, every other value kept.
+     *
+     * @param argb The color, packed {@code 0xAARRGGBB}, its alpha being its opacity; {@link #NO_FILL} for none.
+     * @return The new theme.
+     */
+    public UiTheme withTooltipColor(int argb)
+    {
+        final UiTheme theme = new UiTheme(this);
+        theme.tooltipColor = argb;
+        return theme;
+    }
+
+    /**
+     * Returns the image of a tooltip box.
+     *
+     * @return The image, {@code null} for none (the default).
+     */
+    public NineSlice getTooltipImage()
+    {
+        return tooltipImage;
+    }
+
+    /**
+     * Returns a theme with an image for the tooltip box, drawn in place of its fill, every other value kept.
+     *
+     * @param image The image, acquired by each screen created with the theme (never {@code null}).
+     * @return The new theme.
+     * @throws IllegalArgumentException If the image is {@code null}.
+     */
+    public UiTheme withTooltipImage(NineSlice image)
+    {
+        Widget.checkNotNull(image, NAME_IMAGE);
+        final UiTheme theme = new UiTheme(this);
+        theme.tooltipImage = image;
+        return theme;
+    }
+
+    /**
+     * Returns a theme without image for the tooltip box, every other value kept: the box is filled with the tooltip
+     * color.
+     *
+     * @return The new theme.
+     */
+    public UiTheme withoutTooltipImage()
+    {
+        final UiTheme theme = new UiTheme(this);
+        theme.tooltipImage = null;
         return theme;
     }
 }

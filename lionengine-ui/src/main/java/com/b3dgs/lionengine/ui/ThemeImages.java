@@ -22,7 +22,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * The nine-slice images of a theme acquired by a screen: loaded from the image cache when the screen is created,
- * drawn over the rectangles of its widgets, released at its close (REQ-UI-006, ADR-0198 decision 9, ADR-0222).
+ * drawn over the rectangles of its widgets and its tooltip box, released at its close (REQ-UI-006, REQ-UI-007,
+ * ADR-0198 decision 9, ADR-0222, ADR-0276).
  *
  * <p>
  * A state without image of its own draws the image of {@link WidgetState#NORMAL}, if any. An image is drawn as up to
@@ -33,6 +34,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 final class ThemeImages implements AutoCloseable
 {
+    /** Index of the image of the tooltip box, after the states. */
+    private static final int TOOLTIP = WidgetState.values().length;
+
     /**
      * Acquires the image of a nine-slice and checks that its borders leave a center.
      *
@@ -54,9 +58,9 @@ final class ThemeImages implements AutoCloseable
         return image;
     }
 
-    /** The nine-slice of each state, by ordinal, {@code null} for none. */
+    /** The nine-slice of each state, by ordinal, then of the tooltip box, {@code null} for none. */
     private final NineSlice[] slices;
-    /** The image of each state, by ordinal, {@code null} for none. */
+    /** The image of each state, by ordinal, then of the tooltip box, {@code null} for none. */
     private final Image[] images;
     /** The scale of the borders. */
     private final int scale;
@@ -85,21 +89,17 @@ final class ThemeImages implements AutoCloseable
         super();
 
         final WidgetState[] states = WidgetState.values();
-        slices = new NineSlice[states.length];
-        images = new Image[states.length];
+        slices = new NineSlice[TOOLTIP + 1];
+        images = new Image[TOOLTIP + 1];
         scale = theme.getScale();
         boolean loaded = false;
         try
         {
             for (int i = 0; i < states.length; i++)
             {
-                final NineSlice slice = theme.getImage(states[i]);
-                if (slice != null)
-                {
-                    images[i] = load(cache, slice);
-                    slices[i] = slice;
-                }
+                acquire(cache, theme.getImage(states[i]), i);
             }
+            acquire(cache, theme.getTooltipImage(), TOOLTIP);
             loaded = true;
         }
         finally
@@ -139,13 +139,71 @@ final class ThemeImages implements AutoCloseable
         {
             index = WidgetState.NORMAL.ordinal();
         }
+        return drawImage(commands, index, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), layer);
+    }
+
+    /**
+     * Tells whether the theme gives the tooltip box an image.
+     *
+     * @return {@code true} if the box is drawn with an image in place of its fill.
+     */
+    boolean hasTooltip()
+    {
+        return images[TOOLTIP] != null;
+    }
+
+    /**
+     * Draws the image of the tooltip box over its rectangle, if the theme gives it one.
+     *
+     * @param commands The command buffer.
+     * @param x The left edge of the box.
+     * @param y The top edge of the box.
+     * @param width The width of the box.
+     * @param height The height of the box.
+     * @param layer The layer of the entries.
+     */
+    void drawTooltip(CommandBuffer commands, int x, int y, int width, int height, int layer)
+    {
+        drawImage(commands, TOOLTIP, x, y, width, height, layer);
+    }
+
+    /**
+     * Acquires the image of a nine-slice of the theme, if any.
+     *
+     * @param cache The image cache.
+     * @param slice The nine-slice, {@code null} for none.
+     * @param index The index of the image.
+     */
+    private void acquire(ImageCache cache, NineSlice slice, int index)
+    {
+        if (slice != null)
+        {
+            images[index] = load(cache, slice);
+            slices[index] = slice;
+        }
+    }
+
+    /**
+     * Draws an image over a rectangle.
+     *
+     * @param commands The command buffer.
+     * @param index The index of the image.
+     * @param x The left edge of the rectangle.
+     * @param y The top edge of the rectangle.
+     * @param width The width of the rectangle.
+     * @param height The height of the rectangle.
+     * @param layer The layer of the entries.
+     * @return {@code true} if the image exists and was drawn.
+     */
+    private boolean drawImage(CommandBuffer commands, int index, int x, int y, int width, int height, int layer)
+    {
         final Image image = images[index];
         final boolean drawn = image != null;
         if (drawn)
         {
             final NineSlice slice = slices[index];
-            columns.cut(widget.getX(), widget.getWidth(), slice.left(), slice.right(), image.getWidth(), scale);
-            rows.cut(widget.getY(), widget.getHeight(), slice.top(), slice.bottom(), image.getHeight(), scale);
+            columns.cut(x, width, slice.left(), slice.right(), image.getWidth(), scale);
+            rows.cut(y, height, slice.top(), slice.bottom(), image.getHeight(), scale);
             final int texture = image.getTexture();
             originX = image.getTextureX();
             originY = image.getTextureY();

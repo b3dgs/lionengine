@@ -33,7 +33,10 @@ package com.b3dgs.lionengine.ui;
  * <li>the four directions held ({@link #setHeld(Direction, boolean)}): the screen repeats a held direction itself, so
  * the game gives the held state, not the press edge;</li>
  * <li>{@code confirm} and {@code back} pressed in this step ({@link #setConfirmPressed(boolean)},
- * {@link #setBackPressed(boolean)}).</li>
+ * {@link #setBackPressed(boolean)});</li>
+ * <li>the shortcut codes pressed in this step ({@link #addShortcut(int)}, at most {@value #MAX_SHORTCUTS}, in the
+ * order given; {@link #clearShortcuts()} before the codes of the next step): the game turns its key presses into the
+ * codes it gave its widgets ({@link Widget#setShortcut(int)}, REQ-UI-007, ADR-0276).</li>
  * </ul>
  *
  * <p>
@@ -46,6 +49,9 @@ package com.b3dgs.lionengine.ui;
  */
 public final class UiInput
 {
+    /** Maximum number of shortcut codes in one step. */
+    public static final int MAX_SHORTCUTS = 4;
+
     /** Number of directions. */
     private static final int DIRECTIONS = Direction.values().length;
 
@@ -85,9 +91,14 @@ public final class UiInput
     private boolean confirmPressed;
     /** {@code true} if back was pressed in this step. */
     private boolean backPressed;
+    /** The shortcut codes pressed in this step, the first {@link #shortcutCount} used. */
+    private final int[] shortcuts = new int[MAX_SHORTCUTS];
+    /** The number of shortcut codes pressed in this step. */
+    private int shortcutCount;
 
     /**
-     * Creates an input with nothing pressed or held, the pointer at {@code (0, 0)}, outside the frame, not hovering.
+     * Creates an input with nothing pressed or held, the pointer at {@code (0, 0)}, outside the frame, not hovering, no
+     * shortcut code.
      */
     public UiInput()
     {
@@ -261,5 +272,61 @@ public final class UiInput
     public boolean isBackPressed()
     {
         return backPressed;
+    }
+
+    /**
+     * Adds a shortcut code pressed in this step, after the others.
+     *
+     * @param code The code the game gave a widget ({@link Widget#setShortcut(int)}), not {@link Widget#NO_SHORTCUT}.
+     * @throws IllegalArgumentException If the code is {@link Widget#NO_SHORTCUT}, or if {@value #MAX_SHORTCUTS} codes
+     *             were already added since the last {@link #clearShortcuts()}; nothing changes then.
+     */
+    public void addShortcut(int code)
+    {
+        if (code == Widget.NO_SHORTCUT)
+        {
+            throw new IllegalArgumentException("Shortcut code meaning none: " + code);
+        }
+        if (shortcutCount == MAX_SHORTCUTS)
+        {
+            throw new IllegalArgumentException("More than " + MAX_SHORTCUTS + " shortcut codes in one step");
+        }
+        shortcuts[shortcutCount] = code;
+        shortcutCount++;
+    }
+
+    /**
+     * Removes the shortcut codes, before the codes of the next step.
+     */
+    public void clearShortcuts()
+    {
+        shortcutCount = 0;
+    }
+
+    /**
+     * Returns the number of shortcut codes pressed in this step.
+     *
+     * @return The number of codes, from {@code 0} to {@value #MAX_SHORTCUTS}.
+     */
+    public int getShortcutCount()
+    {
+        return shortcutCount;
+    }
+
+    /**
+     * Returns a shortcut code pressed in this step.
+     *
+     * @param index The index of the code, in the order of addition (from {@code 0} to {@link #getShortcutCount()}
+     *            excluded).
+     * @return The code.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public int getShortcut(int index)
+    {
+        if (index < 0 || index >= shortcutCount)
+        {
+            throw new IllegalArgumentException("Shortcut index out of range: " + index);
+        }
+        return shortcuts[index];
     }
 }
