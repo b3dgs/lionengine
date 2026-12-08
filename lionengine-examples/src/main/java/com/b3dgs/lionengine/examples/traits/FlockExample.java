@@ -30,20 +30,24 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.NeighbourGrid;
 import com.b3dgs.lionengine.traits.Steerer;
 import com.b3dgs.lionengine.traits.Steering;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * A flock of birds crossing a room with pillars: separation, alignment and cohesion with the neighbours, and the
- * avoidance of the walls and the pillars by ray casts (REQ-STD-020, ADR-0157, ADR-0210, ADR-0262).
+ * avoidance of the walls and the pillars by ray casts, the neighbours read through a neighbour grid (REQ-STD-020,
+ * REQ-STD-021, ADR-0157, ADR-0210, ADR-0262, ADR-0279).
  *
  * <p>
  * {@value #BIRDS} birds of {@value #BIRD_SIZE} m, each with a {@link Transformable} of their size, a {@link Movable}
  * and a {@link Steerer}, start on the left of a room of {@value #WIDTH} by {@value #HEIGHT} meters and fly to the
- * right. The game system at slot {@value #SLOT} owns one {@link Steering} and one {@link RayCaster}; for each bird it
- * walks the query of the flock, with readers created once (ADR-0157), to separate within
- * {@value #SEPARATION_RADIUS} m and to align and keep together within {@value #NEIGHBOUR_RADIUS} m, then avoids, by a
+ * right. The game system at slot {@value #SLOT} owns one {@link Steering}, one {@link RayCaster} and one
+ * {@link NeighbourGrid} over the room, of cells of {@value #NEIGHBOUR_RADIUS} m for {@value #BIRDS} birds; at the start
+ * of each update it builds the grid from the query of the flock, read with readers created once (ADR-0157), then for
+ * each bird reads the cells around it to separate within {@value #SEPARATION_RADIUS} m and to align and keep together
+ * within {@value #NEIGHBOUR_RADIUS} m, with the same velocities as over the whole query, then avoids, by a
  * ray from the edge of the box of the bird along its heading, the walls (solid shapes of a {@link ShapeQuery}, as a
  * tile map gives them) and the {@value #PILLARS} pillars (round objects of a {@link CollisionSystem}, met by the mask
  * of their layer only), and last seeks a point ahead of it to the right.
@@ -346,6 +350,8 @@ public final class FlockExample
         private final Steering steering = new Steering();
         /** The caster of the walls, one for the system. */
         private final RayCaster caster = new RayCaster();
+        /** The neighbour grid over the room, one for the system, built at the start of each update. */
+        private final NeighbourGrid grid = new NeighbourGrid(0.0, 0.0, WIDTH, HEIGHT, NEIGHBOUR_RADIUS, BIRDS);
         /** The positions of the flock. */
         private final TraitReader<Transformable> positions;
         /** The velocities of the flock. */
@@ -382,14 +388,15 @@ public final class FlockExample
         @Override
         public void update(double stepSeconds)
         {
+            grid.build(positions);
             final int count = positions.getQuery().getCount();
             for (int i = 0; i < count; i++)
             {
                 final Transformable bird = positions.get(i);
                 steering.start(bird, velocities.get(i), steerers.get(i), stepSeconds);
-                steering.separate(positions, SEPARATION_RADIUS, SEPARATION);
-                steering.align(positions, velocities, NEIGHBOUR_RADIUS, ALIGNMENT);
-                steering.cohere(positions, NEIGHBOUR_RADIUS, COHESION);
+                steering.separate(grid, SEPARATION_RADIUS, SEPARATION);
+                steering.align(grid, velocities, NEIGHBOUR_RADIUS, ALIGNMENT);
+                steering.cohere(grid, NEIGHBOUR_RADIUS, COHESION);
                 steering.avoid(caster, walls, pillars, PILLAR_LAYER, LOOK_AHEAD, MINIMUM_RAY, AVOIDANCE);
                 steering.seek(bird.getX() + AHEAD, bird.getY(), FLIGHT);
                 steering.apply();
