@@ -194,8 +194,10 @@ final class SurfaceGame
         if (capture)
         {
             capture = false;
-            snapshot = new int[surfaceWidth * surfaceHeight];
-            backend.capture(FrameSource.SURFACE, snapshot);
+            // Published once filled: the test thread reads the array as soon as it sees it.
+            final int[] pixels = new int[surfaceWidth * surfaceHeight];
+            backend.capture(FrameSource.SURFACE, pixels);
+            snapshot = pixels;
         }
         frames.incrementAndGet();
     }

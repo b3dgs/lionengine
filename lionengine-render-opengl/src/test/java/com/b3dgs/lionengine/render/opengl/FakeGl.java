@@ -55,6 +55,8 @@ public final class FakeGl implements Gl
     public static final int COMPLETE = GlValues.FRAMEBUFFER_COMPLETE;
     /** Default maximum texture size. */
     public static final int DEFAULT_MAX_TEXTURE_SIZE = 4096;
+    /** Unpack alignment of a new context. */
+    public static final int DEFAULT_UNPACK_ALIGNMENT = 4;
     /** Kind of a texture name. */
     private static final int TEXTURE = 1;
     /** Kind of a buffer name. */
@@ -166,8 +168,12 @@ public final class FakeGl implements Gl
     private int[] widths = new int[NAMES];
     /** Texture heights by name. */
     private int[] heights = new int[NAMES];
-    /** Texture images by name, RGBA bytes, {@code null} without data. */
+    /** Texture images by name, the bytes of their format, {@code null} without data. */
     private byte[][] images = new byte[NAMES][];
+    /** Texture formats by name, {@code 0} before the first image. */
+    private int[] formats = new int[NAMES];
+    /** Unpack alignment: the multiple of bytes each row of an image given to a texture starts at. */
+    private int unpackAlignment = DEFAULT_UNPACK_ALIGNMENT;
     /** Texture magnification filters by name. */
     private int[] filters = new int[NAMES];
     /** Data of the buffers by name, in the native order, {@code null} without storage. */
@@ -188,6 +194,12 @@ public final class FakeGl implements Gl
     private final List<String> uniformNames = new ArrayList<>();
     /** Uniform values by location. */
     private final List<float[]> uniformValues = new ArrayList<>();
+    /** Uniform values at each recorded draw, by location. */
+    private final List<float[][]> drawUniforms = new ArrayList<>();
+    /** Number of texture binding calls. */
+    private int textureBinds;
+    /** Number of calls setting a uniform of two values. */
+    private int uniformCalls;
     /** Recorded draws. */
     private final List<Draw> draws = new ArrayList<>();
     /** Recorded calls giving data to a buffer. */
@@ -279,9 +291,10 @@ public final class FakeGl implements Gl
     }
 
     /**
-     * Turns the recording of the draws on or off.
+     * Turns the recording of the draws and of the images given to the textures on or off; an upload is counted
+     * either way.
      *
-     * @param enabled {@code true} to record the draws.
+     * @param enabled {@code true} to record them.
      */
     public void setRecording(boolean enabled)
     {
@@ -376,6 +389,7 @@ public final class FakeGl implements Gl
     public void clearDraws()
     {
         draws.clear();
+        drawUniforms.clear();
         bufferCalls.clear();
         reads.clear();
         clears = 0;
@@ -389,6 +403,26 @@ public final class FakeGl implements Gl
     public int getClears()
     {
         return clears;
+    }
+
+    /**
+     * Returns the unpack alignment in effect.
+     *
+     * @return The alignment of the rows of the next image given to a texture, in bytes.
+     */
+    public int getUnpackAlignment()
+    {
+        return unpackAlignment;
+    }
+
+    /**
+     * Returns the active texture unit.
+     *
+     * @return The unit, {@code 0} for the first one.
+     */
+    public int getActiveUnit()
+    {
+        return unit;
     }
 
     /**
@@ -439,6 +473,17 @@ public final class FakeGl implements Gl
     public byte[] getImage(int name)
     {
         return images[name];
+    }
+
+    /**
+     * Returns the format of the last image given to a texture.
+     *
+     * @param name The texture name.
+     * @return The format, {@code 0} before the first image.
+     */
+    public int getFormat(int name)
+    {
+        return formats[name];
     }
 
     /**
@@ -510,6 +555,41 @@ public final class FakeGl implements Gl
     {
         final Integer location = locations.get(name + ":" + uniform);
         return location == null ? null : uniformValues.get(location);
+    }
+
+    /**
+     * Returns the values a uniform of a program held when a draw was recorded.
+     *
+     * @param draw The index of the draw in {@link #getDraws()}.
+     * @param name The program name.
+     * @param uniform The uniform name.
+     * @return The values at that draw, {@code null} if the location was not asked for before it.
+     */
+    public float[] getUniform(int draw, int name, String uniform)
+    {
+        final Integer location = locations.get(name + ":" + uniform);
+        final float[][] snapshot = drawUniforms.get(draw);
+        return location == null || location.intValue() >= snapshot.length ? null : snapshot[location.intValue()];
+    }
+
+    /**
+     * Returns the number of calls that bound a texture.
+     *
+     * @return The number of {@code glBindTexture} calls.
+     */
+    public int getTextureBinds()
+    {
+        return textureBinds;
+    }
+
+    /**
+     * Returns the number of calls that set a uniform of two values.
+     *
+     * @return The number of {@code glUniform2f} calls.
+     */
+    public int getUniformCalls()
+    {
+        return uniformCalls;
     }
 
     /**
@@ -602,6 +682,7 @@ public final class FakeGl implements Gl
             widths = Arrays.copyOf(widths, size);
             heights = Arrays.copyOf(heights, size);
             images = Arrays.copyOf(images, size);
+            formats = Arrays.copyOf(formats, size);
             filters = Arrays.copyOf(filters, size);
             buffers = Arrays.copyOf(buffers, size);
             sources = Arrays.copyOf(sources, size);
@@ -738,6 +819,12 @@ public final class FakeGl implements Gl
      */
     private void addDraw(int mode, int count, float[] vertices)
     {
+        final float[][] snapshot = new float[uniformValues.size()][];
+        for (int i = 0; i < snapshot.length; i++)
+        {
+            snapshot[i] = uniformValues.get(i).clone();
+        }
+        drawUniforms.add(snapshot);
         draws.add(new Draw(mode,
                            count,
                            program,
@@ -846,6 +933,7 @@ public final class FakeGl implements Gl
     {
         texture = name;
         textures[unit] = name;
+        textureBinds++;
     }
 
     @Override
@@ -1091,7 +1179,32 @@ public final class FakeGl implements Gl
     @Override
     public void glPixelStorei(int parameter, int param)
     {
-        // Rows are packed.
+        if (parameter == GlValues.UNPACK_ALIGNMENT)
+        {
+            unpackAlignment = param;
+        }
+    }
+
+    /**
+     * Reads the rows of an image as OpenGL unpacks them: each row starts at a multiple of the unpack alignment.
+     *
+     * @param bytes The data, read from its position.
+     * @param rowBytes The bytes of a row.
+     * @param rows The number of rows.
+     * @return The bytes of the rows, without the padding between them.
+     */
+    private byte[] unpack(ByteBuffer bytes, int rowBytes, int rows)
+    {
+        final int rowStride = (rowBytes + unpackAlignment - 1) / unpackAlignment * unpackAlignment;
+        final byte[] image = new byte[rowBytes * rows];
+        for (int row = 0; row < rows; row++)
+        {
+            for (int i = 0; i < rowBytes; i++)
+            {
+                image[row * rowBytes + i] = bytes.get(bytes.position() + row * rowStride + i);
+            }
+        }
+        return image;
     }
 
     @Override
@@ -1156,14 +1269,13 @@ public final class FakeGl implements Gl
     {
         widths[texture] = width;
         heights[texture] = height;
+        formats[texture] = format;
         if (pixels instanceof final ByteBuffer bytes)
         {
-            final byte[] image = new byte[width * height * QUAD_VERTICES];
-            for (int i = 0; i < image.length; i++)
+            if (recording)
             {
-                image[i] = bytes.get(bytes.position() + i);
+                images[texture] = unpack(bytes, width * (format == GlValues.LUMINANCE ? 1 : QUAD_VERTICES), height);
             }
-            images[texture] = image;
             uploads++;
         }
     }
@@ -1192,6 +1304,7 @@ public final class FakeGl implements Gl
     @Override
     public void glUniform2f(int location, float vx, float vy)
     {
+        uniformCalls++;
         final float[] values = uniformValues.get(location);
         values[0] = vx;
         values[1] = vy;

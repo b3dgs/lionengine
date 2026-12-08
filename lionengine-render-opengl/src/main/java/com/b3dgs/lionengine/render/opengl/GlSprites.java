@@ -33,10 +33,11 @@ import com.b3dgs.lionengine.render.RenderCommand;
  *
  * <p>
  * The entries are drawn by ascending layer, then submission order, as quads of {@link GlQuads}, in batches of at most
- * {@link #BATCH_QUADS} quads that share a texture, a viewport and a blend mode; each viewport clips its entries with
- * the scissor test. The effect and lighting stages of the buffer run between the entries of two layers
- * ({@link GlStages}, ADR-0209): the batch is drawn first, and the state of the sprite program is set again after a
- * stage that ran. The fragment
+ * {@link #BATCH_QUADS} quads that share a texture, a raster, a viewport and a blend mode; each viewport clips its
+ * entries with the scissor test. A batch whose raster applies is drawn by the raster program
+ * ({@link GlRasterProgram}, ADR-0248), the others by the sprite program. The effect and lighting stages of the buffer
+ * run between the entries of two layers ({@link GlStages}, ADR-0209): the batch is drawn first, and the state of the
+ * sprite program is set again after a stage that ran. The fragment
  * shader gives the source color premultiplied by its opacity, and each blend mode is one blend function, set when the
  * mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)}, {@link BlendMode#ADDITIVE} {@code (ONE,
  * ONE)}, {@link BlendMode#MULTIPLY} {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry
@@ -142,6 +143,8 @@ final class GlSprites
     private final RenderCommand command = new RenderCommand();
     /** Logical frame. */
     private final GlTarget frame = new GlTarget();
+    /** Program of the batches whose raster applies. */
+    private final GlRasterProgram raster;
     /** Vertex words of a batch sent to the vertex buffer, in the byte order of {@link GlQuads}. */
     private final IntBuffer vertices = ByteBuffer.allocateDirect(BATCH_QUADS * QUAD_BYTES)
                                                  .order(ByteOrder.nativeOrder())
@@ -199,6 +202,7 @@ final class GlSprites
     {
         this.width = width;
         this.height = height;
+        raster = new GlRasterProgram(width, height, version);
         vertex = GlShaders.vertexHeader(version) + GlShaders.SPRITE_VERTEX;
         fragment = GlShaders.fragmentHeader(version) + GlShaders.SPRITE_FRAGMENT;
     }
@@ -218,6 +222,8 @@ final class GlSprites
         prepare(gl, current);
         begin(gl);
         texture = NO_TEXTURE;
+        raster.reset();
+        textures.getRasters().forget();
         drawable = false;
         viewportWidth = -1;
         drawCalls = 0;
@@ -232,6 +238,8 @@ final class GlSprites
                 if (stages.run(gl, commands, frame, command.getLayer(), rank))
                 {
                     restore(gl);
+                    raster.reset();
+                    textures.getRasters().forget();
                 }
             }
             add(gl, textures, current);
@@ -299,8 +307,8 @@ final class GlSprites
     }
 
     /**
-     * Adds the entry read to the batch, drawing the batch first when the entry needs another blend mode, texture or
-     * viewport, or when it is full.
+     * Adds the entry read to the batch, drawing the batch first when the entry needs another blend mode, texture,
+     * raster or viewport, or when it is full.
      *
      * @param gl The binding.
      * @param textures The textures.
@@ -316,11 +324,17 @@ final class GlSprites
             blendFunction(gl, mode);
         }
         final int handle = command.getTexture();
-        if (handle != texture)
+        final int map = command.getIndexMap();
+        final int palette = command.getLinePalette();
+        if (handle != texture || !raster.isBatch(map, palette))
         {
             flush(gl);
             texture = handle;
             drawable = textures.bind(gl, handle, current);
+            if (raster.select(gl, textures, drawable, handle, map, palette, current))
+            {
+                gl.glUseProgram(program);
+            }
         }
         if (drawable)
         {

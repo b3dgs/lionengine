@@ -76,6 +76,8 @@ public abstract class RasterBackendContract
     private static final int TRANSPARENT_EVERY = 7;
     /** Rank of the transparent texel among those. */
     private static final int TRANSPARENT_AT = 3;
+    /** Half a pixel. */
+    private static final float HALF = 0.5F;
     /** Side of a square of the formula checks, in pixels. */
     private static final int SQUARE = 6;
     /** Side of a cell of the formula checks, in pixels. */
@@ -173,6 +175,45 @@ public abstract class RasterBackendContract
     protected int getTolerance()
     {
         return 0;
+    }
+
+    /**
+     * Tells whether the backend itself chooses the texel of a pixel whose center falls exactly between two texels, as
+     * for an entry drawn texel for pixel at a half pixel. A backend that leaves that choice to the rounding of a
+     * device, a GPU, returns {@code false}: such a pixel shows either texel, with and without raster, so the suite
+     * does not compare the two drawings there; it still checks that the pixel shows one texel whole
+     * ({@link #testRasterBetweenTexels()}).
+     *
+     * @return {@code true} by default.
+     */
+    protected boolean isExactBetweenTexels()
+    {
+        return true;
+    }
+
+    /**
+     * Tells whether a pixel whose center falls exactly between two texels shows one texel whole: its color, its alpha
+     * and its slot from the same texel. A backend that leaves the two lookups to the rounding of a device returns
+     * {@code false}, and the case is then reported as skipped: the way of the OpenGL renderer for the devices whose
+     * fragment stage has medium precision only.
+     *
+     * @return {@code true} by default.
+     */
+    protected boolean isWholeBetweenTexels()
+    {
+        return true;
+    }
+
+    /**
+     * Tells whether a placement of {@link #PLACEMENTS} puts pixel centers exactly between two texels: a fraction of
+     * one half on an axis.
+     *
+     * @param placement The placement.
+     * @return {@code true} if it does.
+     */
+    private static boolean isBetweenTexels(float[] placement)
+    {
+        return Float.compare(placement[0], HALF) == 0 || Float.compare(placement[1], HALF) == 0;
     }
 
     /**
@@ -668,7 +709,9 @@ public abstract class RasterBackendContract
     /**
      * An entry drawn with the art raster, whose palette holds the colors of its texels, shows the pixels it shows
      * without raster: a raster moves no pixel of an entry drawn texel for pixel, mirrored or flipped, at a whole
-     * position, at a quarter, at a half or at three quarters of a pixel, with or without a pivot.
+     * position, at a quarter, at a half or at three quarters of a pixel, with or without a pivot. The placements at a
+     * half pixel are compared only where the backend chooses the texel of a pixel center that falls between two
+     * ({@link #isExactBetweenTexels()}).
      */
     @Test
     void testRasterKeepsPlacement()
@@ -690,6 +733,145 @@ public abstract class RasterBackendContract
     }
 
     /**
+     * A pixel whose center falls exactly between two texels, as for an entry at a half pixel, mirrored or not, or
+     * drawn at half its height, shows one texel whole: its color, its alpha and its slot are those of the same texel.
+     */
+    @Test
+    void testRasterBetweenTexels()
+    {
+        Assumptions.assumeTrue(isWholeBetweenTexels(), "The backend leaves both lookups to the rounding of a device");
+        assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(10.5F, 7.5F)) > 0);
+        assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(20.5F, 9.5F).scale(-1.0F, 1.0F)) > 0);
+        assertTrue(assertRaster(HEIGHT, null, entry -> entry.position(7.0F, 5.0F).scale(1.0F, HALF)) > 0);
+    }
+
+    /**
+     * Returns the color a texel of the image of the suite shows on a frame line with the palette of {@link #COLORS}
+     * colors per line of the suite: the background for a transparent texel, its own color for the slot {@code 0}, the
+     * color of its slot on that line otherwise.
+     *
+     * @param image The pixels of the image.
+     * @param slots The slots of the image.
+     * @param colors The colors of the palette.
+     * @param texel The index of the texel.
+     * @param line The frame line.
+     * @return The color, {@code 0xRRGGBB}.
+     */
+    private static int shown(int[] image, byte[] slots, int[] colors, int texel, int line)
+    {
+        int color = BACKGROUND & RGB;
+        if (image[texel] >>> 24 != 0)
+        {
+            color = slots[texel] == 0 ? image[texel] & RGB : colors[line * COLORS + slots[texel] - 1];
+        }
+        return color;
+    }
+
+    /**
+     * Two images of different sizes, each with its own index map, the second one over a part of its texture, drawn in
+     * one frame, the first one again after the second: each entry shows the colors of its own raster, whatever the
+     * entry drawn before it.
+     */
+    @Test
+    void testRasterTwoImages()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final int[] image = image();
+        final byte[] slots = slots();
+        final int[] colors = colors(HEIGHT);
+        final int texture = store.create(IMAGE_WIDTH, IMAGE_HEIGHT, image);
+        final int indexMap = store.createIndexMap(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, COLORS, slots);
+        final int linePalette = store.createLinePalette(COLORS, HEIGHT, colors);
+        final int[] small =
+        {
+            OPAQUE | 0x101010, OPAQUE | 0x202020, OPAQUE | 0x303030, OPAQUE | 0x404040, OPAQUE | 0x505050,
+            OPAQUE | 0x606060
+        };
+        final byte[] smallSlots =
+        {
+            1, 0, 2, 3
+        };
+        final int other = store.create(3, 2, small);
+        final int otherMap = store.createIndexMap(1, 0, 2, 2, COLORS, smallSlots);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4);
+        background(store, commands);
+        commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT).position(2.0F, 2.0F).layer(1);
+        commands.raster(indexMap, linePalette);
+        commands.add(other, 0, 0, 3, 2).position(20.0F, 2.0F).layer(1).raster(otherMap, linePalette);
+        commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT).position(2.0F, 20.0F).layer(1);
+        commands.raster(indexMap, linePalette);
+
+        final int[] frame = draw(backend, commands);
+
+        for (int i = 0; i < TEXELS; i++)
+        {
+            final int texel = i;
+            final int x = 2 + i % IMAGE_WIDTH;
+            final int y = 2 + i / IMAGE_WIDTH;
+            assertEquals(shown(image, slots, colors, i, y), frame[y * WIDTH + x] & RGB, () -> "First, texel " + texel);
+            assertEquals(shown(image, slots, colors, i, y + 18),
+                         frame[(y + 18) * WIDTH + x] & RGB,
+                         () -> "Again, texel " + texel);
+        }
+        for (int i = 0; i < small.length; i++)
+        {
+            final int texel = i;
+            final int line = 2 + i / 3;
+            final int slot = i % 3 == 0 ? 0 : smallSlots[i / 3 * 2 + i % 3 - 1];
+            final int expected = slot == 0 ? small[i] & RGB : colors[line * COLORS + slot - 1];
+            assertEquals(expected, frame[line * WIDTH + 20 + i % 3] & RGB, () -> "Second, texel " + texel);
+        }
+    }
+
+    /**
+     * A palette of 255 colors, the most a palette holds, replaces each of its slots by its own color on each line: an
+     * image of 256 texels, one per slot, drawn texel for pixel, shows exactly the color of each slot on the line of
+     * its pixel, and its own color for the slot 0.
+     */
+    @Test
+    void testRasterEveryColor()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final int side = 16;
+        final int[] grey = new int[side * side];
+        final byte[] slots = new byte[grey.length];
+        for (int i = 0; i < grey.length; i++)
+        {
+            grey[i] = OPAQUE | TEXEL_STEP;
+            slots[i] = (byte) i;
+        }
+        final int[] colors = new int[HEIGHT * RasterResources.MAX_COLORS];
+        for (int i = 0; i < colors.length; i++)
+        {
+            final int color = i % RasterResources.MAX_COLORS;
+            final int line = i / RasterResources.MAX_COLORS;
+            final int red = (color * 97 + line * 31) & 0xFF;
+            final int green = (color * 59 + 13) & 0xFF;
+            colors[i] = red << 16 | green << 8 | ((color * 193 + 7) & 0xFF);
+        }
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 2);
+        background(store, commands);
+        commands.add(store.create(side, side, grey), 0, 0, side, side)
+                .position(4.0F, 4.0F)
+                .layer(1)
+                .raster(store.createIndexMap(0, 0, side, side, RasterResources.MAX_COLORS, slots),
+                        store.createLinePalette(RasterResources.MAX_COLORS, HEIGHT, colors));
+
+        final int[] frame = draw(backend, commands);
+
+        for (int i = 0; i < grey.length; i++)
+        {
+            final int slot = i;
+            final int line = 4 + i / side;
+            final int expected = i == 0 ? TEXEL_STEP : colors[line * RasterResources.MAX_COLORS + i - 1];
+            assertEquals(expected, frame[line * WIDTH + 4 + i % side] & RGB, () -> "Slot " + slot);
+        }
+        assertEquals(BACKGROUND & RGB, frame[4 * WIDTH + 3] & RGB);
+    }
+
+    /**
      * Draws the image of the suite at each placement of {@link #PLACEMENTS}, in cells of the frame.
      *
      * @param backend The backend.
@@ -702,18 +884,22 @@ public abstract class RasterBackendContract
     {
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, PLACEMENTS.length + 1);
         background(backend.getTextureStore(), commands);
+        final boolean exact = isExactBetweenTexels();
         for (int i = 0; i < PLACEMENTS.length; i++)
         {
             final float[] placement = PLACEMENTS[i];
             final float mirrored = placement[2] < 0.0F ? IMAGE_WIDTH : 0.0F;
             final float flipped = placement[3] < 0.0F ? IMAGE_HEIGHT : 0.0F;
-            commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT)
-                    .position(i % 4 * 16 + 2 + mirrored + placement[0] + placement[4],
-                              i / 4 * 12 + 2 + flipped + placement[1] + placement[5])
-                    .scale(placement[2], placement[3])
-                    .pivot(placement[4], placement[5])
-                    .layer(1)
-                    .raster(indexMap, linePalette);
+            if (exact || !isBetweenTexels(placement))
+            {
+                commands.add(texture, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT)
+                        .position(i % 4 * 16 + 2 + mirrored + placement[0] + placement[4],
+                                  i / 4 * 12 + 2 + flipped + placement[1] + placement[5])
+                        .scale(placement[2], placement[3])
+                        .pivot(placement[4], placement[5])
+                        .layer(1)
+                        .raster(indexMap, linePalette);
+            }
         }
         return draw(backend, commands);
     }

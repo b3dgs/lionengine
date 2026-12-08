@@ -71,7 +71,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * and by {@code render-opengl} on the OpenGL 2.1 context of the LWJGL platform, compared pixel by pixel over the whole
  * window within 2 units per channel (platform test, REQ-FE-002, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015,
  * REQ-SPRITE-016, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-004, REQ-FILTER-005, REQ-FILTER-007,
- * REQ-FILTER-009, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196, ADR-0197, ADR-0209).
+ * REQ-FILTER-009, REQ-RASTER-001, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0144, ADR-0169, ADR-0196,
+ * ADR-0197, ADR-0209, ADR-0245, ADR-0248).
  *
  * <p>
  * The frame covers positions, scale, mirror, rotations of 90 and 45 degrees around a pivot (off the texel boundaries
@@ -90,7 +91,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * each, ADR-0169). In every frame, an effect after layer 0 inverts the colors of the entries drawn so far inside a
  * viewport, and a lighting after layer 0 multiplies the frame inside another viewport by a light map of an ambient
  * color and two point lights, one saturated by its intensity, under the shapes of layer 1 (ADR-0209), one entry lit by
- * its normal map, rotated and flipped (REQ-SPRITE-017).
+ * its normal map, rotated and flipped (REQ-SPRITE-017), and four entries drawn with a palette per line that changes at
+ * every line, over an index map of a part of their texture with translucent texels: texel for pixel, mirrored,
+ * enlarged, and, after the stages of layer 0, with a tint and an alpha (ADR-0245).
  * </p>
  *
  * <p>
@@ -545,6 +548,7 @@ final class DesktopRendererParityTest
                 .alpha(0.75F)
                 .blend(BlendMode.ADDITIVE);
         commands.add(quad, 0, 0, 2, 2).position(76.0F, 40.0F).scale(6.0F, 6.0F).alpha(0.6F).blend(BlendMode.MULTIPLY);
+        rasters(textures, commands);
         commands.setViewport(new Viewport(40, 0, 24, 30));
         commands.effect(0, INVERT);
         commands.setViewport(new Viewport(0, 32, 40, 32));
@@ -559,6 +563,47 @@ final class DesktopRendererParityTest
         shapes.color(0xFFFF4040).line(commands, 1.3F, 62.2F, 19.1F, 54.7F);
         shapes.width(1.0F).line(commands, 24.5F, 14.0F, 24.5F, 36.0F);
         shapes.line(commands, 60.6F, 20.2F, 90.1F, 26.7F);
+    }
+
+    /**
+     * Adds the entries drawn with a palette per line (ADR-0245): an image of 8 by 8 texels, one in five translucent,
+     * whose index map covers the 6 by 6 texels inside its border, one slot in four left unchanged, with a palette of
+     * 3 colors that changes at every line of the frame; drawn texel for pixel, mirrored, enlarged twice from a part
+     * of the image, and, at layer 1, after the effect and the lighting of layer 0 ran, with a tint and an alpha.
+     *
+     * @param textures The texture store of the renderer.
+     * @param commands The commands.
+     */
+    private static void rasters(TextureStore textures, CommandBuffer commands)
+    {
+        final int[] pixels = new int[64];
+        for (int i = 0; i < pixels.length; i++)
+        {
+            pixels[i] = (i % 5 == 2 ? 0x80000000 : 0xFF000000) | (i * 3 + 20) << 16 | (200 - i * 2) << 8 | 96;
+        }
+        final int image = textures.create(8, 8, pixels);
+        final byte[] slots = new byte[36];
+        for (int i = 0; i < slots.length; i++)
+        {
+            slots[i] = (byte) ((i + i / 6) % 4);
+        }
+        final int[] colors = new int[HEIGHT * 3];
+        for (int i = 0; i < colors.length; i++)
+        {
+            final int line = i / 3;
+            colors[i] = (i % 3 * 100 + 40) << 16 | (line * 3 + 30) << 8 | (255 - line * 2);
+        }
+        final int indexMap = textures.createIndexMap(1, 1, 6, 6, 3, slots);
+        final int linePalette = textures.createLinePalette(3, HEIGHT, colors);
+        commands.add(image, 0, 0, 8, 8).position(2.0F, 12.0F).raster(indexMap, linePalette);
+        commands.add(image, 0, 0, 8, 8).position(21.0F, 12.0F).scale(-1.0F, 1.0F).raster(indexMap, linePalette);
+        commands.add(image, 2, 1, 4, 4).position(2.0F, 22.0F).scale(2.0F, 2.0F).raster(indexMap, linePalette);
+        commands.add(image, 0, 0, 8, 8)
+                .position(13.0F, 22.0F)
+                .tint(0xFFFF8040)
+                .alpha(0.75F)
+                .layer(1)
+                .raster(indexMap, linePalette);
     }
 
     /**
