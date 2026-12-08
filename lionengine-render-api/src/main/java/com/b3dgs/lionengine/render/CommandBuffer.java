@@ -937,8 +937,7 @@ public final class CommandBuffer
         target.layer = layers[entry];
         target.blend = BlendMode.of(blends[entry]);
         target.normalMap = normalMaps[entry];
-        target.indexMap = (int) (rasters[entry] >>> Integer.SIZE);
-        target.linePalette = (int) rasters[entry];
+        target.raster = rasters[entry];
         final int viewport = entryViewports[entry];
         target.viewportX = viewports.getX(viewport);
         target.viewportY = viewports.getY(viewport);

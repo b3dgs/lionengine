@@ -65,10 +65,8 @@ public final class RenderCommand
     BlendMode blend;
     /** The normal-map texture handle, {@link CommandBuffer#NO_NORMAL_MAP} for none. */
     int normalMap;
-    /** The index-map handle, {@link CommandBuffer#NO_RASTER} for none. */
-    int indexMap;
-    /** The line-palette handle, {@link CommandBuffer#NO_RASTER} for none. */
-    int linePalette;
+    /** Raster: the index-map handle in the high half, the line-palette handle in the low half. */
+    long raster;
     /** Line table, {@code null} for an entry drawn as a quad. */
     LineTable lineTable;
     /** Width drawn through the line table, in pixels. */
@@ -270,7 +268,7 @@ public final class RenderCommand
      */
     public int getIndexMap()
     {
-        return indexMap;
+        return (int) (raster >>> Integer.SIZE);
     }
 
     /**
@@ -280,7 +278,7 @@ public final class RenderCommand
      */
     public int getLinePalette()
     {
-        return linePalette;
+        return (int) raster;
     }
 
     /**

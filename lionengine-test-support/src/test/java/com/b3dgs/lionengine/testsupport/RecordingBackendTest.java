@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.testsupport;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -338,8 +339,8 @@ final class RecordingBackendTest extends RenderBackendContract
         assertEquals(expected, scroll.lineTable());
         assertNull(scroll.filter());
         assertNull(backend.getStages(0).get(1).lineTable());
-        assertFalse(expected.equals(RecordedLineTable.of(table)));
-        assertFalse(expected.equals(RecordedLineTable.of(new LineTable(2))));
+        assertNotEquals(expected, RecordedLineTable.of(table));
+        assertNotEquals(expected, RecordedLineTable.of(new LineTable(2)));
         assertTrue(expected.toString().contains("3"));
         assertThrows(IllegalArgumentException.class, () -> RecordedLineTable.of(null));
     }
