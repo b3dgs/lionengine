@@ -15,7 +15,7 @@ A second desktop platform, next to the AWT one: a GLFW window with an OpenGL con
 
 ## Out of scope
 
-Monitor selection; audio (an OpenAL backend is another module, ADR-0022); gamepads (`input-sdl`, which works beside this platform, ADR-0121); several monitors (ADR-0043); a window title and icon; Vulkan; Android.
+Monitor selection; audio (an OpenAL backend is another module, ADR-0022); gamepads (`input-sdl`, which works beside this platform, ADR-0121); several monitors (ADR-0043); a window title and icon; a captured cursor and relative motion (ADR-0129 decision 4; hiding the system cursor over the window comes with batch 9 of [`platform-and-rendering.md`](platform-and-rendering.md), [ADR-0272](../decisions/0272-bog-and-bone-the-real-time-strategy-showcase-and-its-engine-changes.md)); Vulkan; Android.
 
 ## Expected behavior
 

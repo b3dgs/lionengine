@@ -2,3 +2,6 @@
 | REQ-PATH-002 | Should | VALIDATED | ADR-0230, ADR-0232 | — | `GridPathFinderTest` (the cost of every path equal to a Dijkstra reference within `1.0E-9` on 200 seeded random grids with costs, walls, four and eight moves and the wrap-around, its moves legal and the same for the same call; straight and diagonal moves, the corner rule, costs, ties, the wrap-around and a wrapped diagonal, start equal to goal, unreachable goal, default cost, the overflow of the generation counter, refusals with the path unchanged, invalid costs, no allocation), `GridPathExampleTest` | verified by tests |
 + REQ-DOC-001 | Tests | `GridPathExampleTest` (the road kept with four and with eight moves in `GridPathExample`, game-ai batch 1, ADR-0232)
 + REQ-RT-006 | Tests | `GridPathFinderTest.testNoAllocation` (2,000 searches with four and eight moves and the wrap-around, under 1 KiB, game-ai batch 1)
+| REQ-PATH-003 | Should | VALIDATED | ADR-0272 | — | — | no test yet (game-ai batch 7) |
+| REQ-PATH-004 | Should | VALIDATED | ADR-0272 | — | — | no test yet (game-ai batch 8) |
+| REQ-PATH-005 | Should | VALIDATED | ADR-0272 | — | — | no test yet (game-ai batch 8) |
