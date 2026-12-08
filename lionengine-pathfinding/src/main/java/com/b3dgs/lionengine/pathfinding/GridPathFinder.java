@@ -72,24 +72,24 @@ public final class GridPathFinder
     /** The budget with no limit: a call closes cells until the search ends. */
     public static final int UNLIMITED = Integer.MAX_VALUE;
 
-    /** Value of a coordinate with no cell, of a cell with no parent, and of the heap slot of an expanded cell. */
-    private static final int NONE = -1;
+    /** Value of a coordinate with no cell and of a cell with no parent. */
+    static final int NONE = -1;
     /** The number of straight moves, first in the move order. */
-    private static final int STRAIGHT = 4;
+    static final int STRAIGHT = 4;
     /** The column step of each move, in the visit order. */
-    private static final int[] STEP_X =
+    static final int[] STEP_X =
     {
         -1, 1, 0, 0, -1, 1, -1, 1
     };
     /** The row step of each move, in the visit order. */
-    private static final int[] STEP_Y =
+    static final int[] STEP_Y =
     {
         0, 0, -1, 1, -1, -1, 1, 1
     };
     /** Separator of two values in a message. */
-    private static final String SEPARATOR = ", ";
+    static final String SEPARATOR = ", ";
     /** Separator of the two sizes in a message. */
-    private static final String BY = " by ";
+    static final String BY = " by ";
     /** Name of the start cell in a message. */
     private static final String START = "Start";
 
@@ -101,7 +101,7 @@ public final class GridPathFinder
      * @param wrap {@code true} if a move off an edge reaches the opposite edge.
      * @return The coordinate on the axis, {@link #NONE} if it is off the axis and does not wrap.
      */
-    private static int wrapped(int value, int size, boolean wrap)
+    static int wrapped(int value, int size, boolean wrap)
     {
         final int result;
         if (value >= 0 && value < size)
@@ -128,7 +128,7 @@ public final class GridPathFinder
      * @return The cost.
      * @throws IllegalArgumentException If the cost is under {@link #MIN_COST} or not finite.
      */
-    private static double checkCost(double cost, int x, int y)
+    static double checkCost(double cost, int x, int y)
     {
         if (!Double.isFinite(cost) || cost < MIN_COST)
         {
@@ -148,7 +148,7 @@ public final class GridPathFinder
      * @param nextY The row entered.
      * @return {@code true} if the move cuts no corner.
      */
-    private static boolean isOpenCorner(CostGrid grid, int x, int y, int nextX, int nextY)
+    static boolean isOpenCorner(CostGrid grid, int x, int y, int nextX, int nextY)
     {
         return grid.isPassable(nextX, y) && grid.isPassable(x, nextY);
     }
@@ -159,7 +159,7 @@ public final class GridPathFinder
      * @param budget The budget.
      * @throws IllegalArgumentException If the budget is under {@code 1}.
      */
-    private static void checkBudget(int budget)
+    static void checkBudget(int budget)
     {
         if (budget < 1)
         {
@@ -185,14 +185,10 @@ public final class GridPathFinder
     private final double[] guesses;
     /** The cell each reached cell is entered from, {@link #NONE} for the start. */
     private final int[] parents;
-    /** The position of each open cell in the heap, {@link #NONE} once expanded. */
-    private final int[] slots;
     /** The generation of the search that last reached each cell. */
     private final int[] seen;
-    /** The open cells, a binary heap. */
-    private final int[] heap;
-    /** The number of open cells. */
-    private int count;
+    /** The open cells. */
+    private final OpenCells openCells;
     /** The generation of the current search. */
     private int generation;
     /** {@code true} if a move off the left or right edge reaches the opposite one, for the next searches. */
@@ -247,9 +243,8 @@ public final class GridPathFinder
         weights = new double[size];
         guesses = new double[size];
         parents = new int[size];
-        slots = new int[size];
         seen = new int[size];
-        heap = new int[size];
+        openCells = new OpenCells(size);
     }
 
     /**
@@ -327,7 +322,7 @@ public final class GridPathFinder
     {
         check(grid, path);
         checkCell(grid, startX, startY, START);
-        checkArea(area);
+        checkArea(area, width, height);
         checkBudget(budget);
         goal.set(area.x(), area.y(), area.width(), area.height(), area.reach(), wrapX, wrapY);
         begin(grid, path, startY * width + startX, budget, closest);
@@ -490,12 +485,14 @@ public final class GridPathFinder
     }
 
     /**
-     * Checks that an area is inside the grid.
+     * Checks that an area is inside a grid.
      *
      * @param area The area.
+     * @param width The number of columns of the grid.
+     * @param height The number of rows of the grid.
      * @throws IllegalArgumentException If the area is {@code null} or not inside the grid.
      */
-    private void checkArea(GoalArea area)
+    static void checkArea(GoalArea area, int width, int height)
     {
         if (area == null)
         {
@@ -524,7 +521,7 @@ public final class GridPathFinder
         searchBudget = budget;
         searchClosest = closest;
         nextGeneration();
-        count = 0;
+        openCells.clear();
         best = start;
         open(start, NONE, start % width, start / width, 0.0);
         searching = true;
@@ -541,9 +538,9 @@ public final class GridPathFinder
         searching = false;
         closed = 0;
         int found = NONE;
-        while (found == NONE && count > 0 && (searchBudget == UNLIMITED || closed < searchBudget))
+        while (found == NONE && openCells.size() > 0 && (searchBudget == UNLIMITED || closed < searchBudget))
         {
-            final int cell = pop();
+            final int cell = openCells.pop();
             closed++;
             final int x = cell % width;
             final int y = cell / width;
@@ -577,7 +574,7 @@ public final class GridPathFinder
             write(found);
             result = SearchResult.FOUND;
         }
-        else if (count > 0)
+        else if (openCells.size() > 0)
         {
             searching = true;
             result = SearchResult.IN_PROGRESS;
@@ -695,7 +692,7 @@ public final class GridPathFinder
         guesses[cell] = goal.guess(x, y);
         costs[cell] = total;
         parents[cell] = from;
-        push(cell);
+        openCells.push(cell);
     }
 
     /**
@@ -711,24 +708,7 @@ public final class GridPathFinder
         {
             costs[cell] = total;
             parents[cell] = from;
-            improve(cell);
-        }
-    }
-
-    /**
-     * Moves a cell whose cost decreased up the heap, or opens it again if it was expanded.
-     *
-     * @param cell The cell.
-     */
-    private void improve(int cell)
-    {
-        if (slots[cell] == NONE)
-        {
-            push(cell);
-        }
-        else
-        {
-            up(slots[cell]);
+            openCells.improve(cell);
         }
     }
 
@@ -754,134 +734,33 @@ public final class GridPathFinder
     }
 
     /**
-     * Tells whether a cell is expanded before another.
-     *
-     * @param a The first cell.
-     * @param b The second cell.
-     * @return {@code true} if the first cell comes first.
+     * The open cells of the search, ordered by the cost so far plus the heuristic, then the heuristic, then the index.
      */
-    private boolean isBefore(int a, int b)
+    private final class OpenCells extends CellHeap
     {
-        int order = Double.compare(costs[a] + guesses[a], costs[b] + guesses[b]);
-        if (order == 0)
+        /**
+         * Creates the open cells.
+         *
+         * @param size The number of cells.
+         */
+        OpenCells(int size)
         {
-            order = Double.compare(guesses[a], guesses[b]);
+            super(size);
         }
-        if (order == 0)
+
+        @Override
+        boolean isBefore(int a, int b)
         {
-            order = Integer.compare(a, b);
+            int order = Double.compare(costs[a] + guesses[a], costs[b] + guesses[b]);
+            if (order == 0)
+            {
+                order = Double.compare(guesses[a], guesses[b]);
+            }
+            if (order == 0)
+            {
+                order = Integer.compare(a, b);
+            }
+            return order < 0;
         }
-        return order < 0;
-    }
-
-    /**
-     * Adds a cell to the heap.
-     *
-     * @param cell The cell.
-     */
-    private void push(int cell)
-    {
-        heap[count] = cell;
-        slots[cell] = count;
-        count++;
-        up(count - 1);
-    }
-
-    /**
-     * Removes the first cell of the heap and marks it expanded.
-     *
-     * @return The first cell.
-     */
-    private int pop()
-    {
-        final int first = heap[0];
-        count--;
-        if (count > 0)
-        {
-            place(heap[count], 0);
-            down(0);
-        }
-        slots[first] = NONE;
-        return first;
-    }
-
-    /**
-     * Moves the cell of a slot up the heap until its parent comes before it.
-     *
-     * @param slot The slot.
-     */
-    private void up(int slot)
-    {
-        int child = slot;
-        while (child > 0 && isBefore(heap[child], heap[(child - 1) / 2]))
-        {
-            final int parent = (child - 1) / 2;
-            swap(child, parent);
-            child = parent;
-        }
-    }
-
-    /**
-     * Moves the cell of a slot down the heap until it comes before its children.
-     *
-     * @param slot The slot.
-     */
-    private void down(int slot)
-    {
-        int parent = slot;
-        int first = firstOf(parent);
-        while (first != parent)
-        {
-            swap(parent, first);
-            parent = first;
-            first = firstOf(parent);
-        }
-    }
-
-    /**
-     * Returns the slot whose cell comes first among a slot and its children.
-     *
-     * @param slot The slot.
-     * @return The slot coming first.
-     */
-    private int firstOf(int slot)
-    {
-        final int left = 2 * slot + 1;
-        final int right = left + 1;
-        int first = slot;
-        if (left < count && isBefore(heap[left], heap[first]))
-        {
-            first = left;
-        }
-        if (right < count && isBefore(heap[right], heap[first]))
-        {
-            first = right;
-        }
-        return first;
-    }
-
-    /**
-     * Swaps the cells of two slots.
-     *
-     * @param a The first slot.
-     * @param b The second slot.
-     */
-    private void swap(int a, int b)
-    {
-        final int cell = heap[a];
-        place(heap[b], a);
-        place(cell, b);
-    }
-
-    /**
-     * Puts a cell in a slot.
-     *
-     * @param cell The cell.
-     * @param slot The slot.
-     */
-    private void place(int cell, int slot)
-    {
-        heap[slot] = cell;
-        slots[cell] = slot;
     }
 }
