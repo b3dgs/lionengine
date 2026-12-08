@@ -37,6 +37,11 @@ import org.junit.jupiter.api.condition.OS;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
+import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.LineScroll;
+import com.b3dgs.lionengine.graphics.PerspectiveLayer;
+import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -142,6 +147,66 @@ final class DesktopRendererParityTest
     private static final float[] TUNED =
     {
         0.6F, 0.5F, 0.12F, 0.4F
+    };
+    /** Logical frame width of the frames of the perspective floor: the one of the showcase games. */
+    private static final int FLOOR_WIDTH = 640;
+    /** Logical frame height of the frames of the perspective floor. */
+    private static final int FLOOR_HEIGHT = 360;
+    /** Width of the images of the planes, in texels. */
+    private static final int PLANE_WIDTH = 256;
+    /** Rows of the planes and of their images. */
+    private static final int PLANE_ROWS = 96;
+    /** Lines of the frame under the floor, where a line scroll mirrors it. */
+    private static final int WATER = 48;
+    /** Image of the floor. */
+    private static final ResourceKey FLOOR_IMAGE = new ResourceKey("floor.png");
+    /** Image of the clouds. */
+    private static final ResourceKey CLOUDS_IMAGE = new ResourceKey("clouds.png");
+    /**
+     * Frames of the perspective floor: the scale of the far edge, the scale of the near edge, the speed of the near
+     * edge and the scroll, at several depths, in both directions and at parts of a pixel. The last three walk their
+     * far rows by more than three texels per pixel: far from the left edge of the frame, their positions on the very
+     * edge of a texel are where a GPU that interpolates in single precision picks a neighbour unless its strips keep
+     * a guard (ADR-0260); the first of them is the frame a review found wrong at the pixel 503 of its row 220.
+     */
+    private static final double[][] FLOORS =
+    {
+        {
+            0.5, 2.0, 1.0, 0.0
+        },
+        {
+            0.5, 2.0, 1.0, 3.25
+        },
+        {
+            0.5, 2.0, 1.0, -1234.75
+        },
+        {
+            1.0, 4.0, 1.5, 100_000.5
+        },
+        {
+            0.25, 1.0, 0.5, -7.125
+        },
+        {
+            1.0, 1.0, 1.0, 17.0
+        },
+        {
+            0.75, 3.0, 2.0, 10_000_000.5
+        },
+        {
+            2.0, 0.5, 1.0, 55.5
+        },
+        {
+            0.3, 1.7, 0.9, -9_999_999.3
+        },
+        {
+            0.25, 1.0, 1.0, 1924.5
+        },
+        {
+            0.2, 1.0, 1.0, 729.75
+        },
+        {
+            0.135, 7.4, 1.0, -4321.25
+        }
     };
     /** Post filter darkening the odd rows of the presented frame. */
     private static final OutputFilter ROWS = new OutputFilter("test:rows", FilterKind.POST);
@@ -772,6 +837,142 @@ final class DesktopRendererParityTest
             assertArrayEquals(captures.get(HQX_CAPTURE), captures.get(HQX_CAPTURE + 1), "HQ3X not HQ2X at 2");
             assertFalse(Arrays.equals(captures.get(HQX_CAPTURE + 2), captures.get(HQX_CAPTURE + 3)), "HQ3X at 3");
             assertFalse(Arrays.equals(captures.get(HQX_CAPTURE + 4), captures.get(HQX_CAPTURE + 5)), "HQ3X at 4");
+        }
+    }
+
+    /**
+     * Creates the pixels of an image of a plane: each texel of its own color.
+     *
+     * @param run The width of its transparent parts in texels, a fifth of its texels; {@code 0} for an opaque image.
+     * @return The pixels.
+     */
+    private static PixelBuffer plane(int run)
+    {
+        final PixelBuffer pixels = new PixelBuffer(PLANE_WIDTH, PLANE_ROWS);
+        for (int i = 0; i < PLANE_WIDTH * PLANE_ROWS; i++)
+        {
+            final int x = i % PLANE_WIDTH;
+            final int y = i / PLANE_WIDTH;
+            final boolean transparent = run > 0 && (x / run + y * 2 / run) % 5 == 0;
+            pixels.setPixel(x, y, transparent ? 0 : 0xFF000000 | x << 16 | y * 2 << 8 | (x * 7 + y * 13 & 0xFF));
+        }
+        return pixels;
+    }
+
+    /**
+     * Presents the frames of the perspective floor on a platform and reads each logical frame through the capture of
+     * its renderer: a ceiling of clouds that drifts, a floor, and under it a line scroll that mirrors the floor with
+     * a wave, a square of a higher layer drawn over the result (ADR-0256, ADR-0245).
+     *
+     * @param platform The platform with the renderer attached.
+     * @param backend The renderer.
+     * @return The frames, one per row of {@link #FLOORS}.
+     */
+    private static List<int[]> runFloor(Platform platform, RenderBackend backend)
+    {
+        final ImageCache cache = new ImageCache(new Resources(new MemoryProvider()), backend.getTextureStore());
+        final Image ground = cache.add(FLOOR_IMAGE, "test", plane(0));
+        final Image clouds = cache.add(CLOUDS_IMAGE, "test", plane(24));
+        final PerspectiveLayer floor = new PerspectiveLayer(ground);
+        final PerspectiveLayer ceiling = new PerspectiveLayer(clouds);
+        ceiling.setOrientation(PerspectiveLayer.Orientation.CEILING);
+        ceiling.setDrift(40.0);
+        floor.setOffset(0.0, FLOOR_HEIGHT - WATER - PLANE_ROWS);
+        final LineScroll water = new LineScroll(FLOOR_HEIGHT);
+        final int sky = backend.getTextureStore().create(2, 2, new int[]
+        {
+            0xFF203060, 0xFF304070, 0xFF6080A0, 0xFF7090B0
+        });
+        final CommandBuffer commands = new CommandBuffer(FLOOR_WIDTH, FLOOR_HEIGHT, 16);
+        final List<int[]> frames = new ArrayList<>();
+        final GameLoop[] loop = new GameLoop[1];
+        loop[0] = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        {
+            // Nothing to update: each frame is set from its row.
+        }, (alpha, delta) ->
+        {
+            final double[] values = FLOORS[frames.size()];
+            commands.clear();
+            commands.add(sky, 0, 0, 2, 2).scale(FLOOR_WIDTH / 2.0F, FLOOR_HEIGHT / 2.0F);
+            ceiling.setScale(values[0], values[1]);
+            ceiling.setFactor(values[2], 1.0);
+            ceiling.advance(0.125);
+            ceiling.render(commands, values[3], 0.0, FLOOR_WIDTH, FLOOR_HEIGHT);
+            floor.setScale(values[0], values[1]);
+            floor.setFactor(values[2], 1.0);
+            floor.render(commands, values[3], 0.0, FLOOR_WIDTH, FLOOR_HEIGHT);
+            water.clear();
+            water.mirror(FLOOR_HEIGHT - WATER, FLOOR_HEIGHT, FLOOR_HEIGHT - WATER);
+            water.wave(FLOOR_HEIGHT - WATER, FLOOR_HEIGHT, 5.0, 16.0, frames.size() * 3.0, 2);
+            water.render(commands, 0);
+            commands.add(sky, 0, 0, 1, 1).position(8.0F, FLOOR_HEIGHT - 20.0F).scale(12.0F, 12.0F).layer(1);
+            backend.present(commands);
+            final int[] frame = new int[FLOOR_WIDTH * FLOOR_HEIGHT];
+            backend.capture(FrameSource.LOGICAL, frame);
+            frames.add(frame);
+            if (frames.size() == FLOORS.length)
+            {
+                loop[0].stop();
+            }
+        });
+        platform.start(loop[0], loop[0].getInbox());
+        return frames;
+    }
+
+    /**
+     * The plane of the perspective floor, floor and ceiling, and a line scroll show the same pixels on both renderers
+     * at the logical size of the showcase games: no pixel differs, at several depths, in both directions, at parts of
+     * a pixel and at scrolls of ten million pixels (REQ-FLOOR-002, REQ-FLOOR-003, REQ-RASTER-002, ADR-0256, ADR-0260).
+     */
+    @Test
+    void testPerspectiveFloor()
+    {
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED,
+                                                          null,
+                                                          new WindowSize(FLOOR_WIDTH, FLOOR_HEIGHT),
+                                                          ScalingPolicy.INTEGER,
+                                                          List.of());
+        final AwtPlatform awtPlatform = new AwtPlatform(FLOOR_WIDTH, FLOOR_HEIGHT, request, new Log().getSink());
+        final AwtRenderBackend awtBackend = new AwtRenderBackend(awtPlatform);
+        awtPlatform.attach(awtBackend);
+        final List<int[]> awt = runFloor(awtPlatform, awtBackend);
+        final LwjglPlatform glPlatform;
+        try
+        {
+            glPlatform = new LwjglPlatform(FLOOR_WIDTH, FLOOR_HEIGHT, request, new Log().getSink());
+        }
+        catch (final IllegalStateException exception)
+        {
+            Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
+            return;
+        }
+        final GlRenderBackend glBackend = new GlRenderBackend(glPlatform, new Resources(new MemoryProvider()));
+        glPlatform.attach(glBackend);
+        final List<int[]> gl = runFloor(glPlatform, glBackend);
+
+        assertEquals(FLOORS.length, awt.size());
+        assertEquals(FLOORS.length, gl.size());
+        for (int frame = 0; frame < FLOORS.length; frame++)
+        {
+            int different = 0;
+            final List<String> mismatches = new ArrayList<>();
+            for (int i = 0; i < FLOOR_WIDTH * FLOOR_HEIGHT; i++)
+            {
+                final int expected = awt.get(frame)[i] & 0xFFFFFF;
+                final int actual = gl.get(frame)[i] & 0xFFFFFF;
+                if (expected != actual)
+                {
+                    different++;
+                    if (mismatches.size() < 10)
+                    {
+                        mismatches.add(i % FLOOR_WIDTH + "," + i / FLOOR_WIDTH + ": awt "
+                                       + Integer.toHexString(expected) + " gl " + Integer.toHexString(actual));
+                    }
+                }
+            }
+            assertEquals(0, different, "Frame " + frame + ": " + mismatches);
+            assertFalse(Arrays.equals(awt.get(frame), awt.get((frame + 1) % FLOORS.length)), "Frame " + frame);
         }
     }
 

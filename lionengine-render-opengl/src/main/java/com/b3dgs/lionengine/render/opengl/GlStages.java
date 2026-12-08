@@ -21,16 +21,17 @@ import com.b3dgs.lionengine.render.RenderStage;
 import com.b3dgs.lionengine.render.StageKind;
 
 /**
- * Effect and lighting stages of a frame of the OpenGL renderer, run through the chain between the entries of two layers
- * (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
+ * Effect, line-scroll and lighting stages of a frame of the OpenGL renderer, run between the entries of two layers
+ * (ADR-0209, ADR-0245, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017, REQ-RASTER-002).
  *
  * <p>
  * At the start of a frame, {@link #begin(CommandBuffer, GlTextures, int)} reads the first stage of the buffer and
  * starts the normals ({@link GlNormals}); before an entry, the sprite pass asks {@link #isDue(int)} with its layer,
- * draws its batch, then {@link #run(Gl, CommandBuffer, GlTarget, int, int)} runs every stage of a lower layer
- * ({@link GlChain#effect(Gl, GlTarget, RenderStage)} or {@link GlChain#lighting(Gl, GlTarget, RenderStage, int)}, after
- * the normals of the entries drawn before it); after the last entry it runs the stages left. A frame allocates nothing.
- * Thread: the thread of the context.
+ * draws its batch, then {@link #run(Gl, CommandBuffer, GlTarget, int, int, GlScroller)} runs every stage of a lower
+ * layer ({@link GlChain#effect(Gl, GlTarget, RenderStage)}, {@link GlChain#lighting(Gl, GlTarget, RenderStage, int)}
+ * after the normals of the entries drawn before it, or a line scroll, whose lines the sprite pass draws from a copy
+ * of the frame); after the last entry it runs the stages left. A frame allocates nothing. Thread: the thread of the
+ * context.
  * </p>
  */
 final class GlStages
@@ -107,9 +108,11 @@ final class GlStages
      * @param frame The logical frame.
      * @param layer The layer of the entry, {@link #LAST} after the last entry.
      * @param rank The rank of the entry, the number of entries after the last one.
-     * @return {@code true} if an effect, a lighting or the normals ran, the state of the sprite program then changed.
+     * @param scroller The drawer of the lines of the line-scroll stages.
+     * @return {@code true} if an effect, a line scroll, a lighting or the normals ran, the state of the sprite
+     *         program then changed.
      */
-    boolean run(Gl gl, CommandBuffer commands, GlTarget frame, int layer, int rank)
+    boolean run(Gl gl, CommandBuffer commands, GlTarget frame, int layer, int rank, GlScroller scroller)
     {
         boolean changed = false;
         while (next < count && (layer == LAST || stage.getLayer() < layer))
@@ -120,9 +123,12 @@ final class GlStages
                 final boolean lit = chain.lighting(gl, frame, stage, image);
                 changed |= lit || image != GlNormals.NONE;
             }
-            else if (stage.getKind() == StageKind.EFFECT)
+            else if (stage.getKind() == StageKind.LINE_SCROLL)
             {
-                // A line scroll is not run yet: batch 3 of the perspective floor (ADR-0258).
+                changed |= scroll(gl, frame, scroller);
+            }
+            else
+            {
                 changed |= chain.effect(gl, frame, stage);
             }
             next++;
@@ -132,5 +138,25 @@ final class GlStages
             }
         }
         return changed;
+    }
+
+    /**
+     * Runs the line-scroll stage read, unless it changes no line of its viewport clipped to the frame: the frame
+     * inside that viewport is copied, then the lines that change are drawn from the copy (ADR-0245, ADR-0256,
+     * ADR-0260, REQ-RASTER-002).
+     *
+     * @param gl The binding.
+     * @param frame The logical frame.
+     * @param scroller The drawer of the lines.
+     * @return {@code true} if the stage ran and changed the state of the binding.
+     */
+    private boolean scroll(Gl gl, GlTarget frame, GlScroller scroller)
+    {
+        final boolean changing = GlLines.isChanging(stage, frame.getWidth(), frame.getHeight());
+        if (changing)
+        {
+            scroller.scroll(gl, stage, chain.copy(gl, frame, stage));
+        }
+        return changing;
     }
 }

@@ -41,10 +41,8 @@ import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.Hqx;
-import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.Viewport;
-import com.b3dgs.lionengine.render.WrapMode;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -1317,54 +1315,5 @@ final class GlRenderBackendTest
         }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated <= ALLOCATION_TOLERANCE, "Allocated " + allocated);
-    }
-
-    /**
-     * Until the renderer draws them (ADR-0258), an entry given a line table is not drawn by the sprite pass and a
-     * line-scroll stage runs nothing: a frame with them draws the quads of the frame without them, with the same
-     * program.
-     */
-    @Test
-    void testLineEntryAndLineScrollNotDrawnYet()
-    {
-        final HeadlessPlatform platform = attach(List.of());
-        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
-        platform.attach(backend);
-        final int texture = backend.getTextureStore().create(4, 4, new int[16]);
-        final LineTable table = new LineTable(HEIGHT);
-        commands.add(texture, 0, 0, 4, 4);
-        commands.add(texture, 0, 0, 4, 4).position(8.0F, 0.0F).layer(1);
-        backend.present(commands);
-        final int quads = spriteQuads();
-        final int program = gl.getDraws().get(0).program();
-        gl.clearDraws();
-
-        commands.add(texture, 0, 0, 4, 4).position(16.0F, 0.0F).lines(table, 32, WrapMode.REPEAT);
-        commands.add(texture, 0, 0, 4, 4).position(24.0F, 0.0F).layer(1).lines(table, 32, WrapMode.CLAMP);
-        commands.lineScroll(0, table);
-        backend.present(commands);
-
-        assertEquals(2, quads);
-        assertEquals(quads, spriteQuads());
-        assertEquals(program, gl.getDraws().get(0).program());
-    }
-
-    /**
-     * Returns the quads drawn on the logical frame by the program of the first draw, the sprite program.
-     *
-     * @return The number of quads.
-     */
-    private int spriteQuads()
-    {
-        final FakeGl.Draw first = gl.getDraws().get(0);
-        int quads = 0;
-        for (final FakeGl.Draw draw : gl.getDraws())
-        {
-            if (draw.program() == first.program() && draw.framebuffer() == first.framebuffer())
-            {
-                quads += draw.count() / 6;
-            }
-        }
-        return quads;
     }
 }

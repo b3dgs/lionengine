@@ -42,7 +42,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * nearest-neighbor sampling, as the AWT renderer does: by ascending layer then submission order, each entry clipped to
  * its viewport and offset by it, its pivot at its position, rotated counter-clockwise on screen, scaled, its colors
  * multiplied by the tint, and its opacity by the alpha of the tint and its alpha; an entry whose texture is not alive
- * draws nothing. Between the entries of two layers, it runs the stages of the buffer (ADR-0209): for an effect, the
+ * draws nothing; an entry given a line table is drawn as strips of one pixel row, each line walked from its start
+ * with its step (ADR-0256, ADR-0260). Between the entries of two layers, it runs the stages of the buffer (ADR-0209):
+ * for a line scroll, the lines of the frame inside the viewport of the stage are shifted or replaced by other lines,
+ * read from a copy of it (ADR-0245); for an effect, the
  * shader or the passes of the filter read the frame drawn so far, at the logical size, and their result replaces the
  * frame inside the viewport of the stage, an effect whose filter is not supported being skipped; for a lighting, the
  * frame inside the viewport is multiplied by a light map of its ambient color and its point lights, drawn into a render

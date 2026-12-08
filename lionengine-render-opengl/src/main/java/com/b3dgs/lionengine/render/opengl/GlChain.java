@@ -205,6 +205,35 @@ final class GlChain
     }
 
     /**
+     * Copies the part of the logical frame inside the viewport of a line-scroll stage into the target of the effect
+     * stages, for the stage to read it while it writes the frame (ADR-0245, ADR-0260): the lines of a line scroll
+     * read nothing outside their viewport clipped to the frame, so the rest of the target is left as it is. The
+     * target stays bound, the scissor test and blending off.
+     *
+     * @param gl The binding.
+     * @param frame The logical frame, drawn up to the stage.
+     * @param stage The stage, whose viewport meets the frame.
+     * @return The texture name of the copy, its row {@code 0} the bottom of the frame.
+     */
+    int copy(Gl gl, GlTarget frame, RenderStage stage)
+    {
+        final int height = frame.getHeight();
+        final int left = Math.max(stage.getViewportX(), 0);
+        final int top = Math.max(stage.getViewportY(), 0);
+        final int right = (int) Math.min((long) stage.getViewportX() + stage.getViewportWidth(), frame.getWidth());
+        final int bottom = (int) Math.min((long) stage.getViewportY() + stage.getViewportHeight(), height);
+        presenter.prepare(gl, values.current);
+        effect.ensure(gl, frame.getWidth(), height, values.current);
+        effect.bind(gl);
+        gl.glEnable(GlValues.SCISSOR_TEST);
+        gl.glScissor(left, height - bottom, right - left, bottom - top);
+        gl.glDisable(GlValues.BLEND);
+        presenter.draw(gl, frame.getTexture(), GlValues.NEAREST);
+        gl.glDisable(GlValues.SCISSOR_TEST);
+        return effect.getTexture();
+    }
+
+    /**
      * Runs a lighting stage on the logical frame (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017): the frame inside the
      * viewport of the stage, clipped to the frame, multiplied by its light map ({@link GlLights}), each light by the
      * diffuse factor of the normals when the frame has a normal image. A viewport outside the frame changes
