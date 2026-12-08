@@ -20,7 +20,7 @@ Shapes other than axis-aligned boxes, slopes (specified by [`tile-map-extensions
 
 ## Expected behavior
 
-Systems run in this order each step, by slot: `Jump` (1000), `Gravity` (2000), `Movement` (3000), `Collision` (4000), `Lifetime` (5000); the flush then applies structural changes. Game systems take slots between them (ADR-0034). Each standard system accepts, when created, additional trait types that its query excludes (default none), so that objects carrying them are skipped, for example the `NetProxy` trait of network proxies (`REQ-STD-011`, ADR-0038).
+Systems run in this order each step, by slot: `JumpSystem` (1000), `GravitySystem` (2000), `MovementSystem` (3000), `CollisionSystem` (4000), `LifetimeSystem` (5000); the flush then applies structural changes. Game systems take slots between them (ADR-0034). Each standard system accepts, when created, additional trait types that its query excludes (default none), so that objects carrying them are skipped, for example the `NetProxy` trait of network proxies (`REQ-STD-011`, ADR-0038).
 
 | Trait | Data (units) | System behavior |
 |---|---|---|

@@ -9,6 +9,7 @@
 | Alpha (presentation factor) | `accumulator / step`, in `[0, 1)`: how far the presentation is between the last two simulation steps (ADR-0017). |
 | Anchor (joint) | A point of a body held by a joint of the `dynamics` module: given in world meters when the joint is created, then kept in the frame of its body, so that it moves and turns with it (ADR-0239). |
 | Animated sprite | A sprite whose frame follows an animator (`AnimatedSprite`), advanced by the update step; rendering only reads it (ADR-0058). |
+| Animated tile | A tile of a tileset that shows the frames of an `Animation` (`Tileset.setAnimation`), advanced in game time by `TileMap.update` so that a pause stops it; every cell of the tile shows the same frame with its own orientation, while the collision, the auto-tiling and `get` keep the placed tile (ADR-0229, ADR-0236). |
 | Animator | Plays an animation (`Animator`): stopped, playing, paused or finished (`AnimatorState`), advanced by the update step with the time left over carried into the next frame (ADR-0058). |
 | Animation | Ordered frames with durations in seconds and a loop mode (`once`, `loop`, `ping-pong`; `Animation` and `AnimationLoop`), built in code or read from a sheet definition; advanced from the simulation update step only (ADR-0003, ADR-0026). |
 | Authority (network) | The server's exclusive right to create and remove replicated objects and decide outcomes; clients send only intentions (ADR-0038). |
@@ -28,6 +29,7 @@
 | Component | In ECS, a plain data holder attached to an entity. In this engine a component is called a trait (ADR-0011). |
 | Composition module | Optional module `composition`: ready-made scene content (world, views, tile map, music) and the camera follow adapter (ADR-0031). |
 | Contact manifold | The contact of two shapes found by `ContactManifold` of `physics`: a unit normal from the first shape toward the second and at most two points, each with its depth and an opaque feature key kept while the same edges touch (ADR-0224). |
+| Contact side | The side of an object relative to another from their boxes at the previous positions (`ContactSide`: `ABOVE`, `BELOW`, `LEFT`, `RIGHT`, `INSIDE`), asked by the game in a collision listener or a system, above and below tested first so that a corner is a landing (ADR-0136). |
 | Content hash | 32-bit hash of the replication schema and message registrations, compared when a client joins so that incompatible builds cannot play together (ADR-0038). |
 | Contract skeleton | Phase 0 batch after the build skeleton that declares, with complete Javadoc and no behavior beyond value types, the cross-module contracts listed in `architecture/interfaces.md` (ADR-0049). |
 | Core library desugaring | Android build feature that makes some newer Java library APIs available on older Android versions. |
@@ -39,7 +41,9 @@
 | DEX | Dalvik Executable: the bytecode format run by Android. |
 | Display mode | A combination of width and height in pixels, refresh rate in Hz and color depth in bits supported by a display; `0` means unknown or multiple (ADR-0002, ADR-0022). |
 | Distance joint | A joint of the `dynamics` module (`DistanceJoint`) that keeps two anchors at a length, rigid or as a spring of a frequency in hertz and a damping ratio: a rope, a rod or a spring (ADR-0239). |
+| Distance map | The number of four-neighbour steps from every cell of a grid to a target cell, filled by a breadth-first search of `GridDistances` into an `int[]` of the caller, impassable and unreachable cells marked apart; the way a crowd of monsters walks to the player (ADR-0141). |
 | Draw call | One drawing order a render backend gives for the entries of a frame (`RenderBackend.getDrawCalls()`): one `glDrawElements` per batch of quads on OpenGL, one per entry on the CPU renderer, `-1` when the backend does not count (ADR-0215). |
+| Easing | A curve from `0` to `1` that shapes a change over time (`Easing`: 11 curves, linear, slow start, slow end, overshoot, bounce), used by tweens, the camera zoom and particles (ADR-0194). |
 | ECS | Entity-Component-System: model that stores entities as sets of components processed by systems; the single object model of the engine (ADR-0021). |
 | Edge (input) | `pressed` or `released` transition of a digital action, seen by exactly one update step (ADR-0035). |
 | Effective result | Immutable value reporting, per field, the requested and the actually applied value of a display or filter request, with a `degraded` flag and a reason (ADR-0006). |
@@ -72,15 +76,21 @@
 | Jump buffer | The short time, default 0.1 s, during which `JumpSystem` keeps a jump pressed in the air, so that the object jumps at the first step it is seen grounded if that comes in time; counted down by the step in `Jumpable.getBufferRemaining()` and consumed by the jump (ADR-0030, ADR-0084). |
 | Lag cap | Maximum real time added to the accumulator in one iteration (default 0.25 s); the excess is dropped and reported (ADR-0017, ADR-0031). |
 | Layer and mask (collision) | Two objects collide only if each one's mask includes the other's layer (ADR-0030); both are `int` bit sets, one bit per layer, 32 layers (ADR-0082). |
+| LDtk level | A level of a project of the LDtk editor loaded by `LdtkMapLoader` as an `LdtkLevel`: one tile map per layer with tiles, from the bottom layer up, and the entities of its entity layers with their fields (ADR-0229, ADR-0264, ADR-0267). |
 | Libretro shader, preset | A shader file of the libretro GLSL format, both stages in one file under `VERTEX` and `FRAGMENT`, with `#pragma parameter` lines, and a `.glslp` preset listing its passes; loaded as a custom filter by `LibretroShaders` of `render-libretro`. The engine ships none; a game records the license of each it uses (ADR-0023, ADR-0135). |
 | Log console | A log sink of the `debug` module (`LogConsole`) placed in front of the sink of a log: it keeps the last lines for the debug overlay and gives every message to the next sink (ADR-0215). |
 | Logical resolution | Resolution in pixels of the frame the game renders, independent of the output display mode. |
 | Long sound | Music or ambient sound, streamed by default, released when no longer needed (ADR-0004, ADR-0027). |
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |
+| Nine-slice image | An image cut by four borders into nine parts (`NineSlice`): the corners drawn at their size times the scale, the edges and the center stretched, so that one image frames a widget of any size (ADR-0222). |
+| Normal map | A texture giving for each pixel of an image the direction its surface faces (OpenGL convention: red right, green up, blue toward the viewer), set on a render entry so that the point lights shade it (ADR-0209, ADR-0223). |
 | Object ID | Opaque ID of an ECS object: a packed `long`, generation in the high 32 bits, index in the low 32 bits, `0` invalid (ADR-0030). |
+| One-way platform | A tile of collision `ONE_WAY`, or an object of collision role `PLATFORM`: it holds a mover falling onto it from above and lets it pass from below and from the sides (ADR-0132, ADR-0210). |
 | Output filter | Presentation-time image filter (`NONE`, bilinear, `HQ2X`, `HQ3X`, CRT, custom) applied from the logical frame to the output surface; `NONE` samples nearest-neighbor when the frame is scaled. |
 | Page (interface) | An ordered list of widgets of one interface screen (`Page`), with an axis, a wrap flag, links and a focus; the screen holds a stack of pages, opened by a button or by the game and closed by `back`, and draws only the top one (ADR-0198, ADR-0201). |
 | Panel layout | The areas of an inventory panel (`PanelLayout`): a size in pixels, an optional background image, grid areas (`GridArea`: the top-left corner of a grid, the size of a cell, an optional cell image), slot and button areas (`PanelArea`), ids unique in the panel; built in code or read from a `lionengine.panel` file (ADR-0171, ADR-0177). |
+| Parallax layer | A background image (`ParallaxLayer`) that follows a part of the scroll of the view (its factor), may drift by itself and repeats to cover the frame, so that far layers seem to move slower than near ones (ADR-0136). |
+| Particle emitter | A pool of particles of fixed capacity (`ParticleEmitter`), emitted at a rate or in bursts from an area and moved, aged, colored and drawn as its `ParticleDefinition` says, in meters and in game time, nothing allocated after its creation (ADR-0211, ADR-0214). |
 | Pending object | An object created during a step and not yet flushed: not alive, but commands may be queued with its ID (ADR-0030). |
 | Pivot | Internal location (origin) of a sprite, in pixels from the frame's top-left corner, default the frame center; used for placement, rotation and scaling (ADR-0026). |
 | Playlist | Predefined sequence of long sounds; the next starts when the current terminates (ADR-0004). |
@@ -105,9 +115,11 @@
 | Round trip | Time for a packet to reach the other side and be acknowledged, in seconds; shown to players as ping (ADR-0039). |
 | Runtime | Orchestration of the engine lifecycle and execution: loop, inbox, scenes. |
 | Runtime thread | The single thread that owns the loop, the world, the caches and by default rendering (ADR-0018). |
+| Save store | The saves of a game kept in one writable provider (`SaveStore`): each file written whole with a backup copy, read with a fallback to the backup, listed and deleted by slot (ADR-0189). |
 | Scaling policy | How the logical frame is scaled to the output surface: `FIT` (aspect-preserving, default), `INTEGER` (integer factors only, opt-in) or `STRETCH` (ADR-0006). |
 | Scene | Self-contained unit of the running game with a lifecycle (enter, update, render, exit, dispose), composing a world, cameras, a background and music (ADR-0021). |
 | Scene flow | Validated state machine linking scene ids by named triggers, optional conditions and transitions `SWITCH`, `PUSH`, `POP`, `EXIT` (ADR-0036). |
+| Screen flash | A color laid over the whole frame with a changing opacity (`ScreenFlash`): a flash on a hit, a fade to or from a color between two scenes, advanced by the unscaled frame time so that neither a pause nor a slow motion holds it (ADR-0142). |
 | Screen mode | How the application occupies the screen: `WINDOWED`, `FULL_WINDOW` or `FULL_SCREEN`. |
 | Seam (cross-module contract) | A contract defined in one module and implemented or used by another; listed per module in `architecture/interfaces.md` (ADR-0049). |
 | Sensor (rigid body) | A body of the `dynamics` module whose contacts are reported to the contact listeners and never solved: it slows nothing and wakes nothing (ADR-0233). |
@@ -115,6 +127,7 @@
 | Shapes | `Shapes` of `render-api`: draws lines, rectangles and circles, outlined or filled, as render command entries of one white pixel it owns, tinted with its color; a shape covers the pixels whose center is inside it (ADR-0197). |
 | Sleeping (rigid body) | The state of a dynamic body of the `dynamics` module whose island stayed under the sleep speeds for the sleep time (default `0.01 m/s`, `2 degrees/s`, `0.5 s`): its velocities are `0` and its contacts are no longer solved until a contact, a force, an impulse or a new velocity wakes it (ADR-0233). |
 | Slop | The depth of overlap, default `0.005 m`, that the position correction of the `dynamics` solver leaves between resting bodies, so that they keep touching from step to step (ADR-0221, ADR-0227). |
+| Slope (tile) | A tile of collision `SLOPE`, a floor whose surface goes straight from a height at its left edge to a height at its right edge, fractions of the tile (`Tileset.setSlope`; the value `Slope` of `physics` in world units); the standard collision lands, climbs and descends movers on it from above only (ADR-0229, ADR-0240, ADR-0263). |
 | Sound emitter | `SoundEmitter` of `audio-api`: the pan, the pitch and the optional position in meters of a game object that makes sounds; the voices played through it follow its changes, and a positional one takes its pan and a distance factor of its gain from the listener of the `Audio` (ADR-0213). |
 | Short sound | Low-latency sound effect of at most 10 s, cached for heavy reuse; played individually and stopped (ADR-0004, ADR-0033). |
 | Simulation step | Fixed duration, in seconds, by which the simulation advances in one update (default 1/60 s, ADR-0017). |
@@ -127,21 +140,29 @@
 | Sprite sheet | Image grouping several sprite regions as a grid (cell size, columns, rows, optional margin/spacing), giving access to cells by index; sheets are grouped by unique id (ADR-0003). Also written "spritesheet". |
 | Sheet group | Sprite sheets held under ids unique in the group (`SheetGroup`), acquired and released together; reference-counted through its handles, the last release frees every image (ADR-0026, REQ-SHEET-002). |
 | Stack (item) | An item whose definition has a maximum stack above 1, holding a count of identical items; two items stack when they share the same definition object (ADR-0170, ADR-0172). |
-| Standard pipeline | The standard systems in their fixed slot order within one step, `Jump` (1000), `Gravity` (2000), `Movement` (3000), `Collision` (4000), `Lifetime` (5000), after the previous-position capture, with game systems in the ranges between them and the flush at the end (REQ-STD-008, ADR-0034, ADR-0085). |
+| Standard pipeline | The standard systems in their fixed slot order within one step, `JumpSystem` (1000), `GravitySystem` (2000), `MovementSystem` (3000), `CollisionSystem` (4000), `LifetimeSystem` (5000), after the previous-position capture, with game systems in the ranges between them and the flush at the end (REQ-STD-008, ADR-0034, ADR-0085). |
+| State machine | An immutable definition over the constants of an enum (`StateMachine`): the handlers of each state and the allowed transitions, shared by the objects of a kind, each object holding its own `StateTrack`; an update makes at most one change (ADR-0230, ADR-0235). |
+| Steering | The movement of an object toward or away from points and neighbours (`Steering`: seek, flee, arrive, pursue, evade, wander, path following, separation, alignment, cohesion, obstacle avoidance), each behavior a wanted change of velocity, their weighted sum applied as an acceleration limited by the `Steerer` trait (ADR-0230, ADR-0255, ADR-0262). |
+| String table | The texts of a game in one language by key (`StringTable`), with plural forms chosen by the CLDR rule of the language and placeholders `{0}` to `{9}` and `{n}`, read from a `lionengine.strings` file (ADR-0200). |
 | Sweep (collision) | The first contact of a box or a circle moved along a displacement with another box or circle (`Ray.sweepBox`, `Ray.sweepCircle`): the fraction of the move and the center of the moving shape at the contact, so that a fast object cannot cross a thin shape between two steps (ADR-0210). A swept object (`Collidable.setSwept`) is moved by the tile push-out along its sweep and keeps the pairs it crossed during the step. |
 | System | In ECS, logic that processes the objects of a query during the update phase, in slot order. |
 | Template color mapping | Static transform mapping exact key colors to target colors (`ColorMapping`), producing a cached color variant of one sprite (e.g. team colors); the first part of a color transform, read from the `templates` of a sheet definition (ADR-0026, ADR-0057). |
 | Test JAR | The published test sources of a module (Maven classifier `tests`): the fakes and abstract contract suites of its contracts, used in test scope by the modules that depend on it (ADR-0045). |
+| Texture atlas | Images packed by the image cache into the shared textures of a few pages (`ImageCache.pack`, `ImageAtlas`), so that sprites of several images in one layer draw without a texture change (ADR-0228). |
 | Texture store | `TextureStore` of `render-api`: creates textures from primitive ARGB data shared read-only, prepares and releases them by `int` handle (ADR-0047). |
 | Tick | Number of a simulation step in a network session, counted as an `int` from 0 at session start (ADR-0038). |
 | Tile | Cell or graphic element of a tileset. |
+| Tile contact | A report of the tile push-out that a pass stopped an object against a shape (`TileContactListener.onTileContact`), with the side of the object that met it (`TileSide`: `LEFT`, `RIGHT`, `FLOOR`, `CEILING`) and the shape (ADR-0136). |
+| Tile orientation | One of the eight ways a cell draws its tile (`TileOrientation`): a horizontal, a vertical and a diagonal flip, Tiled's three bits, which also give the rotations by 90, 180 and 270 degrees (ADR-0229, ADR-0231). |
 | Tilemap | Map organized in cells (single layer first, ADR-0009). |
 | Tileset | Sprite sheet whose cells are the tiles of a tile map (`REQ-SHEET-001`). |
 | Time scale | Multiplier of elapsed time before it enters the accumulator, in `[0.1, 4.0]`, for slow or fast motion; the step never changes (ADR-0017, ADR-0031). |
+| Timer | A delay, a repeating period or a cooldown (`Timer`) that counts the seconds the game gives it, firing once per elapsed period and keeping the remainder; it reads no clock (ADR-0194). |
 | Trait | Composable data attached to an ECS object; its logic lives in systems (ADR-0011). |
 | Transition (scene) | A link of the scene flow from a scene (or any scene) to a target, selected by a trigger and a condition and applied at the next frame boundary (ADR-0036). |
 | Trigger (collision) | A `Collidable` with its trigger flag set: an area that reports the objects entering and leaving it and never blocks (ADR-0030, ADR-0082). |
 | Trigger (scene) | Name (for example `finished`, `pause`) passed to the scene flow to request a transition (ADR-0036). |
+| Tween | A value moved from one number to another over a duration along an `Easing` (`Tween`), advanced by the seconds the game gives it, reaching exactly its target whatever the split of the time into steps (ADR-0194). |
 | UI screen | The object of the `ui` module that a game updates with its `UiInput` and draws (`UiScreen`): its stack of pages, the repeat, the capture of the pointer, the listener, the theme and the `Shapes` of its fills, which it owns until it is closed (ADR-0198, ADR-0201, ADR-0203). |
 | Update and render callbacks | `UpdateCallback` (one fixed step, in seconds) and `RenderCallback` (one frame, with `alpha` and the unscaled delta) of `runtime`, wired to the game loop by the application or `composition` (ADR-0040). |
 | Variant set | Group of short-sound files; playing it selects one variant or plays several at once (composed sound) (ADR-0027). |
@@ -154,3 +175,4 @@
 | Widget | An entry of an interface page (`Widget`): an id unique in its screen, a rectangle in pixels of the frame, a label, a value text, enabled and visible; `Label` and `Button` in batch 1, the value widgets `Toggle`, `Choice` and `Slider` in batch 3, the list `ListBox` of the rows of a `ListRows` source in batch 4 (ADR-0198, ADR-0201, ADR-0207, ADR-0216). |
 | Worker task | `WorkerTask` of `core`: one unit of read-and-decode work run by the platform's `WorkerPool`; it reports back through the inbox (ADR-0019, ADR-0040). |
 | World | Container owning the objects, traits, queries, systems, flush and seeded random source; hosted by `ecs` (ADR-0021). |
+| World epoch | The number of the server world of a level (`ServerWorld.getEpoch()`), carried by every snapshot, so that a client still in another level drops the snapshots of the new one (ADR-0130). |
