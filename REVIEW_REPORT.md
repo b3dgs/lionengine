@@ -100,7 +100,7 @@ Read by three review agents on the main sources of the 35 Maven modules and the 
 | P10 | Low | Every pointer move goes through the inbox ring of 1,024 events: a 1,000 Hz mouse in a slow frame can push out a button event | **Done** (batch 4, [ADR-0161](docs/decisions/0161-pointer-moves-merged-into-one-event-per-pointer.md)) |
 | P11 | Low | `BroadPhase.cell` divides and calls `Math.floor` four times per box; `SpriteSheet.getCellX/Y` divide per tile; the command sort is a merge sort where a counting sort by layer would do | Noted (measure before touching) |
 | P12 | Medium | No allocation test covers `CommandBuffer`, `GlSprites.draw`, `AwtFrame.draw`, `Sprite.render`, `BitmapFont.draw`, `TileMap.render`, `SoftwareMixer.mix` or `InputState.advance`, although each claims no allocation | **Dropped**: the tests exist inside each class's test (finding wrong); `AwtFrame` added by batch 3 |
-| P13 | Low | To measure: `UdpTransport.poll` (an address object per datagram inside the JDK), `AwtTextures.getImage` (an image Java2D cannot accelerate), `Math.floor` on API 21 | Noted |
+| P13 | Low | To measure: `UdpTransport.poll` (an address object per datagram inside the JDK), `AwtTextures.getImage` (an image Java2D cannot accelerate), `Math.floor` on API 21 | Noted (`Math.floor` on API 21 no longer applies: the minimum is API 26 since ADR-0162; the other two stay to measure, `UdpTransport.poll` on an Android device, `AwtTextures.getImage` on a desktop with a graphics card) |
 
 #### Architecture, modules and build
 
@@ -116,7 +116,7 @@ Read by three review agents on the main sources of the 35 Maven modules and the 
 | A8 | Low | Module names mix three logics (`input-glfw` beside `platform-lwjgl` and `input-sdl`; `render-libretro` among the render backends; `graphics` and `resources` without `-api` while the `-api` modules hold concrete logic) | **Done** (ADR-0155: names kept) |
 | A9 | Low | The Android module list is kept by hand in five places; `check-provenance.py` ignores `.vert` and `.frag` shader files (two in `examples`) | **Done** (batch 7); shader extensions Fixed ([#1054](https://github.com/b3dgs/lionengine/pull/1054)) |
 | A10 | Low | The parent POM is a snapshot (accepted by ADR-0051): the same commit can fail later; its `jdk25` profile would compile the shared modules at Java 25 | **Done** in part ([ADR-0234](docs/decisions/0234-parent-pom-reduced-to-what-the-engine-uses.md): the parent reduced to what the engine uses, its `jdk25` profile removed, a newer snapshot fetched at each build); the snapshot itself kept by the owner |
-| A11 | Info | `composition` (11 dependencies) and `resources-archive` hold only a package description (both hold code since ADR-0147 and ADR-0212); large classes (`Audio` 1,150 lines, `TileMap`, `World`, `NetworkServer`, `Camera` with 39 public methods) are mostly Javadoc and none is a god class | Noted |
+| A11 | Info | `composition` (11 dependencies) and `resources-archive` hold only a package description (both hold code since ADR-0147 and ADR-0212); large classes (`Audio` 1,150 lines, `TileMap`, `World`, `NetworkServer`, `Camera` with 39 public methods) are mostly Javadoc and none is a god class | **Done** (no longer applies: both modules hold code; the large classes need no change, 2026-12-08) |
 
 #### Code quality and tests
 

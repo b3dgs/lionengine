@@ -21,11 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
-import com.sun.management.ThreadMXBean;
+import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Contract suite of {@link ShapeQuery} (REQ-PHYS-001, REQ-MAP-008, ADR-0045, ADR-0082, ADR-0083).
@@ -42,11 +40,11 @@ import com.sun.management.ThreadMXBean;
  * The suite checks the found shapes by the strict overlap of {@link Box#overlaps(Box)} (touching is not found), the
  * written boxes, the count returned beyond the buffer, the boxes left unchanged after the written count, the null
  * arguments, an order that depends only on the content and the area, and that a query allocates nothing (JVM only,
- * per-thread allocation counter, 1 KiB tolerance over {@value #QUERIES} queries). The measure follows a warm-up in
- * rounds of {@value #QUERIES} queries, repeated until a round allocates nothing (at most {@value #WARM_UP_ROUNDS}
- * rounds): the JVM allocates a little once while it compiles the code of the query, at a moment that depends on the
- * compilation, so a single warm-up query is not enough for a provider of several methods; a provider that allocates
- * in each query never has a round without allocation and fails the measure (ADR-0030).
+ * per-thread allocation counter, 1 KiB tolerance over {@value #QUERIES} queries). The rounds of {@value #QUERIES}
+ * queries are measured by {@link AllocationMeasure} of the core test JAR: the JVM allocates a little now and then
+ * while it compiles the code of the query, at moments that depend on the compilation, so a single round without
+ * allocation does not end the warm-up (1,072 bytes were seen in the measured round of a fresh JVM after one); a
+ * provider that allocates in each query allocates in every round and fails the measure (ADR-0030).
  * </p>
  *
  * @since 11.0.0
@@ -55,8 +53,6 @@ public abstract class ShapeQueryContract
 {
     /** Queries of the allocation measure. */
     private static final int QUERIES = 10_000;
-    /** Largest number of warm-up rounds before the allocation measure. */
-    private static final int WARM_UP_ROUNDS = 20;
     /** Allocation tolerance, in bytes. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** A marker value no shape of the suite has. */
@@ -261,47 +257,24 @@ public abstract class ShapeQueryContract
     }
 
     /**
-     * Runs {@value #QUERIES} queries and measures the bytes allocated by the thread meanwhile.
-     *
-     * @param bean The thread bean.
-     * @param query The query.
-     * @param area The area.
-     * @param results The results.
-     * @param found The total of found shapes, increased by each query.
-     * @return The allocated bytes.
-     */
-    private static long measure(ThreadMXBean bean, ShapeQuery query, Box area, Box[] results, int[] found)
-    {
-        final long before = bean.getCurrentThreadAllocatedBytes();
-        for (int i = 0; i < QUERIES; i++)
-        {
-            found[0] += query.query(area, results);
-        }
-        return bean.getCurrentThreadAllocatedBytes() - before;
-    }
-
-    /**
      * Queries allocate nothing in steady state, after the warm-up.
      */
     @Test
     void testAllocatesNothing()
     {
-        final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final ShapeQuery query = create(tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1));
         final Box area = new Box(1.5, 0.75, 2.0, 1.0);
         final Box[] results = buffer(4);
         final int[] found = new int[1];
-        int round = 0;
-        long warmUp;
-        do
-        {
-            warmUp = measure(bean, query, area, results, found);
-            round++;
-        }
-        while (warmUp > 0L && round < WARM_UP_ROUNDS);
-        found[0] = 0;
 
-        final long allocated = measure(bean, query, area, results, found);
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            found[0] = 0;
+            for (int i = 0; i < QUERIES; i++)
+            {
+                found[0] += query.query(area, results);
+            }
+        }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(4 * QUERIES, found[0]);
