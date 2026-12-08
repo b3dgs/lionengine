@@ -48,7 +48,7 @@ final class Assets
     static final int TEXT_LAYER = 10;
 
     /** Font file, a proportional BMFont (ADR-0195). */
-    private static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
+    private static final ResourceKey FONT_KEY = new ResourceKey("fonts/proportional.fnt");
     /** Title image. */
     private static final ResourceKey TITLE = new ResourceKey("images/title.png");
     /** Backdrop of the menu. */
@@ -116,7 +116,7 @@ final class Assets
         atlas = cache.pack(listPacked());
         sheets = new SheetGroup(cache);
         sprites = Sprites.load(resources, sheets, cache);
-        font = new FontLoader(resources).load(sheets, FONT);
+        font = new FontLoader(resources).load(sheets, FONT_KEY);
         font.setLayer(TEXT_LAYER);
         images = new Image[]
         {

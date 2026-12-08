@@ -96,18 +96,26 @@ final class PlayScene implements Scene
         switch (game.getSettings().getMap())
         {
             case BARROWS -> level = maps.getBarrows();
-            case RANDOM ->
-            {
-                final Level marsh = maps.createMarsh(seed + matches);
-                if (marsh == null)
-                {
-                    game.getLog().log(LogLevel.WARNING, "No random map passed its checks; Mire Crossing instead");
-                }
-                level = marsh == null ? maps.getCrossing() : marsh;
-            }
+            case RANDOM -> level = createMarsh(maps);
             default -> level = maps.getCrossing();
         }
         return level;
+    }
+
+    /**
+     * Makes the random map of a new match.
+     *
+     * @param maps The maps.
+     * @return The random map, Mire Crossing if none passed its checks (the log says so).
+     */
+    private Level createMarsh(Maps maps)
+    {
+        final Level marsh = maps.createMarsh(seed + matches);
+        if (marsh == null)
+        {
+            game.getLog().log(LogLevel.WARNING, "No random map passed its checks; Mire Crossing instead");
+        }
+        return marsh == null ? maps.getCrossing() : marsh;
     }
 
     @Override

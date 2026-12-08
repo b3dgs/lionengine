@@ -304,9 +304,11 @@ final class View
         shapes.color(BAND).layer(FRAME_LAYER);
         shapes.fillRectangle(commands, 0.0F, 0.0F, Game.WIDTH, Lens.Y);
         shapes.fillRectangle(commands, 0.0F, Lens.Y, Lens.X, Lens.HEIGHT);
+        final int edgeY = Lens.Y - 1;
+        final int edgeX = Lens.X - 1;
         shapes.color(EDGE);
-        shapes.fillRectangle(commands, 0.0F, Lens.Y - 1.0F, Game.WIDTH, 1.0F);
-        shapes.fillRectangle(commands, Lens.X - 1.0F, Lens.Y, 1.0F, Lens.HEIGHT);
+        shapes.fillRectangle(commands, 0.0F, (float) edgeY, Game.WIDTH, 1.0F);
+        shapes.fillRectangle(commands, (float) edgeX, Lens.Y, 1.0F, Lens.HEIGHT);
     }
 
     /**

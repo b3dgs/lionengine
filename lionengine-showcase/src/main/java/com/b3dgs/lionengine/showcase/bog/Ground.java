@@ -201,14 +201,27 @@ final class Ground implements CostGrid, ShapeQuery
             {
                 if (isBlocked(x, y))
                 {
-                    if (count < results.length)
-                    {
-                        results[count].set(x + HALF, y + HALF, 1.0, 1.0);
-                    }
+                    put(results, count, x, y);
                     count++;
                 }
             }
         }
         return count;
+    }
+
+    /**
+     * Writes the solid box of a blocked cell into the results, when they have room for it.
+     *
+     * @param results The results.
+     * @param index The index of the box.
+     * @param x The column of the cell.
+     * @param y The row of the cell.
+     */
+    private static void put(Box[] results, int index, int x, int y)
+    {
+        if (index < results.length)
+        {
+            results[index].set(x + HALF, y + HALF, 1.0, 1.0);
+        }
     }
 }

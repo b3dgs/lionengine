@@ -104,7 +104,7 @@ final class MapTest
         assertNull(survey.findProblem());
         for (int side = 1; side <= Side.COUNT; side++)
         {
-            assertTrue(survey.countTrees(side) >= Survey.TREES);
+            assertTrue(survey.countTrees(side) >= Survey.TREES_MIN);
         }
     }
 
@@ -189,8 +189,8 @@ final class MapTest
         for (final Level loaded : List.of(fixtures.getMaps().getCrossing(), fixtures.getMaps().getBarrows()))
         {
             final TiledLayers layers = loader.loadLayers(fixtures.getGroup(),
-                                                         loaded == fixtures.getMaps().getCrossing() ? Maps.CROSSING
-                                                                                                    : Maps.BARROWS);
+                                                         loaded == fixtures.getMaps().getCrossing() ? Maps.CROSSING_KEY
+                                                                                                    : Maps.BARROWS_KEY);
             final int[] changes = new int[1];
             for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
             {

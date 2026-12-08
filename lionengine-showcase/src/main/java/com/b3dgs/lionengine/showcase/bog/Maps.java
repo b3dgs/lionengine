@@ -43,9 +43,9 @@ import com.b3dgs.lionengine.tilemap.Tileset;
 final class Maps
 {
     /** Mire Crossing. */
-    static final ResourceKey CROSSING = new ResourceKey("levels/crossing.tmj");
+    static final ResourceKey CROSSING_KEY = new ResourceKey("levels/crossing.tmj");
     /** Twin Barrows. */
-    static final ResourceKey BARROWS = new ResourceKey("levels/barrows.tmj");
+    static final ResourceKey BARROWS_KEY = new ResourceKey("levels/barrows.tmj");
     /** The rules files of the layers that are auto-tiled, by layer, none for the ground. */
     private static final String[] RULES =
     {
@@ -72,8 +72,8 @@ final class Maps
     Maps(Resources resources, SheetGroup group)
     {
         final TiledMapLoader loader = new TiledMapLoader(resources);
-        crossingLayers = loader.loadLayers(group, CROSSING);
-        barrowsLayers = loader.loadLayers(group, BARROWS);
+        crossingLayers = loader.loadLayers(group, CROSSING_KEY);
+        barrowsLayers = loader.loadLayers(group, BARROWS_KEY);
         final AutoTileRulesLoader rulesLoader = new AutoTileRulesLoader(resources);
         final Tileset tileset = crossingLayers.getMap(Level.GROUND).getTileset();
         final AutoTileRules[] rules = new AutoTileRules[RULES.length];

@@ -93,7 +93,7 @@ final class MenuScene implements Scene, UiListener
     /** Key of the text of the help line of the game: the keys of the slots are {@code {0}} to {@code {4}}. */
     private static final String PLAY_KEYS = "menu.play";
     /** Capacity of the help line of the game. */
-    private static final int LINE = 128;
+    private static final int LINE_CAPACITY = 128;
     /** Top of the title image, in pixels. */
     private static final int TITLE_Y = 26;
     /** Height of the heading, in pixels. */
@@ -116,7 +116,7 @@ final class MenuScene implements Scene, UiListener
     /** Options of each page. */
     private final Option[][] rows;
     /** The help line of the game, with the keys of a match. */
-    private final StringBuilder line = new StringBuilder(LINE);
+    private final StringBuilder line = new StringBuilder(LINE_CAPACITY);
     /** The keys of a match, by slot, as shown in the help line of the game. */
     private final String[] playKeys = new String[Settings.KEY_COUNT];
     /** The revision of the texts of the help line of the game. */
@@ -156,7 +156,7 @@ final class MenuScene implements Scene, UiListener
      *
      * @return The options of each page.
      */
-    private Option[][] buildPages()
+    private static Option[][] buildPages()
     {
         final Option back = Option.action("option.back", g -> g.getMenu().back());
         final List<Option> list = new ArrayList<>(gameOptions());

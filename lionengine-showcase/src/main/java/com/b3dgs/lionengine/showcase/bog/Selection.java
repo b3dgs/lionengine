@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * by itself.
  *
  * <p>
- * A left click selects the unit under the pointer (within {@value #PICK} m of the middle of its body), else the
+ * A left click selects the unit under the pointer (within {@value #PICK_RADIUS} m of the middle of its body), else the
  * building or the mine; a click on the ground empties the selection. A drag of more than {@value #DRAG} pixels draws
  * a box and selects the own units in it, or, when none, the first own building in it. {@code SHIFT} with a click adds
  * an own unit to the selection or removes it, with a box adds the own units in it. A double click on an own unit (two
@@ -39,7 +39,7 @@ final class Selection
     /** No object. */
     static final long NONE = -1L;
     /** Distance of a click to the middle of the body of a unit that picks it, in meters. */
-    static final double PICK = 0.45;
+    static final double PICK_RADIUS = 0.45;
     /** Height of the middle of the body of a unit above its feet, in meters. */
     static final double BODY = 0.5;
     /** Height of the roof of a building above its footprint, in meters. */
@@ -410,8 +410,8 @@ final class Selection
     }
 
     /**
-     * Returns the object under a point of the world: the unit nearest it within {@value #PICK} m of the middle of its
-     * body, else the building or the mine drawn there.
+     * Returns the object under a point of the world: the unit nearest it within {@value #PICK_RADIUS} m of the middle
+     * of its body, else the building or the mine drawn there.
      *
      * @param match The match.
      * @param x The horizontal coordinate, in meters.
@@ -423,7 +423,7 @@ final class Selection
         final Board board = match.getBoard();
         final Query units = board.getUnits();
         long found = NONE;
-        double nearest = PICK;
+        double nearest = PICK_RADIUS;
         for (int i = 0; i < units.getCount(); i++)
         {
             final Transformable position = board.getPosition(units.getId(i));
@@ -526,7 +526,7 @@ final class Selection
     {
         if (count == ids.length)
         {
-            final long[] grown = new long[count * 2];
+            final long[] grown = new long[Math.max(Board.CAPACITY, count * 2)];
             System.arraycopy(ids, 0, grown, 0, count);
             ids = grown;
         }

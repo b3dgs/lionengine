@@ -104,7 +104,7 @@ final class Scroll
         direction = DIRECTIONS[(edgeY + 1) * (2 + 1) + edgeX + 1];
         final double x = Math.clamp(keyX + edgeX, -1.0, 1.0);
         final double y = Math.clamp(keyY + edgeY, -1.0, 1.0);
-        if (x != 0.0 || y != 0.0)
+        if (Double.compare(x, 0.0) != 0 || Double.compare(y, 0.0) != 0)
         {
             camera.translate(x * SPEED * stepSeconds, y * SPEED * stepSeconds);
         }

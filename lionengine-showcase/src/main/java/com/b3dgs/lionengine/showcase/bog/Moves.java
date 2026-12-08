@@ -112,7 +112,8 @@ final class Moves
                 {
                     taken[destination] = true;
                 }
-                send(sorted[i], cell % ground.getWidth() + HALF, cell / ground.getWidth() + HALF, false);
+                final int row = cell / ground.getWidth();
+                send(sorted[i], cell % ground.getWidth() + HALF, row + HALF, false);
             }
         }
     }
@@ -229,8 +230,9 @@ final class Moves
         double distance = Double.POSITIVE_INFINITY;
         for (int i = 0; i < found; i++)
         {
+            final int row = cells[i] / ground.getWidth();
             final double x = cells[i] % ground.getWidth() + HALF;
-            final double y = cells[i] / ground.getWidth() + HALF;
+            final double y = row + HALF;
             final double away = distance(position, x, y);
             if (!taken[i] && away < distance)
             {

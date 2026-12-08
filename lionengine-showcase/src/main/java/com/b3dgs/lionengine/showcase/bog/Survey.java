@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * The checks of a map (ADR-0272, "Map and layers", "Random map"): the two starts reach each other, every mine has a
  * free cell beside it reached from both starts, each start has a mine {@value #MINE_NEAR} to {@value #MINE_FAR} cells
- * from its town hall and at least {@value #TREES} trees within {@value #TREES_REACH} cells, one of them with a free
+ * from its town hall and at least {@value #TREES_MIN} trees within {@value #TREES_REACH} cells, one of them with a free
  * side reached from it, and no free cell is out of reach of both starts.
  *
  * <p>
@@ -38,7 +38,7 @@ final class Survey
     /** Distance from a town hall within which its trees are counted, in cells. */
     static final double TREES_REACH = 12.0;
     /** Least number of trees near a start. */
-    static final int TREES = 60;
+    static final int TREES_MIN = 60;
     /** The moves: the four sides, then the four corners. */
     private static final int[] MOVES =
     {
@@ -143,7 +143,7 @@ final class Survey
             {
                 problem = "no mine near start " + side;
             }
-            else if (countTrees(side) < TREES)
+            else if (countTrees(side) < TREES_MIN)
             {
                 problem = "few trees near start " + side;
             }
@@ -276,8 +276,9 @@ final class Survey
      */
     private boolean isNear(int side, int cell)
     {
+        final int row = cell / ground.getWidth();
         final double x = cell % ground.getWidth() + HALF;
-        final double y = cell / ground.getWidth() + HALF;
+        final double y = row + HALF;
         return distance(side, x, y) <= TREES_REACH;
     }
 
@@ -363,20 +364,37 @@ final class Survey
             {
                 final int cell = queue[head];
                 head++;
-                for (int move = 0; move < MOVES.length; move += 2)
-                {
-                    final int x = cell % width + MOVES[move];
-                    final int y = cell / width + MOVES[move + 1];
-                    if (canMove(cell % width, cell / width, x, y) && !seen[y * width + x])
-                    {
-                        seen[y * width + x] = true;
-                        queue[tail] = y * width + x;
-                        tail++;
-                    }
-                }
+                tail = spread(cell, seen, queue, tail);
             }
         }
         return seen;
+    }
+
+    /**
+     * Adds to the queue the neighbours of a cell reached by a move that cuts no corner and not seen yet.
+     *
+     * @param cell The cell.
+     * @param seen The cells seen, updated.
+     * @param queue The queue, updated.
+     * @param tail The end of the queue.
+     * @return The new end of the queue.
+     */
+    private int spread(int cell, boolean[] seen, int[] queue, int tail)
+    {
+        final int width = ground.getWidth();
+        int end = tail;
+        for (int move = 0; move < MOVES.length; move += 2)
+        {
+            final int x = cell % width + MOVES[move];
+            final int y = cell / width + MOVES[move + 1];
+            if (canMove(cell % width, cell / width, x, y) && !seen[y * width + x])
+            {
+                seen[y * width + x] = true;
+                queue[end] = y * width + x;
+                end++;
+            }
+        }
+        return end;
     }
 
     /**

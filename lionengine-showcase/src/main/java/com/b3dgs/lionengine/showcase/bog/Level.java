@@ -93,7 +93,7 @@ final class Level
     /** Property of a mine: its gold. */
     static final String GOLD = "gold";
     /** Number of starts. */
-    private static final int STARTS = 2;
+    private static final int START_COUNT = 2;
     /** Value of a missing number property. */
     private static final String NONE = "0";
 
@@ -112,12 +112,12 @@ final class Level
         {
             maps.add(layers.getMap(name));
         }
-        final int[] starts = new int[STARTS * 2];
+        final int[] starts = new int[START_COUNT * 2];
         int found = 0;
         for (final TiledObject start : layers.getObjects(TYPE_START))
         {
             final int side = Integer.parseInt(start.getProperty(SIDE, NONE));
-            if (side < 1 || side > STARTS)
+            if (side < 1 || side > START_COUNT)
             {
                 throw new IllegalArgumentException("Start of no side: " + side);
             }
@@ -125,7 +125,7 @@ final class Level
             starts[(side - 1) * 2 + 1] = (int) Math.floor(start.getCenterY());
             found |= side;
         }
-        if (found != STARTS + 1)
+        if (found != START_COUNT + 1)
         {
             throw new IllegalArgumentException("Not one start a side");
         }

@@ -56,7 +56,7 @@ final class Soundboard
     /** Least time between two starts of one effect, in seconds. */
     static final double REPEAT = 0.1;
     /** Number of effects playing at once at most. */
-    private static final int VOICES = 12;
+    private static final int VOICE_COUNT = 12;
     /** Extension of the music files. */
     private static final String OGG = "ogg";
     /** Start of the key of a sound. */
@@ -64,7 +64,7 @@ final class Soundboard
     /** End of the key of an effect. */
     private static final String WAV = ".wav";
     /** The effects, in the order of their constants. */
-    private static final String[] EFFECTS =
+    private static final String[] EFFECT_NAMES =
     {
         "menu_move", "menu_choice", "menu_back", "refused"
     };
@@ -78,14 +78,14 @@ final class Soundboard
     /** The menu theme. */
     private static final ResourceKey MENU_THEME = new ResourceKey("sounds/music_menu.ogg");
     /** The march of a match. */
-    private static final ResourceKey MARCH = new ResourceKey("sounds/music_march.ogg");
+    private static final ResourceKey MARCH_KEY = new ResourceKey("sounds/music_march.ogg");
 
     /** The short sounds. */
     private final ShortSoundCache cache;
     /** The loader of the music. */
     private final LongSoundLoader loader;
     /** The time of each effect and voice last started, in seconds of the board. */
-    private final double[] played = new double[EFFECTS.length + VOICE_NAMES.length];
+    private final double[] played = new double[EFFECT_NAMES.length + VOICE_NAMES.length];
     /** Player of the sounds, {@code null} without backend. */
     private Audio audio;
     /** The effects, once attached. */
@@ -127,11 +127,11 @@ final class Soundboard
     {
         if (backend != null)
         {
-            audio = new Audio(backend, VOICES, VoicePolicy.STEAL);
-            effects = new ShortSound[EFFECTS.length];
-            for (int i = 0; i < EFFECTS.length; i++)
+            audio = new Audio(backend, VOICE_COUNT, VoicePolicy.STEAL);
+            effects = new ShortSound[EFFECT_NAMES.length];
+            for (int i = 0; i < EFFECT_NAMES.length; i++)
             {
-                effects[i] = cache.load(new ResourceKey(FOLDER + EFFECTS[i] + WAV));
+                effects[i] = cache.load(new ResourceKey(FOLDER + EFFECT_NAMES[i] + WAV));
             }
             voiceSounds = new ShortSound[VOICE_NAMES.length * 2];
             voices = new VariantSet[VOICE_NAMES.length];
@@ -142,7 +142,7 @@ final class Soundboard
                 voices[i] = VariantSet.random(SEED + i, voiceSounds[i * 2], voiceSounds[i * 2 + 1]);
             }
             menu = stream(MENU_THEME);
-            march = stream(MARCH);
+            march = stream(MARCH_KEY);
         }
     }
 
@@ -208,7 +208,7 @@ final class Soundboard
     void playVoice(Faction faction, boolean order)
     {
         final int voice = faction.ordinal() * 2 + (order ? 1 : 0);
-        if (audio != null && isFree(EFFECTS.length + voice))
+        if (audio != null && isFree(EFFECT_NAMES.length + voice))
         {
             audio.play(voices[voice]);
         }

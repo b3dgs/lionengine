@@ -38,7 +38,7 @@ final class Sprites
         "side1", "side2"
     };
     /** The sheet of the buildings of each faction, by the ordinal of the faction. */
-    private static final String[] BUILDINGS =
+    private static final String[] BUILDING_NAMES =
     {
         "sheets/goblin_buildings.json", "sheets/skeleton_buildings.json"
     };
@@ -74,7 +74,7 @@ final class Sprites
         final Image[] buildingImages = new Image[factions.length * Side.COUNT];
         for (final Faction faction : factions)
         {
-            buildings[faction.ordinal()] = loader.load(sheets, new ResourceKey(BUILDINGS[faction.ordinal()]));
+            buildings[faction.ordinal()] = loader.load(sheets, new ResourceKey(BUILDING_NAMES[faction.ordinal()]));
             bake(cache, buildings[faction.ordinal()], buildingImages, faction.ordinal() * Side.COUNT);
         }
         final SpriteSheet[] others =
