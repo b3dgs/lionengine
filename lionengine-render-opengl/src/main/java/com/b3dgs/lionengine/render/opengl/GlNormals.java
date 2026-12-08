@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.render.StageKind;
  * first update of each context. A frame allocates nothing. Thread: the thread of the context.
  * </p>
  */
-final class GlNormals
+final class GlNormals implements GlStrips
 {
     /** No texture name. */
     static final int NONE = 0;
@@ -120,6 +120,10 @@ final class GlNormals
     private boolean drawable;
     /** Whether the normal map of the batch is bound. */
     private boolean mapped;
+    /** Cutter of the entries given a line table into strips. */
+    private final GlLines lines = new GlLines();
+    /** Binding of the update being run, for the strips; {@code null} between two updates. */
+    private Gl binding;
 
     /**
      * Creates the pass.
@@ -139,7 +143,8 @@ final class GlNormals
 
     /**
      * Starts a frame: the normals are drawn when it has a lighting stage and an entry with a normal map at a layer up
-     * to the one of its last lighting stage.
+     * to the one of its last lighting stage, other than an entry given a line table, which does not use its normal
+     * map (ADR-0256).
      *
      * @param commands The render commands of the frame.
      * @param stage A holder to read the stages into, read again by the caller afterwards.
@@ -158,9 +163,14 @@ final class GlNormals
                 lit = true;
             }
         }
-        for (int entry = 0; lit && !active && entry < commands.size(); entry++)
+        for (int rank = 0; lit && !active && rank < commands.size(); rank++)
         {
-            active = commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last;
+            final int entry = commands.getEntry(rank);
+            if (commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last)
+            {
+                commands.read(rank, command);
+                active = command.getLineTable() == null;
+            }
         }
     }
 
@@ -192,6 +202,7 @@ final class GlNormals
             gl.glClear(GlValues.COLOR_BUFFER_BIT);
         }
         begin(gl);
+        binding = gl;
         for (; next < rank; next++)
         {
             commands.read(next, command);
@@ -201,6 +212,7 @@ final class GlNormals
             }
         }
         flush(gl);
+        binding = null;
         gl.glDisableVertexAttribArray(NORMAL_COORD_ATTRIBUTE);
         gl.glDisableVertexAttribArray(BASIS_ATTRIBUTE);
         gl.glActiveTexture(GlValues.TEXTURE0);
@@ -258,8 +270,9 @@ final class GlNormals
      */
     private void add(Gl gl, GlTextures textures, int current)
     {
+        final boolean lined = command.getLineTable() != null;
         final int handle = command.getTexture();
-        final int map = command.getNormalMap();
+        final int map = lined ? CommandBuffer.NO_NORMAL_MAP : command.getNormalMap();
         if (handle != texture || map != normalMap)
         {
             flush(gl);
@@ -274,13 +287,48 @@ final class GlNormals
         if (drawable)
         {
             clip(gl);
-            final int normalWidth = mapped ? textures.getWidth(map) : 1;
-            final int normalHeight = mapped ? textures.getHeight(map) : 1;
-            if (quads.add(command, textures.getWidth(handle), textures.getHeight(handle), normalWidth, normalHeight)
-                && quads.isFull())
+            addQuads(gl, textures, lined);
+        }
+    }
+
+    /**
+     * Adds the quads of the entry read to the batch: its rectangle with its normal map, or the strips of its lines,
+     * without normal, when it is given a line table (ADR-0259, decision 6), and draws the batch when it is full.
+     *
+     * @param gl The binding.
+     * @param textures The textures.
+     * @param lined {@code true} if the entry is given a line table.
+     */
+    private void addQuads(Gl gl, GlTextures textures, boolean lined)
+    {
+        final int textureWidth = textures.getWidth(texture);
+        final int textureHeight = textures.getHeight(texture);
+        if (lined)
+        {
+            quads.strips(textureWidth, textureHeight, command.getTint(), command.getAlpha());
+            lines.entry(command, textureWidth, textureHeight, width, height, this);
+        }
+        else
+        {
+            final int normalWidth = mapped ? textures.getWidth(normalMap) : 1;
+            final int normalHeight = mapped ? textures.getHeight(normalMap) : 1;
+            if (quads.add(command, textureWidth, textureHeight, normalWidth, normalHeight) && quads.isFull())
             {
                 flush(gl);
             }
+        }
+    }
+
+    /**
+     * Adds a strip of the entry given a line table being cut to the batch, and draws the batch when it is full.
+     */
+    @Override
+    public void strip(int line, int left, int right, double from, double to, int row)
+    {
+        quads.addStrip(line, left, right, from, to, row);
+        if (quads.isFull())
+        {
+            flush(binding);
         }
     }
 

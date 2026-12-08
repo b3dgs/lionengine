@@ -108,6 +108,14 @@ final class GlQuads
     private double originX;
     /** Ordinate of the pivot of the entry being added, in logical-frame pixels. */
     private double originY;
+    /** Width of the texture of the strips being added, in texels. */
+    private double stripWidth;
+    /** Height of the texture of the strips being added, in texels. */
+    private double stripHeight;
+    /** Whether the row {@code 0} of the texture of the strips being added is its bottom: a render target. */
+    private boolean stripBottomUp;
+    /** Color word of the strips being added. */
+    private int stripColor;
 
     /**
      * Creates the quads.
@@ -164,6 +172,56 @@ final class GlQuads
     }
 
     /**
+     * Sets the texture and the color of the strips added from now on ({@link #addStrip(int, int, int, double,
+     * double, int)}).
+     *
+     * @param textureWidth The width of their texture in texels.
+     * @param textureHeight The height of their texture in texels.
+     * @param bottomUp {@code true} if the row {@code 0} of the texture is its bottom, as the texture of a render
+     *            target; {@code false} if it is its top, as the texture of an image.
+     * @param tint Their tint, {@code 0xAARRGGBB}.
+     * @param alpha Their alpha, {@code [0, 1]}.
+     */
+    void strips(int textureWidth, int textureHeight, boolean bottomUp, int tint, float alpha)
+    {
+        stripWidth = textureWidth;
+        stripHeight = textureHeight;
+        stripBottomUp = bottomUp;
+        stripColor = word(tint, alpha);
+    }
+
+    /**
+     * Adds a strip: the pixels of one line of the frame, their texture coordinate interpolated from its left edge to
+     * its right edge along one row of the texture, read at the center of that row (ADR-0256, ADR-0260).
+     *
+     * @param line The line of the frame, from its top.
+     * @param left The column of its first pixel.
+     * @param right The column after its last pixel.
+     * @param from The texture coordinate at its left edge, in texels from the left of the texture.
+     * @param to The texture coordinate at its right edge, in texels from the left of the texture.
+     * @param row The row of the texture, from the top of the image it holds.
+     */
+    void addStrip(int line, int left, int right, double from, double to, int row)
+    {
+        final double center = (row + HALF_STEP) / stripHeight;
+        final int t = Float.floatToRawIntBits((float) (stripBottomUp ? 1.0 - center : center));
+        final int s0 = Float.floatToRawIntBits((float) (from / stripWidth));
+        final int s1 = Float.floatToRawIntBits((float) (to / stripWidth));
+        final int base = size * WORDS_PER_QUAD;
+        for (int vertex = 0; vertex < VERTICES_PER_QUAD; vertex++)
+        {
+            final int offset = base + vertex * WORDS_PER_VERTEX;
+            final boolean rightSide = vertex == TOP_RIGHT || vertex == BOTTOM_RIGHT;
+            vertices[offset] = Float.floatToRawIntBits((float) (rightSide ? right : left));
+            vertices[offset + 1] = Float.floatToRawIntBits((float) (vertex >= BOTTOM_RIGHT ? line + 1 : line));
+            vertices[offset + TEX_COORD] = rightSide ? s1 : s0;
+            vertices[offset + TEX_COORD + 1] = t;
+            vertices[offset + COLOR] = stripColor;
+        }
+        size++;
+    }
+
+    /**
      * Reads the rotation and the pivot position of an entry. An entry with no rotation takes the cosine 1 and the
      * sine 0 without any trigonometric call.
      *
@@ -213,16 +271,24 @@ final class GlQuads
      */
     private void color(int base, int tint, float alpha)
     {
-        final int opacity = (int) ((tint >>> ALPHA_SHIFT) * (double) alpha + HALF_STEP);
-        final int color = pack((tint >> RED_SHIFT) & CHANNEL,
-                               (tint >> GREEN_SHIFT) & CHANNEL,
-                               tint & CHANNEL,
-                               opacity,
-                               order);
+        final int color = word(tint, alpha);
         for (int i = 0; i < VERTICES_PER_QUAD; i++)
         {
             vertices[base + i * WORDS_PER_VERTEX + COLOR] = color;
         }
+    }
+
+    /**
+     * Returns the color word of a tint and an alpha.
+     *
+     * @param tint The tint, {@code 0xAARRGGBB}.
+     * @param alpha The alpha of the entry, {@code [0, 1]}.
+     * @return The word: the red, the green and the blue of the tint, then the opacity, in memory order.
+     */
+    private int word(int tint, float alpha)
+    {
+        final int opacity = (int) ((tint >>> ALPHA_SHIFT) * (double) alpha + HALF_STEP);
+        return pack((tint >> RED_SHIFT) & CHANNEL, (tint >> GREEN_SHIFT) & CHANNEL, tint & CHANNEL, opacity, order);
     }
 
     /**

@@ -20,6 +20,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
+import java.util.Arrays;
 
 import com.b3dgs.lionengine.render.RenderCommand;
 
@@ -142,6 +143,47 @@ final class GlNormalQuads
             size++;
         }
         return inside;
+    }
+
+    /**
+     * Sets the texture and the opacity of the strips added from now on ({@link #addStrip(int, int, int, double,
+     * double, int)}): those of an entry given a line table, which has no normal map (ADR-0256, ADR-0259).
+     *
+     * @param textureWidth The width of their texture in texels.
+     * @param textureHeight The height of their texture in texels.
+     * @param tint Their tint, {@code 0xAARRGGBB}.
+     * @param alpha Their alpha, {@code [0, 1]}.
+     */
+    void strips(int textureWidth, int textureHeight, int tint, float alpha)
+    {
+        quad.strips(textureWidth, textureHeight, false, tint, alpha);
+    }
+
+    /**
+     * Adds a strip of an entry given a line table: its coverage is read as for a quad, and it has no normal.
+     *
+     * @param line The line of the frame, from its top.
+     * @param left The column of its first pixel.
+     * @param right The column after its last pixel.
+     * @param from The texture coordinate at its left edge, in texels from the left of the texture.
+     * @param to The texture coordinate at its right edge, in texels from the left of the texture.
+     * @param row The row of the texture, from its top.
+     */
+    void addStrip(int line, int left, int right, double from, double to, int row)
+    {
+        quad.addStrip(line, left, right, from, to, row);
+        Arrays.fill(axes, 0.0F);
+        final int[] vertices = quad.getVertices();
+        final int base = size * WORDS_PER_QUAD;
+        for (int vertex = 0; vertex < GlQuads.VERTICES_PER_QUAD; vertex++)
+        {
+            final int offset = base + vertex * WORDS_PER_VERTEX;
+            copy(vertices, vertex, offset);
+            words.put(offset + NORMAL_COORD, 0);
+            words.put(offset + NORMAL_COORD + 1, 0);
+        }
+        quad.clear();
+        size++;
     }
 
     /**

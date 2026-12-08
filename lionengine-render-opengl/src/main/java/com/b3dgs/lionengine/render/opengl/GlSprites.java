@@ -25,6 +25,7 @@ import java.nio.ShortBuffer;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
+import com.b3dgs.lionengine.render.RenderStage;
 
 /**
  * Sprite pass of the OpenGL renderer: draws the entries of a command buffer on the logical frame, a render target of
@@ -35,9 +36,12 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * The entries are drawn by ascending layer, then submission order, as quads of {@link GlQuads}, in batches of at most
  * {@link #BATCH_QUADS} quads that share a texture, a raster, a viewport and a blend mode; each viewport clips its
  * entries with the scissor test. A batch whose raster applies is drawn by the raster program
- * ({@link GlRasterProgram}, ADR-0248), the others by the sprite program. The effect and lighting stages of the buffer
- * run between the entries of two layers ({@link GlStages}, ADR-0209): the batch is drawn first, and the state of the
- * sprite program is set again after a stage that ran. The fragment
+ * ({@link GlRasterProgram}, ADR-0248), the others by the sprite program. An entry given a line table is drawn by the
+ * sprite program as strips of one pixel row ({@link GlLines}, ADR-0260), in the batch of the entries of its texture,
+ * without its raster: a plane is one draw call when its strips fit a batch. The effect, line-scroll and lighting
+ * stages of the buffer run between the entries of two layers ({@link GlStages}, ADR-0209): the batch is drawn first,
+ * and the state of the sprite program is set again after a stage that ran; the lines of a line scroll are drawn
+ * here, as strips read from a copy of the frame. The fragment
  * shader gives the source color premultiplied by its opacity, and each blend mode is one blend function, set when the
  * mode changes: {@link BlendMode#NORMAL} {@code (ONE, ONE_MINUS_SRC_ALPHA)}, {@link BlendMode#ADDITIVE} {@code (ONE,
  * ONE)}, {@link BlendMode#MULTIPLY} {@code (DST_COLOR, ONE_MINUS_SRC_ALPHA)}; the frame keeps an opaque alpha. An entry
@@ -53,7 +57,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * more quads orphans it again when it is full and goes on from the start.
  * </p>
  */
-final class GlSprites
+final class GlSprites implements GlStrips, GlScroller
 {
     /** Maximum number of quads drawn by one call. */
     static final int BATCH_QUADS = 1024;
@@ -94,6 +98,12 @@ final class GlSprites
     private static final int VERTEX_BUFFER = 0;
     /** Index of the index buffer name. */
     private static final int INDEX_BUFFER = 1;
+    /** Values of {@link #box}: x, y, width, height. */
+    private static final int BOX_VALUES = 4;
+    /** Index of the width of the viewport in {@link #box}. */
+    private static final int BOX_WIDTH = 2;
+    /** Index of the height of the viewport in {@link #box}. */
+    private static final int BOX_HEIGHT = 3;
 
     /**
      * Sets the blend function of a mode: the source premultiplied by the shader, the frame alpha kept opaque.
@@ -181,14 +191,12 @@ final class GlSprites
     private boolean drawable;
     /** Draw calls of the last frame. */
     private int drawCalls;
-    /** Left edge of the viewport of the batch. */
-    private int viewportX;
-    /** Top edge of the viewport of the batch. */
-    private int viewportY;
-    /** Width of the viewport of the batch, {@code -1} at the start of a frame. */
-    private int viewportWidth;
-    /** Height of the viewport of the batch. */
-    private int viewportHeight;
+    /** Viewport of the batch: x, y, width, height; width {@code -1} at the start of a frame. */
+    private final int[] box = new int[BOX_VALUES];
+    /** Cutter of the entries given a line table and of the line-scroll stages into strips. */
+    private final GlLines lines = new GlLines();
+    /** Binding of the frame being drawn, for the strips; {@code null} between two frames. */
+    private Gl binding;
 
     /**
      * Creates the pass of a logical frame.
@@ -221,11 +229,12 @@ final class GlSprites
     {
         prepare(gl, current);
         begin(gl);
+        binding = gl;
         texture = NO_TEXTURE;
         raster.reset();
         textures.getRasters().forget();
         drawable = false;
-        viewportWidth = -1;
+        box[BOX_WIDTH] = -1;
         drawCalls = 0;
         stages.begin(commands, textures, current);
         final int size = commands.size();
@@ -235,23 +244,54 @@ final class GlSprites
             if (stages.isDue(command.getLayer()))
             {
                 flush(gl);
-                if (stages.run(gl, commands, frame, command.getLayer(), rank))
+                if (stages.run(gl, commands, frame, command.getLayer(), rank, this))
                 {
                     restore(gl);
                     raster.reset();
                     textures.getRasters().forget();
                 }
             }
-            // An entry drawn through a line table is not drawn yet: batch 3 of the perspective floor (ADR-0258).
-            if (command.getLineTable() == null)
-            {
-                add(gl, textures, current);
-            }
+            add(gl, textures, current);
         }
         flush(gl);
-        stages.run(gl, commands, frame, GlStages.LAST, size);
+        stages.run(gl, commands, frame, GlStages.LAST, size, this);
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glDisable(GlValues.BLEND);
+        binding = null;
+    }
+
+    /**
+     * Draws the lines of a line-scroll stage that change on the frame, each as strips read from a copy of the frame
+     * before the stage (ADR-0245, ADR-0256, ADR-0260, REQ-RASTER-002): with the sprite program and its buffers,
+     * without blending nor scissor test, as the copy left them. The strips lie inside the viewport of the stage;
+     * their draws are not counted as draw calls of the entries. The caller sets the state of the sprite pass again
+     * afterwards.
+     */
+    @Override
+    public void scroll(Gl gl, RenderStage stage, int copy)
+    {
+        final int calls = drawCalls;
+        frame.bind(gl);
+        gl.glUseProgram(program);
+        bindBuffers(gl);
+        GlPresenter.bind(gl, GlValues.TEXTURE0, copy, GlValues.NEAREST);
+        quads.strips(width, height, true, CommandBuffer.NO_TINT, 1.0F);
+        lines.scroll(stage, width, height, this);
+        flush(gl);
+        drawCalls = calls;
+    }
+
+    /**
+     * Adds a strip of the entry or of the stage being cut to the batch, and draws the batch when it is full.
+     */
+    @Override
+    public void strip(int line, int left, int right, double from, double to, int row)
+    {
+        quads.addStrip(line, left, right, from, to, row);
+        if (quads.isFull())
+        {
+            flush(binding);
+        }
     }
 
     /**
@@ -271,7 +311,7 @@ final class GlSprites
         bindBuffers(gl);
         texture = NO_TEXTURE;
         drawable = false;
-        viewportWidth = -1;
+        box[BOX_WIDTH] = -1;
     }
 
     /**
@@ -327,9 +367,10 @@ final class GlSprites
             blend = mode;
             blendFunction(gl, mode);
         }
+        final boolean lined = command.getLineTable() != null;
         final int handle = command.getTexture();
-        final int map = command.getIndexMap();
-        final int palette = command.getLinePalette();
+        final int map = lined ? CommandBuffer.NO_RASTER : command.getIndexMap();
+        final int palette = lined ? CommandBuffer.NO_RASTER : command.getLinePalette();
         if (handle != texture || !raster.isBatch(map, palette))
         {
             flush(gl);
@@ -343,10 +384,29 @@ final class GlSprites
         if (drawable)
         {
             clip(gl);
-            if (quads.add(command, textures.getWidth(handle), textures.getHeight(handle)) && quads.isFull())
-            {
-                flush(gl);
-            }
+            addQuads(gl, textures.getWidth(handle), textures.getHeight(handle), lined);
+        }
+    }
+
+    /**
+     * Adds the quads of the entry read to the batch: its rectangle, or the strips of its lines when it is given a
+     * line table (ADR-0256, ADR-0260, REQ-FLOOR-002), and draws the batch when it is full.
+     *
+     * @param gl The binding.
+     * @param textureWidth The width of its texture in texels.
+     * @param textureHeight The height of its texture in texels.
+     * @param lined {@code true} if the entry is given a line table.
+     */
+    private void addQuads(Gl gl, int textureWidth, int textureHeight, boolean lined)
+    {
+        if (lined)
+        {
+            quads.strips(textureWidth, textureHeight, false, command.getTint(), command.getAlpha());
+            lines.entry(command, textureWidth, textureHeight, width, height, this);
+        }
+        else if (quads.add(command, textureWidth, textureHeight) && quads.isFull())
+        {
+            flush(gl);
         }
     }
 
@@ -361,13 +421,13 @@ final class GlSprites
         final int y = command.getViewportY();
         final int viewWidth = command.getViewportWidth();
         final int viewHeight = command.getViewportHeight();
-        if (x != viewportX || y != viewportY || viewWidth != viewportWidth || viewHeight != viewportHeight)
+        if (x != box[0] || y != box[1] || viewWidth != box[BOX_WIDTH] || viewHeight != box[BOX_HEIGHT])
         {
             flush(gl);
-            viewportX = x;
-            viewportY = y;
-            viewportWidth = viewWidth;
-            viewportHeight = viewHeight;
+            box[0] = x;
+            box[1] = y;
+            box[BOX_WIDTH] = viewWidth;
+            box[BOX_HEIGHT] = viewHeight;
             final int left = Math.max(x, 0);
             final int right = Math.min(x + viewWidth, width);
             final int top = Math.max(y, 0);
