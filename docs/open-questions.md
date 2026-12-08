@@ -1,6 +1,6 @@
 # Open questions
 
-**Status: VALIDATED — single registry of every `TO BE DEFINED` item. The live list of unresolved rows is the "Open now" table below; it is the one place to read, and its row is added or removed, as the file `open-questions/OQ-NNN.txt` it is generated from, in the same change that opens or closes the question. Identifiers are stable: `OQ-097`, `OQ-098` and `OQ-099` were announced in a plan and never assigned (they are not questions). A new question is added only when a gap is found.**
+**Status: VALIDATED — single registry of every `TO BE DEFINED` item. The live list of unresolved rows is the "Open now" table below; it is the one place to read, and its row is added or removed, as the file `open-questions/OQ-NNN.txt` it is generated from, in the same change that opens or closes the question. Identifiers are stable, and a missing number is not a lost question: below `OQ-100` the first numbering gave each area a block of ten and left the rest of each block unused, `OQ-097`, `OQ-098` and `OQ-099` were announced in a plan and never assigned, and later gaps (such as the numbers 109, 220 and 228 to 237) are numbers reserved by batches and left unused ([ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)). A new question is added only when a gap is found.**
 
 Rules:
 - Do not guess the answer to an open question in code or documentation. Ask, or record the assumption you made and keep it reversible.

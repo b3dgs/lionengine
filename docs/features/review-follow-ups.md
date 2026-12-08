@@ -91,7 +91,11 @@ Batch 10 done (2026-12-03, no ADR, one pull request per module): `network` and `
 
 Batches 1 to 10 are done or dropped; one measure stays with the owner: the frame time of batch 2 on the reference phone (ADR-0145). The review itself applied the fixes that fit in one module without a decision (the list is in the review report, section "Pull requests").
 
-Batches 11 and 12 added at the owner's request after a re-check of the report against `rewrite/v11`: the findings D13, D15, D16, D18 (with A4) and Q12, noted by the report, were still open; the other noted findings need a measure on a device (P11, P13), were decided as they are (C11, C13, Q6, A10 with ADR-0234, A11), or no longer apply (D12: `composition` and `resources-archive` hold code since ADR-0147 and ADR-0212). D17 stays noted: [`../engine-features.md`](../engine-features.md) is read by area since #1048. Neither batch is started.
+Batches 11 and 12 added at the owner's request after a re-check of the report against `rewrite/v11`: the findings D13, D15, D16, D18 (with A4) and Q12, noted by the report, were still open; the other noted findings need a measure on a device (P11, P13), were decided as they are (C11, C13, Q6, A10 with ADR-0234, A11), or no longer apply (D12: `composition` and `resources-archive` hold code since ADR-0147 and ADR-0212). D17 stays noted: [`../engine-features.md`](../engine-features.md) is read by area since #1048.
+
+Batch 11 done (2026-12-08, no ADR, run with batch 12 in one pull request at the owner's request). D13: the standard systems are named by their classes (`JumpSystem` (1000) to `LifetimeSystem` (5000), `CollisionSystem`) in [`../architecture/contracts.md`](../architecture/contracts.md), the glossary row "Standard pipeline", [`../testing.md`](../testing.md) "Measured budgets", the api-index source `070-ecs-and-traits.txt`, and also the slot rule of [`standard-traits.md`](standard-traits.md) and a test row of `docs/traceability/270-STD.txt`; the "State" history of `standard-traits.md` keeps its words. D15: 22 glossary rows, each from its ADR (one-way platform, parallax layer, tile contact, contact side, screen flash (ADR-0142, the decision that created `ScreenFlash`), distance map, world epoch, slope, tile orientation, animated tile, LDtk level, easing, tween, timer, state machine, steering, texture atlas, particle emitter, normal map, save store, string table, nine-slice image); kinematic collision and swept objects needed no row, the rows "Collision role" and "Sweep (collision)" defining them. D16, the owner's answer: nothing relies on the `master` branch, except the rule that an agent must not rely on it, so both placeholders are removed: the empty table "Removed or renamed APIs" leaves [`../api-index.md`](../api-index.md), whose rules now say that an agent never uses a type of an earlier version, from memory or from `master`; item 6 of [`../game-development-guide.md`](../game-development-guide.md) states that rule. D18 (A4): [`../testing.md`](../testing.md) "Rules" says that `gamepad-device-tests` also runs the benchmarks without asserting them (only the `benchmark` profile sets `lionengine.benchmark.budget`), and that the two device profiles cannot be combined: with both active, the one declared last, `gamepad-device-tests`, wins whatever the order given (checked with `mvn help:evaluate -Dexpression=excludedGroups`: `audio-device` both ways). The header of [`../open-questions.md`](../open-questions.md) explains the gaps in the numbers.
+
+Batch 12 done (2026-12-08, no ADR, no main code changed): `PngChunksTest` (16 tests), `WavInputTest` (11), `OggPacketsTest` (13, pages built with `OggPages`), `TiledLayerTest` (23) and `LibretroPresetTest` (40, the refusals of `LibretroEntries` included), each feeding its class one malformed input per check and asserting the exception type and message (and the path of a `DefinitionException`, the line of a `LibretroException`). No input was accepted against the Javadoc. Each class was checked once against its main code with one check disabled: the CRC check of `PngChunks` (`testCrcMismatch` fails), the unsigned mask of `WavInput` (`testValues`), the serial check of `OggPackets` (`testMultiplexed`), the hexagonal flag of `TiledLayer` (`testHexagonal`) and the modulo check of `LibretroPreset` (`testModuloNegative`), the code restored after.
 
 ## Acceptance criteria
 
@@ -99,14 +103,14 @@ Batches 11 and 12 added at the owner's request after a re-check of the report ag
 - [x] Each performance batch records its measure before and after (batches 1 to 4, in "State" and in `testing.md`); the device measure of batch 2 is the owner's.
 - [x] Each batch adds the test that would have caught its defect (named in "State").
 - [x] `docs/features/README.md` batch status updated by each batch.
-- [ ] Batches 11 and 12 (added on 2026-12-08) done.
+- [x] Batches 11 and 12 (added on 2026-12-08) done.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 370
 phase: 5–6
-modules: one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`
+modules: one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`, `docs/`, the tests of the decoders
 requirements: REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement)
 batches: 12
-done: 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped); 9 dropped (already covered)
-remaining: 11 (documentation left by the review, added 2026-12-08), 12 (malformed-input tests of the decoders' internals, added 2026-12-08), independent
+done: 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered)
+remaining: none (the device measure of batch 2 is the owner's)
 -->
