@@ -74,6 +74,12 @@
             <artifactId>lionengine-tilemap</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- REQ-DYN-005, ADR-0266: the rigid bodies of the toppling section of Fox Hop. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-dynamics</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-pathfinding</artifactId>

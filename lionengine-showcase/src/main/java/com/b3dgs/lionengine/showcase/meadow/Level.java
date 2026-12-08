@@ -18,8 +18,12 @@ package com.b3dgs.lionengine.showcase.meadow;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -39,9 +43,12 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * {@code monster} (a point on the ground or in the air, its property {@code kind} the name of a {@link Kind}),
  * {@code coin} (the cell of a coin), {@code heart} (the cell of a bonus block holding a heart instead of a coin), and
  * the props (ADR-0210): {@code plank} (the rectangle a moving plank crosses, left and right), {@code lift} (the
- * rectangle a lift crosses, up and down, as wide as the lift) and {@code crate} (the cell a crate stands on).
- * The map is changed during a life by the blocks hit; {@link #restore()} puts the cells back as designed for the next
- * life. One tile is one meter; outside the map nothing is solid, so the fox falls into the pits under the bottom row.
+ * rectangle a lift crosses, up and down, as wide as the lift) and {@code crate} (the cell a crate stands on);
+ * {@code body} (a point, the center of a rigid body, REQ-DYN-005, ADR-0266), its property {@code definition} naming
+ * its object definition file {@code levels/<definition>.json} ({@code lionengine.object}, the parameters of
+ * {@code lionengine:rigid-body}), read once with the level. The map is changed during a life by the blocks hit;
+ * {@link #restore()} puts the cells back as designed for the next life. One tile is one meter; outside the map
+ * nothing is solid, so the fox falls into the pits under the bottom row.
  * </p>
  */
 final class Level
@@ -61,8 +68,18 @@ final class Level
     private static final String TYPE_COIN = "coin";
     /** Type of a heart block. */
     private static final String TYPE_HEART = "heart";
+    /** Type of a rigid body. */
+    private static final String TYPE_BODY = "body";
     /** Property of the kind of a monster. */
     private static final String KIND = "kind";
+    /** Property of the definition file of a rigid body. */
+    private static final String DEFINITION = "definition";
+    /** Folder of the definition files of the rigid bodies. */
+    private static final String FOLDER = "levels/";
+    /** Extension of a definition file. */
+    private static final String EXTENSION = ".json";
+    /** Largest definition file, in bytes. */
+    private static final int DEFINITION_LIMIT = 65_536;
 
     /**
      * Loads the level of the game.
@@ -73,7 +90,7 @@ final class Level
      */
     static Level load(Resources resources, SheetGroup group)
     {
-        return new Level(new TiledMapLoader(resources).loadLevel(group, MEADOW));
+        return new Level(new TiledMapLoader(resources).loadLevel(group, MEADOW), resources);
     }
 
     /** The map. */
@@ -92,18 +109,36 @@ final class Level
     private final List<Spawn> spawns = new ArrayList<>();
     /** The props: moving planks, lifts and crates. */
     private final List<Placement> placements = new ArrayList<>();
+    /** The rigid bodies. */
+    private final List<BodyPlacement> bodies = new ArrayList<>();
+    /** The definition files of the rigid bodies, by name. */
+    private final Map<String, JsonValue> definitions = new HashMap<>();
     /** The start of the fox. */
     private final TiledObject start;
     /** The den. */
     private final TiledObject den;
 
     /**
-     * Reads a level.
+     * Reads a level, the definition files of its rigid bodies read from the packaged files of the game.
      *
      * @param level The Tiled map and its objects.
      * @throws IllegalArgumentException If the start or the den is missing or given twice, or a monster kind unknown.
      */
     Level(TiledLevel level)
+    {
+        this(level, Assets.createResources());
+    }
+
+    /**
+     * Reads a level and the definition files of its rigid bodies.
+     *
+     * @param level The Tiled map and its objects.
+     * @param resources The resources holding the definition files.
+     * @throws IllegalArgumentException If the start or the den is missing or given twice, or a monster kind unknown.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a definition file of a body is missing.
+     * @throws com.b3dgs.lionengine.DefinitionException If a definition file of a body is not valid JSON.
+     */
+    Level(TiledLevel level, Resources resources)
     {
         map = level.map();
         width = map.getWidth();
@@ -131,6 +166,12 @@ final class Level
                 placements.add(new Placement(kind, prop.x(), prop.y(), prop.width(), prop.height()));
             }
         }
+        for (final TiledObject body : level.getObjects(TYPE_BODY))
+        {
+            final String name = body.getProperty(DEFINITION, "");
+            bodies.add(new BodyPlacement(name, body.x(), body.y()));
+            definitions.computeIfAbsent(name, definition -> readDefinition(resources, definition));
+        }
         mark(level.getObjects(TYPE_COIN), coins);
         mark(level.getObjects(TYPE_HEART), hearts);
     }
@@ -150,6 +191,21 @@ final class Level
             throw new IllegalArgumentException("Not one " + name + ": " + objects.size());
         }
         return objects.get(0);
+    }
+
+    /**
+     * Reads a definition file of rigid bodies.
+     *
+     * @param resources The resources of the game.
+     * @param name The name of the definition, the file {@code levels/<name>.json}.
+     * @return The root value of the file.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the file cannot be read.
+     * @throws com.b3dgs.lionengine.DefinitionException If the file is not valid JSON.
+     */
+    private static JsonValue readDefinition(Resources resources, String name)
+    {
+        final ResourceKey key = new ResourceKey(FOLDER + name + EXTENSION);
+        return new JsonReader().read(resources.readBytes(key, DEFINITION_LIMIT), key.path());
     }
 
     /**
@@ -329,6 +385,33 @@ final class Level
     }
 
     /**
+     * Returns the places of the rigid bodies.
+     *
+     * @return The bodies, in the order of the map; unmodifiable.
+     */
+    List<BodyPlacement> getBodies()
+    {
+        return Collections.unmodifiableList(bodies);
+    }
+
+    /**
+     * Returns the definition file of rigid bodies.
+     *
+     * @param name The name of the definition, as the bodies give it.
+     * @return The root value of the file, read once.
+     * @throws IllegalArgumentException If no body of the level names it.
+     */
+    JsonValue getDefinition(String name)
+    {
+        final JsonValue root = definitions.get(name);
+        if (root == null)
+        {
+            throw new IllegalArgumentException("No body definition: " + name);
+        }
+        return root;
+    }
+
+    /**
      * Returns the start of the fox.
      *
      * @return The point, in tiles.
@@ -370,6 +453,18 @@ final class Level
      * @param height The height, in meters.
      */
     record Placement(PropKind kind, double x, double y, double width, double height)
+    {
+        // Value type of the level.
+    }
+
+    /**
+     * A rigid body placed in the level.
+     *
+     * @param definition The name of its definition file, {@code levels/<definition>.json}.
+     * @param x The horizontal coordinate of its center, in meters.
+     * @param y The vertical coordinate of its center, in meters.
+     */
+    record BodyPlacement(String definition, double x, double y)
     {
         // Value type of the level.
     }

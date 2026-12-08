@@ -1,0 +1,17 @@
+{
+  "format": "lionengine.object",
+  "version": 1,
+  "comment": "A heavy wooden post of 0.4 by 4.5 meters, 72 kilograms, its foot gripping the ground, leaning 6 degrees to the right over a pit and asleep until touched: it then topples across the pit, a bridge the fox cannot push. In the layer of the props (8), meeting the fox (1), the monsters (2) and the other bodies (8).",
+  "traits": {
+    "lionengine:rigid-body": {
+      "halfWidth": 0.2,
+      "halfHeight": 2.25,
+      "density": 40.0,
+      "friction": 1.0,
+      "angle": 354.0,
+      "sleeping": true,
+      "layer": 8,
+      "mask": 11
+    }
+  }
+}

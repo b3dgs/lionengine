@@ -162,6 +162,7 @@ final class Stage
         {
             actors.addProp(place);
         }
+        actors.getPhysics().add(level);
         actors.addGoal(level.getDen().getCenterX(), level.getDen().y());
         actors.getWorld().flush();
         health = maxHealth;

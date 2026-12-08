@@ -39,15 +39,16 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The world of one life and its objects: the fox, the monsters, the hearts and the den are objects of an ECS
  * {@link World}, made of the standard traits ({@link Transformable}, {@link Movable}, {@link Gravity},
  * {@link Jumpable}, {@link Collidable}, {@link Lifetime}) and of the game traits {@link Hero}, {@link Monster} and
- * {@link Item}, and of the props, the moving planks, the lifts and the crates, with the collision roles of ADR-0210.
+ * {@link Item}, and of the props, the moving planks, the lifts and the crates, with the collision roles of ADR-0210,
+ * and of the rigid bodies of {@link Physics}.
  *
  * <p>
- * The standard systems run in their slots (ADR-0034): capture, jump (1000), gravity (2000), movement (3000), collision
- * (4000) against the solid tiles and the one-way planks of the map, lifetime (5000); the stage adds its game systems
- * between them. The fox is in the collision layer {@link #HERO_LAYER} and meets the monsters and the items; the
- * monsters and the items meet the fox only. The props are in the layer {@link #PROP_LAYER}, which the fox and the
- * monsters meet: a plank (one-way platform) and a lift (solid) carry them, a crate (pushable) is pushed by them.
- * Created again for each life, so the level starts afresh.
+ * The standard systems run in their slots (ADR-0034): capture, jump (1000), gravity (2000), movement (3000), dynamics
+ * (3500) of the rigid bodies, collision (4000) against the solid tiles and the one-way planks of the map and the rigid
+ * bodies, lifetime (5000); the stage adds its game systems between them. The fox is in the collision layer
+ * {@link #HERO_LAYER} and meets the monsters and the items; the monsters and the items meet the fox only. The props
+ * are in the layer {@link #PROP_LAYER}, which the fox and the monsters meet: a plank (one-way platform) and a lift
+ * (solid) carry them, a crate (pushable) is pushed by them. Created again for each life, so the level starts afresh.
  * </p>
  */
 final class Actors implements FollowLookup
@@ -97,13 +98,15 @@ final class Actors implements FollowLookup
     private final Query propQuery = world.createQuery(transformables, props);
     /** The collision, for its pairs. */
     private final CollisionSystem collision;
+    /** The rigid bodies. */
+    private final Physics physics;
     /** The fox. */
     private final long hero;
 
     /**
      * Creates the world, the standard systems and the fox.
      *
-     * @param map The map: its solid tiles and its one-way planks.
+     * @param map The map: its solid tiles, also for the rigid bodies, and its one-way planks.
      * @param x The horizontal center of the fox, in meters.
      * @param y The bottom of the fox, in meters.
      */
@@ -116,6 +119,7 @@ final class Actors implements FollowLookup
         collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, map);
         collision.setPlatformQuery(map::queryPlatforms);
         world.addSystem(collision, CollisionSystem.SLOT);
+        physics = Physics.attach(world, transformables, collidables, movables, collision, map);
         world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
         final int heroMask = MONSTER_LAYER | ITEM_LAYER | PROP_LAYER;
         hero = addBody(x, y, Tuning.HERO_WIDTH, Tuning.HERO_HEIGHT, HERO_LAYER, heroMask, 0.0);
@@ -342,6 +346,16 @@ final class Actors implements FollowLookup
     CollisionSystem getCollision()
     {
         return collision;
+    }
+
+    /**
+     * Returns the rigid bodies.
+     *
+     * @return The physics of the world.
+     */
+    Physics getPhysics()
+    {
+        return physics;
     }
 
     /**
