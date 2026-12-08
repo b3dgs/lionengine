@@ -49,6 +49,8 @@ public final class RenderStage
     StageKind kind;
     /** The filter of an effect, {@code null} for a lighting and before the first read. */
     OutputFilter filter;
+    /** Line table of a line scroll, {@code null} for another stage. */
+    LineTable lineTable;
     /** The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect. */
     int ambient;
     /** The lights of the buffer, {@code null} before the first read. */
@@ -102,6 +104,16 @@ public final class RenderStage
     public OutputFilter getFilter()
     {
         return filter;
+    }
+
+    /**
+     * Returns the line table of a line scroll (ADR-0256, REQ-RASTER-002).
+     *
+     * @return The table, {@code null} for a stage of another kind.
+     */
+    public LineTable getLineTable()
+    {
+        return lineTable;
     }
 
     /**

@@ -40,8 +40,10 @@ final class CommandStages
     private int[] layers = new int[CAPACITY];
     /** Kinds. */
     private StageKind[] kinds = new StageKind[CAPACITY];
-    /** Filters of the effects, {@code null} for a lighting. */
+    /** Filters of the effects, {@code null} for another stage. */
     private OutputFilter[] filters = new OutputFilter[CAPACITY];
+    /** Line tables of the line scrolls, {@code null} for another stage. */
+    private LineTable[] tables = new LineTable[CAPACITY];
     /** Ambient colors of the lightings, {@code 0xRRGGBB}. */
     private int[] ambients = new int[CAPACITY];
     /** Index of the first light of each lighting in {@link #lights}. */
@@ -95,6 +97,19 @@ final class CommandStages
     }
 
     /**
+     * Adds a line-scroll stage.
+     *
+     * @param layer The layer after which it runs.
+     * @param table The line table, checked by the buffer.
+     * @param viewport The index of its viewport in the buffer.
+     */
+    void addLineScroll(int layer, LineTable table, int viewport)
+    {
+        final int stage = add(StageKind.LINE_SCROLL, layer, viewport);
+        tables[stage] = table;
+    }
+
+    /**
      * Adds a lighting stage, the stage the next lights are added to.
      *
      * @param layer The layer after which it runs.
@@ -104,7 +119,6 @@ final class CommandStages
     void addLighting(int layer, int ambient, int viewport)
     {
         final int stage = add(StageKind.LIGHTING, layer, viewport);
-        filters[stage] = null;
         ambients[stage] = ambient;
         firstLights[stage] = lights.size();
         lastLighting = stage;
@@ -157,6 +171,7 @@ final class CommandStages
             layers = Arrays.copyOf(layers, capacity);
             kinds = Arrays.copyOf(kinds, capacity);
             filters = Arrays.copyOf(filters, capacity);
+            tables = Arrays.copyOf(tables, capacity);
             ambients = Arrays.copyOf(ambients, capacity);
             firstLights = Arrays.copyOf(firstLights, capacity);
             lightCounts = Arrays.copyOf(lightCounts, capacity);
@@ -167,6 +182,8 @@ final class CommandStages
         layers[stage] = layer;
         kinds[stage] = kind;
         viewports[stage] = viewport;
+        filters[stage] = null;
+        tables[stage] = null;
         ambients[stage] = 0;
         firstLights[stage] = 0;
         lightCounts[stage] = 0;
@@ -186,6 +203,7 @@ final class CommandStages
         target.layer = layers[stage];
         target.kind = kinds[stage];
         target.filter = filters[stage];
+        target.lineTable = tables[stage];
         target.ambient = ambients[stage];
         target.lights = lights;
         target.firstLight = firstLights[stage];

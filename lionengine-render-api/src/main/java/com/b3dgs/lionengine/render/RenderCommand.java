@@ -69,6 +69,12 @@ public final class RenderCommand
     int indexMap;
     /** The line-palette handle, {@link CommandBuffer#NO_RASTER} for none. */
     int linePalette;
+    /** Line table, {@code null} for an entry drawn as a quad. */
+    LineTable lineTable;
+    /** Width drawn through the line table, in pixels. */
+    int lineWidth;
+    /** What a line shows beyond the source rectangle. */
+    WrapMode lineWrap = WrapMode.REPEAT;
     /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportX;
     /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
@@ -275,6 +281,36 @@ public final class RenderCommand
     public int getLinePalette()
     {
         return linePalette;
+    }
+
+    /**
+     * Returns the line table the entry is drawn through (ADR-0256, REQ-FLOOR-002).
+     *
+     * @return The table, {@code null} for an entry drawn as a quad.
+     */
+    public LineTable getLineTable()
+    {
+        return lineTable;
+    }
+
+    /**
+     * Returns the width an entry drawn through a line table covers.
+     *
+     * @return The width in pixels of the logical frame, {@code 0} for an entry drawn as a quad.
+     */
+    public int getLineWidth()
+    {
+        return lineWidth;
+    }
+
+    /**
+     * Returns what a line of an entry drawn through a line table shows beyond its source rectangle.
+     *
+     * @return The wrap mode, {@link WrapMode#REPEAT} for an entry drawn as a quad.
+     */
+    public WrapMode getLineWrap()
+    {
+        return lineWrap;
     }
 
     /**

@@ -242,7 +242,11 @@ final class GlSprites
                     textures.getRasters().forget();
                 }
             }
-            add(gl, textures, current);
+            // An entry drawn through a line table is not drawn yet: batch 3 of the perspective floor (ADR-0258).
+            if (command.getLineTable() == null)
+            {
+                add(gl, textures, current);
+            }
         }
         flush(gl);
         stages.run(gl, commands, frame, GlStages.LAST, size);

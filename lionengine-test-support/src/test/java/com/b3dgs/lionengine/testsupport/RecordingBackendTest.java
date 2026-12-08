@@ -31,12 +31,14 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.render.WrapMode;
 
 /**
  * Test {@link RecordingBackend} against the {@link RenderBackend} contract of the {@code render-api} test JAR, and its
@@ -296,5 +298,49 @@ final class RecordingBackendTest extends RenderBackendContract
         backend.setSupported(ColorEffect.TINT, true);
         assertTrue(backend.isSupported(ColorEffect.TINT));
         assertThrows(IllegalArgumentException.class, () -> backend.setSupported(null, false));
+    }
+
+    /**
+     * The line table of an entry and of a line scroll is recorded as it is when the frame is presented: writing the
+     * table afterwards changes nothing recorded; an entry drawn as a quad and another stage have none; two copies of
+     * the same values are equal (ADR-0256).
+     */
+    @Test
+    void testLineTables()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final LineTable table = new LineTable(3);
+        table.set(1, 2, 5 * LineTable.ONE, LineTable.ONE / 2);
+        final RecordedLineTable expected = RecordedLineTable.of(table);
+        commands.add(1, 0, 0, 8, 3).lines(table, 40, WrapMode.CLAMP);
+        commands.add(2, 0, 0, 8, 3);
+        commands.lineScroll(4, table);
+        commands.lighting(5, 0x101010);
+
+        backend.present(commands);
+        table.set(1, 0, 0, LineTable.ONE);
+
+        final RecordedCommand lined = backend.getFrame(0).get(0);
+        assertEquals(expected, lined.getLineTable());
+        assertEquals(expected.hashCode(), lined.getLineTable().hashCode());
+        assertEquals(3, lined.getLineTable().getLineCount());
+        assertEquals(2, lined.getLineTable().getSourceRow(1));
+        assertEquals(5 * LineTable.ONE, lined.getLineTable().getStart(1));
+        assertEquals(LineTable.ONE / 2, lined.getLineTable().getStep(1));
+        assertEquals(40, lined.getLineWidth());
+        assertEquals(WrapMode.CLAMP, lined.getLineWrap());
+        assertNull(backend.getFrame(0).get(1).getLineTable());
+        assertEquals(0, backend.getFrame(0).get(1).getLineWidth());
+        final RecordedStage scroll = backend.getStages(0).get(0);
+        assertEquals(StageKind.LINE_SCROLL, scroll.kind());
+        assertEquals(4, scroll.layer());
+        assertEquals(expected, scroll.lineTable());
+        assertNull(scroll.filter());
+        assertNull(backend.getStages(0).get(1).lineTable());
+        assertFalse(expected.equals(RecordedLineTable.of(table)));
+        assertFalse(expected.equals(RecordedLineTable.of(new LineTable(2))));
+        assertTrue(expected.toString().contains("3"));
+        assertThrows(IllegalArgumentException.class, () -> RecordedLineTable.of(null));
     }
 }

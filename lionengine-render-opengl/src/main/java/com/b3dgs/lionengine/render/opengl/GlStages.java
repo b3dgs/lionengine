@@ -120,8 +120,9 @@ final class GlStages
                 final boolean lit = chain.lighting(gl, frame, stage, image);
                 changed |= lit || image != GlNormals.NONE;
             }
-            else
+            else if (stage.getKind() == StageKind.EFFECT)
             {
+                // A line scroll is not run yet: batch 3 of the perspective floor (ADR-0258).
                 changed |= chain.effect(gl, frame, stage);
             }
             next++;
