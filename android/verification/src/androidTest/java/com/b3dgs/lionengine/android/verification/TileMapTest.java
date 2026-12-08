@@ -688,9 +688,11 @@ public final class TileMapTest
      * the whole map auto-tiled again changes nothing; a placed cell takes the tile of its rule in one change, then its
      * neighbors change from north clockwise; a neighbor that keeps its tile keeps its orientation; the refusals change
      * nothing; the next rendering draws the cells (REQ-MAP-016, ADR-0275). The values of TileMapAutoTileTest.
+     *
+     * @throws IOException If a resource cannot be written.
      */
     @Test
-    public void testAutoTile()
+    public void testAutoTile() throws IOException
     {
         final SheetGroup group = new SheetGroup(createCache(new Textures()));
         group.add(TILES, IMAGE, new SheetGrid(16, 16));
