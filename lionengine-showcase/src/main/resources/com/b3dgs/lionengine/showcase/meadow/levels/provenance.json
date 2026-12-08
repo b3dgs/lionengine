@@ -6,6 +6,6 @@
   "license": "GPL-3.0-or-later",
   "tool": "Tiled JSON (meadow.tmj and its tileset meadow.tsj, openable and editable in Tiled 1.10 and later), converted once from the first text layout of the level, one tile layer and one object layer (start, den, monsters, coins, heart blocks, a moving plank, a lift, a crate and the rigid bodies of the toppling stretch); the definition files of those bodies, post.json and light-crate.json, written by hand (ADR-0266); checked by LevelTest and PhysicsTest",
   "model": "designed tile by tile by the coding agent of the session; no generative image or level model",
-  "date": "2026-12-01",
-  "comment": "The level of the Fox Hop showcase game (ADR-0133, ADR-0136): a meadow of 212 by 15 tiles in six parts, from the start to the den."
+  "date": "2026-12-08",
+  "comment": "The level of the Fox Hop showcase game (ADR-0133, ADR-0136): a meadow of 212 by 15 tiles in six parts, from the start to the den. A hill of slope tiles rises at columns 27 to 31 (ADR-0268): its 45-degree rise, its flat top of two tiles and its descent, the rise tiles of the tileset placed mirrored by the flip flag of Tiled; the slope heights of those tiles are properties of the tileset."
 }

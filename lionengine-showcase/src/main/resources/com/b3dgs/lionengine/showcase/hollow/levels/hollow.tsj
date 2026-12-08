@@ -5,11 +5,11 @@
   "name": "hollow",
   "image": "../images/tiles.png",
   "imagewidth": 256,
-  "imageheight": 384,
+  "imageheight": 576,
   "tilewidth": 32,
   "tileheight": 32,
   "columns": 8,
-  "tilecount": 96,
+  "tilecount": 144,
   "margin": 0,
   "spacing": 0,
   "tiles": [
@@ -194,16 +194,6 @@
       ]
     },
     {
-      "id": 63,
-      "properties": [
-        {
-          "name": "collision",
-          "type": "string",
-          "value": "solid"
-        }
-      ]
-    },
-    {
       "id": 67,
       "properties": [
         {
@@ -221,6 +211,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 72,
+          "duration": 300
+        },
+        {
+          "tileid": 96,
+          "duration": 300
+        },
+        {
+          "tileid": 112,
+          "duration": 300
+        },
+        {
+          "tileid": 128,
+          "duration": 300
+        }
       ]
     },
     {
@@ -230,6 +238,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 97,
+          "duration": 300
+        },
+        {
+          "tileid": 113,
+          "duration": 300
+        },
+        {
+          "tileid": 129,
+          "duration": 300
+        },
+        {
+          "tileid": 73,
+          "duration": 300
         }
       ]
     },
@@ -241,6 +267,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 114,
+          "duration": 300
+        },
+        {
+          "tileid": 130,
+          "duration": 300
+        },
+        {
+          "tileid": 74,
+          "duration": 300
+        },
+        {
+          "tileid": 98,
+          "duration": 300
+        }
       ]
     },
     {
@@ -250,6 +294,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 131,
+          "duration": 300
+        },
+        {
+          "tileid": 75,
+          "duration": 300
+        },
+        {
+          "tileid": 99,
+          "duration": 300
+        },
+        {
+          "tileid": 115,
+          "duration": 300
         }
       ]
     },
@@ -261,6 +323,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 76,
+          "duration": 300
+        },
+        {
+          "tileid": 100,
+          "duration": 300
+        },
+        {
+          "tileid": 116,
+          "duration": 300
+        },
+        {
+          "tileid": 132,
+          "duration": 300
+        }
       ]
     },
     {
@@ -270,6 +350,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 101,
+          "duration": 300
+        },
+        {
+          "tileid": 117,
+          "duration": 300
+        },
+        {
+          "tileid": 133,
+          "duration": 300
+        },
+        {
+          "tileid": 77,
+          "duration": 300
         }
       ]
     },
@@ -281,6 +379,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 118,
+          "duration": 300
+        },
+        {
+          "tileid": 134,
+          "duration": 300
+        },
+        {
+          "tileid": 78,
+          "duration": 300
+        },
+        {
+          "tileid": 102,
+          "duration": 300
+        }
       ]
     },
     {
@@ -290,6 +406,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 135,
+          "duration": 300
+        },
+        {
+          "tileid": 79,
+          "duration": 300
+        },
+        {
+          "tileid": 103,
+          "duration": 300
+        },
+        {
+          "tileid": 119,
+          "duration": 300
         }
       ]
     },
@@ -301,6 +435,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 80,
+          "duration": 300
+        },
+        {
+          "tileid": 104,
+          "duration": 300
+        },
+        {
+          "tileid": 120,
+          "duration": 300
+        },
+        {
+          "tileid": 136,
+          "duration": 300
+        }
       ]
     },
     {
@@ -310,6 +462,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 105,
+          "duration": 300
+        },
+        {
+          "tileid": 121,
+          "duration": 300
+        },
+        {
+          "tileid": 137,
+          "duration": 300
+        },
+        {
+          "tileid": 81,
+          "duration": 300
         }
       ]
     },
@@ -321,6 +491,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 122,
+          "duration": 300
+        },
+        {
+          "tileid": 138,
+          "duration": 300
+        },
+        {
+          "tileid": 82,
+          "duration": 300
+        },
+        {
+          "tileid": 106,
+          "duration": 300
+        }
       ]
     },
     {
@@ -330,6 +518,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 139,
+          "duration": 300
+        },
+        {
+          "tileid": 83,
+          "duration": 300
+        },
+        {
+          "tileid": 107,
+          "duration": 300
+        },
+        {
+          "tileid": 123,
+          "duration": 300
         }
       ]
     },
@@ -341,6 +547,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 84,
+          "duration": 300
+        },
+        {
+          "tileid": 108,
+          "duration": 300
+        },
+        {
+          "tileid": 124,
+          "duration": 300
+        },
+        {
+          "tileid": 140,
+          "duration": 300
+        }
       ]
     },
     {
@@ -350,6 +574,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 109,
+          "duration": 300
+        },
+        {
+          "tileid": 125,
+          "duration": 300
+        },
+        {
+          "tileid": 141,
+          "duration": 300
+        },
+        {
+          "tileid": 85,
+          "duration": 300
         }
       ]
     },
@@ -361,6 +603,24 @@
           "type": "string",
           "value": "solid"
         }
+      ],
+      "animation": [
+        {
+          "tileid": 126,
+          "duration": 300
+        },
+        {
+          "tileid": 142,
+          "duration": 300
+        },
+        {
+          "tileid": 86,
+          "duration": 300
+        },
+        {
+          "tileid": 110,
+          "duration": 300
+        }
       ]
     },
     {
@@ -370,6 +630,24 @@
           "name": "collision",
           "type": "string",
           "value": "solid"
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 143,
+          "duration": 300
+        },
+        {
+          "tileid": 87,
+          "duration": 300
+        },
+        {
+          "tileid": 111,
+          "duration": 300
+        },
+        {
+          "tileid": 127,
+          "duration": 300
         }
       ]
     }

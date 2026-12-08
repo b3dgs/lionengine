@@ -42,7 +42,7 @@ final class View
 {
     /** Layer of the ground. */
     static final int GROUND_LAYER = 1;
-    /** Layer of the things standing on the ground, the shimmer of the water and the shadows. */
+    /** Layer of the things standing on the ground, the water shimmering among them, and the shadows. */
     static final int THING_LAYER = 2;
     /** Layer of the bodies, the loot, the fighters and the props. */
     static final int ACTOR_LAYER = 3;
@@ -139,7 +139,7 @@ final class View
         level.getThings().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
         level.getTops().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
         final Realm realm = stage.getRealm();
-        scenery.renderGround(level, realm.getField(), stage.getClock());
+        scenery.renderGround(realm.getField());
         count = 0;
         final Query query = realm.getMonsterQuery();
         for (int i = 0; i < query.getCount(); i++)

@@ -48,6 +48,12 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * cell of a tree is closed to the paths; a barrel closes its cell only while it stands, which the {@link Field} of
  * each hunt knows.
  * </p>
+ *
+ * <p>
+ * The water tiles of the tileset are animated tiles, its shimmer (REQ-MAP-013, ADR-0268): {@link #update(double)}
+ * advances them with the step of the hunt, so they stand still while the game is paused. Half of the crests of the
+ * cliffs are the other half mirrored left to right (REQ-MAP-012).
+ * </p>
  */
 final class Level implements PathGrid
 {
@@ -226,6 +232,16 @@ final class Level implements PathGrid
         {
             passable[y * width + x] = false;
         }
+    }
+
+    /**
+     * Advances the animated tiles of the layers, the shimmer of the water, in game time.
+     *
+     * @param seconds The step, in seconds, zero or positive.
+     */
+    void update(double seconds)
+    {
+        layers.update(seconds);
     }
 
     /**

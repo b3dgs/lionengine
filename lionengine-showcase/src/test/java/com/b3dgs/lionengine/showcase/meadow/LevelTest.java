@@ -29,9 +29,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileOrientation;
+import com.b3dgs.lionengine.tilemap.Tileset;
 import com.b3dgs.lionengine.tilemap.TiledLevel;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -44,6 +48,10 @@ final class LevelTest
 {
     /** Step of the game, in seconds. */
     static final double STEP = 1.0 / 60.0;
+    /** Column of the foot of the hill, its 45-degree rise. */
+    static final int HILL = 27;
+    /** Row of the slopes of the hill, over the ground. */
+    static final int HILL_ROW = 2;
     /** Widest pit of the design, in tiles. */
     private static final int WIDEST_PIT = 4;
     /** Highest step up of the design, in tiles. */
@@ -205,6 +213,63 @@ final class LevelTest
         level.restore();
         assertEquals(Tiles.BONUS, map.get(16, 5));
         assertEquals(Tiles.BRICK, map.get(15, 5));
+    }
+
+    /**
+     * The hill before the first pit (ADR-0268): a 45-degree rise, a flat top of slopes of full height and a descent
+     * of one tile over two, the tiles of a rise placed mirrored, on dirt. Its slopes answer the slope query of the map,
+     * the mirrored ones with their heights swapped; a restored map keeps the orientations as designed.
+     */
+    @Test
+    void testHill()
+    {
+        final Level level = assets.getLevel();
+        final TileMap map = assets.getMap();
+        final Tileset tileset = map.getTileset();
+        final int[] tiles =
+        {
+            Tiles.HILL, Tiles.HILL_TOP, Tiles.HILL_TOP, Tiles.HILL_HIGH, Tiles.HILL_LOW
+        };
+        final double[] heights =
+        {
+            0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.5, 0.5, 0.0
+        };
+        final Slope[] slopes = new Slope[tiles.length + 1];
+        for (int i = 0; i < slopes.length; i++)
+        {
+            slopes[i] = new Slope();
+        }
+
+        final Box area = new Box(HILL + tiles.length / 2.0, HILL_ROW + 0.5, tiles.length, 1.0);
+        final int count = map.querySlopes(area, slopes);
+
+        assertEquals(tiles.length, count);
+        for (int i = 0; i < tiles.length; i++)
+        {
+            final int x = HILL + i;
+            assertEquals(tiles[i], map.get(x, HILL_ROW));
+            final int orientation = i < 3 ? TileOrientation.NONE : TileOrientation.FLIP_HORIZONTAL;
+            assertEquals(orientation, map.getOrientation(x, HILL_ROW));
+            assertEquals(Tiles.GROUND + 4, map.get(x, HILL_ROW - 1));
+            assertSame(TileCollision.SLOPE, tileset.getCollision(tiles[i]));
+            assertTrue(level.isSlope(x, HILL_ROW));
+            assertTrue(level.isGround(x, HILL_ROW));
+            assertFalse(level.isSolid(x, HILL_ROW));
+            assertEquals(x, slopes[i].getMinX());
+            assertEquals(heights[2 * i], slopes[i].getLeft());
+            assertEquals(heights[2 * i + 1], slopes[i].getRight());
+        }
+        assertEquals(HILL_ROW + 0.5, slopes[0].getSurfaceY(HILL + 0.5), 1.0E-12);
+        assertEquals(HILL_ROW + 0.75, slopes[3].getSurfaceY(HILL + 3.5), 1.0E-12);
+        assertEquals(0.5, tileset.getSlopeLeft(Tiles.HILL_HIGH));
+        assertEquals(0.5, tileset.getSlopeRight(Tiles.HILL_LOW));
+        assertFalse(level.isSlope(HILL - 1, HILL_ROW));
+        assertFalse(level.isSlope(-1, HILL_ROW));
+
+        map.set(HILL + 3, HILL_ROW, Tiles.HILL_HIGH);
+        level.restore();
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, map.getOrientation(HILL + 3, HILL_ROW));
+        assertEquals(TileOrientation.NONE, map.getOrientation(HILL, HILL_ROW));
     }
 
     /**

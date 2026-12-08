@@ -396,6 +396,40 @@ def ground_tile(dirt, open_left, open_right):
     return tile.image()
 
 
+def surface(left, right, x):
+    """The row of the surface of a hill tile at a column, from the top of the tile: a straight line from the height
+    left at its left side to the height right at its right side, fractions of the tile from its bottom."""
+    return round(CELL - (left + (right - left) * x / (CELL - 1)) * CELL)
+
+
+def hill_tile(left, right):
+    """A slope tile of a hill (ADR-0268): earth under a straight surface, grass along the surface throwing its shade
+    on the earth, as a ground tile is drawn. Drawn rising to the right: a hill descends by the same tile placed
+    mirrored left to right, which swaps its heights."""
+    tile = lit()
+    tops = [surface(left, right, x) for x in range(CELL)]
+    draw = tile.part(cast=0, closed=False)
+    draw.polygon([(0, tops[0]), (CELL - 1, tops[-1]), (CELL - 1, CELL - 1), (0, CELL - 1)], fill=DIRT)
+    tile.grain(37, 0.12, down=2, up=1)
+    rng = random.Random(5)
+    for band, lift in ((13, 0.0), (21, 1.7)):
+        tile.shift([(x, tops[x] + band + int(1.5 * math.sin(x * math.pi / 8 + lift))) for x in range(CELL)], -1)
+    for _ in range(3):
+        x = rng.randrange(3, 28)
+        y = rng.randrange(min(CELL - 3, tops[x] + 12), CELL - 2)
+        draw = tile.part(cast=1, depth=1.5)
+        draw.rectangle([x, y, x + 2, y + 1], fill=(160, 124, 92, 255))
+    draw = tile.part(cast=3, closed=False, depth=4)
+    draw.polygon([(0, tops[0]), (CELL - 1, tops[-1]), (CELL - 1, tops[-1] + 8), (0, tops[0] + 8)], fill=GRASS)
+    for x in range(0, CELL, 4):
+        tip, end = tops[min(x + 2, CELL - 1)] + 12, tops[min(x + 3, CELL - 1)] + 8
+        draw.polygon([(x, tops[x] + 8), (x + 2, tip), (x + 4, end)], fill=GRASS)
+    tile.shift([(x, tops[x]) for x in range(CELL)], 2)
+    tile.shift([(x, tops[x] + 1) for x in range(CELL)], 1)
+    tile.shift([(x, tops[x] + y) for y in (7, 8) for x in range(CELL)], -1)
+    return tile.image()
+
+
 def stone():
     """A grey stone block, bevelled, cracked and worn."""
     tile = lit()
@@ -589,8 +623,10 @@ def crate():
 
 
 def tiles():
-    """The tileset: 8 by 3 cells (see Tiles.java)."""
-    image = sheet(8, 3)
+    """The tileset: 8 by 4 cells (see Tiles.java); the last row holds the tiles of the hills, slopes rising to the
+    right (ADR-0268): 45 degrees, the low and the high half of a rise of one tile over two, and the flat top of a
+    hill, drawn as the ground."""
+    image = sheet(8, 4)
     for index in range(8):
         paste(image, index, ground_tile(index >= 4, index & 1, index & 2), 8)
     paste(image, 8, stone(), 8)
@@ -607,6 +643,10 @@ def tiles():
     paste(image, 20, sign(), 8)
     paste(image, 21, plank(True, True), 8)
     paste(image, 22, crate(), 8)
+    paste(image, 24, hill_tile(0.0, 1.0), 8)
+    paste(image, 25, hill_tile(0.0, 0.5), 8)
+    paste(image, 26, hill_tile(0.5, 1.0), 8)
+    paste(image, 27, ground_tile(False, False, False), 8)
     return image
 
 

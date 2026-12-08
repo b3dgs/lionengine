@@ -163,7 +163,7 @@ final class Stage
     }
 
     /**
-     * Advances the hunt by one step.
+     * Advances the hunt by one step, and the shimmer of the water of its level with it.
      *
      * @param seconds The step, in seconds.
      */
@@ -172,6 +172,7 @@ final class Stage
         battle.getSplashes().clear();
         phaseTime += seconds;
         clock += seconds;
+        level.update(seconds);
         noticeTime = Math.max(0.0, noticeTime - seconds);
         if (phase == Phase.READY && phaseTime >= Tuning.READY_TIME)
         {

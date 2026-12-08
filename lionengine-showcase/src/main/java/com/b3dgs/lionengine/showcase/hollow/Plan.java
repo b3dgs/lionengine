@@ -24,6 +24,7 @@ import java.util.Map;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.tilemap.Tileset;
@@ -600,8 +601,7 @@ final class Plan
     private void rise(int cell)
     {
         final boolean south = cell >= width && !mountain[cell - width];
-        final int crest = (cell / width + cell % width) % 2 == 0 ? Tiles.CLIFF_TOP : Tiles.CLIFF_TOP_2;
-        things[cell] = south ? Tiles.CLIFF : crest;
+        things[cell] = south ? Tiles.CLIFF : Tiles.CLIFF_TOP;
         tops[cell] = NONE;
         props[cell] = null;
         if (cell + width < mountain.length && !mountain[cell + width])
@@ -797,8 +797,9 @@ final class Plan
             {
                 final int cell = y * width + x;
                 maps.get(0).set(x, y, ground(x, y));
-                set(maps.get(1), x, y, things[cell]);
-                set(maps.get(2), x, y, tops[cell]);
+                final boolean mirrored = things[cell] == Tiles.CLIFF_TOP && (x + y) % 2 != 0;
+                set(maps.get(1), x, y, things[cell], mirrored ? TileOrientation.FLIP_HORIZONTAL : TileOrientation.NONE);
+                set(maps.get(2), x, y, tops[cell], TileOrientation.NONE);
                 if (props[cell] != null)
                 {
                     all.add(point(Level.TYPE_PROP, props[cell].getLabel(), x, y));
@@ -815,8 +816,9 @@ final class Plan
      * @param x The column.
      * @param y The row.
      * @param tile The tile, or none.
+     * @param orientation The orientation of the tile ({@link TileOrientation}).
      */
-    private static void set(TileMap map, int x, int y, int tile)
+    private static void set(TileMap map, int x, int y, int tile, int orientation)
     {
         if (tile == NONE)
         {
@@ -824,7 +826,7 @@ final class Plan
         }
         else
         {
-            map.set(x, y, tile);
+            map.set(x, y, tile, orientation);
         }
     }
 }

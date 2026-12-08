@@ -18,14 +18,14 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
-import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Draws what stands on the ground of the hollow beside its tiles: the shimmer of the water, the shadows, the trees,
- * the barrels and the fires (ADR-0188).
+ * Draws what stands on the ground of the hollow beside its tiles: the shadows, the trees, the barrels and the fires
+ * (ADR-0188). The water shimmers by itself: its tiles are animated tiles of the tileset, advanced with the level in
+ * game time ({@link Level#update(double)}, ADR-0268).
  *
  * <p>
- * The shimmer, the shadows and what is left of a broken barrel lie on the ground, under whoever walks there. A tree, a
+ * The shadows and what is left of a broken barrel lie on the ground, under whoever walks there. A tree, a
  * barrel or a fire stands: {@link View} draws it among the fighters, from the farthest to the nearest, so that the
  * soldier walks behind the leaves of a tree and in front of its trunk. A tree in leaf the soldier stands behind is
  * drawn half clear, so that the player still sees it.
@@ -39,8 +39,6 @@ final class Scenery
     static final int SHADOW_MIDDLE = 1;
     /** Cell of the small shadow, of an item or an arrow. */
     static final int SHADOW_SMALL = 2;
-    /** Animation of the shimmer of the water. */
-    private static final String SHIMMER = "shimmer";
     /** Animation of a fire. */
     private static final String BURN = "burn";
     /** Cell of a standing barrel. */
@@ -59,8 +57,6 @@ final class Scenery
     private static final float CLEAR = 0.5F;
     /** Opacity of a shadow. */
     private static final float SHADE = 0.7F;
-    /** Middle of a cell, from its corner, in meters. */
-    private static final double MIDDLE = 0.5;
     /** Multiplier of the column in the pick of what a cell shows. */
     private static final int MIX_X = 7;
     /** Multiplier of the row in the pick of what a cell shows. */
@@ -84,16 +80,12 @@ final class Scenery
     }
 
     /**
-     * Draws what lies on the ground: the shimmer of the water in the frame, then the shadow of every standing prop
-     * and what is left of the broken barrels.
+     * Draws what lies on the ground: the shadow of every standing prop and what is left of the broken barrels.
      *
-     * @param level The level.
      * @param field The ground of the hunt.
-     * @param clock The time the rules ran, in seconds.
      */
-    void renderGround(Level level, Field field, double clock)
+    void renderGround(Field field)
     {
-        renderWater(level.getThings(), clock);
         final SpriteSheet shadows = assets.getShadows();
         final SpriteSheet props = assets.getProps();
         for (int i = 0; i < field.getCount(); i++)
@@ -111,35 +103,6 @@ final class Scenery
                 {
                     final int cell = kind == PropKind.BARREL ? SHADOW_MIDDLE : SHADOW_WIDE;
                     brush.drawCentered(shadows, cell, x, y).alpha(SHADE).layer(View.THING_LAYER);
-                }
-            }
-        }
-    }
-
-    /**
-     * Draws the shimmer over the water cells of the frame, each a moment after its neighbor.
-     *
-     * @param things The layer of the things, which holds the water.
-     * @param clock The time the rules ran, in seconds.
-     */
-    private void renderWater(TileMap things, double clock)
-    {
-        final SpriteSheet sheet = assets.getRipples();
-        final Animation shimmer = sheet.getAnimation(SHIMMER);
-        final double period = shimmer.getFrameDuration(0);
-        final double scale = brush.getScale();
-        final int firstX = Math.max(0, (int) Math.floor(brush.getPixelX() / scale));
-        final int firstY = Math.max(0, (int) Math.floor(brush.getPixelY() / scale));
-        final int lastX = Math.min(things.getWidth() - 1, firstX + (int) Math.ceil(Game.WIDTH / scale));
-        final int lastY = Math.min(things.getHeight() - 1, firstY + (int) Math.ceil(Game.HEIGHT / scale));
-        for (int y = firstY; y <= lastY; y++)
-        {
-            for (int x = firstX; x <= lastX; x++)
-            {
-                if (!things.isEmpty(x, y) && Tiles.isWater(things.get(x, y)))
-                {
-                    final int cell = Brush.frame(shimmer, clock + (x * MIX_X + y * MIX_Y) * period);
-                    brush.drawCentered(sheet, cell, x + MIDDLE, y + MIDDLE).layer(View.THING_LAYER);
                 }
             }
         }

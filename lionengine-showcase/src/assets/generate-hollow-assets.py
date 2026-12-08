@@ -1104,16 +1104,46 @@ DIRT_TILES = 8
 ASH_TILES = 24
 TRUNK, DEAD_TRUNK, ROCK_TILE, STONES, BUSH, STUMP, GRAVE, CROSS = 40, 41, 42, 43, 44, 45, 46, 47
 WALL, WALL_LOW, PILLAR, FENCE, FENCE_BROKEN, RUBBLE, BONES, WELL = 48, 49, 50, 51, 52, 53, 54, 55
-BARREL, CART, SCARECROW, PUMPKIN, CAMPFIRE, CLIFF, CLIFF_TOP, CLIFF_TOP_2 = 56, 57, 58, 59, 60, 61, 62, 63
+BARREL, CART, SCARECROW, PUMPKIN, CAMPFIRE, CLIFF, CLIFF_TOP = 56, 57, 58, 59, 60, 61, 62
+# Tile 63 stays empty: the other crest of a cliff is CLIFF_TOP mirrored left to right (FLIP_HORIZONTAL, ADR-0268).
 CANOPY, DEAD_CANOPY, PEAK, WALL_TOP, WALL_TOP_EDGE, SCARECROW_TOP, BEAM = 64, 65, 66, 67, 68, 69, 70
 WATER_TILES = 72
-TILE_COUNT = 96
+# The later frames of the shimmer of the water (ADR-0268): frame k (1 to 3) of the water tile WATER_TILES + mask is
+# the tile WATER_FRAMES + (k - 1) * 16 + mask, its first frame the water tile itself.
+WATER_FRAMES = 96
+SHIMMER_FRAMES, SHIMMER_MILLIS = 4, 300
+TILE_COUNT = 144
+# Tiled's flag of a cell mirrored left to right, in the bits of a global tile id above the tile (ADR-0231).
+FLIP_HORIZONTAL = 1 << 31
+TILE_BITS = (1 << 28) - 1
 SOLID = (TRUNK, DEAD_TRUNK, ROCK_TILE, STONES, BUSH, STUMP, GRAVE, CROSS, WALL, WALL_LOW, PILLAR, FENCE, WELL, BARREL,
-         CART, SCARECROW, CLIFF, CLIFF_TOP, CLIFF_TOP_2, WALL_TOP) + tuple(range(WATER_TILES, WATER_TILES + 16))
+         CART, SCARECROW, CLIFF, CLIFF_TOP, WALL_TOP) + tuple(range(WATER_TILES, WATER_TILES + 16))
+
+
+def water_frame(mask, frame):
+    """The tile of a frame of the shimmer of the water tile of a mask: the water tile itself for the first frame, the
+    rows after the tiles placed in the level for the others."""
+    return WATER_TILES + mask if frame == 0 else WATER_FRAMES + (frame - 1) * 16 + mask
+
+
+def shimmering(water, glints, frame):
+    """A frame of the shimmer of a water tile: the glints of the frame drawn over it, as the shimmer was drawn over
+    each water cell before the tiles were animated."""
+    image = water.copy()
+    image.alpha_composite(glints.crop((frame * TILE, 0, (frame + 1) * TILE, TILE)))
+    return image
+
+
+def shimmer_animation(mask):
+    """The Tiled animation of the water tile of a mask: its four frames, from the frame given by the mask, so that
+    the banks of a lake do not all shimmer together."""
+    start = mask % SHIMMER_FRAMES
+    return [{"tileid": water_frame(mask, (start + step) % SHIMMER_FRAMES), "duration": SHIMMER_MILLIS}
+            for step in range(SHIMMER_FRAMES)]
 
 
 def tiles():
-    """The tileset: 8 columns by 12 rows of 32 by 32 tiles."""
+    """The tileset: 8 columns by 18 rows of 32 by 32 tiles, the last six rows the later frames of the water."""
     image = sheet(TILE_COLUMNS, TILE_COUNT // TILE_COLUMNS, TILE)
     drawn = {PLANKS: planks_tile(), FURROWS: furrows_tile(), COBBLE: cobble_tile(),
              TRUNK: trunk_tile(False), DEAD_TRUNK: trunk_tile(True), ROCK_TILE: rock_tile(0), STONES: rock_tile(1),
@@ -1122,16 +1152,19 @@ def tiles():
              FENCE: fence_tile(False), FENCE_BROKEN: fence_tile(True), RUBBLE: rubble_tile(), BONES: bones_tile(),
              WELL: well_tile(), BARREL: barrel_tile(), CART: cart_tile(), SCARECROW: scarecrow_tile(False),
              PUMPKIN: pumpkin_tile(), CAMPFIRE: campfire_tile(), CLIFF: cliff_tile(True),
-             CLIFF_TOP: cliff_tile(False), CLIFF_TOP_2: cliff_tile(False).transpose(Image.FLIP_LEFT_RIGHT),
+             CLIFF_TOP: cliff_tile(False),
              CANOPY: canopy_tile(False), DEAD_CANOPY: canopy_tile(True), PEAK: peak_tile(),
              WALL_TOP: wall_top_tile(True), WALL_TOP_EDGE: wall_top_tile(False),
              SCARECROW_TOP: scarecrow_tile(True), BEAM: beam_tile()}
     for variant in range(4):
         drawn[GRASS_TILES + variant] = grass_tile(variant)
+    glints = ripples()
     for mask in range(16):
         drawn[DIRT_TILES + mask] = edged(dirt_tile(mask), mask, 100 + mask)
         drawn[ASH_TILES + mask] = edged(ash_tile(mask), mask, 200 + mask)
-        drawn[WATER_TILES + mask] = water_tile(mask)
+        water = water_tile(mask)
+        for frame in range(SHIMMER_FRAMES):
+            drawn[water_frame(mask, frame)] = shimmering(water, glints, frame)
     for index, tile in drawn.items():
         paste(image, index, tile, TILE_COLUMNS)
     return image
@@ -2068,8 +2101,8 @@ def shadows():
 
 
 def ripples():
-    """The shimmer of the water, four frames of 32 by 32 drawn over each water tile: short glints that drift, each
-    with a spark at its head and a dim wake under it."""
+    """The shimmer of the water, four frames of 32 by 32 drawn into the frames of each water tile: short glints that
+    drift, each with a spark at its head and a dim wake under it."""
     image = canvas(4 * TILE, TILE)
     draw = ImageDraw.Draw(image)
     glints = ((9, 10, 5), (17, 15, 4), (11, 21, 6), (19, 24, 3))
@@ -2109,9 +2142,7 @@ def prop_sheets():
             "fire.json": definition("A fire burning on charred beams.", "fire.png", FIRE_WIDTH, FIRE_HEIGHT,
                                     (FIRE_WIDTH // 2, FIRE_FOOT), {"burn": looped(4, 0.11)}),
             "shadows.json": definition("Shadows on the ground: wide, medium, small.", "shadows.png", SHADOW_WIDTH,
-                                       SHADOW_HEIGHT, (SHADOW_WIDTH // 2, SHADOW_HEIGHT // 2)),
-            "ripples.json": definition("The shimmer drawn over each water tile.", "ripples.png", TILE, TILE, None,
-                                       {"shimmer": looped(4, 0.3)})}
+                                       SHADOW_HEIGHT, (SHADOW_WIDTH // 2, SHADOW_HEIGHT // 2))}
 
 
 # --- Effects, items and display ---------------------------------------------------------------------------------------
@@ -3389,7 +3420,7 @@ def raise_walls(level):
         for column in range(MAP_WIDTH):
             if level.mountain[row][column]:
                 south = row + 1 < MAP_HEIGHT and not level.mountain[row + 1][column]
-                level.things[row][column] = CLIFF if south else (CLIFF_TOP, CLIFF_TOP_2)[(row + column) % 2]
+                level.things[row][column] = CLIFF if south else CLIFF_TOP | (0, FLIP_HORIZONTAL)[(row + column) % 2]
                 level.tops[row][column] = -1
                 level.props.pop((column, row), None)
             elif row + 1 < MAP_HEIGHT and level.mountain[row + 1][column]:
@@ -3398,7 +3429,12 @@ def raise_walls(level):
 
 def blocked(level, column, row):
     """Tells whether a cell stops the walkers: a solid thing, or a prop that stands."""
-    return level.things[row][column] in SOLID or level.props.get((column, row)) in STANDING
+    return placed(level.things[row][column]) in SOLID or level.props.get((column, row)) in STANDING
+
+
+def placed(cell):
+    """The tile of a cell without its flip flag, or -1 for none."""
+    return cell & TILE_BITS if cell >= 0 else cell
 
 
 def reach(level):
@@ -3471,7 +3507,7 @@ def point(identifier, kind, column, row, value=None):
 
 def tile_layer(identifier, name, cells):
     """A tile layer of the map."""
-    data = [tile + 1 for row in cells for tile in row]
+    data = [(tile & TILE_BITS) + 1 | tile & FLIP_HORIZONTAL if tile >= 0 else 0 for row in cells for tile in row]
     return {"id": identifier, "name": name, "type": "tilelayer", "x": 0, "y": 0, "width": MAP_WIDTH,
             "height": MAP_HEIGHT, "opacity": 1, "visible": True, "data": data}
 
@@ -3496,9 +3532,13 @@ def level_map(level):
 
 
 def level_tileset():
-    """The Tiled tileset: the tiles that stop the walkers are solid."""
-    solid = [{"id": tile, "properties": [{"name": "collision", "type": "string", "value": "solid"}]}
-             for tile in sorted(SOLID)]
+    """The Tiled tileset: the tiles that stop the walkers are solid; each water tile shimmers in four frames of
+    0.3 s (ADR-0268)."""
+    entries = {tile: {"id": tile, "properties": [{"name": "collision", "type": "string", "value": "solid"}]}
+               for tile in SOLID}
+    for mask in range(16):
+        entries[WATER_TILES + mask]["animation"] = shimmer_animation(mask)
+    solid = [entries[tile] for tile in sorted(entries)]
     return {"type": "tileset", "version": "1.10", "tiledversion": "1.11.0", "name": "hollow",
             "image": "../images/tiles.png", "imagewidth": TILE_COLUMNS * TILE,
             "imageheight": TILE_COUNT // TILE_COLUMNS * TILE, "tilewidth": TILE, "tileheight": TILE,
@@ -3511,11 +3551,13 @@ def level_picture(level, tileset):
     for cells in (level.ground, level.things, level.tops):
         for row in range(MAP_HEIGHT):
             for column in range(MAP_WIDTH):
-                tile = cells[row][column]
+                tile = placed(cells[row][column])
                 if tile >= 0:
                     left, top = tile % TILE_COLUMNS * TILE, tile // TILE_COLUMNS * TILE
-                    image.alpha_composite(tileset.crop((left, top, left + TILE, top + TILE)),
-                                          (column * TILE, row * TILE))
+                    drawn = tileset.crop((left, top, left + TILE, top + TILE))
+                    if cells[row][column] & FLIP_HORIZONTAL:
+                        drawn = drawn.transpose(Image.FLIP_LEFT_RIGHT)
+                    image.alpha_composite(drawn, (column * TILE, row * TILE))
     pictures = {TREE: (tree(0, False), TREE_FOOT), DEAD_TREE: (tree(0, True), TREE_FOOT),
                 BARREL_PROP: (barrel(False), 26), FIRE_PROP: (fire(0), FIRE_FOOT)}
     for (column, row), kind in sorted(level.props.items(), key=lambda entry: (entry[0][1], entry[0][0])):
@@ -3547,8 +3589,8 @@ def catalog():
     return {"format": "lionengine.items", "version": 1,
             "comment": "Items of Grim Hollow: damage is dealt by a blow or a shot, effort is the endurance a swing "
                        "costs, swing is its duration in seconds, reload is the rest after a shot in seconds, ammo "
-                       "is the item a bow or a crossbow shoots, armor weakens the blows taken, heal and vigor are "
-                       "given back by a flask.",
+                       "is the id of the item a bow or a crossbow shoots, armor weakens the blows taken, heal and "
+                       "vigor are given back by a flask.",
             "qualities": [{"id": "common", "name": "COMMON", "color": hexa(BONE)},
                           {"id": "fine", "name": "FINE", "color": "#78AAFF"},
                           {"id": "rare", "name": "RARE", "color": hexa(GOLD)}],
@@ -3589,10 +3631,10 @@ def catalog():
                 item(GREAT_AXE, "Great axe", "weapon", 2, 3, "rare", {"damage": 42, "effort": 26, "swing": 0.58},
                      "Slow as a falling tree, and as final."),
                 item(SHORT_BOW, "Short bow", "weapon", 1, 3, "fine",
-                     {"damage": 13, "effort": 6, "swing": 0.24, "reload": 0.2, "ammo": "ARROW"},
+                     {"damage": 13, "effort": 6, "swing": 0.24, "reload": 0.2, "ammo": ARROW},
                      "Quick to draw. It stings from afar."),
                 item(CROSSBOW, "Crossbow", "weapon", 2, 2, "rare",
-                     {"damage": 34, "effort": 9, "swing": 0.2, "reload": 1.2, "ammo": "BOLT"},
+                     {"damage": 34, "effort": 9, "swing": 0.2, "reload": 1.2, "ammo": BOLT},
                      "Long to span. Its bolt goes through mail."),
                 item(ARROW, "Arrow", "ammo", 1, 1, "common", None, "Ash shafts, grey goose feathers.", 40),
                 item(BOLT, "Bolt", "ammo", 1, 1, "common", None, "Short, thick and square-headed.", 30)]}
@@ -3634,9 +3676,10 @@ def write_json(folder, name, value):
         out.write("\n")
 
 
-def provenance(folder, comment, music=False, lit=False):
+def provenance(folder, comment, music=False, lit=False, date=None):
     """Writes the provenance record of a folder. lit: its files hold pictures lit by shading.py, or the shades of
-    such pictures (the templates of the sheet definitions), last drawn at the date of the lit art."""
+    such pictures (the templates of the sheet definitions), last drawn at the date of the lit art. date: the date of
+    the last change of the files of the folder, when later than that."""
     tool = "Python 3 with Pillow 13.0.0"
     if music:
         tool += ", and ffmpeg 6.1.1 with libvorbis for music.ogg"
@@ -3649,7 +3692,7 @@ def provenance(folder, comment, music=False, lit=False):
         "tool": tool + ", deterministic (fixed seeds)",
         "model": "none: drawn, laid out and synthesized by the script, no generative image or audio model, no "
                  "third-party material; the script itself was written with an AI coding agent",
-        "date": "2026-12-06" if lit else "2026-12-05",
+        "date": date or ("2026-12-06" if lit else "2026-12-05"),
         "comment": comment + " Run the script again to regenerate everything."})
 
 
@@ -3898,7 +3941,6 @@ def main():
     props().save(os.path.join(IMAGES, "props.png"))
     fires().save(os.path.join(IMAGES, "fire.png"))
     shadows().save(os.path.join(IMAGES, "shadows.png"))
-    ripples().save(os.path.join(IMAGES, "ripples.png"))
     effects().save(os.path.join(IMAGES, "effects.png"))
     item_images = item_icons()
     loot(item_images).save(os.path.join(IMAGES, "loot.png"))
@@ -3907,12 +3949,13 @@ def main():
     title().save(os.path.join(IMAGES, "title.png"))
     backdrop().convert("RGB").save(os.path.join(IMAGES, "backdrop.png"))
     canvas(4, color=WHITE).save(os.path.join(IMAGES, "white.png"))
-    provenance(IMAGES, "Images of the Grim Hollow showcase game (ADR-0183, ADR-0188): tiles, the soldier and what it "
-                       "wears (one sheet per item, laid out as the soldier), skeleton, goblin, troll, trees, barrel, "
-                       "fire, shadows, water shimmer, effects, items on the ground, display icons, title, menu "
-                       "picture and font, drawn part by part and lit from the top left, each part dropping its "
-                       "shadow. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline.",
-               lit=True)
+    provenance(IMAGES, "Images of the Grim Hollow showcase game (ADR-0183, ADR-0188): tiles (each water tile in the "
+                       "four frames of its shimmer, ADR-0268), the soldier and what it wears (one sheet per item, "
+                       "laid out as the soldier), skeleton, goblin, troll, trees, barrel, fire, shadows, effects, "
+                       "items on the ground, display icons, title, menu picture and font, drawn part by part and lit "
+                       "from the top left, each part dropping its shadow. The font reuses the 5 by 7 glyphs of the "
+                       "Neon Rally script with a dark outline.",
+               lit=True, date="2026-12-08")
 
     write_json(SHEETS, "soldier.json", character_sheet(
         SOLDIER, "The soldier, bare: 10 columns by 4 rows of 48 by 48 pixels; rows face down, right and up. The "
@@ -3945,8 +3988,9 @@ def main():
     provenance(LEVELS, "The level of the Grim Hollow showcase game (ADR-0182, ADR-0183, ADR-0188): a hollow of 80 by "
                        "60 tiles ringed by mountains, in three tile layers (ground, things, tops) and one object "
                        "layer (start, monsters, lairs, and the props: trees, barrels and fires), openable in Tiled "
-                       "1.10 and later; the script checks that every monster and lair can be reached from the "
-                       "start.")
+                       "1.10 and later; the water tiles of its tileset are animated and half of the crests of the "
+                       "cliffs are placed mirrored by the flip flag of Tiled (ADR-0268); the script checks that "
+                       "every monster and lair can be reached from the start.", date="2026-12-08")
     if "--picture" in sys.argv:
         level_picture(level, tileset).save(sys.argv[sys.argv.index("--picture") + 1])
 

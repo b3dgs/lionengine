@@ -35,8 +35,8 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
 
 /**
  * The level as designed in Tiled: the tile map of {@code levels/meadow.tmj} with its tileset {@code meadow.tsj} (the
- * collision of each tile: ground, stone and blocks {@code solid}, planks {@code one-way}, decorations empty), and the
- * objects of its object layer (ADR-0136).
+ * collision of each tile: ground, stone and blocks {@code solid}, planks {@code one-way}, the tiles of the hills
+ * {@code slope} with their heights, decorations empty), and the objects of its object layer (ADR-0136, ADR-0268).
  *
  * <p>
  * Objects, by type: {@code start} (a point, where the fox stands), {@code den} (the rectangle of the goal),
@@ -47,7 +47,8 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * {@code body} (a point, the center of a rigid body, REQ-DYN-005, ADR-0266), its property {@code definition} naming
  * its object definition file {@code levels/<definition>.json} ({@code lionengine.object}, the parameters of
  * {@code lionengine:rigid-body}), read once with the level. The map is changed during a life by the blocks hit;
- * {@link #restore()} puts the cells back as designed for the next life. One tile is one meter; outside the map
+ * {@link #restore()} puts the cells back as designed for the next life, each with its orientation (the descent of a
+ * hill is its rise mirrored, REQ-MAP-012). One tile is one meter; outside the map
  * nothing is solid, so the fox falls into the pits under the bottom row.
  * </p>
  */
@@ -101,6 +102,8 @@ final class Level
     private final int height;
     /** The cells as designed, row by row from the bottom. */
     private final int[] cells;
+    /** The orientations of the cells as designed, row by row from the bottom. */
+    private final int[] orientations;
     /** The coins, by cell. */
     private final boolean[] coins;
     /** The heart blocks, by cell. */
@@ -144,6 +147,7 @@ final class Level
         width = map.getWidth();
         height = map.getHeight();
         cells = new int[width * height];
+        orientations = new int[cells.length];
         coins = new boolean[cells.length];
         hearts = new boolean[cells.length];
         for (int y = 0; y < height; y++)
@@ -151,6 +155,7 @@ final class Level
             for (int x = 0; x < width; x++)
             {
                 cells[y * width + x] = map.get(x, y);
+                orientations[y * width + x] = map.getOrientation(x, y);
             }
         }
         start = single(level.getObjects(TYPE_START), TYPE_START);
@@ -228,7 +233,7 @@ final class Level
     }
 
     /**
-     * Puts the cells of the map back as designed.
+     * Puts the cells of the map back as designed, with their orientations.
      */
     void restore()
     {
@@ -243,7 +248,7 @@ final class Level
                 }
                 else
                 {
-                    map.set(x, y, tile);
+                    map.set(x, y, tile, orientations[y * width + x]);
                 }
             }
         }
@@ -304,15 +309,27 @@ final class Level
     }
 
     /**
-     * Tells whether a cell holds a walker as designed: solid, or a plank.
+     * Tells whether a cell holds a walker as designed: solid, a plank, or the slope of a hill.
      *
      * @param x The column, any value.
      * @param y The row from the bottom, any value.
-     * @return {@code true} if its tile is {@code solid} or {@code one-way}.
+     * @return {@code true} if its tile is {@code solid}, {@code one-way} or {@code slope}.
      */
     boolean isGround(int x, int y)
     {
         return getCollision(x, y) != TileCollision.EMPTY;
+    }
+
+    /**
+     * Tells whether a cell is the slope of a hill as designed.
+     *
+     * @param x The column, any value.
+     * @param y The row from the bottom, any value.
+     * @return {@code true} if its tile is {@code slope}; {@code false} outside the level.
+     */
+    boolean isSlope(int x, int y)
+    {
+        return getCollision(x, y) == TileCollision.SLOPE;
     }
 
     /**

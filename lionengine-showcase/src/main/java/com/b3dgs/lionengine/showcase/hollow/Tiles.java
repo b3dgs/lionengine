@@ -60,10 +60,11 @@ final class Tiles
     static final int CAMPFIRE = 60;
     /** The face of a cliff. */
     static final int CLIFF = 61;
-    /** The top of a cliff. */
+    /**
+     * The top of a cliff; placed mirrored left to right (the orientation {@code FLIP_HORIZONTAL}) on every other cell,
+     * the tile after it left empty (ADR-0268).
+     */
     static final int CLIFF_TOP = 62;
-    /** The top of a cliff, mirrored. */
-    static final int CLIFF_TOP_2 = 63;
     /** A peak, drawn over the walkers behind a cliff. */
     static final int PEAK = 66;
     /** The top of a wall. */
@@ -72,7 +73,10 @@ final class Tiles
     static final int WALL_TOP_EDGE = 68;
     /** A fallen beam, drawn over the walkers. */
     static final int BEAM = 70;
-    /** First of the water tiles: the mask of its sides where the bank lies is added. */
+    /**
+     * First of the water tiles: the mask of its sides where the bank lies is added. Each shimmers: an animated tile of
+     * four frames of 0.3 s, its first frame itself, the others in the last six rows of the tileset (ADR-0268).
+     */
     static final int WATER = 72;
     /** Count of masks of a tile that joins its neighbors. */
     static final int MASKS = 16;
@@ -106,7 +110,7 @@ final class Tiles
     static boolean isTall(int tile)
     {
         final boolean wall = tile == WALL || tile == WALL_TOP || tile == PILLAR;
-        final boolean cliff = tile >= CLIFF && tile <= CLIFF_TOP_2;
+        final boolean cliff = tile == CLIFF || tile == CLIFF_TOP;
         return wall || cliff || tile == ROCK;
     }
 
