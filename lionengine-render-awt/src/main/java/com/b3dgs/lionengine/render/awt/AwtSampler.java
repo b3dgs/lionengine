@@ -116,8 +116,8 @@ final class AwtSampler
         sourceY = command.getSourceY();
         left = Math.max(sourceX, 0) - (double) sourceX;
         top = Math.max(sourceY, 0) - (double) sourceY;
-        right = Math.min(sourceX + command.getSourceWidth(), textureWidth) - (double) sourceX;
-        bottom = Math.min(sourceY + command.getSourceHeight(), textureHeight) - (double) sourceY;
+        right = Math.min((long) sourceX + command.getSourceWidth(), textureWidth) - (double) sourceX;
+        bottom = Math.min((long) sourceY + command.getSourceHeight(), textureHeight) - (double) sourceY;
         final boolean inside = left < right && top < bottom;
         if (Double.compare(determinant, 0.0) == 0 || !inside)
         {
@@ -130,8 +130,8 @@ final class AwtSampler
         bounds();
         startX = Math.max(startX, Math.max(command.getViewportX(), 0));
         startY = Math.max(startY, Math.max(command.getViewportY(), 0));
-        endX = Math.min(endX, Math.min(command.getViewportX() + command.getViewportWidth(), frameWidth));
-        endY = Math.min(endY, Math.min(command.getViewportY() + command.getViewportHeight(), frameHeight));
+        endX = (int) Math.min(endX, Math.min((long) command.getViewportX() + command.getViewportWidth(), frameWidth));
+        endY = (int) Math.min(endY, Math.min((long) command.getViewportY() + command.getViewportHeight(), frameHeight));
         return startX < endX && startY < endY;
     }
 
@@ -182,6 +182,34 @@ final class AwtSampler
             texelY = Math.min(sourceY + (int) Math.floor(v), sourceY + (int) bottom - 1);
         }
         return inside;
+    }
+
+    /**
+     * Maps the center of the pixels of a column to the source rectangle of the entry prepared, which is not rotated:
+     * the texel column is then the same on every row, and the one {@link #locate(int, int)} gives.
+     *
+     * @param i The column of the pixels.
+     * @return The column of their texel in the texture, {@code -1} if their center falls outside the source rectangle
+     *         inside its texture.
+     */
+    int column(int i)
+    {
+        final double u = inverseXX * (i + HALF - matrix[M02]);
+        return u >= left && u < right ? Math.min(sourceX + (int) Math.floor(u), sourceX + (int) right - 1) : -1;
+    }
+
+    /**
+     * Maps the center of the pixels of a row to the source rectangle of the entry prepared, which is not rotated: the
+     * texel row is then the same on every column, and the one {@link #locate(int, int)} gives.
+     *
+     * @param j The row of the pixels.
+     * @return The row of their texel in the texture, {@code -1} if their center falls outside the source rectangle
+     *         inside its texture.
+     */
+    int row(int j)
+    {
+        final double v = inverseYY * (j + HALF - matrix[M12]);
+        return v >= top && v < bottom ? Math.min(sourceY + (int) Math.floor(v), sourceY + (int) bottom - 1) : -1;
     }
 
     /**

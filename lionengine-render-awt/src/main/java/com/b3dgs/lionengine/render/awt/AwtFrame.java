@@ -40,9 +40,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * drawn over the frame with the source-over composite of its opacity; the composites of the last
  * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
  * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. An entry with a raster that
- * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245). The stages of the
- * buffer run
- * between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
+ * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245), and so is a
+ * {@link BlendMode#NORMAL} entry that is scaled, mirrored or flipped and not rotated, by {@link AwtScaled}, with the
+ * pixels and the colors of Java2D (ADR-0253, REQ-DEPTH-005); {@link AwtEntryLoops} chooses. The stages of the buffer
+ * run between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
  * after it with the same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
  * </p>
  *
@@ -53,7 +54,8 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * image of {@link AwtBlend} at the first one), and once per frame for the clip; the command buffer never allocates.
  * Java2D itself allocates about 96 bytes per drawn entry until the JIT compiler has compiled its drawing code, then
  * nothing measurable on OpenJDK 25 for an unrotated, unscaled entry of any blend mode ({@code AwtFrameAllocationTest});
- * a rotated or scaled entry allocates more inside Java2D. Runtime thread only.
+ * a rotated entry, and a scaled one of another blend mode than {@link BlendMode#NORMAL}, allocate more inside Java2D,
+ * about 350 bytes each. The scaled entries drawn by {@link AwtScaled} allocate nothing. Runtime thread only.
  * </p>
  */
 final class AwtFrame
@@ -96,8 +98,8 @@ final class AwtFrame
     private final AwtBlend blend;
     /** Stages run between the entries of two layers. */
     private final AwtEffects effects;
-    /** Drawing of the entries with a raster. */
-    private final AwtRaster raster;
+    /** Entries drawn by a loop over the pixels of the frame: those with a raster and the scaled ones. */
+    private final AwtEntryLoops loops;
     /** Opacities of {@link #composites}. */
     private final float[] opacities = new float[MAX_COMPOSITES];
     /** Composite of each opacity of {@link #opacities}, the first {@link #composited} entries. */
@@ -134,7 +136,7 @@ final class AwtFrame
         this.height = height;
         blend = new AwtBlend(width, height);
         effects = new AwtEffects(filters, width, height);
-        raster = new AwtRaster(width, height);
+        loops = new AwtEntryLoops(width, height);
         image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
@@ -170,13 +172,13 @@ final class AwtFrame
             }
             else if (texture != null)
             {
-                if (command.getIndexMap() == CommandBuffer.NO_RASTER)
+                if (loops.takes(command))
                 {
-                    drawEntry(texture);
+                    drawLooped(texture, textures);
                 }
                 else
                 {
-                    drawRastered(texture, textures);
+                    drawEntry(texture);
                 }
                 effects.drawNormals(command, transform, textures);
                 drawn++;
@@ -196,20 +198,31 @@ final class AwtFrame
     }
 
     /**
-     * Draws the entry read, which names a raster: by its raster when it applies, otherwise by Java2D as an entry
-     * without raster.
+     * Leaves the scaled entries to Java2D, which drew them before {@link AwtScaled}, or gives them back to the loop:
+     * for the tests and the benchmark that compare the two drawings.
+     *
+     * @param loop {@code true} to draw them by the loop, the default; {@code false} by Java2D.
+     */
+    void setScaledLoop(boolean loop)
+    {
+        loops.setScaledLoop(loop);
+    }
+
+    /**
+     * Draws the entry read, which a loop may draw: by its raster when it applies or by the loop of the scaled
+     * entries, otherwise by Java2D as any other entry.
      *
      * @param texture The image of its texture.
      * @param textures The textures.
      */
-    private void drawRastered(BufferedImage texture, AwtTextures textures)
+    private void drawLooped(BufferedImage texture, AwtTextures textures)
     {
         transform.setToTranslation(command.getViewportX() + (double) command.getX(),
                                    command.getViewportY() + (double) command.getY());
         transform.rotate(-Math.toRadians(command.getRotation()));
         transform.scale(command.getScaleX(), command.getScaleY());
         transform.translate(-command.getPivotX(), -command.getPivotY());
-        if (!raster.draw(command, transform, textures, image))
+        if (!loops.draw(command, transform, textures, image))
         {
             drawEntry(texture);
         }

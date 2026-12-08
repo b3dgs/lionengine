@@ -37,6 +37,17 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   pixel on the device columns and rows whose center falls exactly between two source pixels; compare every other
   pixel and name those lines in the test. A GPU computing a color space in 32-bit floats differs by one unit from a
   `double` reference for a few colors: choose test colors far from any threshold.
+- Parity of scaled entries (2.5D depth batch 3, 2026-12-08, ADR-0253): a pixel center exactly on a texel boundary or on
+  an edge of an entry may take either side in each renderer, and a scene at rest with round distances has thousands of
+  such centers (scales such as 20 / 8 on whole positions). Find them from the commands, as
+  `DepthRendererParityTest.distances` does, leave them out and count them; compare the logical frame
+  (`FrameSource.LOGICAL`), not the surface. A GPU keeps a fraction of a texel (1/256) when it chooses the nearest one:
+  on an enlarged entry the limit of a tie is counted in texels, wider in pixels by the scale, though Mesa llvmpipe
+  differs on exact ties only. Java2D follows the pixel-center rule but for exact ties (it walks the source
+  in fixed-point steps), and its `SrcOver` blit of an `INT_ARGB` image onto an `INT_RGB` one computes the extra alpha in
+  `double` (`(int) (alpha * 255.0 + 0.5)`) and every product as `t = x * y + 128; (t + (t >> 8)) >> 8`: a loop that must
+  equal Java2D is compared with it on every alpha and opacity before anything else. Checkstyle does not read the test
+  sources; Sonar does (`java:S5977` on a `java.util.Random` in a test, even seeded: `SplittableRandom`).
 - In the tests of `platform-lwjgl`, the package-private constructor `LwjglPlatform(..., glfw, true)` runs the frames by
   hand (`iterate()`); the public one runs the loop inside `start` and blocks. A probe built on the public one never
   returns. Under Xvfb, GLFW lists one video mode (the screen of the server, unknown refresh rate).
@@ -58,7 +69,7 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   and never waits on a buffer the GPU still reads, so a change aimed at driver synchronization (orphaning, offsets)
   shows no frame-time change under `xvfb-run`: say so and leave the measure to the device (review follow-ups batch 2,
   2026-12-02).
-- An allocation test of a Java2D drawing (`AwtFrame`) needs a long warm-up before `AllocationMeasure.steadyState` (3,000 frames of 40 entries, review follow-ups batch 3, 2026-12-03): until the JIT compiler has compiled the drawing code, `drawImage` allocates about 96 bytes per entry, so a test measured too early passes or fails by the speed of the machine (the macOS runner failed where Linux passed). Compare the result with an absolute bound, and check that the test fails on the former code. A scaled or rotated entry keeps allocating inside Java2D after the warm-up (about 350 bytes per entry on OpenJDK 25, platform-and-rendering batch 8, 2026-12-06): an AWT allocation test measures unscaled, unrotated entries only.
+- An allocation test of a Java2D drawing (`AwtFrame`) needs a long warm-up before `AllocationMeasure.steadyState` (3,000 frames of 40 entries, review follow-ups batch 3, 2026-12-03): until the JIT compiler has compiled the drawing code, `drawImage` allocates about 96 bytes per entry, so a test measured too early passes or fails by the speed of the machine (the macOS runner failed where Linux passed). Compare the result with an absolute bound, and check that the test fails on the former code. A rotated entry, or a scaled one in a blend mode other than `NORMAL`, keeps allocating inside Java2D after the warm-up (about 350 bytes per entry on OpenJDK 25, platform-and-rendering batch 8, 2026-12-06); an upright scaled entry in the `NORMAL` blend mode is drawn by the pixel loop `AwtScaled` and allocates nothing (2.5D depth batch 3, 2026-12-08, ADR-0253): an AWT allocation test measures unrotated entries, in the `NORMAL` blend mode when they are scaled.
 - On JDK 25 every LWJGL 3.4.3 binding call allocates a `MemorySegment` (`JNI.invokeXX` wraps the function address
   through FFM, no option selects JNI): 0 bytes once C2 inlines the call, about 40 bytes per call when it does not, for the whole
   run (`SdlGamepadsNativeTest`, 80,000 bytes per round on the CI, ADR-0206, 2026-12-06). A path that must not allocate

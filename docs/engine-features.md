@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 30 areas stand (the table below): 26 *Available*, 4 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 30 areas stand (the table below): 27 *Available*, 3 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -44,7 +44,7 @@ Where the 30 areas stand (the table below): 26 *Available*, 4 *In progress*, 0 *
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Raster effects](#raster-effects) | Available | 5–6 |
-| [Depth (2.5D)](#depth-25d) | In progress | 5–6 |
+| [Depth (2.5D)](#depth-25d) | Available | 5–6 |
 | [Perspective floor](#perspective-floor) | Available | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | Available | after 5 |
@@ -390,16 +390,17 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 - Example: `RasterEffectsExample`, a shore with a sky gradient, a tide, a hero wading through the water line and ripples under it, in an AWT window (`RasterEffectsDesktop`) and in a window drawn with OpenGL (`RasterEffectsLwjgl`).
 
 ## Depth (2.5D)
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/two-and-a-half-d.md`](features/two-and-a-half-d.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, three done; the batch of the renderers remains (the pixels of scaled sprites compared between the renderers, and their time budget).
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-238`, [ADR-0250](decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md)): 4 batches, all done (the last one, the renderers, on 2026-12-09, [ADR-0253](decisions/0253-two-and-a-half-d-batch-3-renderers-the-pixel-loop-of-scaled-entries-ties-and-tolerance.md)).
 
 - A point of a world with a depth gets its place and its size on screen by one true perspective: twice as large at half the distance, every line going away from the viewer drawn towards one vanishing point, nothing behind the camera or too far, and a tap converted back to the world; alone, or following the 2D camera of the game with its shake and its zoom, so that a flat scene and a scene in depth line up; the same numbers on every platform and no memory churn (available in `camera`: `Projection`; example `ProjectionExample`).
 - A game places ordinary sprites in a world with a depth and moves a camera through it: the engine gives each sprite its place and its size on screen by one true perspective, draws the far ones first and leaves out those behind the camera, too far, too small or off screen, without any image being resized; a sprite stands on its point by its bottom center or by any anchor, animated sprites and sprites of sheets are drawn as they are, the scale can be rounded for pixel art and the far objects can fade toward a color; 2,000 objects are placed, sorted and written in well under half a millisecond, with no memory churn (available in `graphics`: `DepthLayer`; example `DepthSceneExample`, walked with the keys in a window by `DepthSceneDesktop` and, drawn with OpenGL, `DepthSceneLwjgl`).
 - A background layer takes a distance, and its parallax comes from it: it moves with the sprites that are as far as it is, on both axes, and a far background does not get nearer when the camera moves forward (available in `graphics`: `ParallaxLayer.setDepth` and `render(commands, projection)`).
 - The objects of a world take a depth as they take a position, and are drawn in depth without the game sorting or scaling anything: an object gets its picture where it is created and leaves the screen when the world removes it, and its movement in depth is shown smoothly between two steps of the simulation, with no memory churn (available in `traits`: `Depth`, `DepthCaptureSystem`; in `composition`: `DepthObjects`).
+- A scene in depth shows the same picture in a window, in a window drawn with OpenGL and on Android: every scaled sprite shows the same pixel of its image at each pixel of the screen, except where the center of a screen pixel falls exactly between two pixels of the image, which each renderer may give to either one (a scene at rest with a camera and objects at round distances has such pixels, always the same ones); in a window drawn without OpenGL, 200 scaled sprites cost a little over a millisecond and no memory churn (`render-awt`; `DepthRendererParityTest`, `AndroidDepthParityTest`).
 - Two scenes show it, each in a window and in a window drawn with OpenGL: a corridor of pillars with a door at its end, walked by the camera on its own, whose width, camera height and field of view change with the keys while it runs (`DepthCorridorExample`, `DepthCorridorDesktop`, `DepthCorridorLwjgl`); and asteroids flying toward the player through a star field, dodged with the keys (`DepthFlightExample`, `DepthFlightDesktop`, `DepthFlightLwjgl`). Their images are drawn by a script, the same at each run.
 
 ## Perspective floor
